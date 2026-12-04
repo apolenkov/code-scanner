@@ -1,0 +1,34 @@
+{
+  "name": "@codescan/cli",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "code-scanner": "./dist/apps/cli/src/cli.js"
+  },
+  "files": [
+    "dist/apps/cli",
+    "dist/dashboard",
+    "dist/viewer"
+  ],
+  "scripts": {
+    "build": "tsc6 -p tsconfig.build.json && node dist/apps/cli/scripts/copy-viewer-html.js && node dist/apps/cli/scripts/copy-dashboard-dist.js",
+    "dev": "tsx src/cli.ts",
+    "typecheck": "tsc6 --noEmit -p tsconfig.json",
+    "test": "pnpm --filter @codescan/viewer build && vitest run",
+    "coverage": "pnpm --filter @codescan/viewer build && vitest run --coverage"
+  },
+  "dependencies": {
+    "@codescan/core": "workspace:*",
+    "@codescan/detectors": "workspace:*",
+    "@codescan/history": "workspace:*",
+    "@codescan/report": "workspace:*"
+  },
+  "devDependencies": {
+    "@codescan/dashboard": "workspace:*",
+    "@codescan/viewer": "workspace:*",
+    "@types/node": "catalog:",
+    "tsx": "catalog:"
+  }
+}

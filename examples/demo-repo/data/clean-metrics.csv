@@ -1,0 +1,5 @@
+metric;value;period
+deploys;42;2026-08
+build_minutes_avg;7.4;2026-08
+test_count;1180;2026-08
+incident_count;0;2026-08

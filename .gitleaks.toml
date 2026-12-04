@@ -1,0 +1,28 @@
+# Repository self-scan only; copied demo corpora keep the default detection.
+[extend]
+useDefault = true
+
+# Match both the exact synthetic secret and its fixture path. A replacement
+# on the same line must still be reported. Never allowlist a whole line.
+# targetRules avoids global path prefiltering; generic-api-key also needs
+# the exact value exception when the more specific rule is suppressed.
+[[allowlists]]
+targetRules = ["generic-api-key"]
+description = "Synthetic serve token"
+condition = "AND"
+paths = ['''^apps/cli/src/serve\.test\.ts$''']
+regexes = ['''^t-0123456789$''']
+
+[[allowlists]]
+targetRules = ["github-pat", "generic-api-key"]
+description = "Synthetic masking input"
+condition = "AND"
+paths = ['''^packages/core/src/application/masking\.service\.test\.ts$''']
+regexes = ['''^ghp_16C7e42F292c6912E7710c838347Ae178B4a$''']
+
+[[allowlists]]
+targetRules = ["aws-access-token", "generic-api-key"]
+description = "Synthetic suppression probe"
+condition = "AND"
+paths = ['''^packages/detectors/src/oss/gitleaks\.suppression\.test\.ts$''']
+regexes = ['''^AKIAIOSFODNN7EXAMPL3$''', '''^AKIAIOSFODNN7EXAMPL4$''']

@@ -1,0 +1,7 @@
+{
+  "defaultProvider": "provider",
+  "defaultModel": "model",
+  "defaultThinkingLevel": "low",
+  "defaultProjectTrust": "never",
+  "enableInstallTelemetry": false
+}

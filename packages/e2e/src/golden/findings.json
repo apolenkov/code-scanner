@@ -1,0 +1,225 @@
+{
+  "files": [
+    {
+      "findingIds": [],
+      "path": "AGENTS.md",
+      "verdict": "clean"
+    },
+    {
+      "findingIds": [],
+      "path": "assets/logo.bin",
+      "reason": "binary",
+      "verdict": "skipped"
+    },
+    {
+      "findingIds": [
+        "349bc6b85c32a9f1"
+      ],
+      "path": "data/chunk-names.txt",
+      "verdict": "flagged"
+    },
+    {
+      "findingIds": [
+        "79199e53aa119fd8"
+      ],
+      "path": "docs/confidential.txt",
+      "verdict": "flagged"
+    },
+    {
+      "findingIds": [],
+      "path": "docs/employees-alias.txt",
+      "piReason": "pi-disabled",
+      "piStatus": "technical-skip",
+      "reason": "symlink",
+      "verdict": "skipped"
+    },
+    {
+      "findingIds": [
+        "26e3d34c72eb0cef",
+        "89de4a3ffaaaf45e"
+      ],
+      "path": "docs/employees.txt",
+      "verdict": "flagged"
+    },
+    {
+      "findingIds": [
+        "2814a105065e1300"
+      ],
+      "path": "legacy/notes.txt",
+      "verdict": "flagged"
+    },
+    {
+      "findingIds": [],
+      "path": "logs/large.log",
+      "reason": "size",
+      "verdict": "skipped"
+    },
+    {
+      "findingIds": [],
+      "path": "src/clean.ts",
+      "verdict": "clean"
+    },
+    {
+      "findingIds": [
+        "9da312761e9b7978"
+      ],
+      "path": "src/internal-config.ts",
+      "verdict": "flagged"
+    },
+    {
+      "findingIds": [
+        "73f7eb500122734d"
+      ],
+      "path": "src/leaked-token.ts",
+      "verdict": "flagged"
+    },
+    {
+      "findingIds": [],
+      "path": "vendor/legacy-sub",
+      "piReason": "pi-disabled",
+      "piStatus": "technical-skip",
+      "reason": "submodule",
+      "verdict": "skipped"
+    }
+  ],
+  "findings": [
+    {
+      "confidence": "medium",
+      "detectorVersion": "e2e-1.0.0",
+      "detectors": [
+        "agw"
+      ],
+      "excerpt": "Ку…ич [26]",
+      "id": "349bc6b85c32a9f1",
+      "kind": "person-name",
+      "paths": [
+        "data/chunk-names.txt"
+      ],
+      "severity": "medium",
+      "span": {
+        "endLine": 204,
+        "startLine": 204
+      }
+    },
+    {
+      "confidence": "high",
+      "detectorVersion": "e2e-1.0.0",
+      "detectors": [
+        "oss"
+      ],
+      "excerpt": "Ко…на [18]",
+      "id": "79199e53aa119fd8",
+      "kind": "confidentiality-marker",
+      "paths": [
+        "docs/confidential.txt"
+      ],
+      "severity": "high",
+      "span": {
+        "endLine": 2,
+        "startLine": 2
+      }
+    },
+    {
+      "confidence": "medium",
+      "detectorVersion": "e2e-1.0.0",
+      "detectors": [
+        "agw"
+      ],
+      "excerpt": "Ив…ич [20]",
+      "id": "26e3d34c72eb0cef",
+      "kind": "person-name",
+      "paths": [
+        "docs/employees.txt"
+      ],
+      "severity": "medium",
+      "span": {
+        "endLine": 2,
+        "startLine": 2
+      }
+    },
+    {
+      "confidence": "low",
+      "detectorVersion": "e2e-1.0.0",
+      "detectors": [
+        "agw"
+      ],
+      "excerpt": "Пе…П. [12]",
+      "id": "89de4a3ffaaaf45e",
+      "kind": "person-name",
+      "paths": [
+        "docs/employees.txt"
+      ],
+      "severity": "low",
+      "span": {
+        "endLine": 3,
+        "startLine": 3
+      }
+    },
+    {
+      "confidence": "medium",
+      "detectorVersion": "e2e-1.0.0",
+      "detectors": [
+        "agw"
+      ],
+      "excerpt": "Си…на [22]",
+      "id": "2814a105065e1300",
+      "kind": "person-name",
+      "paths": [
+        "legacy/notes.txt"
+      ],
+      "severity": "medium",
+      "span": {
+        "endLine": 2,
+        "startLine": 2
+      }
+    },
+    {
+      "confidence": "high",
+      "detectorVersion": "e2e-1.0.0",
+      "detectors": [
+        "oss"
+      ],
+      "excerpt": "in…le [26]",
+      "id": "9da312761e9b7978",
+      "kind": "internal-domain",
+      "paths": [
+        "src/internal-config.ts"
+      ],
+      "severity": "high",
+      "span": {
+        "endLine": 2,
+        "startLine": 2
+      }
+    },
+    {
+      "confidence": "high",
+      "detectorVersion": "e2e-1.0.0",
+      "detectors": [
+        "oss"
+      ],
+      "excerpt": "e2…aa [40]",
+      "id": "73f7eb500122734d",
+      "kind": "credential-secret",
+      "paths": [
+        "src/leaked-token.ts"
+      ],
+      "severity": "high",
+      "span": {
+        "endLine": 2,
+        "startLine": 2
+      }
+    }
+  ],
+  "piCoverage": {
+    "calls": 0,
+    "checked": 0,
+    "eligible": 0,
+    "errors": 0,
+    "mode": "full",
+    "notSelected": 0,
+    "selected": 0,
+    "technicalSkipped": 0
+  },
+  "piProvenance": null,
+  "schemaVersion": 2
+}

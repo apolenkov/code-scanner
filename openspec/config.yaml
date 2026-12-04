@@ -1,0 +1,77 @@
+schema: spec-driven
+
+context: |
+  Language: ru
+  All artifacts must be written in ru.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  # Project
+  code-scanner — локальный сервис для аудита защиты данных от утечек (DLP).
+  Он проверяет файлы Git-репозитория, включая код и документацию, и ищет
+  следы коммерческой тайны:
+  ФИО, внутренние домены, секреты и маркеры конфиденциальности. Результат —
+  каталог отчёта (`index.html`, `findings.json`, `summary.json`,
+  `remediation-plan.md`, `fix-request.md`, `findings.sarif`, `findings.db`)
+  и запись о прогоне в локальной истории дашборда.
+
+  # Стек
+  - Монорепозиторий: рабочие пространства pnpm (apps/cli, apps/viewer, apps/dashboard,
+    packages/core, packages/detectors, packages/report, packages/history,
+    packages/e2e),
+    ESM-only, Node >=26 <27.
+  - TypeScript v6 (tsc6), максимальная строгость (exactOptionalPropertyTypes,
+    noUncheckedIndexedAccess, verbatimModuleSyntax), ESLint flat-политика,
+    со строгими проверками безопасности кода (no-explicit-any, no-unsafe-*,
+    no-floating-promises, sonarjs, иммутабельность в domain/, boundaries).
+  - Тесты: Vitest 4, файлы рядом с исходниками (`*.test.ts`), проверки
+    адаптеров на подменённых `fetch`/`spawn`; обращение к AGW в рабочем
+    контуре — только при явном запуске интеграционных тестов.
+  - Архитектура: слоистая (Onion/Hexagonal) — domain (чистая модель) ←
+    application (порты и оркестрация) ← infrastructure (адаптеры детекторов,
+    Git и файловой системы) ← apps/cli (корень приложения). Детекторы
+    взаимодействуют через порт Detector и общую модель Finding.
+
+  # Три готовых независимых потока; по умолчанию включён только oss, внешние
+  # адаптеры (agw, pi, http-детекторы) включаются явно.
+  - agw: внешний API анонимизации (адрес из AGW_BASE_URL, X-Api-Key/X-User-Id).
+    Последовательность запроса: create→poll→mapping. Сущности берутся из
+    mapping; summary и scores признаком находки не считаются.
+  - pi: отдельный процесс для каждого файла `pi --mode json -p --no-session --no-tools
+    --no-extensions --no-skills --no-context-files --no-approve` с выделенным
+    изолированным профилем PI_CODING_AGENT_DIR (провайдер gateway/Qwen3.8-27B-FP8,
+    $LLM_API_KEY). Ответ — строгий JSON; каждый фрагмент сверяется с исходным
+    файлом. Режим один — `full`: pi читает все подходящие группы
+    после первого этапа. Режим triage и поток laya удалены (ADR 0009).
+  - oss: один поток со встроенными проверками Gitleaks (секреты,
+    домены и маркеры из corp TOML) и ФИО (регулярные выражения в отдельных
+    worker_threads); поток включён по умолчанию.
+
+  # Ключевые правила
+  - Находки по умолчанию замаскированы; --reveal явно разрешает записать
+    исходные фрагменты в отчёт. Содержимое файлов и сырой вывод gitleaks
+    не попадают в логи.
+  - Отдельный этап-судья (Judge, `jev`) не входит в текущую архитектуру;
+    перепроверку найденного новые прогоны не выполняют (старые `piReviews`
+    читаются).
+  - Пользовательские command/http-детекторы — необязательное расширение,
+    отдельное от трёх готовых потоков. Они включаются явно через конфиг.
+  - Custom command получает полный текст файла через stdin; custom HTTP
+    получает относительный путь и полный текст файла на endpoint из конфига.
+    Владелец конфига отвечает за выбор доверенного endpoint/команды.
+  - Ключ кэша = SHA-256 содержимого + detectorVersion + хэш конфигурации;
+    одинаковое содержимое связывается со всеми путями.
+  - Выходной каталог по умолчанию вне сканируемого дерева; каталог отчёта
+    всегда исключается из списка проверяемых файлов.
+
+rules:
+  proposal:
+    - "Структура — Why / What Changes / Capabilities / Impact / Non-goals"
+    - "В proposal перечислены готовые потоки и данные, передаваемые AGW, корпоративному gateway и необязательным пользовательским детекторам"
+  design:
+    - "Каждое решение фиксирует альтернативу и причину отказа"
+    - "Риски носят проверяемый характер (какой тест/фикстура закрывает риск)"
+  tasks:
+    - "Задачи атомарны и проверяемы командой (lint/typecheck/test/e2e)"
+    - "Последний пункт — документы: обновлены README, ONBOARDING, docs/architecture.md, удалённые термины внесены в docs/removed-terms.txt"
+  specs:
+    - "Требования — проверяемые MUST/SHALL контракты с именем потребителя"

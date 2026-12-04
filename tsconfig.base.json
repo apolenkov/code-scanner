@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2024"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "allowJs": false,
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "paths": {
+      "@codescan/core": ["./packages/core/src/index.ts"],
+      "@codescan/detectors": ["./packages/detectors/src/index.ts"],
+      "@codescan/report": ["./packages/report/src/index.ts"],
+      "@codescan/viewer": ["./apps/viewer/src/index.ts"],
+      "@codescan/history": ["./packages/history/src/index.ts"],
+      "@codescan/e2e": ["./packages/e2e/src/index.ts"]
+    }
+  }
+}

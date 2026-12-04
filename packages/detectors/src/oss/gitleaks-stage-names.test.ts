@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+
+import { stagedName } from "./gitleaks-stage-names.js";
+
+const MIB = 1024 * 1024;
+
+describe("stagedName", () => {
+  it.each([
+    ["docs/report.docx", "docs/report.docx.zip"],
+    ["a/b.XLSX", "a/b.XLSX.zip"],
+    ["lib/app.jar", "lib/app.jar.zip"],
+    ["slides/deck.pptx", "slides/deck.pptx.zip"],
+    ["doc/letter.odt", "doc/letter.odt.zip"],
+    ["srv/app.war", "srv/app.war.zip"],
+    ["py/pkg.whl", "py/pkg.whl.zip"],
+    ["nuget/pkg.nupkg", "nuget/pkg.nupkg.zip"],
+    ["dist/pkg.tgz", "dist/pkg.tar.gz"],
+    ["dist/PKG.TGZ", "dist/PKG.tar.gz"],
+  ])("renames the archive container %s to %s", (tracked, staged) => {
+    expect(stagedName(tracked, 10)).toBe(staged);
+  });
+
+  it.each(["bin", "pdb", "gltf", "svg"])(
+    "stages a small .%s under a text name",
+    (extension) => {
+      expect(stagedName(`blobs/x.${extension}`, MIB)).toBe(
+        `blobs/x.${extension}.codescan.txt`,
+      );
+    },
+  );
+
+  it("keeps a .bin over 1 MiB, images, fonts and plain names as they are", () => {
+    expect(stagedName("blobs/x.bin", MIB + 1)).toBe("blobs/x.bin");
+    // .dll: every real one starts with an `MZ` signature that gitleaks skips.
+    for (const path of [
+      "a.png",
+      "a.woff",
+      "a.ttf",
+      "a.pdf",
+      "a.exe",
+      "a.dll",
+      "a.apk",
+      "a.ts",
+    ]) {
+      expect(stagedName(path, 1)).toBe(path);
+    }
+    expect(stagedName("noext", 1)).toBe("noext");
+  });
+
+  it("decides the text rename by name alone while the size is unknown", () => {
+    expect(stagedName("x.bin", undefined)).toBe("x.bin.codescan.txt");
+  });
+
+  it("looks at the extension of the last path segment only", () => {
+    expect(stagedName("dir.docx/readme", 1)).toBe("dir.docx/readme");
+  });
+});

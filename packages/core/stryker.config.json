@@ -1,0 +1,25 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stryker-mutator/stryker-js/master/packages/core/schema/stryker-schema.json",
+  "testRunner": "command",
+  "inPlace": true,
+  "coverageAnalysis": "off",
+  "concurrency": 1,
+  "mutate": [
+    "src/application/fusion.service.ts",
+    "src/application/masking.service.ts"
+  ],
+  "thresholds": {
+    "high": 95,
+    "low": 90,
+    "break": 85
+  },
+  "reporters": ["clear-text", "json"],
+  "jsonReporter": {
+    "fileName": "reports/mutation/mutation.json"
+  },
+  "tempDirName": ".stryker-tmp",
+  "cleanTempDir": true,
+  "commandRunner": {
+    "command": "pnpm exec vitest run --config vitest.mutation.config.ts"
+  }
+}

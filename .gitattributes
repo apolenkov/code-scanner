@@ -1,0 +1,21 @@
+# Line endings: LF by default, including Windows checkouts.
+* text=auto eol=lf
+
+# Lockfiles and generated artifacts are not diffed by default.
+pnpm-lock.yaml linguist-generated=true -diff
+
+# Binary fixtures / snapshots must never be line-ending-mangled.
+*.png binary
+*.bin binary
+*.db binary
+packages/e2e/src/golden/** linguist-generated=true
+
+# Private audit inputs are available only in the working repository.
+.gitleaksignore export-ignore
+tools/private-identifiers.json export-ignore
+docs/research/2026-09-22-detector-landscape.md export-ignore
+
+# Demo corpus files are verbatim scanner input: the long notes file keeps
+# its mixed LF/CRLF endings on purpose, so eol=lf must not normalize it.
+examples/demo-repo/notes/long-mixed-notes.md -text whitespace=cr-at-eol
+examples/demo-fixes/notes/long-mixed-notes.md -text whitespace=cr-at-eol

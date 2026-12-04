@@ -1,0 +1,60 @@
+import { useCallback } from "react";
+
+import type { DashboardApi } from "../api/dashboard-api.js";
+import { useResource } from "../hooks/use-resource.js";
+import type { NavMode } from "../hooks/use-url-state.js";
+import type { UrlState } from "../model/url-state.js";
+
+/** Busy-slot notice: resume and add-stream stay a `scan-already-running`
+ * refusal while another scan runs — never a queue ticket. The notice says
+ * so in plain words and links to the active scan when it is known. */
+
+/** A modified or non-primary click belongs to the browser (new tab, new
+ * window): only a plain left click becomes an in-app navigation. */
+const isBrowserNavigation = (
+  event: React.MouseEvent<HTMLAnchorElement>,
+): boolean =>
+  event.button !== 0 ||
+  event.metaKey ||
+  event.ctrlKey ||
+  event.shiftKey ||
+  event.altKey;
+
+export const BusySlotNotice = ({
+  api,
+  setUrl,
+}: {
+  readonly api: DashboardApi;
+  readonly setUrl: (patch: Partial<UrlState>, mode: NavMode) => void;
+}) => {
+  const active = useResource(
+    useCallback(() => api.queue().then((queue) => queue.active), [api]),
+  );
+  const target = active.data;
+  return (
+    <p role="alert" className="text-sm text-sev-high">
+      Another scan is running. Wait for it to finish
+      {target === undefined || target === null ? (
+        "."
+      ) : (
+        <>
+          {" or "}
+          <a
+            href={`?scan=${encodeURIComponent(target.scanId)}`}
+            onClick={(event) => {
+              if (isBrowserNavigation(event)) {
+                return;
+              }
+              event.preventDefault();
+              setUrl({ scan: target.scanId }, "push");
+            }}
+            className="underline underline-offset-2"
+          >
+            open it
+          </a>
+          .
+        </>
+      )}
+    </p>
+  );
+};

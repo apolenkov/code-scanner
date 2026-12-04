@@ -1,0 +1,57 @@
+node_modules/
+dist/
+coverage/
+.turbo/
+*.tsbuildinfo
+
+.env
+.env.*
+!.env.example
+
+# macOS Finder metadata
+.DS_Store
+
+# Agent session artifacts (SDD ledgers, briefs, reports) are machine-local.
+.superpowers/
+.devin-artifacts/
+.kilo/
+.codegraph/
+.abide/
+# Nested git worktrees carry full repo copies; tooling must not walk them.
+.worktrees/
+.agents/
+.rpiv/
+
+# code-scanner output and cache: report directories are sensitive artifacts
+# and must never be committed.
+code-scanner-report-*/
+.code-scanner-cache/
+examples/.demo-work/
+
+# pi writes runtime state into PI_CODING_AGENT_DIR; the bundled profile is
+# immutable — runtime copies live in os.tmpdir, stray state never lands in git.
+packages/detectors/pi-profile/auth.json
+packages/detectors/pi-profile/models-store.json
+packages/detectors/pi-profile/sessions/
+packages/detectors/pi-history.jsonl
+
+# sqlite probe/test artifacts (history store writes h.db{,-shm,-wal})
+*.db
+*.db-shm
+*.db-wal
+.probe/
+
+# pi agent session dumps are owner-local HTML exports, never artifacts
+pi-session-*.html
+
+# OpenSpec native adapters: regenerate with openspec init; preserve vendor bytes.
+/.claude/skills/openspec-*/
+/.claude/commands/opsx/
+/.pi/skills/openspec-*/
+/.pi/prompts/opsx-*.md
+/.devin/skills/openspec-*/
+/.devin/workflows/opsx-*.md
+
+# Stryker sandbox and mutation reports
+.stryker-tmp/
+reports/

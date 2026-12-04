@@ -1,0 +1,10 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "packageRules": [
+    {
+      "description": "OpenSpec 1.14.1 causes 14 strict spec failures; 1.14.0 passes all 19 items.",
+      "matchPackageNames": ["@fission-ai/openspec"],
+      "allowedVersions": "!/^(?:1\\.14\\.1)$/"
+    }
+  ]
+}

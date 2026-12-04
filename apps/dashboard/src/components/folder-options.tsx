@@ -1,0 +1,127 @@
+import { useRef } from "react";
+
+import type { FsEntry } from "../api/types.js";
+import { OptionRow } from "./folder-option-row.js";
+
+/** Subfolder listbox with roving tabindex (one tab stop, like the scan
+ * tree): arrows move and focus, Enter drills in, Backspace climbs up. */
+
+interface RowContext {
+  readonly entries: readonly FsEntry[];
+  readonly move: (from: number, delta: -1 | 1) => void;
+  readonly onOpen: (path: string) => void;
+  readonly onUp: () => void;
+}
+
+const rowKey = (
+  event: React.KeyboardEvent<HTMLLIElement>,
+  index: number,
+  ctx: RowContext,
+): void => {
+  if (event.key === "ArrowDown") {
+    event.preventDefault();
+    ctx.move(index, 1);
+  } else if (event.key === "ArrowUp") {
+    event.preventDefault();
+    ctx.move(index, -1);
+  } else if (event.key === "Enter") {
+    const entry = ctx.entries[index];
+    if (entry !== undefined) {
+      ctx.onOpen(entry.path);
+    }
+  } else if (event.key === "Backspace") {
+    event.preventDefault();
+    ctx.onUp();
+  }
+};
+
+/** Row focus registry: arrows move and focus, Enter drills in. */
+const useRowFocus = (
+  entries: readonly FsEntry[],
+  onActive: (index: number) => void,
+  active: number,
+  onFocusReady: (element: HTMLElement | null) => void,
+) => {
+  const rows = useRef(new Map<number, HTMLLIElement>());
+  const move = (from: number, delta: -1 | 1): void => {
+    const next = Math.min(Math.max(from + delta, 0), entries.length - 1);
+    onActive(next);
+    rows.current.get(next)?.focus();
+  };
+  const ref =
+    (index: number) =>
+    (element: HTMLLIElement | null): void => {
+      if (element === null) {
+        rows.current.delete(index);
+      } else {
+        rows.current.set(index, element);
+        if (index === active) onFocusReady(element);
+      }
+    };
+  return { move, ref };
+};
+
+interface FolderOptionsProps {
+  readonly entries: readonly FsEntry[];
+  readonly active: number;
+  readonly onActive: (index: number) => void;
+  readonly onOpen: (path: string) => void;
+  readonly onUp: () => void;
+  readonly onFocusReady: (element: HTMLElement | null) => void;
+}
+
+const EmptyOptions = ({
+  onUp,
+  onFocusReady,
+}: Pick<FolderOptionsProps, "onUp" | "onFocusReady">) => (
+  <div
+    role="listbox"
+    aria-label="Subfolders"
+    ref={onFocusReady}
+    tabIndex={0}
+    onKeyDown={(event) => {
+      if (event.key === "Backspace") {
+        event.preventDefault();
+        onUp();
+      }
+    }}
+    className="border border-control px-2 py-6 text-center text-xs text-ink-2"
+  >
+    No subfolders
+  </div>
+);
+
+export const FolderOptions = ({
+  entries,
+  active,
+  onActive,
+  onOpen,
+  onUp,
+  onFocusReady,
+}: FolderOptionsProps) => {
+  const { move, ref } = useRowFocus(entries, onActive, active, onFocusReady);
+  const ctx: RowContext = { entries, move, onOpen, onUp };
+  if (entries.length === 0) {
+    return <EmptyOptions onUp={onUp} onFocusReady={onFocusReady} />;
+  }
+  return (
+    <ul
+      role="listbox"
+      aria-label="Subfolders"
+      className="max-h-64 overflow-y-auto border border-control"
+    >
+      {entries.map((entry, index) => (
+        <OptionRow
+          key={entry.path}
+          entry={entry}
+          selected={index === active}
+          tabStop={index === active}
+          focusRef={ref(index)}
+          onSelect={() => onOpen(entry.path)}
+          onKey={(event) => rowKey(event, index, ctx)}
+          onHover={() => onActive(index)}
+        />
+      ))}
+    </ul>
+  );
+};

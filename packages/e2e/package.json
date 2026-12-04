@@ -1,0 +1,29 @@
+{
+  "name": "@codescan/e2e",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc6 --noEmit -p tsconfig.json",
+    "test": "vitest run && node src/temp-dir.ts",
+    "scale-smoke": "SCALE_SMOKE=1 vitest run src/scale-smoke.test.ts && node src/temp-dir.ts",
+    "recall:live": "pnpm --workspace-root build && LIVE=1 vitest run src/recall/recall-live.test.ts && node src/temp-dir.ts"
+  },
+  "dependencies": {
+    "@codescan/core": "workspace:*",
+    "@codescan/report": "workspace:*",
+    "iconv-lite": "catalog:"
+  },
+  "devDependencies": {
+    "@codescan/detectors": "workspace:*",
+    "@types/node": "catalog:",
+    "ajv": "^8.20.0",
+    "ajv-draft-04": "^1.0.0"
+  }
+}

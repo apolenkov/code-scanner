@@ -1,0 +1,9 @@
+{
+  "id": "P-0001",
+  "fullName": "<person:full-name>",
+  "birthDate": "<person:birth-date>",
+  "email": "<contact:email>",
+  "phone": "<contact:phone>",
+  "address": "<person:address>",
+  "note": "Вымышленная запись для проверки детекторов персональных данных."
+}

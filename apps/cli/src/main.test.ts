@@ -1,0 +1,395 @@
+import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { markLiveTempDir } from "@codescan/detectors";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { STOP_SIGNALS, stopState } from "./exit-codes.js";
+import type { Io } from "./io.js";
+import { nodeIo } from "./io.js";
+import { main } from "./main.js";
+
+const ioOf = (
+  env: NodeJS.ProcessEnv = {},
+): Io & {
+  readonly stdout: string[];
+  readonly stderr: string[];
+} => {
+  const stdout: string[] = [];
+  const stderr: string[] = [];
+  return {
+    out: (chunk) => stdout.push(chunk),
+    err: (chunk) => stderr.push(chunk),
+    env,
+    isTty: false,
+    stdout,
+    stderr,
+  };
+};
+
+const freePort = (): Promise<number> =>
+  new Promise((resolvePort, rejectPort) => {
+    const probe = createServer();
+    probe.once("error", rejectPort);
+    probe.listen(0, "127.0.0.1", () => {
+      const address = probe.address();
+      const port =
+        typeof address === "object" && address !== null ? address.port : 0;
+      probe.close(() => resolvePort(port));
+    });
+  });
+
+describe("main: exit codes", () => {
+  it("--help prints usage and exits 0", async () => {
+    const io = ioOf();
+    expect(await main(["--help"], io)).toBe(0);
+    expect(io.stdout.join("")).toContain("Usage:");
+  });
+
+  it("--version prints the package version and exits 0", async () => {
+    const io = ioOf();
+    const pkg = JSON.parse(
+      await readFile(new URL("../package.json", import.meta.url), "utf8"),
+    ) as { version: string };
+    expect(await main(["--version"], io)).toBe(0);
+    expect(io.stdout.join("")).toBe(`${pkg.version}\n`);
+  });
+
+  it("unknown flag → usage on stderr + exit 2", async () => {
+    const io = ioOf();
+    expect(await main(["scan", ".", "--bogus"], io)).toBe(2);
+    expect(io.stderr.join("")).toContain("--bogus");
+    expect(io.stderr.join("")).toContain("Usage:");
+  });
+
+  it("unknown command → exit 2", async () => {
+    const io = ioOf();
+    expect(await main(["frobnicate"], io)).toBe(2);
+  });
+
+  it("deferred --judge option → usage + exit 2", async () => {
+    const io = ioOf();
+    const code = await main(["scan", "/tmp", "--judge", "jev"], io);
+    expect(code).toBe(2);
+    expect(io.stderr.join("")).toContain("--judge");
+    expect(io.stderr.join("")).toContain("Usage:");
+  });
+
+  it("--streams with an undeclared name → exit 2 naming it", async () => {
+    const io = ioOf();
+    const code = await main(["scan", "/tmp", "--streams", "nope"], io);
+    expect(code).toBe(2);
+    expect(io.stderr.join("")).toContain('"nope"');
+  });
+
+  it("infra failure (unreadable --names-file) → concise stderr + exit 2, no stack", async () => {
+    const io = ioOf();
+    const code = await main(
+      ["scan", "/tmp", "--names-file", "/nonexistent-roster-xyz.txt"],
+      io,
+    );
+    expect(code).toBe(2);
+    const stderr = io.stderr.join("");
+    expect(stderr).toContain("ENOENT");
+    // A one-line error, not an unhandled rejection with a stack.
+    expect(stderr).not.toContain("\n    at ");
+  });
+});
+
+describe("main: ui command", () => {
+  // Each ui start arms stop-signal listeners that outlive the test; keep
+  // every test independent of the ones before it.
+  type Listener = (...args: unknown[]) => void;
+  const saved = new Map<(typeof STOP_SIGNALS)[number], Listener[]>();
+  beforeEach(() => {
+    for (const signal of STOP_SIGNALS) {
+      saved.set(signal, process.listeners(signal) as Listener[]);
+      process.removeAllListeners(signal);
+    }
+  });
+  afterEach(() => {
+    for (const signal of STOP_SIGNALS) {
+      process.removeAllListeners(signal);
+      for (const listener of saved.get(signal) ?? []) {
+        process.on(signal, listener);
+      }
+    }
+    stopState.requested = false;
+  });
+
+  it("ui with a bad flag → usage + exit 2 before any server starts", async () => {
+    const io = ioOf();
+    expect(await main(["ui", "--port", "0"], io)).toBe(2);
+    expect(io.stderr.join("")).toContain("--port");
+    expect(io.stderr.join("")).toContain("Usage:");
+  });
+
+  it("uses the argv file even when the HTTP client supplies a different config path", async () => {
+    const tmp = await mkdtemp(join(tmpdir(), "codescan-ui-config-"));
+    const port = await freePort();
+    const url = `http://127.0.0.1:${String(port)}`;
+    const configPath = join(tmp, "operator.json");
+    try {
+      execFileSync("/usr/bin/git", ["init", "--quiet", tmp]);
+      await writeFile(
+        configPath,
+        JSON.stringify({ pi: { providerId: "fixture" } }),
+      );
+      const io = ioOf({
+        PATH: "/usr/bin:/bin",
+        CODESCAN_HISTORY_PATH: join(tmp, "history.db"),
+      });
+      expect(
+        await main(
+          ["ui", "--port", String(port), "--config", configPath, "--no-auth"],
+          io,
+        ),
+      ).toBe(0);
+      const response = await fetch(`${url}/api/scans?config=browser.json`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-codescan-request": "1",
+          origin: url,
+        },
+        body: JSON.stringify({
+          targetDir: tmp,
+          streams: ["pi"],
+          configPath: "browser.json",
+        }),
+      });
+      expect(await response.text()).toContain("missing: apiKeyEnv, modelId");
+    } finally {
+      process.emit("SIGINT");
+      await vi.waitFor(async () => {
+        await expect(fetch(url)).rejects.toThrow();
+      });
+      await rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("ui on an occupied port → concise ui error + exit 2", async () => {
+    const blocker = createServer();
+    await new Promise<void>((resolveListen) =>
+      blocker.listen(0, "127.0.0.1", resolveListen),
+    );
+    const address = blocker.address();
+    const port =
+      typeof address === "object" && address !== null ? address.port : 0;
+    const tmp = await mkdtemp(join(tmpdir(), "codescan-ui-main-"));
+    try {
+      const io = ioOf({ CODESCAN_HISTORY_PATH: join(tmp, "history.db") });
+      const code = await main(["ui", "--port", String(port)], io);
+      expect(code).toBe(2);
+      expect(io.stderr.join("")).toContain("already in use");
+    } finally {
+      blocker.close();
+      await rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("ui stops serving after SIGINT", async () => {
+    const port = await freePort();
+    const tmp = await mkdtemp(join(tmpdir(), "codescan-ui-main-"));
+    try {
+      const io = ioOf({ CODESCAN_HISTORY_PATH: join(tmp, "history.db") });
+      expect(await main(["ui", "--port", String(port), "--no-auth"], io)).toBe(
+        0,
+      );
+      const url = `http://127.0.0.1:${String(port)}/api/health`;
+      expect((await fetch(url)).status).toBe(200);
+      process.emit("SIGINT");
+      await vi.waitFor(async () => {
+        await expect(fetch(url)).rejects.toThrow();
+      });
+    } finally {
+      await rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("ui stops serving after SIGHUP (closed terminal)", async () => {
+    const port = await freePort();
+    const tmp = await mkdtemp(join(tmpdir(), "codescan-ui-main-"));
+    try {
+      const io = ioOf({ CODESCAN_HISTORY_PATH: join(tmp, "history.db") });
+      expect(await main(["ui", "--port", String(port), "--no-auth"], io)).toBe(
+        0,
+      );
+      const url = `http://127.0.0.1:${String(port)}/api/health`;
+      expect((await fetch(url)).status).toBe(200);
+      process.emit("SIGHUP");
+      await vi.waitFor(async () => {
+        await expect(fetch(url)).rejects.toThrow();
+      });
+    } finally {
+      await rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("ui: a second stop signal drops the live gitleaks dirs before exiting", async () => {
+    const port = await freePort();
+    const tmp = await mkdtemp(join(tmpdir(), "codescan-ui-main-"));
+    const liveDir = await mkdtemp(join(tmpdir(), "codescan-live-"));
+    markLiveTempDir(liveDir);
+    const exits: { code: number | undefined; dirExisted: boolean }[] = [];
+    const exit = vi.spyOn(process, "exit").mockImplementation(((
+      code?: number,
+    ) => {
+      exits.push({ code, dirExisted: existsSync(liveDir) });
+    }) as typeof process.exit);
+    try {
+      const io = ioOf({ CODESCAN_HISTORY_PATH: join(tmp, "history.db") });
+      expect(await main(["ui", "--port", String(port), "--no-auth"], io)).toBe(
+        0,
+      );
+      process.emit("SIGINT");
+      // The first signal shuts down gracefully: no exit, dir still there.
+      expect(exits).toEqual([]);
+      expect(stopState.requested).toBe(true);
+      expect(existsSync(liveDir)).toBe(true);
+      process.emit("SIGINT");
+      expect(exits).toEqual([{ code: 130, dirExisted: false }]);
+    } finally {
+      exit.mockRestore();
+      await rm(liveDir, { recursive: true, force: true });
+      await rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("ui binds loopback, prints the token URL and serves /api/health", async () => {
+    const port = await freePort();
+    const tmp = await mkdtemp(join(tmpdir(), "codescan-ui-main-"));
+    try {
+      const io = ioOf({ CODESCAN_HISTORY_PATH: join(tmp, "history.db") });
+      const code = await main(["ui", "--port", String(port)], io);
+      expect(code).toBe(0);
+      const line = io.stdout.join("");
+      expect(line).toContain(`http://127.0.0.1:${String(port)}/`);
+      // Default token mode: the printed URL carries the bootstrap token
+      // and unauthenticated requests are denied.
+      const token = /[?&]token=([^\s]+)/.exec(line)?.[1];
+      expect(token).toBeDefined();
+      const denied = await fetch(`http://127.0.0.1:${String(port)}/api/health`);
+      expect(denied.status).toBe(403);
+      const health = await fetch(
+        `http://127.0.0.1:${String(port)}/api/health?token=${token ?? ""}`,
+      ).then((res) => res.json() as Promise<{ ok: boolean }>);
+      expect(health.ok).toBe(true);
+      const invalidStart = await fetch(
+        `http://127.0.0.1:${String(port)}/api/scans?token=${token ?? ""}`,
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-codescan-request": "1",
+            origin: `http://127.0.0.1:${String(port)}`,
+          },
+          body: "{}",
+        },
+      );
+      expect(invalidStart.status).toBe(422);
+      expect(await invalidStart.json()).toMatchObject({
+        error: { code: "invalid-request" },
+      });
+      // The server keeps the process alive; the test worker exits with it.
+    } finally {
+      await rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("ui --no-auth disables the token gate explicitly", async () => {
+    const port = await freePort();
+    const tmp = await mkdtemp(join(tmpdir(), "codescan-ui-main-"));
+    try {
+      const io = ioOf({ CODESCAN_HISTORY_PATH: join(tmp, "history.db") });
+      const code = await main(["ui", "--port", String(port), "--no-auth"], io);
+      expect(code).toBe(0);
+      expect(io.stdout.join("")).not.toContain("token=");
+      const health = await fetch(
+        `http://127.0.0.1:${String(port)}/api/health`,
+      ).then((res) => res.json() as Promise<{ ok: boolean }>);
+      expect(health.ok).toBe(true);
+    } finally {
+      await rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("ui with CODESCAN_UI_TOKEN uses it without printing the secret", async () => {
+    const port = await freePort();
+    const tmp = await mkdtemp(join(tmpdir(), "codescan-ui-main-"));
+    try {
+      const io = ioOf({
+        CODESCAN_HISTORY_PATH: join(tmp, "history.db"),
+        CODESCAN_UI_TOKEN: "env-secret-token",
+      });
+      const code = await main(["ui", "--port", String(port)], io);
+      expect(code).toBe(0);
+      // The env token is an operator credential — never echoed to stdout.
+      expect(io.stdout.join("")).not.toContain("env-secret-token");
+      const denied = await fetch(`http://127.0.0.1:${String(port)}/api/health`);
+      expect(denied.status).toBe(403);
+      const health = await fetch(
+        `http://127.0.0.1:${String(port)}/api/health?token=env-secret-token`,
+      ).then((res) => res.json() as Promise<{ ok: boolean }>);
+      expect(health.ok).toBe(true);
+    } finally {
+      await rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("treats an empty CODESCAN_UI_TOKEN as unset and still gates", async () => {
+    const tmp = await mkdtemp(join(tmpdir(), "codescan-ui-"));
+    const port = await freePort();
+    try {
+      const io = ioOf({
+        CODESCAN_HISTORY_PATH: join(tmp, "history.db"),
+        CODESCAN_UI_TOKEN: "",
+      });
+      const code = await main(["ui", "--port", String(port)], io);
+      expect(code).toBe(0);
+      // An empty env var must not silently disable the gate — a fresh
+      // token is generated and printed instead.
+      const token = /token=([0-9a-f-]{36})/.exec(io.stdout.join(""))?.[1];
+      expect(token).toBeDefined();
+      const denied = await fetch(`http://127.0.0.1:${String(port)}/api/health`);
+      expect(denied.status).toBe(403);
+    } finally {
+      await rm(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("nodeIo terminal boundary", () => {
+  it("out/err strip injected escapes; rawOut passes app-authored codes", () => {
+    const esc = String.fromCharCode(0x1b);
+    const outChunks: string[] = [];
+    const errChunks: string[] = [];
+    const outSpy = vi
+      .spyOn(process.stdout, "write")
+      .mockImplementation((chunk: string | Uint8Array) => {
+        outChunks.push(String(chunk));
+        return true;
+      });
+    const errSpy = vi
+      .spyOn(process.stderr, "write")
+      .mockImplementation((chunk: string | Uint8Array) => {
+        errChunks.push(String(chunk));
+        return true;
+      });
+    try {
+      nodeIo.out(`scan ${esc}]8;;https://evil${esc}\\link${esc}[2J\n`);
+      nodeIo.err(`boom\r${esc}[Kforged\n`);
+      nodeIo.rawOut?.(`\r${esc}[K[scan] 1/2\n`);
+    } finally {
+      outSpy.mockRestore();
+      errSpy.mockRestore();
+    }
+    expect(outChunks[0]).toBe("scan link\n");
+    expect(errChunks[0]).toBe("boomforged\n");
+    expect(outChunks[1]).toBe(`\r${esc}[K[scan] 1/2\n`);
+  });
+});

@@ -1,0 +1,19 @@
+node_modules
+dist
+coverage
+.turbo
+pnpm-lock.yaml
+.superpowers
+code-scanner-report-*
+.code-scanner-cache
+packages/e2e/src/golden/
+# Vendored third-party bytes (e.g. the OASIS SARIF schema): prettier must not
+# reformat them — the cited upstream sha256 has to match the file on disk.
+packages/e2e/fixtures/
+examples/demo-repo/
+examples/demo-fixes/
+
+# Session memory of the remember plugin: git-ignored, local only
+.remember/
+.stryker-tmp
+reports

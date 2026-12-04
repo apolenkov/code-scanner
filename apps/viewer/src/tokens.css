@@ -1,0 +1,135 @@
+/* Shared design tokens for the report viewer and the dashboard: warm paper
+ * light, cold graphite dark, one amber accent, and ONE severity palette.
+ * Dark applies through the system preference; the dashboard additionally
+ * pins a theme with [data-theme]. Severity is never colour alone: every
+ * badge also carries a glyph and its label. */
+:root {
+  color-scheme: light dark;
+  --bg: #f6f5f2;
+  --surface: #ffffff;
+  --rule: #d9d6cf;
+  /* Form-control boundary: >= 3:1 against bg and surface (WCAG 1.4.11). */
+  --control: #85827a;
+  --ink: #1b1c20;
+  --ink-2: #5a5c62;
+  --accent: #985f08;
+  --on-accent: #ffffff;
+  --focus: #0b5cad;
+  --run: #1d5fa8;
+  --sev-high: #b42318;
+  --sev-medium: #985f08;
+  --sev-low: #5f6167;
+  --ok: #1a6b3c;
+  /* Code window: light paper tint vs the page, hit stripe fill. */
+  --code-bg: #f1efe9;
+  --code-hit: #d8dee1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15171c;
+    --surface: #1d2027;
+    --rule: #2b2f38;
+    --control: #767b85;
+    --ink: #e6e4de;
+    --ink-2: #9a9c9f;
+    --accent: #d9a441;
+    --on-accent: #15171c;
+    --focus: #7cb7ff;
+    --run: #7cb7ff;
+    --sev-high: #f87171;
+    --sev-medium: #d9a441;
+    --sev-low: #9a9c9f;
+    --ok: #5fc98a;
+    --code-bg: #101216;
+    --code-hit: #212c3b;
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #15171c;
+  --surface: #1d2027;
+  --rule: #2b2f38;
+  --control: #767b85;
+  --ink: #e6e4de;
+  --ink-2: #9a9c9f;
+  --accent: #d9a441;
+  --on-accent: #15171c;
+  --focus: #7cb7ff;
+  --run: #7cb7ff;
+  --sev-high: #f87171;
+  --sev-medium: #d9a441;
+  --sev-low: #9a9c9f;
+  --ok: #5fc98a;
+  --code-bg: #101216;
+  --code-hit: #212c3b;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-rule: var(--rule);
+  --color-control: var(--control);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-run: var(--run);
+  --color-sev-high: var(--sev-high);
+  --color-sev-medium: var(--sev-medium);
+  --color-sev-low: var(--sev-low);
+  --color-ok: var(--ok);
+  --color-code-bg: var(--code-bg);
+  --color-code-hit: var(--code-hit);
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* The viewer components use Tailwind's zinc utility names. Remap them to
+   * the shared tokens so both apps keep one palette. Borders (zinc-700) use
+   * the control colour so form fields stay visible. */
+  --color-zinc-950: var(--bg);
+  --color-zinc-900: var(--surface);
+  --color-zinc-800: var(--rule);
+  --color-zinc-700: var(--control);
+  --color-zinc-600: var(--ink-2);
+  --color-zinc-500: var(--ink-2);
+  --color-zinc-400: var(--ink-2);
+  --color-zinc-300: var(--ink);
+  --color-zinc-200: var(--ink);
+  --color-zinc-100: var(--ink);
+}
+
+/* One focus ring for every interactive element in both apps. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+html {
+  scroll-padding-top: 4rem;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+/* Skip link: first tab stop, visible on focus only. */
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 50;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--control);
+  padding: 0.5rem 0.75rem;
+}
+.skip-link:focus {
+  top: 0.5rem;
+}

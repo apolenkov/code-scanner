@@ -1,0 +1,15 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "skipLibCheck": false,
+    "allowImportingTsExtensions": true,
+    "types": ["node"]
+  },
+  "include": [
+    "../eslint.config.ts",
+    "../eslint-config/*.ts",
+    "../vitest.base.config.ts",
+    "types/**/*.d.ts"
+  ]
+}

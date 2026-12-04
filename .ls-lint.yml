@@ -1,0 +1,11 @@
+# Naming gate for code and tooling trees only. Deliberately not covered:
+# examples/ (fixtures carry non-kebab, Cyrillic and Greek names on purpose),
+# docs/ and openspec/ (prose trees; OpenSpec fixes its own layout), root
+# *.md (conventional UPPERCASE names such as README.md) and non-TS assets
+# such as tools/lang-check.mjs.
+ls:
+  "{apps,packages,eslint-config,tools}/**/*":
+    .ts: kebab-case
+    .tsx: kebab-case
+    .json: kebab-case
+    .md: kebab-case

@@ -1,0 +1,167 @@
+import { useMemo, useState } from "react";
+
+import { FilesPane } from "./files-pane.js";
+import { findingCountLabel } from "./finding-labels.js";
+import { readHash, useHashState } from "./hash-state.js";
+import { loadReport } from "./model.js";
+import { FindingsPane } from "./panes.js";
+
+type Tab = "findings" | "files";
+
+const TABS: readonly { value: Tab; label: string }[] = [
+  { value: "findings", label: "Findings" },
+  { value: "files", label: "Files" },
+];
+
+const repoNameOf = (target: string | undefined): string => {
+  const name = target
+    ?.split(/[\\/]/)
+    .filter((part) => part !== "")
+    .pop();
+  return name === undefined || name === "" ? "Scan Report" : name;
+};
+
+const formatGeneratedAt = (iso: string): string => {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? iso
+    : date.toLocaleString(navigator.languages as string[], {
+        dateStyle: "medium",
+        timeStyle: "short",
+      });
+};
+
+const NEXT_STEP =
+  "Next: open each flagged file at the reported line to verify it, then fix and re-run the scan.";
+
+const SummaryLine = ({
+  report: { files, findings, summary },
+}: {
+  readonly report: ReturnType<typeof loadReport>;
+}) => {
+  const flagged = files.filter((f) => f.verdict === "flagged").length;
+  const headline =
+    flagged === 0
+      ? "No files flagged"
+      : `${flagged} of ${files.length} ${files.length === 1 ? "file" : "files"} flagged`;
+  return (
+    <header className="border-b border-zinc-800 px-4 py-3 wrap-anywhere">
+      <p className="font-mono text-xs text-zinc-400">code-scanner report</p>
+      <h1 className="text-xl font-semibold text-zinc-100">
+        {repoNameOf(summary?.target)}
+      </h1>
+      <p className="mt-1 text-base text-zinc-100">
+        <span className={flagged === 0 ? "text-ok" : "text-sev-high"}>
+          {flagged === 0 ? "✓" : "▲"}
+        </span>{" "}
+        {headline} · {findingCountLabel(findings.length)}
+      </p>
+      <p className="mt-1 font-mono text-xs text-zinc-400">
+        {summary?.target !== undefined && (
+          <span className="break-all">{summary.target}</span>
+        )}
+        {summary?.generatedAt !== undefined && (
+          <>
+            {summary.target !== undefined && " · "}
+            <time dateTime={summary.generatedAt}>
+              {formatGeneratedAt(summary.generatedAt)}
+            </time>
+          </>
+        )}
+      </p>
+      {flagged > 0 && <p className="mt-1 text-xs text-zinc-400">{NEXT_STEP}</p>}
+    </header>
+  );
+};
+
+const isTab = (value: string | undefined): value is Tab =>
+  value === "findings" || value === "files";
+
+const initialTab = (): Tab => {
+  const { tab } = readHash();
+  return isTab(tab) ? tab : "findings";
+};
+
+/** APG tabs, manual activation: arrows/Home/End only move focus; Enter or
+ * Space (native button click) selects. */
+const moveTabFocus = (event: React.KeyboardEvent, index: number): void => {
+  const last = TABS.length - 1;
+  const targets: Readonly<Record<string, number>> = {
+    ArrowRight: (index + 1) % TABS.length,
+    ArrowLeft: (index + last) % TABS.length,
+    Home: 0,
+    End: last,
+  };
+  const item = TABS[targets[event.key] ?? -1];
+  if (item === undefined) return;
+  event.preventDefault();
+  document.getElementById(`tab-${item.value}`)?.focus();
+};
+
+const TabBar = ({
+  tab,
+  onTab,
+}: {
+  readonly tab: Tab;
+  readonly onTab: (tab: Tab) => void;
+}) => (
+  <div
+    role="tablist"
+    aria-label="Report sections"
+    className="flex gap-1 border-b border-zinc-800 px-4 py-2"
+  >
+    {TABS.map((item, index) => (
+      <button
+        key={item.value}
+        id={`tab-${item.value}`}
+        type="button"
+        role="tab"
+        aria-selected={tab === item.value}
+        aria-controls="tabpanel"
+        tabIndex={tab === item.value ? 0 : -1}
+        onClick={() => onTab(item.value)}
+        onKeyDown={(event) => moveTabFocus(event, index)}
+        className={`min-h-8 rounded px-3 py-1 text-sm ${
+          tab === item.value
+            ? "bg-zinc-800 font-semibold text-zinc-100 underline decoration-2 underline-offset-4"
+            : "text-zinc-400 hover:bg-zinc-900"
+        }`}
+      >
+        {item.label}
+      </button>
+    ))}
+  </div>
+);
+
+const skipToResults = (event: React.MouseEvent<HTMLAnchorElement>): void => {
+  event.preventDefault();
+  const main = document.getElementById("main");
+  main?.focus();
+  if (main !== null && "scrollIntoView" in main) {
+    main.scrollIntoView({ block: "start" });
+  }
+};
+
+export const App = () => {
+  const report = useMemo(() => loadReport(), []);
+  const [tab, setTab] = useState<Tab>(initialTab);
+  useHashState({ tab: tab === "findings" ? "" : tab });
+  return (
+    <div className="min-h-screen bg-zinc-950 text-zinc-200">
+      <a href="#main" onClick={skipToResults} className="skip-link">
+        Skip to Results
+      </a>
+      <SummaryLine report={report} />
+      <main id="main" tabIndex={-1}>
+        <TabBar tab={tab} onTab={setTab} />
+        <div id="tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+          {tab === "findings" ? (
+            <FindingsPane report={report} />
+          ) : (
+            <FilesPane report={report} />
+          )}
+        </div>
+      </main>
+    </div>
+  );
+};

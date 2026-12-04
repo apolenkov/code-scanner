@@ -1,0 +1,472 @@
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { App } from "./app.js";
+import type { ReportData } from "./model.js";
+
+const report: ReportData = {
+  schemaVersion: 1,
+  findings: [
+    {
+      id: "f1",
+      paths: ["src/a.ts"],
+      kind: "person-name",
+      detectors: ["agw", "oss"],
+      severity: "medium",
+      span: { startLine: 3, endLine: 3 },
+      excerpt: "Iv…ov [11]",
+      confidence: "medium",
+      detectorVersion: "t@1",
+    },
+    {
+      id: "f2",
+      paths: ["docs/b.md"],
+      kind: "credential-secret",
+      detectors: ["oss"],
+      severity: "high",
+      excerpt: "ab…yz [40]",
+      confidence: "high",
+      detectorVersion: "t@1",
+    },
+  ],
+  files: [
+    { path: "src/a.ts", verdict: "flagged", findingIds: ["f1"] },
+    { path: "docs/b.md", verdict: "flagged", findingIds: ["f2"] },
+    { path: "src/c.ts", verdict: "clean", findingIds: [] },
+  ],
+  summary: { target: "/repo", generatedAt: "2026-09-22T00:00:00Z" },
+};
+
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", "/");
+});
+
+describe("App", () => {
+  it.each(["__proto__", "constructor", "toString"])(
+    "renders a custom stream named %s in filters, rows and details",
+    (stream) => {
+      window.__SCAN_REPORT__ = {
+        ...report,
+        findings: report.findings.map((finding) => ({
+          ...finding,
+          detectors: [stream],
+        })),
+      };
+      render(<App />);
+      expect(
+        within(screen.getByRole("combobox", { name: "Source" })).getByRole(
+          "option",
+          { name: stream },
+        ),
+      ).toBeDefined();
+      expect(screen.getByText("Iv…ov [11]")).toBeDefined();
+      const details = screen.getAllByText("Details", {
+        selector: "summary",
+      })[0];
+      if (details === undefined) throw new Error("expected finding details");
+      const panel = details.closest("details");
+      if (panel === null) throw new Error("expected a details panel");
+      fireEvent.click(details);
+      expect(
+        within(panel).getByText(`Custom stream (${stream})`),
+      ).toBeDefined();
+    },
+  );
+  it("opens a legacy v2 report with triage coverage and classifier findings, without Laya surfaces", () => {
+    const assessment = {
+      status: "scored" as const,
+      ranges: [
+        {
+          id: "0:10",
+          startOffset: 0,
+          endOffset: 10,
+          span: { startLine: 1, endLine: 1 },
+          scores: { personal: 0.9, credentials: 0, corporate: 0, marker: 0 },
+          inputTokens: 24,
+          model: "multilingual",
+          modelRevision: "laya@1",
+          questionVersion: "questions@1",
+        },
+      ],
+      textChars: 10,
+      questionsVersion: "questions@1",
+      model: "multilingual",
+      modelRevision: "laya@1",
+    };
+    window.__SCAN_REPORT__ = {
+      schemaVersion: 2,
+      findings: [
+        {
+          id: "f1",
+          paths: ["src/a.ts"],
+          kind: "classifier-sensitive",
+          detectors: ["laya"],
+          severity: "medium",
+          excerpt: "TO…78 [10]",
+          confidence: "medium",
+          detectorVersion: "laya@1",
+        },
+      ],
+      files: [
+        {
+          path: "src/a.ts",
+          verdict: "flagged",
+          findingIds: ["f1"],
+          sha256: "a".repeat(64),
+          piStatus: "checked",
+          piReason: "laya-threshold",
+        },
+      ],
+      layaAssessments: [
+        { sha256: "a".repeat(64), paths: ["src/a.ts"], assessment },
+      ],
+      piCoverage: {
+        mode: "triage",
+        threshold: 0.3,
+        eligible: 1,
+        selected: 1,
+        checked: 1,
+        notSelected: 0,
+        errors: 0,
+        technicalSkipped: 0,
+        calls: 1,
+      },
+      summary: { target: "/repo", generatedAt: "2026-09-22T00:00:00Z" },
+    } as unknown as ReportData;
+    render(<App />);
+    expect(screen.getByText("TO…78 [10]")).toBeDefined();
+    expect(screen.getByText("Pi mode: triage")).toBeDefined();
+    expect(screen.queryByLabelText("Laya pin status")).toBeNull();
+  });
+
+  it("renders the header, findings tab and both findings", () => {
+    window.__SCAN_REPORT__ = report;
+    render(<App />);
+    expect(screen.getByText("code-scanner report")).toBeDefined();
+    expect(screen.getByText("/repo", { exact: false })).toBeDefined();
+    expect(screen.getByText("Iv…ov [11]")).toBeDefined();
+    expect(screen.getByText("ab…yz [40]")).toBeDefined();
+    expect(
+      within(screen.getByRole("table")).getAllByText("Anonymization gateway"),
+    ).toHaveLength(2);
+    expect(within(screen.getByRole("table")).getAllByText("OSS")).toHaveLength(
+      4,
+    );
+    expect(screen.getByText("Files Processed")).toBeDefined();
+    expect(screen.getByText("Incomplete Checks")).toBeDefined();
+    expect(
+      within(screen.getByRole("combobox", { name: "Kind" })).getByRole(
+        "option",
+        { name: "Person name" },
+      ),
+    ).toBeDefined();
+  });
+
+  it("switches to the files tab and shows verdicts", () => {
+    window.__SCAN_REPORT__ = report;
+    render(<App />);
+    fireEvent.click(screen.getByRole("tab", { name: "Files" }));
+    expect(screen.getAllByText("flagged", { selector: "span" })).toHaveLength(
+      2,
+    );
+    expect(screen.getByText("clean", { selector: "span" })).toBeDefined();
+    expect(screen.getByText("src/c.ts")).toBeDefined();
+  });
+
+  it("allows long target words to wrap while preserving the complete name and path", () => {
+    const name = "synthetic-repository".repeat(12);
+    const target = `/synthetic/${"nested-directory/".repeat(12)}${name}`;
+    window.__SCAN_REPORT__ = {
+      ...report,
+      summary: { ...report.summary, target },
+    };
+    render(<App />);
+
+    const header = screen.getByRole("banner");
+    expect(within(header).getByRole("heading", { level: 1 }).textContent).toBe(
+      name,
+    );
+    expect(within(header).getByText(target).textContent).toBe(target);
+    expect(header.classList.contains("wrap-anywhere")).toBe(true);
+
+    fireEvent.click(screen.getByRole("tab", { name: "Files" }));
+    expect(
+      screen.getByRole("tab", { name: "Files" }).getAttribute("aria-selected"),
+    ).toBe("true");
+    expect(screen.getByText("src/c.ts")).toBeDefined();
+  });
+
+  it("lets the user sort ungrouped findings by file path", () => {
+    const reportFindings = report.findings.map((finding) =>
+      finding.id === "f1"
+        ? { ...finding, paths: ["z/payroll.ts"], severity: "high" as const }
+        : { ...finding, paths: ["a/secret.txt"], severity: "low" as const },
+    );
+    window.__SCAN_REPORT__ = { ...report, findings: reportFindings };
+    render(<App />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Group" }), {
+      target: { value: "none" },
+    });
+    const table = screen.getByRole("table");
+    expect(within(table).getAllByRole("row")[1]?.textContent).toContain(
+      "z/payroll.ts",
+    );
+    fireEvent.change(
+      screen.getByRole("combobox", { name: "Sort Findings By" }),
+      { target: { value: "file" } },
+    );
+    expect(within(table).getAllByRole("row")[1]?.textContent).toContain(
+      "a/secret.txt",
+    );
+  });
+
+  it("groups findings by kind with headers", () => {
+    window.__SCAN_REPORT__ = report;
+    render(<App />);
+    expect(screen.getByText(/Credential or secret · 1/)).toBeDefined();
+    expect(screen.getByText(/Person name · 1/)).toBeDefined();
+  });
+
+  it("renders an empty report without crashing", () => {
+    delete window.__SCAN_REPORT__;
+    render(<App />);
+    expect(screen.getByText(/no findings match the filter/i)).toBeDefined();
+  });
+
+  it("uses a Title Case report heading when the target is empty", () => {
+    window.__SCAN_REPORT__ = {
+      ...report,
+      summary: { ...report.summary, target: "" },
+    };
+    render(<App />);
+    expect(
+      screen.getByRole("heading", { name: "Scan Report", level: 1 }),
+    ).toBeDefined();
+  });
+
+  it("groups by file and keeps clean files visible", () => {
+    window.__SCAN_REPORT__ = report;
+    render(<App />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Group" }), {
+      target: { value: "file" },
+    });
+    expect(screen.getByText("src/c.ts")).toBeDefined();
+    expect(screen.getByText("clean", { selector: "span" })).toBeDefined();
+  });
+
+  it("filters findings by verdict and search query", () => {
+    window.__SCAN_REPORT__ = report;
+    render(<App />);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search" }), {
+      target: { value: "ab…yz" },
+    });
+    expect(screen.queryByText("Iv…ov [11]")).toBeNull();
+    expect(screen.getByText("ab…yz [40]")).toBeDefined();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search" }), {
+      target: { value: "" },
+    });
+    expect(screen.getByText("Iv…ov [11]")).toBeDefined();
+    fireEvent.change(screen.getByRole("combobox", { name: "Verdict" }), {
+      target: { value: "clean" },
+    });
+    expect(screen.getByText(/no findings match the filter/i)).toBeDefined();
+  });
+
+  it("labels revealed excerpts so they are not mistaken for masked values", () => {
+    window.__SCAN_REPORT__ = {
+      ...report,
+      summary: { ...report.summary, reveal: true },
+    };
+    render(<App />);
+    expect(
+      screen.getByRole("columnheader", {
+        name: "Unmasked Excerpt (--reveal)",
+      }),
+    ).toBeDefined();
+  });
+
+  it("uses reveal mode in the file drawer", () => {
+    window.__SCAN_REPORT__ = {
+      ...report,
+      findings: report.findings.map((finding) => ({
+        ...finding,
+        excerpt: "complete matched value",
+      })),
+      summary: { ...report.summary, reveal: true, excerptMode: "revealed" },
+    };
+    render(<App />);
+    fireEvent.click(screen.getByRole("tab", { name: "Files" }));
+    fireEvent.click(screen.getByRole("button", { name: "src/a.ts" }));
+
+    const drawer = screen.getByRole("region", {
+      name: "file findings table",
+    });
+    expect(
+      within(drawer).getByRole("columnheader", {
+        name: "Unmasked Excerpt (--reveal)",
+      }),
+    ).toBeDefined();
+    expect(within(drawer).getByText("complete matched value")).toBeDefined();
+    fireEvent.click(
+      within(drawer).getByText("Details", { selector: "summary" }),
+    );
+    expect(within(drawer).getByText(/This report used --reveal/)).toBeDefined();
+  });
+
+  it("marks exported reveal excerpts as not stored in tables and details", () => {
+    window.__SCAN_REPORT__ = {
+      ...report,
+      findings: report.findings.map((finding) => ({
+        ...finding,
+        excerpt: "…",
+      })),
+      summary: { ...report.summary, reveal: true, excerptMode: "not-stored" },
+    };
+    render(<App />);
+
+    expect(
+      screen.getByRole("columnheader", {
+        name: "Excerpt Not Stored (--reveal)",
+      }),
+    ).toBeDefined();
+    expect(screen.getAllByText("Not stored")).toHaveLength(2);
+    const mainDetails = screen
+      .getAllByText("Details", { selector: "summary" })
+      .at(0);
+    if (mainDetails === undefined) {
+      throw new Error("expected finding details in the main table");
+    }
+    fireEvent.click(mainDetails);
+    const mainDetailsPanel = mainDetails.closest("details");
+    if (mainDetailsPanel === null) {
+      throw new Error("expected main table details panel");
+    }
+    expect(
+      within(mainDetailsPanel).getByText(
+        /does not store excerpts in local history/,
+      ),
+    ).toBeDefined();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Files" }));
+    fireEvent.click(screen.getByRole("button", { name: "src/a.ts" }));
+    const drawer = screen.getByRole("region", {
+      name: "file findings table",
+    });
+    expect(
+      within(drawer).getByRole("columnheader", {
+        name: "Excerpt Not Stored (--reveal)",
+      }),
+    ).toBeDefined();
+    expect(within(drawer).getByText("Not stored")).toBeDefined();
+    fireEvent.click(
+      within(drawer).getByText("Details", { selector: "summary" }),
+    );
+    const drawerDetailsPanel = within(drawer)
+      .getByText("Details", { selector: "summary" })
+      .closest("details");
+    if (drawerDetailsPanel === null) {
+      throw new Error("expected file drawer details panel");
+    }
+    expect(
+      within(drawerDetailsPanel).getByText(
+        /does not store excerpts in local history/,
+      ),
+    ).toBeDefined();
+  });
+
+  it("keeps a file group emptied by a kind filter only when search hits its path", () => {
+    window.__SCAN_REPORT__ = report;
+    render(<App />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Group" }), {
+      target: { value: "file" },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: "Kind" }), {
+      target: { value: "person-name" },
+    });
+    expect(screen.queryByText("docs/b.md")).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search" }), {
+      target: { value: "b.md" },
+    });
+    expect(screen.getByText("docs/b.md")).toBeDefined();
+    expect(screen.queryByText("ab…yz [40]")).toBeNull();
+  });
+
+  it.each([
+    {
+      count: 0,
+      headline: "No files flagged",
+      findingLabel: "0 findings",
+      statusLabel: "0 of 0 findings shown",
+    },
+    {
+      count: 1,
+      headline: "1 of 1 file flagged",
+      findingLabel: "1 finding",
+      statusLabel: "1 of 1 finding shown",
+    },
+    {
+      count: 2,
+      headline: "2 of 2 files flagged",
+      findingLabel: "2 findings",
+      statusLabel: "2 of 2 findings shown",
+    },
+  ])(
+    "uses grammatical count labels for $count findings and files",
+    ({ count, headline, findingLabel, statusLabel }) => {
+      window.__SCAN_REPORT__ = {
+        ...report,
+        findings: report.findings.slice(0, count),
+        files: report.files.slice(0, count),
+      };
+      render(<App />);
+      expect(
+        within(screen.getByRole("banner")).getByText(
+          `${headline} · ${findingLabel}`,
+          { exact: false },
+        ),
+      ).toBeDefined();
+      expect(screen.getByRole("status").textContent).toBe(statusLabel);
+    },
+  );
+
+  it("keeps the singular total when a filter hides the only finding", () => {
+    window.__SCAN_REPORT__ = {
+      ...report,
+      findings: report.findings.slice(0, 1),
+      files: report.files.slice(0, 1),
+    };
+    render(<App />);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search" }), {
+      target: { value: "no-matching-synthetic-finding" },
+    });
+    expect(screen.getByRole("status").textContent).toBe("0 of 1 finding shown");
+    expect(screen.queryByText("Iv…ov [11]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Clear Filters" }));
+    expect(screen.getByRole("status").textContent).toBe("1 of 1 finding shown");
+    expect(screen.getByText("Iv…ov [11]")).toBeDefined();
+  });
+
+  it("offers file-only directories in the directory select when grouped by file", () => {
+    window.__SCAN_REPORT__ = {
+      schemaVersion: 1,
+      findings: [],
+      files: [{ path: "vendor/empty.ts", verdict: "clean", findingIds: [] }],
+    };
+    render(<App />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Group" }), {
+      target: { value: "file" },
+    });
+    const select = screen.getByRole("combobox", { name: "Directory" });
+    const options = [...select.querySelectorAll("option")].map((option) =>
+      option.getAttribute("value"),
+    );
+    expect(options).toContain("vendor");
+  });
+});

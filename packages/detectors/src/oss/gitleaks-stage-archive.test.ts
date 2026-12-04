@@ -1,0 +1,179 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+
+import { afterEach, describe, expect, it } from "vitest";
+
+import {
+  stageScanDir,
+  stageTrackedGitleaksFiles,
+} from "./gitleaks-stage.adapter.js";
+
+const MAX_FILE_BYTES = 1024 * 1024;
+const roots: string[] = [];
+
+afterEach(() => {
+  roots
+    .splice(0)
+    .forEach((dir) => rmSync(dir, { recursive: true, force: true }));
+});
+
+const makeRoot = (): string => {
+  const dir = mkdtempSync(join(tmpdir(), "stage-archive-"));
+  roots.push(dir);
+  return dir;
+};
+
+const write = (root: string, path: string, content: string | Buffer): void => {
+  mkdirSync(dirname(join(root, path)), { recursive: true });
+  writeFileSync(join(root, path), content);
+};
+
+interface Staged {
+  readonly scanRoot: string;
+  readonly tracked: ReadonlySet<string>;
+  readonly names: Map<string, string>;
+  readonly collisions: string[];
+}
+
+const stage = async (
+  repo: string,
+  paths: readonly string[],
+  maxFileBytes = MAX_FILE_BYTES,
+): Promise<Staged> => {
+  const scanRoot = join(makeRoot(), "source");
+  mkdirSync(scanRoot);
+  const names = new Map<string, string>();
+  const collisions: string[] = [];
+  const tracked = await stageTrackedGitleaksFiles(
+    repo,
+    scanRoot,
+    new Set(paths),
+    maxFileBytes,
+    undefined,
+    collisions,
+    names,
+  );
+  return { scanRoot, tracked, names, collisions };
+};
+
+describe("staging names", () => {
+  it("stages docx, xlsx, jar and tgz under names gitleaks unpacks", async () => {
+    const repo = makeRoot();
+    for (const path of ["a/x.docx", "a/y.xlsx", "lib/z.jar", "pkg.tgz"]) {
+      write(repo, path, Buffer.from([0x50, 0x4b, 0, 1]));
+    }
+    const { scanRoot, tracked, names } = await stage(repo, [
+      "a/x.docx",
+      "a/y.xlsx",
+      "lib/z.jar",
+      "pkg.tgz",
+    ]);
+    expect(Object.fromEntries(names)).toEqual({
+      "a/x.docx.zip": "a/x.docx",
+      "a/y.xlsx.zip": "a/y.xlsx",
+      "lib/z.jar.zip": "lib/z.jar",
+      "pkg.tar.gz": "pkg.tgz",
+    });
+    expect([...tracked].sort()).toEqual([
+      "a/x.docx",
+      "a/y.xlsx",
+      "lib/z.jar",
+      "pkg.tgz",
+    ]);
+    expect(existsSync(join(scanRoot, "a/x.docx.zip"))).toBe(true);
+    expect(existsSync(join(scanRoot, "a/x.docx"))).toBe(false);
+  });
+
+  it("stages a non-archive binary up to 1 MiB as text and a bigger one as is", async () => {
+    const repo = makeRoot();
+    write(repo, "b/small.bin", Buffer.from([0, 1, 2]));
+    write(repo, "b/big.bin", Buffer.alloc(MAX_FILE_BYTES + 1, 1));
+    write(repo, "b/pic.png", Buffer.from([0, 1]));
+    const { scanRoot, names } = await stage(repo, [
+      "b/small.bin",
+      "b/big.bin",
+      "b/pic.png",
+    ]);
+    expect(Object.fromEntries(names)).toEqual({
+      "b/small.bin.codescan.txt": "b/small.bin",
+      "b/big.bin": "b/big.bin",
+      "b/pic.png": "b/pic.png",
+    });
+    expect(existsSync(join(scanRoot, "b/small.bin"))).toBe(false);
+  });
+
+  it("an over-cap archive container is still renamed and streamed raw", async () => {
+    const repo = makeRoot();
+    write(repo, "big.docx", Buffer.alloc(64, 1));
+    const { scanRoot, names } = await stage(repo, ["big.docx"], 16);
+    expect([...names.keys()]).toEqual(["big.docx.zip"]);
+    expect(existsSync(join(scanRoot, "big.docx.zip"))).toBe(true);
+  });
+
+  it.each([
+    [["x.docx", "x.docx.zip"], "x.docx", "x.docx.zip"],
+    [["x.docx.zip", "x.docx"], "x.docx.zip", "x.docx"],
+  ])(
+    "tracked %j: the first path wins the leaf, the twin is a collision",
+    async (order, winner, loser) => {
+      const repo = makeRoot();
+      for (const path of order) write(repo, path, Buffer.from([0x50, 0x4b, 0]));
+      const { tracked, names, collisions } = await stage(repo, order);
+      expect([...tracked]).toEqual([winner]);
+      expect(Object.fromEntries(names)).toEqual({ "x.docx.zip": winner });
+      expect(collisions).toEqual([loser]);
+    },
+  );
+
+  it.each([
+    [["x.tgz", "x.tar.gz"], "x.tgz", "x.tar.gz"],
+    [["x.tar.gz", "x.tgz"], "x.tar.gz", "x.tgz"],
+  ])(
+    "tracked %j: .tgz and .tar.gz share one leaf, the first wins",
+    async (order, winner, loser) => {
+      const repo = makeRoot();
+      for (const path of order) write(repo, path, Buffer.from([0x1f, 0x8b, 0]));
+      const { tracked, names, collisions } = await stage(repo, order);
+      expect([...tracked]).toEqual([winner]);
+      expect(Object.fromEntries(names)).toEqual({ "x.tar.gz": winner });
+      expect(collisions).toEqual([loser]);
+    },
+  );
+
+  it.each([
+    ["x.docx", "x.docx.zip/a"],
+    ["x.docx.zip/a", "x.docx"],
+  ])(
+    "a container whose staged name is a directory of another path (%s, %s) is a collision, not a failure",
+    async (...order) => {
+      const repo = makeRoot();
+      for (const path of order) write(repo, path, Buffer.from([0x50, 0x4b, 0]));
+      const { tracked, collisions } = await stage(repo, order);
+      expect(tracked.size).toBe(1);
+      expect(collisions).toHaveLength(1);
+      expect(new Set([...tracked, ...collisions])).toEqual(new Set(order));
+    },
+  );
+});
+
+describe("scan dir", () => {
+  it("creates the unpack dir private (0700), beside and not inside the scan tree", () => {
+    const dir = makeRoot();
+    const repo = makeRoot();
+    const staged = stageScanDir(dir, repo);
+    expect(staged.ok).toBe(true);
+    if (!staged.ok) return;
+    expect(statSync(staged.paths.unpackPath).mode & 0o777).toBe(0o700);
+    expect(staged.paths.unpackPath.startsWith(staged.paths.scanRoot)).toBe(
+      false,
+    );
+  });
+});

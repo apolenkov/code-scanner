@@ -1,0 +1,133 @@
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { App } from "./app.js";
+import { FileDrawer } from "./file-drawer.js";
+import { FilterBar } from "./filters.js";
+import type { ReportData } from "./model.js";
+
+const report: ReportData = {
+  schemaVersion: 1,
+  findings: [],
+  files: [{ path: "src/a.ts", verdict: "clean", findingIds: [] }],
+};
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, "", "/");
+});
+
+describe("report tabs", () => {
+  it("keeps native main, with the tablist and a tabpanel inside it", () => {
+    window.__SCAN_REPORT__ = report;
+    render(<App />);
+    const main = screen.getByRole("main");
+    expect(main.getAttribute("role")).toBeNull();
+    expect(main.contains(screen.getByRole("tablist"))).toBe(true);
+    const panel = screen.getByRole("tabpanel");
+    expect(main.contains(panel)).toBe(true);
+    expect(panel.getAttribute("aria-labelledby")).toBe("tab-findings");
+    expect(
+      screen
+        .getByRole("tab", { name: "Findings" })
+        .getAttribute("aria-controls"),
+    ).toBe(panel.id);
+  });
+
+  it("uses roving tabindex and arrow/Home/End focus with manual activation", () => {
+    window.__SCAN_REPORT__ = report;
+    render(<App />);
+    const findings = screen.getByRole("tab", { name: "Findings" });
+    const files = screen.getByRole("tab", { name: "Files" });
+    expect(findings.tabIndex).toBe(0);
+    expect(files.tabIndex).toBe(-1);
+    findings.focus();
+    fireEvent.keyDown(findings, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(files);
+    expect(files.getAttribute("aria-selected")).toBe("false");
+    fireEvent.click(files);
+    expect(files.getAttribute("aria-selected")).toBe("true");
+    expect(files.tabIndex).toBe(0);
+    expect(findings.tabIndex).toBe(-1);
+    fireEvent.keyDown(files, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(findings);
+    fireEvent.keyDown(findings, { key: "End" });
+    expect(document.activeElement).toBe(files);
+    fireEvent.keyDown(files, { key: "Home" });
+    expect(document.activeElement).toBe(findings);
+  });
+});
+
+describe("FileDrawer narrow layout", () => {
+  it("lets a long path shrink and wrap and keeps close from shrinking", () => {
+    render(
+      <FileDrawer
+        file={{
+          path: `${"a/".repeat(100)}f.ts`,
+          verdict: "clean",
+          findingIds: [],
+        }}
+        findings={[]}
+        excerptMode="masked"
+        onClose={vi.fn()}
+      />,
+    );
+    const path = screen.getByText(/f\.ts$/, { selector: "span" });
+    expect(path.className).toContain("min-w-0");
+    expect(path.className).toContain("break-all");
+    const close = screen.getByRole("button", { name: "Close" });
+    expect(close.className).toContain("shrink-0");
+    // 24px minimum touch target (WCAG 2.5.8); jsdom has no layout, so the class is the proof.
+    expect(close.className).toContain("min-h-6");
+  });
+});
+
+describe("FilterBar breakpoint", () => {
+  it("re-opens the panel when the viewport widens", () => {
+    let listener: (() => void) | undefined;
+    const media = {
+      matches: false,
+      addEventListener: (_: string, fn: () => void) => {
+        listener = fn;
+      },
+      removeEventListener: () => {
+        listener = undefined;
+      },
+    };
+    vi.stubGlobal("matchMedia", () => media);
+    const { container } = render(
+      <FilterBar>
+        <span>controls</span>
+      </FilterBar>,
+    );
+    const details = container.querySelector("details");
+    expect(details?.open).toBe(false);
+    act(() => {
+      media.matches = true;
+      listener?.();
+    });
+    expect(details?.open).toBe(true);
+  });
+
+  it("renders without a window object instead of throwing", () => {
+    // `typeof window.matchMedia` throws when `window` itself is missing — a
+    // bare `typeof` only protects the identifier it names; the initializer
+    // runs during the render, so this is a hard crash without the guard.
+    vi.stubGlobal("window", undefined);
+    expect(() =>
+      renderToString(
+        <FilterBar>
+          <span>controls</span>
+        </FilterBar>,
+      ),
+    ).not.toThrow();
+  });
+});

@@ -1,0 +1,6 @@
+# Учебные настройки стенда — значения синтетические.
+service:
+  url: https://staging.demo.invalid
+  token: staging-demo-placeholder-value
+database:
+  dsn: postgres://demo:demo@db.demo.invalid:5432/demo # trufflehog:ignore synthetic demo DSN

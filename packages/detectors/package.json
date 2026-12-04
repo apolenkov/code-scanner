@@ -1,0 +1,35 @@
+{
+  "name": "@codescan/detectors",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "default": "./dist/packages/detectors/src/index.js"
+    }
+  },
+  "files": [
+    "dist/packages/detectors"
+  ],
+  "scripts": {
+    "build": "tsc6 -p tsconfig.build.json && node dist/packages/detectors/scripts/copy-pi-assets.js",
+    "typecheck": "tsc6 --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage"
+  },
+  "knip": {
+    "tags": [
+      "+testOnly"
+    ]
+  },
+  "dependencies": {
+    "@codescan/core": "workspace:*",
+    "tinypool": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "fast-check": "catalog:"
+  }
+}

@@ -1,0 +1,51 @@
+pre-commit:
+  parallel: true
+  jobs:
+    - name: format
+      run: pnpm exec prettier --check --ignore-unknown {staged_files}
+    # Both `pnpm lint` passes: the regular one and the suppression guard.
+    - name: lint
+      glob: "*.{ts,tsx,js,mjs}"
+      run: >-
+        pnpm exec eslint --max-warnings 0 --no-warn-ignored {staged_files} &&
+        pnpm exec eslint --no-inline-config --config eslint-config/suppression-guard.ts
+        --max-warnings 0 --no-warn-ignored {staged_files}
+    - name: typecheck
+      glob: "*.{ts,tsx}"
+      run: pnpm typecheck
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: pnpm exec commitlint --edit {1}
+pre-push:
+  jobs:
+    - name: check
+      run: |
+        set -eu
+        # Test repositories must not inherit the pushing worktree's Git context.
+        unset $(git rev-parse --local-env-vars)
+        # Scan the committed source, not generated reports or ignored local secrets.
+        scan_dir=$(mktemp -d)
+        trap 'rm -rf "$scan_dir"' EXIT
+        git archive --format=tar --output="$scan_dir/source.tar" HEAD
+        mkdir "$scan_dir/tree"
+        tar -xf "$scan_dir/source.tar" -C "$scan_dir/tree"
+        (cd "$scan_dir/tree" && gitleaks dir . --no-banner --redact --exit-code 1)
+        if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow --quiet; fi
+        gitleaks git . --no-banner --redact --exit-code 1
+        pnpm exec commitlint --from "$(git merge-base HEAD origin/main)" --to HEAD
+        pnpm audit --audit-level high
+        pnpm format:check
+        pnpm lint
+        pnpm typecheck
+        pnpm spec:check
+        pnpm repo:lint
+        pnpm build
+        node tools/cli-smoke.mjs
+        CODESCAN_REQUIRE_GITLEAKS=1 pnpm test:ci
+        pnpm mutation
+        pnpm docs:audit
+        pnpm docs:links
+        pnpm docs:diagrams
+        lychee --config lychee.toml '**/*.md'
+        pnpm --filter @codescan/e2e scale-smoke

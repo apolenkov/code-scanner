@@ -1,0 +1,56 @@
+// HTTP status of each frozen UI API error code (see UiApiError).
+
+const HTTP = {
+  badRequest: 400,
+  forbidden: 403,
+  notFound: 404,
+  methodNotAllowed: 405,
+  conflict: 409,
+  payloadTooLarge: 413,
+  unprocessable: 422,
+  tooManyRequests: 429,
+  internal: 500,
+  unavailable: 503,
+} as const;
+
+const STATUS_BY_CODE: Readonly<Record<string, number>> = {
+  "invalid-json": HTTP.badRequest,
+  "auth-required": HTTP.forbidden,
+  forbidden: HTTP.forbidden,
+  "method-not-allowed": HTTP.methodNotAllowed,
+  "not-found": HTTP.notFound,
+  "scan-already-running": HTTP.conflict,
+  "queue-full": HTTP.conflict,
+  "not-queued": HTTP.conflict,
+  "stream-present": HTTP.conflict,
+  "head-drift": HTTP.conflict,
+  "not-running": HTTP.conflict,
+  "stream-not-skippable": HTTP.conflict,
+  "context-mismatch": HTTP.conflict,
+  "rate-limited": HTTP.tooManyRequests,
+  "payload-too-large": HTTP.payloadTooLarge,
+  "invalid-request": HTTP.unprocessable,
+  "unknown-stream": HTTP.unprocessable,
+  "empty-oss-tools": HTTP.unprocessable,
+  "not-a-repo": HTTP.unprocessable,
+  "preflight-failed": HTTP.unprocessable,
+  "deadline-past": HTTP.unprocessable,
+  "resume-mismatch": HTTP.unprocessable,
+  "inputs-drift": HTTP.unprocessable,
+  "context-refused": HTTP.unprocessable,
+  "context-too-large": HTTP.unprocessable,
+  "context-binary": HTTP.unprocessable,
+  "detector-fp-mismatch": HTTP.unprocessable,
+  "reveal-scan": HTTP.unprocessable,
+  "judge-deferred": HTTP.unprocessable,
+  "triage-removed": HTTP.unprocessable,
+  "laya-removed": HTTP.unprocessable,
+  "run-manager-unavailable": HTTP.unavailable,
+  "context-unavailable": HTTP.unavailable,
+  "context-busy": HTTP.unavailable,
+  "drift-unavailable": HTTP.unavailable,
+  "static-unavailable": HTTP.unavailable,
+};
+
+export const statusForCode = (code: string): number =>
+  STATUS_BY_CODE[code] ?? HTTP.internal;

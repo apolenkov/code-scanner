@@ -1,0 +1,135 @@
+import { ESLint } from "eslint";
+import { describe, expect, it } from "vitest";
+
+const eslint = new ESLint();
+const guard = new ESLint({
+  overrideConfigFile: "eslint-config/suppression-guard.ts",
+  allowInlineConfig: false,
+});
+const detector = "packages/detectors/src/agw/agw.detector.ts";
+
+describe("detector import expression policy", { timeout: 30_000 }, () => {
+  it.each([
+    'export type Platform = typeof import("../pi/pi.adapter.js");',
+    'export const platform = import("../pi/pi.adapter.js");',
+  ])("rejects imports that bypass stream boundaries: %s", async (text) => {
+    for (const engine of [eslint, guard]) {
+      const results = await engine.lintText(text, { filePath: detector });
+      expect(results.flatMap((result) => result.messages)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ ruleId: "no-restricted-syntax" }),
+        ]),
+      );
+    }
+  });
+
+  it("does not let a local exception hide an inline type import", async () => {
+    const results = await guard.lintText(
+      '// eslint-disable-next-line no-restricted-syntax -- bypass stream boundaries\nexport type Platform = typeof import("../pi/pi.adapter.js");',
+      { filePath: detector },
+    );
+    expect(results.flatMap((result) => result.messages)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ ruleId: "no-restricted-syntax" }),
+      ]),
+    );
+  });
+
+  it("retains static platform imports in detector adapters", async () => {
+    const results = await eslint.lintText(
+      'export type { Stats } from "node:fs";',
+      { filePath: detector },
+    );
+    expect(results.flatMap((result) => result.messages)).toEqual([]);
+  });
+
+  it("retains dynamic imports in the detector test contour", async () => {
+    const results = await guard.lintText(
+      'export const platform = import("node:fs");',
+      { filePath: "packages/detectors/src/agw/agw.detector.test.ts" },
+    );
+    expect(results.flatMap((result) => result.messages)).toEqual([]);
+  });
+});
+
+describe("detector package boundaries", { timeout: 30_000 }, () => {
+  it.each([
+    [
+      "packages/detectors/scripts/copy-pi-assets.ts",
+      "../../core/src/domain/finding.js",
+    ],
+    [
+      "packages/detectors/src/agw/agw.detector.test.ts",
+      "../../../core/src/domain/finding.js",
+    ],
+  ])("blocks inline type escapes from %s to %s", async (filePath, target) => {
+    for (const engine of [eslint, guard]) {
+      const results = await engine.lintText(
+        `export type InternalFinding = import("${target}").Finding;`,
+        { filePath },
+      );
+      const messages = results.flatMap((result) => result.messages);
+      expect(messages.filter((message) => message.fatal)).toEqual([]);
+      expect(messages.map((message) => message.ruleId)).toContain(
+        "no-restricted-syntax",
+      );
+    }
+  });
+
+  it("retains platform and public-facade type imports in tests", async () => {
+    const filePath = "packages/detectors/src/agw/agw.detector.test.ts";
+    for (const engine of [eslint, guard]) {
+      const results = await engine.lintText(
+        'export type Platform = typeof import("node:fs");\nexport type Core = typeof import("@codescan/core");',
+        { filePath },
+      );
+      const ids = results.flatMap((result) =>
+        result.messages.map((message) => message.ruleId),
+      );
+      expect(ids).not.toContain("no-restricted-syntax");
+      expect(ids).not.toContain("import-x/no-restricted-paths");
+    }
+  });
+
+  it.each([
+    [detector, "../../../core/src/infrastructure/git-discovery.adapter.js"],
+    [detector, "../../../../apps/cli/src/cli.js"],
+    [
+      "packages/detectors/src/index.ts",
+      "../../core/src/application/detector.port.js",
+    ],
+    [
+      "packages/detectors/src/shared/http-body.ts",
+      "../../../core/src/domain/finding.js",
+    ],
+    [
+      "packages/detectors/scripts/copy-pi-assets.ts",
+      "../../core/src/infrastructure/git-discovery.adapter.js",
+    ],
+    [
+      "packages/detectors/src/agw/agw.detector.test.ts",
+      "../../../core/src/infrastructure/git-discovery.adapter.js",
+    ],
+  ])("rejects relative escapes from %s to %s", async (filePath, target) => {
+    const results = await eslint.lintText(`export * from "${target}";`, {
+      filePath,
+    });
+    const messages = results.flatMap((result) => result.messages);
+    expect(messages.filter((message) => message.fatal)).toEqual([]);
+    expect(messages.map((message) => message.ruleId)).toContain(
+      "import-x/no-restricted-paths",
+    );
+  });
+
+  it.each([
+    "@codescan/core",
+    "../../../core/src/index.js",
+    "../pi/index.js",
+    "../shared/http-body.js",
+  ])("allows the public boundary %s", async (target) => {
+    const results = await eslint.lintText(`export * from "${target}";`, {
+      filePath: detector,
+    });
+    expect(results.flatMap((result) => result.messages)).toEqual([]);
+  });
+});

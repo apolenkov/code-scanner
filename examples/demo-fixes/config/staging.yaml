@@ -1,0 +1,6 @@
+# Учебные настройки стенда — учётные данные подставляются из окружения.
+service:
+  url: https://staging.demo.invalid
+  token: "${DEMO_STAGING_TOKEN}"
+database:
+  dsn: "${DEMO_STAGING_DSN}"

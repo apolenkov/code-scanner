@@ -1,0 +1,186 @@
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import type { DashboardApi } from "../api/dashboard-api.js";
+import type { ScanListPage } from "../api/types.js";
+import { makeScanSummary } from "../test-utils/fixtures.js";
+import { useScanPages } from "./use-scan-pages.js";
+
+const page = (ids: readonly string[], total: number): ScanListPage => ({
+  scans: ids.map((id) => makeScanSummary({ id })),
+  total,
+});
+
+const renderPages = (api: DashboardApi, repo: string) =>
+  renderHook(
+    ({ repoFilter }: { readonly repoFilter: string }) =>
+      useScanPages(api, repoFilter),
+    { initialProps: { repoFilter: repo } },
+  );
+
+const scanIds = (result: {
+  current: { scans: readonly { id: string }[] };
+}): readonly string[] => result.current.scans.map((scan) => scan.id);
+
+describe("useScanPages", () => {
+  it("appends subsequent pages to the loaded history", async () => {
+    const listScans = vi
+      .fn<DashboardApi["listScans"]>()
+      .mockResolvedValueOnce(page(["a1"], 2))
+      .mockResolvedValueOnce(page(["a2"], 2));
+    const api = { listScans } as unknown as DashboardApi;
+    const { result } = renderPages(api, "repo-a");
+
+    await waitFor(() => expect(scanIds(result)).toEqual(["a1"]));
+    act(() => {
+      result.current.loadMore();
+    });
+    await waitFor(() => expect(scanIds(result)).toEqual(["a1", "a2"]));
+  });
+
+  it("drops a late next-page response when the repo filter changed", async () => {
+    const stale = Promise.withResolvers<ScanListPage>();
+    const listScans = vi
+      .fn<DashboardApi["listScans"]>()
+      .mockResolvedValueOnce(page(["a1"], 3))
+      .mockReturnValueOnce(stale.promise)
+      .mockResolvedValue(page(["b1"], 1));
+    const api = { listScans } as unknown as DashboardApi;
+    const { result, rerender } = renderPages(api, "repo-a");
+
+    await waitFor(() => expect(scanIds(result)).toEqual(["a1"]));
+    act(() => {
+      result.current.loadMore();
+    });
+    rerender({ repoFilter: "repo-b" });
+    await waitFor(() => expect(scanIds(result)).toEqual(["b1"]));
+
+    await act(async () => {
+      stale.resolve(page(["a2"], 3));
+      await Promise.resolve();
+    });
+    expect(scanIds(result)).toEqual(["b1"]);
+  });
+
+  it("drops a deferred first-page response after the filter cycles A → B → A", async () => {
+    const staleA = Promise.withResolvers<ScanListPage>();
+    const freshA = Promise.withResolvers<ScanListPage>();
+    const listScans = vi
+      .fn<DashboardApi["listScans"]>()
+      .mockReturnValueOnce(staleA.promise)
+      .mockResolvedValueOnce(page(["b1"], 1))
+      .mockReturnValueOnce(freshA.promise);
+    const api = { listScans } as unknown as DashboardApi;
+    const { result, rerender } = renderPages(api, "repo-a");
+
+    rerender({ repoFilter: "repo-b" });
+    await waitFor(() => expect(scanIds(result)).toEqual(["b1"]));
+    rerender({ repoFilter: "repo-a" });
+
+    // The deferred response was fetched under the first visit to repo-a —
+    // resolving it must not displace the in-flight reload of the second.
+    await act(async () => {
+      staleA.resolve(page(["a1-stale"], 7));
+      await Promise.resolve();
+    });
+    expect(result.current.loading).toBe(true);
+    expect(scanIds(result)).toEqual([]);
+
+    await act(async () => {
+      freshA.resolve(page(["a2"], 1));
+      await Promise.resolve();
+    });
+    expect(scanIds(result)).toEqual(["a2"]);
+    expect(result.current.total).toBe(1);
+  });
+
+  it("drops a deferred next-page response after the filter cycles A → B → A", async () => {
+    const stalePage = Promise.withResolvers<ScanListPage>();
+    const listScans = vi
+      .fn<DashboardApi["listScans"]>()
+      .mockResolvedValueOnce(page(["a1"], 3))
+      .mockReturnValueOnce(stalePage.promise)
+      .mockResolvedValueOnce(page(["b1"], 1))
+      .mockResolvedValueOnce(page(["a2"], 3));
+    const api = { listScans } as unknown as DashboardApi;
+    const { result, rerender } = renderPages(api, "repo-a");
+
+    await waitFor(() => expect(scanIds(result)).toEqual(["a1"]));
+    act(() => {
+      result.current.loadMore();
+    });
+    rerender({ repoFilter: "repo-b" });
+    await waitFor(() => expect(scanIds(result)).toEqual(["b1"]));
+    rerender({ repoFilter: "repo-a" });
+    await waitFor(() => expect(scanIds(result)).toEqual(["a2"]));
+
+    await act(async () => {
+      stalePage.resolve(page(["a1-late"], 3));
+      await Promise.resolve();
+    });
+    expect(scanIds(result)).toEqual(["a2"]);
+  });
+
+  it("clears hasMore on a failed page until retry restarts the listing", async () => {
+    const listScans = vi
+      .fn<DashboardApi["listScans"]>()
+      .mockResolvedValueOnce(page(["a1"], 2))
+      .mockRejectedValueOnce(new Error("boom"))
+      .mockResolvedValueOnce(page(["a1"], 2))
+      .mockResolvedValueOnce(page(["a2"], 2));
+    const api = { listScans } as unknown as DashboardApi;
+    const { result } = renderPages(api, "repo-a");
+
+    await waitFor(() => expect(scanIds(result)).toEqual(["a1"]));
+    act(() => {
+      result.current.loadMore();
+    });
+    await waitFor(() => expect(result.current.error?.message).toBe("boom"));
+    expect(result.current.hasMore).toBe(false);
+
+    act(() => {
+      result.current.retry();
+    });
+    await waitFor(() => expect(scanIds(result)).toEqual(["a1"]));
+    expect(result.current.error).toBeUndefined();
+    act(() => {
+      result.current.loadMore();
+    });
+    await waitFor(() => expect(scanIds(result)).toEqual(["a1", "a2"]));
+  });
+
+  it("ignores a load-more dispatched by a stale render in the reset gap", async () => {
+    const stalePage = Promise.withResolvers<ScanListPage>();
+    const firstB = Promise.withResolvers<ScanListPage>();
+    const listScans = vi
+      .fn<DashboardApi["listScans"]>()
+      .mockResolvedValueOnce(page(["a1"], 3))
+      .mockReturnValueOnce(firstB.promise)
+      .mockReturnValueOnce(stalePage.promise);
+    const api = { listScans } as unknown as DashboardApi;
+    const { result, rerender } = renderPages(api, "repo-a");
+
+    await waitFor(() => expect(scanIds(result)).toEqual(["a1"]));
+    const staleLoadMore = result.current.loadMore;
+    rerender({ repoFilter: "repo-b" });
+
+    // A sentinel holding the previous render's loadMore fires while the
+    // new filter's first page is still in flight — the repo guard inside
+    // that closure still sees repo-a, so only the request epoch can stop it.
+    act(() => {
+      staleLoadMore();
+    });
+    expect(result.current.loadingMore).toBe(false);
+
+    await act(async () => {
+      stalePage.resolve(page(["a2"], 3));
+      await Promise.resolve();
+    });
+    await act(async () => {
+      firstB.resolve(page(["b1"], 1));
+      await Promise.resolve();
+    });
+    expect(scanIds(result)).toEqual(["b1"]);
+    expect(result.current.loadingMore).toBe(false);
+  });
+});

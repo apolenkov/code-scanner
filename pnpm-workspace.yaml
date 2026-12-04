@@ -1,0 +1,113 @@
+packages:
+  - apps/*
+  - packages/*
+
+catalog:
+  "@types/node": "26.6.5"
+  "@types/react": ^19.3.0
+  "@types/react-dom": "^19.3.0"
+  "@vitejs/plugin-react": "^6.1.2"
+  "@tailwindcss/vite": ^4.3.3
+  tailwindcss: ^4.3.3
+  tsx: "^4.23.15"
+  react: ^19.3.0
+  react-dom: ^19.3.0
+  vite: ">=8.1.5 <9"
+  vite-plugin-singlefile: "^2.3.3"
+  # iconv-lite ships its own types; never add the deprecated @types/iconv-lite
+  # stub — its index.d.ts would shadow the bundled typings.
+  iconv-lite: "^0.7.3"
+  jsdom: "^30.1.2"
+  tinypool: "^2.2.0"
+  fast-check: "^4.10.2"
+  "@testing-library/react": "^16.3.3"
+
+# pnpm 11+ build script allowlist (native / postinstall tooling).
+allowBuilds:
+  esbuild: true
+  # eslint-import-resolver-typescript depends on unrs-resolver, whose install
+  # script selects the native binding the platform optional deps ship.
+  unrs-resolver: true
+  # Declined: the lefthook postinstall installs git hooks, which the root
+  # `prepare` script already does.
+  lefthook: false
+  # Declined: the postinstall downloads Chrome; CI and dev use a system
+  # Chromium via PUPPETEER_EXECUTABLE_PATH (see docs:diagrams).
+  puppeteer: false
+
+# These plugins currently publish peer ranges through ESLint 9, while this
+# repository deliberately runs the verified ESLint 10 toolchain. Keep the
+# exception scoped to the two plugin-to-ESLint edges; all other peer contracts
+# remain strict and visible to pnpm.
+peerDependencyRules:
+  allowedVersions:
+    "eslint-plugin-react>eslint": ">=10 <11"
+    "eslint-plugin-jsx-a11y>eslint": ">=10 <11"
+
+overrides:
+  # Upper bounds are load-bearing on EVERY entry: an open-ended floor lets
+  # `pnpm update` carry the package across a major silently, which is a
+  # decision, not a currency bump.
+  vite: ">=8.1.5 <9"
+  # Keep both brace-expansion ranges: the graph contains incompatible 1.x and
+  # 5.x consumers, so one cross-major override would be unsafe.
+  "brace-expansion@<2": ">=1.1.18 <2"
+  "brace-expansion@>=4 <6": ">=5.0.9 <6"
+  # mermaid-cli pulls lodash-es <=4.17.23 (GHSA-r5fr-rjxr-66jc).
+  lodash-es: ">=4.18.1 <5"
+  # GHSA-ggr8-5vv4-36mx (high): deepmerge-ts <8.0.0 stack-exhaustion on
+  # recursive graphs. eslint-plugin-functional@10.0.1 still pins ^7.1.5,
+  # so the parent path is overridden until upstream cuts a release that
+  # carries deepmerge-ts >=8 itself — then this entry must go.
+  "eslint-plugin-functional>deepmerge-ts": ">=8.0.2 <9"
+  # GHSA-ghv9-86vm-4v8m (critical): cross-spawn >=7.0.0 <7.1.0 command
+  # injection on Windows; dev tooling only (eslint, stryker, mermaid-cli).
+  cross-spawn: ">=7.1.2 <8"
+  # GHSA-37g9-w4hg-h9qr (high): ws >=8.0.0 <8.23.0 memory exhaustion;
+  # reached through puppeteer-core in the docs diagram tooling.
+  ws: ">=8.23.0 <9"
+
+# Dependency-audit policy: `pnpm audit --audit-level high` runs in CI and
+# must stay clean. The ONLY tolerated-advisory mechanism is ignoreGhsas —
+# each entry is a specific GHSA id with an adjacent comment recording the
+# affected dependency path, why it is tolerable and a re-check date.
+# Suppressing by package name or severity is not permitted.
+auditConfig:
+  ignoreGhsas:
+    # GHSA-vfj7-8cjw-p6xm (high, ReDoS in braces <= 3.0.3, no patched
+    # version published). Reachable only through dev tooling glob patterns
+    # that no scanned repository controls: knip > fast-glob > micromatch,
+    # @fission-ai/openspec > fast-glob > micromatch and
+    # apps/viewer > vite-plugin-singlefile > micromatch. Nothing on this
+    # path ships in the packed CLI. Re-check at the next dependency refresh
+    # (no later than 2027-01-15).
+    - GHSA-vfj7-8cjw-p6xm
+    # GHSA-mrhx-c7xc-m3w5 (high, zod <4.6.6 exhausts memory when an
+    # unconstrained array schema validates a large array). Every zod edge but
+    # one resolves the patched 4.6.7; the remaining path is
+    # eslint-plugin-react-compiler@19.1.0-rc.2 (latest) > zod ^3.22.4 plus its
+    # zod-validation-error ^3.0.3. The plugin calls z.function().args() while
+    # loading, an API zod 4 removed, so overriding that edge to 4.6.7 crashes
+    # `pnpm lint` (confirmed by loading the plugin against zod 4.6.5). The
+    # plugin only validates repository-controlled compiler options at lint
+    # time — no external input and nothing ships in the packed CLI. Re-check
+    # at the next dependency refresh, when the plugin moves to zod 4
+    # (no later than 2027-01-15).
+    - GHSA-mrhx-c7xc-m3w5
+
+minimumReleaseAgeExclude:
+  - "@pnpm/exe.android-arm64@12.12.0"
+  - "@pnpm/exe.android-x64@12.12.0"
+  - "@pnpm/exe.darwin-arm64@12.12.0"
+  - "@pnpm/exe.darwin-x64@12.12.0"
+  - "@pnpm/exe.freebsd-x64@12.12.0"
+  - "@pnpm/exe.linux-arm64-musl@12.12.0"
+  - "@pnpm/exe.linux-arm64@12.12.0"
+  - "@pnpm/exe.linux-ppc64@12.12.0"
+  - "@pnpm/exe.linux-riscv64@12.12.0"
+  - "@pnpm/exe.linux-s390x@12.12.0"
+  - "@pnpm/exe.linux-x64-musl@12.12.0"
+  - "@pnpm/exe.linux-x64@12.12.0"
+  - "@pnpm/exe.win32-arm64@12.12.0"
+  - "@pnpm/exe.win32-x64@12.12.0"
+  - pnpm@12.12.0

@@ -1,0 +1,211 @@
+import { describe, expect, it } from "vitest";
+
+import type { Finding } from "../domain/finding.js";
+import { buildPiReportData, buildVerdicts } from "./scan-aggregation.js";
+import type { DedupeGroup, GroupScan, ScanConfig } from "./scan-types.js";
+
+const group = (
+  path: string,
+  skippedReason?: DedupeGroup["skippedReason"],
+): DedupeGroup => {
+  const canonical = {
+    path,
+    absPath: `/repo/${path}`,
+    mode: 0o10_0644,
+    sha256: skippedReason === undefined ? `sha-${path}` : "",
+    sizeBytes: skippedReason === undefined ? 7 : 0,
+  };
+  return {
+    canonical,
+    members: [canonical],
+    paths: [path],
+    ...(skippedReason === undefined ? {} : { skippedReason }),
+  };
+};
+
+const groupScan = (
+  path: string,
+  options: {
+    readonly skippedReason?: DedupeGroup["skippedReason"];
+    readonly piStatus?: GroupScan["piStatus"];
+    readonly piReason?: GroupScan["piReason"];
+    readonly piSelectionReason?: GroupScan["piSelectionReason"];
+    readonly piCalled?: boolean;
+  } = {},
+): GroupScan => ({
+  group: group(path, options.skippedReason),
+  findings: [],
+  errorCode: undefined,
+  diagnostics: [],
+  usageByDetector: new Map(),
+  piCalled: options.piCalled ?? false,
+  ...(options.piStatus === undefined ? {} : { piStatus: options.piStatus }),
+  ...(options.piReason === undefined ? {} : { piReason: options.piReason }),
+  ...(options.piSelectionReason === undefined
+    ? {}
+    : { piSelectionReason: options.piSelectionReason }),
+  perStream: new Map([
+    ["oss", "checked"],
+    ["agw", "checked"],
+  ]),
+});
+
+const PI_CONFIG: ScanConfig = {
+  targetDir: "/repo",
+  streams: ["oss", "agw", "pi"],
+  maxFileBytes: 1024 * 1024,
+  concurrency: { files: 4, agw: 8, pi: 2, oss: 4 },
+  reveal: false,
+  cacheEnabled: true,
+  configHash: "cfg",
+};
+
+const fusedFinding = (path: string): Finding => ({
+  id: `finding-${path}`,
+  paths: [path],
+  kind: "person-name",
+  detectors: ["oss"],
+  severity: "low",
+  excerpt: "masked",
+  confidence: "low",
+  detectorVersion: "oss@test",
+});
+
+describe("buildVerdicts", () => {
+  it("a pseudo-group keeps its read-phase reason when pi excludes it", () => {
+    const scans = [
+      groupScan("big.bin", {
+        skippedReason: "size",
+        piStatus: "technical-skip",
+        piReason: "file-excluded",
+      }),
+    ];
+
+    expect(buildVerdicts(scans, [], [])).toEqual([
+      {
+        path: "big.bin",
+        verdict: "skipped",
+        reason: "size",
+        findingIds: [],
+        piStatus: "technical-skip",
+        piReason: "file-excluded",
+      },
+    ]);
+  });
+
+  it("a not-selected group with findings is flagged, never skipped", () => {
+    const scans = [
+      groupScan("hot.ts", {
+        piStatus: "not-selected",
+        piReason: "pi-not-selected",
+      }),
+    ];
+
+    expect(buildVerdicts(scans, [], [fusedFinding("hot.ts")])).toEqual([
+      {
+        path: "hot.ts",
+        verdict: "flagged",
+        findingIds: ["finding-hot.ts"],
+        piStatus: "not-selected",
+        piReason: "pi-not-selected",
+      },
+    ]);
+  });
+
+  it("a selected-but-uncalled group (piMaxFiles, stop) is skipped, never clean", () => {
+    const scans = [
+      groupScan("capped.ts", {
+        piStatus: "technical-skip",
+        piReason: "pi-file-cap",
+        piSelectionReason: "full-mode",
+      }),
+      groupScan("stopped.ts", {
+        piStatus: "technical-skip",
+        piReason: "scan-stopped",
+        piSelectionReason: "full-mode",
+      }),
+    ];
+
+    expect(buildVerdicts(scans, [], [])).toEqual([
+      {
+        path: "capped.ts",
+        verdict: "skipped",
+        reason: "detector-skip",
+        findingIds: [],
+        piStatus: "technical-skip",
+        piReason: "pi-file-cap",
+        piSelectionReason: "full-mode",
+      },
+      {
+        path: "stopped.ts",
+        verdict: "skipped",
+        reason: "detector-skip",
+        findingIds: [],
+        piStatus: "technical-skip",
+        piReason: "scan-stopped",
+        piSelectionReason: "full-mode",
+      },
+    ]);
+  });
+
+  it("a checked pi state still allows clean", () => {
+    const scans = [
+      groupScan("ok.ts", {
+        piStatus: "checked",
+        piReason: "full-mode",
+        piSelectionReason: "full-mode",
+        piCalled: true,
+      }),
+    ];
+
+    expect(buildVerdicts(scans, [], [])).toEqual([
+      {
+        path: "ok.ts",
+        verdict: "clean",
+        findingIds: [],
+        piStatus: "checked",
+        piReason: "full-mode",
+        piSelectionReason: "full-mode",
+      },
+    ]);
+  });
+});
+
+describe("buildPiReportData", () => {
+  it("pi counters reconcile: excluded read-phase files stay outside selected", () => {
+    // spec scan-orchestration: eligible = selected and
+    // selected = checked + errors + technicalSkipped. Read-phase
+    // exclusions (pure skips and pseudo-groups) are never eligible.
+    const scans = [
+      groupScan("checked.ts", {
+        piStatus: "checked",
+        piReason: "full-mode",
+        piSelectionReason: "full-mode",
+        piCalled: true,
+      }),
+      groupScan("capped.ts", {
+        piStatus: "technical-skip",
+        piReason: "pi-file-cap",
+        piSelectionReason: "full-mode",
+      }),
+      groupScan("big.bin", {
+        skippedReason: "size",
+        piStatus: "technical-skip",
+        piReason: "file-excluded",
+      }),
+    ];
+
+    const data = buildPiReportData(scans, 2, PI_CONFIG, null);
+
+    expect(data.piCoverage).toEqual({
+      mode: "full",
+      eligible: 2,
+      selected: 2,
+      checked: 1,
+      notSelected: 0,
+      errors: 0,
+      technicalSkipped: 1,
+      calls: 1,
+    });
+  });
+});

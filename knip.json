@@ -1,0 +1,49 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "tags": ["-testOnly"],
+  "ignoreBinaries": ["lychee", "mktemp", "uptime"],
+  "lefthook": false,
+  "ignoreExportsUsedInFile": { "interface": true, "type": true },
+  "workspaces": {
+    ".": {
+      "entry": [
+        "vitest.base.config.ts",
+        "tools/*.ts!",
+        "tools/pi-gate-benchmark/throughput.ts!",
+        "tools/pi-gate-benchmark/direct-llm-bench.ts!",
+        "tools/pi-gate-benchmark/direct-llm-summary.ts!",
+        "tools/types/**/*.d.ts"
+      ],
+      "project": ["{apps,packages,tools,eslint-config}/**/*.{ts,tsx}"],
+      "ignoreDependencies": ["@commitlint/cli", "type-fest"]
+    },
+    "packages/detectors": {
+      "ignore": ["src/pi/pi-provider.fixture.ts"],
+      "entry": [
+        "src/{index,cli,main}.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!",
+        "src/**/*.worker.ts!",
+        "scripts/copy-pi-assets.ts!"
+      ]
+    },
+    "apps/cli": {
+      "ignore": ["src/pi-provider.fixture.ts"],
+      "entry": [
+        "src/{index,cli,main}.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!",
+        "scripts/copy-dashboard-dist.ts!",
+        "scripts/copy-viewer-html.ts!"
+      ],
+      "ignoreDependencies": ["@codescan/dashboard", "@codescan/viewer"],
+      "project": ["src/**/*.{ts,tsx}!", "!src/test-utils/**!"]
+    },
+    "packages/core": {
+      "entry": ["vitest.mutation.config.ts"],
+      "ignoreDependencies": ["@stryker-mutator/command-runner"]
+    },
+    "packages/history": {
+      "ignore": ["src/legacy-v8.fixture.ts"]
+    },
+    "apps/dashboard": {
+      "project": ["src/**/*.{ts,tsx,css}!", "!src/test-utils/**!"]
+    }
+  }
+}

@@ -1,0 +1,162 @@
+// `pi` section of code-scanner.config.json (spec detector-pi-agent): pins a
+// deployment, one of two ways. Self-contained so the parser module stays inside
+// the file budget.
+
+import type { PiProviderFileConfig } from "../application/pi-provider.js";
+import type { ScanFileConfig } from "../application/scan-config.js";
+import { isRecord } from "../domain/finding.js";
+import { badConfig } from "./config-file.error.js";
+import { SAFE_PIN } from "./config-file-parse-pin.js";
+
+const bad = badConfig;
+const MANUAL_PINS = ["modelRevision", "routeFingerprint"] as const;
+const PROVIDER_KEYS = ["providerId", "apiKeyEnv", "modelId"] as const;
+const PIN_KEYS: ReadonlySet<string> = new Set([
+  ...MANUAL_PINS,
+  "pinFromEndpoint",
+]);
+const PI_KEYS: ReadonlySet<string> = new Set([...PROVIDER_KEYS, ...PIN_KEYS]);
+
+/** Provider and model ids become JSON strings of the temporary pi profile and
+ * a `--model` identity; a conservative identifier syntax keeps them inert. */
+const PROVIDER_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/+@-]{0,99}$/;
+/** `apiKeyEnv` names the variable whose value goes to the profile address as
+ * a bearer key: an upper-case identifier, never an operator variable. */
+const API_KEY_ENV = /^[A-Z][A-Z0-9_]*$/;
+const OPERATOR_ENV_NAMES: ReadonlySet<string> = new Set([
+  "PATH",
+  "HOME",
+  "SHELL",
+  "USER",
+  "LOGNAME",
+  "PWD",
+  "TMPDIR",
+  "LANG",
+  "TERM",
+  "HTTP_PROXY",
+  "HTTPS_PROXY",
+  "NO_PROXY",
+]);
+const OPERATOR_ENV_PREFIXES = [
+  "NODE_",
+  "NPM_",
+  "CODE_SCANNER_",
+  "PI_",
+  "LD_",
+  "DYLD_",
+  "GIT_",
+  "SSH_",
+  "AWS_",
+] as const;
+const isOperatorEnv = (name: string): boolean =>
+  OPERATOR_ENV_NAMES.has(name) ||
+  OPERATOR_ENV_PREFIXES.some((prefix) => name.startsWith(prefix));
+
+const checkKeys = (raw: Record<string, unknown>): void => {
+  for (const key of Object.keys(raw)) {
+    if (!PI_KEYS.has(key)) bad(`pi.${key}`, "unknown key");
+  }
+};
+
+/** Either the operator attests both identity fields (mandatory together: a
+ * partial pin silently keeps the other half "unknown" and disables reuse
+ * anyway — fail closed on a mis-shaped pin rather than a reuse policy nobody
+ * asked for), or `pinFromEndpoint: true` asks the CLI to take them from what
+ * the endpoint reports (ADR 0023). The two ways exclude each other. */
+const parsePins = (
+  obj: Record<string, unknown>,
+): NonNullable<ScanFileConfig["pi"]> => {
+  if (obj.pinFromEndpoint !== undefined) {
+    if (obj.pinFromEndpoint !== true) {
+      bad("pi.pinFromEndpoint", "must be the literal true");
+    }
+    const manual = MANUAL_PINS.filter((key) => obj[key] !== undefined);
+    if (manual.length > 0) {
+      bad(
+        "pi.pinFromEndpoint",
+        `cannot be combined with ${manual.join(" and ")} — use either the endpoint or manual pins`,
+      );
+    }
+    return { pinFromEndpoint: true };
+  }
+  const pin = (key: (typeof MANUAL_PINS)[number]): string => {
+    const value = obj[key];
+    return typeof value === "string" && SAFE_PIN.test(value)
+      ? value
+      : bad(`pi.${key}`, "must be a safe pin identifier (1..128 chars)");
+  };
+  return {
+    modelRevision: pin("modelRevision"),
+    routeFingerprint: pin("routeFingerprint"),
+  };
+};
+
+const providerField = (
+  obj: Record<string, unknown>,
+  key: (typeof PROVIDER_KEYS)[number],
+  syntax: RegExp,
+  hint: string,
+): string | undefined => {
+  const value = obj[key];
+  if (value === undefined) return undefined;
+  return typeof value === "string" && syntax.test(value)
+    ? value
+    : bad(`pi.${key}`, hint);
+};
+
+const apiKeyEnvField = (obj: Record<string, unknown>): string | undefined => {
+  const value = providerField(
+    obj,
+    "apiKeyEnv",
+    API_KEY_ENV,
+    "must be an upper-case environment variable name ([A-Z][A-Z0-9_]*)",
+  );
+  return value !== undefined && isOperatorEnv(value)
+    ? bad(
+        "pi.apiKeyEnv",
+        `${value} is an operator variable, not an API key variable`,
+      )
+    : value;
+};
+
+const parseProvider = (obj: Record<string, unknown>): PiProviderFileConfig => {
+  const providerId = providerField(
+    obj,
+    "providerId",
+    PROVIDER_ID,
+    "must be a provider identifier (1..64 chars: letters, digits, . _ -)",
+  );
+  const apiKeyEnv = apiKeyEnvField(obj);
+  const modelId = providerField(
+    obj,
+    "modelId",
+    MODEL_ID,
+    "must be a model identifier (1..100 chars: letters, digits, . _ : / + @ -)",
+  );
+  return {
+    ...(providerId === undefined ? {} : { providerId }),
+    ...(apiKeyEnv === undefined ? {} : { apiKeyEnv }),
+    ...(modelId === undefined ? {} : { modelId }),
+  };
+};
+
+export interface ParsedPiSection {
+  readonly pi?: NonNullable<ScanFileConfig["pi"]>;
+  readonly piProvider?: PiProviderFileConfig;
+}
+
+/** The whole `pi` section: provider fields (any subset — preflight names the
+ * missing ones) plus the optional deployment pins. A section with provider
+ * fields and no pin key declares no pins. */
+export const parsePiSection = (raw: unknown): ParsedPiSection => {
+  const obj = isRecord(raw) ? raw : bad("pi", "must be an object");
+  checkKeys(obj);
+  const provider = parseProvider(obj);
+  const hasProvider = PROVIDER_KEYS.some((key) => obj[key] !== undefined);
+  const hasPin = Object.keys(obj).some((key) => PIN_KEYS.has(key));
+  return {
+    ...(hasProvider ? { piProvider: provider } : {}),
+    ...(hasPin || !hasProvider ? { pi: parsePins(obj) } : {}),
+  };
+};

@@ -1,0 +1,144 @@
+// One file through pi (spec detector-pi-agent): the empty/oversize checks,
+// then either a single invocation or — for a file whose token estimate
+// exceeds the window target — one invocation per line-aligned window
+// (windows for files over the context). Windows run in order inside the
+// orchestrator's one `scan()` call, so `--pi-concurrency` still bounds the
+// number of pi processes; the first failed window fails the whole file
+// (fail-closed) and the remaining windows are not called.
+
+import type {
+  DetectorInput,
+  DetectorResult,
+  RawFindingInput,
+  ScanDiagnostic,
+  TokenUsage,
+} from "@codescan/core";
+
+import type { PiMessageContext } from "./pi-message.js";
+import { runPiVerdictAttempts } from "./pi-verdict-attempts.js";
+import {
+  EMPTY_FILE_RESULT,
+  fileTooLargeResult,
+  verdictResult,
+} from "./pi-verdict-result.js";
+import {
+  type PiWindow,
+  splitIntoWindows,
+  windowedDiagnostic,
+} from "./pi-windows.js";
+import { buildPiSkillInvocation } from "./skill-invocation.js";
+
+interface PiScanFileOptions {
+  readonly version: string;
+  readonly maxFileBytes: number;
+  /** Token estimate above which the file is scanned in windows. */
+  readonly windowTokens: number;
+}
+
+const cancelledResult: DetectorResult = {
+  status: "skipped",
+  reason: "pi-scan-aborted",
+};
+
+const hasBeenCancelled = (input: DetectorInput): boolean =>
+  input.signal.aborted;
+
+/** One window (or the whole file when it fits): the invocation numbers lines
+ * from the window's first line, and the verdict is verified against the
+ * whole file, so `line` is absolute without rebasing. */
+const scanWindow = async (
+  input: DetectorInput,
+  context: PiMessageContext,
+  version: string,
+  window: PiWindow,
+): Promise<DetectorResult> => {
+  const attempt = await runPiVerdictAttempts(
+    input,
+    context,
+    buildPiSkillInvocation(window.text, context.domainHint, window.startLine),
+    (message) => verdictResult(message, input.item.text, version),
+  );
+  if (!attempt.ok) {
+    return hasBeenCancelled(input)
+      ? cancelledResult
+      : {
+          status: "error",
+          code: attempt.code,
+          ...(attempt.usage === undefined ? {} : { usage: attempt.usage }),
+        };
+  }
+  return attempt.result.status === "skipped"
+    ? attempt.result
+    : { ...attempt.result, usage: attempt.usage };
+};
+
+interface WindowTally {
+  readonly findings: readonly RawFindingInput[];
+  readonly diagnostics: readonly ScanDiagnostic[];
+  readonly usage: TokenUsage;
+}
+
+const NO_TALLY: WindowTally = {
+  findings: [],
+  diagnostics: [],
+  usage: { input: 0, output: 0, attempts: 0 },
+};
+
+/** Sums a window's usage into the file's; a result without usage (a spawn
+ * that never answered) still cost one attempt. */
+const addUsage = (
+  sum: TokenUsage,
+  used: TokenUsage | undefined,
+): TokenUsage => ({
+  input: sum.input + (used?.input ?? 0),
+  output: sum.output + (used?.output ?? 0),
+  attempts: (sum.attempts ?? 0) + (used?.attempts ?? 1),
+});
+
+const scanWindowed = async (
+  input: DetectorInput,
+  context: PiMessageContext,
+  version: string,
+  windows: readonly PiWindow[],
+): Promise<DetectorResult> => {
+  // eslint-disable-next-line no-restricted-syntax -- bounded loop over the windows with an early fail-closed exit
+  let tally = NO_TALLY;
+  for (const window of windows) {
+    if (hasBeenCancelled(input)) return cancelledResult;
+    const result = await scanWindow(input, context, version, window);
+    if (result.status === "skipped") return result;
+    const usage = addUsage(tally.usage, result.usage);
+    if (result.status === "error") {
+      return { status: "error", code: result.code, usage };
+    }
+    tally = {
+      findings: [...tally.findings, ...result.findings],
+      diagnostics: [...tally.diagnostics, ...(result.diagnostics ?? [])],
+      usage,
+    };
+  }
+  return {
+    status: "ok",
+    findings: tally.findings,
+    diagnostics: [...tally.diagnostics, windowedDiagnostic(windows.length)],
+    usage: tally.usage,
+  };
+};
+
+export const scanPiFile = async (
+  input: DetectorInput,
+  context: PiMessageContext,
+  options: PiScanFileOptions,
+): Promise<DetectorResult> => {
+  if (hasBeenCancelled(input)) return cancelledResult;
+  if (input.item.text.length === 0) return EMPTY_FILE_RESULT;
+  if (Buffer.byteLength(input.item.text, "utf8") > options.maxFileBytes) {
+    return fileTooLargeResult(options.maxFileBytes);
+  }
+  const windows = splitIntoWindows(input.item.text, options.windowTokens);
+  const [first, ...rest] = windows;
+  if (first === undefined) return EMPTY_FILE_RESULT;
+  return rest.length === 0
+    ? scanWindow(input, context, options.version, first)
+    : scanWindowed(input, context, options.version, windows);
+};

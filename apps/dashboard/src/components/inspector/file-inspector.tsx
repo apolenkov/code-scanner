@@ -1,0 +1,236 @@
+/** Inspector panel body: file header + finding cards, or a folder
+ * summary. Raw values never reach this component. Findings-list keys
+ * (j/k/c/Esc) live on the list container, never on `document`, so the
+ * catalog's `g`-prefix map stays untouched. */
+
+import type { ViewerFinding } from "@codescan/viewer";
+import { useEffect, useMemo, useRef } from "react";
+
+import type { DashboardApi } from "../../api/dashboard-api.js";
+import type { ApiFileRow, ContextResponse } from "../../api/types.js";
+import type { FileTreeNode } from "../../model/file-tree.js";
+import type { FindingContextDeps } from "./context-part.js";
+import { FileHeader } from "./file-header.js";
+import { FindingCard } from "./finding-card.js";
+import { handleFindingsKeyDown } from "./findings-keys.js";
+
+interface FileInspectorBase {
+  readonly path: string | null;
+  readonly row?: ApiFileRow | undefined;
+  readonly folder?: FileTreeNode | null | undefined;
+  readonly findings: readonly ViewerFinding[];
+  readonly onCopied: (message: string) => void;
+  readonly onExpandProblems?: (path: string) => void;
+  readonly selectedStreams?: readonly string[];
+  readonly ossTools?: readonly string[];
+}
+
+/** No context without an api; with an api every context field is required. */
+type FileInspectorContext =
+  | {
+      readonly api?: undefined;
+      readonly scanId?: undefined;
+      readonly contextAvailable?: undefined;
+      readonly headSha?: undefined;
+    }
+  | {
+      readonly api: DashboardApi;
+      readonly scanId: string;
+      readonly contextAvailable: boolean;
+      readonly headSha: string;
+    };
+
+type FileInspectorProps = FileInspectorBase & FileInspectorContext;
+
+const TOP_FILES_LIMIT = 5;
+/** With this many findings or fewer every card starts open. */
+const ALL_OPEN_LIMIT = 3;
+
+const collectFiles = (node: FileTreeNode): readonly FileTreeNode[] => {
+  if (node.isFile) {
+    return [node];
+  }
+  return node.children.flatMap(collectFiles);
+};
+
+const topFiles = (node: FileTreeNode): readonly FileTreeNode[] =>
+  collectFiles(node)
+    .toSorted((left, right) => right.findings - left.findings)
+    .slice(0, TOP_FILES_LIMIT);
+
+const FolderSummary = ({
+  folder,
+  onExpandProblems,
+}: {
+  readonly folder: FileTreeNode;
+  readonly onExpandProblems?: (path: string) => void;
+}) => (
+  <div className="py-2 text-xs text-ink-2">
+    <h3 className="font-mono text-xs text-ink">{folder.path}</h3>
+    <p className="mt-1">
+      ▲{folder.bySeverity.high} ◆{folder.bySeverity.medium} ○
+      {folder.bySeverity.low} · {folder.files} files
+    </p>
+    <ul className="mt-1 space-y-0.5 font-mono">
+      {topFiles(folder).map((file) => (
+        <li key={file.path}>
+          {file.path} · {file.findings}{" "}
+          {file.findings === 1 ? "finding" : "findings"}
+        </li>
+      ))}
+    </ul>
+    {onExpandProblems !== undefined && (
+      <button
+        type="button"
+        onClick={() => onExpandProblems(folder.path)}
+        className="mt-2 min-h-6 rounded-[2px] border border-control px-2 py-0.5 text-xs text-ink hover:bg-surface"
+      >
+        Expand problems here
+      </button>
+    )}
+  </div>
+);
+
+const byLine = (findings: readonly ViewerFinding[]): readonly ViewerFinding[] =>
+  [...findings].sort(
+    (left, right) => (left.span?.startLine ?? 0) - (right.span?.startLine ?? 0),
+  );
+
+const contextDepsOf = (
+  props: FileInspectorContext,
+  session: Map<string, ContextResponse>,
+): FindingContextDeps | undefined => {
+  if (props.api === undefined) {
+    return undefined;
+  }
+  return {
+    api: props.api,
+    scanId: props.scanId,
+    available: props.contextAvailable,
+    headSha: props.headSha,
+    session,
+  };
+};
+
+const FindingsList = ({ children }: { readonly children: React.ReactNode }) => {
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = listRef.current;
+    if (list === null) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent): void => {
+      handleFindingsKeyDown(list, event);
+    };
+    list.addEventListener("keydown", onKeyDown);
+    return () => {
+      list.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
+  return <div ref={listRef}>{children}</div>;
+};
+
+const InspectorFindings = ({
+  path,
+  findings,
+  onCopied,
+  context,
+}: {
+  readonly path: string;
+  readonly findings: readonly ViewerFinding[];
+  readonly onCopied: (message: string) => void;
+  readonly context?: FindingContextDeps;
+}) =>
+  findings.length === 0 ? (
+    <p className="py-4 text-xs text-ink-2">
+      No findings for this file. The streams checked it and found nothing to
+      report.
+    </p>
+  ) : (
+    <FindingsList>
+      {byLine(findings).map((finding, index) => (
+        <FindingCard
+          key={finding.id}
+          finding={finding}
+          selectedPath={path}
+          onCopied={onCopied}
+          defaultOpen={index === 0 || findings.length <= ALL_OPEN_LIMIT}
+          {...(context === undefined ? {} : { context })}
+        />
+      ))}
+    </FindingsList>
+  );
+
+const InspectorFile = ({
+  path,
+  row,
+  findings,
+  onCopied,
+  context,
+  selectedStreams,
+  ossTools,
+}: {
+  readonly path: string;
+  readonly row?: ApiFileRow;
+  readonly findings: readonly ViewerFinding[];
+  readonly onCopied: (message: string) => void;
+  readonly context?: FindingContextDeps;
+  readonly selectedStreams?: readonly string[];
+  readonly ossTools?: readonly string[];
+}) => (
+  <div>
+    <FileHeader
+      path={path}
+      {...(row === undefined ? {} : { row })}
+      {...(selectedStreams === undefined ? {} : { selectedStreams })}
+      {...(ossTools === undefined ? {} : { ossTools })}
+    />
+    <InspectorFindings
+      path={path}
+      findings={findings}
+      onCopied={onCopied}
+      {...(context === undefined ? {} : { context })}
+    />
+  </div>
+);
+
+export const FileInspector = ({
+  path,
+  row,
+  folder,
+  findings,
+  onCopied,
+  onExpandProblems,
+  selectedStreams,
+  ossTools,
+  ...contextProps
+}: FileInspectorProps) => {
+  const session = useMemo(() => new Map<string, ContextResponse>(), []);
+  if (path === null) {
+    return (
+      <p className="py-8 text-sm text-ink-2">
+        Select a file in the tree to inspect its findings.
+      </p>
+    );
+  }
+  if (folder !== undefined && folder !== null && row === undefined) {
+    return (
+      <FolderSummary
+        folder={folder}
+        {...(onExpandProblems === undefined ? {} : { onExpandProblems })}
+      />
+    );
+  }
+  const context = contextDepsOf(contextProps, session);
+  return (
+    <InspectorFile
+      path={path}
+      {...(row === undefined ? {} : { row })}
+      findings={findings}
+      onCopied={onCopied}
+      {...(context === undefined ? {} : { context })}
+      {...(selectedStreams === undefined ? {} : { selectedStreams })}
+      {...(ossTools === undefined ? {} : { ossTools })}
+    />
+  );
+};

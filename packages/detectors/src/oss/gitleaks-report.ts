@@ -1,0 +1,275 @@
+// Report stage of the gitleaks run: the raw JSON report → normalized
+// per-file findings intersected with the tracked set. Split from
+// gitleaks.adapter.ts to keep that file under max-lines — the adapter
+// owns staging/exec/cleanup, this module owns report semantics.
+
+import { closeSync, fstatSync, openSync, readSync } from "node:fs";
+import { relative, resolve, sep } from "node:path";
+
+import type {
+  FindingKind,
+  FindingRuleId,
+  ScanDiagnostic,
+} from "@codescan/core";
+import { isFindingRuleId } from "@codescan/core";
+
+import { GITLEAKS_RULE_KIND } from "./corp-toml.js";
+import { isPathWithinRoot, TREE_DIR } from "./gitleaks-stage.adapter.js";
+import { foldKey } from "./gitleaks-stage-copy.js";
+
+/** Raw gitleaks JSON entry (before normalization; Secret/Match are
+ * plaintext!).
+ * @testOnly exported for report-fixture typing; production consumes the
+ * normalized GitleaksFileFinding instead. */
+export interface GitleaksReportEntry {
+  readonly RuleID: string;
+  readonly File: string;
+  readonly StartLine: number;
+  readonly EndLine?: number;
+  readonly Secret?: string;
+  readonly Match?: string;
+  readonly Description?: string;
+}
+
+/** A gitleaks finding after intersecting with the tracked set. */
+export interface GitleaksFileFinding {
+  readonly kind: FindingKind;
+  readonly ruleId?: FindingRuleId;
+  /** Raw excerpt (Match) — masked during normalizeFinding. */
+  readonly excerpt: string;
+  readonly startLine: number;
+  readonly endLine: number;
+  /** Conditional note, absent for a plain file: the entry path inside the
+   * archive the finding was found in (`mid.zip!deep/p`). Untrusted text
+   * from the archive, bounded; `Finding` has no field for it yet. */
+  readonly archiveMember?: string;
+}
+
+/** Shape-check the fields the normalization reads — real gitleaks
+ * entries always carry RuleID/File/StartLine, so a missing or mistyped
+ * one means the report is corrupt: the caller turns the rejection into
+ * the parse error, never a silently-clean scan. */
+const isReportEntry = (value: unknown): value is GitleaksReportEntry => {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const entry = value as Record<string, unknown>;
+  return (
+    typeof entry.RuleID === "string" &&
+    typeof entry.File === "string" &&
+    typeof entry.StartLine === "number" &&
+    ["Secret", "Match", "Description"].every(
+      (key) => entry[key] === undefined || typeof entry[key] === "string",
+    ) &&
+    (entry.EndLine === undefined || typeof entry.EndLine === "number")
+  );
+};
+
+const toPosix = (path: string): string => path.replaceAll("\\", "/");
+
+const kindForRule = (ruleId: string): FindingKind =>
+  // Own-key lookup: a report rule id like "__proto__" or "constructor"
+  // must fall through to the default-secret kind, not an inherited member.
+  Object.hasOwn(GITLEAKS_RULE_KIND, ruleId)
+    ? GITLEAKS_RULE_KIND[ruleId as keyof typeof GITLEAKS_RULE_KIND]
+    : "credential-secret";
+
+const toFileFinding = (
+  entry: GitleaksReportEntry,
+  archiveMember: string | undefined,
+): GitleaksFileFinding => ({
+  kind: kindForRule(entry.RuleID),
+  ...(isFindingRuleId(entry.RuleID) ? { ruleId: entry.RuleID } : {}),
+  excerpt: entry.Match ?? entry.Secret ?? "",
+  startLine: entry.StartLine,
+  endLine: entry.EndLine ?? entry.StartLine,
+  ...(archiveMember === undefined ? {} : { archiveMember }),
+});
+
+const scanRelativePath = (
+  scanRoot: string,
+  file: string,
+): string | undefined => {
+  const treeRoot = resolve(scanRoot, TREE_DIR);
+  const path = resolve(scanRoot, file);
+  if (!isPathWithinRoot(treeRoot, path)) return undefined;
+  const relativePath = relative(treeRoot, path);
+  return sep === "\\" ? toPosix(relativePath) : relativePath;
+};
+
+const KIB = 1024;
+/** Report size ceiling. The whole file is held as a string and parsed in one
+ * go on the main thread, and real reports are far smaller (a finding is a
+ * few hundred bytes): a file past 64 MiB is a malfunction, and reading it
+ * would stall or exhaust the process instead of failing typed. */
+const MAX_REPORT_MIB = 64;
+const MAX_REPORT_BYTES = MAX_REPORT_MIB * KIB * KIB;
+
+/** One open, then fstat and a bounded read through the same descriptor: a
+ * path-based stat followed by a path-based read could be raced by a swap. */
+const readBoundedReport = (reportPath: string): string => {
+  const fd = openSync(reportPath, "r");
+  try {
+    const { size } = fstatSync(fd);
+    if (size > MAX_REPORT_BYTES) {
+      throw new RangeError("gitleaks report exceeds the size limit");
+    }
+    // One spare byte proves the file grew past the size seen by fstat.
+    const buffer = Buffer.allocUnsafe(size + 1);
+    const state = { total: 0 };
+    while (state.total < buffer.length) {
+      const count = readSync(
+        fd,
+        buffer,
+        state.total,
+        buffer.length - state.total,
+        null,
+      );
+      if (count === 0) break;
+      state.total += count;
+    }
+    if (state.total > size) {
+      throw new RangeError("gitleaks report grew while being read");
+    }
+    return buffer.toString("utf8", 0, state.total);
+  } finally {
+    closeSync(fd);
+  }
+};
+
+/** Directory prefixes of a repo-relative path, outermost first. */
+const ancestors = (path: string): string[] => {
+  const parts = path.split("/").slice(0, -1);
+  return parts.map((_, i) => parts.slice(0, i + 1).join("/"));
+};
+
+/** Staged path for a reported one: exact, else — only among staged paths
+ * with an ancestor directory spelled differently elsewhere in the set — by
+ * the case/NFC-folded name. `Dir/sub/a.txt` and `dir/b.txt` share the
+ * directory on a case-insensitive volume and gitleaks reports the spelling
+ * on disk; any other case mismatch is not a staged file and stays
+ * unmatched. Several folded candidates are ambiguous: no path, flagged. */
+const stagedPathResolver = (
+  staged: ReadonlySet<string>,
+): ((reported: string) => {
+  readonly path: string | undefined;
+  readonly ambiguous: boolean;
+}) => {
+  const spellings = new Map<string, Set<string>>();
+  for (const path of staged) {
+    for (const dir of ancestors(path)) {
+      const key = foldKey(dir);
+      spellings.set(key, (spellings.get(key) ?? new Set()).add(dir));
+    }
+  }
+  const byFolded = new Map<string, string[]>();
+  for (const path of staged) {
+    if (
+      !ancestors(path).some(
+        (dir) => (spellings.get(foldKey(dir))?.size ?? 0) > 1,
+      )
+    )
+      continue;
+    const key = foldKey(path);
+    byFolded.set(key, [...(byFolded.get(key) ?? []), path]);
+  }
+  return (reported) => {
+    if (staged.has(reported)) return { path: reported, ambiguous: false };
+    const candidates = byFolded.get(foldKey(reported)) ?? [];
+    const [only] = candidates;
+    return candidates.length === 1
+      ? { path: only, ambiguous: false }
+      : { path: undefined, ambiguous: candidates.length > 1 };
+  };
+};
+
+/** Note for findings dropped because their path matched several staged
+ * case/NFC twins; empty when nothing was dropped. */
+export const ambiguityNote = (
+  count: number,
+): { readonly diagnostics?: readonly ScanDiagnostic[] } =>
+  count === 0
+    ? {}
+    : {
+        diagnostics: [
+          {
+            code: "oss-gitleaks-stage-collision",
+            message: `${String(count)} gitleaks finding path(s) match several tracked paths that differ only by case/NFC and were not attributed`,
+          },
+        ],
+      };
+
+/** Archive-entry names are attacker-controlled: the note keeps this many
+ * characters. */
+const MAX_ARCHIVE_MEMBER_CHARS = 256;
+
+const bangCount = (text: string): number => text.split("!").length - 1;
+
+/** True for a path with a `..` segment. gitleaks never reports one for a
+ * staged file; `a.zip!../../x` is an entry name that normalization would
+ * turn into another staged file, so such a path never matches. */
+const hasDotDotSegment = (path: string): boolean =>
+  path.split(sep === "\\" ? /[/\\]/u : "/").includes("..");
+
+/** gitleaks reports an archive entry as `<archive>!<entry>` (nested:
+ * `a.zip!mid.zip!deep/p`). The whole path first, then each cut at a `!`,
+ * left to right — the first staged one is the outermost archive. The tail
+ * is cut off before any path normalization: an entry named `../..` must not
+ * land on another staged file. Only the first `maxCuts` cuts can name a
+ * staged file (its own `!` count + the cut itself), so no cut is dropped
+ * silently, however many `!` an entry name holds. */
+const reportedCandidates = (
+  file: string,
+  maxCuts: number,
+): { readonly head: string; readonly member?: string }[] => [
+  { head: file },
+  ...[...file.matchAll(/!/gu)].slice(0, maxCuts).map(({ index }) => ({
+    head: file.slice(0, index),
+    member: file.slice(index + 1, index + 1 + MAX_ARCHIVE_MEMBER_CHARS),
+  })),
+];
+
+/** report.json → findings per repo-relative path. Throws on unreadable,
+ * oversized, non-JSON, or malformed-entry input — the caller types all of
+ * it as oss-gitleaks-report-parse. Reported paths that match several staged
+ * case/NFC twins are appended to `ambiguous` and their findings dropped.
+ * `stagedPaths` are the names under the scan tree; `trackedOf` maps a renamed
+ * staged name back to its tracked path (default: the same name). */
+export const parseReport = (
+  reportPath: string,
+  scanRoot: string,
+  stagedPaths: ReadonlySet<string>,
+  ambiguous: string[] = [],
+  trackedOf: ReadonlyMap<string, string> = new Map(),
+): Map<string, GitleaksFileFinding[]> => {
+  const parsed: unknown = JSON.parse(readBoundedReport(reportPath));
+  if (!Array.isArray(parsed)) {
+    throw new TypeError("gitleaks report is not an array");
+  }
+  const byFile = new Map<string, GitleaksFileFinding[]>();
+  const resolveStaged = stagedPathResolver(stagedPaths);
+  const maxCuts =
+    Math.max(0, ...[...stagedPaths].map(bangCount)) + bangCount(scanRoot) + 1;
+  for (const entry of parsed) {
+    if (!isReportEntry(entry)) {
+      throw new TypeError("gitleaks report entry has unexpected shape");
+    }
+    const hit = reportedCandidates(entry.File, maxCuts)
+      .map(({ head, member }) => {
+        const reported = hasDotDotSegment(head)
+          ? ""
+          : (scanRelativePath(scanRoot, head) ?? "");
+        return { reported, member, ...resolveStaged(reported) };
+      })
+      .find(
+        ({ path, ambiguous: isAmbiguous }) => path !== undefined || isAmbiguous,
+      );
+    if (hit?.ambiguous === true) ambiguous.push(hit.reported);
+    if (hit?.path === undefined) continue;
+    const file = trackedOf.get(hit.path) ?? hit.path;
+    const bucket = byFile.get(file) ?? [];
+    bucket.push(toFileFinding(entry, hit.member));
+    byFile.set(file, bucket);
+  }
+  return byFile;
+};
