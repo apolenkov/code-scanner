@@ -1,4 +1,0 @@
-- [x] Воспроизвести starvation и потерю срочности на публичном hook/DOM.
-- [x] Исправить независимый flush и committed срочность, выполнить точечные тесты.
-- [x] Выполнить format:check, lint, typecheck, spec:check, repo:lint, build, test, knip, audit и coverage.
-- [x] Обновить документы: контракт dashboard-history и архив дельты; README, ONBOARDING, architecture и удалённые термины проверены, новых возможностей нет.

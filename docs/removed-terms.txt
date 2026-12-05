@@ -1,6 +1,6 @@
 # Удалённые термины: пользовательская документация (README, ONBOARDING,
 # CONTRIBUTING, SECURITY, docs/*.md) может упоминать их только в абзаце со
-# ссылкой на ADR. ADR, docs/adr|evidence|research|design|superpowers и openspec/
+# ссылкой на ADR. ADR, docs/adr|evidence|design и openspec/
 # не проверяются. Одна строка — одно регулярное выражение (без учёта регистра).
 # Убрали функцию: добавь её имя сюда в том же MR (см. CONTRIBUTING.md).
 \blaya\b

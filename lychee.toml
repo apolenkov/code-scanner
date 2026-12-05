@@ -2,7 +2,7 @@
 # runs in pre-push, followed by a separate online pass for URLs.
 include_fragments = "full"
 no_progress = true
-exclude_path = ["node_modules", ".worktrees", "openspec/changes/archive"]
+exclude_path = ["node_modules", ".worktrees"]
 # Internal GitLab and local-only hosts are unreachable from the check machine.
 exclude = [
   '^https?://(localhost|127\.0\.0\.1)',
