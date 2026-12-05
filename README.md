@@ -49,13 +49,14 @@ report directory; keep reports where access suits their content.
 
 ## How the project is checked
 
-- CI on every pull request: formatting, ESLint with a guard against
-  suppressions, types, OpenSpec validation, repository lint, offline link
-  check, build and tests with coverage thresholds of 90% lines and 80%
-  branches in every package.
-- A pre-push gate adds Gitleaks over the tree and history, `pnpm audit`,
-  mutation testing of the core (Stryker, break threshold 85%), a scale smoke
-  test and an online link check.
+- CI on every pull request: Gitleaks over the tree and the full history,
+  `pnpm audit`, formatting, ESLint with a guard against suppressions, types,
+  OpenSpec validation, repository lint, offline link check, build, a smoke
+  test of the built CLI and tests with coverage thresholds of 90% lines and
+  80% branches in every package.
+- Mutation testing of fusion and masking in the core (Stryker, break
+  threshold 85%) runs weekly in CI and in the pre-push gate, together with
+  a scale smoke test and an online link check.
 - CodeQL and OpenSSF Scorecard run on the public repository.
 - Requirements live in [`openspec/specs`](openspec/specs), decisions with
   their measurements in [26 ADRs](docs/adr), the threat model in
