@@ -11,24 +11,26 @@ finding and masks the matched text by default.
 
 ![Code Scanner HTML report on a synthetic repository: before fixes, 22 findings in 13 of 26 files including a secret; after fixes, 8 findings in 5 files and no secret](docs/images/demo-report.gif)
 
-The report above comes from `pnpm demo:local` on a synthetic repository,
-before and after a fixed set of edits. Matched text stays masked, for
+The report above comes from `NO_PROXY='' pnpm demo:local` on a synthetic
+repository, before and after a fixed set of edits. Matched text stays masked, for
 example `gh…r8 [40]`.
 
 ## What it adds to Gitleaks
 
-| Need                       | How Code Scanner covers it                                                     |
-| -------------------------- | ------------------------------------------------------------------------------ |
-| Secrets and tokens         | Gitleaks rules, one run over the tracked files                                 |
-| Internal domains           | Rules built from your domain list and `NO_PROXY`                               |
-| Confidentiality markers    | Rules for marker phrases in Russian and English                                |
-| Personal names             | Local rules for Russian full names, run in worker threads                      |
-| One report for every check | Masked HTML, JSON, SARIF and SQLite output plus a remediation plan             |
-| Repeated and long scans    | Deduplication by content hash, a cache, scan history and resume after a crash  |
-| Optional external checks   | An anonymization gateway API, an LLM review through `pi` or your HTTP detector |
+| Need                       | How Code Scanner covers it                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------- |
+| Secrets and tokens         | Gitleaks rules, one run over the tracked files                                              |
+| Internal domains           | Rules built from your domain list and `NO_PROXY`                                            |
+| Confidentiality markers    | Rules for marker phrases in Russian and English                                             |
+| Personal names             | Local rules for Russian full names, run in worker threads                                   |
+| One report for every check | Masked HTML, JSON, SARIF and SQLite output plus a remediation plan                          |
+| Repeated and long scans    | Deduplication by content hash, a cache, scan history and resume after a crash               |
+| Optional external checks   | An anonymization gateway API, an LLM review through `pi`, your own HTTP or command detector |
 
 By default only the local `oss` stream runs and no file text leaves the
-machine. External streams start only when you name them in `--streams`.
+machine. External streams start only when you name them in `--streams` or in a file
+you pass with `--config`; a configuration file inside the scanned repository
+cannot turn them on.
 The scanner checks the current tracked files, not the commit history: run
 `gitleaks git . --redact` for the history.
 
@@ -53,7 +55,7 @@ report directory; keep reports where access suits their content.
   `pnpm audit`, formatting, ESLint with a guard against suppressions, types,
   OpenSpec validation, repository lint, offline link check, build, a smoke
   test of the built CLI and tests with coverage thresholds of 90% lines and
-  80% branches in every package.
+  80% branches in every package except the end-to-end suite.
 - Mutation testing of fusion and masking in the core (Stryker, break
   threshold 85%) runs weekly in CI and in the pre-push gate, together with
   a scale smoke test and an online link check.
@@ -70,7 +72,7 @@ report directory; keep reports where access suits their content.
 | `apps/dashboard`     | React dashboard for scan history and the findings catalog    |
 | `apps/viewer`        | React app compiled into the single-file `index.html` report  |
 | `packages/core`      | Domain model, ports, scan orchestration, masking and fusion  |
-| `packages/detectors` | `oss`, `agw`, `pi` and HTTP detectors                        |
+| `packages/detectors` | `oss`, `agw`, `pi`, HTTP and command detectors               |
 | `packages/history`   | SQLite scan history and the portable `findings.db`           |
 | `packages/report`    | Report writers and templates                                 |
 | `packages/e2e`       | End-to-end tests, the synthetic recall corpus and benchmarks |
