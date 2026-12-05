@@ -4,8 +4,8 @@
 - Дата: 2026-09-29
 - Заменено: —
 
-Подробности и замеры — в `openspec/changes/archive/2026-09-29-pack-small-files-agw/`
-(`design.md`) и требованиях `detector-remote-agw`, `scan-orchestration`.
+Подробности и замеры — в архивной дельте `pack-small-files-agw` приватной
+рабочей истории и в требованиях `detector-remote-agw`, `scan-orchestration`.
 
 ## Контекст
 

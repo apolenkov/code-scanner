@@ -1,7 +1,7 @@
 /// <reference types="node" />
 
-// TASK-296 / ADR 0020: Kev gate + direct model request against Pi, on the
-// TASK-288.01 corpus and method (seed 2301, 100 files, batches of 5, 3
+// ADR 0020: Kev gate + direct model request against Pi, on the
+// ADR 0019 corpus and method (seed 2301, 100 files, batches of 5, 3
 // rounds, sequential calls). Four arms per round: Pi and direct, each on
 // all files and on the files Kev lets through.
 //

@@ -1,6 +1,6 @@
 ## Why
 
-TASK-894.01. Поток `pi` зашит под один сервис: провайдер `gateway`, переменная ключа `LLM_API_KEY` и модель `model-a` лежат в коде (`wire-detectors.ts`, `preflight.ts`, `pi.adapter.ts`, `pi-endpoint-pin.ts`, `pi.constants.ts`) и в профиле `pi-profile`. Это остаток корпоративной привязки после change external-check-adapters (D3): слово `gateway` перечислено в исключениях стоп-списка.
+Поток `pi` зашит под один сервис: провайдер `gateway`, переменная ключа `LLM_API_KEY` и модель `model-a` лежат в коде (`wire-detectors.ts`, `preflight.ts`, `pi.adapter.ts`, `pi-endpoint-pin.ts`, `pi.constants.ts`) и в профиле `pi-profile`. Это остаток корпоративной привязки после change external-check-adapters (D3): слово `gateway` перечислено в исключениях стоп-списка.
 
 ## What Changes
 
