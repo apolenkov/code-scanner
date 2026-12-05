@@ -27,6 +27,8 @@ PR показывает статус проверок без локальног�
 CI дополнительно проверяет Gitleaks дерево коммита и всю историю (полный
 checkout), выполняет `pnpm audit --audit-level high`, smoke собранного CLI и
 `test:ci` с обязательным Gitleaks. Мутационные тесты ядра вынесены в
-`.github/workflows/mutation.yml`: раз в неделю, вручную и при правке их
-конфигурации. В pre-push остаются commitlint, mutation на каждом push,
-scale-smoke, внешние ссылки и диаграммы Mermaid.
+`.github/workflows/mutation.yml`: раз в неделю, вручную и при правке
+мутируемых модулей, их тестов или конфигурации. В pre-push остаются
+commitlint, mutation на каждом push, scale-smoke, внешние ссылки и диаграммы
+Mermaid. Уточнение к решению: `spec:check`, `repo:lint` и автономная
+проверка ссылок шли в CI и до этого дополнения.
