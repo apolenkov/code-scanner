@@ -62,6 +62,26 @@ report directory; keep reports where access suits their content.
   their measurements in [26 ADRs](docs/adr), the threat model in
   [SECURITY.md](SECURITY.md).
 
+## How this project was built
+
+- **Requirements first.** Every behaviour change started as an OpenSpec
+  delta with scenarios; [`openspec/specs`](openspec/specs) holds the
+  accepted result.
+- **Decisions with numbers.** Each architectural choice is an ADR in
+  [`docs/adr`](docs/adr), most of them backed by a measurement in
+  [`docs/evidence`](docs/evidence). The ADRs also record where I confirmed or
+  rejected a proposal, for example batch review by default
+  ([ADR 0011](docs/adr/0011-pi-batch-default.md)) and dropping the Laya
+  stream ([ADR 0009](docs/adr/0009-remove-laya-and-triage.md)).
+- **Agents as implementers.** AI coding agents implemented the changes from
+  those specs, test first, under the rules in [AGENTS.md](AGENTS.md).
+  [REVIEW.md](REVIEW.md) sets the rules for an independent reviewer of each
+  change, and the gates above run before every push.
+- **Public snapshot.** The work ran from September to December 2026 in a
+  private repository. This repository starts from one sanitized export of
+  it with synthetic data only; that history and the archive of accepted
+  deltas stay private. New work arrives here as pull requests.
+
 ## Repository layout
 
 | Path                 | Contents                                                     |
