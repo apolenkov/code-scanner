@@ -1,5 +1,6 @@
 # Mutation testing is too slow for every pull request: it runs weekly, on
-# demand and when its own configuration changes. pre-push runs it too.
+# demand and when the mutated modules, their tests or the configuration
+# change. pre-push runs it too.
 name: Mutation
 
 on:
@@ -11,6 +12,8 @@ on:
       - .github/workflows/mutation.yml
       - packages/core/stryker.config.json
       - packages/core/vitest.mutation.config.ts
+      - packages/core/src/application/fusion*.ts
+      - packages/core/src/application/masking*.ts
 
 permissions:
   contents: read
