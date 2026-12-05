@@ -64,23 +64,27 @@ report directory; keep reports where access suits their content.
 
 ## How this project was built
 
-- **Requirements first.** Every behaviour change started as an OpenSpec
-  delta with scenarios; [`openspec/specs`](openspec/specs) holds the
-  accepted result.
-- **Decisions with numbers.** Each architectural choice is an ADR in
-  [`docs/adr`](docs/adr), most of them backed by a measurement in
-  [`docs/evidence`](docs/evidence). The ADRs also record where I confirmed or
-  rejected a proposal, for example batch review by default
-  ([ADR 0011](docs/adr/0011-pi-batch-default.md)) and dropping the Laya
-  stream ([ADR 0009](docs/adr/0009-remove-laya-and-triage.md)).
-- **Agents as implementers.** AI coding agents implemented the changes from
-  those specs, test first, under the rules in [AGENTS.md](AGENTS.md).
-  [REVIEW.md](REVIEW.md) sets the rules for an independent reviewer of each
-  change, and the gates above run before every push.
-- **Public snapshot.** The work ran from September to December 2026 in a
-  private repository. This repository starts from one sanitized export of
-  it with synthetic data only; that history and the archive of accepted
-  deltas stay private. New work arrives here as pull requests.
+I built Code Scanner from September to December 2026 together with AI
+coding agents. The repository shows who did what:
+
+- **My part: requirements and decisions.** Behaviour is specified as
+  scenarios in [`openspec/specs`](openspec/specs). Major decisions are ADRs
+  in [`docs/adr`](docs/adr), and ten of the 26 record my calls: for example
+  the cheap gate in front of the model call
+  ([ADR 0020](docs/adr/0020-kev-gate-direct-llm.md)), batch review by
+  default ([ADR 0011](docs/adr/0011-pi-batch-default.md)) and dropping the
+  Laya stream ([ADR 0009](docs/adr/0009-remove-laya-and-triage.md)). Six
+  ADRs cite measurements from [`docs/evidence`](docs/evidence).
+- **The agents' part: implementation.** Agents wrote the code under the
+  rules in [AGENTS.md](AGENTS.md): a spec change before a behaviour change,
+  a failing test before new code, and the full check set from
+  `lefthook.yml` before every push. [REVIEW.md](REVIEW.md) sets the rules
+  for an independent review of each change. CI repeats most of the checks
+  on every pull request.
+- **Public snapshot.** The work happened in a private repository. This one
+  starts from a single sanitized export, commit `3d284bf`; test fixtures
+  and the notes in `docs/evidence` use synthetic data. From here on, changes go
+  through pull requests.
 
 ## Repository layout
 
