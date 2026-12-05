@@ -230,7 +230,7 @@ export const main = async (argv: readonly string[]): Promise<void> => {
   for (let round = 1; round <= rounds; round += 1) {
     const gate = await gateRound(round, gateUrl, kevUp, threshold, corpus);
     gateRuns.push(gate.run);
-    // Pair order alternates per round, like in 288.01.
+    // Pair order alternates per round, like in the direct-vs-pi measurement.
     const order = round % 2 === 1 ? [...ARMS] : [...ARMS].reverse();
     for (const arm of order) {
       const files = arm.endsWith("gated") ? gate.pass : corpus.paths;

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 
 // ADR 0021: wall-clock throughput of Pi and direct paths on the
-// 288.01 corpus (seed 2301, 100 files) at fixed concurrency, packed by the
+// direct-vs-pi corpus (seed 2301, 100 files) at fixed concurrency, packed by the
 // product packer. Arm order is shuffled per round; round 1 is a warm-up and
 // is not counted. Reproduce with:
 //

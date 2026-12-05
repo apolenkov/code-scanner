@@ -48,7 +48,7 @@ const matchedIds = (
     .sort();
 
 describe("categoryOf", () => {
-  it("maps kinds to the three doc-139 categories", () => {
+  it("maps kinds to the three labelled-corpus categories", () => {
     expect(categoryOf("credential-secret")).toBe("credentials");
     expect(categoryOf("person-name")).toBe("personal");
     expect(categoryOf("personal-data")).toBe("personal");
