@@ -29,7 +29,9 @@ const SOURCE_CYRILLIC_WHITELIST = [
 /** Docs that must be Russian prose. Prompt/config assets are exempt —
  * they are machine-facing, not human documentation. */
 const DOC_SCOPE = /^(docs\/|openspec\/|[^/]+\.md$)/;
-const DOC_EXEMPT = [/CHANGELOG\.md$/, /LICENSE/];
+// README.md is the English front door for international readers; its
+// Russian twin README.ru.md stays under the Russian-prose rule.
+const DOC_EXEMPT = [/CHANGELOG\.md$/, /LICENSE/, /^README\.md$/];
 
 /** Minimum prose letters before the Russian-share check applies —
  * tiny files (stubs, generated) are skipped. */

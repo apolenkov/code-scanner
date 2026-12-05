@@ -6,6 +6,7 @@ pnpm-lock.yaml linguist-generated=true -diff
 
 # Binary fixtures / snapshots must never be line-ending-mangled.
 *.png binary
+*.gif binary
 *.bin binary
 *.db binary
 packages/e2e/src/golden/** linguist-generated=true
