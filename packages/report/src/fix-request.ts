@@ -1,4 +1,5 @@
 import type { Finding, FindingKind, MaskEdge } from "@codescan/core";
+import { DEFAULT_MASK_EDGE } from "@codescan/core";
 
 import {
   findingItemsByPath,
@@ -22,10 +23,17 @@ const TASK_INTRO = [
   "one of them in the working tree.",
 ];
 
-const BOUNDARIES = [
+/** The shape of a masked excerpt at each width, shown to the agent. */
+const MASK_SHAPE: Readonly<Record<MaskEdge, string>> = {
+  0: "… [N]",
+  1: "a…z [N]",
+  2: "ab…yz [N]",
+};
+
+const boundaries = (maskEdge: MaskEdge): readonly string[] => [
   "## Boundaries",
   "",
-  "- Excerpts are masked (`ab…yz [N]`): they are locators, not values.",
+  `- Excerpts are masked (\`${MASK_SHAPE[maskEdge]}\`): they are locators, not values.`,
   "  Open the file at the given `path:line` to see the real value.",
   "- Never print, log, commit or transmit the finding values themselves.",
   "  The required `git diff` below is the only exception: removed lines",
@@ -99,7 +107,7 @@ export const renderFixRequest = (
     ...intro,
     ...TASK_INTRO,
     "",
-    ...BOUNDARIES,
+    ...boundaries(maskEdge ?? DEFAULT_MASK_EDGE),
     "",
     "## Findings",
     "",

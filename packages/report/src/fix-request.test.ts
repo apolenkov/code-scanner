@@ -100,6 +100,26 @@ describe("renderFixRequest", () => {
     expect(request).not.toMatch(/codex|devin|pi-agent|claude/i);
   });
 
+  it("names the mask shape of the run width, the default one unchanged", () => {
+    const findings = [
+      makeFinding("a.ts", "credential-secret", 1, "supersecretkey123"),
+    ];
+    const line = (edge?: 0 | 1 | 2): string | undefined =>
+      renderFixRequest(findings, "/repo", false, edge)
+        .split("\n")
+        .find((text) => text.startsWith("- Excerpts are masked"));
+    const legacy =
+      "- Excerpts are masked (`ab…yz [N]`): they are locators, not values.";
+    expect(line()).toBe(legacy);
+    expect(line(2)).toBe(legacy);
+    expect(line(1)).toBe(
+      "- Excerpts are masked (`a…z [N]`): they are locators, not values.",
+    );
+    expect(line(0)).toBe(
+      "- Excerpts are masked (`… [N]`): they are locators, not values.",
+    );
+  });
+
   it("instructs the agent not to print or log finding values", () => {
     const request = renderFixRequest(
       [makeFinding("a.ts", "internal-domain", 3, "x.northwind.example")],
