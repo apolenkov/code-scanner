@@ -4,12 +4,7 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  findBrokenLinks,
-  findStale,
-  main,
-  parseTerms,
-} from "./docs-stale-terms.js";
+import { findStale, main, parseTerms } from "./docs-stale-terms.js";
 
 const terms = parseTerms(String.raw`# c
 \blaya\b`);
@@ -27,15 +22,6 @@ describe("findStale", () => {
         terms,
       ),
     ).toEqual([]);
-  });
-});
-
-describe("findBrokenLinks", () => {
-  it("reports missing relative targets only", () => {
-    const md = "[a](x.md) [b](https://e.com) [c](#h) [d](y.md#s)";
-    expect(
-      findBrokenLinks({ "d/a.md": md }, (p) => p.endsWith("y.md")),
-    ).toEqual(["d/a.md  x.md"]);
   });
 });
 
@@ -63,7 +49,7 @@ describe("main", () => {
     write("README.md", "Plain text.\n");
     write("docs/a.md", "More text.\n");
     write("docs/skip.txt", "laya\n");
-    expect(main([], root)).toBe(0);
+    expect(main(root)).toBe(0);
     expect(messages(vi.mocked(console.log))).toEqual([
       "docs-stale-terms: ok (2 files)",
     ]);
@@ -71,25 +57,9 @@ describe("main", () => {
 
   it("fails and names the file and line of a removed term", () => {
     write("README.md", "ok\n\nlaya is back.\n");
-    expect(main([], root)).toBe(1);
+    expect(main(root)).toBe(1);
     expect(messages(vi.mocked(console.error))).toEqual([
       String.raw`removed term without ADR: README.md:3  \blaya\b`,
     ]);
-  });
-
-  it("checks links only with --links", () => {
-    write("README.md", "[gone](missing.md) [here](docs/a.md)\n");
-    write("docs/a.md", "text\n");
-    expect(main([], root)).toBe(0);
-    expect(main(["--links"], root)).toBe(1);
-    expect(messages(vi.mocked(console.error))).toEqual([
-      "broken link: README.md  missing.md",
-    ]);
-  });
-
-  it("accepts links whose targets exist under the root", () => {
-    write("README.md", "[here](docs/a.md)\n");
-    write("docs/a.md", "[up](../README.md)\n");
-    expect(main(["--links"], root)).toBe(0);
   });
 });

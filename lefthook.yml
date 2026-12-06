@@ -44,7 +44,6 @@ pre-push:
         node tools/cli-smoke.mjs
         CODESCAN_REQUIRE_GITLEAKS=1 pnpm test:ci
         pnpm mutation
-        pnpm docs:audit
         pnpm docs:links
         pnpm docs:diagrams
         lychee --config lychee.toml '**/*.md'
