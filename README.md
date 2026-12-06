@@ -71,7 +71,7 @@ coding agents. The repository shows who did what:
 
 - **My part: requirements and decisions.** Behaviour is specified as
   scenarios in [`openspec/specs`](openspec/specs). Major decisions are ADRs
-  in [`docs/adr`](docs/adr), and ten of the 26 record my calls: for example
+  in [`docs/adr`](docs/adr), and ten of the 27 record my calls: for example
   the cheap gate in front of the model call
   ([ADR 0020](docs/adr/0020-kev-gate-direct-llm.md)), batch review by
   default ([ADR 0011](docs/adr/0011-pi-batch-default.md)) and dropping the
