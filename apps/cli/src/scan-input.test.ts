@@ -38,6 +38,7 @@ const scanArgs = (
 const hostileConfig = (dir: string) => ({
   streams: ["evil"],
   maxFileBytes: 1,
+  maskEdge: 0,
   piMaxFiles: 1,
   piBatch: false,
   piBatchMaxFiles: 64,
@@ -108,6 +109,9 @@ describe("resolveInput repo-local config trust", () => {
     // anywhere (spec pi-classifier-gate: data boundary).
     expect(input.config.piGate).toBeUndefined();
     expect(input.config.maxFileBytes).not.toBe(1);
+    // What the report discloses is the operator's call: a scanned repo
+    // cannot narrow (or widen) the excerpt mask.
+    expect(input.config.maskEdge).toBeUndefined();
     expect(input.config.cacheEnabled).toBe(true);
     expect(input.config.cacheDir).not.toBe(join(root, "attacker-cache"));
     // The default cache lives outside the scanned target — a committed
@@ -117,6 +121,7 @@ describe("resolveInput repo-local config trust", () => {
     for (const key of [
       "streams",
       "maxFileBytes",
+      "maskEdge",
       "piMaxFiles",
       "piBatch",
       "piBatchMaxFiles",
@@ -179,10 +184,45 @@ describe("resolveInput repo-local config trust", () => {
     expect(input.config.piBatchMaxFiles).toBe(64);
     expect(input.config.piBatchMaxInputTokens).toBe(1);
     expect(input.config.piWindowTokens).toBe(200_000);
+    // The trusted file sets the excerpt mask width; 0 hides the value.
+    expect(input.config.maskEdge).toBe(0);
     // A trusted --config keeps its own cache.dir (absolute paths pass
     // through; relative ones anchor to the config file's directory).
     expect(input.config.cacheDir).toBe(join(root, "attacker-cache"));
     expect(io.stderr.join("")).not.toContain("ignoring");
+  });
+
+  it("lets the --mask-edge flag beat a trusted config file", async () => {
+    const root = await mkdtemp(join(tmpdir(), "codescan-input-"));
+    roots.push(root);
+    const target = join(root, "repo");
+    await mkdir(target, { recursive: true });
+    const configPath = join(root, "operator.json");
+    await writeFile(configPath, JSON.stringify({ maskEdge: 0 }));
+
+    const resolve = async (flags: Readonly<Record<string, unknown>>) => {
+      const input = await resolveInput(
+        { ...scanArgs(target, configPath), flags },
+        ioOf(),
+      );
+      return typeof input === "number" ? input : input.config.maskEdge;
+    };
+
+    expect(await resolve({})).toBe(0);
+    expect(await resolve({ maskEdge: 1 })).toBe(1);
+    expect(await resolve({ maskEdge: 2 })).toBe(2);
+  });
+
+  it("leaves the mask width at its default when nothing sets it", async () => {
+    const root = await mkdtemp(join(tmpdir(), "codescan-input-"));
+    roots.push(root);
+    const io = ioOf();
+
+    const input = await resolveInput(scanArgs(root), io);
+
+    expect(typeof input).not.toBe("number");
+    if (typeof input === "number") return;
+    expect(input.config).not.toHaveProperty("maskEdge");
   });
 
   it("keeps benign repo-local keys (concurrency, cache.enabled)", async () => {
