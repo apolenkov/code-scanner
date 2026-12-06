@@ -70,7 +70,8 @@ const archiveOf = (path: string): string | undefined =>
  * the member part of an archive path. */
 const relativePath = (raw: string, root: string): string => {
   const unix = raw.replaceAll("\\", "/");
-  const prefix = root.endsWith("/") ? root : `${root}/`;
+  const base = root.replaceAll("\\", "/");
+  const prefix = base.endsWith("/") ? base : `${base}/`;
   const inside = unix.startsWith(prefix) ? unix.slice(prefix.length) : unix;
   const local = inside.startsWith("./") ? inside.slice(2) : inside;
   return archiveOf(local) ?? local;

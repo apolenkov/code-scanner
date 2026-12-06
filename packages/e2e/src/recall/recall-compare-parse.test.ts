@@ -50,6 +50,8 @@ describe("parseGitleaksReport", () => {
       row("blobs/bundle.tar.zst!notes.txt", 5, 5),
       row("blobs/outer.zip!inner.zip!deep.txt", 6, 6),
       row("docs/what!now.md", 1, 1),
+      row("tools/Makefile!target", 2, 2),
+      row(String.raw`blobs\pack.zip!inner\notes.txt`, 3, 3),
     ]);
     expect(
       parseGitleaksReport(report, ROOT, "gitleaks").flatMap((f) => f.paths),
@@ -59,7 +61,20 @@ describe("parseGitleaksReport", () => {
       "blobs/bundle.tar.zst",
       "blobs/outer.zip",
       "docs/what!now.md",
+      "tools/Makefile!target",
+      "blobs/pack.zip",
     ]);
+  });
+
+  it("strips a Windows-style scanned root", () => {
+    const report = JSON.stringify([
+      row(String.raw`C:\work\repo\a.zip!b.txt`, 1, 1),
+    ]);
+    expect(
+      parseGitleaksReport(report, String.raw`C:\work\repo`, "gitleaks").flatMap(
+        (f) => f.paths,
+      ),
+    ).toEqual(["a.zip"]);
   });
 
   it("keeps a row without a line, without a span", () => {
