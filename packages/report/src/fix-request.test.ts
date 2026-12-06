@@ -120,6 +120,32 @@ describe("renderFixRequest", () => {
     );
   });
 
+  it("reads the width back from masked excerpts when the caller has none", () => {
+    // A dashboard export rebuilds the request from the history: the excerpts
+    // are masked already and no width is passed along.
+    const shape = (excerpts: readonly string[]): string | undefined =>
+      renderFixRequest(
+        excerpts.map((excerpt, index) => ({
+          ...makeFinding(`f${index}.ts`, "credential-secret", 1, "x"),
+          excerpt,
+        })),
+        "/repo",
+        false,
+      )
+        .split("\n")
+        .find((text) => text.startsWith("- Excerpts are masked"));
+    const line = (example: string): string =>
+      `- Excerpts are masked (\`${example}\`): they are locators, not values.`;
+    expect(shape(["… [29]", "… [40]"])).toBe(line("… [N]"));
+    expect(shape(["a…z [29]"])).toBe(line("a…z [N]"));
+    expect(shape(["ab…yz [29]"])).toBe(line("ab…yz [N]"));
+    // Short values are a bare ellipsis at every width: the first long one tells.
+    expect(shape(["…", "😀…😀 [12]"])).toBe(line("a…z [N]"));
+    // Nothing to read from: the default shape, as before.
+    expect(shape(["…"])).toBe(line("ab…yz [N]"));
+    expect(shape(["abc…xy [9]"])).toBe(line("ab…yz [N]"));
+  });
+
   it("instructs the agent not to print or log finding values", () => {
     const request = renderFixRequest(
       [makeFinding("a.ts", "internal-domain", 3, "x.northwind.example")],

@@ -1,5 +1,5 @@
 import type { Finding, FindingKind, MaskEdge } from "@codescan/core";
-import { DEFAULT_MASK_EDGE } from "@codescan/core";
+import { DEFAULT_MASK_EDGE, isMaskEdge } from "@codescan/core";
 
 import {
   findingItemsByPath,
@@ -28,6 +28,30 @@ const MASK_SHAPE: Readonly<Record<MaskEdge, string>> = {
   0: "… [N]",
   1: "a…z [N]",
   2: "ab…yz [N]",
+};
+
+const LENGTH_SUFFIX = / \[\d+\]$/u;
+
+/** A dashboard export rebuilds the request from the history, which keeps
+ * the masked excerpts but not the width they were masked at. A masked
+ * excerpt `head…tail [N]` shows its width itself: the code points before
+ * the ellipsis. A scan has one width, so the first such excerpt tells; no
+ * long value (all are a bare `…`) means the default. */
+const widthOfMasked = (findings: readonly Finding[]): MaskEdge => {
+  for (const { excerpt } of findings) {
+    const suffix = LENGTH_SUFFIX.exec(excerpt);
+    const parts =
+      suffix === null ? [] : excerpt.slice(0, suffix.index).split("…");
+    const head = Array.from(parts[0] ?? "").length;
+    if (
+      parts.length === 2 &&
+      isMaskEdge(head) &&
+      Array.from(parts[1] ?? "").length === head
+    ) {
+      return head;
+    }
+  }
+  return DEFAULT_MASK_EDGE;
 };
 
 const boundaries = (maskEdge: MaskEdge): readonly string[] => [
@@ -107,7 +131,9 @@ export const renderFixRequest = (
     ...intro,
     ...TASK_INTRO,
     "",
-    ...boundaries(maskEdge ?? DEFAULT_MASK_EDGE),
+    ...boundaries(
+      maskEdge ?? (reveal ? DEFAULT_MASK_EDGE : widthOfMasked(findings)),
+    ),
     "",
     "## Findings",
     "",
