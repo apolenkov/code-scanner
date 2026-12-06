@@ -16,6 +16,7 @@ import { safeOrigin } from "./loopback-url.js";
 import { isForeignKeyEnv } from "./pi-key-env.js";
 import { checkAgwBaseUrl } from "./preflight-agw-url.js";
 import { gateBoundaryIssue } from "./preflight-gate.js";
+import { gitTargetIssue } from "./preflight-git.js";
 
 /** Outcome of an executable probe. `not-found` means the executable is
  * absent from PATH (ENOENT); `failed` means it ran but errored — for
@@ -290,18 +291,8 @@ export const runPreflight = async (
 ): Promise<PreflightReport> => {
   const issues: string[] = [];
 
-  const git = await deps.exec(
-    "git",
-    ["-c", "core.fsmonitor=false", "rev-parse", "--is-inside-work-tree"],
-    input.targetDir,
-  );
-  if (!git.ok) {
-    issues.push(
-      git.reason === "not-found"
-        ? "preflight: git executable not found — install git"
-        : `preflight: "${input.targetDir}" is not a readable git repository (git rev-parse failed: ${git.detail})`,
-    );
-  }
+  const targetIssue = await gitTargetIssue(input.targetDir, deps);
+  if (targetIssue !== undefined) issues.push(targetIssue);
 
   if (input.streams.includes("oss"))
     issues.push(...(await ossCheck(input, deps)));
