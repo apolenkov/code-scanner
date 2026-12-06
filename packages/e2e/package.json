@@ -13,6 +13,7 @@
     "typecheck": "tsc6 --noEmit -p tsconfig.json",
     "test": "vitest run && node src/temp-dir.ts",
     "scale-smoke": "SCALE_SMOKE=1 vitest run src/scale-smoke.test.ts && node src/temp-dir.ts",
+    "recall:compare": "COMPARE=1 vitest run src/recall/recall-compare.test.ts && node src/temp-dir.ts",
     "recall:live": "pnpm --workspace-root build && LIVE=1 vitest run src/recall/recall-live.test.ts && node src/temp-dir.ts"
   },
   "dependencies": {
