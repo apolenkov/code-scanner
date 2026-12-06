@@ -11,7 +11,7 @@ const eslint = new ESLint();
 // content is replaced by the text under test.
 const sources = [
   // apps and packages in general
-  "apps/cli/src/ui-sse.ts",
+  "apps/cli/src/main.ts",
   // the stricter part for core application code
   "packages/core/src/application/fusion.service.ts",
   // the stricter part for detectors
