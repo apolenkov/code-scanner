@@ -3,10 +3,11 @@
 ## Требования
 
 - Платформа: проверено на macOS arm64 (ручные и демо-прогоны), Linux x86_64
-  musl (набор тестов в CI) и в контейнерах Linux arm64 (alpine, bookworm-slim;
+  на Ubuntu (набор тестов в CI) и в контейнерах Linux arm64 (alpine, bookworm-slim;
   см. [границу проверки](architecture.md#граница-проверки-бинарных-файлов-и-архивов)); Windows не проверялась.
 - Node `>=26 <27` (см. `.nvmrc`), `pnpm@12.12.0` (через corepack/`packageManager`).
-- Внешние бинари: `gitleaks` (поток `oss`), `pi` (поток `pi`).
+- Внешние бинари: `gitleaks` 8.19 или новее (поток `oss`; нужна команда
+  `gitleaks dir`), `pi` (поток `pi`).
 - Env: `AGW_BASE_URL`, `AGW_API_KEY`, `AGW_USER_ID` (поток `agw`), а для потока `pi` — раздел `pi`
   доверенного `--config` и переменная ключа, имя которой в `pi.apiKeyEnv` (см. ниже).
   Адреса AGW в коде нет: его задает `AGW_BASE_URL` (https; http допустим только на
