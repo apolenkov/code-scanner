@@ -1,4 +1,4 @@
-import type { Finding, FindingKind } from "@codescan/core";
+import type { Finding, FindingKind, MaskEdge } from "@codescan/core";
 
 import {
   findingItemsByPath,
@@ -64,9 +64,10 @@ const sectionFor = (
   kind: FindingKind,
   findings: readonly Finding[],
   reveal: boolean,
+  maskEdge?: MaskEdge,
 ): string => {
   const steps = KIND_STEPS[kind].map((step) => `  - ${step}`).join("\n");
-  const items = findingItemsByPath(findings, reveal);
+  const items = findingItemsByPath(findings, reveal, maskEdge);
   return `### ${KIND_TITLES[kind]} (\`${kind}\`) — ${findings.length}\n\nSteps:\n${steps}\n${items}\n`;
 };
 
@@ -76,6 +77,7 @@ export const renderFixRequest = (
   findings: readonly Finding[],
   target: string,
   reveal: boolean,
+  maskEdge?: MaskEdge,
 ): string => {
   const intro = [
     HEADER,
@@ -91,7 +93,7 @@ export const renderFixRequest = (
   const sections = KIND_ORDER.filter((kind) => byKind.has(kind)).map((kind) =>
     /* v8 ignore next -- kinds are filtered by `has` first: the lookup
        always hits, so the fallback is unreachable */
-    sectionFor(kind, byKind.get(kind) ?? [], reveal),
+    sectionFor(kind, byKind.get(kind) ?? [], reveal, maskEdge),
   );
   return [
     ...intro,
