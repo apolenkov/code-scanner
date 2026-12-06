@@ -17,6 +17,14 @@ export const importExpressionRestrictions = [
   },
 ];
 
+// apps/cli/src/central and pi keep out of ui/ through an import-x zone; a
+// relative inline import type would slip past it.
+export const cliRelativeImportTypeRestriction = {
+  selector: String.raw`TSImportType[source.value=/^\./]`,
+  message:
+    "Use static import type declarations for relative CLI imports so module-import-boundaries can check them.",
+};
+
 export const importExpressionConfig: Linter.Config[] = [
   {
     files: ["packages/detectors/**/*.{ts,tsx}"],

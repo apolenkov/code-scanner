@@ -133,3 +133,41 @@ describe("detector package boundaries", { timeout: 30_000 }, () => {
     expect(results.flatMap((result) => result.messages)).toEqual([]);
   });
 });
+
+describe("CLI folder boundaries", { timeout: 30_000 }, () => {
+  const ruleIds = async (text: string, filePath: string) => {
+    const results = await eslint.lintText(text, { filePath });
+    return results.flatMap((result) => result.messages.map((m) => m.ruleId));
+  };
+
+  it.each([
+    ['import "../ui/dto.js";', "import-x/no-restricted-paths"],
+    ['export * from "../ui/dto.js";', "import-x/no-restricted-paths"],
+    [
+      'export const dto = import("../ui/dto.js");',
+      "import-x/no-restricted-paths",
+    ],
+    [
+      'export type Dto = import("../ui/dto.js").ApiScanSummary;',
+      "no-restricted-syntax",
+    ],
+  ])("keeps central/ and pi/ out of ui/: %s", async (text, ruleId) => {
+    for (const filePath of [
+      "apps/cli/src/central/run.ts",
+      "apps/cli/src/pi/key-env.ts",
+    ]) {
+      expect(await ruleIds(text, filePath)).toContain(ruleId);
+    }
+  });
+
+  it("lets ui/ modules and central/ tests import ui/", async () => {
+    for (const [text, filePath] of [
+      ['import "./dto.js";', "apps/cli/src/ui/api.ts"],
+      ['import "../ui/dto.js";', "apps/cli/src/central/history.test.ts"],
+    ] as const) {
+      expect(await ruleIds(text, filePath)).not.toContain(
+        "import-x/no-restricted-paths",
+      );
+    }
+  });
+});

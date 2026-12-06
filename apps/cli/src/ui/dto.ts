@@ -5,7 +5,7 @@
 // typecheck when the two drift. P1/P7 implement the ports. Validators/mappers live in api.ts; HTTP plumbing in
 // routes.ts; server lifecycle in server.ts.
 //
-// NOTE: this file is a narrow addition inside the P6 ui-* subsystem —
+// NOTE: this file is a narrow addition inside the P6 ui/ subsystem —
 // the repo's max-lines(250) gate cannot hold contract+logic+transport in
 // the four planned files. Recorded in the packet ledger.
 

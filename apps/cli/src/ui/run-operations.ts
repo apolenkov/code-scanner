@@ -162,7 +162,7 @@ export const managerScalars = (
   };
 };
 
-/** Seam P7 — write/progress side. Implemented by ui-run-manager. */
+/** Seam P7 — write/progress side. Implemented by run-manager.ts. */
 export interface RunManager {
   readonly queue?: UiScanQueue;
   readonly start: (req: StartScanRequest) => Promise<{ readonly id: string }>;

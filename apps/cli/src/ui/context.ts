@@ -1,7 +1,7 @@
 // Finding-context endpoint (ADR 0018): serves file lines from the blob of
 // the scan commit on explicit request, stores nothing. Every refusal is a
 // JSON envelope with an authored-safe message (field names, never paths or
-// file text); the shared Host/Origin/token gate already ran in ui-server.
+// file text); the shared Host/Origin/token gate already ran in server.ts.
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 
