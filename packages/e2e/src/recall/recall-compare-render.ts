@@ -1,4 +1,6 @@
-// Markdown of the comparison: one table of the credential kind for every run,
+// Markdown of the comparison: one table of the credential kind for every run
+// (its hard-negative column counts hits of every kind, so the price of the
+// extra kinds of the `oss` stream stays in view),
 // one table of the other kinds (what only the `oss` stream looks for, with
 // the part the contract expects from it) and the cases where the runs differ.
 
@@ -43,12 +45,12 @@ export const credentialRowPrefix = ({
   metrics,
 }: ComparisonRow): string => {
   const counts = metrics.byKind[CREDENTIAL] ?? EMPTY;
-  return `| ${label} | ${counts.tp} | ${counts.fn} | ${counts.fp} | ${cell(counts.recall)} | ${cell(counts.precision)} | ${metrics.falsePositivesInClean} | ${metrics.unlocated} |`;
+  return `| ${label} | ${counts.tp} | ${counts.fn} | ${counts.fp} | ${cell(counts.recall)} | ${cell(counts.precision)} | ${metrics.falsePositivesInClean} | ${metrics.hardNeg.hit} / ${metrics.hardNeg.total} | ${metrics.unlocated} |`;
 };
 
 const credentialTable = (rows: readonly ComparisonRow[]): string[] => [
-  "| run | TP | FN | FP | recall | precision | FP in clean files | no line | seconds |",
-  "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+  "| run | TP | FN | FP | recall | precision | FP in clean files | hard-neg hits | no line | seconds |",
+  "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
   ...rows.map((row) => `${credentialRowPrefix(row)} ${row.seconds} |`),
 ];
 

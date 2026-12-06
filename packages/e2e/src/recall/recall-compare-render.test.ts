@@ -101,7 +101,7 @@ describe("credentialRowPrefix", () => {
     const row = input.rows[0];
     if (row === undefined) throw new Error("no row");
     expect(credentialRowPrefix(row)).toBe(
-      "| gitleaks defaults | 30 | 14 | 2 | 0.6818 | 0.9375 | 1 | 0 |",
+      "| gitleaks defaults | 30 | 14 | 2 | 0.6818 | 0.9375 | 1 | 2 / 28 | 0 |",
     );
     expect(comparisonMarkdown(input)).toContain(
       `${credentialRowPrefix(row)} 0.5 |`,
@@ -125,13 +125,15 @@ describe("comparisonMarkdown", () => {
       .filter((line) => /^\| (gitleaks|trufflehog|oss stream) /.test(line));
     expect(rows).toHaveLength(3);
     expect(rows[0]).toBe(
-      "| gitleaks defaults | 30 | 14 | 2 | 0.6818 | 0.9375 | 1 | 0 | 0.5 |",
+      "| gitleaks defaults | 30 | 14 | 2 | 0.6818 | 0.9375 | 1 | 2 / 28 | 0 | 0.5 |",
     );
     expect(new Set(rows.map((row) => row.split("|").length)).size).toBe(1);
   });
 
   it("shows a run without credential findings as zeros and a dash", () => {
-    expect(text).toContain("| trufflehog | 0 | 0 | 0 | - | - | 1 | 3 | 1.25 |");
+    expect(text).toContain(
+      "| trufflehog | 0 | 0 | 0 | - | - | 1 | 2 / 28 | 3 | 1.25 |",
+    );
   });
 
   it("lists only the other kinds in the second table with the contract", () => {
