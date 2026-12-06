@@ -18,7 +18,7 @@ import { ArgsError } from "./args-error.js";
 import { gateFlagsFrom, rejectUnusableGate } from "./args-gate.js";
 import { intFlag, rangeFlag } from "./args-numeric.js";
 import { DEFAULT_SERVE_PORT } from "./serve.js";
-import { DEFAULT_UI_PORT } from "./ui-server.js";
+import { DEFAULT_UI_PORT } from "./ui/server.js";
 
 const PORT_MAX = 65_535;
 

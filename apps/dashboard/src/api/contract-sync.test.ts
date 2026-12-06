@@ -6,7 +6,7 @@
 
 import { describe, expectTypeOf, it } from "vitest";
 
-import type * as Server from "../../../cli/src/ui-dto.js";
+import type * as Server from "../../../cli/src/ui/dto.js";
 import type { CreateScanResult } from "./dashboard-api.js";
 import type * as Client from "./types.js";
 

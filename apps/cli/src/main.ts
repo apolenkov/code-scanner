@@ -22,14 +22,14 @@ import {
 import { type Io, nodeIo } from "./io.js";
 import { runScanCommand } from "./scan-command.js";
 import { serveReport } from "./serve.js";
-import { uiReadStoreFrom } from "./ui-read.js";
+import { uiReadStoreFrom } from "./ui/read.js";
 import {
   createUiDriftProbe,
   createUiRunManager,
   type UiRunManager,
-} from "./ui-run-manager.js";
-import { createUiServer } from "./ui-server.js";
-import { resolveUiStaticDir } from "./ui-static.js";
+} from "./ui/run-manager.js";
+import { createUiServer } from "./ui/server.js";
+import { resolveUiStaticDir } from "./ui/static.js";
 
 const serveCommand = async (
   parsed: Extract<ParsedArgs, { command: "serve" }>,

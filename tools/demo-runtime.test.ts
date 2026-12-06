@@ -32,7 +32,7 @@ vi.mock("@codescan/detectors", () => ({
 vi.mock("../apps/cli/src/preflight.js", () => ({
   runPreflight: mocks.runPreflight,
 }));
-vi.mock("../apps/cli/src/ui-preflight.js", () => ({
+vi.mock("../apps/cli/src/ui/preflight.js", () => ({
   createUiPreflightDeps: (env: unknown) => ({ env }),
 }));
 vi.mock("./demo-report.js", () => ({

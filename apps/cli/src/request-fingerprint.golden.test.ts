@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildRequestFingerprint } from "./request-fingerprint.js";
 import type { ResolvedInput } from "./scan-input.js";
-import { assertResumeFingerprint } from "./ui-resume-fingerprint.js";
+import { assertResumeFingerprint } from "./ui/resume-fingerprint.js";
 import type { BuiltDetectors } from "./wire-detectors.js";
 
 const config = (

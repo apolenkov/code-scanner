@@ -325,7 +325,7 @@ node apps/cli/dist/apps/cli/src/cli.js scan /path/to/repo --streams oss,agw
   поток получит `Detector.concurrency` либо запасной лимит `files`.
   Отдельная ручка — это `ScanConcurrency` (`scan-types.ts`), merge в
   `scan-config.ts` и флаг в `args.ts`.
-- Каталог дашборда — `defaultStreamOptions` (`apps/cli/src/ui-dto.ts`):
+- Каталог дашборда — `defaultStreamOptions` (`apps/cli/src/ui/dto.ts`):
   id подставится из `DETECTOR_IDS`, но подпись выбирается жёстким
   маппингом — новый поток сейчас получил бы чужой лейбл «pi agent».
   Автоматической адаптации UI нет: лейбл и возможные под-инструменты
