@@ -8,6 +8,7 @@
 
 import { basename } from "node:path";
 
+import { isMaskEdge } from "../application/masking.service.js";
 import type { ScanFileConfig } from "../application/scan-config.js";
 import { isRecord } from "../domain/finding.js";
 import { badConfig } from "./config-file.error.js";
@@ -30,6 +31,7 @@ const ROOT_KEYS = new Set([
   "streams",
   "concurrency",
   "maxFileBytes",
+  "maskEdge",
   "cache",
   "domainsFile",
   "namesFile",
@@ -125,6 +127,17 @@ const positiveIntField = (
       : bad(key, POSITIVE_INT);
 };
 
+const maskEdgeField = (
+  raw: Record<string, unknown>,
+): ScanFileConfig["maskEdge"] => {
+  const value = raw.maskEdge;
+  return value === undefined
+    ? undefined
+    : isMaskEdge(value)
+      ? value
+      : bad("maskEdge", "must be an integer in 0..2");
+};
+
 const parseStreams = (raw: unknown): readonly string[] => {
   const list = Array.isArray(raw)
     ? raw
@@ -206,6 +219,7 @@ const parseRoot = (raw: Record<string, unknown>): ScanFileConfig => {
     ...optSub("streams", raw, parseStreams),
     ...optSub("concurrency", raw, parseConcurrency),
     ...withOpt("maxFileBytes", positiveIntField(raw, "maxFileBytes")),
+    ...withOpt("maskEdge", maskEdgeField(raw)),
     ...optSub("cache", raw, parseCache),
     ...withOpt("domainsFile", stringField(raw, "domainsFile")),
     ...withOpt("namesFile", stringField(raw, "namesFile")),
