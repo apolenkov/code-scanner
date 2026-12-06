@@ -1,4 +1,4 @@
-// OSS tool selection (plan dashboard-history C4/P3): the oss stream is two
+// OSS tool selection: the oss stream is two
 // engines — gitleaks (repo-side secrets/domains/markers) and the FIO regex
 // pool (person-name). `tools` picks the subset; both is the default. The
 // streamKey/canonical config hash live in @codescan/core — this module
