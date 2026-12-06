@@ -11,7 +11,7 @@ const ROOT = resolve(import.meta.dirname, "..");
 
 const CODE_FILE = /\.(?:ts|tsx|mjs)$/u;
 const DOC_FILE =
-  /^(?:README[^/]*\.md|ONBOARDING\.md|CONTRIBUTING\.md|SECURITY\.md|docs\/(?:en\/)?[^/]+\.md)$/u;
+  /^(?:README[^/]*\.md|ONBOARDING\.md|CONTRIBUTING\.md|SECURITY\.md|docs\/(?:en\/)?[^/]+\.md|(?:apps|packages)\/[^/]+\/readme\.md)$/iu;
 const EXEMPT =
   /^(?:docs\/(?:adr|evidence|design)\/|openspec\/|tools\/internal-ids\.test\.ts$)|\.fixture\.ts$/u;
 
@@ -19,7 +19,7 @@ const EXEMPT =
 const TRACES: readonly (readonly [string, RegExp])[] = [
   [
     "plan reference",
-    /\bplan\s+(?:§|"|[CPT]\d)|\baudit plan\b|\bdashboard-history plan\b/u,
+    /\bplan\s+(?:§|"|[CPT]\d)|\baudit plan\b|\bdashboard-history plan\b/iu,
   ],
   ["stage code", /\b(?:C(?:[2-9]|1\d)|P[1-9]|T1\d)\b(?![$])/u],
   ["MR", /\bMR\b/u],
@@ -28,17 +28,22 @@ const TRACES: readonly (readonly [string, RegExp])[] = [
 const inScope = (path: string): boolean =>
   (CODE_FILE.test(path) || DOC_FILE.test(path)) && !EXEMPT.test(path);
 
-/** "path:line  kind: text" for every line that carries a trace. */
+const around = (line: string, at: number): string =>
+  line.slice(Math.max(0, at - 30), at + 50).trim();
+
+/** `path:line  kind "found": text around it` for every line with a trace. */
 const findTraces = (path: string, text: string): string[] =>
   inScope(path)
-    ? text
-        .split("\n")
-        .flatMap((line, index) =>
-          TRACES.filter(([, pattern]) => pattern.test(line)).map(
-            ([kind]) =>
-              `${path}:${index + 1}  ${kind}: ${line.trim().slice(0, 80)}`,
-          ),
-        )
+    ? text.split("\n").flatMap((line, index) =>
+        TRACES.flatMap(([kind, pattern]) => {
+          const hit = pattern.exec(line);
+          return hit === null
+            ? []
+            : [
+                `${path}:${index + 1}  ${kind} "${hit[0]}": ${around(line, hit.index)}`,
+              ];
+        }),
+      )
     : [];
 
 const tracked = (): readonly string[] =>
@@ -56,6 +61,22 @@ describe("public text without internal codes", () => {
       findTraces("a.ts", '// contract (plan §"API surface")'),
     ).toHaveLength(1);
     expect(findTraces("a.ts", "// audit plan: validation")).toHaveLength(1);
+    expect(findTraces("a.ts", '// Plan §"API surface"')).toHaveLength(1);
+  });
+
+  it("names the found word even far from the start of a long line", () => {
+    const [found] = findTraces(
+      "docs/usage.md",
+      `${"слово ".repeat(60)}C8 и MR`,
+    );
+    expect(found).toContain('stage code "C8"');
+    expect(found).toContain("C8 и MR");
+  });
+
+  it("covers the readme files of apps and packages", () => {
+    expect(
+      findTraces("packages/detectors/readme.md", "plan C6 и этап C8"),
+    ).toHaveLength(2);
   });
 
   it.each(["C2", "C8", "C19", "P1", "P9", "T13"])(
