@@ -224,7 +224,7 @@ export const CatalogView = (props: CatalogViewProps) => {
     searchRef,
   });
   // Grouping is the catalog's heavy path (up to the 20k-row cap); recompute
-  // only when the inputs actually change (CS-AUD-52).
+  // only when the inputs actually change.
   const { groups } = useMemo(
     () => catalogData(findings, files, url),
     [findings, files, url],

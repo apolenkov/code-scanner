@@ -279,7 +279,7 @@ describe("ephemeral profile", () => {
     );
   });
 
-  it("write failure removes the ephemeral dir and rethrows the write error (CS-AUD-31)", async () => {
+  it("write failure removes the ephemeral dir and rethrows the write error", async () => {
     fsPromisesMock.writeFileFail = true;
     fsPromisesMock.writeFileTargets = [];
     try {

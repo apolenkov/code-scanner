@@ -1,4 +1,0 @@
-- [x] Воспроизвести сброс жизненного цикла и позднюю доставку тестами hook.
-- [x] Исправить состояние и отмену callbacks, выполнить точечные тесты.
-- [x] Выполнить format:check, lint, typecheck, spec:check, repo:lint, build, test, knip, audit и coverage.
-- [x] Обновить документы: контракт dashboard-history и архив дельты; README, ONBOARDING, architecture и удалённые термины проверены, новых возможностей нет.

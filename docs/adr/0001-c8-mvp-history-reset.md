@@ -5,7 +5,7 @@
 - Заменено: —
 
 Область: только история и кэш CodeScanner. Исходный текст — в архиве дельты
-`openspec/changes/archive/2026-09-29-code-scanner-completion/decisions/`.
+`code-scanner-completion` (коммит `3d284bf`, `openspec/changes/archive/`).
 
 ## Контекст
 

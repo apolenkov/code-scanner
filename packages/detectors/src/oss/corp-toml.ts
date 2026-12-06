@@ -70,7 +70,7 @@ export const buildGitleaksConfig = (
   // alternation to "match everywhere". Everything else survives through
   // the basic string: any run of apostrophes is verbatim, and
   // control characters ride as \uXXXX escapes (verified against the
-  // installed gitleaks, CS-AUD-37).
+  // installed gitleaks).
   const safe = (values: readonly string[]): readonly string[] =>
     values.filter((value) => value.trim() !== "");
   const safeDomains = safe(domains);

@@ -13,8 +13,7 @@ import type {
   ViewerFinding,
 } from "@codescan/viewer";
 
-/** Frozen UI↔server contract (docs/superpowers/plans/2026-09-22-dashboard-history.md
- * "API surface"). Kept in step with the server DTOs in `apps/cli/src/ui-dto.ts`
+/** Frozen UI↔server contract (spec dashboard-history). Kept in step with the server DTOs in `apps/cli/src/ui-dto.ts`
  * by the type-level check in `contract-sync.test.ts` (`pnpm typecheck` fails
  * on drift); runtime shapes are checked by `api-guards.ts`. */
 
