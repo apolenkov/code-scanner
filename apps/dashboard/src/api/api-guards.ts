@@ -159,7 +159,7 @@ const isLineNumber = (value: unknown): value is number =>
 
 /** Same gate as the core `isFindingSpan` — exactly startLine/endLine,
  * integer, 1-based, non-inverted bounds. Mirrored locally: a runtime core import would pull the Node
- * barrel into the browser bundle (CS-AUD-64 local-copy convention). */
+ * barrel into the browser bundle (local-copy convention). */
 const isSpan = (v: unknown): v is FindingSpan =>
   isRecord(v) &&
   Object.keys(v).length === 2 &&

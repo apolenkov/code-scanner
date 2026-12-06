@@ -724,7 +724,7 @@ describe("pi.detector", () => {
     expect(child.kills).toContain("SIGKILL");
   });
 
-  it("profile cleanup failure does not mask the primary error (CS-AUD-32)", async () => {
+  it("profile cleanup failure does not mask the primary error", async () => {
     fsPromisesMock.rmFail = true;
     try {
       const spawn = fakeSpawnResponding("", 1);
@@ -738,7 +738,7 @@ describe("pi.detector", () => {
     }
   });
 
-  it("profile cleanup failure does not mask a successful verdict (CS-AUD-32)", async () => {
+  it("profile cleanup failure does not mask a successful verdict", async () => {
     fsPromisesMock.rmFail = true;
     try {
       const spawn = fakeSpawnResponding(verdictJsonl(verdict([])));

@@ -158,7 +158,7 @@ export const prepareEphemeralProfile = async (
     ]);
   } catch (error) {
     // A half-staged profile must not linger; the error stays primary even
-    // if the removal itself fails (CS-AUD-31).
+    // if the removal itself fails.
     await rm(dir, { recursive: true, force: true }).catch(() => undefined);
     throw error;
   }

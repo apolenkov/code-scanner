@@ -827,7 +827,7 @@ describe("runGitleaksScan", () => {
     expect(captured?.maxBuffer).toBe(16 * 1024 * 1024);
   });
 
-  it("mkdtemp on a non-directory tmpDir → oss-gitleaks-staging (CS-AUD-36)", async () => {
+  it("mkdtemp on a non-directory tmpDir → oss-gitleaks-staging", async () => {
     const repo = makeTmp();
     writeRepoFile(repo, "not-a-dir.txt", "x\n");
     const result = await runGitleaksScan({
@@ -840,7 +840,7 @@ describe("runGitleaksScan", () => {
     expect(result).toEqual({ ok: false, code: "oss-gitleaks-staging" });
   });
 
-  it("corp-TOML write failure → oss-gitleaks-staging, not parse (CS-AUD-36)", async () => {
+  it("corp-TOML write failure → oss-gitleaks-staging, not parse", async () => {
     const repo = makeTmp();
     fsMock.configWriteFail = true;
     try {
@@ -858,7 +858,7 @@ describe("runGitleaksScan", () => {
   });
 
   it.skipIf(process.getuid?.() === 0)(
-    "staging copy failure → oss-gitleaks-staging (CS-AUD-36)",
+    "staging copy failure → oss-gitleaks-staging",
     async () => {
       const repo = makeTmp();
       writeRepoFile(repo, "locked/f.txt", "x\n");
@@ -967,7 +967,7 @@ describe("runGitleaksScan", () => {
     }
   });
 
-  it("a unicode/space tracked path survives staging and matches verbatim (CS-AUD-39)", async () => {
+  it("a unicode/space tracked path survives staging and matches verbatim", async () => {
     const repo = makeTmp();
     const rel = "доки/файл с пробелом.txt";
     writeRepoFile(repo, rel, "api.northwind.example\n");

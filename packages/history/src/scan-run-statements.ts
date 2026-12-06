@@ -163,7 +163,7 @@ const prepareScanRows = (db: DatabaseSync) => ({
   // resumeScan's reopen: flips the row back to running and replaces the
   // finished run's terminal summary with the retained fragment the
   // caller computed (validated usage only) — stale totals cannot
-  // resurface while the resumed run is live (CS-AUD-40).
+  // resurface while the resumed run is live.
   // stream_state_json is deliberately untouched (unlike progress_json):
   // an ordinary resume keeps skipping those streams until finish-skipped.
   reopenScan: db.prepare(

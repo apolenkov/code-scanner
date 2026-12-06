@@ -141,7 +141,7 @@ const classifyExecError = (
   }
   // Node rejects a maxBuffer overflow with ERR_CHILD_PROCESS_STDIO_MAXBUFFER;
   // classify it before `killed` so a huge-output repo is not misreported as
-  // a hung git (CS-AUD-23).
+  // a hung git.
   const exit =
     fields.code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER"
       ? `output exceeded the ${MAX_GIT_OUTPUT_MIB} MiB cap`

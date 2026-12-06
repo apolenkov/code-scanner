@@ -73,7 +73,7 @@ const spawnPi = (
       (value) => ({ ok: true as const, value }),
       (error: unknown) => ({ ok: false as const, error }),
     )
-    // Cleanup failure must not mask the run's outcome (CS-AUD-32).
+    // Cleanup failure must not mask the run's outcome.
     .finally(() => removeEphemeralProfile(profileDir).catch(() => undefined));
 
 const piMessageErrorCode = (error: unknown): string =>

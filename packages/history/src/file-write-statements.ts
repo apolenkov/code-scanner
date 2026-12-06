@@ -8,8 +8,8 @@ import { FINDING_ENGINE_IDS, FINDING_RULE_IDS } from "@codescan/core";
 
 // Write-side allowlists come from the shared constants — the read-side
 // decoder validates against the same lists, so a new id is kept by the
-// conflict-merge here instead of being filtered out by a stale literal
-// (CS-AUD-43). Package constants only — never user input in SQL text.
+// conflict-merge here instead of being filtered out by a stale literal.
+// Package constants only — never user input in SQL text.
 const sqlInList = (ids: readonly string[]): string =>
   ids.map((id) => `'${id}'`).join(", ");
 
