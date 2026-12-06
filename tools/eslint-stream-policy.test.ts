@@ -151,6 +151,14 @@ describe("CLI folder boundaries", { timeout: 30_000 }, () => {
       'export type Dto = import("../ui/dto.js").ApiScanSummary;',
       "no-restricted-syntax",
     ],
+    [
+      'import type Dto = require("../ui/dto.js");\nexport type D = Dto.ApiScanSummary;',
+      "no-restricted-syntax",
+    ],
+    [
+      'import Dto = require("../ui/dto.js");\nexport const d = Dto;',
+      "no-restricted-syntax",
+    ],
   ])("keeps central/ and pi/ out of ui/: %s", async (text, ruleId) => {
     for (const filePath of [
       "apps/cli/src/central/run.ts",

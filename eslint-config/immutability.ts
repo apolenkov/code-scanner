@@ -2,7 +2,7 @@ import type { ESLint, Linter } from "eslint";
 import functional from "eslint-plugin-functional";
 
 import {
-  cliRelativeImportTypeRestriction,
+  cliImportFormRestrictions,
   importExpressionConfig,
   importExpressionRestrictions,
 } from "./import-expressions.ts";
@@ -52,7 +52,7 @@ export const immutabilityConfig: Linter.Config[] = [
       "no-restricted-syntax": [
         "error",
         mutableBindingRestriction,
-        cliRelativeImportTypeRestriction,
+        ...cliImportFormRestrictions,
       ],
     },
   },

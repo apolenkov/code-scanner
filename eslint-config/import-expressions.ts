@@ -18,12 +18,20 @@ export const importExpressionRestrictions = [
 ];
 
 // apps/cli/src/central and pi keep out of ui/ through an import-x zone; a
-// relative inline import type would slip past it.
-export const cliRelativeImportTypeRestriction = {
-  selector: String.raw`TSImportType[source.value=/^\./]`,
-  message:
-    "Use static import type declarations for relative CLI imports so module-import-boundaries can check them.",
-};
+// relative inline import type or an import = require() would slip past it.
+export const cliImportFormRestrictions = [
+  {
+    selector: String.raw`TSImportType[source.value=/^\./]`,
+    message:
+      "Use static import type declarations for relative CLI imports so module-import-boundaries can check them.",
+  },
+  {
+    selector:
+      'TSImportEqualsDeclaration[moduleReference.type="TSExternalModuleReference"]',
+    message:
+      "Use static import declarations, not import = require(), so module-import-boundaries can check them.",
+  },
+];
 
 export const importExpressionConfig: Linter.Config[] = [
   {
@@ -45,7 +53,7 @@ export const importExpressionConfig: Linter.Config[] = [
     files: ["apps/cli/src/{central,pi}/**/*.ts"],
     ignores: [...TEST_CONTOUR_IGNORES],
     rules: {
-      "no-restricted-syntax": ["error", cliRelativeImportTypeRestriction],
+      "no-restricted-syntax": ["error", ...cliImportFormRestrictions],
     },
   },
   {
