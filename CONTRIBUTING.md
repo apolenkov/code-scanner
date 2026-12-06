@@ -30,8 +30,10 @@
 история), commitlint коммитов ветки, audit, форматирование, линтер, типы,
 OpenSpec, гигиена репозитория, сборка, smoke CLI, тесты с покрытием, mutation,
 документация (включая внешние ссылки и Mermaid) и scale-smoke.
-Нужны локальные Gitleaks, lychee и Chrome; для диаграмм задайте
-`PUPPETEER_EXECUTABLE_PATH`, если Chrome не найден автоматически.
+Нужны локальные Gitleaks, lychee и headless-браузер для диаграмм. Браузер
+ставится один раз командой `pnpm exec puppeteer browsers install chrome-headless-shell`
+(или укажите свой Chrome в `PUPPETEER_EXECUTABLE_PATH`). Pre-push проверяет
+наличие браузера первым шагом и без него останавливается сразу.
 
 Для локальной работы используйте SSH-ключ или `gh auth login`.
 Не помещайте токены в URL удалённого репозитория, команды, файлы, обсуждения
