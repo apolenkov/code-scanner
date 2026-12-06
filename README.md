@@ -61,7 +61,7 @@ report directory; keep reports where access suits their content.
   a scale smoke test and an online link check.
 - CodeQL and OpenSSF Scorecard run on the public repository.
 - Requirements live in [`openspec/specs`](openspec/specs), decisions with
-  their measurements in [26 ADRs](docs/adr), the threat model in
+  their measurements in [27 ADRs](docs/adr), the threat model in
   [SECURITY.md](SECURITY.md).
 
 ## Repository layout
