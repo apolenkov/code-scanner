@@ -12,7 +12,7 @@
 
 ## What Changes
 
-- Комментарии и названия тестов не ссылаются на планы и коды этапов: там, где стоял код, сказано, что делает код. Поведение не меняется; исключение: две строки подсказок (предпроверка и демо), внутренние имена, в которых стоял код этапа или слово "corporate" (`c8Knobs`, `CORPORATE_STREAMS_WARNING` и похожие) и файлы `c8-response-guards.ts`, `new-scan-p2.test.tsx`.
+- Комментарии и названия тестов не ссылаются на планы и коды этапов: там, где стоял код, сказано, что делает код. Поведение не меняется; исключение: две строки подсказок (предпроверка и демо), внутренние имена, в которых стоял код этапа или слово "corporate" (`c8Knobs`, `CORPORATE_STREAMS_WARNING`, `validateCorporatePi` и похожие) и файлы `c8-response-guards.ts`, `new-scan-p2.test.tsx`.
 - Документы: слово "корпоративный" заменено на "внешний" там, где описан настраиваемый поток; MR заменено на PR; строка C8 убрана из глоссария архитектуры; подсказка предпроверки и сообщение демо говорят "external" вместо "corporate"; заголовок ADR 0001 не содержит C8; схемы в `SECURITY.md` указаны как "начиная с v11" и "начиная с v10"; `docs/checks.md` описывает адрес из настроек вместо вымышленных адресов.
 - Тест `tools/internal-ids.test.ts` не пускает эти следы обратно в код и пользовательскую документацию.
 
@@ -22,7 +22,7 @@
 
 ## Impact
 
-Комментарии и тесты в `apps/cli`, `apps/dashboard`, `packages/core`, `packages/history`, `packages/report`, `packages/e2e`, `tools`; документы `ONBOARDING.md`, `SECURITY.md`, `AGENTS.md`, `docs/*.md`, `packages/detectors/readme.md`, `openspec/config.yaml`. Поведение продукта и форматы данных не меняются.
+Комментарии и тесты в `apps/cli`, `apps/dashboard`, `apps/viewer`, `eslint-config`, `packages/core`, `packages/history`, `packages/report`, `packages/e2e`, `tools`; документы `ONBOARDING.md`, `SECURITY.md`, `AGENTS.md`, `docs/*.md`, `packages/detectors/readme.md`, `openspec/config.yaml`. Поведение продукта и форматы данных не меняются.
 
 ## Non-goals
 

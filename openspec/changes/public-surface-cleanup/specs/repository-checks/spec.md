@@ -2,7 +2,7 @@
 
 ### Requirement: Публичные тексты без внутренних кодов и ссылок на закрытые планы
 
-Тест `tools/internal-ids.test.ts` MUST завершаться ошибкой с путем и номером строки, если отслеживаемый файл кода (`.ts`, `.tsx`, `.mjs`) или пользовательский документ (`README*.md`, `ONBOARDING.md`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/*.md`, `docs/en/*.md`) содержит ссылку на план (`plan C6`, `plan §P6`, `audit plan`), код этапа как отдельное слово (C2 до C19, P1 до P9, T10 до T19) или слово MR. Тест MUST пропускать записи решений и данные: `docs/adr`, `docs/evidence`, `docs/design`, `openspec/`, файлы `*.fixture.ts` и сам тест. Коды C0 и C1 (управляющие символы) MUST NOT считаться нарушением. Потребитель требования: участник проекта, открывающий PR.
+Тест `tools/internal-ids.test.ts` MUST завершаться ошибкой с путем и номером строки, если отслеживаемый файл кода (`.ts`, `.tsx`, `.mjs`) или пользовательский документ (`README*.md`, `ONBOARDING.md`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/*.md`, `docs/en/*.md`, `readme.md` в `apps/*` и `packages/*`) содержит ссылку на план в любом регистре (`plan C6`, `plan §P6`, `audit plan`), код этапа как отдельное слово (C2 до C19, P1 до P9, T10 до T19) или слово MR. Тест MUST пропускать записи решений и данные: `docs/adr`, `docs/evidence`, `docs/design`, `openspec/`, файлы `*.fixture.ts` и сам тест. Коды C0 и C1 (управляющие символы) MUST NOT считаться нарушением. Потребитель требования: участник проекта, открывающий PR.
 
 #### Scenario: ссылка на план в комментарии
 
