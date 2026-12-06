@@ -829,7 +829,7 @@ CLI MUST завершаться с кодом 2, а сообщение MUST NOT 
 ### Requirement: Локальная сборка релизного архива CLI
 
 Релизный архив SHALL собираться локально командой
-`node tools/release-tarball.ts` после `pnpm build`; GitLab CI в репозитории
+`node tools/release-tarball.ts` после `pnpm build`; CI в репозитории
 SHALL NOT запускать сборок и публиковать артефакты релиза. Архив
 `dist/release/code-scanner-X.Y.Z.tgz` SHALL быть самодостаточным: каталог
 `code-scanner-X.Y.Z/` с `bin/code-scanner`, файлом `VERSION`, собранным CLI,
