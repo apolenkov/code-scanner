@@ -115,7 +115,7 @@ const openLocalScan = (
   store: HistoryStore,
   input: OpenRunHistoryInput,
 ): number => {
-  const state: { acquired: boolean } = { acquired: false };
+  let acquired = false;
   try {
     if (
       store.acquireRun(input.scanId, input.owner, DEFAULT_LOCK_STALE_MS) ===
@@ -123,7 +123,7 @@ const openLocalScan = (
     ) {
       throw new Error("report history lock is unavailable");
     }
-    state.acquired = true;
+    acquired = true;
     return store.openScan(
       {
         id: input.scanId,
@@ -141,7 +141,7 @@ const openLocalScan = (
   } catch (error) {
     // Cleanup must not replace the failure that brought us here.
     try {
-      if (state.acquired) store.releaseRun(input.owner);
+      if (acquired) store.releaseRun(input.owner);
     } catch {
       // The lease dies with the store; the original error is what matters.
     } finally {

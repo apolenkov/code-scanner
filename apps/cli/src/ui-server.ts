@@ -271,7 +271,7 @@ const closeServer = (server: Server): Promise<void> =>
 export const createUiServer = async (
   options: UiServerOptions,
 ): Promise<UiServerHandle> => {
-  const gateState = { port: options.port ?? DEFAULT_UI_PORT };
+  let port = options.port ?? DEFAULT_UI_PORT;
   // Token-mode browser handoff: one random session secret per server
   // instance (memory only — a restart invalidates every issued cookie).
   const session = createUiSession(options.token);
@@ -280,14 +280,14 @@ export const createUiServer = async (
     handleGatedRequest(
       ctx,
       options.staticDir,
-      gateOptions(gateState.port, options.token, session),
+      gateOptions(port, options.token, session),
       req,
       res,
     );
   });
-  await listen(server, gateState.port);
+  await listen(server, port);
   const bound = server.address() as AddressInfo;
-  gateState.port = bound.port;
+  port = bound.port;
   const url = `http://${LOOPBACK_HOST}:${String(bound.port)}/`;
   return {
     url,
