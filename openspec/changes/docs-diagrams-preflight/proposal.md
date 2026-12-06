@@ -7,7 +7,9 @@
 - `pnpm docs:diagrams` запускает `tools/docs-diagrams.ts`: он берет путь браузера у puppeteer (тот же, что выберет mermaid-cli), проверяет, что файл есть, и только тогда рисует диаграммы.
 - Если браузера нет, команда завершается кодом 1 и пишет, какой путь искала, какой командой установить браузер (`pnpm exec puppeteer browsers install chrome-headless-shell`) и что можно задать `PUPPETEER_EXECUTABLE_PATH`.
 - Ключ `--check` проверяет только наличие браузера. Pre-push вызывает его первым, поэтому ошибка приходит за секунды.
+- Ошибка в диаграмме печатается одной строкой с префиксом `docs:diagrams:`, код выхода 1.
 - Временный каталог результата удаляется после запуска.
+- Скрипт вызывает mermaid-cli как библиотеку с теми же флагами (`--no-sandbox`, `--disable-gpu`), поэтому файл `tools/ci/puppeteer.json` удален: он остался бы единственным местом, где эти флаги записаны дважды.
 - `CONTRIBUTING.md` называет команду установки браузера.
 
 ## Capabilities
@@ -16,7 +18,7 @@
 
 ## Impact
 
-`package.json` (скрипт `docs:diagrams`), `tools/docs-diagrams.ts` и его тест, `lefthook.yml` (первая проверка pre-push), `CONTRIBUTING.md`, комментарий в `pnpm-workspace.yaml`. Поведение продукта не меняется; проверка диаграмм рисует те же файлы тем же mermaid-cli.
+`package.json` (скрипт `docs:diagrams`), `tools/docs-diagrams.ts` и его тест, `tools/ci/puppeteer.json` (удален), `lefthook.yml` (первая проверка pre-push), `CONTRIBUTING.md`, комментарий в `pnpm-workspace.yaml`. Поведение продукта не меняется; проверка диаграмм рисует те же файлы тем же mermaid-cli.
 
 ## Non-goals
 
