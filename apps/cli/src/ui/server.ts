@@ -1,9 +1,9 @@
-// `code-scanner ui` server (plan §P6): loopback node:http composition —
+// `code-scanner ui` server: loopback node:http composition —
 // security gate (security.ts) → /api/* dispatch with SSE progress →
 // dashboard static dist (static.ts). No framework, no CORS, loopback only.
 //
 // Reads come from the injected UiReadStore port (dto.ts); writes go to the
-// injected RunManager (P7 seam — absent → 503 run-manager-unavailable).
+// injected RunManager (absent → 503 run-manager-unavailable).
 
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import { createServer } from "node:http";

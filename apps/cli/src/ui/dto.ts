@@ -1,13 +1,13 @@
-// UI API contract types (plan §"API surface (frozen)" + brief §5): the
+// UI API contract types (the frozen API surface, brief §5): the
 // DTO shapes and read/write ports behind `code-scanner ui`. Pure types —
 // no I/O. The dashboard keeps its own wire copy in
 // apps/dashboard/src/api/types.ts; contract-sync.test.ts there fails the
-// typecheck when the two drift. P1/P7 implement the ports. Validators/mappers live in api.ts; HTTP plumbing in
-// routes.ts; server lifecycle in server.ts.
+// typecheck when the two drift. The history store and the run manager
+// implement the ports. Validators and mappers live in api.ts; HTTP plumbing
+// in routes.ts; server lifecycle in server.ts.
 //
-// NOTE: this file is a narrow addition inside the P6 ui/ subsystem —
-// the repo's max-lines(250) gate cannot hold contract+logic+transport in
-// the four planned files. Recorded in the packet ledger.
+// NOTE: the contract types have their own file because the max-lines(250)
+// gate cannot hold contract, logic and transport in one file.
 
 import type {
   DetectorId,
@@ -101,7 +101,7 @@ export interface ApiScanSummary {
   readonly coverage?: Readonly<Record<string, ApiStreamCoverage>>;
 }
 
-/** One scan_runs row as DTO (P1 v3 seam). */
+/** One scan_runs row as DTO. */
 export interface ApiScanRun {
   readonly runId: number;
   readonly kind: ScanRunKind;
@@ -112,7 +112,7 @@ export interface ApiScanRun {
   readonly finishedAt?: number;
 }
 
-/** scans.request_json — only non-secret fields (C5). */
+/** scans.request_json — only non-secret fields. */
 export interface ApiScanRequest {
   readonly streams: readonly DetectorId[];
   readonly ossTools?: readonly OssTool[];
@@ -139,7 +139,7 @@ export interface ApiScanDetail extends ApiScanSummary {
   readonly piCoverage?: PiCoverageSummary;
   readonly piProvenance?: PiReviewProvenance | null;
   readonly piGate?: PiGateSummary;
-  /** Per-stream gate lanes (P3) — computed server-side from files,
+  /** Per-stream gate lanes — computed server-side from files,
    * scan_runs, the skipped ledger and the live job. The dashboard keeps
    * its own wire copy; contract-sync.test.ts fails on drift. */
   readonly gates?: Readonly<Record<string, GateDto>>;
@@ -190,7 +190,7 @@ export interface ProgressDto {
    * read skips). Absent on snapshots written before the field existed —
    * clients fall back to group `total`. */
   readonly files?: number;
-  /** Per-stream gate lanes (P3) — present on snapshots the server
+  /** Per-stream gate lanes — present on snapshots the server
    * enriched (detail, progress polls); live ticks may omit it. */
   readonly gates?: Readonly<Record<string, GateDto>>;
 }
@@ -288,7 +288,7 @@ export interface UiReadStore {
   readonly lockState: (scanId: string) => RunLockSnapshot | undefined;
 }
 
-/** Seam P4 — worktree drift probe (gitHeadSha + worktreeStatus). */
+/** Worktree drift probe (gitHeadSha + worktreeStatus). */
 export type DriftProbe = (scan: ScanRecord) => Promise<DriftInfo>;
 
 export type {

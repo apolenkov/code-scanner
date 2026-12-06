@@ -1,5 +1,5 @@
-// Resume fingerprint checks: the strict gate and the C8 incompatible-resume
-// decision (spec dashboard-history).
+// Resume fingerprint checks: the strict gate and the incompatible-resume
+// decision for requests that record the Pi snapshot (spec dashboard-history).
 
 import { REMOVED_STREAM_ID, sortedStrings } from "@codescan/core";
 import { PI_BATCH_VERSION_SUFFIX } from "@codescan/detectors";
@@ -79,11 +79,11 @@ const fingerprintMismatch = (
   return undefined;
 };
 
-/** A C8-era request whose only detector-list drift is the `+batch` suffix
+/** A request with a Pi snapshot whose only detector-list drift is the `+batch` suffix
  * on `pi` — the default-on switch (ADR 0011). Resuming or extending such
  * a scan under the new default would silently recompute its evidence in
  * the other mode, so the mismatch refuses with an opt-out hint instead of
- * rebasing like an ordinary C8-knob drift. */
+ * rebasing like an ordinary Pi-knob drift. */
 const batchDefaultJump = (
   request: ScanRequestSnapshot,
   current: RequestFingerprint,
@@ -101,11 +101,11 @@ const batchDefaultJump = (
     current.detectors,
   );
 
-/** The C8 knobs a resume can change: Pi route/questions provenance,
+/** The Pi knobs a resume can change: route/questions provenance,
  * detector versions and the Pi file cap. (`piMode` and `piTriageThreshold`
  * are fixed `full`/constant since ADR 0009; they stay in the array so the
  * stored hashes and snapshots compare as before.) */
-const c8Knobs = (request: ScanRequestSnapshot): string =>
+const piKnobs = (request: ScanRequestSnapshot): string =>
   JSON.stringify([
     request.piMode,
     request.piTriageThreshold,
@@ -149,8 +149,8 @@ const gateLostDrift = (
 ): boolean =>
   request.piGate !== undefined && gateIdentityDrift(request, current);
 
-/** True when a C8-era scan (its snapshot records `piMode`) is resumed with
- * a changed C8 knob — questions, model or detector versions. Spec
+/** True when a scan with a Pi snapshot (it records `piMode`) is resumed with
+ * a changed Pi knob — questions, model or detector versions. Spec
  * dashboard-history: the Pi selection is recomputed inside the same scan as
  * a versioned pass; stored results are not applied and old history rows
  * stay as written. (Laya and triage scans never get here: they are rejected
@@ -167,7 +167,7 @@ export const incompatibleResume = (
     !gateIdentityDrift(request, current) &&
     request.piMode !== undefined &&
     fingerprintMismatch(scan, request, current) !== undefined &&
-    c8Knobs(request) !== c8Knobs(current.request)
+    piKnobs(request) !== piKnobs(current.request)
   );
 };
 

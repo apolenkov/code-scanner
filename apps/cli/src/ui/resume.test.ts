@@ -156,7 +156,7 @@ describe("dashboard resume fingerprints", () => {
     expect(readKeys).not.toHaveBeenCalled();
   });
 
-  it("recomputes within the same scan when a C8 request's fingerprint changed", () => {
+  it("recomputes within the same scan when a Pi-snapshot request's fingerprint changed", () => {
     const c8Request: ScanRequestSnapshot = {
       ...request,
       piMode: "full",
@@ -205,7 +205,7 @@ describe("dashboard resume fingerprints", () => {
     });
     const read = vi.fn(() => new Map());
 
-    // A pure mode switch is not a C8-knob recompute: it refuses instead
+    // A pure mode switch is not a Pi-knob recompute: it refuses instead
     // of silently rebasing the scan's evidence contract.
     expect(incompatibleResume(old, batched)).toBe(false);
     expect(() => assertResumeFingerprint(old, batched)).toThrow(
@@ -235,7 +235,7 @@ describe("dashboard resume fingerprints", () => {
     });
     expect(assertResumeFingerprint(old, legacy)).toBe(oldRequest);
 
-    // A batch jump stacked on other drift stays an ordinary C8 recompute.
+    // A batch jump stacked on other drift stays an ordinary Pi recompute.
     const mixed = fingerprint({
       configHash: "mixed",
       detectors: ["pi@0.7.0:m+batch", "agw@2.0.0"],
@@ -329,7 +329,7 @@ describe("dashboard resume fingerprints", () => {
     expect(readKeys).not.toHaveBeenCalled();
   });
 
-  it("recomputes when the detector or model versions of a C8 request changed", () => {
+  it("recomputes when the detector or model versions of a Pi-snapshot request changed", () => {
     const c8Request: ScanRequestSnapshot = { ...request, piMode: "full" };
     const c8 = scan({ request: c8Request });
     const changed = fingerprint({
@@ -340,7 +340,7 @@ describe("dashboard resume fingerprints", () => {
     expect(incompatibleResume(c8, changed)).toBe(true);
   });
 
-  it("keeps rejecting requests without a C8 snapshot and unusable scans", () => {
+  it("keeps rejecting requests without a Pi snapshot and unusable scans", () => {
     expect(incompatibleResume(scan(), fingerprint({ configHash: "x" }))).toBe(
       false,
     );
@@ -455,7 +455,7 @@ describe("dashboard resume fingerprints", () => {
       configHashWithoutGate: "gate-free-fp",
     });
 
-    // A pure default jump is not a C8-knob recompute: it refuses
+    // A pure default jump is not a Pi-knob recompute: it refuses
     // instead of silently rebasing the scan's evidence contract.
     expect(incompatibleResume(old, gated)).toBe(false);
     expect(() => assertResumeFingerprint(old, gated)).toThrow(

@@ -9,7 +9,7 @@
 // after canonicalization is refused outright instead of being followed,
 // and a second realpath after the open re-verifies containment — an
 // ancestor dir redirected in between and still in place is caught.
-// Residual (C4 ceiling, unchanged): an ancestor swap applied after the
+// Residual ceiling (unchanged): an ancestor swap applied after the
 // first realpath and reverted before the post-open one — plus any swap
 // that was already stable before it — is indistinguishable from a quiet
 // tree without descriptor-relative opens (openat/RESOLVE_BENEATH), so a

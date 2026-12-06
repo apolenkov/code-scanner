@@ -55,7 +55,7 @@ export interface PreparedRun {
   readonly retryAttempts: number;
 }
 
-/** Versioned pass: an incompatible C8 resume moves the scan onto the
+/** Versioned pass: an incompatible Pi resume moves the scan onto the
  * current fingerprint (spec dashboard-history). */
 const rebaseOf = (
   existing: ScanRecord,
