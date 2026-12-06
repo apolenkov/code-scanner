@@ -41,7 +41,7 @@ Code Scanner проверяет отслеживаемые файлы Git на �
 pnpm install --frozen-lockfile
 pnpm build
 pnpm cli scan /path/to/repository   # локальный поток oss, маскированный отчет
-pnpm demo:local                     # синтетическое демо до и после правок
+NO_PROXY='' pnpm demo:local         # синтетическое демо до и после правок
 pnpm cli ui                         # локальный дашборд на 127.0.0.1:7070
 ```
 
@@ -60,7 +60,7 @@ pnpm cli ui                         # локальный дашборд на 127
   масштаба и внешних ссылок.
 - CodeQL и OpenSSF Scorecard работают в публичном репозитории.
 - Требования лежат в [`openspec/specs`](openspec/specs), решения с замерами
-  описаны в [26 ADR](docs/adr), модель угроз находится в [SECURITY.md](SECURITY.md).
+  описаны в [27 ADR](docs/adr), модель угроз находится в [SECURITY.md](SECURITY.md).
 
 ## Как сделан проект
 

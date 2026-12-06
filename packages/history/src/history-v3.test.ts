@@ -335,7 +335,7 @@ describe("scan run metadata", () => {
       markStream: "pi",
     });
     // Only validated usage survives the resume — terminal fields of the
-    // finished run (durationMs here) are cleared at reopen (CS-AUD-40).
+    // finished run (durationMs here) are cleared at reopen.
     expect(store.getScan("scan-1")?.summary).toEqual({ usage: usage(12) });
     expect(store.scanRuns("scan-1").at(-1)?.detail).toMatchObject({
       usage: usage(7),
@@ -1061,7 +1061,7 @@ describe("backupTo", () => {
   });
 });
 
-describe("terminal writes are one-shot (CS-AUD-45)", () => {
+describe("terminal writes are one-shot", () => {
   const usage = (piCalls: number) => ({
     piCalls,
     piTokens: { input: piCalls * 10, output: piCalls },

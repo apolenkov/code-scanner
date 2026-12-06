@@ -34,3 +34,12 @@ MUST блокировать относительный `TSImportType`, обхо�
 - GIVEN типы через `typeof import("node:fs")` и `typeof import("@codescan/core")` в тесте детектора
 - WHEN оба прохода ESLint проверяют модуль
 - THEN эта форма публичного импорта не блокируется.
+
+### Requirement: Ядро не зависит от AGW
+
+Файлы `packages/core/src` без суффикса `.test.` SHALL NOT импортировать `@codescan/detectors`. Упоминания `agw` в этих файлах SHALL ограничиваться allowlist сохранённых идентификаторов, проверяемым тестом.
+
+#### Scenario: Новый импорт
+
+- **WHEN** файл ядра импортирует `@codescan/detectors`
+- **THEN** тест границы падает

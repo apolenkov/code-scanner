@@ -58,7 +58,7 @@ const usePlannedView = (api: DashboardApi, scanId: string) => {
 };
 
 /** Viewer verdicts for the catalog rows; adapter failures surface as
- * a catalog error (CS-AUD-48) instead of crashing the render. */
+ * a catalog error instead of crashing the render. */
 const useAdaptedFiles = (data: CatalogData | undefined) =>
   useMemo((): {
     readonly files: CatalogFiles;

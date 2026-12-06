@@ -198,7 +198,7 @@ describe("listTrackedFiles", () => {
 
   it("reports a real maxBuffer overflow as output overflow, not a timeout", async () => {
     // A real child: Node rejects with ERR_CHILD_PROCESS_STDIO_MAXBUFFER, not
-    // the ENOBUFS a synthetic error shape would suggest (CS-AUD-23).
+    // the ENOBUFS a synthetic error shape would suggest.
     const overflowing: ExecFileFn = (_file, _args, options) =>
       nodeExecFile(
         process.execPath,
