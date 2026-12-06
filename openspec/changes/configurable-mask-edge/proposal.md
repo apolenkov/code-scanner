@@ -13,4 +13,4 @@
 
 ## Impact
 
-Спеки `finding-model` (маскирование) и `cli-contract` (флаг, ключ, доверие, базовая линия). Код: `packages/core` (маскирование, конфигурация, хеш), `packages/report`, `apps/cli`, `apps/dashboard`. Документы: `docs/usage.md`, `docs/security.md`, `docs/baseline.md`. Формат `summary.json`, схема истории и вывод по умолчанию не меняются.
+Спеки `finding-model` (маскирование), `cli-contract` (флаг, ключ, доверие, базовая линия, перечень полей файла) и `dashboard-history` (окно значения при узких краях маски). Код: `packages/core` (маскирование, конфигурация, хеш), `packages/report`, `apps/cli`, `apps/dashboard`. Документы: `docs/usage.md`, `docs/security.md`, `docs/baseline.md`. Формат `summary.json`, схема истории и вывод по умолчанию не меняются.
