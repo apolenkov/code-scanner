@@ -18,8 +18,12 @@ on:
       - packages/core/src/application/detector.port.ts
       - packages/core/src/application/pi-review-merge*.ts
       - packages/core/src/domain/finding*.ts
+      - packages/core/src/domain/sha256.ts
       - packages/core/package.json
+      - package.json
       - vitest.base.config.ts
+      - tools/vitest-global-setup.ts
+      - tools/vitest-no-external-network.ts
       - pnpm-lock.yaml
 
 permissions:
