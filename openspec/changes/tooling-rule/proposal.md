@@ -17,7 +17,7 @@
 
 ## Impact
 
-`tools/docs-stale-terms.ts` и его тест, `package.json` (скрипт `docs:audit`), `lefthook.yml`, `CONTRIBUTING.md`. Поведение продукта не меняется. Проверка ссылок становится строже: появляется контроль якорей.
+`tools/docs-stale-terms.ts` и его тест, `package.json` (скрипт `docs:audit`), `lefthook.yml`, `CONTRIBUTING.md`. Поведение продукта не меняется. Проверка ссылок не ослабевает: якоря и файлы по-прежнему проверяет lychee, убирается только дубль.
 
 ## Non-goals
 

@@ -12,3 +12,4 @@
 
 - [x] 3.1 `pnpm lint`, `pnpm typecheck`, `pnpm spec:check`, `pnpm repo:lint`, `pnpm docs:links` и тесты `tools` проходят.
 - [x] 3.2 Битая ссылка и битый якорь по-прежнему останавливают `pnpm docs:links`.
+- [x] 3.3 Документы обновлены: `CONTRIBUTING.md`, `design.md` с таблицей решений.
