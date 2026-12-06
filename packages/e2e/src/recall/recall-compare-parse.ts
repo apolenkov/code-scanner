@@ -24,9 +24,47 @@ const lineOf = (value: unknown): number =>
     : 0;
 
 /** gitleaks names a file inside an archive `outer.zip!inner/path`. The corpus
- * labels the archive file itself, so a member counts for its archive. */
-const ARCHIVE_MEMBER =
-  /^(.+?\.(?:zip|docx|xlsx|pptx|jar|war|tar|tgz|gz|bz2|xz|7z))!/i;
+ * labels the archive file itself, so a member counts for its archive. The
+ * extensions are the ones gitleaks unpacks (archive and compression formats)
+ * plus the zip containers the `oss` stream renames (docx, xlsx, pptx, jar,
+ * war). */
+const ARCHIVE_EXTENSIONS: ReadonlySet<string> = new Set([
+  "zip",
+  "docx",
+  "xlsx",
+  "pptx",
+  "jar",
+  "war",
+  "tar",
+  "tgz",
+  "gz",
+  "bz2",
+  "tbz",
+  "tbz2",
+  "xz",
+  "txz",
+  "7z",
+  "zst",
+  "tzst",
+  "br",
+  "lz4",
+  "lz",
+  "sz",
+  "zz",
+  "rar",
+]);
+
+const extensionOf = (name: string): string => {
+  const dot = name.lastIndexOf(".");
+  return dot === -1 ? "" : name.slice(dot + 1).toLowerCase();
+};
+
+/** The outermost archive of `outer.zip!inner.zip!file`, or undefined when
+ * no part before a `!` ends in an archive extension. */
+const archiveOf = (path: string): string | undefined =>
+  [...path.matchAll(/!/gu)]
+    .map((bang) => path.slice(0, bang.index))
+    .find((head) => ARCHIVE_EXTENSIONS.has(extensionOf(head)));
 
 /** Corpus-relative POSIX path: strips the scanned root, a leading `./` and
  * the member part of an archive path. */
@@ -35,7 +73,7 @@ const relativePath = (raw: string, root: string): string => {
   const prefix = root.endsWith("/") ? root : `${root}/`;
   const inside = unix.startsWith(prefix) ? unix.slice(prefix.length) : unix;
   const local = inside.startsWith("./") ? inside.slice(2) : inside;
-  return ARCHIVE_MEMBER.exec(local)?.[1] ?? local;
+  return archiveOf(local) ?? local;
 };
 
 const observed = (

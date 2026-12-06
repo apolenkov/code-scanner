@@ -47,11 +47,19 @@ describe("parseGitleaksReport", () => {
     const report = JSON.stringify([
       row("blobs/bundle.zip!inner/notes.txt", 4, 4),
       row("blobs/report.DOCX!word/document.xml", 8, 8),
+      row("blobs/bundle.tar.zst!notes.txt", 5, 5),
+      row("blobs/outer.zip!inner.zip!deep.txt", 6, 6),
       row("docs/what!now.md", 1, 1),
     ]);
     expect(
       parseGitleaksReport(report, ROOT, "gitleaks").flatMap((f) => f.paths),
-    ).toEqual(["blobs/bundle.zip", "blobs/report.DOCX", "docs/what!now.md"]);
+    ).toEqual([
+      "blobs/bundle.zip",
+      "blobs/report.DOCX",
+      "blobs/bundle.tar.zst",
+      "blobs/outer.zip",
+      "docs/what!now.md",
+    ]);
   });
 
   it("keeps a row without a line, without a span", () => {
