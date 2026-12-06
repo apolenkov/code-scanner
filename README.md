@@ -66,9 +66,9 @@ report directory; keep reports where access suits their content.
 
 ## How this project is built
 
-The maintainer sets the work and makes the product decisions, which the ADRs
-attribute to the product owner; [CODEOWNERS](.github/CODEOWNERS) names the
-maintainer as the owner of every file. Coding agents write code and documents
+The ADRs record product decisions as the product owner's, and
+[CODEOWNERS](.github/CODEOWNERS) assigns every file to the repository owner.
+Coding agents write code and documents
 under the rules in [AGENTS.md](AGENTS.md): a spec change before a behaviour
 change and a failing test before new code.
 
