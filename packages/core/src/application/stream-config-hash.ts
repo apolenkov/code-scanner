@@ -1,6 +1,6 @@
 // Stream-config fingerprint (spec scan-orchestration): the deterministic
 // digest of every stream-affecting input — the configHash component of
-// every cache key and the resume fingerprint (plan C4). Sensitive inputs
+// every cache key and the resume fingerprint. Sensitive inputs
 // (domains, roster, custom specs) are covered by the hash only — their
 // plaintext never persists. Split from scan-config.ts — hashing is the
 // cache/resume contract, not the merge.
@@ -16,7 +16,7 @@ import type { CustomDetectorSpec } from "./scan-config.js";
 /** Inputs that change detector output — every stream-affecting knob.
  * The cache key MUST include all of them (spec scan-orchestration):
  * a partial hash silently replays stale findings. The same digest is the
- * resume fingerprint (plan C4): sensitive inputs (domains, roster,
+ * resume fingerprint: sensitive inputs (domains, roster,
  * custom specs) are covered by the hash only — their plaintext never
  * persists. */
 export interface StreamHashInput {

@@ -3,7 +3,7 @@
 // finding's paths (`paths[]` is the dedupe group, every path counts), the
 // kind agrees (or only the labelled-corpus category agrees, at the category level)
 // and the inclusive line ranges intersect. Matching is one-to-one and greedy
-// in (path, line) order. Idea ported from the removed C9 matcher
+// in (path, line) order. Idea ported from the removed earlier matcher
 // (kept in the private history), without its maximum-matching step.
 
 import type { FindingKind } from "@codescan/core";
