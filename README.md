@@ -64,31 +64,51 @@ report directory; keep reports where access suits their content.
   their measurements in [27 ADRs](docs/adr), the threat model in
   [SECURITY.md](SECURITY.md).
 
-## How this project was built
+## How this project is built
 
-I built Code Scanner from September to December 2026 together with AI
-coding agents. The repository shows who did what:
+The maintainer sets the work and makes the product decisions:
+[CODEOWNERS](.github/CODEOWNERS) names the maintainer as the owner of every
+file, and the ADRs below record these calls as the product owner's. Coding
+agents write code and documents under the rules in [AGENTS.md](AGENTS.md): a
+spec change before a behaviour change, a failing test before new code, and the
+full check set from `lefthook.yml` before a push.
 
-- **My part: requirements and decisions.** Behaviour is specified as
-  scenarios in [`openspec/specs`](openspec/specs). Major decisions are ADRs
-  in [`docs/adr`](docs/adr), and ten of the 27 record my calls: for example
-  the cheap gate in front of the model call
-  ([ADR 0020](docs/adr/0020-kev-gate-direct-llm.md)), batch review by
-  default ([ADR 0011](docs/adr/0011-pi-batch-default.md)) and dropping the
-  Laya stream ([ADR 0009](docs/adr/0009-remove-laya-and-triage.md)). Six
-  ADRs cite measurements from [`docs/evidence`](docs/evidence).
-- **The agents' part: implementation.** Agents wrote the code under the
-  rules in [AGENTS.md](AGENTS.md): a spec change before a behaviour change,
-  a failing test before new code, and the full check set from
-  `lefthook.yml` before every push. [REVIEW.md](REVIEW.md) sets the rules
-  for an independent review of each change. CI repeats most of the checks
-  on every pull request.
-- **Public snapshot.** The work happened in a private repository. This one
-  starts from a single export of that work, commit `3d284bf`. Internal
-  notes left in it were removed by later pull requests, and git history
-  still holds them. Test fixtures and the notes in `docs/evidence` use
-  synthetic data. From here on, changes go
-  through pull requests.
+The public history starts with one commit, `3d284bf` (2026-12-04), a snapshot
+of earlier work. The oldest ADR in it is dated 2026-09-22. The earlier history
+is not published, so the repository cannot show how much of the code the agents
+wrote, and this text gives no share. At commit `fa38f65` (2026-12-06), all 29
+commits after the snapshot carry a Claude co-author trailer.
+
+The snapshot still held internal notes. Later pull requests removed them from
+the tree, and git history keeps them. Changes after the snapshot reach `main`
+through pull requests ([CONTRIBUTING.md](CONTRIBUTING.md)) and the CI described
+above. The [review rules](REVIEW.md) ask for an independent reviewer who lists
+findings while the author fixes them.
+
+Decisions are recorded in [docs/adr/](docs/adr/). These changed the direction
+of the project:
+
+- [ADR 0008](docs/adr/0008-triage-not-accepted.md) (2026-10-01) did not accept
+  the `triage` mode: the scores of the `laya` stream did not separate labelled
+  files from clean ones (AUC 0.389), and triage cost more than reviewing every
+  file. On the same day [ADR 0009](docs/adr/0009-remove-laya-and-triage.md)
+  removed `laya` and `triage`, on the product owner's condition that a stream
+  that does not help goes.
+- [ADR 0011](docs/adr/0011-pi-batch-default.md) made batch review of small
+  files the default. On the measured corpus it took 41 model calls instead of
+  100 with no loss of recall: 60 of 60 against 59 or 60 of 60 file by file. An
+  agent had raised the residual risk that text in one file can suppress a
+  finding in a neighbouring file. The maintainer confirmed the default on
+  2026-10-01, and the ADR keeps the risk and the limits of the measurement.
+- [ADR 0023](docs/adr/0023-pin-from-endpoint.md) pins the model revision from
+  the endpoint. The maintainer accepted the residual risk on 2026-10-06 without
+  mitigations. A silent change of model weights inside the same server build is
+  not seen by the cache, so an operator has to run a full scan without the cache
+  on a schedule, and the preflight warns when more than 35 days have passed
+  since the last one.
+
+The measurements behind the decisions are in [docs/evidence](docs/evidence).
+ADR 0008 above records one that did not pass its acceptance criteria.
 
 ## Repository layout
 
