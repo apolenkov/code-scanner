@@ -265,6 +265,29 @@ describe("parseCliArgs — scan", () => {
     );
   });
 
+  it("parses --mask-edge 0, 1 and 2", () => {
+    for (const edge of [0, 1, 2]) {
+      expect(scan([".", "--mask-edge", String(edge)])).toMatchObject({
+        flags: { maskEdge: edge },
+      });
+    }
+    expect(scan(["."])).not.toHaveProperty("flags.maskEdge");
+  });
+
+  it("rejects --mask-edge outside 0..2 naming the flag", () => {
+    for (const bad of ["3", "-1", "1.5", "abc", "", "01x", "1e0", "10"]) {
+      expect(() => scan([".", "--mask-edge", bad]), bad).toThrow(/--mask-edge/);
+    }
+    expect(() => scan([".", "--mask-edge", "3"])).toThrow(
+      /--mask-edge must be in 0\.\.2, got 3/,
+    );
+    expect(() => scan([".", "--mask-edge"])).toThrow(/mask-edge/);
+  });
+
+  it("documents --mask-edge in the usage text", () => {
+    expect(USAGE).toContain("--mask-edge <n>");
+  });
+
   it("rejects concurrency outside 1..128 naming the flag", () => {
     expect(() => scan([".", "--concurrency", "0"])).toThrow(/--concurrency/);
     expect(() => scan([".", "--pi-concurrency", "129"])).toThrow(
@@ -383,6 +406,8 @@ describe("parseCliArgs — ui", () => {
 
   it("rejects unknown flags and bad ports", () => {
     expect(() => parseCliArgs(["ui", "--streams", "agw"])).toThrow(ArgsError);
+    // The dashboard takes the mask width from its trusted config only.
+    expect(() => parseCliArgs(["ui", "--mask-edge", "1"])).toThrow(ArgsError);
     expect(() => parseCliArgs(["ui", "--port", "x"])).toThrow(/--port/);
     expect(() => parseCliArgs(["ui", "--port", "0"])).toThrow(
       /--port must be in 1\.\.65535, got 0/,

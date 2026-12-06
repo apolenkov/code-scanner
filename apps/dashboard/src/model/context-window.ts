@@ -9,8 +9,12 @@ interface MaskWindow {
   readonly end: number;
 }
 
-/** Visible edge chars on each side of a long-value mask (`maskSecret`). */
-const EDGE_POINTS = 2;
+/** Visible edge chars on each side of a long-value mask (`maskSecret`):
+ * 1 or 2 anchor the search. A width-0 mask (`… [N]`) shows no character of
+ * the value, so it anchors nothing — matching empty edges would accept any
+ * window of the line. */
+const MIN_EDGE_POINTS = 1;
+const MAX_EDGE_POINTS = 2;
 const ELLIPSIS = "…";
 
 const LENGTH_SUFFIX_PATTERN = / \[(\d+)\]$/;
@@ -21,7 +25,8 @@ const startsWith = (
   edge: readonly string[],
 ): boolean => edge.every((point, offset) => text[at + offset] === point);
 
-/** Parse `HH…TT [N]` into edges plus length; anything else is unusable. */
+/** Parse `HH…TT [N]` (one or two edge points each side) into edges plus
+ * length; anything else — including the edge-less `… [N]` — is unusable. */
 const parseMask = (
   excerpt: string,
 ): {
@@ -34,12 +39,18 @@ const parseMask = (
     return null;
   }
   const core = Array.from(excerpt.slice(0, suffix.index));
-  if (core.length !== EDGE_POINTS * 2 + 1 || core[EDGE_POINTS] !== ELLIPSIS) {
+  const edge = (core.length - 1) / 2;
+  if (
+    !Number.isInteger(edge) ||
+    edge < MIN_EDGE_POINTS ||
+    edge > MAX_EDGE_POINTS ||
+    core[edge] !== ELLIPSIS
+  ) {
     return null;
   }
   return {
-    head: core.slice(0, EDGE_POINTS).join(""),
-    tail: core.slice(EDGE_POINTS + 1).join(""),
+    head: core.slice(0, edge).join(""),
+    tail: core.slice(edge + 1).join(""),
     length: Number(suffix[1]),
   };
 };
