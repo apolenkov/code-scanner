@@ -7,4 +7,4 @@
 - [x] 5. Адрес AGW из `AGW_BASE_URL`, без константы; preflight; контрактные тесты на заглушке (D1, D3).
 - [x] 6. (golden не менялись: явные потоки сохраняют прежние значения, D5.) Golden-файлы по D5, отдельным коммитом.
 - [x] 7. README, ONBOARDING, docs/architecture.md, docs/usage.md, docs/checks.md, контекст openspec/config.yaml; удалённые термины в docs/removed-terms.txt.
-- [x] 8. `format:check`, `lint`, `typecheck`, `spec:check`, `repo:lint`, `build`, `test` и Gitleaks прошли в полном pre-push из `lefthook.yml` и в CI PR #1 на коммите архива. Ревью diff входит в ревью PR #1.
+- [x] 8. `format:check`, `lint`, `typecheck`, `spec:check`, `repo:lint`, `build`, `test` и Gitleaks прошли в полном pre-push из `lefthook.yml` и в CI PR #1 на коммите архива.
