@@ -84,8 +84,10 @@ coding agents. The repository shows who did what:
   for an independent review of each change. CI repeats most of the checks
   on every pull request.
 - **Public snapshot.** The work happened in a private repository. This one
-  starts from a single sanitized export, commit `3d284bf`; test fixtures
-  and the notes in `docs/evidence` use synthetic data. From here on, changes go
+  starts from a single export of that work, commit `3d284bf`. Internal
+  notes left in it were removed by later pull requests, and git history
+  still holds them. Test fixtures and the notes in `docs/evidence` use
+  synthetic data. From here on, changes go
   through pull requests.
 
 ## Repository layout
