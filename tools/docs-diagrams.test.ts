@@ -1,30 +1,97 @@
-import { existsSync } from "node:fs";
-import { dirname } from "node:path";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { main, missingBrowserMessage } from "./docs-diagrams.js";
+import {
+  errorText,
+  isFile,
+  main,
+  missingBrowserMessage,
+} from "./docs-diagrams.js";
 
 const BROWSER = "/cache/chrome-headless-shell/chrome-headless-shell";
 
 const deps = (
   browserExists: boolean,
   render: (outFile: `${string}.md`) => Promise<void>,
+  override?: string,
 ) => ({
   browserPath: () => Promise.resolve(BROWSER),
-  exists: (path: string) => browserExists && path === BROWSER,
+  override,
+  isFile: (path: string) => browserExists && path === BROWSER,
   render,
   error: vi.fn<(message: string) => void>(),
 });
 
 describe("missingBrowserMessage", () => {
   it("names the searched path, the install command and the override variable", () => {
-    const message = missingBrowserMessage(BROWSER);
+    const message = missingBrowserMessage(BROWSER, undefined);
     expect(message).toContain(BROWSER);
     expect(message).toContain(
       "pnpm exec puppeteer browsers install chrome-headless-shell",
     );
     expect(message).toContain("PUPPETEER_EXECUTABLE_PATH");
+  });
+});
+
+describe("missingBrowserMessage with a bad PUPPETEER_EXECUTABLE_PATH", () => {
+  it("blames the variable and does not suggest an install that it would hide", () => {
+    const message = missingBrowserMessage("/bad/chrome", "/bad/chrome");
+    expect(message).toContain(
+      "PUPPETEER_EXECUTABLE_PATH points at /bad/chrome, which is not a file",
+    );
+    expect(message).toContain("unset the variable");
+    expect(message).not.toContain("Install it once");
+  });
+
+  it("ignores an empty override", () => {
+    expect(missingBrowserMessage(BROWSER, "")).toBe(
+      missingBrowserMessage(BROWSER, undefined),
+    );
+  });
+});
+
+describe("isFile", () => {
+  it("accepts a file and rejects a directory and a missing path", () => {
+    const dir = mkdtempSync(join(tmpdir(), "docs-diagrams-isfile-"));
+    try {
+      const file = join(dir, "browser");
+      writeFileSync(file, "");
+      expect(isFile(file)).toBe(true);
+      expect(isFile(dir)).toBe(false);
+      expect(isFile(join(dir, "missing"))).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("errorText", () => {
+  it("drops browser trace frames and keeps the parse error", () => {
+    const error = new Error(
+      [
+        "Parse error on line 2:",
+        "...chart TD  A -->",
+        "---------------^",
+        "Expecting 'AMP', got 'DOUBLECIRCLESTART'",
+        "Parser.parseError (https://mermaid-cli-intercept.invalid/chunk.mjs:1561:21)",
+        "Parser.parse (https://mermaid-cli-intercept.invalid/chunk.mjs:1633:16)",
+      ].join("\n"),
+    );
+    expect(errorText(error)).toBe(
+      [
+        "Parse error on line 2:",
+        "...chart TD  A -->",
+        "---------------^",
+        "Expecting 'AMP', got 'DOUBLECIRCLESTART'",
+      ].join("\n"),
+    );
+  });
+
+  it("stringifies a value that is not an Error", () => {
+    expect(errorText("plain")).toBe("plain");
   });
 });
 
@@ -34,7 +101,9 @@ describe("main", () => {
     const d = deps(false, render);
     await expect(main([], d)).resolves.toBe(1);
     expect(render).not.toHaveBeenCalled();
-    expect(d.error).toHaveBeenCalledWith(missingBrowserMessage(BROWSER));
+    expect(d.error).toHaveBeenCalledWith(
+      missingBrowserMessage(BROWSER, undefined),
+    );
   });
 
   it("only checks the browser with --check", async () => {
