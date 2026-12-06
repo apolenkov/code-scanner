@@ -935,6 +935,33 @@ describe("scan --baseline: excerpt mask width", () => {
   );
 
   it(
+    "--write-baseline under --reveal keys at the run width, not at the default",
+    async () => {
+      const fixture = await makeRepo(TWO);
+      for (const maskEdge of [0, 1] as const) {
+        const base = join(fixture.root, `reveal-${maskEdge}.json`);
+        const written = await scan(fixture, {
+          writeBaselinePath: base,
+          reveal: true,
+          maskEdge,
+        });
+        expect(written.code).toBe(1);
+
+        // A normal run of the same width finds exactly those keys.
+        const plain = await scan(fixture, { baselinePath: base, maskEdge });
+        expect(plain.code).toBe(0);
+        expect(plain.out).toContain("2 findings suppressed by baseline");
+        expect(plain.err).not.toContain("baseline keys matched");
+        // The default width does not.
+        const other = await scan(fixture, { baselinePath: base });
+        expect(other.code).toBe(1);
+        expect(other.err).toContain("warning: 0 of 2 baseline keys matched");
+      }
+    },
+    REAL_SCAN_TIMEOUT_MS,
+  );
+
+  it(
     "keeps the default-width warning byte for byte",
     async () => {
       const fixture = await makeRepo(TWO);
