@@ -962,6 +962,26 @@ describe("scan --baseline: excerpt mask width", () => {
   );
 
   it(
+    "a value up to 8 characters keeps its key at every width, a longer one does not",
+    async () => {
+      const fixture = await makeRepo({
+        "a.txt": "secret:abc12\n",
+        "b.txt": "secret:al_alpha_value_01\n",
+      });
+      const base = join(fixture.root, "base.json");
+      await scan(fixture, { writeBaselinePath: base });
+
+      const narrow = await scan(fixture, { baselinePath: base, maskEdge: 0 });
+      // The short value masks to a bare ellipsis at width 2 and at width 0,
+      // so its key matches; the long one has other edges and stays open.
+      expect(narrow.code).toBe(1);
+      expect(narrow.out).toContain("1 finding suppressed by baseline");
+      expect(narrow.err).not.toContain("baseline keys matched");
+    },
+    REAL_SCAN_TIMEOUT_MS,
+  );
+
+  it(
     "keeps the default-width warning byte for byte",
     async () => {
       const fixture = await makeRepo(TWO);
