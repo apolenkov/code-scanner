@@ -6,8 +6,10 @@ import {
 import { isSafePiReason, piReasonLabel } from "./pi-reason.js";
 import type { CoverageByStream, ViewerFile } from "./report-data.js";
 
-/** Per-engine coverage: checked / skipped (with reasons) / errors, or
- * "not selected". Shared by the report viewer and the dashboard. */
+/** Per-engine coverage: checked / skipped (with reasons) / errors for each
+ * engine the scan ran. An engine the scan did not select has no row, so a
+ * local report is not padded with services it never called. Shared by the
+ * report viewer and the dashboard. */
 
 /** Only pure read-phase skips never reach any detector. Size, binary and
  * encoding files can still be checked by scansSkipped detectors. */
@@ -60,23 +62,25 @@ export const StreamTag = ({ stream }: { readonly stream: string }) => (
   </abbr>
 );
 
+/** Engines the scan was asked to run; defaults to those with coverage. */
+export const selectedEngines = (
+  coverage: CoverageByStream | undefined,
+  selected: readonly string[] | undefined,
+): ReadonlySet<string> => new Set(selected ?? Object.keys(coverage ?? {}));
+
 const EngineLine = ({
   stream,
   coverage,
   reasons,
-  selected,
 }: {
   readonly stream: string;
   readonly coverage: CoverageByStream[string] | undefined;
   readonly reasons: string;
-  readonly selected: boolean;
 }) => (
   <li className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-300">
     <StreamTag stream={stream} />
     {coverage === undefined ? (
-      <span className="text-zinc-400">
-        {selected ? "no coverage recorded" : "not selected"}
-      </span>
+      <span className="text-zinc-400">no coverage recorded</span>
     ) : (
       <>
         <span>
@@ -103,17 +107,20 @@ export const EngineCoverage = ({
   /** Streams the scan was asked to run; defaults to those with coverage. */
   readonly selected?: readonly string[] | undefined;
 }) => {
-  const chosen = new Set(selected ?? Object.keys(coverage ?? {}));
+  const chosen = selectedEngines(coverage, selected);
   const custom = [...chosen].filter((s) => !BUILTIN_STREAMS.includes(s));
+  const shown = [...BUILTIN_STREAMS, ...custom].filter(
+    (stream) => chosen.has(stream) || coverage?.[stream] !== undefined,
+  );
+  if (shown.length === 0) return null;
   return (
     <ul aria-label="Coverage by engine" className="mt-2 flex flex-col gap-1">
-      {[...BUILTIN_STREAMS, ...custom].map((stream) => (
+      {shown.map((stream) => (
         <EngineLine
           key={stream}
           stream={stream}
           coverage={coverage?.[stream]}
           reasons={skipReasons(files, stream, coverage?.[stream]?.skipped ?? 0)}
-          selected={chosen.has(stream)}
         />
       ))}
     </ul>

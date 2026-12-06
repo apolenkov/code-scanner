@@ -138,7 +138,7 @@ describe("viewer review fixes", () => {
     expect(window.location.hash).not.toContain("q=");
   });
 
-  it("shows checked, skipped without recorded reasons and not-selected per engine", () => {
+  it("shows checked and skipped without recorded reasons, and no row for engines the scan did not select", () => {
     window.__SCAN_REPORT__ = report;
     render(<App />);
     const list = screen.getByRole("list", { name: "Coverage by engine" });
@@ -147,7 +147,30 @@ describe("viewer review fixes", () => {
       within(list).getByText(/skipped 1 \(Skip reasons not recorded\)/),
     ).toBeDefined();
     expect(list.textContent).not.toContain("binary 1");
-    expect(within(list).getAllByText("not selected")).toHaveLength(2);
+    expect(within(list).getAllByRole("listitem")).toHaveLength(1);
+    expect(list.textContent).not.toContain("not selected");
+    expect(screen.queryByText("Anonymization gateway")).toBeNull();
+  });
+
+  it("renders no engine list when the scan named no engines", () => {
+    render(<EngineCoverage coverage={undefined} files={[]} />);
+    expect(
+      screen.queryByRole("list", { name: "Coverage by engine" }),
+    ).toBeNull();
+  });
+
+  it("lists a selected engine next to the one with coverage, and skips the rest", () => {
+    render(
+      <EngineCoverage
+        coverage={{ oss: { checked: 2, skipped: 0, errors: 0 } }}
+        files={[]}
+        selected={["oss", "agw"]}
+      />,
+    );
+    const list = screen.getByRole("list", { name: "Coverage by engine" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(list).getByText("no coverage recorded")).toBeDefined();
+    expect(within(list).queryByText("Pi")).toBeNull();
   });
 
   it("marks selected but uncovered engines instead of not selected", () => {
