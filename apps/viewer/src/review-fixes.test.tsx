@@ -173,6 +173,21 @@ describe("viewer review fixes", () => {
     expect(within(list).queryByText("Pi")).toBeNull();
   });
 
+  it("lists a custom stream that has coverage even when the request omits it", () => {
+    render(
+      <EngineCoverage
+        coverage={{
+          oss: { checked: 2, skipped: 0, errors: 0 },
+          "my-detector": { checked: 1, skipped: 0, errors: 0 },
+        }}
+        files={[]}
+        selected={["oss"]}
+      />,
+    );
+    const list = screen.getByRole("list", { name: "Coverage by engine" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+  });
+
   it("marks selected but uncovered engines instead of not selected", () => {
     render(<EngineCoverage coverage={{}} files={[]} selected={["agw"]} />);
     expect(screen.getByText("no coverage recorded")).toBeDefined();

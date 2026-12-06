@@ -108,7 +108,9 @@ export const EngineCoverage = ({
   readonly selected?: readonly string[] | undefined;
 }) => {
   const chosen = selectedEngines(coverage, selected);
-  const custom = [...chosen].filter((s) => !BUILTIN_STREAMS.includes(s));
+  const custom = [
+    ...new Set([...chosen, ...Object.keys(coverage ?? {})]),
+  ].filter((s) => !BUILTIN_STREAMS.includes(s));
   const shown = [...BUILTIN_STREAMS, ...custom].filter(
     (stream) => chosen.has(stream) || coverage?.[stream] !== undefined,
   );

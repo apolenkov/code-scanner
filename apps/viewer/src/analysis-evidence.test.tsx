@@ -278,6 +278,45 @@ describe("gate status summary", () => {
     );
   });
 
+  it("shows no gate line when the selected streams exclude Pi and the gate is off", () => {
+    render(
+      <CatalogSummary
+        files={[]}
+        findings={[]}
+        selectedStreams={["oss"]}
+        piGate={{ status: { enabled: false, reason: "no-address" } }}
+      />,
+    );
+    expect(screen.queryByLabelText("Pi gate status")).toBeNull();
+  });
+
+  it("keeps the gate line for explicit streams without Pi when the gate is on", () => {
+    render(
+      <CatalogSummary
+        files={[]}
+        findings={[]}
+        selectedStreams={["oss"]}
+        piGate={{ status: { enabled: true, reason: "enabled" } }}
+      />,
+    );
+    expect(screen.getByLabelText("Pi gate status").textContent).toContain("on");
+  });
+
+  it("keeps the gate line for explicit streams without Pi when Pi has coverage", () => {
+    render(
+      <CatalogSummary
+        files={[]}
+        findings={[]}
+        selectedStreams={["oss"]}
+        coverage={{ pi: { checked: 2, skipped: 0, errors: 0 } }}
+        piGate={{ status: { enabled: false, reason: "no-address" } }}
+      />,
+    );
+    expect(screen.getByLabelText("Pi gate status").textContent).toContain(
+      "no-address",
+    );
+  });
+
   it("keeps the gate line when the gate is on", () => {
     render(
       <CatalogSummary
