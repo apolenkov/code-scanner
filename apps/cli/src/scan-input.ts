@@ -28,8 +28,8 @@ import { defaultHistoryPath } from "@codescan/history";
 import type { ScanArgs } from "./args.js";
 import { EXIT_ERROR } from "./exit-codes.js";
 import type { Io } from "./io.js";
-import { resolvePiGateDefault } from "./pi-gate-default.js";
-import type { PiGateProbe } from "./pi-gate-probe.js";
+import { resolvePiGateDefault } from "./pi/gate-default.js";
+import type { PiGateProbe } from "./pi/gate-probe.js";
 import {
   gateEnvUrl,
   mergeScanConfig,

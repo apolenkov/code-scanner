@@ -6,7 +6,7 @@ import type { DetectorInput, OssTool } from "@codescan/core";
 import * as detectorExports from "@codescan/detectors";
 import { describe, expect, it, vi } from "vitest";
 
-import { TEST_PI_PROVIDER } from "./pi-provider.fixture.js";
+import { TEST_PI_PROVIDER } from "./pi/provider.fixture.js";
 import type { ResolvedInput } from "./scan-input.js";
 import * as detectorWiring from "./wire-detectors.js";
 import {

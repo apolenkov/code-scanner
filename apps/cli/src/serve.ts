@@ -1,7 +1,7 @@
 // `code-scanner serve <report-dir>` (spec catalog-report "serve command"):
 // static node:http server bound to loopback only — a report directory is
 // sensitive even masked, so it MUST NOT be reachable from the network.
-// Every request first passes the shared Host/Origin gate (ui-security),
+// Every request first passes the shared Host/Origin gate (ui/security.ts),
 // plus the UI token when one is set (default in the CLI — the report is
 // owner-only on disk, so other local OS users must not read it here):
 // foreign or missing Host, a wrong port and a mismatched Origin are
@@ -23,7 +23,7 @@ import {
   createUiSession,
   gateUiRequest,
   sendUiSessionBootstrap,
-} from "./ui-security.js";
+} from "./ui/security.js";
 
 export const DEFAULT_SERVE_PORT = 8080;
 const LOOPBACK = "127.0.0.1";
