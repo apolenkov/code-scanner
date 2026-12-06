@@ -240,7 +240,7 @@ node apps/cli/dist/apps/cli/src/cli.js scan /path/to/repo --streams oss,agw
   `CODE_SCANNER_PI_GATE_URL` > доверенный `piGate` в `--config`), сервис
   отвечает на зонд и развёртывание закреплено пином — доверенным
   `--config` либо парой `CODE_SCANNER_PI_GATE_REVISION` +
-  `CODE_SCANNER_PI_GATE_ROUTE` (для `ui` единственный канал);
+  `CODE_SCANNER_PI_GATE_ROUTE` (для `ui` без `--config` единственный канал);
   отказ — `--no-pi-gate` или `piGate:false`. Развёртывание и закрепление
   ревизии — `docs/pi-gate-service.md`.
 - `custom` HTTP — `{path, text}` на адрес из конфигурации: перед
