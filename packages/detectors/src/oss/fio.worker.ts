@@ -48,16 +48,17 @@ const lineStartsOf = (text: string): readonly number[] => [
 ];
 
 const lineAt = (starts: readonly number[], offset: number): number => {
-  const bounds = { low: 0, high: starts.length };
-  while (bounds.low < bounds.high) {
-    const middle = Math.floor((bounds.low + bounds.high) / 2);
+  let low = 0;
+  let high = starts.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
     if ((starts[middle] ?? Number.POSITIVE_INFINITY) <= offset) {
-      bounds.low = middle + 1;
+      low = middle + 1;
     } else {
-      bounds.high = middle;
+      high = middle;
     }
   }
-  return bounds.low;
+  return low;
 };
 
 const compareChars = (a: string, b: string): number => a.localeCompare(b);

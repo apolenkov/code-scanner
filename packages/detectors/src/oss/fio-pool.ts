@@ -76,7 +76,6 @@ export const createFioPool = (size: number, data: FioPoolData): FioPool => {
   });
   // Tinypool respawns workers on demand, so destroy() alone does not
   // close the pool to new tasks — the flag keeps the lifecycle contract.
-  // eslint-disable-next-line no-restricted-syntax -- pool shutdown flag; mutation justified by the lifecycle
   let closed = false;
   return {
     scan: (text, signal) =>
