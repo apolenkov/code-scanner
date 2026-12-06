@@ -146,7 +146,8 @@ const runScoped = async (command: string, args: string[]): Promise<number> => {
     // The terminal delivers Ctrl-C to the child itself; a kill aimed at this
     // process alone has to be passed on, or the child would outlive it.
     process.on("SIGINT", () => undefined);
-    process.on("SIGTERM", () => child.kill("SIGTERM"));
+    for (const signal of ["SIGTERM", "SIGHUP"] as const)
+      process.on(signal, () => child.kill(signal));
     child.on("error", (error) => {
       process.stderr.write(
         `e2e run failed to start ${command}: ${error.message}\n`,

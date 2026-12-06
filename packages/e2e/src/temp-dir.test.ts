@@ -1,10 +1,17 @@
-import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, readdir, stat, symlink } from "node:fs/promises";
+import { spawn, spawnSync } from "node:child_process";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  stat,
+  symlink,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { removeTempDir } from "./temp-dir.js";
 
@@ -177,6 +184,38 @@ describe("e2e run-scoped runner", () => {
     expect(result.stderr).toContain("failed to start");
     expect(await runDirs(root)).toEqual([]);
   });
+  it.each(["SIGTERM", "SIGHUP"] as const)(
+    "passes %s on to the command and removes a clean run directory",
+    async (signal) => {
+      const root = await hostRoot();
+      const runner = spawn(
+        process.execPath,
+        [
+          SCRIPT,
+          "--run",
+          process.execPath,
+          "-e",
+          `require("node:fs").writeFileSync(process.env.TMPDIR + "/pid", String(process.pid)); setInterval(() => undefined, 1000)`,
+        ],
+        { env: { PATH: process.env.PATH, TMPDIR: root }, stdio: "ignore" },
+      );
+      const closed = new Promise<number | null>((resolve) => {
+        runner.on("close", resolve);
+      });
+      const commandPid = await vi.waitFor(
+        async () => {
+          const [dir] = await runDirs(root);
+          return Number(await readFile(join(root, dir ?? "", "pid"), "utf8"));
+        },
+        { timeout: 15_000, interval: 50 },
+      );
+      runner.kill(signal);
+      expect(await closed).toBe(1);
+      expect(() => process.kill(commandPid, 0)).toThrow();
+      expect(await runDirs(root)).toEqual([]);
+    },
+    20_000,
+  );
   it("refuses --run without a command", async () => {
     const root = await hostRoot();
     const result = spawnSync(process.execPath, [SCRIPT, "--run"], {
