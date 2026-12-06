@@ -50,7 +50,7 @@ describe("parseGitleaksReport", () => {
       row("blobs/bundle.tar.zst!notes.txt", 5, 5),
       row("blobs/outer.zip!inner.zip!deep.txt", 6, 6),
       row("docs/what!now.md", 1, 1),
-      row("tools/Makefile!target", 2, 2),
+      row("zip!target", 2, 2),
       row(String.raw`blobs\pack.zip!inner\notes.txt`, 3, 3),
     ]);
     expect(
@@ -61,7 +61,7 @@ describe("parseGitleaksReport", () => {
       "blobs/bundle.tar.zst",
       "blobs/outer.zip",
       "docs/what!now.md",
-      "tools/Makefile!target",
+      "zip!target",
       "blobs/pack.zip",
     ]);
   });
