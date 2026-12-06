@@ -51,7 +51,6 @@
 [docs/release.md](docs/release.md)).
 
 1. Возьмите `code-scanner-X.Y.Z.tgz` и `code-scanner-X.Y.Z.tgz.sha256`.
-   Реестр пакетов GitLab не используется.
 2. Проверьте контрольную сумму (файлы лежат в одном каталоге):
    `sha256sum -c code-scanner-X.Y.Z.tgz.sha256` (на macOS —
    `shasum -a 256 -c code-scanner-X.Y.Z.tgz.sha256`). Без `OK` архив не
@@ -84,8 +83,8 @@ pnpm build
 ### Демо
 
 ```bash
-pnpm demo             # AGW + OSS + Pi, Pi проверяет все допустимые файлы
-pnpm demo:local       # только OSS, без корпоративных сервисов
+pnpm demo                    # AGW + OSS + Pi, Pi проверяет все допустимые файлы
+NO_PROXY='' pnpm demo:local  # только OSS, без корпоративных сервисов
 ```
 
 Обычный `pnpm demo` выполняет два сканирования 26 синтетических файлов: до и

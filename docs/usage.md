@@ -65,8 +65,8 @@ node apps/cli/dist/apps/cli/src/cli.js serve <report-dir>             # loopback
 ## Демо
 
 ```bash
-pnpm demo             # AGW + OSS + Pi, Pi проверяет все допустимые файлы
-pnpm demo:local       # только OSS, без корпоративных сервисов
+pnpm demo                    # AGW + OSS + Pi, Pi проверяет все допустимые файлы
+NO_PROXY='' pnpm demo:local  # только OSS, без корпоративных сервисов
 ```
 
 Обычный запуск выполняет два сканирования 26 синтетических файлов: до и

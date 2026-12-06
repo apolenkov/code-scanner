@@ -41,7 +41,7 @@ Code Scanner проверяет отслеживаемые файлы Git на �
 pnpm install --frozen-lockfile
 pnpm build
 pnpm cli scan /path/to/repository   # локальный поток oss, маскированный отчет
-pnpm demo:local                     # синтетическое демо до и после правок
+NO_PROXY='' pnpm demo:local         # синтетическое демо до и после правок
 pnpm cli ui                         # локальный дашборд на 127.0.0.1:7070
 ```
 

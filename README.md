@@ -42,7 +42,7 @@ You need Node.js 26, pnpm 12.12.0, Git and Gitleaks 8.
 pnpm install --frozen-lockfile
 pnpm build
 pnpm cli scan /path/to/repository   # local oss stream, masked report
-pnpm demo:local                     # synthetic before/after demo
+NO_PROXY='' pnpm demo:local         # synthetic before/after demo
 pnpm cli ui                         # local dashboard on 127.0.0.1:7070
 ```
 

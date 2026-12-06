@@ -1,8 +1,9 @@
 # CONTRIBUTING
 
 Руководство для тех, кто меняет code-scanner. Спецификация поведения живёт в
-`openspec/specs/`; архив принятых дельт с proposal и design убран из дерева и
-лежит в коммите `3d284bf` (`openspec/changes/archive/`). Если код расходится
+`openspec/specs/`. Архив дельт, принятых до открытого снимка, лежит в коммите
+`3d284bf` (`openspec/changes/archive/`). Завершенные после него change
+переносятся в `openspec/changes/archive/` командой `openspec archive`. Если код расходится
 с требованием, исправьте код; если требование устарело, сначала обновите его
 через OpenSpec.
 
