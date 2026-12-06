@@ -44,6 +44,9 @@ describe("missingBrowserMessage with a bad PUPPETEER_EXECUTABLE_PATH", () => {
     );
     expect(message).toContain("unset the variable");
     expect(message).not.toContain("Install it once");
+    expect(message.indexOf("pnpm exec puppeteer")).toBeGreaterThan(
+      message.indexOf("unset the variable"),
+    );
   });
 
   it("ignores an empty override", () => {
@@ -103,6 +106,15 @@ describe("main", () => {
     expect(render).not.toHaveBeenCalled();
     expect(d.error).toHaveBeenCalledWith(
       missingBrowserMessage(BROWSER, undefined),
+    );
+  });
+
+  it("passes the override to the message", async () => {
+    const render = vi.fn(() => Promise.resolve());
+    const d = deps(false, render, "/bad/chrome");
+    await expect(main(["--check"], d)).resolves.toBe(1);
+    expect(d.error).toHaveBeenCalledWith(
+      missingBrowserMessage(BROWSER, "/bad/chrome"),
     );
   });
 
