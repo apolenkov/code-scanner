@@ -5,15 +5,16 @@
 находок в этих документах быть не должно. Сырые журналы прогонов хранятся
 вне репозитория.
 
-| Документ                                                                  | О чём                                                             | Как получен                                                                     |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `person-name-hard-negatives.md`                                           | Шесть синтетических ложных `person-name` и сохранение правила FIO | вручную по offline прогону `recall-oss.test.ts`                                 |
-| `live-canary.md`                                                          | Живая проверка контуров `agw` и `pi` на канарейке                 | вручную: `LIVE=1 pnpm exec vitest run src/live-canary.test.ts` в `packages/e2e` |
-| `recall-pi.md`                                                            | Полнота и точность Pi и `oss` на размеченном корпусе `recall-v1`  | вручную по выводу `pnpm --filter @codescan/e2e recall:live`                     |
-| `pi-gate-stage-1.md`                                                      | Корпус и замер гейта-классификатора перед Pi                      | автогенерация `pnpm gate:benchmark`                                             |
-| `direct-vs-pi.md`, `kev-gate-direct-llm.md`, `direct-model-throughput.md` | Прямой вызов модели и гейт Kev против Pi (ADR 0020)               | замеры задач TASK-288.01, TASK-296, TASK-297                                    |
-| `pi-concurrency.md`, `pi-thinking-differential.md`                        | Параллельность и уровень thinking у Pi                            | замеры задач TASK-311, TASK-309                                                 |
-| `ci-quality-gates-20261015.md`                                            | Защита `main`, покрытие по пакетам и мутационный пилот            | GET-запросы к API GitLab, `pnpm coverage`, `pnpm mutation` (TASK-526)           |
+| Документ                                                                  | О чём                                                                 | Как получен                                                                     |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `person-name-hard-negatives.md`                                           | Шесть синтетических ложных `person-name` и сохранение правила FIO     | вручную по offline прогону `recall-oss.test.ts`                                 |
+| `live-canary.md`                                                          | Живая проверка контуров `agw` и `pi` на канарейке                     | вручную: `LIVE=1 pnpm exec vitest run src/live-canary.test.ts` в `packages/e2e` |
+| `recall-pi.md`                                                            | Полнота и точность Pi и `oss` на размеченном корпусе `recall-v1`      | вручную по выводу `pnpm --filter @codescan/e2e recall:live`                     |
+| `pi-gate-stage-1.md`                                                      | Корпус и замер гейта-классификатора перед Pi                          | автогенерация `pnpm gate:benchmark`                                             |
+| `direct-vs-pi.md`, `kev-gate-direct-llm.md`, `direct-model-throughput.md` | Прямой вызов модели и гейт Kev против Pi (ADR 0020)                   | замеры задач TASK-288.01, TASK-296, TASK-297                                    |
+| `scanner-comparison.md`                                                   | Поток `oss` против голых gitleaks и trufflehog на корпусе `recall-v1` | автоматически: `pnpm --filter @codescan/e2e recall:compare` (числа сверяются)   |
+| `pi-concurrency.md`, `pi-thinking-differential.md`                        | Параллельность и уровень thinking у Pi                                | замеры задач TASK-311, TASK-309                                                 |
+| `ci-quality-gates-20261015.md`                                            | Защита `main`, покрытие по пакетам и мутационный пилот                | GET-запросы к API GitLab, `pnpm coverage`, `pnpm mutation` (TASK-526)           |
 
 Правила: новый замер — отдельный файл с датой, версией детектора и моделью,
 числами и ограничениями; устаревший замер не переписывается, а дополняется
