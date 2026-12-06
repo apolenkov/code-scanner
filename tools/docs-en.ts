@@ -1,5 +1,5 @@
 // English docs layer gate: docs/en must be English and complete.
-// - no Cyrillic outside code in docs/en/*.md;
+// - no Cyrillic outside code in docs/en/**/*.md;
 // - docs/en/decisions.md links every file of docs/adr;
 // - docs/en/usage.md names every long flag of the CLI help text.
 // Run via `pnpm repo:lint` and `pnpm lang:check`.
@@ -60,7 +60,8 @@ export const main = (root = ".", helpText?: string): number => {
     return 1;
   }
   const files = Object.fromEntries(
-    readdirSync(dir)
+    readdirSync(dir, { recursive: true, encoding: "utf8" })
+      .map((file) => file.replaceAll("\\", "/"))
       .filter((file) => file.endsWith(".md"))
       .map((file) => [
         `docs/en/${file}`,

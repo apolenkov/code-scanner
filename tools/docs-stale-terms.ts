@@ -49,7 +49,11 @@ export const main = (args: readonly string[], root = "."): number => {
   const tracked = [".", "docs", "docs/en"]
     .filter((d) => existsSync(join(root, d)))
     .flatMap((d) =>
-      readdirSync(join(root, d))
+      readdirSync(join(root, d), {
+        recursive: d === "docs/en",
+        encoding: "utf8",
+      })
+        .map((f) => f.replaceAll("\\", "/"))
         .filter((f) => f.endsWith(".md"))
         .map((f) => (d === "." ? f : `${d}/${f}`)),
     );

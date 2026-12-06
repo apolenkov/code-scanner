@@ -44,15 +44,16 @@ the batch options, so the author of a repository cannot redirect its own scan.
 Settings that send file text anywhere come from the command line, the
 environment or a file you pass with `--config`.
 
-| Variable                                                 | Used for                                                                                                 |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `AGW_BASE_URL`, `AGW_API_KEY`, `AGW_USER_ID`             | The `agw` stream. The address must be https; http is accepted on loopback only                           |
-| the variable named in `pi.apiKeyEnv`                     | The `pi` stream key. The `pi` section of the trusted config sets `providerId`, `apiKeyEnv` and `modelId` |
-| `CODE_SCANNER_PI_GATE_URL`, `CODE_SCANNER_PI_GATE_TOKEN` | The optional classifier gate before `pi`                                                                 |
-| `CODESCAN_BASELINE_KEY`                                  | Secret for baseline files, at least 16 characters                                                        |
-| `CODESCAN_UI_TOKEN`                                      | Fixed access token for `ui` and `serve` instead of a random one                                          |
-| `CODESCAN_HISTORY_PATH`                                  | A separate history database and cache, for example for experiments                                       |
-| `CODE_SCANNER_RETRY_ATTEMPTS`                            | Retry attempts for dashboard gate control                                                                |
+| Variable                                                      | Used for                                                                                                                                                                                                                |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AGW_BASE_URL`, `AGW_API_KEY`, `AGW_USER_ID`                  | The `agw` stream. The address must be https; http is accepted on loopback only                                                                                                                                          |
+| the variable named in `pi.apiKeyEnv`                          | The `pi` stream key. The `pi` section of the trusted config sets `providerId`, `apiKeyEnv` and `modelId`                                                                                                                |
+| `CODE_SCANNER_PI_GATE_URL`, `CODE_SCANNER_PI_GATE_TOKEN`      | The optional classifier gate before `pi`                                                                                                                                                                                |
+| `CODE_SCANNER_PI_GATE_REVISION`, `CODE_SCANNER_PI_GATE_ROUTE` | The pinned revision and route of the gate deployment, both or neither. An address from the environment or the trusted config enables the gate only with a pin. For `ui` these two variables are the only way to give it |     |
+| `CODESCAN_BASELINE_KEY`                                       | Secret for baseline files, at least 16 characters                                                                                                                                                                       |
+| `CODESCAN_UI_TOKEN`                                           | Fixed access token for `ui` and `serve` instead of a random one                                                                                                                                                         |
+| `CODESCAN_HISTORY_PATH`                                       | A separate history database and cache, for example for experiments                                                                                                                                                      |
+| `CODE_SCANNER_RETRY_ATTEMPTS`                                 | Retry attempts for dashboard gate control                                                                                                                                                                               |
 
 ## Flags
 
@@ -127,8 +128,8 @@ the drift and asks for confirmation. New files never enter an old scan.
 ## Demo
 
 ```sh
-pnpm demo:local   # oss only, synthetic data, no corporate services
-pnpm demo         # agw + oss + pi, needs the corporate configuration
+pnpm demo:local   # oss only, synthetic data, no external services
+pnpm demo         # agw + oss + pi, needs access to a gateway and a model
 ```
 
 Each demo scans 26 synthetic files twice, before and after a fixed set of

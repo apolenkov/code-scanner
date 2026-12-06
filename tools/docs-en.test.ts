@@ -97,6 +97,15 @@ describe("main", () => {
     ]);
   });
 
+  it("checks pages in subdirectories of docs/en", () => {
+    mkdirSync(join(root, "docs/en/sub"));
+    write("docs/en/sub/page.md", "Русский текст.\n");
+    expect(main(root, "--reveal")).toBe(1);
+    expect(
+      vi.mocked(console.error).mock.calls.map((c) => String(c[0])),
+    ).toEqual(["cyrillic in English docs: docs/en/sub/page.md:1"]);
+  });
+
   it("reads the help text from the CLI source when none is passed", () => {
     mkdirSync(join(root, "apps/cli/src"), { recursive: true });
     write("apps/cli/src/args.ts", "export const USAGE = `--reveal`;\n");
