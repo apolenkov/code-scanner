@@ -184,14 +184,24 @@ describe(
   "CLI inline type under the suppression guard",
   { timeout: 30_000 },
   () => {
-    it("reports the relative inline type even with an eslint-disable comment", async () => {
-      const results = await guard.lintText(
-        '// eslint-disable-next-line no-restricted-syntax -- bypass\nexport type Dto = import("../ui/dto.js").ApiScanSummary;\n',
-        { filePath: "apps/cli/src/pi/key-env.ts" },
-      );
-      expect(results.flatMap((r) => r.messages.map((m) => m.ruleId))).toContain(
-        "no-restricted-syntax",
-      );
-    });
+    it.each([
+      [
+        "inline type",
+        'export type Dto = import("../ui/dto.js").ApiScanSummary;',
+      ],
+      ["import type = require()", 'import type Dto = require("../ui/dto.js");'],
+      ["import = require()", 'import Dto = require("../ui/dto.js");'],
+    ])(
+      "reports the %s even with an eslint-disable comment",
+      async (_name, line) => {
+        const results = await guard.lintText(
+          `// eslint-disable-next-line no-restricted-syntax -- bypass\n${line}\n`,
+          { filePath: "apps/cli/src/pi/key-env.ts" },
+        );
+        expect(
+          results.flatMap((r) => r.messages.map((m) => m.ruleId)),
+        ).toContain("no-restricted-syntax");
+      },
+    );
   },
 );
