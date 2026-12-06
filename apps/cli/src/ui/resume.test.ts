@@ -157,32 +157,32 @@ describe("dashboard resume fingerprints", () => {
   });
 
   it("recomputes within the same scan when a Pi-snapshot request's fingerprint changed", () => {
-    const c8Request: ScanRequestSnapshot = {
+    const piRequest: ScanRequestSnapshot = {
       ...request,
       piMode: "full",
       piTriageThreshold: 0.3,
     };
-    const c8 = scan({ request: c8Request });
+    const piScan = scan({ request: piRequest });
     const changed = fingerprint({
       configHash: "new-threshold",
-      request: { ...c8Request, piTriageThreshold: 0.5 },
+      request: { ...piRequest, piTriageThreshold: 0.5 },
     });
     const read = vi.fn(() => new Map());
     const store = storeOf(read);
 
-    expect(incompatibleResume(c8, changed)).toBe(true);
-    expect(incompatibleResume(c8, fingerprint({ request: c8Request }))).toBe(
-      false,
-    );
+    expect(incompatibleResume(piScan, changed)).toBe(true);
+    expect(
+      incompatibleResume(piScan, fingerprint({ request: piRequest })),
+    ).toBe(false);
     // A hash change the snapshots do not explain (older epoch, changed
     // inputs) is still rejected, not recomputed.
     expect(
       incompatibleResume(
-        c8,
-        fingerprint({ configHash: "epoch-drift", request: c8Request }),
+        piScan,
+        fingerprint({ configHash: "epoch-drift", request: piRequest }),
       ),
     ).toBe(false);
-    expect(storedResultsForScan(c8, changed, store).size).toBe(0);
+    expect(storedResultsForScan(piScan, changed, store).size).toBe(0);
     expect(read).not.toHaveBeenCalled();
   });
 
@@ -330,14 +330,14 @@ describe("dashboard resume fingerprints", () => {
   });
 
   it("recomputes when the detector or model versions of a Pi-snapshot request changed", () => {
-    const c8Request: ScanRequestSnapshot = { ...request, piMode: "full" };
-    const c8 = scan({ request: c8Request });
+    const piRequest: ScanRequestSnapshot = { ...request, piMode: "full" };
+    const piScan = scan({ request: piRequest });
     const changed = fingerprint({
       detectors: ["oss@0.1.0", "agw@2.0.0"],
-      request: { ...c8Request, detectors: ["oss@0.1.0", "agw@2.0.0"] },
+      request: { ...piRequest, detectors: ["oss@0.1.0", "agw@2.0.0"] },
     });
 
-    expect(incompatibleResume(c8, changed)).toBe(true);
+    expect(incompatibleResume(piScan, changed)).toBe(true);
   });
 
   it("keeps rejecting requests without a Pi snapshot and unusable scans", () => {

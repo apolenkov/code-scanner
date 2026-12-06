@@ -2,9 +2,10 @@
 // DTO shapes and read/write ports behind `code-scanner ui`. Pure types —
 // no I/O. The dashboard keeps its own wire copy in
 // apps/dashboard/src/api/types.ts; contract-sync.test.ts there fails the
-// typecheck when the two drift. The history store and the run manager
-// implement the ports. Validators and mappers live in api.ts; HTTP plumbing
-// in routes.ts; server lifecycle in server.ts.
+// typecheck when the two drift. The history store implements the read port,
+// the run manager the write port and drift.ts the drift probe. Validators
+// and mappers live in api.ts; HTTP plumbing in routes.ts; server lifecycle in
+// server.ts.
 //
 // NOTE: the contract types have their own file because the max-lines(250)
 // gate cannot hold contract, logic and transport in one file.
