@@ -173,7 +173,7 @@ const fingerprint = (
 
 describe("central and report histories", () => {
   it("persists actual Pi evidence and measured timings in scan history", async () => {
-    const root = await mkdtemp(join(tmpdir(), "codescan-central-c8-summary-"));
+    const root = await mkdtemp(join(tmpdir(), "codescan-central-summary-"));
     const path = join(root, "history.db");
     const summary: RunHistorySummary = {
       durationMs: 12,
@@ -216,13 +216,13 @@ describe("central and report histories", () => {
     const run = beginCentralRun(
       openHistory(path),
       new AbortController(),
-      "c8-summary-scan",
+      "summary-scan",
     );
     try {
       run.openScan({
         targetDir: "/repo",
         streams: ["pi"],
-        configHash: "c8-fingerprint",
+        configHash: "summary-fingerprint",
         reveal: false,
         total: 1,
         startedAt: 100,
@@ -235,7 +235,7 @@ describe("central and report histories", () => {
 
     const reader = openHistory(path);
     try {
-      expect(reader.getScan("c8-summary-scan")?.summary).toEqual(summary);
+      expect(reader.getScan("summary-scan")?.summary).toEqual(summary);
     } finally {
       reader.close();
       await rm(root, { recursive: true, force: true });

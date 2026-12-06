@@ -1,7 +1,7 @@
 // Scan-history persistence contract (spec dashboard-history). Today the
 // CLI opens one SQLite store per report dir (`findings.db`); the spec's
 // end-state is a central ~/.code-scanner/history.db shared with the
-// dashboard (T13). Writes are incremental — one transaction per completed
+// dashboard. Writes are incremental — one transaction per completed
 // group — so a stopped or killed run resumes where it left off, and the
 // live dashboard sees progress without a finished scan.
 //
@@ -10,7 +10,7 @@
 // recordGroup degrades the stored excerpt to "…" — the row keeps only
 // finding metadata, mirroring the cache.adapter contract.
 //
-// OWNERSHIP (spec dashboard-history C3): one run_lock row owns the
+// OWNERSHIP (spec dashboard-history): one run_lock row owns the
 // database's active run. Mutating methods accept an optional owner token;
 // a store opened for a fenced run passes it to every write, and the write
 // is conditioned on the token and scan id still matching run_lock — a
@@ -321,7 +321,7 @@ export interface HistoryStore {
   readonly schemaVersion: () => number;
   /** Consistent snapshot of the database to `file` via the node:sqlite
    * module-level backup API — the only read path a portable export may
-   * use (spec C7: never query the live db for export). */
+   * use (never query the live db for export). */
   readonly backupTo: (file: string) => Promise<void>;
   readonly close: () => void;
 }

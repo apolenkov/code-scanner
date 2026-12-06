@@ -1,4 +1,4 @@
-// Consolidated reads + the judge overlay (spec dashboard-history C2).
+// Consolidated reads + the judge overlay (spec dashboard-history).
 // A finding is "live" on a path while files.sha256 still equals the
 // finding's group_sha256 — per-path, so a duplicate-group finding whose
 // bytes diverged on one path stays attributed to the unchanged siblings

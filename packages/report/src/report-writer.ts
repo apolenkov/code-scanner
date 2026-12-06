@@ -27,7 +27,7 @@ export interface ReportPayload {
   /** Built viewer index.html containing REPORT_JSON_MARKER. */
   readonly htmlTemplate: string;
   readonly target: string;
-  /** Complete C8 Pi report block — required: every v2 report states
+  /** Complete Pi report block — required: every v2 report states
    * its Pi coverage and provenance; `piProvenance` is
    * null only for a Pi-disabled run and an unattested revision stays the
    * literal "unknown". Emitted verbatim at the findings.json and

@@ -73,7 +73,7 @@ const fillPath = async (api: DashboardApi, value: string): Promise<void> => {
   await waitFor(() => expect(api.streams).toHaveBeenCalled());
 };
 
-describe("NewScanView P2", () => {
+describe("NewScanView stream availability", () => {
   afterEach(() => {
     try {
       globalThis.localStorage.clear();

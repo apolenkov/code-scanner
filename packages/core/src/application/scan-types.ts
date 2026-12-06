@@ -342,7 +342,7 @@ export interface ScanOutcome {
   readonly coverage: Readonly<Record<DetectorId, StreamCoverage>>;
   readonly diagnostics: readonly FileDiagnostic[];
   readonly usage: ScanUsage;
-  /** Present on the C8 two-phase scan/report path. */
+  /** Present on the two-phase scan/report path. */
   readonly piCoverage?: PiCoverageSummary;
   /** Present even when Pi produced no findings, if the stream was enabled. */
   readonly piProvenance?: PiReviewProvenance | null;

@@ -1,6 +1,6 @@
 import { isSafePiReason, isSafePiReviewReason } from "@codescan/viewer";
 
-/** C8 evidence checks for the dashboard HTTP boundary. Kept separate from
+/** Pi report block checks for the dashboard HTTP boundary. Kept separate from
  * the older scan DTO guards so they remain small and independently testable. */
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

@@ -32,7 +32,7 @@ import { OSS_TOOLS } from "./dto.js";
 // ── Errors ──
 
 /** Api-layer error — `code` follows the frozen surface, `message` is
- * authored-safe (names fields/ids, never paths or values). P7's
+ * authored-safe (names fields/ids, never paths or values). The
  * RunManager throws this type; server.ts maps it to the JSON envelope. */
 export class UiApiError extends Error {
   readonly code: string;

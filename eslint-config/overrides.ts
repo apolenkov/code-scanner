@@ -39,7 +39,7 @@ export const overrideConfig: Linter.Config[] = [
       "sonarjs/no-duplicate-string": "off",
     },
   },
-  // React surface: the report viewer and the T13 dashboard are the only
+  // React surface: the report viewer and the dashboard are the only
   // React code in the repo, so react/jsx-a11y/react-hooks/react-compiler are
   // scoped to apps/{viewer,dashboard} instead of the base block.
   {

@@ -1,4 +1,4 @@
-// C3 behaviours (audit plan §C3): detector-result validation,
+// Resume behaviours: detector-result validation,
 // locale-independent ordering, content re-read before paid calls,
 // fail-fast dispatch, stream dedupe, stored-result resume semantics,
 // Pi-only usage, safe skip reasons, text-free persistence events,

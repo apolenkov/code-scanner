@@ -197,7 +197,7 @@ const scanRowsApi = (db: DatabaseSync, stmts: ScanRowStatements) => ({
   },
   // The async module-level backup API — the ONLY export path; portable
   // copies are produced from the snapshot, never by querying the live
-  // database (spec dashboard-history C7).
+  // database (spec dashboard-history).
   backupTo: (file: string) => backup(db, file).then(() => undefined),
   close: () => {
     db.close();

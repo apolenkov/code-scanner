@@ -39,7 +39,7 @@ vi.mock("./demo-report.js", () => ({
   summarizeDemoRun: mocks.summarizeDemoRun,
 }));
 
-import { CORPORATE_STREAMS_WARNING } from "./demo-config.js";
+import { EXTERNAL_STREAMS_WARNING } from "./demo-config.js";
 import { DEMO_CLI_PATH, DEMO_DOMAIN_FILE } from "./demo-paths.js";
 import {
   executeDemoScan,
@@ -152,7 +152,7 @@ describe("preflightDemo", () => {
 });
 
 describe("warnDemoMode", () => {
-  it("states that local mode runs no corporate streams", () => {
+  it("states that local mode runs no external streams", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
     warnDemoMode("local");
@@ -160,12 +160,12 @@ describe("warnDemoMode", () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("OSS-only"));
   });
 
-  it("warns that full mode sends fixture text to corporate services", () => {
+  it("warns that full mode sends fixture text to external services", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
     warnDemoMode("full");
 
-    expect(warn).toHaveBeenCalledWith(CORPORATE_STREAMS_WARNING);
+    expect(warn).toHaveBeenCalledWith(EXTERNAL_STREAMS_WARNING);
   });
 });
 

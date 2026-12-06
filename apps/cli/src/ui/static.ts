@@ -1,8 +1,8 @@
-// Static surface of `code-scanner ui` (plan C6): serves the dashboard SPA
+// Static surface of `code-scanner ui`: serves the dashboard SPA
 // build (apps/dashboard/dist, injected as staticDir) from loopback. Path
 // resolution is lexical-containment under the bundle root — traversal and
 // backslash forms are rejected — then the shared contained-open
-// (contained-file.ts, the serve.ts/C4 pattern) canonicalizes via realpath
+// (contained-file.ts, the pattern shared with serve.ts) canonicalizes via realpath
 // and re-checks containment, so a symlink (leaf or parent dir) cannot
 // escape the bundle, and the response streams the verified descriptor.
 // Extensionless misses fall back to index.html so client-side routes

@@ -132,7 +132,7 @@ const uiCommand = async (
       store: uiReadStoreFrom(store),
       runManager,
       driftProbe: createUiDriftProbe(store),
-      // apps/dashboard/dist (P9) — resolved from either src/ or dist/.
+      // apps/dashboard/dist — resolved from either src/ or dist/.
       staticDir:
         resolveUiStaticDir(import.meta.url) ??
         fileURLToPath(new URL("../../dashboard/dist", import.meta.url)),

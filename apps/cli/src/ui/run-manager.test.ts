@@ -984,7 +984,7 @@ describe("createUiRunManager foreign active-job progress", () => {
     expect(store.lockState(id)).toBeUndefined();
   });
 
-  it("recomputes a resumed C8 scan whose fingerprint changed, in the same scan", async () => {
+  it("recomputes a resumed Pi-snapshot scan whose fingerprint changed, in the same scan", async () => {
     const { historyPath, repo, store } = await createRepo();
     await writeFile(join(repo, "zz-last.ts"), "const last = true;\n");
     execFileSync(GIT_COMMAND, ["add", "zz-last.ts"], { cwd: repo });
@@ -1021,7 +1021,7 @@ describe("createUiRunManager foreign active-job progress", () => {
       () => expect(store.getScan(id)?.status).toBe("stopped-manual"),
       { timeout: 5000 },
     );
-    // Age the stored fingerprint: a C8 snapshot recorded under another hash.
+    // Age the stored fingerprint: a Pi snapshot recorded under another hash.
     const raw = new DatabaseSync(historyPath);
     raw
       .prepare(

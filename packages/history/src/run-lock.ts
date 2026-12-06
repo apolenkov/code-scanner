@@ -1,4 +1,4 @@
-// run_lock — the singleton ownership row (spec dashboard-history C3).
+// run_lock — the singleton ownership row (spec dashboard-history).
 // One atomic UPSERT acquires or steals the lock; every fenced write in
 // the store conditions on owner_token inside a BEGIN IMMEDIATE
 // transaction, so a lock stolen mid-run can never interleave a write

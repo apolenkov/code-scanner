@@ -235,7 +235,7 @@ const armKeepAlive = (
   timers.push(keepAlive);
 };
 
-/** GET /api/scans/:id/progress — Server-Sent Events. Priority (C8):
+/** GET /api/scans/:id/progress — Server-Sent Events. Priority:
  * runManager job → terminal scan row → store polling. */
 export const uiScanProgress = (
   ctx: UiRouteContext,

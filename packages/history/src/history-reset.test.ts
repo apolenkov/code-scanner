@@ -80,7 +80,7 @@ afterEach(() => {
     rmSync(dir, { recursive: true, force: true });
 });
 
-describe("C8 history reset preflight", () => {
+describe("history reset preflight", () => {
   it("upgrades an existing v7 database to v12 in place, keeping its rows", () => {
     const dir = tempDir();
     chmodSync(dir, 0o700);

@@ -10,7 +10,7 @@ export type TreeFilter =
   "all" | "problems" | "errors" | "skipped" | "failed-tool";
 
 /** Tool picker behind the Failed-tool filter — gitleaks and FIO read
- * the oss stream until the server reports per-tool states (P2). */
+ * the oss stream until the server reports per-tool states. */
 export type FailedTool = "agw" | "pi" | "gitleaks" | "fio";
 
 /** One rendered row. `more` marks the synthetic "Show next 200" row —
