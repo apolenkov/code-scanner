@@ -26,13 +26,15 @@ import { type DemoRunSummary, summarizeDemoRun } from "./demo-report.js";
 
 const BASE_ENV_KEYS = ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL"] as const;
 
-/** The scan reads internal domain hints from NO_PROXY. The local demo is a
- * reproducible synthetic run, so it never inherits the developer's list: its
- * only domains are the demo's own file. The full demo keeps NO_PROXY so the
- * configured services stay reachable behind a proxy. */
+/** The scan reads internal domain hints from NO_PROXY and no_proxy. The local
+ * demo is a reproducible synthetic run, so it never inherits the developer's
+ * list: its only domains are the demo's own file. The full demo runs on the
+ * operator's own environment and keeps both spellings, as a plain scan does. */
+const PROXY_DOMAIN_KEYS = ["NO_PROXY", "no_proxy"] as const;
+
 const scanBaseEnv = (mode: DemoMode): NodeJS.ProcessEnv =>
   Object.fromEntries(
-    [...BASE_ENV_KEYS, ...(mode === "full" ? ["NO_PROXY"] : [])].flatMap(
+    [...BASE_ENV_KEYS, ...(mode === "full" ? PROXY_DOMAIN_KEYS : [])].flatMap(
       (key) => {
         const value = process.env[key];
         return value === undefined ? [] : [[key, value]];
