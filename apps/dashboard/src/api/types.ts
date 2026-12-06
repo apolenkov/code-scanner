@@ -87,7 +87,7 @@ export interface ScanRequest {
   readonly detectors?: readonly string[];
 }
 
-/** Scan detail = summary + catalog metadata (plan §API surface). */
+/** Scan detail = summary + catalog metadata. */
 /** One stream's gate lane (server-computed): `skipped` while the scan
  * runs, `awaiting-finish` once it ended with the stream skipped,
  * `retrying` while a retry job is live or tails wait for one. */
