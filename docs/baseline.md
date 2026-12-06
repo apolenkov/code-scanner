@@ -6,8 +6,8 @@
 
 ```bash
 export CODESCAN_BASELINE_KEY="$(openssl rand -hex 32)"   # один раз; хранить вне репозитория
-node apps/cli/dist/apps/cli/src/cli.js scan <path> --write-baseline baseline.json
-node apps/cli/dist/apps/cli/src/cli.js scan <path> --baseline baseline.json
+pnpm cli scan <path> --write-baseline baseline.json
+pnpm cli scan <path> --baseline baseline.json
 ```
 
 Ключи базы считаются как HMAC-SHA256 с секретом из переменной окружения

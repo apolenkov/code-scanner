@@ -56,10 +56,10 @@
 ```bash
 pnpm install
 pnpm build
-node apps/cli/dist/apps/cli/src/cli.js scan <path-to-repo>            # → code-scanner-report-*/
-node apps/cli/dist/apps/cli/src/cli.js scan <path-to-repo> --reveal   # plaintext excerpts (opt-in!)
-node apps/cli/dist/apps/cli/src/cli.js ui                             # local dashboard, 127.0.0.1:7070
-node apps/cli/dist/apps/cli/src/cli.js serve <report-dir>             # loopback viewer (:8080)
+pnpm cli scan <path-to-repo>            # → code-scanner-report-*/
+pnpm cli scan <path-to-repo> --reveal   # plaintext excerpts (opt-in!)
+pnpm cli ui                             # local dashboard, 127.0.0.1:7070
+pnpm cli serve <report-dir>             # loopback viewer (:8080)
 ```
 
 ## Демо
@@ -124,7 +124,7 @@ NO_PROXY='' pnpm demo:local  # только OSS, без корпоративны
 Дашборд не заменяет отчет: центральная БД служит общей историей между
 запусками, а `findings.db` внутри каждого каталога — переносимый снимок
 конкретного отчета. Чтобы открыть дашборд после сборки, достаточно команды
-`node apps/cli/dist/apps/cli/src/cli.js ui`; глобальная установка не нужна.
+`pnpm cli ui`; глобальная установка не нужна.
 
 ## Коды выхода
 
