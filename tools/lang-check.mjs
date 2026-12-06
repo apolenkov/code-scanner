@@ -57,7 +57,9 @@ const trackedFiles = (() => {
 })();
 
 const isSource = (p) => /\.(ts|tsx)$/.test(p);
-const isDoc = (p) => /\.md$/.test(p) && DOC_SCOPE.test(p);
+// docs/en is the English layer: tools/docs-en.ts checks it, so it is exempt here.
+const isDoc = (p) =>
+  /\.md$/.test(p) && DOC_SCOPE.test(p) && !/^docs\/en\//.test(p);
 
 const failures = [];
 
