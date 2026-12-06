@@ -66,7 +66,7 @@ pnpm cli serve <report-dir>             # loopback viewer (:8080)
 
 ```bash
 pnpm demo                    # AGW + OSS + Pi, Pi проверяет все допустимые файлы
-NO_PROXY='' pnpm demo:local  # только OSS, без корпоративных сервисов
+NO_PROXY='' pnpm demo:local  # только OSS, без внешних сервисов
 ```
 
 Обычный запуск выполняет два сканирования 26 синтетических файлов: до и
