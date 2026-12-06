@@ -60,17 +60,21 @@ describe("OSS pins", () => {
 
   it("writes verified bytes into the scanned tree (never this repo)", async () => {
     const dir = await mkdtemp(join(tmpdir(), "oss-layer-"));
-    const first = OSS_PINS[0];
-    if (first === undefined) throw new Error("OSS pins are empty");
-    const bytes = new TextEncoder().encode("console.log(1);\n");
-    const layer = await writeOssLayer(dir, [{ pin: first, bytes }]);
-    expect(layer.files).toHaveLength(1);
-    const relative = layer.files[0]?.path;
-    expect(relative).toBe(first.target);
-    if (relative === undefined) throw new Error("layer file missing");
-    expect(await readFile(join(dir, relative), "utf8")).toBe(
-      "console.log(1);\n",
-    );
+    try {
+      const first = OSS_PINS[0];
+      if (first === undefined) throw new Error("OSS pins are empty");
+      const bytes = new TextEncoder().encode("console.log(1);\n");
+      const layer = await writeOssLayer(dir, [{ pin: first, bytes }]);
+      expect(layer.files).toHaveLength(1);
+      const relative = layer.files[0]?.path;
+      expect(relative).toBe(first.target);
+      if (relative === undefined) throw new Error("layer file missing");
+      expect(await readFile(join(dir, relative), "utf8")).toBe(
+        "console.log(1);\n",
+      );
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });
 
