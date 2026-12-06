@@ -40,7 +40,6 @@ const parentKeyOf = (
   index: number,
 ): string | null => {
   const level = rows[index]?.level ?? 1;
-  // eslint-disable-next-line no-restricted-syntax -- backward linear scan
   for (let at = index - 1; at >= 0; at -= 1) {
     const row = rows[at];
     if (row !== undefined && row.level < level && row.more === undefined) {

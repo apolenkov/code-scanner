@@ -101,7 +101,6 @@ const scanWindowed = async (
   version: string,
   windows: readonly PiWindow[],
 ): Promise<DetectorResult> => {
-  // eslint-disable-next-line no-restricted-syntax -- bounded loop over the windows with an early fail-closed exit
   let tally = NO_TALLY;
   for (const window of windows) {
     if (hasBeenCancelled(input)) return cancelledResult;

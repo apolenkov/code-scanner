@@ -85,18 +85,12 @@ const parseEnvFile = (
       const info = fstatSync(fd);
       if (!info.isFile() || info.size > MAX_ENV_BYTES) return undefined;
       const buffer = Buffer.alloc(MAX_ENV_BYTES + 1);
-      const state = { total: 0 };
-      while (state.total <= MAX_ENV_BYTES) {
-        const count = readSync(
-          fd,
-          buffer,
-          state.total,
-          buffer.length - state.total,
-          null,
-        );
+      let total = 0;
+      while (total <= MAX_ENV_BYTES) {
+        const count = readSync(fd, buffer, total, buffer.length - total, null);
         if (count === 0)
-          return parseEnv(buffer.subarray(0, state.total).toString("utf8"));
-        state.total += count;
+          return parseEnv(buffer.subarray(0, total).toString("utf8"));
+        total += count;
       }
       return undefined;
     } finally {

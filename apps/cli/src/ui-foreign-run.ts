@@ -118,13 +118,14 @@ export const subscribeToForeignRun = (
 ): (() => void) => {
   const initial = historyProgress(store, scanId, now, staleMs);
   if (initial === undefined) return () => undefined;
-  const state = { active: true, snapshot: progressChangeKey(initial) };
+  let active = true;
+  let lastSnapshot = progressChangeKey(initial);
   const timer = setInterval(() => {
     const current = historyProgress(store, scanId, now, staleMs);
     if (current !== undefined) {
       const snapshot = progressChangeKey(current);
-      if (snapshot !== state.snapshot) {
-        state.snapshot = snapshot;
+      if (snapshot !== lastSnapshot) {
+        lastSnapshot = snapshot;
         notify(listener, { type: "progress", data: current });
       }
       return;
@@ -137,13 +138,13 @@ export const subscribeToForeignRun = (
       type: "done",
       data: { status: scan?.status ?? "completed", at: now() },
     });
-    state.active = false;
+    active = false;
     clearInterval(timer);
   }, pollIntervalMs);
   timer.unref();
   return () => {
-    if (state.active) {
-      state.active = false;
+    if (active) {
+      active = false;
       clearInterval(timer);
     }
   };
