@@ -1,6 +1,6 @@
 # Mutation testing is too slow for every pull request: it runs weekly, on
-# demand and when the mutated modules, their tests or the configuration
-# change. pre-push runs it too.
+# demand and when the mutated modules, the modules they import, their tests,
+# the configuration or the lockfile change. pre-push runs it too.
 name: Mutation
 
 on:
@@ -14,6 +14,13 @@ on:
       - packages/core/vitest.mutation.config.ts
       - packages/core/src/application/fusion*.ts
       - packages/core/src/application/masking*.ts
+      - packages/core/src/application/compare*.ts
+      - packages/core/src/application/detector.port.ts
+      - packages/core/src/application/pi-review-merge*.ts
+      - packages/core/src/domain/finding*.ts
+      - packages/core/package.json
+      - vitest.base.config.ts
+      - pnpm-lock.yaml
 
 permissions:
   contents: read

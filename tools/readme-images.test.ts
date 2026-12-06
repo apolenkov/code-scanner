@@ -11,10 +11,12 @@ const ROOT = new URL("../", import.meta.url);
 const MAX_IMAGE_BYTES = 400 * 1000;
 const REMOTE = /^https?:\/\//;
 
-// Inline images: ![alt](path), ![alt](<path with spaces>), ![alt](path "title").
-const INLINE_IMAGE = /!\[([^\]]*)\]\(([^)]*)\)/g;
-// Reference images ![alt][label] and ![alt][] resolve through "[label]: path".
-const REFERENCE_IMAGE = /!\[([^\]]*)\]\[([^\]]*)\]/g;
+// Inline images: ![alt](path), ![alt](<path with spaces>), ![alt](path "title"),
+// also with one level of brackets inside the alt text.
+const INLINE_IMAGE = /!\[((?:[^[\]]|\[[^\]]*\])*)\]\(([^)]*)\)/g;
+// Reference images ![alt][label], ![alt][] and ![alt] resolve through
+// "[label]: path"; a bare ![alt] without a definition is plain text.
+const REFERENCE_IMAGE = /!\[([^\]]*)\](?:\[([^\]]*)\])?(?!\()/g;
 const DEFINITION = /^ {0,3}\[([^\]]+)\]:\s*(?:<([^>]*)>|(\S+))/gm;
 const HTML_IMAGE = /<img\b[^>]*>/gi;
 
@@ -46,7 +48,7 @@ const destination = (inside: string): string => {
 
 const attribute = (tag: string, name: string): string => {
   const match = new RegExp(
-    String.raw`\b${name}\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))`,
+    String.raw`\s${name}\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))`,
     "i",
   ).exec(tag);
   return match?.[1] ?? match?.[2] ?? match?.[3] ?? "";
@@ -64,13 +66,16 @@ const imagesOf = (text: string): readonly ReadmeImage[] => {
     path: destination(match[2] ?? ""),
     offset: match.index,
   }));
-  const reference = [...text.matchAll(REFERENCE_IMAGE)].map((match) => {
-    const label = (match[2] === "" ? match[1] : match[2]) ?? "";
-    return {
-      alt: (match[1] ?? "").trim(),
-      path: definitions.get(label.toLowerCase()) ?? "",
-      offset: match.index,
-    };
+  const reference = [...text.matchAll(REFERENCE_IMAGE)].flatMap((match) => {
+    const label = (match[2] || match[1] || "").toLowerCase();
+    if (match[2] === undefined && !definitions.has(label)) return [];
+    return [
+      {
+        alt: (match[1] ?? "").trim(),
+        path: definitions.get(label) ?? "",
+        offset: match.index,
+      },
+    ];
   });
   const html = [...text.matchAll(HTML_IMAGE)].map((match) => ({
     alt: attribute(match[0], "alt").trim(),
@@ -90,6 +95,9 @@ describe("imagesOf", () => {
     ["![Ref][]\n\n[ref]: <z.png>", { alt: "Ref", path: "z.png" }],
     ['<img src="w.gif">', { alt: "", path: "w.gif" }],
     ["<img alt='d' src=v.gif>", { alt: "d", path: "v.gif" }],
+    ["![e]\n\n[e]: u.png", { alt: "e", path: "u.png" }],
+    ["![f [g]](t.png)", { alt: "f [g]", path: "t.png" }],
+    ['<img data-src="bad.gif" src="s.gif">', { alt: "", path: "s.gif" }],
   ])("finds the image in %s", (markdown, expected) => {
     expect(imagesOf(markdown)).toEqual([expect.objectContaining(expected)]);
   });
