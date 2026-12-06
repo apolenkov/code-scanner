@@ -243,7 +243,7 @@ describe("executeDemoScan", () => {
     });
   });
 
-  it("passes external-stream credentials and the config path in full mode", async () => {
+  it("passes corporate credentials and the config path in full mode", async () => {
     const dirs = await prepare();
     for (const [key, value] of Object.entries(FULL_ENV)) {
       vi.stubEnv(key, value);
