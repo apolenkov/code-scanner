@@ -2,12 +2,12 @@
 // check against the saved scan plus the single-stream preflight input.
 // Shared by add-stream and tail retry.
 
-import type { OssTool, ScanDeps, StoredDetectorResult } from "@codescan/core";
+import type { OssTool, StoredDetectorResult } from "@codescan/core";
 import { streamKeyOf } from "@codescan/core";
 
 import type { RequestFingerprint } from "../request-fingerprint.js";
 import { buildRequestFingerprint } from "../request-fingerprint.js";
-import { warnGateNotices, warnUiEgress } from "../run-report.js";
+import { warnInputNotices, warnUiEgress } from "../run-report.js";
 import type { ResolvedInput } from "../scan-input.js";
 import type { BuiltDetectors } from "../wire-detectors.js";
 import { detectorInput } from "../wire-detectors.js";
@@ -78,7 +78,7 @@ export const streamInputFor = async (
     ...(options.warn === undefined ? {} : { warn: options.warn }),
   });
   warnUiEgress(preflightInput.config, options.warn);
-  warnGateNotices(preflightInput.gateNotices, options.warn);
+  warnInputNotices(preflightInput.inputNotices, options.warn);
   return preflightInput;
 };
 
@@ -89,8 +89,6 @@ export interface StreamRunSpec {
   readonly detectorFp: string;
   readonly inputFp: string;
   readonly completed: ReadonlyMap<string, StoredDetectorResult>;
-  /** The gate state resolved for this stream run — reported verbatim. */
-  readonly piGateStatus: ScanDeps["piGateStatus"];
 }
 
 const buildAddedDetectors = (
@@ -148,6 +146,5 @@ export const buildStreamRun = (
     detectorFp,
     inputFp,
     completed: completedFor(streamKey, detectorFp, inputFp),
-    piGateStatus: streamInput.piGateStatus,
   };
 };

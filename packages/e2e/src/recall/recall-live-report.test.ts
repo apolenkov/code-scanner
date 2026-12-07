@@ -19,7 +19,6 @@ const summaryJson = JSON.stringify({
   exitReason: "completed",
   piCoverage: { checked: 7, eligible: 9, notSelected: 1, errors: 1 },
   piProvenance: { modelId: "m-1", modelRevision: "r-2", detectorVersion: "d" },
-  piGate: { status: { enabled: false, reason: "no-address" } },
 });
 
 describe("parseLiveReport", () => {

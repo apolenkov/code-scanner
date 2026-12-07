@@ -49,9 +49,9 @@ const countEligible = (paths: readonly PiPathState[]): PathCounts => {
     eligible: eligible.length,
     selected: count((path) => path.piSelectionReason !== undefined),
     checked: count((path) => path.piStatus === "checked"),
-    // A selected path is never not-selected: the gate reports filtered
-    // groups without a selection reason, so a path carrying one cannot
-    // sit in this bucket (spec scan-orchestration: pi coverage).
+    // A selected path is never not-selected: a stored not-selected path has
+    // no selection reason, so a path carrying one cannot sit in this bucket
+    // (spec scan-orchestration: pi coverage).
     notSelected: count(
       (path) =>
         path.piStatus === "not-selected" &&

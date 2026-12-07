@@ -19,7 +19,6 @@ const SAFE_DIAGNOSTIC_CODES: ReadonlySet<string> = new Set(
     "pi-context-exceeded pi-windowed",
     "pi-verdict-invalid pi-review-invalid pi-excerpt-dropped pi-file-too-large pi-empty-file",
     "pi-scan-aborted pi-batch-fallback pi-batch-misattributed",
-    "pi-gate-error pi-gate-invalid pi-gate-disabled",
     "pi-review-shape pi-review-count pi-review-source pi-review-reason pi-review-citation",
     "oss-gitleaks-spawn oss-gitleaks-exit oss-gitleaks-report-parse",
     "oss-gitleaks-cleanup oss-gitleaks-staging oss-gitleaks-stage-collision",
@@ -43,7 +42,7 @@ const isSafeDiagnosticCode = (code: string): boolean =>
   SAFE_DIAGNOSTIC_CODES.has(code);
 
 /** `fallback` is a compile-time project literal at every call site (see
- * detector-outcome-shaping / scan-pipeline / scan-pi-gate), never adapter
+ * detector-outcome-shaping / scan-pipeline), never adapter
  * text, so only `code` needs the allowlist. */
 export const safeCode = (code: string, fallback: string): string =>
   isSafeDiagnosticCode(code) ? code : fallback;

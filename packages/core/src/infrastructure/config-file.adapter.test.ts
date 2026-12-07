@@ -242,103 +242,6 @@ describe("parseConfigFile — strict validation naming the key", () => {
     }
   });
 
-  it("accepts the piGate keys and rejects bad values naming the key", () => {
-    const parsed = parseConfigFile(
-      JSON.stringify({
-        piGate: {
-          url: "http://127.0.0.1:8009",
-          model: "kev-latest",
-          threshold: 0.2,
-          timeoutMs: 30_000,
-        },
-      }),
-      CONFIG_NAME,
-    );
-    expect(parsed).toMatchObject({
-      piGate: {
-        url: "http://127.0.0.1:8009",
-        model: "kev-latest",
-        threshold: 0.2,
-        timeoutMs: 30_000,
-      },
-    });
-    const cases: readonly [string, string][] = [
-      [JSON.stringify({ piGate: 3 }), "piGate"],
-      [JSON.stringify({ piGate: { url: 3 } }), "piGate.url"],
-      [JSON.stringify({ piGate: { url: "" } }), "piGate.url"],
-      // Userinfo, query and fragment would land in scans.request_json.
-      [
-        JSON.stringify({ piGate: { url: "http://u:p@127.0.0.1:8009/v1" } }),
-        "piGate.url",
-      ],
-      [
-        JSON.stringify({ piGate: { url: "http://127.0.0.1:8009/v1?t=1" } }),
-        "piGate.url",
-      ],
-      [
-        JSON.stringify({ piGate: { url: "http://127.0.0.1:8009/v1#frag" } }),
-        "piGate.url",
-      ],
-      [JSON.stringify({ piGate: { threshold: 1.5 } }), "piGate.threshold"],
-      [JSON.stringify({ piGate: { threshold: "0.2" } }), "piGate.threshold"],
-      [JSON.stringify({ piGate: { timeoutMs: 0 } }), "piGate.timeoutMs"],
-      [JSON.stringify({ piGate: { token: "secret" } }), "piGate.token"],
-    ];
-    for (const [json, key] of cases) {
-      const error = parseErrorOf(json);
-      expect(error, json).toBeInstanceOf(ConfigFileError);
-      expect((error as ConfigFileError).key, json).toBe(key);
-    }
-  });
-
-  it("accepts the piGate pin pair and rejects a partial or unsafe pin", () => {
-    const parsed = parseConfigFile(
-      JSON.stringify({
-        piGate: {
-          url: "http://127.0.0.1:8009",
-          modelRevision: "rev-abc123",
-          routeFingerprint: "route-abc123",
-        },
-      }),
-      CONFIG_NAME,
-    );
-    expect(parsed.piGate).toMatchObject({
-      modelRevision: "rev-abc123",
-      routeFingerprint: "route-abc123",
-    });
-    // Both identity fields pin one deployment — a half-pin would attest
-    // nothing and must not parse (same fail-closed rule as the `pi` pin).
-    const cases: readonly [string, string][] = [
-      [
-        JSON.stringify({ piGate: { modelRevision: "rev-1" } }),
-        "piGate.routeFingerprint",
-      ],
-      [
-        JSON.stringify({ piGate: { routeFingerprint: "route-1" } }),
-        "piGate.modelRevision",
-      ],
-      [
-        JSON.stringify({ piGate: { modelRevision: "bad pin" } }),
-        "piGate.modelRevision",
-      ],
-      [
-        JSON.stringify({ piGate: { routeFingerprint: 3 } }),
-        "piGate.routeFingerprint",
-      ],
-    ];
-    for (const [json, key] of cases) {
-      const error = parseErrorOf(json);
-      expect(error, json).toBeInstanceOf(ConfigFileError);
-      expect((error as ConfigFileError).key, json).toBe(key);
-    }
-  });
-
-  it("accepts piGate: false as the explicit opt-out", () => {
-    expect(
-      parseConfigFile(JSON.stringify({ piGate: false }), CONFIG_NAME).piGate,
-    ).toBe(false);
-  });
-
   it("rejects malformed JSON and non-object roots", () => {
     expect(parseErrorOf("{oops")).toBeInstanceOf(ConfigFileError);
     expect(parseErrorOf("[1,2]")).toBeInstanceOf(ConfigFileError);
@@ -614,7 +517,7 @@ describe("parseConfigFile — pi deployment pins", () => {
       "PATH",
       "HOME",
       "NODE_OPTIONS",
-      "CODE_SCANNER_PI_GATE_TOKEN",
+      "CODE_SCANNER_RETRY_ATTEMPTS",
       "HTTPS_PROXY",
       42,
     ]) {

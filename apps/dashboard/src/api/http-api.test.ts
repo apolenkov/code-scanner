@@ -255,7 +255,7 @@ describe("createHttpApi", () => {
     await expect(api.streams()).resolves.toEqual({ options });
   });
 
-  it("accepts live state, checkedAt and gate", async () => {
+  it("accepts live state and checkedAt", async () => {
     const body = {
       options: [
         {
@@ -270,7 +270,6 @@ describe("createHttpApi", () => {
           },
         },
       ],
-      gate: { state: "running", reason: "gate answered" },
     };
     const api = createHttpApi(makeFetch(body));
     await expect(api.streams()).resolves.toEqual(body);
@@ -287,18 +286,6 @@ describe("createHttpApi", () => {
             preflight: { ok: true, state: "maybe" },
           },
         ],
-      }),
-    );
-    await expect(api.streams()).rejects.toMatchObject({
-      code: "invalid-response",
-    });
-  });
-
-  it("rejects a malformed gate", async () => {
-    const api = createHttpApi(
-      makeFetch({
-        options: [],
-        gate: { state: "running" },
       }),
     );
     await expect(api.streams()).rejects.toMatchObject({

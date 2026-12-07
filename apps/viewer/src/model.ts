@@ -9,7 +9,6 @@ export type {
   CoverageByStream,
   PiCoverageSummary,
   PiFileStatus,
-  PiGateSummary,
   PiProvenanceSummary,
   PiReviewDisplay,
   ReportData,

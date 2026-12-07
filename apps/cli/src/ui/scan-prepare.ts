@@ -5,7 +5,7 @@ import type { ScanRecord } from "@codescan/history";
 
 import type { CentralRun } from "../central/history.js";
 import type { PreflightDeps } from "../preflight.js";
-import { warnGateNotices, warnUiEgress } from "../run-report.js";
+import { warnInputNotices, warnUiEgress } from "../run-report.js";
 import type { ResolvedInput } from "../scan-input.js";
 import type { BuiltDetectors, DetectorsInput } from "../wire-detectors.js";
 import { detectorInput } from "../wire-detectors.js";
@@ -80,7 +80,7 @@ const resolvePreparedInput = async (
     ...(options.warn === undefined ? {} : { warn: options.warn }),
   });
   warnUiEgress(input.config, options.warn);
-  warnGateNotices(input.gateNotices, options.warn);
+  warnInputNotices(input.inputNotices, options.warn);
   assertStartable(central, job);
   const entries = await manifestEntries(options, targetDir, selection.existing);
   return { selection, input, targetDir, entries };

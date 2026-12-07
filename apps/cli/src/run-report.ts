@@ -16,12 +16,7 @@ import type {
   ScanDeps,
   ScanOutcome,
 } from "@codescan/core";
-import {
-  createFilePiGateDecisionStore,
-  listTrackedFiles,
-  readFileItem,
-  runScan,
-} from "@codescan/core";
+import { listTrackedFiles, readFileItem, runScan } from "@codescan/core";
 import { buildSummary, writeReport } from "@codescan/report";
 
 import type { RunHistory } from "./central/history.js";
@@ -46,28 +41,7 @@ const enabledEgressWarnings = (
         "warning: --reveal writes raw secret values into the report — handle the output dir as sensitive",
       ]
     : []),
-  ...(config.piGate === undefined || isLoopbackEndpoint(config.piGate.url)
-    ? []
-    : [
-        `warning: the classifier gate sends the text of every scanned file to ${new URL(config.piGate.url).origin} — not to the loopback interface`,
-      ]),
 ];
-
-/** Loopback test on a resolved endpoint — the adapter builds URLs from the
- * same value, so the warning fires exactly when the text leaves the machine. */
-const isLoopbackEndpoint = (raw: string): boolean => {
-  try {
-    const { hostname } = new URL(raw);
-    return (
-      hostname === "127.0.0.1" ||
-      hostname === "::1" ||
-      hostname === "[::1]" ||
-      hostname === "localhost"
-    );
-  } catch {
-    return false;
-  }
-};
 
 export const warnEnabledEgress = (config: ResolvedScanConfig, io: Io): void =>
   enabledEgressWarnings(config).forEach((warning) => io.err(`${warning}\n`));
@@ -82,9 +56,8 @@ export const warnUiEgress = (
   warn: (line: string) => void = defaultWarn,
 ): void => enabledEgressWarnings(config).forEach((line) => warn(line));
 
-/** One-time gate-resolution warnings (spec pi-classifier-gate
- * "autodetection") — the same channel the egress warnings ride. */
-export const warnGateNotices = (
+/** One-time run-input warnings — the same channel the egress warnings ride. */
+export const warnInputNotices = (
   notices: readonly string[],
   warn: (line: string) => void = defaultWarn,
 ): void => notices.forEach((line) => warn(line));
@@ -102,9 +75,6 @@ interface ExecuteScanInput {
   readonly printer: ReturnType<typeof createProgressPrinter>;
   readonly controller: AbortController;
   readonly io: Io;
-  /** The gate state resolved at input time — reported in the outcome
-   * unless the breaker flips it mid-run (spec pi-classifier-gate). */
-  readonly piGateStatus?: ScanDeps["piGateStatus"];
   /** `--baseline` keys and their digest: only the closing line counts the
    * findings they cover; the report, summary and history stay whole. */
   readonly baseline?: BaselineOptions | undefined;
@@ -128,20 +98,10 @@ export const scanConfigOf = (
   cacheEnabled: config.cacheEnabled,
   configHash,
   ...(config.piMaxFiles === undefined ? {} : { piMaxFiles: config.piMaxFiles }),
-  // The resolved gate object doubles as the runtime config: threshold
-  // drives the selection, the identity fields key the decision cache.
-  ...(config.piGate === undefined ? {} : { piGate: config.piGate }),
 });
 
 const scanConfigFrom = (input: ExecuteScanInput): ScanConfig =>
   scanConfigOf(input.targetDir, input.config, input.configHash, input.ossTools);
-
-const gateDecisionsFor = (
-  input: ExecuteScanInput,
-): NonNullable<ScanDeps["piGateDecisions"]> =>
-  createFilePiGateDecisionStore(input.config.cacheDir, (line) =>
-    input.io.err(`warning: ${line}\n`),
-  );
 
 /** runScan deps leg — injected ports plus the history/printer callbacks. */
 const scanDepsFrom = (input: ExecuteScanInput): ScanDeps => ({
@@ -154,15 +114,6 @@ const scanDepsFrom = (input: ExecuteScanInput): ScanDeps => ({
   },
   fileSource: { read: (entry, opts) => readFileItem(entry, opts) },
   cache: input.cache,
-  ...(input.built.piGate === undefined
-    ? {}
-    : {
-        piGate: input.built.piGate,
-        piGateDecisions: gateDecisionsFor(input),
-      }),
-  ...(input.piGateStatus === undefined
-    ? {}
-    : { piGateStatus: input.piGateStatus }),
   now: () => Date.now(),
   monotonicNow: () => performance.now(),
   signal: input.controller.signal,
@@ -235,9 +186,7 @@ interface WriteRunReportInput {
 const countOf = (n: number, noun: string): string =>
   `${n} ${noun}${n === 1 ? "" : "s"}`;
 
-/** The row central history and findings.db close with — the gate status
- * + usage travel under the same block summary.json carries (spec
- * pi-classifier-gate). */
+/** The row central history and findings.db close with. */
 const historySummaryOf = (
   summary: ReturnType<typeof buildSummary>,
   outcome: ScanOutcome,
@@ -248,7 +197,6 @@ const historySummaryOf = (
     durationMs: Number.isFinite(durationMs) ? Math.max(0, durationMs) : 0,
     usage: summary.usage,
     pi,
-    ...(summary.piGate === undefined ? {} : { piGate: summary.piGate }),
     timings: outcome.timings,
     counts: {
       files: summary.counts.files,

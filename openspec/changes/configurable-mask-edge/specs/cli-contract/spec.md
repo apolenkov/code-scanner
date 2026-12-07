@@ -123,7 +123,7 @@ NOT совпадать с ключом при другой ширине. Зна�
 `schemaVersion`, `concurrency` и `cache.enabled`; все прочие ключи
 (`streams`, `maxFileBytes`, `piMaxFiles`, `fioTaskTimeoutMs`,
 `customDetectors`, `pi`, `piBatch`, `piBatchMaxFiles`,
-`piBatchMaxInputTokens`, `piWindowTokens`, `piThinking`, `piGate`,
+`piBatchMaxInputTokens`, `piWindowTokens`, `piThinking`,
 `maskEdge`, `domainsFile`, `namesFile`, `out`,
 `cache.dir`) MUST игнорироваться, а проигнорированные ключи MUST
 перечисляться в stderr-предупреждении. Эти ключи MUST применяться только из
@@ -131,26 +131,26 @@ NOT совпадать с ключом при другой ширине. Зна�
 и `piTriageThreshold` в авто-обнаруженном файле MUST игнорироваться с тем
 же предупреждением и MUST NOT давать ошибку: чужой репозиторий с
 устаревшим конфигом остаётся сканируемым. Недоверенный конфиг MUST NOT
-направлять данные сканера (смена endpoint'ов, custom http-детекторы, адрес
-гейта-классификатора), MUST NOT включать небезопасный удалённый HTTP и
+направлять данные сканера (смена endpoint'ов, custom http-детекторы),
+MUST NOT включать небезопасный удалённый HTTP и
 MUST NOT переключать режимы проверки, влияющие на совместное представление
 файлов сервису — включённый по умолчанию пакетный режим `pi` (`piBatch` и
 его границы), окно большого файла `pi` (`piWindowTokens`: шире окно —
-выше риск перефразирования выдержек моделью), уровень рассуждения `pi`
+выше риск перефразирования выдержек моделью) и уровень рассуждения `pi`
 (`piThinking`: слабее уровень — выше
-риск пропуска) и гейт-классификатор (`piGate`) недоверенный файл не может ни
-включить, ни выключить, ни перенастроить. Ширину маски выдержек (`maskEdge`)
+риск пропуска) недоверенный файл не может ни включить, ни выключить, ни
+перенастроить. Ширину маски выдержек (`maskEdge`)
 недоверенный файл тоже не задает: от нее зависят ключи базовой линии, а при
 ширине 0 замена значения на другое той же длины остается подавленной.
 
 #### Scenario: враждебный конфиг репозитория обрезан
 
 - GIVEN в целевом репозитории `code-scanner.config.json` с
-  `customDetectors` (kind `command`/`http`), `out`, `piBatch`, `piGate`,
+  `customDetectors` (kind `command`/`http`), `out`, `piBatch`,
   `domainsFile`, `cache.dir` и устаревшие `laya`, `piMode`
 - WHEN `code-scanner scan .` без `--config`
 - THEN привилегированные ключи проигнорированы, stderr перечисляет их,
-  ни одна команда из конфига не запускается и гейт не включается;
+  ни одна команда из конфига не запускается;
   допустимые ключи в файле, переданном через `--config`, применяются
   полностью, а удалённые `laya`, `piMode` и `piTriageThreshold` в нём
   завершают команду кодом 2.
@@ -173,14 +173,6 @@ MUST NOT переключать режимы проверки, влияющие 
 - THEN окно разрешается по встроенному умолчанию, ключ перечислен в
   stderr-предупреждении; тот же файл через `--config` применяет значение.
 
-#### Scenario: репозиторий не включает гейт
-
-- GIVEN в целевом репозитории `code-scanner.config.json` с
-  `piGate.url`
-- WHEN `code-scanner scan .` без `--config`
-- THEN гейт выключен, адрес не используется, `piGate` перечислен в
-  stderr-предупреждении; тот же файл через `--config` применяет гейт.
-
 ### Requirement: Файл конфигурации сканера
 
 CLI MUST поддерживать `code-scanner.config.json` (строгий JSON, schema-versioned)
@@ -197,25 +189,15 @@ CLI MUST поддерживать `code-scanner.config.json` (строгий JSO
 detector-pi-agent; только из `--config`),
 `maskEdge` (целое 0, 1 или 2, по умолчанию 2 — число видимых символов с
 каждого края выдержки; спека finding-model; только из `--config`),
-`piGate` (`false` — явный отказ от гейта при неявном адресе;
-иначе объект: `url` — строка, `model` — строка, по умолчанию `kev-latest`,
-`threshold` — дробное 0..1, по умолчанию 0,2, `timeoutMs` — целое > 0, по
-умолчанию 30 000, `modelRevision` и `routeFingerprint` — пин
-развёртывания, оба поля обязательны вместе, формат — безопасный
-идентификатор пина; только из `--config`),
 `fioTaskTimeoutMs` (дедлайн задачи проверки ФИО в мс, по умолчанию
 30_000), `out`, `customDetectors` (см. спеку detector-custom), `pi`
 (`modelRevision`, `routeFingerprint` — операторские пины развёртывания
 Pi; оба поля обязательны вместе, формат — безопасный идентификатор
 пина; либо `pinFromEndpoint` — только литерал `true`, закрепление по данным
-эндпоинта (спека detector-pi-agent), несовместимо с двумя пинами). Приоритет MUST быть: CLI-флаг > config-файл > встроенный default;
-для адреса гейта — CLI-флаг > `CODE_SCANNER_PI_GATE_URL` > config-файл;
-для пина гейта — config-файл > пара `CODE_SCANNER_PI_GATE_REVISION` +
-`CODE_SCANNER_PI_GATE_ROUTE`.
+эндпоинта (спека detector-pi-agent), несовместимо с двумя пинами). Приоритет MUST быть: CLI-флаг > config-файл > встроенный default.
 Неизвестные ключи, неверные типы и значения вне диапазона
 (concurrency 1..128, maxFileBytes > 0, fioTaskTimeoutMs > 0,
-piBatchMaxInputTokens > 0, piWindowTokens > 0, maskEdge 0..2,
-piGate.threshold 0..1, piGate.timeoutMs > 0)
+piBatchMaxInputTokens > 0, piWindowTokens > 0, maskEdge 0..2)
 MUST давать
 exit 2 с указанием ключа. Удалённые ключи `laya`, `piMode`,
 `piTriageThreshold` (ADR 0009) в файле, заданном `--config`, MUST давать
@@ -253,31 +235,17 @@ exit 2 с указанием ключа и словом «removed», а не с�
 - WHEN `code-scanner scan .`
 - THEN exit 2 с именем ключа `maskEdge`; значения 0, 1 и 2 применяются.
 
-#### Scenario: настройки гейта валидируются
-
-- GIVEN `--config` указывает на файл с `piGate:{url:"http://gate.example"}`,
-  `piGate:{threshold:1.5}` или `piGate:{timeoutMs:0}`
-- WHEN `code-scanner scan .`
-- THEN exit 2 с именем ключа и причиной: незащищённый удалённый адрес,
-  порог вне 0..1, неположительный таймаут.
-
-#### Scenario: пин гейта парный
-
-- GIVEN `--config` указывает на файл с `piGate:{url, modelRevision}`
-  без `routeFingerprint` (или наоборот)
-- WHEN `code-scanner scan .`
-- THEN exit 2 с указанием, что оба поля пина обязательны вместе.
-
-#### Scenario: отказ от гейта через конфиг
-
-- GIVEN `--config` указывает на файл с `piGate:false` при
-  `CODE_SCANNER_PI_GATE_URL` в окружении
-- WHEN `code-scanner scan .`
-- THEN env-адрес подавлен, гейт выключен, идентичность прогона прежняя.
-
 #### Scenario: удалённые ключи конфигурации
 
 - GIVEN `--config` указывает на файл с `piMode:"full"`, `laya:{}` или
   `piTriageThreshold:0.3`
 - WHEN `code-scanner scan .`
 - THEN exit 2 с указанием ключа и словом «removed».
+
+#### Scenario: секция удалённого гейта отклоняется
+
+- GIVEN файл конфигурации с секцией `piGate`, переданный через `--config`
+  или лежащий в проверяемом репозитории
+- WHEN запуск сканирования
+- THEN exit 2 с сообщением, называющим `piGate` неизвестным ключом; скан
+  не начинается.

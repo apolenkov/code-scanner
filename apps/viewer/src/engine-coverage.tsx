@@ -63,7 +63,7 @@ export const StreamTag = ({ stream }: { readonly stream: string }) => (
 );
 
 /** Engines the scan was asked to run; defaults to those with coverage. */
-export const selectedEngines = (
+const selectedEngines = (
   coverage: CoverageByStream | undefined,
   selected: readonly string[] | undefined,
 ): ReadonlySet<string> => new Set(selected ?? Object.keys(coverage ?? {}));

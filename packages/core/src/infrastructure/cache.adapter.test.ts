@@ -19,10 +19,6 @@ import { runScan } from "../application/scan-orchestrator.js";
 import type { Finding } from "../domain/finding.js";
 import { sha256Hex } from "../domain/sha256.js";
 import { cacheKey, createFileCacheStore } from "./cache.adapter.js";
-import {
-  createFilePiGateDecisionStore,
-  piGateDecisionKey,
-} from "./pi-gate-cache.adapter.js";
 
 const finding: Finding = {
   id: "0123456789abcdef",
@@ -513,106 +509,5 @@ describe("createFileCacheStore", () => {
     );
 
     expect(createFileCacheStore(dir).get(key)).toBeUndefined();
-  });
-});
-
-describe("piGateDecisionKey", () => {
-  const gate = {
-    url: "http://127.0.0.1:8080",
-    model: "kev-latest",
-    threshold: 0.2,
-    timeoutMs: 30_000,
-    modelRevision: "rev-1",
-    routeFingerprint: "route-1",
-  };
-  const baseInput = {
-    sha256: "a".repeat(64),
-    gate,
-    version: "pi-gate@1:v2",
-  };
-  const base = piGateDecisionKey(
-    baseInput.sha256,
-    baseInput.gate,
-    baseInput.version,
-  );
-
-  it("is a deterministic 64-char hex digest", () => {
-    expect(base).toMatch(/^[0-9a-f]{64}$/);
-    expect(piGateDecisionKey("a".repeat(64), gate, "pi-gate@1:v2")).toBe(base);
-  });
-
-  it.each<[string, Partial<typeof baseInput>]>([
-    ["content sha", { sha256: "b".repeat(64) }],
-    ["url", { gate: { ...gate, url: "http://127.0.0.1:9090" } }],
-    ["model", { gate: { ...gate, model: "kev-next" } }],
-    ["threshold", { gate: { ...gate, threshold: 0.25 } }],
-    ["timeout", { gate: { ...gate, timeoutMs: 5000 } }],
-    ["model revision", { gate: { ...gate, modelRevision: "rev-2" } }],
-    ["route fingerprint", { gate: { ...gate, routeFingerprint: "route-2" } }],
-    ["adapter version", { version: "pi-gate@1:v3" }],
-  ])("differs when the %s differs", (_label, patch) => {
-    const input = { ...baseInput, ...patch };
-    expect(piGateDecisionKey(input.sha256, input.gate, input.version)).not.toBe(
-      base,
-    );
-  });
-});
-
-describe("createFilePiGateDecisionStore", () => {
-  const gate = { threshold: 0.2, url: "http://127.0.0.1:8080" };
-  const key = piGateDecisionKey("d".repeat(64), gate, "pi-gate@1:v2");
-
-  it("serves a set score from memory before flush", () => {
-    const store = createFilePiGateDecisionStore(join(tempDir(), "cache"));
-    store.set(key, 0.42);
-    expect(store.get(key)).toBeCloseTo(0.42);
-  });
-
-  it("round-trips a score to a fresh store after flush", async () => {
-    const dir = join(tempDir(), "cache");
-    const first = createFilePiGateDecisionStore(dir);
-    first.set(key, 0.07);
-    await first.flush();
-
-    expect(createFilePiGateDecisionStore(dir).get(key)).toBeCloseTo(0.07);
-  });
-
-  it("writes decisions under the pi-gate namespace, not the findings one", async () => {
-    const root = tempDir();
-    const dir = join(root, "cache");
-    const store = createFilePiGateDecisionStore(dir);
-    store.set(key, 0.5);
-    await store.flush();
-
-    expect(statSync(join(dir, "pi-gate", `${key}.json`)).isFile()).toBe(true);
-    // A findings store reading the same key space must not see a decision.
-    expect(createFileCacheStore(dir).get(key)).toBeUndefined();
-  });
-
-  it.each([
-    ["broken JSON", "{not json"],
-    ["a findings envelope", JSON.stringify({ schemaVersion: 4, findings: [] })],
-    [
-      "a foreign schemaVersion",
-      JSON.stringify({ schemaVersion: 9, score: 0.4 }),
-    ],
-    ["an out-of-range score", JSON.stringify({ schemaVersion: 1, score: 1.5 })],
-    ["a non-number score", JSON.stringify({ schemaVersion: 1, score: "low" })],
-    [
-      "a rider key",
-      JSON.stringify({ schemaVersion: 1, score: 0.4, extra: true }),
-    ],
-  ])("treats %s as a miss", (_label, contents) => {
-    const dir = join(tempDir(), "cache");
-    mkdirSync(join(dir, "pi-gate"), { recursive: true });
-    writeFileSync(join(dir, "pi-gate", `${key}.json`), contents, "utf8");
-
-    expect(createFilePiGateDecisionStore(dir).get(key)).toBeUndefined();
-  });
-
-  it("creates nothing on an empty flush", async () => {
-    const dir = join(tempDir(), "cache");
-    await createFilePiGateDecisionStore(dir).flush();
-    expect(() => statSync(join(dir, "pi-gate"))).toThrow();
   });
 });

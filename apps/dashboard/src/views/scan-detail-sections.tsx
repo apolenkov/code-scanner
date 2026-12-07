@@ -28,7 +28,6 @@ interface CatalogSectionProps {
   readonly selectedStreams: readonly string[];
   readonly piCoverage: ApiScanDetail["piCoverage"];
   readonly piProvenance: ApiScanDetail["piProvenance"];
-  readonly piGate: ApiScanDetail["piGate"];
   readonly reveal: boolean;
   readonly url: UrlState;
   readonly setUrl: (patch: Partial<UrlState>, mode: NavMode) => void;
@@ -43,7 +42,6 @@ export const CatalogSection = ({
   selectedStreams,
   piCoverage,
   piProvenance,
-  piGate,
   reveal,
   url,
   setUrl,
@@ -63,7 +61,6 @@ export const CatalogSection = ({
         selectedStreams={selectedStreams}
         {...(piCoverage === undefined ? {} : { piCoverage })}
         {...(piProvenance === undefined ? {} : { piProvenance })}
-        {...(piGate === undefined ? {} : { piGate })}
         excerptMode={reveal ? "not-stored" : "masked"}
         url={url}
         setUrl={setUrl}

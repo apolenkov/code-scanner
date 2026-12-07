@@ -106,9 +106,6 @@ const printPreflight = async (
       agwBaseUrl: io.env[AGW_BASE_URL_ENV],
       piProfileDir: piProfileDir(),
       ...piPreflightFields(input.config),
-      ...(input.config.piGate === undefined
-        ? {}
-        : { piGateUrl: input.config.piGate.url }),
     },
     {
       exec: execProbe(io.env),
@@ -140,13 +137,13 @@ const prepareScan = async (
   io: Io,
   controller: AbortController,
 ): Promise<PreparedScan> => {
-  const first = await resolveInput(args, io, { requirePiProvider: true });
+  const first = await resolveInput(args, io);
   if (typeof first === "number") {
     return { exitCode: first };
   }
   const resolved = await resolveEndpointPin(first, io);
   warnEnabledEgress(resolved.config, io);
-  for (const notice of resolved.gateNotices) {
+  for (const notice of resolved.inputNotices) {
     io.err(`${notice}\n`);
   }
   const preflightCode = await printPreflight(resolved, io);

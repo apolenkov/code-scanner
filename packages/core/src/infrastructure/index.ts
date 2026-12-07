@@ -6,6 +6,5 @@ export * from "./encoding.adapter.js";
 export * from "./env-domains.adapter.js";
 export * from "./file-source.adapter.js";
 export * from "./git-discovery.adapter.js";
-export * from "./pi-gate-cache.adapter.js";
 export * from "./read-bounded.js";
 export * from "./read-capped.js";

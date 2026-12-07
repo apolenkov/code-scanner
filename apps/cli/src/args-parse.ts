@@ -15,7 +15,6 @@ import type {
   UiArgs,
 } from "./args.js";
 import { ArgsError } from "./args-error.js";
-import { gateFlagsFrom, rejectUnusableGate } from "./args-gate.js";
 import { intFlag, maskEdgeFlag, rangeFlag } from "./args-numeric.js";
 import { DEFAULT_SERVE_PORT } from "./serve.js";
 import { DEFAULT_UI_PORT } from "./ui/server.js";
@@ -34,10 +33,6 @@ const SCAN_OPTIONS = {
   "pi-max-files": { type: "string" },
   "pi-batch": { type: "boolean" },
   "no-pi-batch": { type: "boolean" },
-  "pi-gate-url": { type: "string" },
-  "pi-gate-threshold": { type: "string" },
-  "pi-gate-model": { type: "string" },
-  "no-pi-gate": { type: "boolean" },
   "pi-mode": { type: "string" },
   "pi-triage-threshold": { type: "string" },
   "agw-concurrency": { type: "string" },
@@ -134,7 +129,6 @@ const scanFlagsFrom = (v: ScanValues): ScanFlagValues => ({
   ...withOpt("concurrency", rangeFlag(v.concurrency, "concurrency")),
   ...withOpt("piConcurrency", rangeFlag(v["pi-concurrency"], "pi-concurrency")),
   ...withOpt("piMaxFiles", intFlag(v["pi-max-files"], "pi-max-files")),
-  ...gateFlagsFrom(v),
   // The conflict is rejected in parseScan before this mapping runs.
   ...withOpt(
     "piBatch",
@@ -171,10 +165,6 @@ const parseScan = (rest: readonly string[]): ScanArgs | HelpArgs => {
   if (v["pi-batch"] === true && v["no-pi-batch"] === true) {
     err("--pi-batch and --no-pi-batch are mutually exclusive");
   }
-  if (v["no-pi-gate"] === true && v["pi-gate-url"] !== undefined) {
-    err("--no-pi-gate and --pi-gate-url are mutually exclusive");
-  }
-  rejectUnusableGate(v);
   return {
     command: "scan",
     target: onePositional(parsed.positionals, "scan"),

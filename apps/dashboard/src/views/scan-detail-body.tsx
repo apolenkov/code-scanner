@@ -45,7 +45,6 @@ const CatalogBlock = ({
       selectedStreams={scan.streams}
       piCoverage={scan.piCoverage}
       piProvenance={scan.piProvenance}
-      piGate={scan.piGate}
       reveal={scan.reveal}
       url={url}
       setUrl={setUrl}

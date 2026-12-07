@@ -566,44 +566,4 @@ describe("runPreflight", () => {
     );
     expect(report.issues.length).toBeGreaterThanOrEqual(4);
   });
-
-  it("rejects a gate address that carries userinfo, query or fragment", async () => {
-    for (const piGateUrl of [
-      "http://user:secret@127.0.0.1:8009/v1",
-      "https://gate.example/v1?token=T",
-      "http://127.0.0.1:8009/v1#secret",
-    ]) {
-      const report = await runPreflight(
-        baseInput({ streams: ["oss"], piGateUrl }),
-        baseDeps(),
-      );
-      const text = report.issues.join("\n");
-      expect(text, piGateUrl).toContain("userinfo, query or fragment");
-      expect(text).not.toContain("secret");
-      expect(text).not.toContain("token=T");
-    }
-    const ok = await runPreflight(
-      baseInput({ streams: ["oss"], piGateUrl: "http://127.0.0.1:8009/v1" }),
-      baseDeps(),
-    );
-    expect(ok.issues.join("\n")).not.toContain("piGate.url");
-  });
-
-  it("names only the origin of a rejected classifier gate address", async () => {
-    const urls = [
-      "http://user:secret@gate.example/v1?token=T#frag",
-      "ftp://user:secret@gate.example/v1?token=T",
-      "http://user:secret@[::1?token=T",
-    ];
-    for (const piGateUrl of urls) {
-      const report = await runPreflight(
-        baseInput({ streams: ["oss"], piGateUrl }),
-        baseDeps(),
-      );
-      const text = report.issues.join("\n");
-      expect(text).toContain("piGate.url");
-      expect(text).not.toContain("secret");
-      expect(text).not.toContain("token=T");
-    }
-  });
 });

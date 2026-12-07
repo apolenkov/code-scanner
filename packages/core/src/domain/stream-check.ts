@@ -12,16 +12,6 @@ export interface StreamCheckVerdict {
   readonly checkedAt: number;
 }
 
-/** Availability of the Kev classifier gate beside the pi stream. */
-export type GateCheckState =
-  "running" | "down" | "off" | "unpinned" | "pin-mismatch";
-
-export interface GateCheckStatus {
-  readonly state: GateCheckState;
-  readonly reason: string;
-  readonly revision?: string;
-}
-
 /** AGW refused the key: access was removed or the key expired. */
 export const AGW_AUTH_WHAT = "rejected the credentials";
 

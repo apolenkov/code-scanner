@@ -153,9 +153,6 @@ const preflightInputFor = (
   ...(input.config.piProvider === undefined
     ? {}
     : { piProvider: input.config.piProvider }),
-  ...(input.config.piGate === undefined
-    ? {}
-    : { piGateUrl: input.config.piGate.url }),
 });
 
 export const checkUiPreflight = async (

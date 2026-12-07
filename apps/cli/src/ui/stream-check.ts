@@ -1,23 +1,20 @@
 // Probed stream catalog for `GET /api/streams?check=1` (spec
 // dashboard-history "live checks"): static options plus live per-stream
-// verdicts and the classifier gate status. Streams are probed in parallel under
-// one ceiling; one slow stream never blocks the rest. At most one check
-// runs at a time (single flight) and the result is cached for 5 minutes.
-
-import type { GateCheckStatus } from "@codescan/core";
+// verdicts. Streams are probed in parallel under one ceiling; one slow stream
+// never blocks the rest. At most one check runs at a time (single flight) and
+// the result is cached for 5 minutes.
 
 import type { PreflightDeps } from "../preflight.js";
 import { defaultStreamOptions } from "./dto.js";
 import { createUiPreflightDeps } from "./preflight.js";
 import type { AgwPing } from "./stream-live.js";
-import { defaultAgwPing, defaultGateStatus } from "./stream-live.js";
+import { defaultAgwPing } from "./stream-live.js";
 import type { Verdict } from "./stream-verdict.js";
 import {
   checkedOss,
   checkedStream,
   COULD_NOT_CHECK,
   okVerdict,
-  withTimeout,
 } from "./stream-verdict.js";
 
 type ProbedOption = ReturnType<typeof defaultStreamOptions>[number];
@@ -41,23 +38,16 @@ const withVerdict = (
 
 export interface CheckedCatalog {
   readonly options: readonly ProbedOption[];
-  readonly gate: GateCheckStatus;
 }
-
-const GATE_DOWN: GateCheckStatus = {
-  state: "down",
-  reason: "gate did not answer",
-};
 
 const checkedOptions = async (
   deps: PreflightDeps,
   env: NodeJS.ProcessEnv,
   ping: AgwPing,
-  gateOf: () => Promise<GateCheckStatus>,
   at: number,
 ): Promise<CheckedCatalog> => {
   const base = defaultStreamOptions();
-  const [oss, rest, gate] = await Promise.all([
+  const [oss, rest] = await Promise.all([
     checkedOss(deps, at),
     Promise.all(
       base
@@ -67,7 +57,6 @@ const checkedOptions = async (
           verdict: await checkedStream(option.id, deps, env, ping, at),
         })),
     ),
-    withTimeout(gateOf()).then((result) => result ?? GATE_DOWN),
   ]);
   const verdictById = new Map<string, Verdict>([
     ["oss", oss],
@@ -81,7 +70,6 @@ const checkedOptions = async (
         option.id === "oss" ? oss.tools : undefined,
       ),
     ),
-    gate,
   };
 };
 
@@ -94,13 +82,11 @@ export const createStreamChecker = (
   env: NodeJS.ProcessEnv,
   overrides: Partial<Omit<PreflightDeps, "env">> & {
     readonly agwPing?: AgwPing;
-    readonly gateStatus?: () => Promise<GateCheckStatus>;
   } = {},
 ): StreamChecker => {
-  const { agwPing, gateStatus, ...preflightOverrides } = overrides;
+  const { agwPing, ...preflightOverrides } = overrides;
   const deps = createUiPreflightDeps(env, preflightOverrides);
   const ping = agwPing ?? defaultAgwPing(env);
-  const gateOf = gateStatus ?? defaultGateStatus(env);
   let cached: { at: number; data: CheckedCatalog } | undefined;
   let inflight: Promise<CheckedCatalog> | undefined;
   return {
@@ -110,7 +96,7 @@ export const createStreamChecker = (
         return hit.data;
       }
       if (inflight !== undefined) return inflight;
-      const run = checkedOptions(deps, env, ping, gateOf, Date.now());
+      const run = checkedOptions(deps, env, ping, Date.now());
       inflight = run;
       try {
         const data = await run;

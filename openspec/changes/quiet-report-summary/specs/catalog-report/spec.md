@@ -14,20 +14,9 @@
 сохранено для читателей формата v2) и счётчики путей: eligible, selected,
 checked, not-selected, error, технически пропущенные — а также число
 раздельных вызовов `pi` по SHA-группам. Счётчик `not-selected` MUST
-равняться числу путей, отсеянных гейтом-классификатором (спека
-`pi-classifier-gate`), и MUST быть нулём, когда гейт выключен. Поле
+равняться числу путей с состоянием `not-selected`; текущая версия такое
+состояние не назначает, и в новых прогонах счётчик равен нулю. Поле
 `timings` содержит `totalWallMs` и `piCallMs`; ключа `layaCallMs` нет.
-
-Сводка MUST содержать блок `piGate`, когда прогон нёс разрешённое
-состояние гейта: `status {enabled, reason, model?, revision?,
-threshold?}` и, при наличии живых вызовов, `usage {calls, input,
-output}`. Причина MUST быть значением закрытого списка
-`PiGateStatus.reason`, включая `pi-gate-disabled` предохранителя. Токены
-гейта MUST NOT входить в `usage.piTokens`. Просмотрщик MUST показывать
-состояние гейта и его причину рядом с покрытием `pi`, включая причину
-`pi-not-selected` отсеянных путей, когда прогон выбрал поток `pi`, имеет
-его покрытие или нёс включённый гейт. Для прогона без `pi` с выключенным
-гейтом строка гейта MUST NOT показываться.
 
 Перед записью отчёта CLI `scan` MUST сверять счётчики покрытия `pi` с
 состояниями путей в `findings.json`. `eligible` MUST равняться числу путей
@@ -82,28 +71,6 @@ output}`. Причина MUST быть значением закрытого с�
 - THEN `piMode:"full"`, eligible=26, selected=26, checked=25, not-selected=0,
   error=0, technical-skipped=1 и число вызовов 25 согласованы с
   `findings.json`; ключа `layaCallMs` нет.
-
-#### Scenario: сводка прогона с гейтом
-
-- GIVEN прогон с включённым гейтом, где 3 пути отсеяны классификатором
-- WHEN записывается `summary.json`
-- THEN `not-selected` равен 3, `selected` равен `eligible` минус 3, сверка
-  счётчиков с состояниями путей проходит, а отсеянные пути несут причину
-  `pi-not-selected` в `findings.json`; блок `piGate` содержит
-  `status.enabled=true` и `usage` с числом вызовов классификатора.
-
-#### Scenario: сводка прогона со сработавшим предохранителем
-
-- GIVEN прогон, где гейт был снят предохранителем
-- WHEN читается `summary.json`
-- THEN `piGate.status.reason` равен `pi-gate-disabled`,
-  `status.enabled` ложно, а `usage` содержит вызовы до срабатывания.
-
-#### Scenario: локальный прогон без Pi не показывает строку гейта
-
-- GIVEN отчёт прогона только потока `oss` с `piGate.status` `{enabled:false, reason:"no-address"}`
-- WHEN открыта сводка каталога
-- THEN строки «Gate» и причины `no-address` на экране нет.
 
 ## ADDED Requirements
 

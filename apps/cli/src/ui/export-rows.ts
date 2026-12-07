@@ -4,8 +4,12 @@
 import type { SQLInputValue, SQLOutputValue } from "node:sqlite";
 import type { DatabaseSync } from "node:sqlite";
 
-import { hasUserinfoQueryOrFragment, isRecord } from "@codescan/core";
-import { decodeScanSummary } from "@codescan/history";
+import { isRecord } from "@codescan/core";
+import {
+  decodeScanRequest,
+  decodeScanSummary,
+  requestJsonOf,
+} from "@codescan/history";
 
 const safeNumber = (value: unknown): number | undefined =>
   typeof value === "number" && Number.isFinite(value) && value >= 0
@@ -17,7 +21,7 @@ const safeSummarySubset = (raw: unknown): string | null => {
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed)) return null;
-    const { usage, timings, pi, piGate } = decodeScanSummary(parsed);
+    const { usage, timings, pi } = decodeScanSummary(parsed);
     const durationMs = safeNumber(parsed.durationMs);
     const portablePi =
       pi?.piCoverage !== undefined && pi.piProvenance !== undefined
@@ -28,40 +32,21 @@ const safeSummarySubset = (raw: unknown): string | null => {
       ...(usage === undefined ? {} : { usage }),
       ...(timings === undefined ? {} : { timings }),
       ...(portablePi === undefined ? {} : { pi: portablePi }),
-      ...(piGate === undefined ? {} : { piGate }),
     });
   } catch {
     return null;
   }
 };
 
-/** Older histories stored the gate address verbatim, userinfo, query and
- * fragment included. Only the exported copy is scrubbed; the source row
- * stays as written because the resume fingerprint reads it. */
-const scrubbedGateUrl = (url: string): string => {
-  if (!URL.canParse(url)) return "<unparseable endpoint>";
-  const parsed = new URL(url);
-  parsed.username = "";
-  parsed.password = "";
-  parsed.search = "";
-  parsed.hash = "";
-  return parsed.href;
-};
-
-const safeRequestJson = (raw: string): string => {
+/** The exported snapshot is rebuilt from the known fields only, so nothing
+ * else a stored row carries reaches the portable copy; an unreadable snapshot
+ * is exported as NULL. The source row stays as written. */
+const safeRequestJson = (raw: string): string | null => {
   try {
-    const parsed: unknown = JSON.parse(raw);
-    const gate = isRecord(parsed) ? parsed.piGate : undefined;
-    if (!isRecord(gate) || typeof gate.url !== "string") return raw;
-    if (URL.canParse(gate.url) && !hasUserinfoQueryOrFragment(gate.url)) {
-      return raw;
-    }
-    return JSON.stringify({
-      ...(parsed as Record<string, unknown>),
-      piGate: { ...gate, url: scrubbedGateUrl(gate.url) },
-    });
+    const request = decodeScanRequest(JSON.parse(raw), "scans.request_json");
+    return requestJsonOf(request);
   } catch {
-    return raw;
+    return null;
   }
 };
 
@@ -75,7 +60,7 @@ const REDACTIONS: Readonly<
 > = {
   "scans.summary_json": (cell) => safeSummarySubset(cell),
   "scans.request_json": (cell) =>
-    typeof cell === "string" ? safeRequestJson(cell) : cell,
+    typeof cell === "string" ? safeRequestJson(cell) : null,
   "scan_runs.detail_json": () => null,
   "findings.excerpt_masked": (cell, reveal) => (reveal ? "…" : cell),
 };

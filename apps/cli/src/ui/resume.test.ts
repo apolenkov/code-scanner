@@ -70,9 +70,6 @@ const fingerprint = (
   overrides: Partial<RequestFingerprint> = {},
 ): RequestFingerprint => ({
   configHash: "config-fp",
-  // No gate → the two hashes are identical; a test that models a gated
-  // build passes `configHashWithoutGate` explicitly.
-  configHashWithoutGate: overrides.configHash ?? "config-fp",
   detectors: ["oss@0.1.0", "agw@1.0.0"],
   request,
   ...overrides,
@@ -182,6 +179,18 @@ describe("dashboard resume fingerprints", () => {
         fingerprint({ configHash: "epoch-drift", request: piRequest }),
       ),
     ).toBe(false);
+    expect(() =>
+      storedResultsForScan(
+        piScan,
+        fingerprint({ configHash: "epoch-drift", request: piRequest }),
+        store,
+      ),
+    ).toThrow(
+      expect.objectContaining({
+        code: "resume-mismatch",
+        details: { reason: "config-hash" },
+      }),
+    );
     expect(storedResultsForScan(piScan, changed, store).size).toBe(0);
     expect(read).not.toHaveBeenCalled();
   });
@@ -445,48 +454,6 @@ describe("dashboard resume fingerprints", () => {
       expect(coveredByScan(stored, runs, detectorId, tools)).toBe(covered);
     },
   );
-
-  it("refuses a pre-gate scan whose only drift is the default-on classifier gate", () => {
-    // A scan recorded before the gate default hashes like the same
-    // request computed gate-free — the default switch is the only drift.
-    const old = scan({ configHash: "gate-free-fp" });
-    const gated = fingerprint({
-      configHash: "gated-fp",
-      configHashWithoutGate: "gate-free-fp",
-    });
-
-    // A pure default jump is not a Pi-knob recompute: it refuses
-    // instead of silently rebasing the scan's evidence contract.
-    expect(incompatibleResume(old, gated)).toBe(false);
-    expect(() => assertResumeFingerprint(old, gated)).toThrow(
-      expect.objectContaining({ code: "resume-mismatch" }),
-    );
-    const refusalMessage = (() => {
-      try {
-        assertResumeFingerprint(old, gated);
-      } catch (error) {
-        return (error as Error).message;
-      }
-      throw new Error("expected the gate-default refusal");
-    })();
-    expect(refusalMessage).toContain("--no-pi-gate");
-    expect(refusalMessage).toContain("new scan");
-  });
-
-  it("keeps the generic refusal when the drift is more than the gate default", () => {
-    const old = scan({ configHash: "gate-free-fp" });
-    const drifted = fingerprint({
-      configHash: "gated-fp",
-      configHashWithoutGate: "other-inputs",
-    });
-
-    expect(() => assertResumeFingerprint(old, drifted)).toThrow(
-      expect.objectContaining({ code: "resume-mismatch" }),
-    );
-    expect(() => assertResumeFingerprint(old, drifted)).not.toThrow(
-      /--no-pi-gate/,
-    );
-  });
 
   it("the +batch refusal names a new scan — there is no resume channel", () => {
     const hinted = mismatch("config-hash", "pi-batch");

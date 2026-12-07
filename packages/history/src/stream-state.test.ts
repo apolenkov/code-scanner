@@ -1,14 +1,12 @@
-// v10 stream state: skipped streams persist in scans.stream_state_json,
-// survive reopenScan (unlike progress_json), and migrate from v9.
+// Stream state: skipped streams persist in scans.stream_state_json and survive
+// reopenScan (unlike progress_json).
 
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { migrateHistorySchema } from "./history-schema.js";
 import type { HistoryStore } from "./history-store.js";
 import { openHistory } from "./open-history.js";
 import { decodeStreamState, encodeStreamState } from "./stream-state-json.js";
@@ -66,36 +64,20 @@ describe("stream state", () => {
     expect(() => store.setStreamSkipped("missing", ["pi"])).toThrow(/unknown/);
   });
 
-  it("migrates v9 to v10 keeping rows", () => {
+  it("keeps skipped streams across a reopen of the database", () => {
     const tmp = mkdtempSync(join(tmpdir(), "code-scanner-stream-state-"));
     dirs.push(tmp);
     const dbPath = join(tmp, "history.db");
-    const seed = new DatabaseSync(dbPath);
+    const first = openHistory(dbPath);
     try {
-      migrateHistorySchema(seed, 9);
-      seed.exec(
-        `INSERT INTO scans (id, target_dir, started_at, status,
-            streams_json, config_hash, reveal, progress_done, progress_total)
-         VALUES ('s9', '/repo', 1000, 'completed',
-            '[\"oss\"]', 'cfg', 0, 1, 1)`,
-      );
-      seed.exec("PRAGMA user_version = 9");
+      first.openScan(scanInput("s1"));
+      first.setStreamSkipped("s1", ["oss"]);
     } finally {
-      seed.close();
+      first.close();
     }
-    const version = new DatabaseSync(dbPath, { readOnly: true });
-    try {
-      expect(version.prepare("PRAGMA user_version").get()).toEqual({
-        user_version: 9,
-      });
-    } finally {
-      version.close();
-    }
-    const store = openStore(dbPath);
-    expect(store.getScan("s9")?.status).toBe("completed");
-    expect(store.getScan("s9")?.streamState).toBeUndefined();
-    store.setStreamSkipped("s9", ["oss"]);
-    expect(store.getScan("s9")?.streamState).toEqual({ skipped: ["oss"] });
+    expect(openStore(dbPath).getScan("s1")?.streamState).toEqual({
+      skipped: ["oss"],
+    });
   });
 });
 

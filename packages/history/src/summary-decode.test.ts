@@ -135,49 +135,6 @@ describe("decodeScanSummary", () => {
     expect(decoded.pi).not.toHaveProperty("layaAssessments");
   });
 
-  it("decodes a piGate block and drops malformed parts", () => {
-    const decoded = decodeScanSummary({
-      piGate: {
-        status: {
-          enabled: true,
-          reason: "enabled",
-          model: "kev-4b",
-          revision: "jaredpalmer/kev-4b",
-          threshold: 0.2,
-        },
-        usage: { calls: 12, input: 3000, output: 10 },
-      },
-    });
-    expect(decoded.piGate).toEqual({
-      status: {
-        enabled: true,
-        reason: "enabled",
-        model: "kev-4b",
-        revision: "jaredpalmer/kev-4b",
-        threshold: 0.2,
-      },
-      usage: { calls: 12, input: 3000, output: 10 },
-    });
-    // A status-only block (gate resolved but never ran) keeps its reason.
-    expect(
-      decodeScanSummary({
-        piGate: { status: { enabled: false, reason: "pin-mismatch" } },
-      }).piGate,
-    ).toEqual({ status: { enabled: false, reason: "pin-mismatch" } });
-    // Malformed parts drop individually; a foreign reason is untrusted.
-    const bad = decodeScanSummary({
-      piGate: {
-        status: { enabled: true, reason: "invented" },
-        usage: { calls: -1, input: 1, output: 1 },
-      },
-    });
-    expect(bad.piGate).toBeUndefined();
-    // Older summaries simply carry no block.
-    expect(
-      decodeScanSummary({ pi: { piProvenance: null } }).piGate,
-    ).toBeUndefined();
-  });
-
   it("rejects a threshold on full mode and a missing one on triage", () => {
     expect(
       decodeScanSummary({ pi: { piCoverage: { ...coverage, threshold: 0.3 } } })

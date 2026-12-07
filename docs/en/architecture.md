@@ -28,7 +28,6 @@ scan each deduplicated group, all groups in one pull queue
         |
         ├──► agw   ─► anonymization gateway API (chunking, retry; small groups packed into one request)
         ├──► oss   ─► Gitleaks over the tracked files (once) + full-name rules in worker threads
-        ├──► gate  ─► optional classifier scores each eligible group; low scores skip pi
         └──► pi    ─► pi CLI, second stage, batches of small groups or one file per call
         |
         v
@@ -83,7 +82,7 @@ directives so a suppression comment cannot hide a violation (ADR 0007).
 | `packages/detectors`  | `agw`, `pi`, `oss` and the custom detector adapters                                              | Imports between streams                                         |
 | `apps/cli`            | Composition root: flags, configuration, preflight, wiring                                        |                                                                 |
 | `packages/report`     | Report writers and templates                                                                     |                                                                 |
-| `packages/history`    | SQLite history and the portable `findings.db`, schema migrations                                 |                                                                 |
+| `packages/history`    | SQLite history and the portable `findings.db`                                                    |                                                                 |
 | `apps/dashboard`      | React dashboard for the history and the findings catalog                                         |                                                                 |
 | `apps/viewer`         | React app compiled into the single-file `index.html` report                                      |                                                                 |
 | `packages/e2e`        | End-to-end and live tests, benchmarks, the offline recall gate                                   |                                                                 |
@@ -156,11 +155,12 @@ pinned (ADR 0001, 0023), so a silent model change cannot reuse old verdicts.
 | `findings.db`         | SQLite snapshot written incrementally, so an interrupted run stays readable              |
 
 The central history (`~/.code-scanner/history.db`) keeps scans between runs and
-feeds the dashboard. It is at schema version 12. Version 8 added finding origin
-and supersession, 9 a live progress snapshot (ADR 0015), 10 the registry of
-skipped streams (ADR 0017), 11 the dashboard scan queue (ADR 0016) and 12 stored
-gateway findings and Pi selection reasons. Tables of removed features stay
-readable, and no migration deletes user data (ADR 0009). A `--reveal` scan stores
+feeds the dashboard. It uses schema version 12 and opens no other: a database
+with another version is refused and left untouched (ADR 0028). The schema holds
+finding origin and supersession, a live progress snapshot (ADR 0015), the
+registry of skipped streams (ADR 0017), the dashboard scan queue (ADR 0016),
+stored gateway findings and Pi selection reasons. Tables of removed features stay
+readable (ADR 0009). A `--reveal` scan stores
 finding metadata only: the central database never receives a raw excerpt.
 
 The dashboard (`apps/dashboard`) is served by `code-scanner ui` on a loopback

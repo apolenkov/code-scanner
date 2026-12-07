@@ -61,21 +61,6 @@ export const GROUP_STREAM_STATUSES = [
   "error",
 ] as const satisfies readonly GroupStreamStatus[];
 
-/** The classifier-gate identity that ran the scan — the same literal
- * that folded into configHash (endpoint, model, threshold, the adapter's
- * contract version, timeout and the deployment pin). Stored so a resume
- * can tell "the same gate" from "no gate or another gate" — the hash
- * alone cannot name the drift. */
-export interface PiGateRequestIdentity {
-  readonly url: string;
-  readonly model: string;
-  readonly threshold: number;
-  readonly questionsVersion: string;
-  readonly timeoutMs: number;
-  readonly modelRevision?: string;
-  readonly routeFingerprint?: string;
-}
-
 /** Snapshot of the run's NON-SECRET inputs, written once into
  * scans.request_json at openScan and never updated. Sensitive inputs
  * (internalDomains/roster/customSpecs values, env) are covered only by
@@ -87,9 +72,6 @@ export interface ScanRequestSnapshot {
   readonly streams: readonly DetectorId[];
   /** Opt-in gitleaks/fio selection for the oss stream. */
   readonly ossTools?: readonly string[];
-  /** Gate identity of the run — absent on gate-less runs and on rows
-   * written before the field existed. */
-  readonly piGate?: PiGateRequestIdentity;
   /** Kept optional so older scan metadata can still be displayed/exported. */
   readonly judge?: "jev" | "off";
   /** ISO-8601 deadline selected for the run, if any. */
@@ -149,14 +131,14 @@ export interface ScanRecord {
   readonly progressTotal: number;
   /** Opaque JSON blob written by finishScan (report summary shape). */
   readonly summary: unknown;
-  /** The immutable non-secret input snapshot; `undefined` on rows written
-   * before schema v3 — those scans cannot be fingerprint-matched and are
-   * not resumable. */
+  /** The immutable non-secret input snapshot; `undefined` on rows without
+   * one — those scans cannot be fingerprint-matched and are not
+   * resumable. */
   readonly request: ScanRequestSnapshot | undefined;
-  /** Live per-stream progress snapshot (schema v9); `undefined` when the
-   * row carries no `progress_json` (pre-v9 writer or no movement yet). */
+  /** Live per-stream progress snapshot; `undefined` when the row carries no
+   * `progress_json`. */
   readonly progress: ScanProgressRecord | undefined;
-  /** Skipped-stream ledger (schema v10); `undefined` when the row
+  /** Skipped-stream ledger; `undefined` when the row
    * carries no `stream_state_json` (no skipped stream). */
   readonly streamState: StreamState | undefined;
 }
@@ -216,7 +198,7 @@ export interface HistoryFileRow {
   /** Typed code behind an `error` verdict — the group's sanitized
    * `GroupScan.errorCode` or a read-phase FileSourceError code
    * (`file-stat-failed`/`file-read-failed`); undefined for any other
-   * verdict and for rows written before schema v2. */
+   * verdict and for rows that stored none. */
   readonly errorCode: string | undefined;
   /** Per-stream outcomes merged across the group's emissions — a later
    * emission wins per stream (same shape as `GroupScan.perStream`). For

@@ -8,7 +8,6 @@ import type {
   ExcerptMode,
   FindingGroup,
   PiCoverageSummary,
-  PiGateSummary,
   PiProvenanceSummary,
   ViewerFile,
   ViewerFinding,
@@ -45,7 +44,6 @@ interface CatalogViewProps {
   readonly excerptMode?: ExcerptMode;
   readonly piCoverage?: PiCoverageSummary;
   readonly piProvenance?: PiProvenanceSummary | null;
-  readonly piGate?: PiGateSummary;
 }
 
 interface CatalogData {
@@ -161,7 +159,6 @@ const CatalogEvidenceSummary = ({
   selectedStreams,
   piCoverage,
   piProvenance,
-  piGate,
 }: { readonly groups: readonly FindingGroup[] } & Pick<
   CatalogViewProps,
   | "files"
@@ -170,7 +167,6 @@ const CatalogEvidenceSummary = ({
   | "selectedStreams"
   | "piCoverage"
   | "piProvenance"
-  | "piGate"
 >) => (
   <>
     <ShownStatus groups={groups} total={findings.length} />
@@ -181,7 +177,6 @@ const CatalogEvidenceSummary = ({
       {...(coverage === undefined ? {} : { coverage })}
       {...(piCoverage === undefined ? {} : { piCoverage })}
       {...(piProvenance === undefined ? {} : { piProvenance })}
-      {...(piGate === undefined ? {} : { piGate })}
     />
   </>
 );

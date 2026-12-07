@@ -5,7 +5,6 @@
 import type {
   DetectorId,
   PiCoverageSummary,
-  PiGateSummary,
   PiReviewProvenance,
   ScanUsage,
 } from "@codescan/core";
@@ -68,15 +67,13 @@ export const requestFromSnapshot = (
 export const usageFromSummary = (summary: unknown): ScanUsage | null =>
   decodeScanSummary(summary).usage ?? null;
 
-/** Pi aggregate evidence is stored under summary.pi, the gate block under
- * summary.piGate; expose only the fields the UI contract carries and omit
- * malformed historical values. */
+/** Pi aggregate evidence is stored under summary.pi; expose only the fields
+ * the UI contract carries and omit malformed historical values. */
 export const piEvidenceFromSummary = (
   summary: unknown,
 ): {
   readonly piCoverage?: PiCoverageSummary;
   readonly piProvenance?: PiReviewProvenance | null;
-  readonly piGate?: PiGateSummary;
 } => {
   const decoded = decodeScanSummary(summary);
   const pi = decoded.pi;
@@ -85,7 +82,6 @@ export const piEvidenceFromSummary = (
     ...(pi?.piProvenance === undefined
       ? {}
       : { piProvenance: pi.piProvenance }),
-    ...(decoded.piGate === undefined ? {} : { piGate: decoded.piGate }),
   };
 };
 

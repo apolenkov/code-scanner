@@ -14,7 +14,6 @@ import type {
   GroupCompleted,
   PiCoverageSummary,
   PiFindingReview,
-  PiGateSummary,
   PiReviewProvenance,
 } from "@codescan/core";
 import { defaultHistoryPath, openHistory } from "@codescan/history";
@@ -22,6 +21,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { historicJevFingerprint, judgmentInputHash } from "../judge-overlay.js";
 import { exportReport } from "./export.js";
+import { copyTableScanRows } from "./export-rows.js";
 
 const reportControl = vi.hoisted(() => ({ failAfterWrite: false }));
 
@@ -109,6 +109,34 @@ const seedLegacyLayaAssessment = (
       sha256,
       JSON.stringify(paths),
       JSON.stringify(layaAssessment),
+    );
+  } finally {
+    db.close();
+  }
+};
+
+const storedRequestJson = (dbPath: string, scanId: string): string => {
+  const db = new DatabaseSync(dbPath);
+  try {
+    return String(
+      db.prepare("SELECT request_json FROM scans WHERE id = ?").get(scanId)
+        ?.request_json,
+    );
+  } finally {
+    db.close();
+  }
+};
+
+const setStoredRequestJson = (
+  dbPath: string,
+  scanId: string,
+  json: string | Uint8Array,
+): void => {
+  const db = new DatabaseSync(dbPath);
+  try {
+    db.prepare("UPDATE scans SET request_json = ? WHERE id = ?").run(
+      json,
+      scanId,
     );
   } finally {
     db.close();
@@ -389,10 +417,7 @@ const recordPseudoGroup = (
 const seedPiScan = (
   store: ReturnType<typeof openHistory>,
   scanId: string,
-  metadata: {
-    readonly piAttempts?: number;
-    readonly piGate?: PiGateSummary;
-  } = {},
+  metadata: { readonly piAttempts?: number } = {},
 ): void => {
   recordScan(store, {
     id: scanId,
@@ -408,7 +433,6 @@ const seedPiScan = (
           ? {}
           : { piAttempts: metadata.piAttempts }),
       },
-      ...(metadata.piGate === undefined ? {} : { piGate: metadata.piGate }),
       pi: { piCoverage, layaAssessments: [], piProvenance },
       timings: { totalWallMs: 30, layaCallMs: 0, piCallMs: 3 },
     },
@@ -430,28 +454,6 @@ const seedPiScan = (
 };
 
 describe("exportReport", () => {
-  it("preserves classifier gate status and usage in both summary artifacts", async () => {
-    const { root, dbPath } = await makeHome();
-    const piGate: PiGateSummary = {
-      status: {
-        enabled: true,
-        reason: "enabled",
-        model: "synthetic-gate",
-        revision: "synthetic-revision",
-        threshold: 0.7,
-      },
-      usage: { calls: 1, input: 12, output: 2 },
-    };
-    seedPiScan(historyAt(dbPath), "gate", { piGate });
-    const outDir = join(root, "gate-export");
-    await exportReport("gate", outDir);
-    expect(
-      JSON.parse(await readFile(join(outDir, "summary.json"), "utf8")),
-    ).toMatchObject({ piGate });
-    const portable = historyAt(join(outDir, "findings.db"));
-    expect(portable.getScan("gate")?.summary).toMatchObject({ piGate });
-  });
-
   it("preserves model invocation attempts separately from checked groups", async () => {
     const { root, dbPath } = await makeHome();
     seedPiScan(historyAt(dbPath), "attempts", { piAttempts: 3 });
@@ -959,53 +961,57 @@ describe("exportReport", () => {
     expect(findingsDocument.findings[0]?.excerpt).toBe("…");
   });
 
-  it("strips userinfo, query and fragment from an older stored gate address", async () => {
+  it("exports only the known fields of a stored request snapshot", async () => {
     const { root, dbPath } = await makeHome();
-    const store = historyAt(dbPath);
-    recordScan(store, { id: "gate", excerpt: "masked" });
-    const raw = new DatabaseSync(dbPath);
-    const stored = raw
-      .prepare("SELECT request_json FROM scans WHERE id = ?")
-      .get("gate")?.request_json;
-    const request = JSON.parse(String(stored)) as Record<string, unknown>;
-    const withSecret = JSON.stringify({
-      ...request,
-      piGate: {
-        url: "http://mock:GATE_PASS@127.0.0.1:8009/v1?token=GATE_TOKEN#GATE_FRAG",
-        model: "m",
-        threshold: 0.2,
-        questionsVersion: "q1",
-        timeoutMs: 1000,
-      },
+    recordScan(historyAt(dbPath), { id: "extra", excerpt: "masked" });
+    const written = storedRequestJson(dbPath, "extra");
+    const withExtra = JSON.stringify({
+      ...(JSON.parse(written) as Record<string, unknown>),
+      piGate: { url: "http://user:SECRET_PASS@host" },
     });
-    raw
-      .prepare("UPDATE scans SET request_json = ? WHERE id = ?")
-      .run(withSecret, "gate");
+    setStoredRequestJson(dbPath, "extra", withExtra);
 
-    const outDir = join(root, "gate-export");
-    await exportReport("gate", outDir);
+    const outDir = join(root, "extra-export");
+    await exportReport("extra", outDir);
 
-    const portable = openOutputDb(outDir);
-    try {
-      const exported = String(
-        portable.prepare("SELECT request_json FROM scans").get()?.request_json,
-      );
-      for (const secret of ["GATE_PASS", "GATE_TOKEN", "GATE_FRAG", "mock"]) {
-        expect(exported, secret).not.toContain(secret);
-      }
-      expect(
-        (JSON.parse(exported) as { piGate: { url: string } }).piGate.url,
-      ).toBe("http://127.0.0.1:8009/v1");
-    } finally {
-      portable.close();
-    }
-    // The source row keeps the stored address: the resume fingerprint reads it.
-    expect(
-      raw.prepare("SELECT request_json FROM scans WHERE id = ?").get("gate")
-        ?.request_json,
-    ).toBe(withSecret);
-    raw.close();
+    // The copy is exactly what this build would have written itself; the
+    // source row stays as stored.
+    expect(storedRequestJson(join(outDir, "findings.db"), "extra")).toBe(
+      written,
+    );
+    expect(storedRequestJson(dbPath, "extra")).toBe(withExtra);
   });
+
+  it.each([
+    "not json SECRET_PASS",
+    '{"v":1,"note":"SECRET_PASS"}',
+    new TextEncoder().encode("SECRET_PASS"),
+  ])(
+    "exports the unreadable request snapshot %s as NULL",
+    async (unreadable) => {
+      const { root, dbPath } = await makeHome();
+      recordScan(historyAt(dbPath), { id: "broken", excerpt: "masked" });
+      setStoredRequestJson(dbPath, "broken", unreadable);
+      const copyPath = join(root, "copy.db");
+      openHistory(copyPath).close();
+      const source = new DatabaseSync(dbPath);
+      const destination = new DatabaseSync(copyPath);
+      try {
+        copyTableScanRows(source, destination, {
+          table: "scans",
+          scanId: "broken",
+          reveal: false,
+        });
+        expect(
+          destination.prepare("SELECT request_json FROM scans").get(),
+        ).toMatchObject({ request_json: null });
+      } finally {
+        source.close();
+        destination.close();
+      }
+      expect(storedRequestJson(dbPath, "broken")).toBe(String(unreadable));
+    },
+  );
 
   it("rejects invalid usage metadata without publishing an export", async () => {
     const { root, dbPath } = await makeHome();

@@ -58,17 +58,4 @@ export const buildSummary = (input: SummaryInput) => ({
   // (spec "summary.json").
   piCoverage: input.pi.piCoverage,
   piProvenance: input.pi.piProvenance,
-  // The resolved gate state — present whenever the run answered the
-  // gate question, even when the answer was "off"; usage rides along
-  // only when the gate actually called the service (spec catalog-report).
-  ...(input.outcome.piGateStatus === undefined
-    ? {}
-    : {
-        piGate: {
-          status: input.outcome.piGateStatus,
-          ...(input.outcome.piGateUsage === undefined
-            ? {}
-            : { usage: input.outcome.piGateUsage }),
-        },
-      }),
 });

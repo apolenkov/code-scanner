@@ -1,5 +1,3 @@
-import type { ReactNode } from "react";
-
 import type { StreamOption } from "../api/types.js";
 
 /** Launch-time stream picker: detector streams as checkboxes, with OSS
@@ -135,8 +133,6 @@ const DetectorLabel = ({
 
 interface DetectorRowProps {
   readonly option: StreamOption;
-  /** Rendered under the pi stream only (the classifier gate line). */
-  readonly piNote?: ReactNode;
   readonly value: StreamSelection;
   readonly onChange: (selection: StreamSelection) => void;
 }
@@ -169,7 +165,7 @@ const DetectorNotes = ({
   return null;
 };
 
-const DetectorRow = ({ option, piNote, value, onChange }: DetectorRowProps) => {
+const DetectorRow = ({ option, value, onChange }: DetectorRowProps) => {
   const checked = value.streams.includes(option.id);
   const available = option.preflight?.ok !== false;
   const ossTools = option.tools ?? [];
@@ -187,7 +183,6 @@ const DetectorRow = ({ option, piNote, value, onChange }: DetectorRowProps) => {
         }
       />
       <DetectorNotes option={option} available={available} />
-      {option.id === "pi" && piNote}
       {ossTools.length > 0 && (
         <OssToolList
           option={option}
@@ -203,12 +198,10 @@ const DetectorRow = ({ option, piNote, value, onChange }: DetectorRowProps) => {
 
 export const StreamCheckboxes = ({
   options,
-  piNote,
   value,
   onChange,
 }: {
   readonly options: readonly StreamOption[];
-  readonly piNote?: ReactNode;
   readonly value: StreamSelection;
   readonly onChange: (selection: StreamSelection) => void;
 }) => {
@@ -221,7 +214,6 @@ export const StreamCheckboxes = ({
             <DetectorRow
               key={option.id}
               option={option}
-              piNote={piNote}
               value={value}
               onChange={onChange}
             />

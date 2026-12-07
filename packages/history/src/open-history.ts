@@ -21,14 +21,11 @@ import { backup, DatabaseSync } from "node:sqlite";
 import { createConsolidatedRead } from "./consolidated-read.js";
 import { createFileWrites } from "./file-writes.js";
 import { findingFromRow } from "./history-finding-rows.js";
-import type { HistoryOpenPlan } from "./history-reset.js";
-import {
-  preflightHistoryDatabase,
-  resetValidatedDefaultV6,
-} from "./history-reset.js";
+import type { HistoryOpenPlan } from "./history-preflight.js";
+import { preflightHistoryDatabase } from "./history-preflight.js";
 import { fileFromRow, resumeKeyFromRow } from "./history-rows.js";
 import { scanFromRow } from "./history-run-rows.js";
-import { migrateHistorySchema } from "./history-schema.js";
+import { createHistorySchema } from "./history-schema.js";
 import type {
   HistoryStore,
   ListScansQuery,
@@ -43,7 +40,7 @@ import {
 } from "./pin-history.js";
 import { createQueuedScans } from "./queued-scans.js";
 import type { RunLock } from "./run-lock.js";
-import { createRunLock, inWriteTransaction } from "./run-lock.js";
+import { createRunLock } from "./run-lock.js";
 import { requestJsonOf } from "./scan-request-json.js";
 import { createScanRuns } from "./scan-runs.js";
 
@@ -70,7 +67,7 @@ export interface OpenHistoryOptions {
   readonly now?: () => number;
 }
 
-/** Pragmas + schema migration, closing the handle on failure. WAL lets a
+/** Pragmas + schema of a new database, closing the handle on failure. WAL lets a
  * dashboard reader ignore a running scan's writes (live progress); on
  * ":memory:" it is a no-op. Sidecars re-pinned: a leftover from a dirty
  * close keeps its old mode until touched. */
@@ -83,15 +80,7 @@ const configureDb = (
     db.exec("PRAGMA foreign_keys = ON");
     db.exec("PRAGMA journal_mode = WAL");
     db.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}`);
-    if (plan === "reset-v6") {
-      // One transaction: a failed v11 creation rolls the v6 reset back.
-      inWriteTransaction(db, () => {
-        resetValidatedDefaultV6(db, dbPath, defaultHistoryPath());
-        migrateHistorySchema(db);
-      });
-    } else {
-      migrateHistorySchema(db);
-    }
+    if (plan === "fresh") createHistorySchema(db);
     if (dbPath !== MEMORY_DB) {
       repinSidecars(dbPath);
     }
@@ -204,9 +193,6 @@ const scanRowsApi = (db: DatabaseSync, stmts: ScanRowStatements) => ({
   },
 });
 
-/** Opens (and migrates) the history database at dbPath. The directory is
- * pinned 0700 and the file 0600 before SQLite opens it; ":memory:" skips
- * all of it — the test/short-lived contour where no file exists. */
 /** Post-open wiring: a throw here must not leave the handle (and its
  * -wal/-shm sidecars) open, which configureDb alone does not cover. */
 const wireOpenDatabase = (db: DatabaseSync, now: () => number) => {
@@ -232,19 +218,21 @@ const insertQueuedScanRow = (
   insertScanRow(stmts, input);
 };
 
+/** Opens the history database at dbPath, creating it when absent. The
+ * directory is pinned 0700 and the file 0600 before SQLite opens it for
+ * writing; ":memory:" skips all of it — the test/short-lived contour where no
+ * file exists. */
 export const openHistory = (
   dbPath: string,
   options: OpenHistoryOptions = {},
 ): HistoryStore => {
   if (dbPath !== MEMORY_DB) {
-    // Reject unsafe objects before the read-only probe without changing
-    // the permissions that authorize an existing v6 database reset.
+    // Reject unsafe objects before the read-only probe; a refused database
+    // keeps its permissions.
     validateHistoryPath(dbPath);
   }
   const plan =
-    dbPath === MEMORY_DB
-      ? "fresh"
-      : preflightHistoryDatabase(dbPath, defaultHistoryPath());
+    dbPath === MEMORY_DB ? "fresh" : preflightHistoryDatabase(dbPath);
   if (dbPath !== MEMORY_DB) pinHistoryFile(dbPath);
   const db = new DatabaseSync(dbPath);
   configureDb(db, dbPath, plan);

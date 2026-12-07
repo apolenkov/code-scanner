@@ -1,13 +1,9 @@
-import type { PiGate, ScanDeps } from "@codescan/core";
-import {
-  createFileCacheStore,
-  createFilePiGateDecisionStore,
-  createNullCacheStore,
-} from "@codescan/core";
+import type { ScanDeps } from "@codescan/core";
+import { createFileCacheStore, createNullCacheStore } from "@codescan/core";
 
 import type { CentralRun } from "../central/history.js";
 
-/** Both cache stores share one safe, best-effort notice per UI run. */
+/** One safe, best-effort notice per UI run. */
 const createCachePermissionsNotice = (
   central: CentralRun,
   warn?: (line: string) => void,
@@ -34,22 +30,13 @@ const createCachePermissionsNotice = (
 export const createUiCacheDeps = (input: {
   readonly cacheDir: string;
   readonly config: { readonly cacheEnabled: boolean };
-  readonly built: { readonly piGate?: PiGate };
   readonly central: CentralRun;
   readonly warn?: (line: string) => void;
-}): Pick<ScanDeps, "cache" | "piGateDecisions"> => {
+}): Pick<ScanDeps, "cache"> => {
   const notice = createCachePermissionsNotice(input.central, input.warn);
   return {
     cache: input.config.cacheEnabled
       ? createFileCacheStore(input.cacheDir, notice)
       : createNullCacheStore(),
-    ...(input.built.piGate === undefined
-      ? {}
-      : {
-          piGateDecisions: createFilePiGateDecisionStore(
-            input.cacheDir,
-            notice,
-          ),
-        }),
   };
 };

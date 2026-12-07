@@ -15,7 +15,6 @@ import { missingPiProviderFields, OSS_TOOLS } from "@codescan/core";
 import { safeOrigin } from "./loopback-url.js";
 import { isForeignKeyEnv } from "./pi/key-env.js";
 import { checkAgwBaseUrl } from "./preflight-agw-url.js";
-import { gateBoundaryIssue } from "./preflight-gate.js";
 import { gitTargetIssue } from "./preflight-git.js";
 
 /** Outcome of an executable probe. `not-found` means the executable is
@@ -76,9 +75,6 @@ export interface PreflightInput {
   readonly agwBaseUrl: string | undefined;
   /** Bundled pi slim-profile directory (piProfileDir()). */
   readonly piProfileDir: string;
-  /** Classifier gate settings — its endpoint must keep the file text on a
-   * trusted transport: loopback or https (spec pi-classifier-gate). */
-  readonly piGateUrl?: string;
   /** Whether the trusted config pins the pi deployment; `false` with the
    * `pi` stream enabled means its results are never reused. */
   readonly piPinned?: boolean;
@@ -298,10 +294,6 @@ export const runPreflight = async (
     issues.push(...(await ossCheck(input, deps)));
   const external = await externalChecks(input, deps);
   issues.push(...external, ...(await customChecks(input, deps)));
-  if (input.piGateUrl !== undefined) {
-    const issue = gateBoundaryIssue(input.piGateUrl);
-    if (issue !== undefined) issues.push(issue);
-  }
 
   const notes = [
     `internal domains: ${input.internalDomainCount} (seed + --domains-file + NO_PROXY)`,

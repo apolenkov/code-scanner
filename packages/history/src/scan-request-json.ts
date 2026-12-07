@@ -22,7 +22,6 @@ export const requestJsonOf = (request: ScanRequestSnapshot): string =>
     ...(request.piReviewProvenance === undefined
       ? {}
       : { piReviewProvenance: request.piReviewProvenance }),
-    ...(request.piGate === undefined ? {} : { piGate: request.piGate }),
     maxFileBytes: request.maxFileBytes,
     inputHashes: {
       internalDomains: request.inputHashes.internalDomains,

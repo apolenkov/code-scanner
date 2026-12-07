@@ -7,7 +7,6 @@ import { randomUUID } from "node:crypto";
 
 import type {
   DetectorId,
-  PiGateSummary,
   PiReportData,
   ScanTimings,
   ScanUsage,
@@ -34,9 +33,6 @@ export interface RunHistorySummary {
   readonly durationMs: number;
   readonly usage: ScanUsage;
   readonly pi?: PiReportData;
-  /** The resolved gate state + live-call usage — the same block
-   * summary.json carries (spec pi-classifier-gate). */
-  readonly piGate?: PiGateSummary;
   readonly timings?: ScanTimings;
   readonly counts: {
     readonly files: number;

@@ -262,8 +262,7 @@ describe("buildDetectors", () => {
       targetDir: "/repo",
       internalDomains: [],
       roster: [],
-      piGateStatus: { enabled: false, reason: "no-address" },
-      gateNotices: [],
+      inputNotices: [],
     });
     expect(detectorInputOf(resolved(true), ["pi"], new Set(), {}).piBatch).toBe(
       true,

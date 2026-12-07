@@ -24,7 +24,6 @@ const GITLEAKS_FAILED = "gitleaks failed";
 const GITLEAKS_FIX = "Install gitleaks and see the log.";
 const FIO_HUNG = "names check hung on this file";
 const FIO_WHY = "fio hit the 30 s limit";
-const NO_GATE = "ran without the classifier gate";
 const PI_SILENT_WHY = "the model profile was unreachable or the run timed out";
 const PI_SILENT_FIX = "Check the model profile, then retry.";
 const INTERNAL_WHAT = "hit an internal error";
@@ -144,21 +143,6 @@ const TABLE: Readonly<Record<string, Entry>> = {
   "pi-excerpt-dropped": fileSkip(
     SKIPPED_FILE,
     "no excerpt survived for the file",
-  ),
-  "pi-gate-error": transient(
-    NO_GATE,
-    "the gate did not answer",
-    "Fix piGate.url; Pi runs unfiltered meanwhile.",
-  ),
-  "pi-gate-invalid": setup(
-    NO_GATE,
-    "the piGate.url value is invalid",
-    "Fix piGate.url.",
-  ),
-  "pi-gate-disabled": setup(
-    NO_GATE,
-    "the gate is disabled",
-    "Enable the gate or keep Pi unfiltered.",
   ),
   "pi-verdict-invalid": broken("its verdict did not parse"),
   "pi-review-invalid": broken("its review did not parse"),

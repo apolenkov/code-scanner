@@ -12,7 +12,6 @@ export type {
   JudgmentRecord,
   ListScansQuery,
   OpenScanInput,
-  PiGateRequestIdentity,
   RunFingerprint,
   RunLockPulse,
   RunLockSnapshot,
@@ -41,6 +40,7 @@ export type {
   ScanQueueStore,
 } from "./queued-scan-store.js";
 export { ScanQueueError } from "./queued-scan-store.js";
+export { decodeScanRequest } from "./request-decode.js";
 export { rollbackQuietly } from "./rollback-quietly.js";
 export { DEFAULT_LOCK_STALE_MS } from "./run-lock.js";
 export type {
@@ -51,6 +51,7 @@ export {
   decodeScanProgress,
   encodeScanProgress,
 } from "./scan-progress-json.js";
+export { requestJsonOf } from "./scan-request-json.js";
 export type { StreamState } from "./stream-state-json.js";
 export { decodeStreamState, encodeStreamState } from "./stream-state-json.js";
 export type { DecodedScanSummary } from "./summary-decode.js";

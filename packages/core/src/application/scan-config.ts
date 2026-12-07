@@ -35,12 +35,6 @@ export const DEFAULT_MAX_FILE_BYTES = KIB * KIB;
 export const DEFAULT_AGW_CONCURRENCY = 8;
 export const DEFAULT_PI_CONCURRENCY = 8;
 export const DEFAULT_OSS_CONCURRENCY = 4;
-/** Classifier gate in front of Pi (spec pi-classifier-gate): the model the
- * stage-0 measurement used, the zero-loss threshold it found for the
- * local Kev-4B arm, and a per-call deadline far above its ~4 s latency. */
-export const DEFAULT_PI_GATE_MODEL = "kev-latest";
-export const DEFAULT_PI_GATE_THRESHOLD = 0.2;
-export const DEFAULT_PI_GATE_TIMEOUT_MS = 30_000;
 /** File reads/decodes are cheap I/O — a wider lane than the streams. */
 export const DEFAULT_FILES_CONCURRENCY = 16;
 /** The validated shape of code-scanner.config.json (schemaVersion 1).
@@ -95,32 +89,9 @@ export interface ScanFileConfig {
   /** Removed (ADR 0009): kept as a bare presence marker so the CLI can
    * reject it in an explicit `--config`. */
   readonly laya?: unknown;
-  /** Classifier gate in front of Pi (spec pi-classifier-gate): trusted
-   * `--config` only — a repo-local file must not point the gate at an
-   * endpoint that would then see every file of the scan. `false` is the
-   * explicit opt-out of implicit (env/config) addresses. */
-  readonly piGate?: PiGateFileConfig | false;
   readonly pi?: PiFileConfig;
   readonly piProvider?: PiProviderFileConfig;
   readonly customDetectors?: readonly CustomDetectorSpec[];
-}
-
-/** `piGate` section as it appears in the config file: every field optional,
- * defaults applied at resolution. The bearer token lives in the environment
- * only and has no key here. */
-export interface PiGateFileConfig {
-  /** Service base URL; required to enable the gate. */
-  readonly url?: string;
-  readonly model?: string;
-  /** Files scoring below this value are not sent to Pi (0..1). */
-  readonly threshold?: number;
-  readonly timeoutMs?: number;
-  /** Operator-declared model/checkpoint revision — mandatory together
-   * with `routeFingerprint`, verified against the served `/v1/models`
-   * run (spec pi-classifier-gate). */
-  readonly modelRevision?: string;
-  /** Operator-declared route identity of the serving deployment. */
-  readonly routeFingerprint?: string;
 }
 
 /** CLI flag overrides — already parsed/typed by the args layer. A flag
@@ -140,12 +111,6 @@ export interface ScanFlagOverrides {
   readonly maxFileBytes?: number;
   /** `--mask-edge`: visible characters at each excerpt edge (0..2). */
   readonly maskEdge?: MaskEdge;
-  /** Gate flags: any of them enables the gate only together with a URL. */
-  readonly piGateUrl?: string;
-  readonly piGateThreshold?: number;
-  readonly piGateModel?: string;
-  /** `--no-pi-gate`: unconditional opt-out — beats every address source. */
-  readonly noPiGate?: boolean;
   readonly noCache?: boolean;
   readonly reveal?: boolean;
   readonly noFail?: boolean;
@@ -172,9 +137,6 @@ export interface ResolvedScanConfig {
   /** Pi batching — on by default (ADR 0011); `false` is the explicit
    * opt-out that restores the per-file identity byte-for-byte. */
   readonly piBatch: boolean;
-  /** Classifier gate in front of Pi — resolved only when an endpoint is
-   * configured (flag or trusted `--config`); absent means no gate. */
-  readonly piGate?: ResolvedPiGateConfig;
   readonly piBatchMaxFiles?: number;
   readonly piBatchMaxInputTokens?: number;
   readonly piWindowTokens?: number;
@@ -184,18 +146,6 @@ export interface ResolvedScanConfig {
   readonly pi?: PiFileConfig;
   readonly piProvider?: PiProviderFileConfig;
   readonly customDetectors: readonly CustomDetectorSpec[];
-}
-
-/** Fully-resolved gate settings — the endpoint and every knob the
- * fingerprint covers (spec pi-classifier-gate: identity). */
-export interface ResolvedPiGateConfig {
-  readonly url: string;
-  readonly model: string;
-  readonly threshold: number;
-  readonly timeoutMs: number;
-  /** Attested deployment pin — both fields or neither. */
-  readonly modelRevision?: string;
-  readonly routeFingerprint?: string;
 }
 
 /** Injectable defaults — the composition root passes a machine-aware
@@ -291,31 +241,6 @@ const resolveOptionalFields = (
   ...withOpt("piProvider", file?.piProvider),
 });
 
-/** Gate settings resolve from flag over the trusted config file; the gate
- * exists only when an endpoint does — a threshold alone enables nothing
- * (spec cli-contract: `piGate` validation). */
-const resolvePiGate = (
-  flags: ScanFlagOverrides,
-  file: ScanFileConfig | undefined,
-): ResolvedPiGateConfig | undefined => {
-  const fileGate = file?.piGate === false ? undefined : file?.piGate;
-  const url =
-    flags.noPiGate === true
-      ? undefined
-      : pick([flags.piGateUrl, fileGate?.url]);
-  if (url === undefined) return undefined;
-  return {
-    url,
-    model: pick([flags.piGateModel, fileGate?.model]) ?? DEFAULT_PI_GATE_MODEL,
-    threshold:
-      pick([flags.piGateThreshold, fileGate?.threshold]) ??
-      DEFAULT_PI_GATE_THRESHOLD,
-    timeoutMs: fileGate?.timeoutMs ?? DEFAULT_PI_GATE_TIMEOUT_MS,
-    ...withOpt("modelRevision", fileGate?.modelRevision),
-    ...withOpt("routeFingerprint", fileGate?.routeFingerprint),
-  };
-};
-
 /**
  * Merge precedence (spec cli-contract): a specific CLI flag beats the
  * matching config key, which beats the built-in default. The global
@@ -339,7 +264,6 @@ export const resolveScanConfig = (
   noFail: flags.noFail === true,
   ...resolveOptionalFields(flags, file),
   ...withOpt("maskEdge", pick([flags.maskEdge, file?.maskEdge])),
-  ...withOpt("piGate", resolvePiGate(flags, file)),
   customDetectors: file?.customDetectors ?? [],
 });
 

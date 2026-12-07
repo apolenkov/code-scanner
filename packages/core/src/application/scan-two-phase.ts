@@ -3,12 +3,6 @@ import type { Detector } from "./detector.port.js";
 import type { DispatchScope } from "./scan-dispatch.js";
 import { emitIfFresh, runGroups } from "./scan-dispatch.js";
 import {
-  type GateDecision,
-  type GateRun,
-  hasFirstStageFinding,
-  runPiGate,
-} from "./scan-pi-gate.js";
-import {
   mergeSelections,
   PI_STREAM_ID,
   type PiGroupSelection,
@@ -25,90 +19,36 @@ const emptyGroupScan = (group: DedupeGroup): GroupScan => ({
   perStream: new Map(),
 });
 
-/** Every Pi-eligible group is selected; `piMaxFiles` then caps dispatch in
- * canonical-path order. With a gate the groups whose score stays below the
- * threshold are filtered out instead of dispatched — reported as
- * `not-selected` with reason `pi-not-selected`, which keeps them out of
- * `selected` and out of the Pi call plan. */
-/** Classification of one group inside one run: excluded before Pi,
- * filtered by the gate, forced by a first-stage finding, or simply passed. */
-interface GateCandidate {
-  readonly scan: GroupScan;
-  readonly kind: "excluded" | "filtered" | "forced" | "passed";
-}
-
-const candidateOf = (
-  scan: GroupScan,
-  config: ScanConfig,
-  decisions: ReadonlyMap<string, GateDecision>,
-): GateCandidate => {
-  if (
-    !config.streams.includes("pi") ||
-    scan.group.skippedReason !== undefined
-  ) {
-    return { scan, kind: "excluded" };
-  }
-  const gate = config.piGate;
-  if (gate === undefined) return { scan, kind: "passed" };
-  if (hasFirstStageFinding(scan)) return { scan, kind: "forced" };
-  const decision = decisions.get(scan.group.canonical.path);
-  return decision?.kind === "score" && decision.score < gate.threshold
-    ? { scan, kind: "filtered" }
-    : { scan, kind: "passed" };
-};
-
-const selectionOf = (
-  candidate: GateCandidate,
-  takesSlot: boolean,
-): PiGroupSelection => {
-  const { scan, kind } = candidate;
-  if (kind === "excluded") {
-    return { group: scan.group, eligible: false, dispatch: false };
-  }
-  if (kind === "filtered") {
-    return {
-      group: scan.group,
-      eligible: true,
-      dispatch: false,
-      filteredByGate: true,
-    };
-  }
-  return {
-    group: scan.group,
-    eligible: true,
-    dispatch: takesSlot,
-    selectionReason: kind === "forced" ? "agw-oss-finding" : "full-mode",
-  };
-};
+const isPiEligible = (scan: GroupScan, config: ScanConfig): boolean =>
+  config.streams.includes("pi") && scan.group.skippedReason === undefined;
 
 /** Every Pi-eligible group is selected; `piMaxFiles` then caps dispatch in
- * canonical-path order. With a gate the groups below the threshold are
- * filtered out instead of dispatched — reported `not-selected` with reason
- * `pi-not-selected`, which keeps them out of `selected` and out of the call
- * plan — and a group with a first-stage finding is never filtered. */
+ * canonical-path order. */
 const selectPiGroups = (
   scans: readonly GroupScan[],
   config: ScanConfig,
-  decisions: ReadonlyMap<string, GateDecision>,
 ): readonly PiGroupSelection[] => {
-  const candidates = scans
+  const ordered = scans
     .slice()
     .sort((left, right) =>
       compareStrings(left.group.canonical.path, right.group.canonical.path),
-    )
-    .map((scan) => candidateOf(scan, config, decisions));
+    );
   const cap = config.piMaxFiles ?? Number.MAX_SAFE_INTEGER;
   const capped = new Set(
-    candidates
-      .filter(
-        (candidate) =>
-          candidate.kind === "forced" || candidate.kind === "passed",
-      )
+    ordered
+      .filter((scan) => isPiEligible(scan, config))
       .slice(0, cap)
-      .map((candidate) => candidate.scan.group.canonical.path),
+      .map((scan) => scan.group.canonical.path),
   );
-  return candidates.map((candidate) =>
-    selectionOf(candidate, capped.has(candidate.scan.group.canonical.path)),
+  return ordered.map((scan): PiGroupSelection =>
+    isPiEligible(scan, config)
+      ? {
+          group: scan.group,
+          eligible: true,
+          dispatch: capped.has(scan.group.canonical.path),
+          selectionReason: "full-mode",
+        }
+      : { group: scan.group, eligible: false, dispatch: false },
   );
 };
 
@@ -159,9 +99,6 @@ const runPiPhase = async (
         { persistCompleted: false },
       );
 
-/** Why a group Pi never scanned is a technical skip or a gate decision:
- * a read-phase exclusion, the gate filter, the piMaxFiles cap or a stop. */
-
 // A Pi-only first pass is a selection scaffold, not dispatched work.
 // Once stopped, retain only groups admitted by the real Pi pass.
 const completedFirstPass = (
@@ -179,7 +116,7 @@ const completedFirstPass = (
 export const runTwoPhaseGroups = async (
   groups: readonly DedupeGroup[],
   scope: DispatchScope,
-): Promise<{ readonly scans: GroupScan[]; readonly gateRun?: GateRun }> => {
+): Promise<GroupScan[]> => {
   const firstPhaseDetectors = scope.enabled.filter(
     (detector) => detector.id !== PI_STREAM_ID,
   );
@@ -188,13 +125,9 @@ export const runTwoPhaseGroups = async (
     (detector) => detector.id === PI_STREAM_ID,
   );
   if (piDetector === undefined) {
-    return {
-      scans: finishGroups(firstPass, firstPhaseDetectors, scope),
-    };
+    return finishGroups(firstPass, firstPhaseDetectors, scope);
   }
-  const gateRun = await runPiGate(firstPass, scope);
-  const decisions = gateRun?.decisions ?? new Map<string, GateDecision>();
-  const selections = selectPiGroups(firstPass, scope.config, decisions);
+  const selections = selectPiGroups(firstPass, scope.config);
   const selected = selections.filter((selection) => selection.dispatch);
   const piScans = await runPiPhase(selected, piDetector, scope);
   const processedFirstPass = completedFirstPass(
@@ -203,15 +136,7 @@ export const runTwoPhaseGroups = async (
     firstPhaseDetectors,
     scope,
   );
-  const completed = mergeSelections(
-    processedFirstPass,
-    selections,
-    piScans,
-    decisions,
-  );
+  const completed = mergeSelections(processedFirstPass, selections, piScans);
   finishGroups(completed, [], scope);
-  return {
-    scans: completed,
-    ...(gateRun === undefined ? {} : { gateRun }),
-  };
+  return completed;
 };

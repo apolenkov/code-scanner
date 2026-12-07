@@ -116,8 +116,6 @@ describe("createStreamChecker", () => {
               })
             : Promise.resolve({ ok: true as const }),
         agwPing: () => Promise.resolve("ok" as const),
-        gateStatus: () =>
-          Promise.resolve({ state: "off" as const, reason: "no gate" }),
       },
     );
     const { options } = await checker.check();
@@ -143,8 +141,6 @@ describe("createStreamChecker", () => {
           return Promise.resolve({ ok: true as const });
         },
         agwPing: () => Promise.resolve("ok" as const),
-        gateStatus: () =>
-          Promise.resolve({ state: "off" as const, reason: "no gate" }),
       },
     );
     await checker.check();
@@ -261,15 +257,13 @@ describe("createStreamChecker", () => {
     expect(pi?.preflight?.state).toBe("unavailable");
   });
 
-  it("exposes gate status without secrets and shares one flight", async () => {
-    let gates = 0;
+  it("shares one flight between concurrent checks", async () => {
     let pings = 0;
     const checker = createStreamChecker(
       {
         AGW_API_KEY: "k",
         AGW_USER_ID: "u",
         AGW_BASE_URL: "https://agw.example.invalid/v1",
-        CODE_SCANNER_PI_GATE_TOKEN: "gate-secret",
       },
       {
         ...depsOf({}),
@@ -279,14 +273,6 @@ describe("createStreamChecker", () => {
             setTimeout(() => resolve("ok" as const), 20),
           );
         },
-        gateStatus: () => {
-          gates += 1;
-          return Promise.resolve({
-            state: "running" as const,
-            reason: "gate running",
-            revision: "abcdef123456",
-          });
-        },
       },
     );
     const [first, second] = await Promise.all([
@@ -294,11 +280,7 @@ describe("createStreamChecker", () => {
       checker.check(),
     ]);
     expect(pings).toBe(1);
-    expect(gates).toBe(1);
-    expect(first.gate.state).toBe("running");
-    expect(second.gate.state).toBe("running");
-    expect(JSON.stringify(first)).not.toContain("gate-secret");
-    expect(first.gate.revision).toBe("abcdef123456");
+    expect(second).toBe(first);
   });
 
   it("reads oss as unknown, never available, when every tool probe times out", async () => {
@@ -312,21 +294,6 @@ describe("createStreamChecker", () => {
       await vi.advanceTimersByTimeAsync(20_000);
       const oss = (await pending).options.find((o) => o.id === "oss");
       expect(oss?.preflight?.state).toBe("unknown");
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("treats a silent gate as down after the check ceiling", async () => {
-    vi.useFakeTimers();
-    try {
-      const checker = createStreamChecker(
-        {},
-        { ...depsOf({}), gateStatus: () => new Promise(() => undefined) },
-      );
-      const pending = checker.check();
-      await vi.advanceTimersByTimeAsync(20_000);
-      expect((await pending).gate.state).toBe("down");
     } finally {
       vi.useRealTimers();
     }

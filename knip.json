@@ -9,9 +9,6 @@
       "entry": [
         "vitest.base.config.ts",
         "tools/*.ts!",
-        "tools/pi-gate-benchmark/throughput.ts!",
-        "tools/pi-gate-benchmark/direct-llm-bench.ts!",
-        "tools/pi-gate-benchmark/direct-llm-summary.ts!",
         "tools/types/**/*.d.ts"
       ],
       "project": ["{apps,packages,tools,eslint-config}/**/*.{ts,tsx}"],
@@ -40,7 +37,7 @@
       "ignoreDependencies": ["@stryker-mutator/command-runner"]
     },
     "packages/history": {
-      "ignore": ["src/legacy-v8.fixture.ts"]
+      "ignore": ["src/stored-values.fixture.ts"]
     },
     "apps/dashboard": {
       "project": ["src/**/*.{ts,tsx,css}!", "!src/test-utils/**!"]

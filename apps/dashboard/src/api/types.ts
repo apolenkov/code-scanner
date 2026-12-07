@@ -8,7 +8,6 @@ import type {
 } from "@codescan/core";
 import type {
   PiCoverageSummary,
-  PiGateSummary,
   PiProvenanceSummary,
   ViewerFinding,
 } from "@codescan/viewer";
@@ -123,9 +122,6 @@ export interface ApiScanDetail extends ApiScanSummary {
   readonly piCoverage?: PiCoverageSummary;
   /** Deployment identity, including an explicit unknown revision when enabled. */
   readonly piProvenance?: PiProvenanceSummary | null;
-  /** The resolved Pi-gate block — absent for runs older than the gate
-   * report or for scans that never answered the gate question. */
-  readonly piGate?: PiGateSummary;
 }
 
 /** Wire row from history. The catalog adapts it to FileVerdict at its UI edge. */
@@ -221,15 +217,8 @@ export interface StreamOption {
   >;
 }
 
-export interface GateStatus {
-  readonly state: "running" | "down" | "off" | "unpinned" | "pin-mismatch";
-  readonly reason: string;
-  readonly revision?: string;
-}
-
 export interface StreamOptions {
   readonly options: readonly StreamOption[];
-  readonly gate?: GateStatus;
 }
 
 /** Worktree drift of a stored scan vs the repo's current state. */

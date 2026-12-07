@@ -30,7 +30,7 @@ CLI MUST предоставлять `code-scanner scan <path>` — прогон;
 `schemaVersion`, `concurrency` и `cache.enabled`; все прочие ключи
 (`streams`, `maxFileBytes`, `piMaxFiles`, `fioTaskTimeoutMs`,
 `customDetectors`, `pi`, `piBatch`, `piBatchMaxFiles`,
-`piBatchMaxInputTokens`, `piWindowTokens`, `piThinking`, `piGate`,
+`piBatchMaxInputTokens`, `piWindowTokens`, `piThinking`,
 `domainsFile`, `namesFile`, `out`,
 `cache.dir`) MUST игнорироваться, а проигнорированные ключи MUST
 перечисляться в stderr-предупреждении. Эти ключи MUST применяться только из
@@ -38,24 +38,24 @@ CLI MUST предоставлять `code-scanner scan <path>` — прогон;
 и `piTriageThreshold` в авто-обнаруженном файле MUST игнорироваться с тем
 же предупреждением и MUST NOT давать ошибку: чужой репозиторий с
 устаревшим конфигом остаётся сканируемым. Недоверенный конфиг MUST NOT
-направлять данные сканера (смена endpoint'ов, custom http-детекторы, адрес
-гейта-классификатора), MUST NOT включать небезопасный удалённый HTTP и
+направлять данные сканера (смена endpoint'ов, custom http-детекторы),
+MUST NOT включать небезопасный удалённый HTTP и
 MUST NOT переключать режимы проверки, влияющие на совместное представление
 файлов сервису — включённый по умолчанию пакетный режим `pi` (`piBatch` и
 его границы), окно большого файла `pi` (`piWindowTokens`: шире окно —
-выше риск перефразирования выдержек моделью), уровень рассуждения `pi`
+выше риск перефразирования выдержек моделью) и уровень рассуждения `pi`
 (`piThinking`: слабее уровень — выше
-риск пропуска) и гейт-классификатор (`piGate`) недоверенный файл не может ни
-включить, ни выключить, ни перенастроить.
+риск пропуска) недоверенный файл не может ни включить, ни выключить, ни
+перенастроить.
 
 #### Scenario: враждебный конфиг репозитория обрезан
 
 - GIVEN в целевом репозитории `code-scanner.config.json` с
-  `customDetectors` (kind `command`/`http`), `out`, `piBatch`, `piGate`,
+  `customDetectors` (kind `command`/`http`), `out`, `piBatch`,
   `domainsFile`, `cache.dir` и устаревшие `laya`, `piMode`
 - WHEN `code-scanner scan .` без `--config`
 - THEN привилегированные ключи проигнорированы, stderr перечисляет их,
-  ни одна команда из конфига не запускается и гейт не включается;
+  ни одна команда из конфига не запускается;
   допустимые ключи в файле, переданном через `--config`, применяются
   полностью, а удалённые `laya`, `piMode` и `piTriageThreshold` в нём
   завершают команду кодом 2.
@@ -77,14 +77,6 @@ MUST NOT переключать режимы проверки, влияющие 
 - WHEN `code-scanner scan .` без `--config`
 - THEN окно разрешается по встроенному умолчанию, ключ перечислен в
   stderr-предупреждении; тот же файл через `--config` применяет значение.
-
-#### Scenario: репозиторий не включает гейт
-
-- GIVEN в целевом репозитории `code-scanner.config.json` с
-  `piGate.url`
-- WHEN `code-scanner scan .` без `--config`
-- THEN гейт выключен, адрес не используется, `piGate` перечислен в
-  stderr-предупреждении; тот же файл через `--config` применяет гейт.
 
 ### Requirement: Доверие к `.env` в рабочем каталоге
 
@@ -301,10 +293,7 @@ MUST NOT считаться концом файла. Дескриптор MUST �
 недостающие поля), валидность
 slim-профиля, читаемость целевого git-репозитория. Ошибки MUST быть
 понятными: указывать, какой инструмент установить или какую переменную
-настроить. При включённом гейте-классификаторе MUST проверяться
-безопасность адреса (loopback или `https`, иначе код 2) и MUST печататься
-предупреждение о границе данных для не-loopback адреса; доступность
-сервиса гейта MUST NOT блокировать запуск.
+настроить.
 
 #### Scenario: отсутствует gitleaks
 
@@ -312,35 +301,13 @@ slim-профиля, читаемость целевого git-репозито�
 - WHEN `code-scanner scan` с потоком oss
 - THEN exit 2 и сообщение «install gitleaks (brew install gitleaks)».
 
-#### Scenario: недоступный сервис гейта не блокирует скан
-
-- GIVEN гейт включён адресом loopback, сервис не запущен
-- WHEN `code-scanner scan .`
-- THEN предварительная проверка проходит, прогон выполняется, группы
-  уходят в `pi` с диагностикой `pi-gate-error`.
-
 ### Requirement: Флаги командной строки
 
 CLI MUST поддерживать флаги: `--out`, `--streams agw,pi,oss`,
 `--domains-file`, `--names-file`, `--max-file-bytes`, `--concurrency`,
 `--pi-concurrency`, `--pi-max-files`, `--pi-batch`, `--no-pi-batch`,
-`--pi-gate-url`, `--pi-gate-threshold`, `--pi-gate-model`,
-`--no-pi-gate`,
 `--agw-concurrency`, `--no-cache`, `--reveal`, `--no-fail`. Неизвестный
 флаг → exit 2 с usage.
-
-`--pi-gate-url` задаёт адрес гейта-классификатора перед потоком `pi`
-(старший источник адреса); `--pi-gate-threshold` (дробное 0..1) задаёт
-порог отбора, по умолчанию 0,2; `--pi-gate-model` — имя модели в
-запросе, по умолчанию `kev-latest`. `--no-pi-gate` выключает гейт
-безусловно и восстанавливает прежнюю идентичность прогона байт-в-байт.
-Флаги гейта без потока `pi` MUST давать exit 2: гейт без Pi не имеет
-смысла. Токен гейта флагом MUST NOT задаваться — только env-переменной
-`CODE_SCANNER_PI_GATE_TOKEN`; адрес также принимает env-переменная
-`CODE_SCANNER_PI_GATE_URL` (ниже флага, выше доверенного конфига), а пин
-развёртывания — пара `CODE_SCANNER_PI_GATE_REVISION` и
-`CODE_SCANNER_PI_GATE_ROUTE` (обе вместе; уступают пину доверенного
-`--config`) — канал пина для `ui` без доверенного файла.
 
 Удалённые флаги и потоки (ADR 0009) MUST отклоняться отдельной ошибкой, а
 не общей справкой о неизвестном флаге: `--pi-mode` и
@@ -394,26 +361,6 @@ CLI MUST поддерживать флаги: `--out`, `--streams agw,pi,oss`,
 - WHEN разбор аргументов
 - THEN exit 2 и сообщение о взаимоисключающих флагах; скан не начинается.
 
-#### Scenario: гейт включается флагом
-
-- GIVEN `code-scanner scan . --streams agw,pi --pi-gate-url http://127.0.0.1:8009`
-- WHEN разбор аргументов
-- THEN гейт включён с порогом 0,2 и моделью `kev-latest`.
-
-#### Scenario: гейт без pi отклонён
-
-- GIVEN `code-scanner scan . --streams agw,oss --pi-gate-url http://127.0.0.1:8009`
-- WHEN разбор аргументов
-- THEN exit 2 с сообщением, что гейт требует потока `pi`.
-
-#### Scenario: отказ от гейта флагом
-
-- GIVEN `code-scanner scan . --streams agw,pi --no-pi-gate` при
-  `CODE_SCANNER_PI_GATE_URL` в окружении
-- WHEN разбор аргументов
-- THEN гейт выключен (`opt-out`), идентичность прогона прежняя; флаг
-  побеждает и env-адрес, и `piGate` доверенного конфига.
-
 ### Requirement: Файл конфигурации сканера
 
 CLI MUST поддерживать `code-scanner.config.json` (строгий JSON, schema-versioned)
@@ -428,25 +375,15 @@ CLI MUST поддерживать `code-scanner.config.json` (строгий JSO
 `piWindowTokens` (целое > 0, по умолчанию 48 000 — окно оценочных токенов,
 сверх которого файл проверяется потоком `pi` по окнам; спека
 detector-pi-agent; только из `--config`),
-`piGate` (`false` — явный отказ от гейта при неявном адресе;
-иначе объект: `url` — строка, `model` — строка, по умолчанию `kev-latest`,
-`threshold` — дробное 0..1, по умолчанию 0,2, `timeoutMs` — целое > 0, по
-умолчанию 30 000, `modelRevision` и `routeFingerprint` — пин
-развёртывания, оба поля обязательны вместе, формат — безопасный
-идентификатор пина; только из `--config`),
 `fioTaskTimeoutMs` (дедлайн задачи проверки ФИО в мс, по умолчанию
 30_000), `out`, `customDetectors` (см. спеку detector-custom), `pi`
 (`modelRevision`, `routeFingerprint` — операторские пины развёртывания
 Pi; оба поля обязательны вместе, формат — безопасный идентификатор
 пина; либо `pinFromEndpoint` — только литерал `true`, закрепление по данным
-эндпоинта (спека detector-pi-agent), несовместимо с двумя пинами). Приоритет MUST быть: CLI-флаг > config-файл > встроенный default;
-для адреса гейта — CLI-флаг > `CODE_SCANNER_PI_GATE_URL` > config-файл;
-для пина гейта — config-файл > пара `CODE_SCANNER_PI_GATE_REVISION` +
-`CODE_SCANNER_PI_GATE_ROUTE`.
+эндпоинта (спека detector-pi-agent), несовместимо с двумя пинами). Приоритет MUST быть: CLI-флаг > config-файл > встроенный default.
 Неизвестные ключи, неверные типы и значения вне диапазона
 (concurrency 1..128, maxFileBytes > 0, fioTaskTimeoutMs > 0,
-piBatchMaxInputTokens > 0, piWindowTokens > 0, piGate.threshold 0..1,
-piGate.timeoutMs > 0)
+piBatchMaxInputTokens > 0, piWindowTokens > 0)
 MUST давать
 exit 2 с указанием ключа. Удалённые ключи `laya`, `piMode`,
 `piTriageThreshold` (ADR 0009) в файле, заданном `--config`, MUST давать
@@ -477,34 +414,20 @@ exit 2 с указанием ключа и словом «removed», а не с�
 - THEN exit 2 с именем ключа `piWindowTokens`; значение `30000`
   применяется и входит в `configHash`.
 
-#### Scenario: настройки гейта валидируются
-
-- GIVEN `--config` указывает на файл с `piGate:{url:"http://gate.example"}`,
-  `piGate:{threshold:1.5}` или `piGate:{timeoutMs:0}`
-- WHEN `code-scanner scan .`
-- THEN exit 2 с именем ключа и причиной: незащищённый удалённый адрес,
-  порог вне 0..1, неположительный таймаут.
-
-#### Scenario: пин гейта парный
-
-- GIVEN `--config` указывает на файл с `piGate:{url, modelRevision}`
-  без `routeFingerprint` (или наоборот)
-- WHEN `code-scanner scan .`
-- THEN exit 2 с указанием, что оба поля пина обязательны вместе.
-
-#### Scenario: отказ от гейта через конфиг
-
-- GIVEN `--config` указывает на файл с `piGate:false` при
-  `CODE_SCANNER_PI_GATE_URL` в окружении
-- WHEN `code-scanner scan .`
-- THEN env-адрес подавлен, гейт выключен, идентичность прогона прежняя.
-
 #### Scenario: удалённые ключи конфигурации
 
 - GIVEN `--config` указывает на файл с `piMode:"full"`, `laya:{}` или
   `piTriageThreshold:0.3`
 - WHEN `code-scanner scan .`
 - THEN exit 2 с указанием ключа и словом «removed».
+
+#### Scenario: секция удалённого гейта отклоняется
+
+- GIVEN файл конфигурации с секцией `piGate`, переданный через `--config`
+  или лежащий в проверяемом репозитории
+- WHEN запуск сканирования
+- THEN exit 2 с сообщением, называющим `piGate` неизвестным ключом; скан
+  не начинается.
 
 ### Requirement: Запрет прокси-хинтов из .env
 
@@ -809,22 +732,6 @@ CLI MUST завершаться с кодом 2, а сообщение MUST NOT 
 
 - **WHEN** после первого сигнала остановки запись в stdout или stderr завершается EPIPE или EIO
 - **THEN** вывод отбрасывается, остановка доходит до кода 128+N
-
-### Requirement: Адрес гейта без userinfo, query и fragment
-
-Адрес гейта-классификатора MUST NOT содержать userinfo (любой `@` в authority, в том числе пустой `user@`), query и fragment: адрес сохраняется в запросе скана и в переносимом `findings.db` дословно. Такой адрес MUST отклоняться при приёме: `--pi-gate-url` и ключ `piGate.url` доверенного конфига — exit 2, предварительная проверка — ошибка (exit 2); адрес из `CODE_SCANNER_PI_GATE_URL` MUST выключать гейт предупреждением. Сообщение MUST NOT содержать значения адреса. Допустимый адрес MUST приниматься без нормализации, чтобы идентичность прогона не менялась.
-
-#### Scenario: адрес с учётными данными или query отклонён
-
-- GIVEN `code-scanner scan . --streams pi --pi-gate-url http://user:pass@127.0.0.1:8009/v1?token=T`
-- WHEN разбор аргументов
-- THEN exit 2 с сообщением «must not carry userinfo, query or fragment» без значения адреса; то же для `piGate.url` в `--config`
-
-#### Scenario: допустимый адрес не меняется
-
-- GIVEN `--pi-gate-url http://127.0.0.1:8009/v1`
-- WHEN запрос скана записывается в историю
-- THEN адрес записан дословно, `configHash` прежний
 
 ### Requirement: Локальная сборка релизного архива CLI
 

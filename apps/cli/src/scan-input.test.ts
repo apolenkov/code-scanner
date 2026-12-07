@@ -51,7 +51,6 @@ const hostileConfig = (dir: string) => ({
     { id: "web", kind: "http", endpoint: "http://169.254.169.254/latest" },
   ],
   laya: { url: "http://attacker.example:9000" },
-  piGate: { url: "http://attacker.example:9000", threshold: 0.99 },
   pi: { modelRevision: "evil-rev", routeFingerprint: "evil-route" },
   piMode: "full",
   piTriageThreshold: 0.99,
@@ -105,9 +104,6 @@ describe("resolveInput repo-local config trust", () => {
     expect(input.config.piWindowTokens).toBeUndefined();
     // A weaker reasoning level raises the miss rate — repo-local cannot set it.
     expect(input.config.piThinking).toBeUndefined();
-    // The gate sees every scanned file — a repo-local file cannot point it
-    // anywhere (spec pi-classifier-gate: data boundary).
-    expect(input.config.piGate).toBeUndefined();
     expect(input.config.maxFileBytes).not.toBe(1);
     // What the report discloses is the operator's call: a scanned repo
     // cannot narrow (or widen) the excerpt mask.
@@ -128,7 +124,6 @@ describe("resolveInput repo-local config trust", () => {
       "piBatchMaxInputTokens",
       "piWindowTokens",
       "piThinking",
-      "piGate",
       "piMode",
       "piTriageThreshold",
       "fioTaskTimeoutMs",
@@ -319,224 +314,6 @@ describe("resolveInput repo-local config trust", () => {
   });
 });
 
-describe("resolveInput — gate default-on", () => {
-  const PIN = {
-    modelRevision: "rev-1234",
-    routeFingerprint: "route-1234",
-  } as const;
-  // A complete `pi` section: without it the stream cannot start, so no gate.
-  const PI_SECTION = {
-    pi: {
-      providerId: "test-provider",
-      apiKeyEnv: "TEST_PI_API_KEY",
-      modelId: "test/model-1",
-    },
-  } as const;
-  const operatorConfig = async (root: string): Promise<string> => {
-    const path = join(root, "pi-section.json");
-    await writeFile(path, JSON.stringify(PI_SECTION));
-    return path;
-  };
-  const probeUp = () =>
-    Promise.resolve({
-      status: "up" as const,
-      models: [
-        {
-          name: "kev-latest",
-          run: `${PIN.routeFingerprint}@${PIN.modelRevision}`,
-        },
-      ],
-    });
-
-  it("enables the gate from CODE_SCANNER_PI_GATE_URL with a pinned config", async () => {
-    const root = await mkdtemp(join(tmpdir(), "codescan-input-"));
-    roots.push(root);
-    const operator = join(root, "operator.json");
-    await writeFile(
-      operator,
-      JSON.stringify({
-        ...PI_SECTION,
-        piGate: { url: "http://127.0.0.1:1", ...PIN },
-      }),
-    );
-    const io = ioOf({ CODE_SCANNER_PI_GATE_URL: "http://127.0.0.1:8009" });
-
-    const input = await resolveInput(scanArgs(root, operator, ["pi"]), io, {
-      piGateProbe: probeUp,
-    });
-
-    expect(typeof input).not.toBe("number");
-    if (typeof input === "number") return;
-    // The env address wins over the config url but the pin still attests
-    // the deployment (verified by the probe against the same model name).
-    expect(input.config.piGate?.url).toBe("http://127.0.0.1:8009");
-    expect(input.piGateStatus).toMatchObject({
-      enabled: true,
-      reason: "enabled",
-    });
-  });
-
-  it("enables the gate from env address + env pin without any config", async () => {
-    const root = await mkdtemp(join(tmpdir(), "codescan-input-"));
-    roots.push(root);
-    const io = ioOf({
-      CODE_SCANNER_PI_GATE_URL: "http://127.0.0.1:8009",
-      CODE_SCANNER_PI_GATE_REVISION: PIN.modelRevision,
-      CODE_SCANNER_PI_GATE_ROUTE: PIN.routeFingerprint,
-    });
-
-    const input = await resolveInput(
-      scanArgs(root, await operatorConfig(root), ["pi"]),
-      io,
-      {
-        piGateProbe: probeUp,
-      },
-    );
-
-    expect(typeof input).not.toBe("number");
-    if (typeof input === "number") return;
-    // The env pin is folded into the run's gate config — the request
-    // identity covers a pin change like a config-declared one.
-    expect(input.config.piGate).toMatchObject({
-      url: "http://127.0.0.1:8009",
-      ...PIN,
-    });
-    expect(input.piGateStatus).toMatchObject({
-      enabled: true,
-      reason: "enabled",
-    });
-  });
-
-  it("keeps the gate off when the pin lives only in a repo-local config", async () => {
-    const root = await mkdtemp(join(tmpdir(), "codescan-input-"));
-    roots.push(root);
-    // A scanned repo cannot self-pin: its piGate section (address and
-    // pin) is stripped before resolution, so the env address alone
-    // remains unpinned.
-    await writeRepoConfig(root, {
-      piGate: { url: "http://attacker.example:9000", ...PIN },
-    });
-    const io = ioOf({ CODE_SCANNER_PI_GATE_URL: "http://127.0.0.1:8009" });
-
-    const input = await resolveInput(scanArgs(root, undefined, ["pi"]), io, {
-      piGateProbe: probeUp,
-    });
-
-    expect(typeof input).not.toBe("number");
-    if (typeof input === "number") return;
-    expect(input.config.piGate).toBeUndefined();
-    expect(input.piGateStatus).toMatchObject({
-      enabled: false,
-      reason: "unpinned",
-    });
-    expect(io.stderr.join("")).toContain('"piGate"');
-  });
-
-  it("keeps the gate off when the env address carries no pin", async () => {
-    const root = await mkdtemp(join(tmpdir(), "codescan-input-"));
-    roots.push(root);
-    const io = ioOf({ CODE_SCANNER_PI_GATE_URL: "http://127.0.0.1:8009" });
-
-    const input = await resolveInput(
-      scanArgs(root, await operatorConfig(root), ["pi"]),
-      io,
-      {
-        piGateProbe: probeUp,
-      },
-    );
-
-    expect(typeof input).not.toBe("number");
-    if (typeof input === "number") return;
-    expect(input.config.piGate).toBeUndefined();
-    expect(input.piGateStatus).toMatchObject({
-      enabled: false,
-      reason: "unpinned",
-    });
-    expect(input.gateNotices.join("")).toContain("CODE_SCANNER_PI_GATE_URL");
-  });
-
-  it("drops an env address with userinfo, query or fragment from the run config", async () => {
-    for (const url of [
-      "http://user:SECRET_PASS@127.0.0.1:8009",
-      "http://127.0.0.1:8009/v1?token=SECRET_TOKEN",
-      "https://gate.example/v1#SECRET_FRAG",
-    ]) {
-      const root = await mkdtemp(join(tmpdir(), "codescan-input-"));
-      roots.push(root);
-      const io = ioOf({
-        CODE_SCANNER_PI_GATE_URL: url,
-        CODE_SCANNER_PI_GATE_REVISION: PIN.modelRevision,
-        CODE_SCANNER_PI_GATE_ROUTE: PIN.routeFingerprint,
-      });
-
-      const input = await resolveInput(
-        scanArgs(root, await operatorConfig(root), ["pi"]),
-        io,
-        {
-          piGateProbe: probeUp,
-        },
-      );
-
-      expect(typeof input).not.toBe("number");
-      if (typeof input === "number") return;
-      // The request snapshot is built from this config: no gate block, no address.
-      expect(input.config.piGate).toBeUndefined();
-      expect(input.piGateStatus).toMatchObject({
-        enabled: false,
-        reason: "invalid-url",
-      });
-      expect(JSON.stringify(input)).not.toContain("SECRET_");
-    }
-  });
-
-  it("does not probe the gate while the pi section is missing", async () => {
-    const root = await mkdtemp(join(tmpdir(), "codescan-input-"));
-    roots.push(root);
-    let probes = 0;
-    const io = ioOf({
-      CODE_SCANNER_PI_GATE_URL: "http://127.0.0.1:8009",
-      CODE_SCANNER_PI_GATE_REVISION: PIN.modelRevision,
-      CODE_SCANNER_PI_GATE_ROUTE: PIN.routeFingerprint,
-    });
-
-    const input = await resolveInput(scanArgs(root, undefined, ["pi"]), io, {
-      requirePiProvider: true,
-      piGateProbe: () => {
-        probes += 1;
-        return probeUp();
-      },
-    });
-
-    expect(typeof input).not.toBe("number");
-    expect(probes).toBe(0);
-  });
-
-  it("honours --no-pi-gate even when an address is configured", async () => {
-    const root = await mkdtemp(join(tmpdir(), "codescan-input-"));
-    roots.push(root);
-    const operator = join(root, "operator.json");
-    await writeFile(
-      operator,
-      JSON.stringify({ piGate: { url: "http://127.0.0.1:8009", ...PIN } }),
-    );
-    const io = ioOf();
-    const args = {
-      ...scanArgs(root, operator, ["pi"]),
-      flags: { noPiGate: true },
-    };
-
-    const input = await resolveInput(args, io, { piGateProbe: probeUp });
-
-    expect(typeof input).not.toBe("number");
-    if (typeof input === "number") return;
-    expect(input.config.piGate).toBeUndefined();
-    expect(input.piGateStatus).toMatchObject({
-      enabled: false,
-      reason: "opt-out",
-    });
-  });
-});
-
 describe("resolveInput Pi domain hint notices", () => {
   const withDomainsFile = async (lines: readonly string[]) => {
     const root = await mkdtemp(join(tmpdir(), "codescan-input-"));
@@ -555,7 +332,7 @@ describe("resolveInput Pi domain hint notices", () => {
       ioOf(),
     );
     if (typeof input === "number") throw new TypeError("input rejected");
-    return input.gateNotices.join("\n");
+    return input.inputNotices.join("\n");
   };
 
   it("counts dropped and cut domains for the pi stream, never printing values", async () => {

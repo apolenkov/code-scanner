@@ -37,13 +37,9 @@ only values shaped like a domain name. The list is part of the configuration has
 and of the resume fingerprint, so cached results never mix runs with different
 hints.
 
-A configured classifier gate receives the text of every eligible file, over
-`https` unless its address is loopback.
-
 A configuration file inside the scanned repository is untrusted. It cannot enable
-external streams, cannot set the `pi` section, the classifier gate address or the
-batch options. Those come from flags, the environment or a file passed with
-`--config` (ADR 0011, 0013, 0014, 0023).
+external streams, cannot set the `pi` section or the batch options. Those come
+from flags, the environment or a file passed with `--config` (ADR 0011, 0023).
 
 ## File read boundary
 

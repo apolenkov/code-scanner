@@ -5,7 +5,6 @@ import { DatabaseSync } from "node:sqlite";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { migrateHistorySchema } from "./history-schema.js";
 import type { OpenScanInput } from "./history-types.js";
 import { openHistory } from "./open-history.js";
 
@@ -57,18 +56,9 @@ afterEach(() => {
 });
 
 describe("persistent scan queue", () => {
-  it("upgrades v10 without losing rows and pins queue storage permissions", () => {
+  it("keeps queued tickets across a reopen and pins queue storage permissions", () => {
     const f = fixture();
-    const old = new DatabaseSync(f.path);
-    migrateHistorySchema(old, 10);
-    old.exec(
-      "INSERT INTO scans (id,target_dir,started_at,status,streams_json,config_hash,reveal,progress_total) VALUES ('old','/synthetic/repo',1,'completed','[\"oss\"]','safe',0,0)",
-    );
-    old.close();
-    const store = f.open();
-    expect(store.schemaVersion()).toBe(12);
-    expect(store.getScan("old")?.status).toBe("completed");
-    enqueue(store);
+    enqueue(f.open());
     expect(statSync(f.root).mode & 0o777).toBe(0o700);
     expect(statSync(f.path).mode & 0o777).toBe(0o600);
     expect(
@@ -77,40 +67,6 @@ describe("persistent scan queue", () => {
         .scanQueue.pending()
         .map((row) => row.ticketId),
     ).toEqual(["ticket-1"]);
-  });
-
-  it("rolls back v11 DDL and the schema stamp when migration fails", () => {
-    const f = fixture();
-    const db = new DatabaseSync(f.path);
-    migrateHistorySchema(db, 10);
-    const flaky = new Proxy(db, {
-      get: (target, property) => {
-        if (property === "exec")
-          return (sql: string) => {
-            target.exec(sql);
-            if (sql === "PRAGMA user_version = 11")
-              throw new Error("synthetic-migration-failure");
-          };
-        const value: unknown = Reflect.get(target, property, target);
-        return typeof value === "function"
-          ? (value as (...args: unknown[]) => unknown).bind(target)
-          : value;
-      },
-    });
-    try {
-      expect(() => migrateHistorySchema(flaky)).toThrow(
-        "synthetic-migration-failure",
-      );
-      expect(db.prepare("PRAGMA user_version").get()?.user_version).toBe(10);
-      expect(
-        db
-          .prepare("SELECT name FROM sqlite_master WHERE name = 'queued_scans'")
-          .get(),
-      ).toBeUndefined();
-      expect(db.prepare("SELECT COUNT(*) AS n FROM scans").get()?.n).toBe(0);
-    } finally {
-      db.close();
-    }
   });
 
   it("persists only allowed parameters and rejects URL targets or invalid stream identifiers", () => {

@@ -60,7 +60,7 @@ pnpm cli ui                         # локальный дашборд на 127
   масштаба и внешних ссылок.
 - CodeQL и OpenSSF Scorecard работают в публичном репозитории.
 - Требования лежат в [`openspec/specs`](openspec/specs), решения с замерами
-  описаны в [27 ADR](docs/adr), модель угроз находится в [SECURITY.md](SECURITY.md).
+  описаны в [28 ADR](docs/adr), модель угроз находится в [SECURITY.md](SECURITY.md).
 
 ## Как делается проект
 

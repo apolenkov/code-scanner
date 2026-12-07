@@ -1,7 +1,7 @@
-// The flags > env > file > defaults merge of scan-input resolution: the
-// repo-local trust strip, the removed-key check, the gate env tier and
-// the final resolveScanConfig call. Split from scan-input.ts so the file
-// stays inside the lint line budget.
+// The flags > file > defaults merge of scan-input resolution: the
+// repo-local trust strip, the removed-key check and the final
+// resolveScanConfig call. Split from scan-input.ts so the file stays inside
+// the lint line budget.
 
 import type { ResolvedScanConfig, ScanFileConfig } from "@codescan/core";
 import {
@@ -56,7 +56,6 @@ const REPO_LOCAL_STRIPPED_KEYS = [
   "piBatchMaxInputTokens",
   "piWindowTokens",
   "piThinking",
-  "piGate",
   "piMode",
   "piTriageThreshold",
   "fioTaskTimeoutMs",
@@ -138,19 +137,6 @@ const removedConfigKey = (
 type MergedScanConfig =
   { readonly exitCode: number } | { readonly config: ResolvedScanConfig };
 
-/** `CODE_SCANNER_PI_GATE_URL` — the middle tier of the gate address
- * (flag > env > trusted config). An explicit opt-out suppresses it so
- * the merge never sees an address at all. */
-export const gateEnvUrl = (
-  flags: ScanArgs["flags"],
-  file: ScanFileConfig | undefined,
-  env: Readonly<Record<string, string | undefined>>,
-): string | undefined => {
-  if (flags.noPiGate === true || file?.piGate === false) return undefined;
-  const raw = env.CODE_SCANNER_PI_GATE_URL?.trim();
-  return raw === undefined || raw === "" ? undefined : raw;
-};
-
 /** Flags > file > defaults merge plus the stream-name check; an exitCode
  * result is the already-reported exit code. oss workers follow the host
  * (spec scan-orchestration: min(cores-1,4)) — the detector's own
@@ -159,7 +145,6 @@ export const mergeScanConfig = (
   args: ScanArgs,
   file: ScanFileConfig | undefined,
   io: Io,
-  envUrl: string | undefined,
 ): MergedScanConfig => {
   const removed = removedConfigKey(args, file);
   if (removed !== undefined) {
@@ -174,13 +159,7 @@ export const mergeScanConfig = (
       oss: defaultWorkerCount(),
     },
   };
-  // The env address sits between the flag and the file — injected into
-  // the flag slot only when no flag address exists.
-  const flags =
-    envUrl === undefined || args.flags.piGateUrl !== undefined
-      ? args.flags
-      : { ...args.flags, piGateUrl: envUrl };
-  const config = resolveScanConfig(flags, file, machineDefaults);
+  const config = resolveScanConfig(args.flags, file, machineDefaults);
   if (config.streams.includes(REMOVED_STREAM_ID)) {
     return { exitCode: configError(io, REMOVED_STREAM_MESSAGE) };
   }
