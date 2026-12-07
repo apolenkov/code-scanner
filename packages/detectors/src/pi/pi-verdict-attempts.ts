@@ -75,9 +75,7 @@ export const runPiVerdictAttempts = async <R extends PiAttemptResult>(
   invocation: string,
   fromMessage: (message: PiAssistantMessage) => R,
 ): Promise<PiVerdictAttempts<R>> => {
-  // eslint-disable-next-line no-restricted-syntax -- retry budget: spent accumulates across a bounded loop
   let spent: TokenUsage | undefined;
-  // eslint-disable-next-line no-restricted-syntax -- bounded retry counter
   for (let attempt = 1; ; attempt += 1) {
     const run = await runPiMessage(input, context, invocation);
     if (!run.ok) {

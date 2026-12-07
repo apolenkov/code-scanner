@@ -14,10 +14,16 @@ import { basename, join, resolve } from "node:path";
 import type {
   Finding,
   KeyDigest,
+  MaskEdge,
   ResolvedScanConfig,
   ScanOutcome,
 } from "@codescan/core";
-import { baselineKeysOf, maskSecret, suppressedFindings } from "@codescan/core";
+import {
+  baselineKeysOf,
+  DEFAULT_MASK_EDGE,
+  maskSecret,
+  suppressedFindings,
+} from "@codescan/core";
 
 import type { ScanArgs } from "./args.js";
 import {
@@ -57,9 +63,16 @@ const digestFromEnv = (io: Io): KeyDigest | undefined => {
 };
 
 /** Under `--reveal` the excerpt is the raw value: keys are taken from its
- * masked form, so they match a normal run and never hash the plaintext. */
-const maskedForBaseline = (finding: Finding, reveal: boolean): Finding =>
-  reveal ? { ...finding, excerpt: maskSecret(finding.excerpt) } : finding;
+ * masked form at the run's mask width, so they match a normal run of that
+ * width and never hash the plaintext. */
+const maskedForBaseline = (
+  finding: Finding,
+  reveal: boolean,
+  maskEdge?: MaskEdge,
+): Finding =>
+  reveal
+    ? { ...finding, excerpt: maskSecret(finding.excerpt, maskEdge) }
+    : finding;
 
 /** How many findings the accepted keys cover. Decided once per run: every
  * match spends an accepted occurrence, so the report line and the exit code
@@ -69,9 +82,10 @@ const suppressedCount = (
   reveal: boolean,
   accepted: ReadonlyMap<string, number>,
   digest: KeyDigest,
+  maskEdge?: MaskEdge,
 ): number =>
   suppressedFindings(
-    findings.map((finding) => maskedForBaseline(finding, reveal)),
+    findings.map((finding) => maskedForBaseline(finding, reveal, maskEdge)),
     accepted,
     digest,
   ).size;
@@ -120,19 +134,26 @@ export const prepareBaseline = async (
 
 /** A run where the baseline holds keys, findings exist and not one key
  * matched usually means another CODESCAN_BASELINE_KEY: the file cannot tell
- * (no key check inside it), so the run says so once. The exit code is not
- * touched. */
+ * (no key check inside it), so the run says so once. A key is a hash of the
+ * masked excerpt, so a non-default mask width is the other usual cause and
+ * gets its own line. The exit code is not touched. */
 const warnUnmatchedBaseline = (
   accepted: ReadonlyMap<string, number>,
   suppressed: number,
   findingCount: number,
   io: Io,
+  maskEdge: MaskEdge = DEFAULT_MASK_EDGE,
 ): void => {
   const total = [...accepted.values()].reduce((sum, n) => sum + n, 0);
   if (total === 0 || suppressed > 0 || findingCount === 0) return;
   io.err(
     `warning: 0 of ${total} baseline keys matched; was the baseline built with another ${KEY_ENV}?\n`,
   );
+  if (maskEdge !== DEFAULT_MASK_EDGE) {
+    io.err(
+      `note: this run masks excerpts at --mask-edge ${maskEdge}; baseline keys depend on the width, so a baseline written at another width does not match\n`,
+    );
+  }
 };
 
 /** The count of findings the baseline covers (undefined without `--baseline`),
@@ -143,6 +164,7 @@ export const baselineSuppressed = (
   reveal: boolean,
   baseline: BaselineOptions | undefined,
   io: Io,
+  maskEdge?: MaskEdge,
 ): number | undefined => {
   if (baseline?.accepted === undefined) return undefined;
   const suppressed = suppressedCount(
@@ -150,8 +172,15 @@ export const baselineSuppressed = (
     reveal,
     baseline.accepted,
     baseline.digest,
+    maskEdge,
   );
-  warnUnmatchedBaseline(baseline.accepted, suppressed, findings.length, io);
+  warnUnmatchedBaseline(
+    baseline.accepted,
+    suppressed,
+    findings.length,
+    io,
+    maskEdge,
+  );
   return suppressed;
 };
 
@@ -214,7 +243,7 @@ export const exitCodeFor = async (
   io: Io,
 ): Promise<number> => {
   const findings = outcome.findings.map((finding) =>
-    maskedForBaseline(finding, config.reveal),
+    maskedForBaseline(finding, config.reveal, config.maskEdge),
   );
   if (
     !(await recordBaseline(

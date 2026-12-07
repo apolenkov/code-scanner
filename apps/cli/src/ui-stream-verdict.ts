@@ -64,13 +64,11 @@ export const withTimeout = async <T>(
   work: Promise<T>,
   ms: number = CHECK_TIMEOUT_MS,
 ): Promise<T | null> => {
-  const box: { timer?: ReturnType<typeof setTimeout> } = {};
-  const timeout = new Promise<null>((resolve) => {
-    box.timer = setTimeout(() => resolve(null), ms);
-    box.timer.unref();
-  });
-  const result = await Promise.race([work, timeout]);
-  if (box.timer !== undefined) clearTimeout(box.timer);
+  const timeout = Promise.withResolvers<null>();
+  const timer = setTimeout(() => timeout.resolve(null), ms);
+  timer.unref();
+  const result = await Promise.race([work, timeout.promise]);
+  clearTimeout(timer);
   return result;
 };
 

@@ -82,11 +82,11 @@ export const fillToBytes = (
   rng: Rng,
   target: number,
 ): void => {
-  const state = { size: lines.reduce((sum, line) => sum + line.length + 1, 0) };
-  while (state.size < target) {
+  let size = lines.reduce((sum, line) => sum + line.length + 1, 0);
+  while (size < target) {
     const line = fillerLine(fmt, rng);
     lines.push(line);
-    state.size += line.length + 1;
+    size += line.length + 1;
   }
 };
 

@@ -128,3 +128,56 @@ describe("extractFoundValue", () => {
     ).toBeNull();
   });
 });
+
+describe("narrower masks (mask edge setting)", () => {
+  it("anchors a one-point mask on its single edge characters", () => {
+    const line = "token = abcdefghijkl;";
+    const window = findMaskWindow("a…l [12]", line);
+    if (window === null) {
+      throw new Error("expected a mask window");
+    }
+    expect(Array.from(line).slice(window.start, window.end).join("")).toBe(
+      "abcdefghijkl",
+    );
+  });
+
+  it("finds one-point windows by code points around an emoji edge", () => {
+    const line = "x 😀bcdefghi😎 y";
+    const window = findMaskWindow("😀…😎 [10]", line);
+    if (window === null) {
+      throw new Error("expected a mask window");
+    }
+    expect(Array.from(line).slice(window.start, window.end).join("")).toBe(
+      "😀bcdefghi😎",
+    );
+  });
+
+  it("is ambiguous, so unhighlighted, when a one-point mask matches twice", () => {
+    expect(findMaskWindow("a…z [5]", "abcdz abXYz")).toBeNull();
+  });
+
+  it("never anchors on an edge-less mask, even when one window fits", () => {
+    // '… [12]' says nothing about the value: with empty edges every window
+    // of the line would match, a 12-character line included.
+    expect(findMaskWindow("… [12]", "abcdefghijkl")).toBeNull();
+    expect(findMaskWindow("… [12]", "abcdefghijklmnop")).toBeNull();
+    const response = responseOf(["abcdefghijkl"]);
+    expect(
+      extractFoundValue("… [12]", response, { startLine: 12, endLine: 12 }),
+    ).toBeNull();
+  });
+
+  it("rejects masks whose edges are unbalanced or wider than two points", () => {
+    expect(findMaskWindow("abc…xyz [9]", "abcdefxyz")).toBeNull();
+    expect(findMaskWindow("ab…z [9]", "abcdefghz")).toBeNull();
+    expect(findMaskWindow("a…yz [9]", "abcdefgyz")).toBeNull();
+    expect(findMaskWindow("ab…yz… [9]", "abcdefghi")).toBeNull();
+  });
+
+  it("extracts the found value from a one-point mask", () => {
+    const response = responseOf(["before", "key = abcdefghijkl ;", "after"]);
+    expect(
+      extractFoundValue("a…l [12]", response, { startLine: 12, endLine: 12 }),
+    ).toBe("abcdefghijkl");
+  });
+});
