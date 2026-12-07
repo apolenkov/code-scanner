@@ -27,11 +27,8 @@ export const useSlotQueue = (
 ): QueueSnapshot | null => {
   const [snapshot, setSnapshot] = useState<QueueSnapshot | null>(null);
   useEffect(() => {
-    // eslint-disable-next-line no-restricted-syntax -- rescheduled on every tick
     let timer: ReturnType<typeof setTimeout> | undefined;
-    // eslint-disable-next-line no-restricted-syntax -- mutated by the effect cleanup
     let stopped = false;
-    // eslint-disable-next-line no-restricted-syntax -- one request stays in flight
     let inFlight = false;
     const tick = async (): Promise<void> => {
       if (!inFlight) {

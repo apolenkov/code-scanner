@@ -18,15 +18,10 @@ const OR_MASK = 61;
 
 /** mulberry32 over a 32-bit state derived from `seed` (sha256 of the text). */
 export const createRng = (seed: string): Rng => {
-  const state = {
-    value: createHash("sha256").update(seed).digest().readUInt32LE(0),
-  };
+  let state = createHash("sha256").update(seed).digest().readUInt32LE(0);
   const next = (): number => {
-    state.value = (state.value + MULBERRY_STEP) >>> 0;
-    const a = Math.imul(
-      state.value ^ (state.value >>> SHIFT_A),
-      state.value | 1,
-    );
+    state = (state + MULBERRY_STEP) >>> 0;
+    const a = Math.imul(state ^ (state >>> SHIFT_A), state | 1);
     const b = a ^ (a + Math.imul(a ^ (a >>> SHIFT_B), a | OR_MASK));
     return ((b ^ (b >>> SHIFT_C)) >>> 0) / UINT32;
   };

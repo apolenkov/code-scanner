@@ -29,10 +29,10 @@ const offsetsOf = (haystack: string, needle: string): readonly number[] => {
     return [];
   }
   const out: number[] = [];
-  const found = { index: haystack.indexOf(needle) };
-  while (found.index !== -1) {
-    out.push(found.index);
-    found.index = haystack.indexOf(needle, found.index + 1);
+  let index = haystack.indexOf(needle);
+  while (index !== -1) {
+    out.push(index);
+    index = haystack.indexOf(needle, index + 1);
   }
   return out;
 };

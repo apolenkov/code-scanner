@@ -19,17 +19,15 @@ export const readCapped = async (
   cap: number,
 ): Promise<Buffer> => {
   const chunks: Buffer[] = [];
-  const state = { total: 0 };
-  while (state.total < cap) {
-    const chunk = Buffer.allocUnsafe(
-      Math.min(READ_CHUNK_BYTES, cap - state.total),
-    );
+  let total = 0;
+  while (total < cap) {
+    const chunk = Buffer.allocUnsafe(Math.min(READ_CHUNK_BYTES, cap - total));
     const { bytesRead } = await reader.read(chunk, 0, chunk.length, null);
     if (bytesRead === 0) {
       break;
     }
     chunks.push(chunk.subarray(0, bytesRead));
-    state.total += bytesRead;
+    total += bytesRead;
   }
-  return Buffer.concat(chunks, state.total);
+  return Buffer.concat(chunks, total);
 };

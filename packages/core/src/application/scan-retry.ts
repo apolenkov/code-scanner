@@ -257,7 +257,6 @@ export const retryErrorGroups = async (args: {
   if (maxAttempts === 0) return [...args.scans];
   const byId = new Map(enabled.map((detector) => [detector.id, detector]));
   const merged = [...args.scans];
-  // eslint-disable-next-line no-restricted-syntax -- retry round counter, bounded by maxAttempts
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     const pending = pendingRetries(groups, merged, byId, control.runDeps);
     if (pending.size === 0) return merged;

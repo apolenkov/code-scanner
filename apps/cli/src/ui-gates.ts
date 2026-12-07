@@ -50,10 +50,10 @@ const tallyFor = (
   stream: string,
 ): { errors: number; lastError?: string } => {
   const codes = new Map<string, number>();
-  const tally = { errors: 0 };
+  let errors = 0;
   for (const row of files) {
     if (row.streams.get(stream) !== "error") continue;
-    tally.errors += 1;
+    errors += 1;
     if (row.errorCode !== undefined) {
       codes.set(row.errorCode, (codes.get(row.errorCode) ?? 0) + 1);
     }
@@ -63,7 +63,7 @@ const tallyFor = (
       countB - countA || (codeA < codeB ? -1 : codeA > codeB ? 1 : 0),
   )[0];
   return {
-    errors: tally.errors,
+    errors,
     ...(top === undefined ? {} : { lastError: top[0] }),
   };
 };

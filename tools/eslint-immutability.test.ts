@@ -1,0 +1,59 @@
+import { ESLint } from "eslint";
+import { describe, expect, it } from "vitest";
+
+// OpenSpec change local-mutable-state, capability repository-checks: a `let`
+// inside a function is local state and stays allowed; module-level state and
+// `var` are rejected. Every case runs on a file of each part of the config,
+// so a rule narrowed in one part only is caught.
+
+const eslint = new ESLint();
+// Real files: typed linting needs a path the TypeScript project knows. Their
+// content is replaced by the text under test.
+const sources = [
+  // apps and packages in general
+  "apps/cli/src/main.ts",
+  // the stricter part for core application code
+  "packages/core/src/application/fusion.service.ts",
+  // the stricter part for detectors
+  "packages/detectors/src/oss/oss.detector.ts",
+] as const;
+
+const rulesOf = async (
+  text: string,
+  source: string,
+): Promise<readonly string[]> => {
+  const [result] = await eslint.lintText(text, { filePath: source });
+  return (result?.messages ?? []).flatMap((message) =>
+    message.ruleId === null ? [] : [message.ruleId],
+  );
+};
+
+describe.each(sources)("mutable state policy in %s", (source) => {
+  it("allows a let inside a function without an exemption comment", async () => {
+    const rules = await rulesOf(
+      "export const total = (values: readonly number[]): number => {\n  let sum = 0;\n  for (const value of values) sum += value;\n  return sum;\n};\n",
+      source,
+    );
+    expect(rules).not.toContain("no-restricted-syntax");
+  }, 30_000);
+
+  it.each([
+    "let counter = 0;\nexport const next = (): number => ++counter;\n",
+    "export let counter = 0;\n",
+    "var counter = 0;\nexport const read = (): number => counter;\n",
+  ])(
+    "rejects module-level mutable state: %s",
+    async (text) => {
+      expect(await rulesOf(text, source)).toContain("no-restricted-syntax");
+    },
+    30_000,
+  );
+
+  it("rejects var inside a function", async () => {
+    const rules = await rulesOf(
+      "export const read = (): number => {\n  var value = 1;\n  return value;\n};\n",
+      source,
+    );
+    expect(rules).toContain("no-var");
+  }, 30_000);
+});

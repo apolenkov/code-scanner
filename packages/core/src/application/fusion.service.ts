@@ -154,15 +154,15 @@ const clusterByOverlap = (
   findings: readonly SpannedFinding[],
 ): readonly (readonly Finding[])[] => {
   const groups: Finding[][] = [];
-  const state = { end: 0 };
+  let end = 0;
   for (const finding of findings) {
     const last = groups.at(-1);
-    if (last === undefined || finding.span.startLine > state.end) {
+    if (last === undefined || finding.span.startLine > end) {
       groups.push([finding]);
-      state.end = finding.span.endLine;
+      end = finding.span.endLine;
     } else {
       last.push(finding);
-      state.end = Math.max(state.end, finding.span.endLine);
+      end = Math.max(end, finding.span.endLine);
     }
   }
   return groups;

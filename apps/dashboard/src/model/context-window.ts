@@ -63,7 +63,6 @@ const collectStarts = (
   tail: readonly string[],
 ): number[] => {
   const starts: number[] = [];
-  // eslint-disable-next-line no-restricted-syntax -- forward scan cursor
   for (let at = 0; at + mask.length <= text.length; at += 1) {
     const tailAt = at + mask.length - tail.length;
     if (startsWith(text, at, head) && startsWith(text, tailAt, tail)) {

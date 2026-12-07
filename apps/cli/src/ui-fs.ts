@@ -82,12 +82,12 @@ const readEntries = async (
     .filter((entry) => visibleDirectory(entry, hidden))
     .sort((left, right) => left.name.localeCompare(right.name));
   const entries: ApiFsEntry[] = [];
-  const state = { truncated: false };
+  let truncated = false;
   for (const candidate of candidates) {
     // Stop before resolving more entries: canonicalization and metadata
     // reads must not scale with the directory size past the response limit.
     if (entries.length === ENTRY_LIMIT) {
-      state.truncated = true;
+      truncated = true;
       break;
     }
     const entry = await resolveEntry(home, path, candidate);
@@ -96,7 +96,7 @@ const readEntries = async (
   }
   // Reject a parent replaced by a symlink during enumeration.
   if ((await realpath(path)) !== path) outsideHome();
-  return { entries, ...(state.truncated ? { truncated: true } : {}) };
+  return { entries, ...(truncated ? { truncated: true } : {}) };
 };
 
 export const listUiDirectories = async (
