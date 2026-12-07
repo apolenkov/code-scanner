@@ -912,6 +912,24 @@ describe("exportReport", () => {
     expect(existsSync(dbPath)).toBe(false);
   });
 
+  it("names the mask shape the stored excerpts show in the exported fix request", async () => {
+    const { root } = await makeHome();
+    const store = historyAt(join(root, "history.db"));
+    recordScan(store, { id: "narrow", excerpt: "… [24]" });
+    recordScan(store, { id: "usual", excerpt: "ab…yz [24]" });
+
+    const shapeOf = async (id: string): Promise<string | undefined> => {
+      const outDir = join(root, `export-${id}`);
+      await exportReport(id, outDir, { historyPath: join(root, "history.db") });
+      return (await readFile(join(outDir, "fix-request.md"), "utf8"))
+        .split("\n")
+        .find((line) => line.startsWith("- Excerpts are masked"));
+    };
+    // The history stores no width: the request reads it off the excerpts.
+    expect(await shapeOf("narrow")).toContain("(`… [N]`)");
+    expect(await shapeOf("usual")).toContain("(`ab…yz [N]`)");
+  });
+
   it("strips reveal excerpts even when an older database contains plaintext", async () => {
     const { root, dbPath } = await makeHome();
     const store = historyAt(dbPath);

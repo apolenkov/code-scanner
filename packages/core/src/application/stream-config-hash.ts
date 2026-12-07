@@ -10,6 +10,7 @@ import type { OssTool } from "../domain/finding-kind.js";
 import { OSS_TOOLS } from "../domain/finding-kind.js";
 import { sha256Hex } from "../domain/sha256.js";
 import { compareStrings } from "./compare.js";
+import { DEFAULT_MASK_EDGE, type MaskEdge } from "./masking.service.js";
 import { DEFAULT_PI_THINKING, type PiThinkingLevel } from "./pi-thinking.js";
 import type { CustomDetectorSpec } from "./scan-config.js";
 
@@ -57,6 +58,10 @@ export interface StreamHashInput {
   readonly piReviewProvenance?: PiReviewProvenance;
   /** Per-file FIO deadline — a limit that changes stream output. */
   readonly fioTaskTimeoutMs?: number;
+  /** Excerpt mask width — the cache stores masked excerpts, so another
+   * width must not replay them; the default width adds no key and hashes
+   * as before. */
+  readonly maskEdge?: MaskEdge;
   readonly maxFileBytes: number;
 }
 
@@ -126,6 +131,12 @@ const piTuning = (input: StreamHashInput) => ({
     : { piThinking: input.piThinking }),
 });
 
+/** Mask width: a key only for a non-default width (golden hashes stay). */
+const maskTuning = (input: StreamHashInput) =>
+  input.maskEdge === undefined || input.maskEdge === DEFAULT_MASK_EDGE
+    ? {}
+    : { maskEdge: input.maskEdge };
+
 export const streamConfigHash = (input: StreamHashInput): string =>
   sha256Hex(
     JSON.stringify({
@@ -139,6 +150,7 @@ export const streamConfigHash = (input: StreamHashInput): string =>
       customSpecs: canonicalSpecs(input.customSpecs ?? []),
       piMaxFiles: input.piMaxFiles ?? null,
       ...piTuning(input),
+      ...maskTuning(input),
       // Legacy hash fields fixed (ADR 0009): the removed triage mode and
       // its threshold must not change fingerprints of existing scans.
       piMode: "full",

@@ -4,6 +4,8 @@
 // never touches config files or env (merge lives in core
 // resolveScanConfig — precedence CLI flag > config > default).
 
+import type { MaskEdge } from "@codescan/core";
+
 export { ArgsError } from "./args-error.js";
 export { parseCliArgs } from "./args-parse.js";
 
@@ -26,6 +28,9 @@ Scan options:
   --domains-file <path>   extra internal domains, one per line
   --names-file <path>     FIO roster, one "Surname Name Patronymic" per line
   --max-file-bytes <n>    per-file size cap (positive integer)
+  --mask-edge <n>         characters kept visible at each edge of a masked
+                          excerpt: 0, 1 or 2 (default 2; 0 hides the value
+                          completely, "… [N]")
   --concurrency <n>       rescale all stream defaults (1..128)
   --pi-concurrency <n>    pi stream concurrency (1..128)
   --pi-max-files <n>      pi stream file-count cap (positive integer)
@@ -89,6 +94,7 @@ export interface ScanFlagValues {
   readonly domainsFile?: string;
   readonly namesFile?: string;
   readonly maxFileBytes?: number;
+  readonly maskEdge?: MaskEdge;
   readonly concurrency?: number;
   readonly piConcurrency?: number;
   readonly piMaxFiles?: number;

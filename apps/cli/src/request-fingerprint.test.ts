@@ -108,6 +108,28 @@ describe("pi thinking level in the fingerprint", () => {
   });
 });
 
+describe("excerpt mask width in the fingerprint", () => {
+  it("shifts configHash only for a non-default width", () => {
+    const fingerprint = (config: Partial<ResolvedInput["config"]>) =>
+      buildRequestFingerprint(
+        { ...resolved(), config: { ...resolved().config, ...config } },
+        piDetector("pi@0.7.0:m"),
+        { env },
+      );
+    const legacy = fingerprint({});
+    // Absent and an explicit default are the same run: caches and resume
+    // records written before the setting existed stay valid.
+    expect(fingerprint({ maskEdge: 2 }).configHash).toBe(legacy.configHash);
+    const one = fingerprint({ maskEdge: 1 }).configHash;
+    const zero = fingerprint({ maskEdge: 0 }).configHash;
+    expect(one).not.toBe(legacy.configHash);
+    expect(zero).not.toBe(legacy.configHash);
+    expect(zero).not.toBe(one);
+    // The snapshot itself is unchanged: the width only enters the hash.
+    expect(fingerprint({ maskEdge: 0 }).request).toEqual(legacy.request);
+  });
+});
+
 describe("gate identity in the fingerprint", () => {
   const withGate = (model: string, gateVersion: string) => {
     const base = resolved();

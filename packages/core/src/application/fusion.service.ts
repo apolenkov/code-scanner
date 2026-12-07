@@ -15,7 +15,7 @@ import type {
 import { CONFIDENCES, FINDING_KINDS } from "../domain/finding-kind.js";
 import { compareStrings } from "./compare.js";
 import type { RawFindingInput } from "./detector.port.js";
-import { maskExcerpt } from "./masking.service.js";
+import { type MaskEdge, maskExcerpt } from "./masking.service.js";
 import { mergePiReviews } from "./pi-review-merge.js";
 
 export type { RawFindingInput };
@@ -26,12 +26,15 @@ export type { RawFindingInput };
 // deduplicates via fuseFindings. RawFindingInput lives in detector.port —
 // it is the detector contract, not a fusion detail.
 
-/** Normalization context: file, source detector and the `--reveal` mode. */
+/** Normalization context: file, source detector, the `--reveal` mode and
+ * the excerpt mask width. */
 export interface NormalizeContext {
   /** Repo-relative POSIX path. */
   readonly path: string;
   readonly detector: DetectorId;
   readonly reveal: boolean;
+  /** Visible characters at each excerpt edge; absent means the default. */
+  readonly maskEdge?: MaskEdge;
 }
 
 /** Canonical line marker of a file-level finding (as in stableFindingId). */
@@ -124,7 +127,7 @@ export const normalizeFinding = (
     : { ruleId: input.ruleId }),
   severity: severityFor(input.kind, input.confidence),
   ...(input.span === undefined ? {} : { span: input.span }),
-  excerpt: maskExcerpt(input.excerpt, context.reveal),
+  excerpt: maskExcerpt(input.excerpt, context.reveal, context.maskEdge),
   confidence: input.confidence,
   detectorVersion: safeDetectorVersion(input.detectorVersion),
 });

@@ -14,6 +14,7 @@ import type {
   FindingKind,
   FindingSpan,
   GroupCompleted,
+  MaskEdge,
   PiReportData,
   RawFindingInput,
   ScanConfig,
@@ -177,6 +178,7 @@ export interface CorpusScanRun {
 export const runCorpusScan = async (
   corpusDir: string,
   reveal: boolean,
+  maskEdge?: MaskEdge,
 ): Promise<CorpusScanRun> => {
   const phases: ScanPhase[] = [];
   const groups: GroupCompleted[] = [];
@@ -191,6 +193,7 @@ export const runCorpusScan = async (
       oss: DEFAULT_OSS_CONCURRENCY,
     },
     reveal,
+    ...(maskEdge === undefined ? {} : { maskEdge }),
     cacheEnabled: false,
     configHash: E2E_CONFIG_HASH,
   };
@@ -235,4 +238,5 @@ export const writeScanReport = async (
     htmlTemplate: E2E_HTML_TEMPLATE,
     target: run.config.targetDir,
     pi: E2E_PI_DISABLED,
+    maskEdge: run.config.maskEdge,
   });

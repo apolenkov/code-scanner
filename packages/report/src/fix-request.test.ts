@@ -100,6 +100,52 @@ describe("renderFixRequest", () => {
     expect(request).not.toMatch(/codex|devin|pi-agent|claude/i);
   });
 
+  it("names the mask shape of the run width, the default one unchanged", () => {
+    const findings = [
+      makeFinding("a.ts", "credential-secret", 1, "supersecretkey123"),
+    ];
+    const line = (edge?: 0 | 1 | 2): string | undefined =>
+      renderFixRequest(findings, "/repo", false, edge)
+        .split("\n")
+        .find((text) => text.startsWith("- Excerpts are masked"));
+    const legacy =
+      "- Excerpts are masked (`ab…yz [N]`): they are locators, not values.";
+    expect(line()).toBe(legacy);
+    expect(line(2)).toBe(legacy);
+    expect(line(1)).toBe(
+      "- Excerpts are masked (`a…z [N]`): they are locators, not values.",
+    );
+    expect(line(0)).toBe(
+      "- Excerpts are masked (`… [N]`): they are locators, not values.",
+    );
+  });
+
+  it("reads the width back from masked excerpts when the caller has none", () => {
+    // A dashboard export rebuilds the request from the history: the excerpts
+    // are masked already and no width is passed along.
+    const shape = (excerpts: readonly string[]): string | undefined =>
+      renderFixRequest(
+        excerpts.map((excerpt, index) => ({
+          ...makeFinding(`f${index}.ts`, "credential-secret", 1, "x"),
+          excerpt,
+        })),
+        "/repo",
+        false,
+      )
+        .split("\n")
+        .find((text) => text.startsWith("- Excerpts are masked"));
+    const line = (example: string): string =>
+      `- Excerpts are masked (\`${example}\`): they are locators, not values.`;
+    expect(shape(["… [29]", "… [40]"])).toBe(line("… [N]"));
+    expect(shape(["a…z [29]"])).toBe(line("a…z [N]"));
+    expect(shape(["ab…yz [29]"])).toBe(line("ab…yz [N]"));
+    // Short values are a bare ellipsis at every width: the first long one tells.
+    expect(shape(["…", "😀…😀 [12]"])).toBe(line("a…z [N]"));
+    // Nothing to read from: the default shape, as before.
+    expect(shape(["…"])).toBe(line("ab…yz [N]"));
+    expect(shape(["abc…xy [9]"])).toBe(line("ab…yz [N]"));
+  });
+
   it("instructs the agent not to print or log finding values", () => {
     const request = renderFixRequest(
       [makeFinding("a.ts", "internal-domain", 3, "x.northwind.example")],
