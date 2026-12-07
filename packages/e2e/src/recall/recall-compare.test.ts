@@ -1,5 +1,6 @@
-// Reproducible comparison of the `oss` stream with the bare scanners it is
-// built on (OpenSpec change scanner-comparison, capability recall-corpus).
+// Reproducible comparison of the `oss` stream with bare gitleaks, which it is
+// built on, and bare trufflehog (OpenSpec change scanner-comparison,
+// capability recall-corpus).
 // Opt-in: skipped unless COMPARE=1, because it needs both binaries and is
 // not part of CI.
 //
