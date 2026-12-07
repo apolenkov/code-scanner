@@ -2,7 +2,7 @@
 // A term from docs/removed-terms.txt is allowed only in a paragraph that also
 // cites an ADR. Run via `pnpm docs:stale` (part of `pnpm repo:lint`).
 // Broken links, including anchors, are lychee's job (`pnpm docs:links`).
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -34,11 +34,17 @@ export const findStale = (
 
 /** Runs the gate over `root` (default: the current directory); returns the exit code. */
 export const main = (root = "."): number => {
-  const tracked = [".", "docs"].flatMap((d) =>
-    readdirSync(join(root, d))
-      .filter((f) => f.endsWith(".md"))
-      .map((f) => (d === "." ? f : `${d}/${f}`)),
-  );
+  const tracked = [".", "docs", "docs/en"]
+    .filter((d) => existsSync(join(root, d)))
+    .flatMap((d) =>
+      readdirSync(join(root, d), {
+        recursive: d === "docs/en",
+        encoding: "utf8",
+      })
+        .map((f) => f.replaceAll("\\", "/"))
+        .filter((f) => f.endsWith(".md"))
+        .map((f) => (d === "." ? f : `${d}/${f}`)),
+    );
   const files = Object.fromEntries(
     tracked.map((p) => [p, readFileSync(join(root, p), "utf8")]),
   );

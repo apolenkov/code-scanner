@@ -2,7 +2,8 @@
 // Language policy gate (repo rules): production code is English-only —
 // Cyrillic allowed only in detection-domain data files and test fixtures;
 // project documentation (*.md in docs/, openspec/, root)
-// is Russian prose.
+// is Russian prose, except docs/en, the English layer checked by
+// tools/docs-en.ts.
 //
 // Run via `pnpm lang:check` (also part of `pnpm repo:lint`).
 
@@ -59,7 +60,9 @@ const trackedFiles = (() => {
 })();
 
 const isSource = (p) => /\.(ts|tsx)$/.test(p);
-const isDoc = (p) => /\.md$/.test(p) && DOC_SCOPE.test(p);
+// docs/en is the English layer: tools/docs-en.ts checks it, so it is exempt here.
+const isDoc = (p) =>
+  /\.md$/.test(p) && DOC_SCOPE.test(p) && !/^docs\/en\//.test(p);
 
 const failures = [];
 
@@ -103,5 +106,5 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log(
-  `lang-check: ok (${trackedFiles.length} files — code English, docs Russian)`,
+  `lang-check: ok (${trackedFiles.length} files — code English, docs Russian, docs/en English)`,
 );

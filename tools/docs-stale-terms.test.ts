@@ -55,6 +55,24 @@ describe("main", () => {
     ]);
   });
 
+  it("also scans docs/en when it exists", () => {
+    mkdirSync(join(root, "docs/en"));
+    write("docs/en/a.md", "laya is back.\n");
+    expect(main(root)).toBe(1);
+    expect(messages(vi.mocked(console.error))).toEqual([
+      String.raw`removed term without ADR: docs/en/a.md:1  \blaya\b`,
+    ]);
+  });
+
+  it("scans pages in subdirectories of docs/en", () => {
+    mkdirSync(join(root, "docs/en/sub"), { recursive: true });
+    write("docs/en/sub/b.md", "laya is back.\n");
+    expect(main(root)).toBe(1);
+    expect(messages(vi.mocked(console.error))).toEqual([
+      String.raw`removed term without ADR: docs/en/sub/b.md:1  \blaya\b`,
+    ]);
+  });
+
   it("fails and names the file and line of a removed term", () => {
     write("README.md", "ok\n\nlaya is back.\n");
     expect(main(root)).toBe(1);
