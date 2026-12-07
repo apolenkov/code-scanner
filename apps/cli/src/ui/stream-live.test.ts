@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { defaultAgwPing, defaultGateStatus } from "./stream-live.js";
+import { defaultAgwPing } from "./stream-live.js";
 
 const responding =
   (status: number): typeof fetch =>
@@ -32,36 +32,5 @@ describe("defaultAgwPing", () => {
       failing,
     );
     expect(await ping()).toBe("unreachable");
-  });
-});
-
-describe("defaultGateStatus", () => {
-  const env = { CODE_SCANNER_PI_GATE_URL: "http://127.0.0.1:8010" };
-  const pinned = {
-    ...env,
-    CODE_SCANNER_PI_GATE_REVISION: "rev-synthetic",
-    CODE_SCANNER_PI_GATE_ROUTE: "route-synthetic",
-  };
-
-  it("reports a silent gate as down without a URL in the reason", async () => {
-    const status = await defaultGateStatus(pinned, () =>
-      Promise.resolve({ status: "down" as const }),
-    )();
-    expect(status.state).toBe("down");
-    expect(JSON.stringify(status)).not.toContain("8010");
-  });
-
-  it("reports an unpinned gate as unpinned", async () => {
-    const status = await defaultGateStatus(env, () =>
-      Promise.resolve({ status: "up" as const }),
-    )();
-    expect(status.state).toBe("unpinned");
-  });
-
-  it("reports no address as off", async () => {
-    const status = await defaultGateStatus({}, () =>
-      Promise.resolve({ status: "down" as const }),
-    )();
-    expect(status.state).toBe("off");
   });
 });

@@ -5,19 +5,11 @@
 import type {
   PiCoverageCounts,
   PiCoverageSummary,
-  PiGateStatus,
-  PiGateStatusReason,
-  PiGateSummary,
-  PiGateUsage,
   PiReviewProvenance,
   ScanTimings,
   ScanUsage,
 } from "@codescan/core";
-import {
-  isDetectorVersionSafe,
-  isRecord,
-  parsePiReviewProvenance,
-} from "@codescan/core";
+import { isRecord, parsePiReviewProvenance } from "@codescan/core";
 
 export interface DecodedScanSummary {
   readonly cachePermissionsWarning?: boolean;
@@ -28,7 +20,6 @@ export interface DecodedScanSummary {
     /** null = Pi explicitly disabled; undefined = absent or malformed. */
     readonly piProvenance?: PiReviewProvenance | null;
   };
-  readonly piGate?: PiGateSummary;
 }
 
 const finiteNonNegative = (value: unknown): value is number =>
@@ -109,63 +100,6 @@ const decodeCoverage = (value: unknown): PiCoverageSummary | undefined => {
     : undefined;
 };
 
-const PI_GATE_REASONS: ReadonlySet<string> = new Set<PiGateStatusReason>([
-  "enabled",
-  "no-address",
-  "opt-out",
-  "no-pi",
-  "unpinned",
-  "invalid-url",
-  "probe-failed",
-  "pin-mismatch",
-  "pi-gate-disabled",
-]);
-
-const decodeGateStatus = (value: unknown): PiGateStatus | undefined => {
-  if (!isRecord(value)) return undefined;
-  const { enabled, reason, model, revision, threshold } = value;
-  // Optional fields fail the whole status when malformed — a persisted
-  // string with control bytes or a threshold outside [0, 1] is corrupt,
-  // not merely absent (same rule as parsePiReviewProvenance).
-  if (
-    typeof enabled !== "boolean" ||
-    typeof reason !== "string" ||
-    !PI_GATE_REASONS.has(reason) ||
-    (model !== undefined && !isDetectorVersionSafe(model)) ||
-    (revision !== undefined && !isDetectorVersionSafe(revision)) ||
-    (threshold !== undefined &&
-      (typeof threshold !== "number" ||
-        !Number.isFinite(threshold) ||
-        threshold < 0 ||
-        threshold > 1))
-  ) {
-    return undefined;
-  }
-  return {
-    enabled,
-    reason: reason as PiGateStatusReason,
-    ...(model === undefined ? {} : { model }),
-    ...(revision === undefined ? {} : { revision }),
-    ...(threshold === undefined ? {} : { threshold }),
-  };
-};
-
-const decodeGateUsage = (value: unknown): PiGateUsage | undefined => {
-  if (!isRecord(value)) return undefined;
-  const { calls, input, output } = value;
-  return safeCount(calls) && safeCount(input) && safeCount(output)
-    ? { calls, input, output }
-    : undefined;
-};
-
-const decodePiGate = (value: unknown): PiGateSummary | undefined => {
-  if (!isRecord(value)) return undefined;
-  const status = decodeGateStatus(value.status);
-  if (status === undefined) return undefined;
-  const usage = decodeGateUsage(value.usage);
-  return { status, ...(usage === undefined ? {} : { usage }) };
-};
-
 const decodePi = (value: unknown): DecodedScanSummary["pi"] => {
   if (!isRecord(value)) return undefined;
   const piCoverage = decodeCoverage(value.piCoverage);
@@ -186,7 +120,6 @@ export const decodeScanSummary = (raw: unknown): DecodedScanSummary => {
   const usage = decodeUsage(raw.usage);
   const timings = decodeTimings(raw.timings);
   const pi = decodePi(raw.pi);
-  const piGate = decodePiGate(raw.piGate);
   return {
     ...(typeof raw.cachePermissionsWarning === "boolean"
       ? { cachePermissionsWarning: raw.cachePermissionsWarning }
@@ -194,6 +127,5 @@ export const decodeScanSummary = (raw: unknown): DecodedScanSummary => {
     ...(usage === undefined ? {} : { usage }),
     ...(timings === undefined ? {} : { timings }),
     ...(pi === undefined ? {} : { pi }),
-    ...(piGate === undefined ? {} : { piGate }),
   };
 };

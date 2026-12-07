@@ -35,8 +35,6 @@ const config: UserConfig = {
         "report",
         "e2e",
         "pi",
-        "pi-gate",
-        "pi-gate-service",
         "oss",
         "ui",
         "tools",

@@ -7,11 +7,10 @@
 import type {
   Detector,
   OssTool,
-  PiGate,
   PiReviewProvenance,
   PiThinkingLevel,
 } from "@codescan/core";
-import type { CustomDetectorSpec, ResolvedPiGateConfig } from "@codescan/core";
+import type { CustomDetectorSpec } from "@codescan/core";
 import {
   OSS_TOOLS,
   piPinsOf,
@@ -25,7 +24,6 @@ import {
   createCustomDetector,
   createOssDetector,
   createPiDetector,
-  createPiGate,
   piProfileDir,
 } from "@codescan/detectors";
 
@@ -67,9 +65,6 @@ export interface DetectorsInput {
   readonly piBatch?: boolean;
   /** `pi --thinking` level from the trusted config; absent means `low`. */
   readonly piThinking?: PiThinkingLevel;
-  /** Classifier gate settings (spec pi-classifier-gate) — absent means no
-   * gate. Its bearer token comes from `CODE_SCANNER_PI_GATE_TOKEN`. */
-  readonly piGate?: ResolvedPiGateConfig;
   readonly piBatchMaxFiles?: number;
   readonly piBatchMaxInputTokens?: number;
   /** Pi window target from the trusted config; detector default when absent. */
@@ -115,9 +110,6 @@ export const detectorInput = (
     ...(input.config.piThinking === undefined
       ? {}
       : { piThinking: input.config.piThinking }),
-    ...(input.config.piGate === undefined
-      ? {}
-      : { piGate: input.config.piGate }),
     ...(input.config.piBatchMaxFiles === undefined
       ? {}
       : { piBatchMaxFiles: input.config.piBatchMaxFiles }),
@@ -133,26 +125,9 @@ export const detectorInput = (
 
 export interface BuiltDetectors {
   readonly detectors: readonly Detector[];
-  /** Classifier gate adapter — present only when the run configured an
-   * endpoint; without it no group is filtered (spec pi-classifier-gate). */
-  readonly piGate?: PiGate;
   /** Frees the oss worker pool — await before the process exits. */
   readonly close: () => Promise<void>;
 }
-
-/** Gate adapter and its credential: the token is read from the environment
- * only and never enters config, logs or the fingerprint. */
-const buildPiGate = (input: DetectorsInput): PiGate | undefined => {
-  const settings = input.piGate;
-  if (settings === undefined) return undefined;
-  const token = input.env.CODE_SCANNER_PI_GATE_TOKEN;
-  return createPiGate({
-    url: settings.url,
-    model: settings.model,
-    timeoutMs: settings.timeoutMs,
-    ...(token === undefined || token === "" ? {} : { token }),
-  });
-};
 
 const buildOss = (input: DetectorsInput): OssDetector =>
   createOssDetector({
@@ -271,11 +246,9 @@ export const buildDetectors = (input: DetectorsInput): BuiltDetectors => {
   const closers = detectors.flatMap((detector) =>
     "close" in detector ? [detector.close] : [],
   );
-  const piGate = buildPiGate(input);
 
   return {
     detectors,
-    ...(piGate === undefined ? {} : { piGate }),
     close: async () => {
       // Isolate per-closer failures: one rejecting cleanup must not keep the
       // remaining closers (the OSS worker pool above all) from running, or

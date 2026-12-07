@@ -3,8 +3,6 @@
  * controls arrive with the gate contract — the reserved slot stays
  * empty until the server offers them. */
 
-import type { PiGateSummary } from "@codescan/viewer";
-
 import type { ApiFileRow, ApiScanDetail, ProgressDto } from "../api/types.js";
 import { formatClock, formatCount } from "../model/format.js";
 import {
@@ -25,7 +23,6 @@ interface ToolsPanelProps {
   readonly liveTotal?: number;
   readonly streamActivity?: ProgressDto["streamActivity"];
   readonly fileRows?: readonly ApiFileRow[];
-  readonly piGate?: PiGateSummary;
   readonly gates?: ApiScanDetail["gates"];
   readonly mode: "sse" | "poll";
 }
@@ -95,30 +92,18 @@ const LaneActivity = ({ lane }: { readonly lane: ToolLane }) => {
   return null;
 };
 
-const ClassifierGateNote = ({ piGate }: { readonly piGate: PiGateSummary }) => (
-  <p className="text-ink-2">
-    Classifier gate: {piGate.status.enabled ? "on" : "off"} (
-    {piGate.status.reason}, from scan summary)
-  </p>
-);
-
 const LaneFooter = ({
   lane,
-  piGate,
   ossTools,
   fileRows,
 }: {
   readonly lane: ToolLane;
-  readonly piGate?: PiGateSummary;
   readonly ossTools?: readonly string[];
   readonly fileRows?: readonly ApiFileRow[];
 }) => (
   <>
     {lane.reason !== undefined && (
       <p className="text-xs text-ink">{lane.reason}</p>
-    )}
-    {lane.stream === "pi" && piGate !== undefined && (
-      <ClassifierGateNote piGate={piGate} />
     )}
     {lane.stream === "oss" && (
       <OssSubtools
@@ -133,12 +118,10 @@ const LaneFooter = ({
 
 const ToolRow = ({
   lane,
-  piGate,
   ossTools,
   fileRows,
 }: {
   readonly lane: ToolLane;
-  readonly piGate?: PiGateSummary;
   readonly ossTools?: readonly string[];
   readonly fileRows?: readonly ApiFileRow[];
 }) => (
@@ -160,7 +143,6 @@ const ToolRow = ({
     </p>
     <LaneFooter
       lane={lane}
-      {...(piGate === undefined ? {} : { piGate })}
       {...(ossTools === undefined ? {} : { ossTools })}
       {...(fileRows === undefined ? {} : { fileRows })}
     />
@@ -193,9 +175,6 @@ export const ToolsPanel = (props: ToolsPanelProps) => {
           <ToolRow
             key={lane.stream}
             lane={lane}
-            {...(props.piGate === undefined || lane.stream !== "pi"
-              ? {}
-              : { piGate: props.piGate })}
             {...(props.ossTools === undefined
               ? {}
               : { ossTools: props.ossTools })}

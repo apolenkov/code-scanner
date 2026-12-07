@@ -1181,8 +1181,7 @@ const SOLO_FORMATS: readonly FormatName[] = [
 ];
 const PROSE_FORMATS: ReadonlySet<FormatName> = new Set(["md", "txt", "csv"]);
 
-/** 26 files that hold exactly one Pi-only case: the denominator for the
- * "gate loses nothing" question (Q4). */
+/** 26 files that hold exactly one Pi-only case each. */
 const SOLO_FILES: readonly FileSpec[] = [0, 1].flatMap((round) =>
   SOLO_ENTRIES.map(([family, kind, value, label], index): FileSpec => {
     const n = round * SOLO_ENTRIES.length + index + 1;

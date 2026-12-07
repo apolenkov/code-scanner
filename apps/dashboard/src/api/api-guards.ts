@@ -17,7 +17,6 @@ import type { ExportResult, StopAck, StreamJob } from "./dashboard-api.js";
 import {
   isPiCoverage,
   isPiFileEvidence,
-  isPiGate,
   isPiProvenance,
   isPiReview,
 } from "./pi-report-guards.js";
@@ -150,7 +149,6 @@ const isScanDetail = (v: unknown): v is ApiScanDetail =>
   opt(v.filesChanged, isNumber) &&
   opt(v.piCoverage, isPiCoverage) &&
   (v.piProvenance === null || opt(v.piProvenance, isPiProvenance)) &&
-  opt(v.piGate, isPiGate) &&
   isScanSummary(v);
 
 /** A span line number: a safe integer covers both finiteness and integrality. */

@@ -15,7 +15,6 @@ import type {
   Finding,
   OssTool,
   PiCoverageSummary,
-  PiGateSummary,
   PiPathReason,
   PiPathStatus,
   PiReviewProvenance,
@@ -139,7 +138,6 @@ export interface ApiScanDetail extends ApiScanSummary {
   readonly filesChanged?: number;
   readonly piCoverage?: PiCoverageSummary;
   readonly piProvenance?: PiReviewProvenance | null;
-  readonly piGate?: PiGateSummary;
   /** Per-stream gate lanes — computed server-side from files,
    * scan_runs, the skipped ledger and the live job. The dashboard keeps
    * its own wire copy; contract-sync.test.ts fails on drift. */
@@ -300,9 +298,8 @@ export type {
 
 /** Static catalog plus probed `?check=1` variant: without `check` no
  * probing; with `?check=1[&fresh=1]` live verdicts (`state` + reason +
- * `checkedAt`) and the classifier `gate` status (5 min cache, single flight,
- * `fresh=1` bypasses). AGW is pinged once with auth; pi without a cheap
- * live call reads as unknown. Reasons name only env vars and origins —
+ * `checkedAt`; 5 min cache, single flight, `fresh=1` bypasses). AGW is pinged
+ * once with auth; pi without a cheap live call reads as unknown. Reasons name only env vars and origins —
  * never values, URLs or paths outside `piProfileDir`. Probes live on the
  * authenticated scan-start, add-stream and streams-check paths. */
 export const defaultStreamOptions = (): readonly StreamOption[] => [

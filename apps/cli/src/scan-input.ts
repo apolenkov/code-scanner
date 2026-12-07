@@ -7,7 +7,6 @@ import { dirname, join, resolve } from "node:path";
 
 import type {
   CustomDetectorSpec,
-  PiGateStatus,
   ResolvedScanConfig,
   ScanFileConfig,
 } from "@codescan/core";
@@ -16,7 +15,6 @@ import {
   ConfigFileError,
   INTERNAL_DOMAIN_SEED,
   internalDomainsFromEnv,
-  piProviderOf,
   readConfigFile,
 } from "@codescan/core";
 import {
@@ -28,13 +26,7 @@ import { defaultHistoryPath } from "@codescan/history";
 import type { ScanArgs } from "./args.js";
 import { EXIT_ERROR } from "./exit-codes.js";
 import type { Io } from "./io.js";
-import { resolvePiGateDefault } from "./pi/gate-default.js";
-import type { PiGateProbe } from "./pi/gate-probe.js";
-import {
-  gateEnvUrl,
-  mergeScanConfig,
-  untrustedFileConfig,
-} from "./scan-input-merge.js";
+import { mergeScanConfig, untrustedFileConfig } from "./scan-input-merge.js";
 
 export { UNKNOWN_STREAMS_MESSAGE } from "./scan-input-merge.js";
 
@@ -48,12 +40,9 @@ export interface ResolvedInput {
   readonly configDir: string;
   readonly internalDomains: readonly string[];
   readonly roster: readonly string[];
-  /** The gate's state for this run (spec pi-classifier-gate
-   * "autodetection") — resolved once here, reported verbatim. */
-  readonly piGateStatus: PiGateStatus;
-  /** One-time run-input warnings (gate, Pi domain hint) — emitted once per
-   * run, never repeated. */
-  readonly gateNotices: readonly string[];
+  /** One-time run-input warnings (Pi domain hint) — emitted once per run,
+   * never repeated. */
+  readonly inputNotices: readonly string[];
   /** Where the Pi pins came from, when there are any (preflight prints it,
    * never the values). */
   readonly piPinSource?: "endpoint" | "config";
@@ -102,16 +91,9 @@ export interface ResolveInputDeps {
    * isolated stores get isolated caches). Defaults to the history
    * location from env or `~/.code-scanner`. */
   readonly dataDir?: string;
-  /** Service-probe seam for tests — defaults to the two-stage HTTP
-   * probe (spec pi-classifier-gate "autodetection"). */
-  readonly piGateProbe?: PiGateProbe;
   /** @testOnly Trusted-config seam — supplied verbatim instead of the
    * file read + trust strip to inject a pinned deployment in tests. */
   readonly trustedConfig?: ScanFileConfig;
-  /** The scan command cannot start a pi stream without the `pi` section
-   * (preflight names the fields), so it skips the gate probe for it. The
-   * dashboard keeps its standalone gate checks when started without --config. */
-  readonly requirePiProvider?: boolean;
 }
 
 /** Reads the config file; undefined = absent (defaults apply — spec
@@ -179,57 +161,16 @@ const piDomainNotices = (
   ];
 };
 
-/** The gate verdict plus the config it applies to — the merged gate is
- * replaced wholesale so a refused default never reaches a run. */
-const gateAppliedConfig = (
-  merged: ResolvedScanConfig,
-  gate: Awaited<ReturnType<typeof resolvePiGateDefault>>,
-): ResolvedScanConfig => {
-  const { piGate: _mergedPiGate, ...restConfig } = merged;
-  return {
-    ...restConfig,
-    ...(gate.piGate === undefined ? {} : { piGate: gate.piGate }),
-  };
-};
-
-/** Default-on decision (spec pi-classifier-gate "autodetection"): the
- * merged address becomes a gate only when the service answers and an
- * implicit address is pinned. */
-const gateVerdict = (
-  args: ScanArgs,
-  trusted: ScanFileConfig | undefined,
-  merged: ResolvedScanConfig,
-  envUrl: string | undefined,
-  io: Io,
-  deps?: ResolveInputDeps,
-): ReturnType<typeof resolvePiGateDefault> =>
-  resolvePiGateDefault({
-    flags: args.flags,
-    file: trusted,
-    resolved: merged.piGate,
-    envUrl,
-    env: io.env,
-    streams:
-      deps?.requirePiProvider === true &&
-      piProviderOf(merged.piProvider) === undefined
-        ? merged.streams.filter((id) => id !== "pi")
-        : merged.streams,
-    ...(deps?.piGateProbe === undefined ? {} : { probe: deps.piGateProbe }),
-  });
-
 const finishInput = async (
-  args: ScanArgs,
   targetDir: string,
   configDir: string,
   trusted: ScanFileConfig | undefined,
-  envUrl: string | undefined,
   merged: ResolvedScanConfig,
   io: Io,
   deps?: ResolveInputDeps,
 ): Promise<ResolvedInput> => {
-  const gate = await gateVerdict(args, trusted, merged, envUrl, io, deps);
   const config = {
-    ...gateAppliedConfig(merged, gate),
+    ...merged,
     cacheDir: resolveCacheDir(configDir, trusted, io, deps),
   };
   const internalDomains = await loadInternalDomains(config, io.env);
@@ -242,11 +183,7 @@ const finishInput = async (
     configDir,
     internalDomains,
     roster,
-    piGateStatus: gate.status,
-    gateNotices: [
-      ...gate.notices,
-      ...piDomainNotices(config.streams, internalDomains),
-    ],
+    inputNotices: piDomainNotices(config.streams, internalDomains),
   };
 };
 
@@ -266,18 +203,8 @@ export const resolveInput = async (
   // fallback (the launch dir's parent) is never used as a command cwd.
   const configDir = dirname(resolve(args.configPath ?? "."));
   const trusted = deps?.trustedConfig ?? untrustedFileConfig(args, file, io);
-  const envUrl = gateEnvUrl(args.flags, trusted, io.env);
-  const merged = mergeScanConfig(args, trusted, io, envUrl);
+  const merged = mergeScanConfig(args, trusted, io);
   return "exitCode" in merged
     ? merged.exitCode
-    : finishInput(
-        args,
-        targetDir,
-        configDir,
-        trusted,
-        envUrl,
-        merged.config,
-        io,
-        deps,
-      );
+    : finishInput(targetDir, configDir, trusted, merged.config, io, deps);
 };

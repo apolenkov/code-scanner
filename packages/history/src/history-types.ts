@@ -61,21 +61,6 @@ export const GROUP_STREAM_STATUSES = [
   "error",
 ] as const satisfies readonly GroupStreamStatus[];
 
-/** The classifier-gate identity that ran the scan — the same literal
- * that folded into configHash (endpoint, model, threshold, the adapter's
- * contract version, timeout and the deployment pin). Stored so a resume
- * can tell "the same gate" from "no gate or another gate" — the hash
- * alone cannot name the drift. */
-export interface PiGateRequestIdentity {
-  readonly url: string;
-  readonly model: string;
-  readonly threshold: number;
-  readonly questionsVersion: string;
-  readonly timeoutMs: number;
-  readonly modelRevision?: string;
-  readonly routeFingerprint?: string;
-}
-
 /** Snapshot of the run's NON-SECRET inputs, written once into
  * scans.request_json at openScan and never updated. Sensitive inputs
  * (internalDomains/roster/customSpecs values, env) are covered only by
@@ -87,9 +72,6 @@ export interface ScanRequestSnapshot {
   readonly streams: readonly DetectorId[];
   /** Opt-in gitleaks/fio selection for the oss stream. */
   readonly ossTools?: readonly string[];
-  /** Gate identity of the run — absent on gate-less runs and on rows
-   * written before the field existed. */
-  readonly piGate?: PiGateRequestIdentity;
   /** Kept optional so older scan metadata can still be displayed/exported. */
   readonly judge?: "jev" | "off";
   /** ISO-8601 deadline selected for the run, if any. */

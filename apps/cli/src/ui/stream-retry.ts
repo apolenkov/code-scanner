@@ -11,18 +11,14 @@ import { UiApiError } from "./api.js";
 const RESUME_MISMATCH = "resume-mismatch";
 
 /** Default-on switches whose drift refusal names the opt-out flag. */
-type MismatchOptOut = "pi-batch" | "pi-gate" | "pi-gate-off";
+type MismatchOptOut = "pi-batch";
 
 export const mismatch = (reason: string, optOut?: MismatchOptOut): UiApiError =>
   new UiApiError(
     RESUME_MISMATCH,
     optOut === "pi-batch"
       ? "scan inputs changed: this scan ran pi per-file and batch mode is now the default — it cannot be resumed; start a new scan (`code-scanner scan --no-pi-batch` selects the previous per-file mode and reuses its cache)"
-      : optOut === "pi-gate"
-        ? "scan inputs changed: this scan ran without the classifier gate and the gate is now on by default — it cannot be resumed; start a new scan (`code-scanner scan --no-pi-gate` keeps the gate off and reuses its cache)"
-        : optOut === "pi-gate-off"
-          ? "scan inputs changed: this scan ran with the classifier gate and the gate is off or configured differently now — it cannot be resumed; start a new scan (to resume, supply the same pinned --config to ui or scan)"
-          : "scan inputs changed; start a new scan",
+      : "scan inputs changed; start a new scan",
     { reason },
   );
 

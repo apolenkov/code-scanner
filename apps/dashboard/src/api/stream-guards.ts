@@ -21,13 +21,6 @@ const isOneOf =
     typeof v === "string" && (values as readonly string[]).includes(v);
 
 const isCheckState = isOneOf("ok", "unavailable", "unknown");
-const isGateState = isOneOf(
-  "running",
-  "down",
-  "off",
-  "unpinned",
-  "pin-mismatch",
-);
 
 /** A live verdict: `ok: false` disables the stream; `state` tells an
  * unavailable stream from an unknown (selectable with a warning) one. */
@@ -52,16 +45,8 @@ const isStreamOption = (v: unknown): v is StreamOption =>
   opt(v.preflight, isPreflight) &&
   opt(v.toolPreflight, isToolPreflight);
 
-const isGateStatus = (v: unknown): v is NonNullable<StreamOptions["gate"]> =>
-  isRecord(v) &&
-  isGateState(v.state) &&
-  isString(v.reason) &&
-  opt(v.revision, isString);
-
 const isStreamOptions = (v: unknown): v is StreamOptions =>
-  isRecord(v) &&
-  isArrayOf(v.options, isStreamOption) &&
-  opt(v.gate, isGateStatus);
+  isRecord(v) && isArrayOf(v.options, isStreamOption);
 
 export const asStreamOptions = (body: unknown): StreamOptions =>
   ensure(body, isStreamOptions, "GET /streams");

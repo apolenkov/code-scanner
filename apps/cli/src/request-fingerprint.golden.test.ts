@@ -40,8 +40,7 @@ const resolved = (streams: ResolvedScanConfig["streams"]): ResolvedInput => ({
   targetDir: "/repo",
   internalDomains: [],
   roster: [],
-  piGateStatus: { enabled: false, reason: "no-address" },
-  gateNotices: [],
+  inputNotices: [],
 });
 
 const detector = (id: Detector["id"], version: string): Detector => ({

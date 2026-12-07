@@ -3,13 +3,9 @@ import type { PiReviewProvenance } from "../domain/finding.js";
 const PINNED_IDENTITY = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$/;
 
 /** Mutable aliases are never pinned identities: `unknown` marks
- * unattested provenance (spec detector-pi-agent) and `latest`/
- * `kev-latest` are floating-tag conventions (spec cli-contract). */
-const MUTABLE_ALIASES: ReadonlySet<string> = new Set([
-  "unknown",
-  "latest",
-  "kev-latest",
-]);
+ * unattested provenance (spec detector-pi-agent) and `latest` is a
+ * floating-tag convention (spec cli-contract). */
+const MUTABLE_ALIASES: ReadonlySet<string> = new Set(["unknown", "latest"]);
 
 export const isPinnedIdentity = (value: unknown): boolean =>
   typeof value === "string" &&

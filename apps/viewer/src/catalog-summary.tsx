@@ -1,9 +1,8 @@
-import { EngineCoverage, selectedEngines } from "./engine-coverage.js";
+import { EngineCoverage } from "./engine-coverage.js";
 import { PiPinStatus } from "./pin-status.js";
 import type {
   CoverageByStream,
   PiCoverageSummary,
-  PiGateSummary,
   PiProvenanceSummary,
   ReportData,
   ViewerFile,
@@ -60,51 +59,12 @@ const formatTriageThreshold = (value: unknown): string =>
     ? value.toFixed(2)
     : "unknown";
 
-const formatGateThreshold = (value: number): string => value.toFixed(2);
-
-/** The resolved gate state sits right under the Pi counters: an enabled
- * gate explains the "Not selected" tally; a disabled one states why. A scan
- * that did not select Pi has no use for the gate, so it shows no gate line
- * unless the gate was on. */
-const PiGateLine = ({ gate }: { readonly gate: PiGateSummary }) => (
-  <p
-    aria-label="Pi gate status"
-    className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400"
-  >
-    <span className="font-medium text-zinc-300">
-      Gate: {gate.status.enabled ? "on" : "off"}
-    </span>
-    {!gate.status.enabled && <span>Reason: {gate.status.reason}</span>}
-    {gate.status.model !== undefined && (
-      <span>
-        Model: <code>{gate.status.model}</code>
-      </span>
-    )}
-    {gate.status.revision !== undefined && (
-      <span>
-        Revision: <code>{gate.status.revision}</code>
-      </span>
-    )}
-    {gate.status.threshold !== undefined && (
-      <span>Threshold: {formatGateThreshold(gate.status.threshold)}</span>
-    )}
-    {gate.usage !== undefined && (
-      <span>
-        Gate calls: {gate.usage.calls} · in {gate.usage.input} · out{" "}
-        {gate.usage.output}
-      </span>
-    )}
-  </p>
-);
-
 const PiEvidenceSummary = ({
   coverage,
   provenance,
-  gate,
 }: {
   readonly coverage?: PiCoverageSummary;
   readonly provenance?: PiProvenanceSummary | null;
-  readonly gate?: PiGateSummary;
 }) => (
   <>
     {coverage !== undefined && piWasUsed(coverage) && (
@@ -131,7 +91,6 @@ const PiEvidenceSummary = ({
     )}
     {provenance != null && <PiProvenanceLine provenance={provenance} />}
     <PiPinStatus provenance={provenance} />
-    {gate !== undefined && <PiGateLine gate={gate} />}
   </>
 );
 
@@ -160,30 +119,18 @@ const CatalogCounts = ({
   </dl>
 );
 
-const gateApplies = (
-  gate: PiGateSummary | undefined,
-  coverage: CoverageByStream | undefined,
-  selectedStreams: readonly string[] | undefined,
-): gate is PiGateSummary =>
-  gate !== undefined &&
-  (gate.status.enabled ||
-    selectedEngines(coverage, selectedStreams).has("pi") ||
-    coverage?.pi !== undefined);
-
 const SummaryEvidence = ({
   files,
   coverage,
   selectedStreams,
   piCoverage,
   piProvenance,
-  piGate,
 }: {
   readonly files: readonly ViewerFile[];
   readonly coverage?: CoverageByStream;
   readonly selectedStreams?: readonly string[];
   readonly piCoverage?: PiCoverageSummary;
   readonly piProvenance?: PiProvenanceSummary | null;
-  readonly piGate?: PiGateSummary;
 }) => (
   <>
     <EngineCoverage
@@ -194,9 +141,6 @@ const SummaryEvidence = ({
     <PiEvidenceSummary
       {...(piCoverage === undefined ? {} : { coverage: piCoverage })}
       {...(piProvenance === undefined ? {} : { provenance: piProvenance })}
-      {...(gateApplies(piGate, coverage, selectedStreams)
-        ? { gate: piGate }
-        : {})}
     />
   </>
 );
@@ -207,7 +151,6 @@ export const CatalogSummary = ({
   coverage,
   piCoverage,
   piProvenance,
-  piGate,
   selectedStreams,
 }: {
   readonly selectedStreams?: readonly string[];
@@ -216,7 +159,6 @@ export const CatalogSummary = ({
   readonly coverage?: CoverageByStream;
   readonly piCoverage?: PiCoverageSummary;
   readonly piProvenance?: PiProvenanceSummary | null;
-  readonly piGate?: PiGateSummary;
 }) => {
   const filesProcessed = files.filter(checkedVerdict).length;
   const incompleteChecks = incompleteCount(files, coverage);
@@ -237,7 +179,6 @@ export const CatalogSummary = ({
         {...(selectedStreams === undefined ? {} : { selectedStreams })}
         {...(piCoverage === undefined ? {} : { piCoverage })}
         {...(piProvenance === undefined ? {} : { piProvenance })}
-        {...(piGate === undefined ? {} : { piGate })}
       />
     </section>
   );
@@ -261,8 +202,5 @@ export const ReportCatalogSummary = ({
     {...(report.piProvenance === undefined
       ? {}
       : { piProvenance: report.piProvenance })}
-    {...(report.summary?.piGate === undefined
-      ? {}
-      : { piGate: report.summary.piGate })}
   />
 );

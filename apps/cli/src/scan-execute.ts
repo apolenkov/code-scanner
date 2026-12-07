@@ -254,7 +254,6 @@ export const runPreparedScan = async (
       printer: session.printer,
       controller,
       io,
-      piGateStatus: resolved.piGateStatus,
       baseline,
     });
     await pinned?.settle(io);

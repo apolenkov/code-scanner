@@ -57,7 +57,6 @@ export type {
   JudgmentRecord,
   ListScansQuery,
   OpenScanInput,
-  PiGateRequestIdentity,
   RunFingerprint,
   RunLockPulse,
   RunLockSnapshot,

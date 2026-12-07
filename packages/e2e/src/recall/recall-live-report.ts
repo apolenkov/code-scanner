@@ -75,7 +75,6 @@ export const parseLiveReport = (
     `checked=${asNumber(coverage.checked)}`,
     `notSelected=${asNumber(coverage.notSelected)}`,
     `errors=${asNumber(coverage.errors)}`,
-    `gate=${JSON.stringify(asRecord(summary.piGate ?? {}, "piGate").status ?? null)}`,
   ].join(" ");
   return {
     exitReason: asText(summary.exitReason, "unknown"),

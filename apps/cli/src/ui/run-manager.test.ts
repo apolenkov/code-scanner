@@ -1126,51 +1126,25 @@ describe("createUiRunManager foreign active-job progress", () => {
   });
 
   it(
-    "discovers the pinned gate for Pi added to an OSS-only scan",
+    "runs Pi on the saved files when it is added to an OSS-only scan",
     async () => {
       const { historyPath, repo, store } = await createRepo();
-      const calls = { gate: [] as string[], pi: [] as string[] };
+      const calls: string[] = [];
       const manager = createUiRunManager({
         store,
         historyPath,
-        env: { ...env(), CODE_SCANNER_PI_GATE_URL: "http://127.0.0.1:8099" },
+        env: env(),
         warn: () => undefined,
         preflightDeps,
-        inputDeps: {
-          piGateProbe: () =>
-            Promise.resolve({
-              status: "up",
-              models: [{ name: "kev-latest", run: "route-test@rev-test" }],
-            }),
-          trustedConfig: {
-            piGate: {
-              modelRevision: "rev-test",
-              routeFingerprint: "route-test",
-            },
-          },
-        },
         buildDetectors: (input) => ({
           detectors: input.streams.map((id) => ({
             id,
             version: `${id}@test-v1`,
             scan: ({ item }) => {
-              if (id === "pi") calls.pi.push(item.path);
+              if (id === "pi") calls.push(item.path);
               return Promise.resolve({ status: "ok", findings: [] });
             },
           })),
-          ...(input.piGate === undefined
-            ? {}
-            : {
-                piGate: {
-                  version: "pi-gate@test",
-                  concurrency: 1,
-                  timeoutMs: 1000,
-                  classify: ({ path }) => {
-                    calls.gate.push(path);
-                    return Promise.resolve({ status: "scored", score: 0 });
-                  },
-                },
-              }),
           close: () => Promise.resolve(),
         }),
       });
@@ -1178,252 +1152,12 @@ describe("createUiRunManager foreign active-job progress", () => {
       await vi.waitFor(() => expect(store.lockState(id)).toBeUndefined());
       await manager.addStream(id, { detectorId: "pi" });
       await vi.waitFor(() => expect(store.lockState(id)).toBeUndefined());
-      expect(calls.gate).toEqual(["source.ts"]);
-      expect(calls.pi).toEqual([]);
-      expect(store.files(id)[0]?.piStatus).toBe("not-selected");
+      expect(calls).toEqual(["source.ts"]);
+      expect(store.files(id)[0]?.piStatus).toBe("checked");
       await manager.shutdown();
     },
     REAL_SCAN_TIMEOUT_MS,
   );
-
-  it("refuses to resume a pre-gate scan once the classifier gate resolves on", async () => {
-    const { historyPath, repo, store } = await createRepo();
-    const manifest = manifestHarness();
-    const started = deferred();
-    const makeManager = (
-      env: NodeJS.ProcessEnv,
-      inputDeps?: Parameters<typeof createUiRunManager>[0]["inputDeps"],
-    ) =>
-      createUiRunManager({
-        store,
-        historyPath,
-        env,
-        preflightDeps,
-        ...manifest,
-        ...(inputDeps === undefined ? {} : { inputDeps }),
-        buildDetectors: (input) => ({
-          detectors: input.streams.map((id) => ({
-            id,
-            version: `${id}@test-v1`,
-            scan: async ({ signal }) => {
-              started.resolve();
-              await new Promise<void>((resolve) => {
-                signal.addEventListener("abort", () => resolve(), {
-                  once: true,
-                });
-              });
-              return { status: "error" as const, code: "test-aborted" };
-            },
-          })),
-          ...(input.piGate === undefined
-            ? {}
-            : {
-                piGate: {
-                  version: "pi-gate@1:test-v1",
-                  concurrency: 1,
-                  timeoutMs: 1000,
-                  classify: () =>
-                    Promise.resolve({
-                      status: "error" as const,
-                      code: "probe",
-                    }),
-                },
-              }),
-          close: () => Promise.resolve(),
-        }),
-      });
-
-    // A scan recorded under the pre-default binary — its hash carries no
-    // gate block.
-    const plain = makeManager(env());
-    const { id } = await plain.start({
-      targetDir: repo,
-      streams: ["pi", "agw"],
-    });
-    await started.promise;
-    await plain.stop(id);
-    await vi.waitFor(
-      () => expect(store.getScan(id)?.status).toBe("stopped-manual"),
-      { timeout: 5000 },
-    );
-    const before = store.getScan(id);
-
-    // The same request on a build where the env address + pinned
-    // deployment resolves the gate on — the only drift is the default.
-    const gated = makeManager(
-      { ...env(), CODE_SCANNER_PI_GATE_URL: "http://127.0.0.1:8099" },
-      {
-        piGateProbe: () =>
-          Promise.resolve({
-            status: "up" as const,
-            models: [{ name: "kev-latest", run: "route-test@rev-test" }],
-          }),
-        trustedConfig: {
-          piGate: {
-            modelRevision: "rev-test",
-            routeFingerprint: "route-test",
-          },
-        },
-      },
-    );
-    await expect(
-      gated.start({
-        targetDir: repo,
-        streams: ["pi", "agw"],
-        resumeFrom: id,
-      }),
-    ).rejects.toMatchObject({ code: "resume-mismatch" });
-    await expect(
-      gated.start({
-        targetDir: repo,
-        streams: ["pi", "agw"],
-        resumeFrom: id,
-      }),
-    ).rejects.toThrow(/--no-pi-gate/);
-    await expect(gated.addStream(id, { detectorId: "oss" })).rejects.toThrow(
-      /--no-pi-gate/,
-    );
-
-    // The stored scan keeps its rows and identity — no silent rebase.
-    const after = store.getScan(id);
-    expect(after?.configHash).toBe(before?.configHash);
-    expect(after?.request).toEqual(before?.request);
-    expect(after?.status).toBe("stopped-manual");
-
-    // The explicit opt-out restores the stored identity byte-for-byte:
-    // the same scan resumes even while the env address is present.
-    const optOut = makeManager(
-      { ...env(), CODE_SCANNER_PI_GATE_URL: "http://127.0.0.1:8099" },
-      { trustedConfig: { piGate: false } },
-    );
-    const resumed = await optOut.start({
-      targetDir: repo,
-      streams: ["pi", "agw"],
-      resumeFrom: id,
-    });
-    expect(resumed.id).toBe(id);
-    await optOut.stop(id);
-    await vi.waitFor(
-      () => expect(store.getScan(id)?.status).toBe("stopped-manual"),
-      { timeout: 5000 },
-    );
-  });
-
-  it("refuses to resume a gated scan without the classifier gate", async () => {
-    const { historyPath, repo, store } = await createRepo();
-    const manifest = manifestHarness();
-    const started = deferred();
-    const pinnedPi = {
-      providerId: "relay",
-      modelId: "kev-4b",
-      modelRevision: "rev-test",
-      routeFingerprint: "route-test",
-      detectorVersion: "pi@test-v1",
-      contractVersion: "pi-review-v1",
-    } as const;
-    const makeManager = (
-      processEnv: NodeJS.ProcessEnv,
-      inputDeps?: Parameters<typeof createUiRunManager>[0]["inputDeps"],
-    ) =>
-      createUiRunManager({
-        store,
-        historyPath,
-        env: processEnv,
-        preflightDeps,
-        ...manifest,
-        ...(inputDeps === undefined ? {} : { inputDeps }),
-        buildDetectors: (input) => ({
-          detectors: input.streams.map((id) => ({
-            id,
-            version: `${id}@test-v1`,
-            ...(id === "pi" && input.piGate !== undefined
-              ? { piReviewProvenance: pinnedPi }
-              : {}),
-            scan: async ({ signal }) => {
-              started.resolve();
-              await new Promise<void>((resolve) => {
-                signal.addEventListener("abort", () => resolve(), {
-                  once: true,
-                });
-              });
-              return { status: "error" as const, code: "test-aborted" };
-            },
-          })),
-          ...(input.piGate === undefined
-            ? {}
-            : {
-                piGate: {
-                  version: "pi-gate@1:test-v1",
-                  concurrency: 1,
-                  timeoutMs: 1000,
-                  classify: () =>
-                    Promise.resolve({
-                      status: "error" as const,
-                      code: "probe",
-                    }),
-                },
-              }),
-          close: () => Promise.resolve(),
-        }),
-      });
-
-    // A CLI-style interrupted run: pinned pi provenance + a pinned gate
-    // deployment — the request snapshot records the gate identity.
-    const gated = makeManager(
-      { ...env(), CODE_SCANNER_PI_GATE_URL: "http://127.0.0.1:8099" },
-      {
-        piGateProbe: () =>
-          Promise.resolve({
-            status: "up" as const,
-            models: [{ name: "kev-latest", run: "route-test@rev-test" }],
-          }),
-        trustedConfig: {
-          piGate: {
-            modelRevision: "rev-test",
-            routeFingerprint: "route-test",
-          },
-        },
-      },
-    );
-    const { id } = await gated.start({
-      targetDir: repo,
-      streams: ["pi", "agw"],
-    });
-    await started.promise;
-    await gated.stop(id);
-    await vi.waitFor(
-      () => expect(store.getScan(id)?.status).toBe("stopped-manual"),
-      { timeout: 5000 },
-    );
-    const before = store.getScan(id);
-
-    // A UI resume resolves no --config: the pi pins and the gate are both
-    // gone. Losing the pins alone would qualify for the versioned rebase
-    // — but the gate change must refuse instead of rewriting identity.
-    const ungated = makeManager(env());
-    await expect(
-      ungated.start({
-        targetDir: repo,
-        streams: ["pi", "agw"],
-        resumeFrom: id,
-      }),
-    ).rejects.toMatchObject({ code: "resume-mismatch" });
-    await expect(
-      ungated.start({
-        targetDir: repo,
-        streams: ["pi", "agw"],
-        resumeFrom: id,
-      }),
-    ).rejects.toThrow(/classifier gate/);
-
-    // The stored scan keeps its rows and identity — no silent rebase,
-    // no extra run.
-    const after = store.getScan(id);
-    expect(after?.configHash).toBe(before?.configHash);
-    expect(after?.request).toEqual(before?.request);
-    expect(after?.status).toBe("stopped-manual");
-    expect(store.scanRuns(id)).toHaveLength(1);
-  });
 
   it("refuses a repeated pi add-stream whose interrupted run predates the +batch default", async () => {
     const { historyPath, repo, store } = await createRepo();

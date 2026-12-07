@@ -61,16 +61,6 @@ const scanSummary = (outcome: ScanOutcome) => {
     durationMs: Math.max(0, outcome.durationMs),
     usage: outcome.usage,
     pi: { piCoverage, piProvenance },
-    ...(outcome.piGateStatus === undefined
-      ? {}
-      : {
-          piGate: {
-            status: outcome.piGateStatus,
-            ...(outcome.piGateUsage === undefined
-              ? {}
-              : { usage: outcome.piGateUsage }),
-          },
-        }),
     timings: outcome.timings,
     counts: {
       files: outcome.files.length,

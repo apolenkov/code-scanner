@@ -11,10 +11,7 @@ import {
   sha256Hex,
   streamConfigHash,
 } from "@codescan/core";
-import type {
-  PiGateRequestIdentity,
-  ScanRequestSnapshot,
-} from "@codescan/history";
+import type { ScanRequestSnapshot } from "@codescan/history";
 
 import type { CentralRun } from "./central/run.js";
 import { selectedEnvPairs } from "./request-fingerprint-env.js";
@@ -23,11 +20,6 @@ import type { BuiltDetectors } from "./wire-detectors.js";
 
 export interface RequestFingerprint {
   readonly configHash: string;
-  /** The same request hashed as if the classifier gate were absent —
-   * what a pre-default build would have recorded. A stored hash equal
-   * to this but not to `configHash` is the default-jump drift alone
-   * (ADR 0014). Identical to `configHash` whenever no gate resolved. */
-  readonly configHashWithoutGate: string;
   readonly detectors: readonly string[];
   readonly request: ScanRequestSnapshot;
 }
@@ -70,40 +62,12 @@ const piLimitHashInput = (
     : {}),
 });
 
-/** Gate identity (spec pi-classifier-gate): a change to any of these
- * shifts cache keys and the resume fingerprint. One literal feeds both
- * the hash block and the stored snapshot marker — the two can never
- * disagree about which gate ran. */
-const piGateIdentity = (
-  resolved: ResolvedInput,
-  gateVersion: string | undefined,
-): PiGateRequestIdentity | undefined => {
-  const gate = resolved.config.piGate;
-  return gate === undefined || gateVersion === undefined
-    ? undefined
-    : {
-        url: gate.url,
-        model: gate.model,
-        threshold: gate.threshold,
-        questionsVersion: gateVersion,
-        timeoutMs: gate.timeoutMs,
-        ...(gate.modelRevision === undefined
-          ? {}
-          : { modelRevision: gate.modelRevision }),
-        ...(gate.routeFingerprint === undefined
-          ? {}
-          : { routeFingerprint: gate.routeFingerprint }),
-      };
-};
-
 const requestStreamHash = (
   resolved: ResolvedInput,
   selectedOssTools: readonly OssTool[] | undefined,
   piReviewProvenance: PiReviewProvenance | undefined,
-  gateVersion: string | undefined,
 ): string => {
   const { config } = resolved;
-  const gate = piGateIdentity(resolved, gateVersion);
   return streamConfigHash({
     streams: config.streams,
     ...(selectedOssTools === undefined ? {} : { ossTools: selectedOssTools }),
@@ -111,7 +75,6 @@ const requestStreamHash = (
     roster: resolved.roster,
     customSpecs: resolved.customSpecs,
     ...piLimitHashInput(config),
-    ...(gate === undefined ? {} : { piGate: gate }),
     ...(piReviewProvenance === undefined ? {} : { piReviewProvenance }),
     ...(config.fioTaskTimeoutMs === undefined
       ? {}
@@ -128,15 +91,12 @@ const requestSnapshot = (
   selectedOssTools: readonly OssTool[] | undefined,
   detectors: readonly string[],
   piReviewProvenance: PiReviewProvenance | undefined,
-  gateVersion: string | undefined,
 ): ScanRequestSnapshot => {
   const { config } = resolved;
-  const gate = piGateIdentity(resolved, gateVersion);
   return {
     v: 1,
     streams: [...config.streams].sort(compareStrings),
     ...(selectedOssTools === undefined ? {} : { ossTools: selectedOssTools }),
-    ...(gate === undefined ? {} : { piGate: gate }),
     ...(config.piMaxFiles === undefined
       ? {}
       : { piMaxFiles: config.piMaxFiles }),
@@ -182,23 +142,16 @@ const piProvenanceOf = (
   );
 };
 
-/** The versioned request hash for one gate-identity choice — the
- * adapter version string is what folds the gate block in or out. */
+/** The versioned request hash. */
 const requestConfigHash = (
   resolved: ResolvedInput,
   selectedOssTools: readonly OssTool[] | undefined,
   piReviewProvenance: PiReviewProvenance | undefined,
-  gateVersion: string | undefined,
   env: Readonly<Record<string, string | undefined>>,
 ): string =>
   hashJson([
     "code-scanner/request/v3",
-    requestStreamHash(
-      resolved,
-      selectedOssTools,
-      piReviewProvenance,
-      gateVersion,
-    ),
+    requestStreamHash(resolved, selectedOssTools, piReviewProvenance),
     selectedEnvPairs(resolved, env),
   ]);
 
@@ -216,21 +169,10 @@ export const buildRequestFingerprint = (
   const detectors = built.detectors.map(detectorIdVersion).sort(compareStrings);
   const piReviewProvenance = piProvenanceOf(built);
   return {
-    // The adapter's own identity string invalidates cache and resume.
     configHash: requestConfigHash(
       resolved,
       selectedOssTools,
       piReviewProvenance,
-      built.piGate?.version,
-      env,
-    ),
-    // A missing adapter version drops the gate block wholesale — the
-    // pre-default byte identity, cheap enough to always compute.
-    configHashWithoutGate: requestConfigHash(
-      resolved,
-      selectedOssTools,
-      piReviewProvenance,
-      undefined,
       env,
     ),
     detectors,
@@ -239,7 +181,6 @@ export const buildRequestFingerprint = (
       selectedOssTools,
       detectors,
       piReviewProvenance,
-      built.piGate?.version,
     ),
   };
 };

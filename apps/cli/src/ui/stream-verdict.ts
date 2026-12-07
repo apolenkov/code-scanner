@@ -60,7 +60,7 @@ const inputFor = (
   ...(check.stream === "pi" ? { piProviderDeferred: true } : {}),
 });
 
-export const withTimeout = async <T>(
+const withTimeout = async <T>(
   work: Promise<T>,
   ms: number = CHECK_TIMEOUT_MS,
 ): Promise<T | null> => {

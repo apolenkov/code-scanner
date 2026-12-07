@@ -53,34 +53,6 @@ export const isPiCoverage = (v: unknown): boolean =>
   v.eligible === v.selected + v.notSelected &&
   v.selected === v.checked + v.errors + v.technicalSkipped;
 
-const PI_GATE_REASONS = new Set([
-  "enabled",
-  "no-address",
-  "opt-out",
-  "no-pi",
-  "unpinned",
-  "invalid-url",
-  "probe-failed",
-  "pin-mismatch",
-  "pi-gate-disabled",
-]);
-
-/** The persisted gate block: a resolved status (closed reason set, safe
- * tokens, unit-interval threshold) plus optional live-call accounting. */
-export const isPiGate = (v: unknown): boolean =>
-  isRecord(v) &&
-  isRecord(v.status) &&
-  typeof v.status.enabled === "boolean" &&
-  isOneOf(v.status.reason, PI_GATE_REASONS) &&
-  (v.status.model === undefined || isSafeCode(v.status.model)) &&
-  (v.status.revision === undefined || isSafeCode(v.status.revision)) &&
-  (v.status.threshold === undefined || isUnitInterval(v.status.threshold)) &&
-  (v.usage === undefined ||
-    (isRecord(v.usage) &&
-      isCount(v.usage.calls) &&
-      isCount(v.usage.input) &&
-      isCount(v.usage.output)));
-
 export const isPiProvenance = (v: unknown): boolean =>
   isRecord(v) &&
   isSafeCode(v.providerId) &&

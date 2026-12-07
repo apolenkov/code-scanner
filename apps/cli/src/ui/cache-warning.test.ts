@@ -24,7 +24,7 @@ afterEach(async () => {
 });
 
 describe("UI cache permission warning", { timeout: 30_000 }, () => {
-  it("deduplicates both real cache adapters and keeps capture failures nonfatal", async () => {
+  it("sends one notice per run and keeps capture failures nonfatal", async () => {
     const f = await queueFixture();
     fixtures.push(f);
     const real =
@@ -50,34 +50,18 @@ describe("UI cache permission warning", { timeout: 30_000 }, () => {
     const deps = createUiCacheDeps({
       cacheDir,
       config: { cacheEnabled: true },
-      built: {
-        piGate: {
-          version: "synthetic",
-          concurrency: 1,
-          timeoutMs: 1,
-          classify: vi.fn(),
-        },
-      },
       central,
       warn,
     });
-    const cache = deps.cache;
-    const gate = deps.piGateDecisions;
-    if (gate === undefined) throw new Error("expected gate decision cache");
-    const key = "a".repeat(64);
-    gate.set(key, 0.5);
-    await expect(gate.flush()).resolves.toBeUndefined();
+    await expect(deps.cache.flush()).resolves.toBeUndefined();
     expect(warn).toHaveBeenCalledExactlyOnceWith(
       "Cache directory permissions could not be restricted to 0700. Check the cache directory permissions.",
     );
-    await expect(cache.flush()).resolves.toBeUndefined();
-    gate.set(key, 0.25);
-    await expect(gate.flush()).resolves.toBeUndefined();
+    await expect(deps.cache.flush()).resolves.toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(1);
     const brokenSink = createUiCacheDeps({
       cacheDir,
       config: { cacheEnabled: true },
-      built: {},
       central,
       warn: () => {
         throw new Error("synthetic-sink-failure");

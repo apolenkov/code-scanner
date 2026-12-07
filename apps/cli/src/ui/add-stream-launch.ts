@@ -46,9 +46,6 @@ const addedJobInput = (
   completed: spec.completed,
   entries: prepared.entries,
   store: deps.options.store,
-  ...(spec.piGateStatus === undefined
-    ? {}
-    : { piGateStatus: spec.piGateStatus }),
   ...(deps.retryAttempts <= 0 ? {} : { retryMaxAttempts: deps.retryAttempts }),
   ...(silent ? { silentProgress: true } : {}),
 });

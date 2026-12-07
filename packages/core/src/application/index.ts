@@ -7,7 +7,6 @@ export * from "./file-source.port.js";
 export * from "./fusion.service.js";
 export * from "./masking.service.js";
 export * from "./pi-coverage-check.js";
-export * from "./pi-gate.port.js";
 export * from "./pi-provider.js";
 export * from "./pi-result-reuse.js";
 export * from "./pi-thinking.js";

@@ -1,7 +1,5 @@
 import { compareStrings } from "./compare.js";
 import type { PiSelectionReason } from "./detector.port.js";
-import type { GateDecision } from "./scan-pi-gate.js";
-import { gateDiagnostic } from "./scan-pi-gate.js";
 import type { GroupScan } from "./scan-types.js";
 
 export const PI_STREAM_ID = "pi";
@@ -15,10 +13,6 @@ export interface PiGroupSelection {
    * selection domain: dispatched, capped by `piMaxFiles`, or cut by a stop.
    * Spec scan-orchestration counts `selected` by this field. */
   readonly selectionReason?: PiSelectionReason;
-  /** The classifier gate filtered the group out (spec
-   * pi-classifier-gate): reported `not-selected` with reason
-   * `pi-not-selected` and never dispatched. */
-  readonly filteredByGate?: true;
 }
 
 const mergePiReviews = (
@@ -126,14 +120,13 @@ const mergePiScan = (
   };
 };
 
-const piDecision = (
+const technicalSkip = (
   scan: GroupScan,
   selection: PiGroupSelection,
-  status: NonNullable<GroupScan["piStatus"]>,
   reason: NonNullable<GroupScan["piReason"]>,
 ): GroupScan => ({
   ...scan,
-  piStatus: status,
+  piStatus: "technical-skip",
   piReason: reason,
   // The reason marks membership in Pi's selection domain, not dispatch: a
   // group capped by `piMaxFiles` or cut by a stop keeps it, or
@@ -145,27 +138,21 @@ const piDecision = (
     : { piSelectionReason: selection.selectionReason }),
 });
 
+/** Why Pi never scanned a group: a read-phase exclusion, the piMaxFiles cap
+ * or a stop. */
 const skipReason = (
   selection: PiGroupSelection,
 ): NonNullable<GroupScan["piReason"]> =>
   !selection.eligible
     ? "file-excluded"
-    : selection.filteredByGate === true
-      ? "pi-not-selected"
-      : !selection.dispatch
-        ? "pi-file-cap"
-        : "scan-stopped";
-
-const skipStatus = (
-  selection: PiGroupSelection,
-): NonNullable<GroupScan["piStatus"]> =>
-  selection.filteredByGate === true ? "not-selected" : "technical-skip";
+    : !selection.dispatch
+      ? "pi-file-cap"
+      : "scan-stopped";
 
 export const mergeSelections = (
   firstPass: readonly GroupScan[],
   selections: readonly PiGroupSelection[],
   piScans: readonly GroupScan[],
-  decisions: ReadonlyMap<string, GateDecision>,
 ): GroupScan[] => {
   const piByPath = new Map(
     piScans.map((scan) => [scan.group.canonical.path, scan] as const),
@@ -179,23 +166,7 @@ export const mergeSelections = (
     const selection = selectionByPath.get(scan.group.canonical.path);
     if (selection === undefined) return scan;
     const piScan = piByPath.get(scan.group.canonical.path);
-    const decision = decisions.get(scan.group.canonical.path);
-    const diagnosed =
-      decision?.kind === "failure"
-        ? {
-            ...scan,
-            diagnostics: [
-              ...scan.diagnostics,
-              gateDiagnostic(scan.group.canonical.path, decision.code),
-            ],
-          }
-        : scan;
-    if (piScan !== undefined) return mergePiScan(diagnosed, piScan, selection);
-    return piDecision(
-      diagnosed,
-      selection,
-      skipStatus(selection),
-      skipReason(selection),
-    );
+    if (piScan !== undefined) return mergePiScan(scan, piScan, selection);
+    return technicalSkip(scan, selection, skipReason(selection));
   });
 };

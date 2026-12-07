@@ -49,8 +49,8 @@ const SCAN_TIMEOUT_MS = 3_600_000;
 const SETUP_TIMEOUT_MS = 120_000;
 const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
 
-/** Same allowlist as the Pi-gate benchmark: no gate URL and no other
- * ambient configuration leaks into the measured run. */
+/** Allowlist of the child environment: no ambient configuration leaks into
+ * the measured run. */
 const ENV_KEYS = ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "NO_PROXY"];
 
 describe.skipIf(

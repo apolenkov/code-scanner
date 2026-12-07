@@ -134,8 +134,7 @@ const fingerprintResolved: ResolvedInput = {
   targetDir: "/repo",
   internalDomains: ["CODESCAN_DOMAIN_SENTINEL"],
   roster: ["CODESCAN_ROSTER_SENTINEL"],
-  piGateStatus: { enabled: false, reason: "no-address" },
-  gateNotices: [],
+  inputNotices: [],
 };
 
 const detector = (id: Detector["id"], version: string): Detector => ({

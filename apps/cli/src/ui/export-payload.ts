@@ -85,7 +85,6 @@ const outcomeOf = (
   const end = scan.finishedAt ?? Date.now();
   const durationMs =
     safeNumber(persisted.durationMs) ?? Math.max(0, end - scan.startedAt);
-  const piGate = decodeScanSummary(persisted).piGate;
   return {
     findings,
     files: fileVerdicts,
@@ -94,10 +93,6 @@ const outcomeOf = (
     usage,
     timings,
     durationMs,
-    // Re-export keeps the resolved gate block — buildSummary reads it
-    // off the outcome, same as a live run.
-    ...(piGate === undefined ? {} : { piGateStatus: piGate.status }),
-    ...(piGate?.usage === undefined ? {} : { piGateUsage: piGate.usage }),
     status: outcomeStatus(scan.status),
     progress: {
       done: scan.progressDone,

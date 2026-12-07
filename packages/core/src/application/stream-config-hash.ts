@@ -41,20 +41,6 @@ export interface StreamHashInput {
   /** Pi reasoning level — a different level can change the verdicts, so it
    * enters the hash; the default level adds no key and hashes as before. */
   readonly piThinking?: PiThinkingLevel;
-  /** Classifier-gate settings (spec pi-classifier-gate: identity) — the
-   * endpoint, model, threshold and question version decide which groups
-   * reach Pi. Absent means no gate and hashes as before; the bearer token
-   * is a credential and never enters the fingerprint. */
-  readonly piGate?: {
-    readonly url: string;
-    readonly model: string;
-    readonly threshold: number;
-    readonly questionsVersion: string;
-    readonly timeoutMs: number;
-    /** Attested deployment pin — hashed as null when unpinned. */
-    readonly modelRevision?: string;
-    readonly routeFingerprint?: string;
-  };
   readonly piReviewProvenance?: PiReviewProvenance;
   /** Per-file FIO deadline — a limit that changes stream output. */
   readonly fioTaskTimeoutMs?: number;
@@ -160,22 +146,6 @@ export const streamConfigHash = (input: StreamHashInput): string =>
       // Legacy hash field fixed (ADR 0009): the removed laya stream is
       // always absent, exactly as before for scans without it.
       laya: null,
-      // A configured gate changes which groups reach Pi, so it MUST enter
-      // the fingerprint; an absent one adds no key at all — scans without
-      // a gate keep their exact cache and resume hashes (golden values).
-      ...(input.piGate === undefined
-        ? {}
-        : {
-            piGate: {
-              url: input.piGate.url,
-              model: input.piGate.model,
-              threshold: input.piGate.threshold,
-              questionsVersion: input.piGate.questionsVersion,
-              timeoutMs: input.piGate.timeoutMs,
-              modelRevision: input.piGate.modelRevision ?? null,
-              routeFingerprint: input.piGate.routeFingerprint ?? null,
-            },
-          }),
       maxFileBytes: input.maxFileBytes,
       // Keep the legacy hash field fixed so unjudged scan fingerprints do
       // not change when this unsupported option disappears.

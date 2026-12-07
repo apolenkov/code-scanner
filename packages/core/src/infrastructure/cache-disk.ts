@@ -1,5 +1,4 @@
-// Shared disk plumbing for the cache adapters. Both stores — findings
-// and gate decisions — write the same shape: a JSON envelope under a
+// Disk plumbing of the cache adapter: a JSON envelope under a
 // sha256-keyed file, fsynced through an exclusive temp path and atomically
 // renamed, next to a catch-all .gitignore that keeps the cache directory
 // out of the scanned repo even if the directory lives inside it.

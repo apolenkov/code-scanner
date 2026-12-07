@@ -151,7 +151,6 @@ const scanDepsInput = (
     ? manifestRecorders(run.options, run.central)
     : {}),
   ...(deadline === undefined ? {} : { deadline }),
-  piGateStatus: run.input.piGateStatus,
   ...(run.retryAttempts <= 0 ? {} : { retryMaxAttempts: run.retryAttempts }),
 });
 

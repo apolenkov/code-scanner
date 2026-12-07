@@ -72,7 +72,7 @@ const piStateOf = (scan: GroupScan) => ({
 // (detector limit, pi cap, abort gate) never checked the file —
 // "clean" would lie about coverage (spec finding-model: file verdict).
 // The two-phase pipeline keeps the same states on piStatus instead of
-// the per-stream ledger. Gate selection is not a technical skip.
+// the per-stream ledger. `not-selected` is not a technical skip.
 const skipReasonOf = (scan: GroupScan): SkipReason | undefined => {
   if (scan.group.skippedReason !== undefined) {
     return scan.group.skippedReason;
@@ -243,8 +243,8 @@ const piCoverageOf = (
   // outside the selection domain: eligible = selected + notSelected and
   // selected = checked + errors + technicalSkipped hold over eligible
   // content groups only (spec scan-orchestration: pi coverage).
-  // `notSelected` counts the groups the classifier gate filtered out —
-  // zero without a gate (spec pi-classifier-gate).
+  // `notSelected` counts paths with the stored state `not-selected`; this
+  // build never produces it.
   const eligible = (predicate: (scan: GroupScan) => boolean): number =>
     countPaths(
       scans,

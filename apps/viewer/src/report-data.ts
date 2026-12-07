@@ -2,13 +2,12 @@ import type {
   FileVerdict,
   Finding,
   PiCoverageSummary,
-  PiGateSummary,
   StreamCoverage,
 } from "@codescan/core";
 
 // Shapes the portable report shares with the scanner are the core types,
 // re-exported so viewer consumers keep one import surface.
-export type { PiCoverageSummary, PiGateSummary };
+export type { PiCoverageSummary };
 
 export type CatalogCoverage = StreamCoverage;
 
@@ -59,6 +58,5 @@ export interface ReportData {
     readonly excerptMode?: "masked" | "revealed" | "not-stored";
     readonly coverage?: CoverageByStream;
     readonly counts?: Record<string, unknown>;
-    readonly piGate?: PiGateSummary;
   };
 }

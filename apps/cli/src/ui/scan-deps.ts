@@ -6,7 +6,6 @@ import { performance } from "node:perf_hooks";
 
 import type {
   DiscoveredEntry,
-  PiGateStatus,
   ScanConfig,
   ScanDeadline,
   ScanDeps,
@@ -135,9 +134,6 @@ export interface UiScanDepsInput {
     entries: readonly TrackedManifestHash[],
   ) => void;
   readonly deadline?: ScanDeadline;
-  /** The gate state resolved at input time — reported in the outcome
-   * unless the breaker flips it mid-run (spec pi-classifier-gate). */
-  readonly piGateStatus?: PiGateStatus;
   /** Post-pass retry rounds for errored streams (0/absent disables).
    * Resolved once from CODE_SCANNER_RETRY_ATTEMPTS by the manager. */
   readonly retryMaxAttempts?: number;
@@ -220,10 +216,6 @@ export const createUiScanDeps = (input: UiScanDepsInput): ScanDeps => {
       input.recordTrackedHashes?.(input.scanId, entries),
     resume: { completed: input.completed },
     ...(input.deadline === undefined ? {} : { deadline: input.deadline }),
-    ...(input.piGateStatus === undefined
-      ? {}
-      : { piGateStatus: input.piGateStatus }),
-    ...(input.built.piGate === undefined ? {} : { piGate: input.built.piGate }),
     setTimer: timerFor(),
     ...streamControlsFor(input),
   };
@@ -240,7 +232,6 @@ export interface AddedScanDepsInput {
   readonly completed: ReadonlyMap<string, StoredDetectorResult>;
   readonly entries: readonly DiscoveredEntry[];
   readonly store: HistoryStore;
-  readonly piGateStatus?: PiGateStatus;
   readonly retryMaxAttempts?: number;
   readonly silentProgress?: boolean;
   readonly config: ScanConfig;
@@ -267,9 +258,6 @@ export const createAddedScanDeps = (input: AddedScanDepsInput): ScanDeps => {
     now: input.now,
     completed: input.completed,
     entries: input.entries,
-    ...(input.piGateStatus === undefined
-      ? {}
-      : { piGateStatus: input.piGateStatus }),
     ...(input.retryMaxAttempts === undefined || input.retryMaxAttempts <= 0
       ? {}
       : { retryMaxAttempts: input.retryMaxAttempts }),

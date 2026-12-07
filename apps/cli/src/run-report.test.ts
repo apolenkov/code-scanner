@@ -16,7 +16,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RunHistory } from "./central/history.js";
 import type { Io } from "./io.js";
 import { createProgressPrinter } from "./progress.js";
-import { executeScan, warnEnabledEgress } from "./run-report.js";
+import { executeScan } from "./run-report.js";
 
 const scanControl = vi.hoisted<{ config: unknown; outcome: unknown }>(() => ({
   config: undefined,
@@ -80,40 +80,6 @@ const configOf = (
   noFail: false,
   piBatch: false,
   customDetectors: [],
-});
-
-describe("classifier gate egress warnings", () => {
-  it("reports the origin without URL credentials, path, query or fragment", () => {
-    const warnings: string[] = [];
-    warnEnabledEgress(
-      {
-        ...configOf(),
-        piGate: {
-          url: "https://synthetic-user:synthetic-pass@gate.example/private-path?key=synthetic-key#synthetic-fragment",
-          model: "classifier",
-          threshold: 0.5,
-          timeoutMs: 1000,
-        },
-      },
-      {
-        out: () => undefined,
-        err: (line) => warnings.push(line),
-        env: {},
-        isTty: false,
-      },
-    );
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toContain("https://gate.example");
-    for (const part of [
-      "synthetic-user",
-      "synthetic-pass",
-      "private-path",
-      "synthetic-key",
-      "synthetic-fragment",
-    ]) {
-      expect(warnings[0]).not.toContain(part);
-    }
-  });
 });
 
 const piCoverage: PiCoverageSummary = {
@@ -347,32 +313,6 @@ describe("executeScan report bridge", () => {
     });
     expect(historySummary?.pi).toBe(payload.pi);
     expect(finishes[0]?.status).toBe("completed");
-  });
-
-  it("persists the gate status and usage into history like summary.json", async () => {
-    const gated: ScanOutcome = {
-      ...outcomeOf(),
-      piGateStatus: {
-        enabled: true,
-        reason: "enabled",
-        model: "kev-4b",
-        revision: "6cfce5c2",
-        threshold: 0.2,
-      },
-      piGateUsage: { calls: 1, input: 42, output: 3 },
-    };
-    const { root, finishes } = await run(configOf(), gated);
-    const summary = await jsonAt<{ piGate?: unknown }>(root, "summary.json");
-    const historySummary = finishes[0]?.summary as { piGate?: unknown };
-
-    // spec pi-classifier-gate "Статус и расход гейта в отчётности": the
-    // central history and findings.db carry the same block summary.json
-    // does — a CLI run must not drop it on the way to finish().
-    expect(summary.piGate).toEqual({
-      status: gated.piGateStatus,
-      usage: gated.piGateUsage,
-    });
-    expect(historySummary.piGate).toEqual(summary.piGate);
   });
 
   it("fails closed when an enabled Pi scan lacks report metadata", async () => {

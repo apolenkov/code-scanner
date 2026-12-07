@@ -310,48 +310,6 @@ describe("NewScanView stream availability", () => {
     ).toBeDefined();
   });
 
-  it("shows the classifier gate status below pi", async () => {
-    const api = makeApi();
-    vi.mocked(api.streams).mockResolvedValue({
-      options: OPTIONS,
-      gate: { state: "down", reason: "gate did not answer" },
-    });
-    renderNewScan(api);
-    const note = await screen.findByText(
-      /Optional classifier gate is not reachable/,
-    );
-    const pi = screen.getByRole("checkbox", { name: /pi secrets/ });
-    const oss = screen.getByRole("checkbox", { name: /OSS bundle/ });
-    // DOCUMENT_POSITION_FOLLOWING (4): the note comes after pi, before oss.
-    expect(pi.compareDocumentPosition(note) & 4).toBe(4);
-    expect(note.compareDocumentPosition(oss) & 4).toBe(4);
-  });
-
-  it("words a running classifier gate without naming a retired service", async () => {
-    const api = makeApi();
-    vi.mocked(api.streams).mockResolvedValue({
-      options: OPTIONS,
-      gate: { state: "running", reason: "answering" },
-    });
-    renderNewScan(api);
-    expect(await screen.findByText(/Classifier gate is running/)).toBeDefined();
-    expect(screen.queryByText(/Kev/)).toBeNull();
-  });
-
-  it("words an unconfigured classifier gate as optional, not broken", async () => {
-    const api = makeApi();
-    vi.mocked(api.streams).mockResolvedValue({
-      options: OPTIONS,
-      gate: { state: "off", reason: "not configured" },
-    });
-    renderNewScan(api);
-    expect(
-      await screen.findByText(
-        /Optional classifier gate is off: not configured/,
-      ),
-    ).toBeDefined();
-  });
-
   it("re-checks with a fresh request", async () => {
     const api = makeApi();
     renderNewScan(api);

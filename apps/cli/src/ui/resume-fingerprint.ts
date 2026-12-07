@@ -114,41 +114,6 @@ const piKnobs = (request: ScanRequestSnapshot): string =>
     sortedStrings(request.detectors),
   ]);
 
-/** A scan recorded before the classifier gate defaulted on — its stored
- * hash is exactly this request's hash with the gate folded out (ADR
- * 0014). The drift is the default switch alone, so the refusal names the
- * opt-out instead of the generic "inputs changed". */
-const gateDefaultJump = (
-  scan: ScanRecord,
-  current: RequestFingerprint,
-): boolean =>
-  scan.configHash !== current.configHash &&
-  scan.configHash === current.configHashWithoutGate;
-
-/** The gate identity persisted with the scan vs the one the current
- * request resolves. A stored scan that ran a gate can never be resumed
- * under no gate — or a different one — as a rebase: silently dropping
- * the gate would rewrite what evidence the scan stands for (spec
- * dashboard-history). Rows written before the marker existed carry no
- * `piGate` — absence on both sides is no drift. */
-const gateIdentityDrift = (
-  request: ScanRequestSnapshot,
-  current: RequestFingerprint,
-): boolean =>
-  JSON.stringify(request.piGate ?? null) !==
-  JSON.stringify(current.request.piGate ?? null);
-
-/** True only when the stored scan ran a gate and the current request
- * resolves none or another — the refusal may then name the gate. A
- * gate-less scan resumed under a gate is the default jump's domain:
- * it takes the `pi-gate` hint when pure and the generic one otherwise,
- * so a disappearing-gate message would be a lie there. */
-const gateLostDrift = (
-  request: ScanRequestSnapshot,
-  current: RequestFingerprint,
-): boolean =>
-  request.piGate !== undefined && gateIdentityDrift(request, current);
-
 /** True when a scan with a Pi snapshot (it records `piMode`) is resumed with
  * a changed Pi knob — questions, model or detector versions. Spec
  * dashboard-history: the Pi selection is recomputed inside the same scan as
@@ -163,8 +128,6 @@ export const incompatibleResume = (
   const request = usableRequest(scan);
   return (
     !batchDefaultJump(request, current) &&
-    !gateDefaultJump(scan, current) &&
-    !gateIdentityDrift(request, current) &&
     request.piMode !== undefined &&
     fingerprintMismatch(scan, request, current) !== undefined &&
     piKnobs(request) !== piKnobs(current.request)
@@ -180,13 +143,7 @@ export const assertResumeFingerprint = (
   if (reason !== undefined) {
     throw mismatch(
       reason,
-      batchDefaultJump(request, current)
-        ? "pi-batch"
-        : gateDefaultJump(scan, current)
-          ? "pi-gate"
-          : gateLostDrift(request, current)
-            ? "pi-gate-off"
-            : undefined,
+      batchDefaultJump(request, current) ? "pi-batch" : undefined,
     );
   }
   return request;

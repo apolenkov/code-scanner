@@ -999,7 +999,7 @@ describe("runScanCommand: central history identity", () => {
       expect(centralScan?.status).toBe("completed");
       expect(
         Object.keys(centralScan?.summary as Record<string, unknown>).sort(),
-      ).toEqual(["counts", "durationMs", "pi", "piGate", "timings", "usage"]);
+      ).toEqual(["counts", "durationMs", "pi", "timings", "usage"]);
       expect(central.scanRuns(centralScan?.id ?? "")[0]?.detail).toEqual({
         usage: (centralScan?.summary as { usage: unknown }).usage,
       });

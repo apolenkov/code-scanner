@@ -24,7 +24,6 @@ interface TailToolsProps {
   readonly totalFiles: number;
   readonly liveTotal: number;
   readonly fileRows: readonly ApiFileRow[] | undefined;
-  readonly piGate: ApiScanDetail["piGate"];
   readonly gates: ApiScanDetail["gates"];
 }
 
@@ -43,7 +42,6 @@ const TailTools = (props: TailToolsProps) => (
       ? {}
       : { streamActivity: props.streamActivity })}
     {...(props.fileRows === undefined ? {} : { fileRows: props.fileRows })}
-    {...(props.piGate === undefined ? {} : { piGate: props.piGate })}
     {...(props.ossTools === undefined ? {} : { ossTools: props.ossTools })}
     mode={props.mode}
   />
@@ -89,7 +87,6 @@ const tailPropsOf = (
   status: props.status,
   mode: props.mode,
   phases: props.phases,
-  piGate: props.scan.piGate,
   sinceAt: props.sinceAt,
   selected: props.scan.request?.streams ?? props.scan.streams,
   ...(props.scan.request?.ossTools === undefined

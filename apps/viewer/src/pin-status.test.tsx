@@ -22,18 +22,12 @@ const provenance = (
 
 describe("PiPinStatus", () => {
   it.each(
-    [
-      "unknown",
-      "latest",
-      "kev-latest",
-      "",
-      "bad pin",
-      "-invalid",
-      "a".repeat(129),
-    ].flatMap((value) => [
-      { modelRevision: value, routeFingerprint: "route-1" },
-      { modelRevision: "rev-1", routeFingerprint: value },
-    ]),
+    ["unknown", "latest", "", "bad pin", "-invalid", "a".repeat(129)].flatMap(
+      (value) => [
+        { modelRevision: value, routeFingerprint: "route-1" },
+        { modelRevision: "rev-1", routeFingerprint: value },
+      ],
+    ),
   )(
     "does not promise reuse for $modelRevision / $routeFingerprint",
     (identities) => {

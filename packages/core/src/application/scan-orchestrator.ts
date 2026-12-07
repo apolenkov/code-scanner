@@ -4,14 +4,9 @@ import { type CacheStore, createNullCacheStore } from "./cache.port.js";
 import { compareStrings } from "./compare.js";
 import type { Detector } from "./detector.port.js";
 import { fuseFindings } from "./fusion.service.js";
-import {
-  createNullPiGateDecisionStore,
-  type PiGateDecisionStore,
-} from "./pi-gate.port.js";
 import { buildVerdicts, sumCoverage, sumUsage } from "./scan-aggregation.js";
 import { elapsedMs, monotonicNow } from "./scan-clock.js";
 import type { DispatchScope } from "./scan-dispatch.js";
-import { type GateRun, reportedGateStatus } from "./scan-pi-gate.js";
 import { buildPiRunData, callDurationFor } from "./scan-pi-report.js";
 import { streamLimit } from "./scan-pipeline.js";
 import { createProgressTracker } from "./scan-progress.js";
@@ -38,10 +33,6 @@ export type {
   GroupCompleted,
   PiCoverageCounts,
   PiCoverageSummary,
-  PiGateStatus,
-  PiGateStatusReason,
-  PiGateSummary,
-  PiGateUsage,
   PiReportData,
   ScanConcurrency,
   ScanConfig,
@@ -89,17 +80,6 @@ const buildSemaphores = (
  * mis-wire plaintext into the cache (security contract, spec D6). */
 const resolveCacheStore = (config: ScanConfig, deps: ScanDeps): CacheStore =>
   config.reveal || !config.cacheEnabled ? createNullCacheStore() : deps.cache;
-
-/** Gate decisions follow the findings store's invariant: reveal or a
- * disabled cache yields the null store, and an unwired dep degenerates
- * to it instead of guessing a directory (spec pi-classifier-gate). */
-const resolveGateDecisionStore = (
-  config: ScanConfig,
-  deps: ScanDeps,
-): PiGateDecisionStore =>
-  config.reveal || !config.cacheEnabled
-    ? createNullPiGateDecisionStore()
-    : (deps.piGateDecisions ?? createNullPiGateDecisionStore());
 
 /** Per-run scope: dispatch scope plus the run start time — assembled
  * once in openRun, consumed by the phase bodies. */
@@ -165,7 +145,6 @@ const openRun = (config: ScanConfig, deps: ScanDeps): RunScope => {
       runDeps: {
         ...deps,
         cache: resolveCacheStore(config, deps),
-        piGateDecisions: resolveGateDecisionStore(config, deps),
         signal: AbortSignal.any([stop.signal, sinkCtl.signal, failCtl.signal]),
       },
     };
@@ -215,7 +194,6 @@ const assembleOutcome = (
   scans: readonly GroupScan[],
   skipped: readonly FileVerdict[],
   scope: RunScope,
-  gateRun: GateRun | undefined,
 ): ScanOutcome => {
   scope.tracker.enter("fuse");
   const fused = fuseFindings(scans.flatMap((s) => s.findings));
@@ -225,7 +203,6 @@ const assembleOutcome = (
     scope.enabled,
     scope.config,
   );
-  const piGateStatus = reportedGateStatus(scope.deps.piGateStatus, gateRun);
   return {
     findings: fused,
     files: buildVerdicts(scans, readSkipped, fused),
@@ -233,8 +210,6 @@ const assembleOutcome = (
     diagnostics: scans.flatMap((s) => s.diagnostics),
     usage: sumUsage(scans),
     ...piData,
-    ...(piGateStatus === undefined ? {} : { piGateStatus }),
-    ...(gateRun === undefined ? {} : { piGateUsage: gateRun.usage }),
     durationMs: scope.deps.now() - scope.started,
     status: statusOf(scope.stop.reason()),
     progress: scope.tracker.enter("done"),
@@ -255,8 +230,8 @@ export const runScan = async (
   // never leak it.
   try {
     const { groups, skipped } = await discoverAndRead(scope);
-    const { scans, gateRun } = await runTwoPhaseGroups(groups, scope);
-    return assembleOutcome(scans, skipped, scope, gateRun);
+    const scans = await runTwoPhaseGroups(groups, scope);
+    return assembleOutcome(scans, skipped, scope);
   } finally {
     scope.stop.dispose();
   }

@@ -1,4 +1,4 @@
-import type { GateStatus, StreamOption } from "../api/types.js";
+import type { StreamOption } from "../api/types.js";
 import type { StreamSelection } from "../components/stream-checkboxes.js";
 import { StreamCheckboxes } from "../components/stream-checkboxes.js";
 import { useScanForm } from "../hooks/use-scan-form.js";
@@ -63,32 +63,6 @@ const PresetBar = ({ form }: { readonly form: ScanForm }) => {
   );
 };
 
-/** Classifier gate line below the pi stream, in plain words. */
-const GateNote = ({ gate }: { readonly gate: GateStatus | undefined }) => {
-  if (gate === undefined) return null;
-  if (gate.state === "running") {
-    return (
-      <p className="pl-6 text-xs text-ink-2">
-        Classifier gate is running — files it clears skip Pi, so the scan is
-        faster
-      </p>
-    );
-  }
-  if (gate.state === "down") {
-    return (
-      <p className="pl-6 text-xs text-ink-2">
-        Optional classifier gate is not reachable — every file goes to Pi
-        (slower)
-      </p>
-    );
-  }
-  return (
-    <p className="pl-6 text-xs text-ink-2">
-      Optional classifier gate is off: {gate.reason}
-    </p>
-  );
-};
-
 /** The stored AGW rejection is a fallback only: the live check owns the
  * truth, and an unknown verdict keeps the last-scan warning. */
 const showAgwFallback = (form: ScanForm): boolean => {
@@ -141,7 +115,6 @@ export const StreamPicker = ({
       <PresetBar form={form} />
       <StreamCheckboxes
         options={form.streamOptions.data?.options ?? []}
-        piNote={<GateNote gate={form.streamOptions.data?.gate} />}
         value={value}
         onChange={onChange}
       />

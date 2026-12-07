@@ -27,16 +27,6 @@ const inputHashes = (value: unknown): boolean =>
 const unitInterval = (value: unknown): boolean =>
   typeof value === "number" && value >= 0 && value <= 1;
 
-const piGateIdentity = (value: unknown): boolean =>
-  isRecord(value) &&
-  isString(value.url) &&
-  isString(value.model) &&
-  unitInterval(value.threshold) &&
-  isString(value.questionsVersion) &&
-  safeCount(value.timeoutMs) &&
-  (value.modelRevision === undefined || isString(value.modelRevision)) &&
-  (value.routeFingerprint === undefined || isString(value.routeFingerprint));
-
 // Stream ids are token-checked where they are used (the UI read model
 // filters members), so a damaged member does not hide the whole scan.
 const REQUIRED: Readonly<Record<string, (value: unknown) => boolean>> = {
@@ -54,7 +44,6 @@ const OPTIONAL: Readonly<Record<string, (value: unknown) => boolean>> = {
   piMode: (value) => value === "full" || value === "triage",
   piTriageThreshold: unitInterval,
   piReviewProvenance: (value) => parsePiReviewProvenance(value) !== undefined,
-  piGate: piGateIdentity,
 };
 
 /** Name of the first invalid field, or undefined for a valid snapshot. */

@@ -28,7 +28,6 @@ const ALLOWLIST = [
   "pi-context-exceeded pi-windowed",
   "pi-verdict-invalid pi-review-invalid pi-excerpt-dropped pi-file-too-large pi-empty-file",
   "pi-scan-aborted pi-batch-fallback pi-batch-misattributed",
-  "pi-gate-error pi-gate-invalid pi-gate-disabled",
   "pi-review-shape pi-review-count pi-review-source pi-review-reason pi-review-citation",
   "oss-gitleaks-spawn oss-gitleaks-exit oss-gitleaks-report-parse",
   "oss-gitleaks-cleanup oss-gitleaks-staging oss-gitleaks-stage-collision",

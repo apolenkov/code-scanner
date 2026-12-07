@@ -28,7 +28,7 @@ export interface CacheFileEnvelope {
   readonly findings: readonly Finding[];
 }
 
-export const hasOnlyKeys = (
+const hasOnlyKeys = (
   value: Record<string, unknown>,
   keys: ReadonlySet<string>,
 ): boolean => Object.keys(value).every((key) => keys.has(key));

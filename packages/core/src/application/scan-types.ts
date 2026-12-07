@@ -21,7 +21,6 @@ import type {
 import type { DiscoveredEntry, FileDiscovery } from "./discovery.port.js";
 import type { FileSource } from "./file-source.port.js";
 import type { MaskEdge } from "./masking.service.js";
-import type { PiGate, PiGateDecisionStore } from "./pi-gate.port.js";
 import type { Semaphore } from "./semaphore.js";
 
 /** Public run types + internal pipeline-phase types
@@ -64,26 +63,6 @@ export interface ScanConfig {
   readonly configHash: string;
   /** File-count cap for the pi stream (by sorted canonical paths). */
   readonly piMaxFiles?: number;
-  /** Classifier gate in front of Pi (spec pi-classifier-gate). Absent
-   * means no gate: every eligible group goes to Pi. */
-  readonly piGate?: PiGateConfig;
-}
-
-/** Selection half of the gate settings: only what the Pi selection needs.
- * The endpoint, model and timeout belong to the adapter the composition
- * root builds (@codescan/detectors), and all of them — endpoint
- * included — enter the resume fingerprint (spec pi-classifier-gate). */
-export interface PiGateConfig {
-  /** Files with a score below this threshold are not sent to Pi. */
-  readonly threshold: number;
-  /** Deployment identity — every present field enters the gate-decision
-   * cache key. Optional because the adapter owns the wire values; the
-   * composition root passes the resolved set verbatim. */
-  readonly url?: string;
-  readonly model?: string;
-  readonly timeoutMs?: number;
-  readonly modelRevision?: string;
-  readonly routeFingerprint?: string;
 }
 
 /** Run phases reported through {@link ScanDeps.onProgress}. */
@@ -170,17 +149,6 @@ export interface ScanDeps {
    * when config.reveal or !config.cacheEnabled, so the reveal↔cache
    * security contract is enforced inside runScan, not by convention. */
   readonly cache: CacheStore;
-  /** Classifier gate adapter; present only when the run configured one.
-   * Without it no group is filtered (spec pi-classifier-gate). */
-  readonly piGate?: PiGate;
-  /** Gate-decision store — a namespace of its own, never the findings
-   * cache. The orchestrator substitutes the null store under
-   * reveal/`--no-cache`, same as {@link cache}. */
-  readonly piGateDecisions?: PiGateDecisionStore;
-  /** The gate's resolved state for this run (spec pi-classifier-gate
-   * "autodetection") — reported verbatim unless the circuit breaker
-   * flips it to `pi-gate-disabled` mid-run. */
-  readonly piGateStatus?: PiGateStatus;
   readonly now: () => number;
   /** Injected monotonic clock for measured scan timings, in milliseconds. */
   readonly monotonicNow: () => number;
@@ -269,47 +237,6 @@ export interface ScanUsage {
   readonly piAttempts: number;
 }
 
-/** Why the classifier gate is in its state (spec pi-classifier-gate
- * "autodetection"). A closed set — summaries and the dashboard key off
- * these codes. `pi-gate-disabled` is the run-time circuit breaker: three
- * consecutive gate failures switch the gate off for the rest of the run. */
-export type PiGateStatusReason =
-  | "enabled"
-  | "no-address"
-  | "opt-out"
-  | "no-pi"
-  | "unpinned"
-  | "invalid-url"
-  | "probe-failed"
-  | "pin-mismatch"
-  | "pi-gate-disabled";
-
-/** The gate's state for a run — resolved once, reported verbatim. */
-export interface PiGateStatus {
-  readonly enabled: boolean;
-  readonly reason: PiGateStatusReason;
-  readonly model?: string;
-  /** Attested pin (or the served run for an unpinned explicit gate). */
-  readonly revision?: string;
-  readonly threshold?: number;
-}
-
-/** Gate-call token accounting — kept out of `ScanUsage.piTokens`, which
- * stays Pi-only (spec pi-classifier-gate). */
-export interface PiGateUsage {
-  readonly calls: number;
-  readonly input: number;
-  readonly output: number;
-}
-
-/** The persisted gate block — resolved status plus live-call
- * accounting. `usage` is absent when the gate never ran (resolved
- * disabled, no Pi stream, a dead probe). */
-export interface PiGateSummary {
-  readonly status: PiGateStatus;
-  readonly usage?: PiGateUsage;
-}
-
 /** Aggregate Pi review coverage for a run. Path counts are per repo path;
  * `calls` counts unique SHA-256 groups that invoked Pi. */
 export interface PiCoverageCounts {
@@ -350,13 +277,6 @@ export interface ScanOutcome {
   readonly piCoverage?: PiCoverageSummary;
   /** Present even when Pi produced no findings, if the stream was enabled. */
   readonly piProvenance?: PiReviewProvenance | null;
-  /** The gate's state for this run — verbatim from the composition
-   * root's resolution, or `pi-gate-disabled` when the circuit breaker
-   * tripped mid-run (spec pi-classifier-gate). */
-  readonly piGateStatus?: PiGateStatus;
-  /** Gate-call token accounting — kept out of `usage.piTokens`, which
-   * stays Pi-only. Present when the gate ran this run. */
-  readonly piGateUsage?: PiGateUsage;
   readonly durationMs: number;
   readonly timings: ScanTimings;
   readonly status: ScanStatus;

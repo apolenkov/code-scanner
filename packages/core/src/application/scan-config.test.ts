@@ -177,41 +177,6 @@ describe("resolveScanConfig precedence (CLI flag > config file > default)", () =
     expect(resolved.customDetectors).toEqual([customSpec]);
   });
 
-  it("resolves no gate when the run opts out", () => {
-    const file: ScanFileConfig = {
-      piGate: { url: "http://127.0.0.1:8009" },
-    };
-    // The flag is unconditional.
-    expect(resolveScanConfig({ noPiGate: true }, file).piGate).toBeUndefined();
-    // A trusted piGate:false drops the file address...
-    expect(resolveScanConfig({}, { piGate: false }).piGate).toBeUndefined();
-    // ...but an explicit --pi-gate-url still wins (flag > file).
-    expect(
-      resolveScanConfig(
-        { piGateUrl: "http://127.0.0.1:8009" },
-        { piGate: false },
-      ).piGate,
-    ).toMatchObject({ url: "http://127.0.0.1:8009" });
-  });
-
-  it("carries the gate deployment pin through resolution", () => {
-    const resolved = resolveScanConfig(
-      {},
-      {
-        piGate: {
-          url: "http://127.0.0.1:8009",
-          modelRevision: "rev-1",
-          routeFingerprint: "route-1",
-        },
-      },
-    );
-    expect(resolved.piGate).toMatchObject({
-      url: "http://127.0.0.1:8009",
-      modelRevision: "rev-1",
-      routeFingerprint: "route-1",
-    });
-  });
-
   it("honours injected machine defaults (oss workers follow the host)", () => {
     const resolved = resolveScanConfig({}, undefined, {
       ...SCAN_DEFAULTS,

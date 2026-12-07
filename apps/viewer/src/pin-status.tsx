@@ -6,11 +6,7 @@ import type { PiProvenanceSummary } from "./report-data.js";
 /** Browser-safe mirror of core `isPinnedIdentity`: the core barrel also
  * exports Node adapters and cannot enter the portable report bundle. */
 const PINNED_IDENTITY = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$/;
-const MUTABLE_ALIASES: ReadonlySet<string> = new Set([
-  "unknown",
-  "latest",
-  "kev-latest",
-]);
+const MUTABLE_ALIASES: ReadonlySet<string> = new Set(["unknown", "latest"]);
 
 const pinnedIdentity = (value: unknown): boolean =>
   typeof value === "string" &&

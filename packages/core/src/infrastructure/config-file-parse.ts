@@ -14,7 +14,6 @@ import { isRecord } from "../domain/finding.js";
 import { badConfig } from "./config-file.error.js";
 import { ConfigFileError } from "./config-file.error.js";
 import { parsePiSection } from "./config-file-parse-pi.js";
-import { parsePiGate } from "./config-file-parse-pigate.js";
 import {
   piModeField,
   piTriageThresholdField,
@@ -46,7 +45,6 @@ const ROOT_KEYS = new Set([
   "fioTaskTimeoutMs",
   "out",
   "laya",
-  "piGate",
   "pi",
   "customDetectors",
 ]);
@@ -242,11 +240,6 @@ const parseRoot = (raw: Record<string, unknown>): ScanFileConfig => {
     // Removed (ADR 0009): accepted as a bare presence marker; the CLI
     // rejects it in an explicit --config and ignores it in a repo config.
     ...withOpt("laya", raw.laya),
-    // `piGate: false` is the explicit opt-out of implicit (env/config)
-    // addresses — it reaches the parsed config verbatim.
-    ...(raw.piGate === false
-      ? { piGate: false as const }
-      : optSub("piGate", raw, parsePiGate)),
     ...(raw.pi === undefined ? {} : parsePiSection(raw.pi)),
     ...optSub("customDetectors", raw, parseCustomDetectors),
   };

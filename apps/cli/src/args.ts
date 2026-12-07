@@ -38,15 +38,6 @@ Scan options:
                           (on by default — the flag is an explicit no-op)
   --no-pi-batch           per-file pi calls — opt out of the default
                           batch mode
-  --pi-gate-url <url>     classifier gate before pi: only files scoring at
-                          or above the threshold reach pi (local service;
-                          a remote address must be https)
-  --pi-gate-threshold <p> gate skip threshold 0..1 (default 0.2 — files
-                          scoring below it are not sent to pi)
-  --pi-gate-model <name>  model name in the gate request (default
-                          kev-latest)
-  --no-pi-gate            classifier gate off for this run — overrides
-                          CODE_SCANNER_PI_GATE_URL and config piGate
   --agw-concurrency <n>   agw stream concurrency (1..128)
   --no-cache              bypass the incremental cache
   --reveal                do not mask excerpts (plaintext report — sensitive)
@@ -99,10 +90,6 @@ export interface ScanFlagValues {
   readonly piConcurrency?: number;
   readonly piMaxFiles?: number;
   readonly piBatch?: boolean;
-  readonly piGateUrl?: string;
-  readonly piGateThreshold?: number;
-  readonly piGateModel?: string;
-  readonly noPiGate?: boolean;
   readonly agwConcurrency?: number;
   readonly noCache?: boolean;
   readonly reveal?: boolean;

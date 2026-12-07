@@ -48,35 +48,6 @@ describe("streamConfigHash canonicalization", () => {
   });
 });
 
-describe("streamConfigHash — piGate identity", () => {
-  const gate = {
-    url: "http://127.0.0.1:8009",
-    model: "kev-latest",
-    threshold: 0.2,
-    questionsVersion: "laya-questions-2",
-    timeoutMs: 30_000,
-  } as const;
-
-  it("absorbs the deployment pin into the hash", () => {
-    const unpinned = streamConfigHash({ ...base, piGate: gate });
-    const pinned = streamConfigHash({
-      ...base,
-      piGate: { ...gate, modelRevision: "rev-1", routeFingerprint: "route-1" },
-    });
-    expect(pinned).not.toBe(unpinned);
-    expect(
-      streamConfigHash({
-        ...base,
-        piGate: {
-          ...gate,
-          modelRevision: "rev-2",
-          routeFingerprint: "route-1",
-        },
-      }),
-    ).not.toBe(pinned);
-  });
-});
-
 describe("streamConfigHash pi window", () => {
   it("keeps the legacy hash without the key and splits explicit windows", () => {
     const legacy = streamConfigHash({ ...base });

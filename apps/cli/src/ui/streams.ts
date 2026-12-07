@@ -69,7 +69,6 @@ export const resolveUiInput = async (
     },
     {
       ...deps,
-      requirePiProvider: deps?.configPath !== undefined,
       ...(dataDir === undefined ? {} : { dataDir }),
     },
   );
