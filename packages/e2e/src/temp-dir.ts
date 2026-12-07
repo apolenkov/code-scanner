@@ -4,16 +4,23 @@
 // `.git/info`. Node retries ENOTEMPTY/EBUSY/EPERM natively; force+recursive
 // alone does not wait.
 //
-// This module doubles as the leftover-tempdir witness: the package's test
-// and scale-smoke scripts end with `node src/temp-dir.ts`, which runs the
-// check below after `vitest run` completes. Any e2e-owned directory left
-// in os.tmpdir() or a direct Vitest sandbox tmp directory — including
-// debris from an earlier crashed run — exits 1 and names the offenders. The prefix list is deliberately narrow: suites
-// in other packages share tmpdir under `pnpm -r` (e.g.
-// code-scanner-git-discovery-*) and must not be flagged here.
+// This module doubles as the leftover-tempdir witness and its runner. The
+// package's test, scale-smoke and recall:live scripts run
+// `node src/temp-dir.ts --run vitest run …`: the runner creates a private
+// mkdtemp directory (cs-e2e-run-*) in os.tmpdir(), hands it to the command as
+// TMPDIR and, once the command has ended, checks ONLY that directory for
+// e2e-owned leftovers: directly in it and in the tmp of a direct Vitest
+// sandbox (codescan-test-root-*). Everything else in the shared tmpdir — a
+// live Vitest run of another tab or package, debris of earlier runs — is
+// neither read, counted nor removed, so it cannot fail this run. A clean run
+// removes its directory; leftovers keep it, are named, and exit 1.
+// `node src/temp-dir.ts <run directory>` runs the check alone. The prefix
+// list is deliberately narrow: suites in other packages (e.g.
+// code-scanner-git-discovery-*) must not be flagged here.
 
+import { spawn } from "node:child_process";
 import { realpathSync } from "node:fs";
-import { readdir, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,6 +47,12 @@ const E2E_TEMP_PREFIXES = [
   "codescan-pi-profile-",
 ] as const;
 
+/** Per-run directory prefix. It is neither an e2e prefix nor
+ * `codescan-test-root-`, and the sandbox lives one level below it, so a
+ * checkout running the older witness over the shared tmpdir never mistakes a
+ * live run directory for a leftover. */
+const RUN_DIR_PREFIX = "cs-e2e-run-";
+
 const e2eDirectories = async (root: string): Promise<string[]> =>
   (await readdir(root, { withFileTypes: true }))
     .filter(
@@ -49,22 +62,24 @@ const e2eDirectories = async (root: string): Promise<string[]> =>
     )
     .map((entry) => join(root, entry.name));
 
-const listLeftoverTempDirs = async (): Promise<readonly string[]> => {
-  const root = tmpdir();
-  const leftovers = await e2eDirectories(root);
-  const sandboxes = (await readdir(root, { withFileTypes: true })).filter(
+/** E2E-owned leftovers inside one run directory; nothing outside it is read. */
+const listLeftoverTempDirs = async (
+  runDir: string,
+): Promise<readonly string[]> => {
+  const leftovers = await e2eDirectories(runDir);
+  const sandboxes = (await readdir(runDir, { withFileTypes: true })).filter(
     (entry) =>
       entry.isDirectory() && entry.name.startsWith("codescan-test-root-"),
   );
   for (const sandbox of sandboxes) {
-    const path = join(root, sandbox.name);
+    const path = join(runDir, sandbox.name);
     try {
       const hasTmp = (await readdir(path, { withFileTypes: true })).some(
         (entry) => entry.name === "tmp" && entry.isDirectory(),
       );
       if (hasTmp) leftovers.push(...(await e2eDirectories(join(path, "tmp"))));
     } catch (error: unknown) {
-      // Concurrent teardown may remove a sandbox between directory listings.
+      // A sandbox may vanish between the two directory listings.
       if (!(
         error instanceof Error &&
         "code" in error &&
@@ -91,17 +106,78 @@ const isMain = ((): boolean => {
   }
 })();
 
-if (isMain) {
+const USAGE =
+  "usage: node src/temp-dir.ts <run directory> | node src/temp-dir.ts --run <command> [args...]\n" +
+  "The witness checks only the run directory it is given, never the shared tmpdir.\n";
+
+/** Reports leftovers of one run directory. Resolves true when it is clean. */
+const checkRunDir = async (runDir: string): Promise<boolean> => {
   // A failed listing is itself a failure of the check: report it instead of
   // exiting 0 on an unhandled rejection.
-  const leftover = await listLeftoverTempDirs().catch((error: unknown) => {
-    process.stderr.write(`e2e temp-directory check failed: ${String(error)}\n`);
-    process.exit(1);
-  });
+  const leftover = await listLeftoverTempDirs(runDir).catch(
+    (error: unknown) => {
+      process.stderr.write(
+        `e2e temp-directory check failed: ${String(error)}\n`,
+      );
+      return undefined;
+    },
+  );
+  if (leftover === undefined) return false;
   if (leftover.length > 0) {
     process.stderr.write(
-      `e2e left temp directories in ${tmpdir()}: ${leftover.join(", ")}\n`,
+      `e2e left temp directories in ${runDir}: ${leftover.join(", ")}\n` +
+        `The run directory is kept for inspection; remove it afterwards.\n`,
     );
+    return false;
+  }
+  return true;
+};
+
+/** Runs `command` with TMPDIR set to a private run directory, then checks
+ * only that directory. Exit code: the command's own when it fails, else 1 on
+ * leftovers or a failed check, else 0. */
+const runScoped = async (command: string, args: string[]): Promise<number> => {
+  const runDir = await mkdtemp(join(tmpdir(), RUN_DIR_PREFIX));
+  const exitCode = await new Promise<number>((done) => {
+    const child = spawn(command, args, {
+      stdio: "inherit",
+      env: { ...process.env, TMPDIR: runDir },
+    });
+    // The terminal delivers Ctrl-C to the child itself; a kill aimed at this
+    // process alone has to be passed on, or the child would outlive it.
+    process.on("SIGINT", () => undefined);
+    for (const signal of ["SIGTERM", "SIGHUP"] as const)
+      process.on(signal, () => child.kill(signal));
+    child.on("error", (error) => {
+      process.stderr.write(
+        `e2e run failed to start ${command}: ${error.message}\n`,
+      );
+      done(1);
+    });
+    child.on("close", (code, signal) => {
+      if (signal !== null)
+        process.stderr.write(`e2e run: ${command} ended with ${signal}\n`);
+      done(code ?? 1);
+    });
+  });
+  const clean = await checkRunDir(runDir);
+  if (clean) await removeTempDir(runDir);
+  return exitCode !== 0 ? exitCode : clean ? 0 : 1;
+};
+
+if (isMain) {
+  const [first, ...rest] = process.argv.slice(2);
+  if (first === "--run") {
+    const [command, ...args] = rest;
+    if (command === undefined) {
+      process.stderr.write(USAGE);
+      process.exit(2);
+    }
+    process.exit(await runScoped(command, args));
+  } else if (first === undefined) {
+    process.stderr.write(USAGE);
+    process.exit(2);
+  } else if (!(await checkRunDir(first))) {
     process.exit(1);
   }
 }
