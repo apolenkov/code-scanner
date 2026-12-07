@@ -16,7 +16,7 @@ import type {
   ScanRequestSnapshot,
 } from "@codescan/history";
 
-import type { CentralRun } from "./central-run.js";
+import type { CentralRun } from "./central/run.js";
 import { selectedEnvPairs } from "./request-fingerprint-env.js";
 import type { ResolvedInput } from "./scan-input.js";
 import type { BuiltDetectors } from "./wire-detectors.js";
@@ -116,6 +116,7 @@ const requestStreamHash = (
     ...(config.fioTaskTimeoutMs === undefined
       ? {}
       : { fioTaskTimeoutMs: config.fioTaskTimeoutMs }),
+    ...(config.maskEdge === undefined ? {} : { maskEdge: config.maskEdge }),
     maxFileBytes: config.maxFileBytes,
   });
 };

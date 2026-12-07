@@ -13,7 +13,7 @@ import type {
 /** Progress accounting and stream-key helpers for runScan resume state. */
 
 /** Canonical stream key inside a resume key / history stream row
- * (`<sha>|<streamKey>` — plan "StreamKey contract"). A non-oss stream
+ * (`<sha>|<streamKey>`, the StreamKey contract). A non-oss stream
  * keys by its detector id; the `oss` stream keys by its tool subset —
  * `oss:` + sorted unique tools joined `+`. The full set, explicit or
  * absent, collapses to bare `oss`: a historical `sha|oss` key always

@@ -13,7 +13,7 @@ import { join } from "node:path";
 import type { CustomDetectorSpec } from "@codescan/core";
 import { describe, expect, it } from "vitest";
 
-import { TEST_PI_PROVIDER } from "./pi-provider.fixture.js";
+import { TEST_PI_PROVIDER } from "./pi/provider.fixture.js";
 import type { ExecProbe, PreflightDeps, PreflightInput } from "./preflight.js";
 import { runPreflight } from "./preflight.js";
 
@@ -80,7 +80,7 @@ describe("runPreflight", () => {
         import { execProbe } from ${JSON.stringify(new URL("./tool-probe.ts", import.meta.url).href)};
         const report = await runPreflight(${JSON.stringify(baseInput({ targetDir: target, configDir: operator, streams: ["checker"], customDetectors: [{ id: "checker", kind: "command", command: "./checker", args: [] }] }))}, {
           exec: execProbe({ PATH: ${JSON.stringify(process.env.PATH)} }), env: {},
-          probeUrl: async () => ({ ok: true }), exists: async () => false,
+          probeUrl: async () => ({ ok: true }), exists: async (path) => path === ${JSON.stringify(target)},
         });
         process.stdout.write(JSON.stringify(report.issues));
       `;
@@ -243,6 +243,22 @@ describe("runPreflight", () => {
       "--is-inside-work-tree",
       "/repo",
     ]);
+  });
+
+  it("missing target dir → names the path, not a missing git", async () => {
+    const calls: string[] = [];
+    const report = await runPreflight(
+      baseInput(),
+      baseDeps({
+        exists: (path) => Promise.resolve(path !== "/repo"),
+        exec: (cmd) => {
+          calls.push(cmd);
+          return Promise.resolve(ok);
+        },
+      }),
+    );
+    expect(report.issues[0]).toBe('preflight: "/repo" does not exist');
+    expect(calls).not.toContain("git");
   });
 
   it("not a git repo → actionable issue", async () => {
@@ -423,7 +439,7 @@ describe("runPreflight", () => {
     expect(report.issues).toEqual([]);
   });
 
-  it("missing corporate keys suggest the local --streams oss run once, outside the issues", async () => {
+  it("missing external-stream keys suggest the local --streams oss run once, outside the issues", async () => {
     const report = await runPreflight(
       baseInput({ streams: ["agw", "pi"] }),
       baseDeps({ env: {} }),
@@ -448,7 +464,7 @@ describe("runPreflight", () => {
     expect(report.hints).toHaveLength(1);
   });
 
-  it("a failed oss stream (missing gitleaks) gets no corporate hint", async () => {
+  it("a failed oss stream (missing gitleaks) gets no external-services hint", async () => {
     const report = await runPreflight(
       baseInput({ streams: ["oss"] }),
       baseDeps({

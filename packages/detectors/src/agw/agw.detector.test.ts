@@ -202,7 +202,7 @@ describe("createAgwDetector", () => {
     expect(found[0]?.span?.startLine).toBe(2);
   });
 
-  it("overlap duplicate AGW hits fuse to one finding (CS-AUD-63)", async () => {
+  it("overlap duplicate AGW hits fuse to one finding", async () => {
     const original = "Jane Doe";
     const submittedTexts: string[] = [];
     let currentText = "";
@@ -373,7 +373,7 @@ describe("createAgwDetector", () => {
     expect(calls).toEqual([]);
   });
 
-  it("a non-AgwError inside the scan → agw-internal, not a transport code (CS-AUD-34)", async () => {
+  it("a non-AgwError inside the scan → agw-internal, not a transport code", async () => {
     // A signal that is not an AbortSignal breaks AbortSignal.any inside
     // the client — an internal-surface contract violation, not a wire
     // failure; it must not masquerade as agw-fetch-failed.

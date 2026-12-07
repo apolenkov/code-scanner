@@ -81,11 +81,11 @@ export const createActivityTracker = (): {
     now: number,
   ) => Readonly<Record<string, number>>;
 } => {
-  const holder = { current: emptyStreamActivityState() };
+  let current = emptyStreamActivityState();
   return {
     track: (perStream, now) => {
-      holder.current = nextStreamActivity(holder.current, perStream, now);
-      return holder.current.activity;
+      current = nextStreamActivity(current, perStream, now);
+      return current.activity;
     },
   };
 };

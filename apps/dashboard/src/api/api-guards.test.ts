@@ -39,7 +39,7 @@ const piReview = {
   },
 } as const;
 
-describe("C8 dashboard response guards", () => {
+describe("Pi report block response guards", () => {
   it("rejects nonboolean cache warning payloads at the wire boundary", () => {
     expect(() =>
       asScanDetail({

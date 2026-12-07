@@ -1,7 +1,7 @@
 // The `pi` config section (spec detector-pi-agent): deployment pins and the
 // provider, key variable and model of the stream.
 
-/** Where the Pi stream talks to (spec detector-pi-agent, TASK-894.01): the
+/** Where the Pi stream talks to (spec detector-pi-agent): the
  * provider id, the name of the environment variable holding its key and the
  * model id. Trusted `--config` only; there are no defaults. */
 export interface PiProviderConfig {

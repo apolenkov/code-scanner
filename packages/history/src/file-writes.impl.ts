@@ -189,7 +189,7 @@ const fencedRecordGroup = (
   ctx.lock.assertOwner(o.owner, scanId);
   // Existence is probed inside the write transaction, behind the
   // ownership check — a fenced-out caller learns only ownership loss,
-  // never whether the scan id exists (CS-AUD-41).
+  // never whether the scan id exists.
   const reveal = ctx.requireScan(scanId).reveal;
   assertActiveRun(ctx, scanId, o.owner, o.runId);
   const superseded = supersedeCheckedStreams(ctx, scanId, group);

@@ -13,9 +13,10 @@ import type { CustomDetectorSpec, PiProviderFileConfig } from "@codescan/core";
 import { missingPiProviderFields, OSS_TOOLS } from "@codescan/core";
 
 import { safeOrigin } from "./loopback-url.js";
-import { isForeignKeyEnv } from "./pi-key-env.js";
+import { isForeignKeyEnv } from "./pi/key-env.js";
 import { checkAgwBaseUrl } from "./preflight-agw-url.js";
 import { gateBoundaryIssue } from "./preflight-gate.js";
+import { gitTargetIssue } from "./preflight-git.js";
 
 /** Outcome of an executable probe. `not-found` means the executable is
  * absent from PATH (ENOENT); `failed` means it ran but errored — for
@@ -220,9 +221,9 @@ const agwCheck = async (
   return issues;
 };
 
-const LOCAL_HINT = "hint: to skip corporate services use --streams oss";
+const LOCAL_HINT = "hint: to skip external services use --streams oss";
 
-const corporateChecks = async (
+const externalChecks = async (
   input: PreflightInput,
   deps: PreflightDeps,
 ): Promise<readonly string[]> => [
@@ -290,23 +291,13 @@ export const runPreflight = async (
 ): Promise<PreflightReport> => {
   const issues: string[] = [];
 
-  const git = await deps.exec(
-    "git",
-    ["-c", "core.fsmonitor=false", "rev-parse", "--is-inside-work-tree"],
-    input.targetDir,
-  );
-  if (!git.ok) {
-    issues.push(
-      git.reason === "not-found"
-        ? "preflight: git executable not found — install git"
-        : `preflight: "${input.targetDir}" is not a readable git repository (git rev-parse failed: ${git.detail})`,
-    );
-  }
+  const targetIssue = await gitTargetIssue(input.targetDir, deps);
+  if (targetIssue !== undefined) issues.push(targetIssue);
 
   if (input.streams.includes("oss"))
     issues.push(...(await ossCheck(input, deps)));
-  const corporate = await corporateChecks(input, deps);
-  issues.push(...corporate, ...(await customChecks(input, deps)));
+  const external = await externalChecks(input, deps);
+  issues.push(...external, ...(await customChecks(input, deps)));
   if (input.piGateUrl !== undefined) {
     const issue = gateBoundaryIssue(input.piGateUrl);
     if (issue !== undefined) issues.push(issue);
@@ -321,6 +312,6 @@ export const runPreflight = async (
   return {
     issues,
     notes,
-    hints: corporate.length > 0 ? [LOCAL_HINT] : [],
+    hints: external.length > 0 ? [LOCAL_HINT] : [],
   };
 };

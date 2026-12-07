@@ -2,11 +2,10 @@
 # runs in pre-push, followed by a separate online pass for URLs.
 include_fragments = "full"
 no_progress = true
-exclude_path = ["node_modules", ".worktrees", "openspec/changes/archive"]
-# Internal GitLab and local-only hosts are unreachable from the check machine.
+exclude_path = ["node_modules", ".worktrees"]
+# Local-only hosts are unreachable from the check machine.
 exclude = [
   '^https?://(localhost|127\.0\.0\.1)',
-  '^https?://gitlab\.northwind\.example',
   # Private vulnerability reporting is unavailable while the repository is private.
   '^https://github\.com/apolenkov/code-scanner/security/advisories/new$',
   # Actions pages and badges of a private repository return 404 to anonymous requests.

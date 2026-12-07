@@ -15,9 +15,9 @@
   репозитория идут через `pnpm`; версия закреплена в поле
   `packageManager` корневого `package.json`.
 - `git` — обязательно: сканируются только git-tracked файлы.
-- `gitleaks` — для локального потока `oss` и для демо
+- `gitleaks` 8.27 или новее — для локального потока `oss` и для демо
   (`brew install gitleaks`).
-- `pi` и раздел `pi` доверенного `--config` (`providerId`, `apiKeyEnv`, `modelId`; ключ — переменная, имя которой в `apiKeyEnv`) — для корпоративного потока `pi`. Это CLI
+- `pi` и раздел `pi` доверенного `--config` (`providerId`, `apiKeyEnv`, `modelId`; ключ — переменная, имя которой в `apiKeyEnv`) — для внешнего потока `pi`. Это CLI
   `@earendil-works/pi-coding-agent`; установка: `npm install -g
 @earendil-works/pi-coding-agent`, затем `pi --version` (тот же вызов делает
   preflight). Совместимость профиля `code-secret-scan` проверена живой
@@ -45,13 +45,12 @@
 ### Установка из релиза
 
 Для запуска без клона, `pnpm` и сборки возьмите готовый архив релиза. Нужны
-только Node `>=26 <27`, а также `git` и `gitleaks` в PATH (`gitleaks` — для
-потока `oss`). CI архив не собирает и не хранит: его собирает выпускающий и
+только Node `>=26 <27`, а также `git` и `gitleaks` 8.27 или новее в PATH
+(`gitleaks` — для потока `oss`). CI архив не собирает и не хранит: его собирает выпускающий и
 передаёт вместе с файлом контрольной суммы (как — в
 [docs/release.md](docs/release.md)).
 
 1. Возьмите `code-scanner-X.Y.Z.tgz` и `code-scanner-X.Y.Z.tgz.sha256`.
-   Реестр пакетов GitLab не используется.
 2. Проверьте контрольную сумму (файлы лежат в одном каталоге):
    `sha256sum -c code-scanner-X.Y.Z.tgz.sha256` (на macOS —
    `shasum -a 256 -c code-scanner-X.Y.Z.tgz.sha256`). Без `OK` архив не
@@ -84,8 +83,8 @@ pnpm build
 ### Демо
 
 ```bash
-pnpm demo             # AGW + OSS + Pi, Pi проверяет все допустимые файлы
-pnpm demo:local       # только OSS, без корпоративных сервисов
+pnpm demo                    # AGW + OSS + Pi, Pi проверяет все допустимые файлы
+NO_PROXY='' pnpm demo:local  # только OSS, без внешних сервисов
 ```
 
 Обычный `pnpm demo` выполняет два сканирования 26 синтетических файлов: до и
@@ -97,9 +96,9 @@ pnpm demo:local       # только OSS, без корпоративных се
 
 Демо читает `.env` из корня репозитория; экспортированные значения имеют
 приоритет. Перед созданием каталога нового прогона проверяются `git`,
-Gitleaks с поддержкой `dir`, Pi и AGW. Для корпоративного запуска
+Gitleaks с поддержкой `dir`, Pi и AGW. Для запуска с внешними потоками
 нужны непустые `AGW_API_KEY`, `AGW_USER_ID`, переменная ключа pi и `DEMO_CONFIG_PATH` — путь к доверенному конфигу с разделом `pi` (имя переменной ключа берётся из его `apiKeyEnv`). Текст
-синтетической фикстуры передаётся настроенным корпоративным сервисам.
+синтетической фикстуры передаётся настроенным внешним сервисам.
 
 Каждый запуск остаётся в отдельном каталоге
 `examples/.demo-work/run-<timestamp>-<id>/`; предыдущие результаты не
@@ -146,7 +145,7 @@ Gitleaks или ФИО. Кнопка доступна с клавиатуры. �
 
 ```bash
 run_dir="$(find examples/.demo-work -mindepth 1 -maxdepth 1 -type d -name 'run-*' -print | sort | tail -n 1)"
-node apps/cli/dist/apps/cli/src/cli.js scan "$run_dir/repo" --streams oss --reveal --domains-file examples/demo-domains.txt --out "$run_dir/reveal-report-oss" --no-fail
+pnpm cli scan "$run_dir/repo" --streams oss --reveal --domains-file examples/demo-domains.txt --out "$run_dir/reveal-report-oss" --no-fail
 ```
 
 Откройте `$run_dir/reveal-report-oss/index.html`.
@@ -162,7 +161,7 @@ node apps/cli/dist/apps/cli/src/cli.js scan "$run_dir/repo" --streams oss --reve
 ### Дашборд
 
 ```bash
-node apps/cli/dist/apps/cli/src/cli.js ui
+pnpm cli ui
 ```
 
 Поднимает локальный дашборд на `http://127.0.0.1:7070/` (слушает только
@@ -179,18 +178,18 @@ loopback). Показывает историю сканов из `~/.code-scanne
 ```bash
 run_dir="$(find examples/.demo-work -mindepth 1 -maxdepth 1 -type d -name 'run-*' -print | sort | tail -n 1)"
 CODESCAN_HISTORY_PATH="$run_dir/history.db" \
-  node apps/cli/dist/apps/cli/src/cli.js ui
+  pnpm cli ui
 ```
 
 ### Настоящий скан
 
 ```bash
 # полностью локальный прогон, без ключей и egress
-node apps/cli/dist/apps/cli/src/cli.js scan /path/to/repo --streams oss
+pnpm cli scan /path/to/repo --streams oss
 
 # дефолтный набор — только oss; внешние потоки включаются явно
 # (нужны AGW_BASE_URL, AGW_API_KEY, AGW_USER_ID)
-node apps/cli/dist/apps/cli/src/cli.js scan /path/to/repo --streams oss,agw
+pnpm cli scan /path/to/repo --streams oss,agw
 ```
 
 - Цель — git-репозиторий: preflight проверяет `git rev-parse`, наличие
@@ -201,7 +200,7 @@ node apps/cli/dist/apps/cli/src/cli.js scan /path/to/repo --streams oss,agw
   шаблон в `.gitignore`, не коммитить и не выкладывать в общие контуры
   (см. `SECURITY.md`). `index.html` открывается как локальный файл;
   `serve <report-dir>` — опциональный просмотр на loopback.
-- `fix-request.md` в каталоге отчёта — готовое задание для корпоративного
+- `fix-request.md` в каталоге отчёта — готовое задание для внешнего
   агента-исправителя: список находок с локациями и обязательные проверки.
   Значений находок в нём нет — файл можно передавать агенту напрямую.
 - `--reveal` раскрывает выдержки в каталоге отчёта — только по
@@ -215,14 +214,14 @@ node apps/cli/dist/apps/cli/src/cli.js scan /path/to/repo --streams oss,agw
 - Проверяется при вложенности до 2: zip, tar, tar.gz, tar.bz2, tar.xz, 7z, одиночные gz/bz2/xz.
 - Проверяется после переименования копии: `.docx`, `.xlsx`, `.pptx`, `.odt`, `.jar`, `.war`, `.whl`, `.nupkg` (как zip), `.tgz` (как tar.gz), а также `.bin`, `.pdb`, `.gltf`, `.svg` размером до 1 МиБ. Меняется только имя приватной копии, находка возвращается к tracked-пути. Оговорка: файлы с сигнатурой типа `application` (PE/ELF/zip/gzip и подобные, в том числе любой настоящий `.dll`) gitleaks по-прежнему пропускает независимо от имени; переименование помогает только файлам без такой сигнатуры.
 - Не проверяется: `.pdf`, `.exe`, `.dll`, шрифты (`.woff`, `.woff2`, `.ttf`), растровые картинки (`.png`, `.jpg`, `.gif`: расширение входит в allowlist gitleaks, а копия под другим именем не создаётся; `.svg` проверяется после переименования, см. выше); `.rar` (gitleaks 8.30.1 его не заявляет, мы не проверяли); архивы глубже 2; неархивные файлы больше 1 МиБ с расширением из allowlist gitleaks; другие zip-контейнеры без переименования (`.apk`, `.ear`, `.ods`, `.odp` и подобные); повреждённый или зашифрованный docx/jar (не zip) молча пропускается; содержимое с неразрешённым расширением внутри архива.
-- Предел и остаточный риск: запуск с распаковкой идёт под `ulimit -f` — в `sh` на Linux (busybox ash, dash) это 96 МиБ на записываемый файл (замер 11.10.2026), в `sh` macOS (bash 3.2) 192 МиБ; gitleaks обрабатывает до 40 файлов одновременно; оценка — до 40 × N для одновременно живых временных копий вложенных архивов (около 3,75 ГиБ при 96 МиБ и 7,5 ГиБ при 192 МиБ); сверх этого место под staging исходников, отчёт и служебные файлы; общий размер приватного каталога этим лимитом не ограничен. Проверено в контейнерах Linux arm64 (alpine с busybox ash и bookworm-slim с dash; alpine также под эмуляцией amd64): тесты архивов, корпус `recall-v1`, обёртка `ulimit -f`; не проверены нативный x86_64 и раннер CI на RHEL7 с seccomp (`docs/scale-smoke.md`).
+- Предел и остаточный риск: запуск с распаковкой идёт под `ulimit -f` — в `sh` на Linux (busybox ash, dash) это 96 МиБ на записываемый файл (замер 11.10.2026), в `sh` macOS (bash 3.2) 192 МиБ; gitleaks обрабатывает до 40 файлов одновременно; оценка — до 40 × N для одновременно живых временных копий вложенных архивов (около 3,75 ГиБ при 96 МиБ и 7,5 ГиБ при 192 МиБ); сверх этого место под staging исходников, отчёт и служебные файлы; общий размер приватного каталога этим лимитом не ограничен. Проверено в контейнерах Linux arm64 (alpine с busybox ash и bookworm-slim с dash; alpine также под эмуляцией amd64): тесты архивов, корпус `recall-v1`, обёртка `ulimit -f`; не проверены нативный x86_64 и хосты со старым ядром и своим профилем seccomp (`docs/scale-smoke.md`).
 - Номер строки у находки внутри архива относится к файлу внутри архива, а не к самому архиву; имя записи внутри архива до отчёта не доходит (в `Finding` нет поля под него), в отчёте виден только путь архива.
 - Если первый запуск с распаковкой не уложился в 60 с (у gitleaks нет предела на распакованный объём, возможна «бомба») или упал, поток повторяется без распаковки архивов, а в отчёте появляется диагностика `oss-gitleaks-incomplete`. Такая же диагностика появляется, если встретился архив глубже 2 или gitleaks записал в лог ошибку (уровень ERR), например вложенный архив крупнее лимита размера файла; подробности — в SECURITY.md, раздел о распаковке архивов.
 
 ## Куда уходят данные
 
 - `oss` — никуда: Gitleaks и ФИО-правила работают локально.
-- `agw` — текст чанками уходит на корпоративный endpoint AGW.
+- `agw` — текст чанками уходит на внешний endpoint AGW.
 - `pi` — текст файла уходит в настроенную модель через `pi` CLI; по
   умолчанию мелкие файлы объединяются в одно пакетное обращение
   (отказ — `--no-pi-batch` или `piBatch:false` в доверенном `--config`).
@@ -325,7 +324,7 @@ node apps/cli/dist/apps/cli/src/cli.js scan /path/to/repo --streams oss,agw
   поток получит `Detector.concurrency` либо запасной лимит `files`.
   Отдельная ручка — это `ScanConcurrency` (`scan-types.ts`), merge в
   `scan-config.ts` и флаг в `args.ts`.
-- Каталог дашборда — `defaultStreamOptions` (`apps/cli/src/ui-dto.ts`):
+- Каталог дашборда — `defaultStreamOptions` (`apps/cli/src/ui/dto.ts`):
   id подставится из `DETECTOR_IDS`, но подпись выбирается жёстким
   маппингом — новый поток сейчас получил бы чужой лейбл «pi agent».
   Автоматической адаптации UI нет: лейбл и возможные под-инструменты

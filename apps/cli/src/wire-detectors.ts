@@ -29,7 +29,7 @@ import {
   piProfileDir,
 } from "@codescan/detectors";
 
-import { piSkillTexts, skillBoundFingerprint } from "./pi-skill-identity.js";
+import { piSkillTexts, skillBoundFingerprint } from "./pi/skill-identity.js";
 import type { ResolvedInput } from "./scan-input.js";
 
 export interface DetectorsInput {

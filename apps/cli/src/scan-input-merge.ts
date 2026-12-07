@@ -39,6 +39,7 @@ const REMOVED_KEYS = [
  * requirement): only benign tuning keys apply — `schemaVersion`,
  * `concurrency`, `cache.enabled`. Everything that steers detection
  * coverage (`streams`, `maxFileBytes`, `piMaxFiles`, `fioTaskTimeoutMs`),
+ * report disclosure (`maskEdge`: how much of a secret the report shows),
  * subprocesses or egress (`customDetectors`, the `piBatch*` lane),
  * result-reuse provenance (`pi`), or file paths
  * (`domainsFile`, `namesFile`, `out`, `cache.dir`) must come from an
@@ -46,6 +47,7 @@ const REMOVED_KEYS = [
 const REPO_LOCAL_STRIPPED_KEYS = [
   "streams",
   "maxFileBytes",
+  "maskEdge",
   "domainsFile",
   "namesFile",
   "piMaxFiles",

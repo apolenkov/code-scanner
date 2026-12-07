@@ -84,7 +84,7 @@ const V2: readonly string[] = ["ALTER TABLE files ADD COLUMN error_code TEXT"];
 
 /**
  * v3 — the run-ownership and content-versioning schema (spec
- * dashboard-history, plan C1–C3):
+ * dashboard-history):
  *
  * - `scans.request_json` — immutable snapshot of the run's NON-SECRET
  *   inputs (streams/ossTools/judge/detectors@version/deadline); sensitive
@@ -220,7 +220,7 @@ const V6: readonly string[] = [
   "ALTER TABLE findings ADD COLUMN rule_ids_json TEXT",
 ];
 
-/** v7 — C8 triage evidence. The owner-approved MVP reset drops the exact
+/** v7 — triage evidence. The owner-approved MVP reset drops the exact
  * CodeScanner default v6 database before this schema is applied; no v6
  * rows are transformed or claimed compatible. Never edited: the Laya and
  * triage values below (`laya_assessments`, `laya-threshold`, `not-selected`)

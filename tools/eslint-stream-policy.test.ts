@@ -133,3 +133,75 @@ describe("detector package boundaries", { timeout: 30_000 }, () => {
     expect(results.flatMap((result) => result.messages)).toEqual([]);
   });
 });
+
+describe("CLI folder boundaries", { timeout: 30_000 }, () => {
+  const ruleIds = async (text: string, filePath: string) => {
+    const results = await eslint.lintText(text, { filePath });
+    return results.flatMap((result) => result.messages.map((m) => m.ruleId));
+  };
+
+  it.each([
+    ['import "../ui/dto.js";', "import-x/no-restricted-paths"],
+    ['export * from "../ui/dto.js";', "import-x/no-restricted-paths"],
+    [
+      'export const dto = import("../ui/dto.js");',
+      "import-x/no-restricted-paths",
+    ],
+    [
+      'export type Dto = import("../ui/dto.js").ApiScanSummary;',
+      "no-restricted-syntax",
+    ],
+    [
+      'import type Dto = require("../ui/dto.js");\nexport type D = Dto.ApiScanSummary;',
+      "no-restricted-syntax",
+    ],
+    [
+      'import Dto = require("../ui/dto.js");\nexport const d = Dto;',
+      "no-restricted-syntax",
+    ],
+  ])("keeps central/ and pi/ out of ui/: %s", async (text, ruleId) => {
+    for (const filePath of [
+      "apps/cli/src/central/run.ts",
+      "apps/cli/src/pi/key-env.ts",
+    ]) {
+      expect(await ruleIds(text, filePath)).toContain(ruleId);
+    }
+  });
+
+  it("lets ui/ modules and central/ tests import ui/", async () => {
+    for (const [text, filePath] of [
+      ['import "./dto.js";', "apps/cli/src/ui/api.ts"],
+      ['import "../ui/dto.js";', "apps/cli/src/central/history.test.ts"],
+    ] as const) {
+      expect(await ruleIds(text, filePath)).not.toContain(
+        "import-x/no-restricted-paths",
+      );
+    }
+  });
+});
+
+describe(
+  "CLI inline type under the suppression guard",
+  { timeout: 30_000 },
+  () => {
+    it.each([
+      [
+        "inline type",
+        'export type Dto = import("../ui/dto.js").ApiScanSummary;',
+      ],
+      ["import type = require()", 'import type Dto = require("../ui/dto.js");'],
+      ["import = require()", 'import Dto = require("../ui/dto.js");'],
+    ])(
+      "reports the %s even with an eslint-disable comment",
+      async (_name, line) => {
+        const results = await guard.lintText(
+          `// eslint-disable-next-line no-restricted-syntax -- bypass\n${line}\n`,
+          { filePath: "apps/cli/src/pi/key-env.ts" },
+        );
+        expect(
+          results.flatMap((r) => r.messages.map((m) => m.ruleId)),
+        ).toContain("no-restricted-syntax");
+      },
+    );
+  },
+);

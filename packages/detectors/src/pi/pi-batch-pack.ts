@@ -137,9 +137,7 @@ export const packBatchMembers = (
   const kLimit = memberLimit(limits);
   const soloEst = inputCeiling(1, limits) / 2;
   const groups: number[][] = [];
-  // eslint-disable-next-line no-restricted-syntax -- open group of the greedy packer
   let current: number[] = [];
-  // eslint-disable-next-line no-restricted-syntax -- running est sum of the open group
   let sum = 0;
   const close = (): void => {
     if (current.length > 0) {

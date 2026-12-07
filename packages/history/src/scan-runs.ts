@@ -1,4 +1,4 @@
-// Scan lifecycle + scan_runs bookkeeping (spec dashboard-history C3/C4).
+// Scan lifecycle + scan_runs bookkeeping (spec dashboard-history).
 // Every mutating method here is owner-fenced: the check runs inside the
 // same BEGIN IMMEDIATE transaction as the writes, so a lock stolen
 // between calls can never split the guard from the guarded write.

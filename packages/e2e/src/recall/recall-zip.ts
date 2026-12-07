@@ -61,7 +61,7 @@ const centralRecord = (fields: Buffer, name: Buffer, offset: number): Buffer =>
 export const zipStore = (entries: readonly ZipEntry[]): Buffer => {
   const local: Buffer[] = [];
   const central: Buffer[] = [];
-  const state = { offset: 0 };
+  let offset = 0;
   for (const entry of entries) {
     const name = Buffer.from(entry.name, "utf8");
     const fields = fileFields(entry, name);
@@ -72,9 +72,9 @@ export const zipStore = (entries: readonly ZipEntry[]): Buffer => {
       name,
       entry.data,
     ]);
-    central.push(centralRecord(fields, name, state.offset));
+    central.push(centralRecord(fields, name, offset));
     local.push(header);
-    state.offset += header.length;
+    offset += header.length;
   }
   const directory = Buffer.concat(central);
   return Buffer.concat([
@@ -86,7 +86,7 @@ export const zipStore = (entries: readonly ZipEntry[]): Buffer => {
     u16(entries.length),
     u16(entries.length),
     u32(directory.length),
-    u32(state.offset),
+    u32(offset),
     u16(0),
   ]);
 };

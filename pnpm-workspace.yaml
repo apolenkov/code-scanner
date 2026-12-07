@@ -31,8 +31,9 @@ allowBuilds:
   # Declined: the lefthook postinstall installs git hooks, which the root
   # `prepare` script already does.
   lefthook: false
-  # Declined: the postinstall downloads Chrome; CI and dev use a system
-  # Chromium via PUPPETEER_EXECUTABLE_PATH (see docs:diagrams).
+  # Declined: the postinstall downloads Chrome. Install the headless shell once
+  # with `pnpm exec puppeteer browsers install chrome-headless-shell`, or point
+  # PUPPETEER_EXECUTABLE_PATH at a system Chromium (see docs:diagrams).
   puppeteer: false
 
 # These plugins currently publish peer ranges through ESLint 9, while this
