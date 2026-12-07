@@ -64,9 +64,10 @@ CI-заданий сборки и публикации артефактов в �
    `main`: `git tag -a vX.Y.Z -m "code-scanner X.Y.Z"` и
    `git push origin vX.Y.Z`.
 3. На этом коммите соберите архив и проверьте контрольную сумму:
-   `pnpm build && node tools/release-tarball.ts`, затем
-   `(cd dist/release && shasum -a 256 code-scanner-X.Y.Z.tgz > code-scanner-X.Y.Z.tgz.sha256 && shasum -a 256 -c code-scanner-X.Y.Z.tgz.sha256)`
-   (на Linux — `sha256sum` и `sha256sum -c`). `tools/release-tarball.ts`
+   `pnpm build && node tools/release-tarball.ts` (скрипт кладёт в
+   `dist/release` архив и файл `.sha256`), затем
+   `(cd dist/release && shasum -a 256 -c code-scanner-X.Y.Z.tgz.sha256)`
+   (на Linux — `sha256sum -c`). `tools/release-tarball.ts`
    падает, если версия корневого `package.json`, `apps/cli/package.json` и
    `CLI_VERSION` расходятся, а также если на коммите есть тег и он не
    равен `v<version>`.

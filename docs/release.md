@@ -15,18 +15,18 @@ CI собирает проект и проверяет каждый PR (ADR 0026
 ```bash
 pnpm build
 node tools/release-tarball.ts
-(cd dist/release && shasum -a 256 code-scanner-X.Y.Z.tgz > code-scanner-X.Y.Z.tgz.sha256 \
-  && shasum -a 256 -c code-scanner-X.Y.Z.tgz.sha256)
+(cd dist/release && shasum -a 256 -c code-scanner-X.Y.Z.tgz.sha256)
 node tools/release-tarball.ts verify dist/release/code-scanner-X.Y.Z.tgz
 ```
 
-`tools/release-tarball.ts` падает, если версии в `package.json`,
+`tools/release-tarball.ts` кладёт в `dist/release` архив и файл контрольной
+суммы `code-scanner-X.Y.Z.tgz.sha256`. Он падает, если версии в `package.json`,
 `apps/cli/package.json` и `CLI_VERSION` расходятся, а также если на
 коммите есть тег и он не равен `v<version>`. Если тега нет, сравнение
 тега пропускается. `verify` проверяет список файлов архива,
 запускает `--version` и скан синтетического секрета из распакованной копии
 во временном каталоге вне репозитория. На Linux вместо `shasum -a 256`
-работает `sha256sum` (для проверки — `sha256sum -c`).
+работает `sha256sum -c`.
 
 Приложите `code-scanner-X.Y.Z.tgz` и `.sha256` к релизу GitHub этого тега;
 распаковка и запуск — в [ONBOARDING.md, «Установка из релиза»](../ONBOARDING.md#установка-из-релиза).

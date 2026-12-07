@@ -1,12 +1,14 @@
 // Builds the self-contained release archive code-scanner-<version>.tgz:
 // `pnpm deploy --prod` of @codescan/cli (built dist, dashboard, viewer, Pi
-// profile and production node_modules) plus VERSION and bin/code-scanner.
+// profile and production node_modules) plus VERSION and bin/code-scanner, and
+// its checksum file code-scanner-<version>.tgz.sha256.
 // Needs `pnpm build` first. Usage: node tools/release-tarball.ts (writes to
 // dist/release; the path is fixed so a typo cannot make the script erase
 // something else) and node tools/release-tarball.ts verify <archive>, which
 // inspects the archive and runs it from a temp dir outside the repository.
 // When HEAD carries a tag, it must equal v<version>.
 import { execFileSync, spawnSync } from "node:child_process";
+import { hash } from "node:crypto";
 import {
   chmodSync,
   mkdirSync,
@@ -165,6 +167,10 @@ export const main = (repo: string = REPO): void => {
   execFileSync("tar", ["-czf", archive, "-C", outDir, name], {
     env: { ...process.env, COPYFILE_DISABLE: "1" },
   });
+  // The `shasum -a 256` format with the bare file name, so that the pair checks
+  // out in whatever directory it was downloaded to.
+  const digest = hash("sha256", readFileSync(archive));
+  writeFileSync(`${archive}.sha256`, `${digest}  ${name}.tgz\n`);
   console.log(`release-tarball: ${archive}`);
 };
 
@@ -247,9 +253,8 @@ const smoke = (tmp: string, name: string): void => {
 
 /** Checks the archive contents, then runs it from a temp dir outside the repository. */
 export const verify = (archive: string): void => {
-  const env = process.env;
   const listing = must(
-    run("tar", ["tzf", resolve(archive)], tmpdir(), env),
+    run("tar", ["tzf", resolve(archive)], tmpdir(), process.env),
     0,
     "tar tzf",
   );
@@ -263,7 +268,7 @@ export const verify = (archive: string): void => {
   const tmp = mkdtempSync(join(tmpdir(), "code-scanner-verify-"));
   try {
     must(
-      run("tar", ["xzf", resolve(archive), "-C", tmp], tmp, env),
+      run("tar", ["xzf", resolve(archive), "-C", tmp], tmp, process.env),
       0,
       "tar xzf",
     );
