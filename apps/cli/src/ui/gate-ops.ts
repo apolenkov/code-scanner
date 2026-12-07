@@ -1,4 +1,4 @@
-// Dashboard gate control operations (P3): mid-run skip of one stream,
+// Dashboard gate control operations: mid-run skip of one stream,
 // tail retry of one stream, and finish-skipped chaining over the skipped
 // set. Retry reuses the add-stream job path (add-stream.ts) in retry
 // mode — no third execution path.

@@ -245,7 +245,7 @@ export interface JudgmentRecord {
 }
 
 /** What pulseRun reports — heartbeat is a liveness signal, never proof
- * of ownership (spec C3). */
+ * of ownership. */
 export interface RunLockPulse {
   readonly owned: boolean;
   readonly stopRequested: boolean;

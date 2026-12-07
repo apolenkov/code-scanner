@@ -46,7 +46,7 @@ describe("kindFromAgwType", () => {
 });
 
 describe("OSS_TOOLS", () => {
-  it("lists the oss sub-tools in the fixed order (plan: OSS_TOOLS)", () => {
+  it("lists the oss sub-tools in the fixed order", () => {
     expect(OSS_TOOLS).toEqual(["gitleaks", "fio"]);
   });
 });

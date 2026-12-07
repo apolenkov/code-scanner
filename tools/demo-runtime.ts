@@ -11,8 +11,8 @@ import { AGW_BASE_URL_ENV, piProfileDir } from "@codescan/detectors";
 import { runPreflight } from "../apps/cli/src/preflight.js";
 import { createUiPreflightDeps } from "../apps/cli/src/ui/preflight.js";
 import {
-  CORPORATE_STREAMS_WARNING,
   type DemoMode,
+  EXTERNAL_STREAMS_WARNING,
   planDemoRun,
 } from "./demo-config.js";
 import { hashDemoPaths } from "./demo-git.js";
@@ -203,7 +203,7 @@ export const executeDemoScan = async (input: {
 export const warnDemoMode = (mode: DemoMode): void => {
   console.warn(
     mode === "local"
-      ? "Demo mode: local OSS-only; no corporate streams will run."
-      : CORPORATE_STREAMS_WARNING,
+      ? "Demo mode: local OSS-only; no external streams will run."
+      : EXTERNAL_STREAMS_WARNING,
   );
 };

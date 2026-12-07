@@ -1,4 +1,4 @@
-// Per-stream gate state for the dashboard gate lanes (P3). `skipped`
+// Per-stream gate state for the dashboard gate lanes. `skipped`
 // means skipped while the scan still runs, `awaiting-finish` means
 // skipped on a finished scan, `retrying` means a retry job is live or
 // tails are waiting for one. `attempt` is the current (live) or last

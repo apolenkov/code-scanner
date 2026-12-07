@@ -1,4 +1,4 @@
-// HTTP security gate for `code-scanner ui` (plan C6): the dashboard
+// HTTP security gate for `code-scanner ui`: the dashboard
 // surfaces masked findings and can start scans, so the loopback server
 // must refuse browser-reachable cross-site requests before any handler
 // runs. Order is fixed — Host allowlist, exact Origin match, method

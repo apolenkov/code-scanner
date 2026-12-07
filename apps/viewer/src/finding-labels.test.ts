@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { findingKindLabel, piStatusLabel } from "./finding-labels.js";
 
-describe("C8 labels", () => {
+describe("finding kind labels", () => {
   it("names the new personal and corporate finding kinds", () => {
     expect(findingKindLabel("personal-data")).toBe("Personal data");
     expect(findingKindLabel("corporate-sensitive")).toBe(

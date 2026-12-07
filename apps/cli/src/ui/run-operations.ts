@@ -162,7 +162,7 @@ export const managerScalars = (
   };
 };
 
-/** Seam P7 — write/progress side. Implemented by run-manager.ts. */
+/** Write/progress side of the UI. Implemented by run-manager.ts. */
 export interface RunManager {
   readonly queue?: UiScanQueue;
   readonly start: (req: StartScanRequest) => Promise<{ readonly id: string }>;
@@ -171,20 +171,20 @@ export interface RunManager {
     scanId: string,
     req: AddStreamRequest,
   ) => Promise<{ readonly jobId: number }>;
-  /** Gate control (P3): skips one stream of a running scan — the rest
+  /** Gate control: skips one stream of a running scan — the rest
    * run to completion, unfinished groups keep no done-key. */
   readonly skipStream: (
     scanId: string,
     stream: DetectorId,
   ) => Promise<{ readonly skipped: DetectorId }>;
-  /** Gate control (P3): re-runs one stream's tails (groups without a
+  /** Gate control: re-runs one stream's tails (groups without a
    * done-key) on a completed/failed scan; clears its skipped flag.
    * The path stream wins over the body's `detectorId`. */
   readonly retryStream: (
     scanId: string,
     req: AddStreamRequest,
   ) => Promise<{ readonly jobId: number }>;
-  /** Gate control (P3): re-runs every skipped stream, one job at
+  /** Gate control: re-runs every skipped stream, one job at
    * a time; returns the first job id. */
   readonly finishSkipped: (
     scanId: string,
@@ -200,7 +200,7 @@ export interface RunManager {
     scanId: string,
     outDir?: string,
   ) => Promise<UiExportResult>;
-  /** Live snapshot of the active job on a scan (C8: stream-run counts —
+  /** Live snapshot of the active job on a scan (stream-run counts —
    * a terminal scan with a live job still reports progress). */
   readonly progress: (scanId: string) => ProgressDto | undefined;
   /** Live events of the active job; returns the unsubscribe function. */

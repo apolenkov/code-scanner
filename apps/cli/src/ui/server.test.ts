@@ -205,7 +205,7 @@ const postJson = (
 const errorCode = (res: RawResponse): string =>
   (JSON.parse(res.body) as { error: { code: string } }).error.code;
 
-// ── C6 gate through a real socket ──
+// ── security gate through a real socket ──
 
 describe("security gate over HTTP", () => {
   it("rejects foreign Host, wrong port and missing Host before any handler", async () => {
@@ -584,7 +584,7 @@ describe("read API", () => {
     expect(errorCode(missing)).toBe("not-found");
   });
 
-  it("serves the C10 history DTO from SQLite over real HTTP", async () => {
+  it("serves the history DTO from SQLite over real HTTP", async () => {
     const startedAt = Date.parse("2026-09-23T07:00:00.000Z");
     const finishedAt = Date.parse("2026-09-23T08:15:00.000Z");
     const requestSnapshot: ScanRequestSnapshot = {
@@ -1321,7 +1321,7 @@ describe("GET /api/scans/:id/progress (SSE)", () => {
     expect(body).toContain('"status":"stopped-deadline"');
   });
 
-  it("activeJob (C8): streams live events even when scan row is terminal", async () => {
+  it("activeJob: streams live events even when scan row is terminal", async () => {
     const store = storeWith((s) => {
       s.openScan(scanInput());
       s.finishScan("scan-1", "stopped-deadline", null, 2000);

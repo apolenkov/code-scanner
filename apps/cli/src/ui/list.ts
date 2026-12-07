@@ -1,5 +1,6 @@
-// P1 exposes paged scans but not a count or repository substring filter.
-// Keep the C10 list adaptation bounded to fixed pages and the requested slice.
+// The history store exposes paged scans but not a count or repository
+// substring filter. Keep the list adaptation bounded to fixed pages and the
+// requested slice.
 
 import { basename } from "node:path";
 

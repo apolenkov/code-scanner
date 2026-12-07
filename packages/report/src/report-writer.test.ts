@@ -667,7 +667,7 @@ describe("writeReport atomicity", () => {
     await writeReport(dir, payload("/repo-old"));
     await writeFile(outside, "SENTINEL");
 
-    // The C5 review reproducer: a symlink pre-created where the old
+    // The review reproducer: a symlink pre-created where the old
     // predictable tmp name would land. An exclusive, unpredictable tmp
     // create must not touch it — the write succeeds and the link stays
     // inert instead of overwriting its target and being renamed onto

@@ -239,7 +239,7 @@ const consolidatedJudgedFindings = (
 };
 
 /** HistoryStore returns pages but has no repo-substring/count query; the
- * list adapter fills that part of the C10 contract. */
+ * list adapter fills that part of the contract. */
 export const uiReadStoreFrom = (store: HistoryStore): UiReadStore => ({
   listScans: (query) => listApiScans(store, query),
   getScan: (scanId) => store.getScan(scanId),

@@ -156,33 +156,33 @@ describe("dashboard resume fingerprints", () => {
     expect(readKeys).not.toHaveBeenCalled();
   });
 
-  it("recomputes within the same scan when a C8 request's fingerprint changed", () => {
-    const c8Request: ScanRequestSnapshot = {
+  it("recomputes within the same scan when a Pi-snapshot request's fingerprint changed", () => {
+    const piRequest: ScanRequestSnapshot = {
       ...request,
       piMode: "full",
       piTriageThreshold: 0.3,
     };
-    const c8 = scan({ request: c8Request });
+    const piScan = scan({ request: piRequest });
     const changed = fingerprint({
       configHash: "new-threshold",
-      request: { ...c8Request, piTriageThreshold: 0.5 },
+      request: { ...piRequest, piTriageThreshold: 0.5 },
     });
     const read = vi.fn(() => new Map());
     const store = storeOf(read);
 
-    expect(incompatibleResume(c8, changed)).toBe(true);
-    expect(incompatibleResume(c8, fingerprint({ request: c8Request }))).toBe(
-      false,
-    );
+    expect(incompatibleResume(piScan, changed)).toBe(true);
+    expect(
+      incompatibleResume(piScan, fingerprint({ request: piRequest })),
+    ).toBe(false);
     // A hash change the snapshots do not explain (older epoch, changed
     // inputs) is still rejected, not recomputed.
     expect(
       incompatibleResume(
-        c8,
-        fingerprint({ configHash: "epoch-drift", request: c8Request }),
+        piScan,
+        fingerprint({ configHash: "epoch-drift", request: piRequest }),
       ),
     ).toBe(false);
-    expect(storedResultsForScan(c8, changed, store).size).toBe(0);
+    expect(storedResultsForScan(piScan, changed, store).size).toBe(0);
     expect(read).not.toHaveBeenCalled();
   });
 
@@ -205,7 +205,7 @@ describe("dashboard resume fingerprints", () => {
     });
     const read = vi.fn(() => new Map());
 
-    // A pure mode switch is not a C8-knob recompute: it refuses instead
+    // A pure mode switch is not a Pi-knob recompute: it refuses instead
     // of silently rebasing the scan's evidence contract.
     expect(incompatibleResume(old, batched)).toBe(false);
     expect(() => assertResumeFingerprint(old, batched)).toThrow(
@@ -235,7 +235,7 @@ describe("dashboard resume fingerprints", () => {
     });
     expect(assertResumeFingerprint(old, legacy)).toBe(oldRequest);
 
-    // A batch jump stacked on other drift stays an ordinary C8 recompute.
+    // A batch jump stacked on other drift stays an ordinary Pi recompute.
     const mixed = fingerprint({
       configHash: "mixed",
       detectors: ["pi@0.7.0:m+batch", "agw@2.0.0"],
@@ -329,18 +329,18 @@ describe("dashboard resume fingerprints", () => {
     expect(readKeys).not.toHaveBeenCalled();
   });
 
-  it("recomputes when the detector or model versions of a C8 request changed", () => {
-    const c8Request: ScanRequestSnapshot = { ...request, piMode: "full" };
-    const c8 = scan({ request: c8Request });
+  it("recomputes when the detector or model versions of a Pi-snapshot request changed", () => {
+    const piRequest: ScanRequestSnapshot = { ...request, piMode: "full" };
+    const piScan = scan({ request: piRequest });
     const changed = fingerprint({
       detectors: ["oss@0.1.0", "agw@2.0.0"],
-      request: { ...c8Request, detectors: ["oss@0.1.0", "agw@2.0.0"] },
+      request: { ...piRequest, detectors: ["oss@0.1.0", "agw@2.0.0"] },
     });
 
-    expect(incompatibleResume(c8, changed)).toBe(true);
+    expect(incompatibleResume(piScan, changed)).toBe(true);
   });
 
-  it("keeps rejecting requests without a C8 snapshot and unusable scans", () => {
+  it("keeps rejecting requests without a Pi snapshot and unusable scans", () => {
     expect(incompatibleResume(scan(), fingerprint({ configHash: "x" }))).toBe(
       false,
     );
@@ -455,7 +455,7 @@ describe("dashboard resume fingerprints", () => {
       configHashWithoutGate: "gate-free-fp",
     });
 
-    // A pure default jump is not a C8-knob recompute: it refuses
+    // A pure default jump is not a Pi-knob recompute: it refuses
     // instead of silently rebasing the scan's evidence contract.
     expect(incompatibleResume(old, gated)).toBe(false);
     expect(() => assertResumeFingerprint(old, gated)).toThrow(

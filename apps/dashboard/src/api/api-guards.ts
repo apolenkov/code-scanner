@@ -13,14 +13,14 @@ import {
   isStringArray,
   opt,
 } from "./api-predicates.js";
+import type { ExportResult, StopAck, StreamJob } from "./dashboard-api.js";
 import {
   isPiCoverage,
   isPiFileEvidence,
   isPiGate,
   isPiProvenance,
   isPiReview,
-} from "./c8-response-guards.js";
-import type { ExportResult, StopAck, StreamJob } from "./dashboard-api.js";
+} from "./pi-report-guards.js";
 import type {
   AddedStream,
   ApiFileRow,

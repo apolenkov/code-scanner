@@ -138,7 +138,7 @@ export interface SarifInput {
   /** Mask width for the re-masking under `reveal`; absent means 2. */
   readonly maskEdge?: MaskEdge | undefined;
   readonly toolVersion?: string;
-  /** Required C8 run-level metadata, emitted under run.properties: the
+  /** Required run-level metadata, emitted under run.properties: the
    * pi selection counters/calls and safe run provenance — allowlisted DTO fields only, never file text,
    * prompts or model prose. `piProvenance` is null only for a
    * Pi-disabled run; an unattested revision stays literal "unknown". */

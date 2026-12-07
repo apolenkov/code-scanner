@@ -1,4 +1,4 @@
-// Per oss-tool file states derived from stored rows (P2): gitleaks runs
+// Per oss-tool file states derived from stored rows: gitleaks runs
 // once per repo, fio per file. No new history column — `streams.oss` +
 // `errorCode` plus the scan's selected tools are enough.
 
