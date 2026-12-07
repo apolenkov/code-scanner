@@ -5,5 +5,5 @@
 # Убрали функцию: добавь её имя сюда в том же PR (см. CONTRIBUTING.md).
 \blaya\b
 \btriage\b
-pi-?gate
+\bpi-?gate
 \bkev\b

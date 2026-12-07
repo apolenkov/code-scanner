@@ -152,7 +152,7 @@ percent-encoding. На POSIX обратная косая черта MUST сох�
 
 ### Requirement: Новые данные в переносимых выгрузках
 
-`findings.db` отчёта MUST нести схему истории v8 с решениями отбора
+`findings.db` отчёта MUST нести схему истории v12 с решениями отбора
 `pi` (для новых отчётов — только `full-mode`) и данными находок;
 таблица оценок `laya_assessments` в отчётах новых сканов пуста; при
 повторной выгрузке старого скана строки оценок из его истории переносятся
@@ -168,7 +168,7 @@ MUST NOT содержать сырых промптов, текста файло
 
 - GIVEN прогон `pi`
 - WHEN читаются `findings.db` и `findings.sarif`
-- THEN `findings.db` содержит схему v8 и находки, а `findings.sarif`
+- THEN `findings.db` содержит схему v12 и находки, а `findings.sarif`
   несёт вид и коды причин в properties с маскированным `message`.
 
 ### Requirement: Токен-режим serve
