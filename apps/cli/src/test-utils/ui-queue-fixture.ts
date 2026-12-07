@@ -5,8 +5,8 @@ import { join } from "node:path";
 
 import { openHistory } from "@codescan/history";
 
-import { createUiRunManager } from "../ui-run-manager.js";
-import type { UiRunManagerOptions } from "../ui-run-operations.js";
+import { createUiRunManager } from "../ui/run-manager.js";
+import type { UiRunManagerOptions } from "../ui/run-operations.js";
 
 const createRepo = async (root: string): Promise<string> => {
   const repo = join(root, "repo");

@@ -26,7 +26,7 @@
       ]
     },
     "apps/cli": {
-      "ignore": ["src/pi-provider.fixture.ts"],
+      "ignore": ["src/pi/provider.fixture.ts"],
       "entry": [
         "src/{index,cli,main}.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!",
         "scripts/copy-dashboard-dist.ts!",

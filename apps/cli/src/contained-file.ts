@@ -1,5 +1,5 @@
 // Verified "open under a root directory" primitive shared by serve.ts
-// (report dir) and ui-static.ts (dashboard bundle). The caller resolves
+// (report dir) and ui/static.ts (dashboard bundle). The caller resolves
 // the request path lexically under the root; this module then
 // canonicalizes with realpath and re-checks containment on the canonical
 // path — a symlink (the file itself or any parent) cannot escape — and

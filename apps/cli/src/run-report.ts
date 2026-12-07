@@ -24,8 +24,8 @@ import {
 } from "@codescan/core";
 import { buildSummary, writeReport } from "@codescan/report";
 
-import type { RunHistory } from "./central-history.js";
-import type { RunHistorySummary } from "./central-run.js";
+import type { RunHistory } from "./central/history.js";
+import type { RunHistorySummary } from "./central/run.js";
 import type { Io } from "./io.js";
 import { createProgressPrinter } from "./progress.js";
 import { isInsideDir } from "./report-paths.js";

@@ -441,7 +441,7 @@ flowchart TD
 | `core/application`    | порты (Detector, FileSource, Discovery, CacheStore), оркестрация, masking, fusion, scan-aggregation | node builtins (fs/http/crypto/worker_threads/os/process), `process`/`fetch` глобалы, sibling-пакеты |
 | `core/infrastructure` | git-discovery, file-source, encoding, env-domains, config-file, custom-specs, cache-adapter         | —                                                                                                   |
 | `packages/detectors`  | `agw/` `pi/` `oss/` — готовые проверки; `custom/` — дополнительное расширение                       | кросс-импорты между потоками                                                                        |
-| `apps/cli`            | composition root: flags, config, preflight, проводка                                                | —                                                                                                   |
+| `apps/cli`            | composition root: flags, config, preflight, проводка; папки `ui/`, `central/`, `pi/`                | импорт `ui/` из `central/` и `pi/`                                                                  |
 | `packages/report`     | writer + templates                                                                                  | —                                                                                                   |
 | `packages/history`    | SQLite-история (`history.db`) и переносимый `findings.db`, миграции схемы                           | —                                                                                                   |
 | `apps/dashboard`      | React-дашборд истории и каталога находок                                                            | —                                                                                                   |
@@ -596,7 +596,7 @@ id — sha256-16 от (path, kind, line, detector).
    `apps/cli/src/scan-input.ts` — ввод и `apps/cli/src/preflight.ts` —
    проверка потока; секция конфигурации потока, если она есть, — в
    `packages/core/src/infrastructure/config-file-parse.ts`;
-4. `apps/cli/src/ui-dto.ts` — подпись в каталоге потоков
+4. `apps/cli/src/ui/dto.ts` — подпись в каталоге потоков
    (`defaultStreamOptions`); иначе поток подпишется как `pi agent`;
 5. `apps/viewer/src/finding-labels.ts` — `BUILTIN_STREAMS`; иначе поток
    отобразится как пользовательский;
@@ -677,8 +677,8 @@ v11 — таблица `queued_scans` (очередь билетов дашбо�
   Повторная запись находки того же SHA сохраняет текущие пути группы: копия,
   присоединившаяся при возобновлении, получает ту же привязку находки в сводке.
 - Дашборд собран в `apps/dashboard`, обслуживается `cli ui` с loopback
-  origin; API и сервер находятся в `apps/cli/src/ui-*`.
-- Очередь UI хранится через порт `HistoryStore.scanQueue` в центральной SQLite. `ui-scan-queue` читает общие билеты, `run_lock` захватывает только голову FIFO; переход started и создание скана коммитятся вместе. Рестарт сохраняет ожидающие ID и порядок; терминальные параметры очищаются. Безопасный маркер прав кэша записывается в summary и отображается в деталях скана.
+  origin; API и сервер находятся в `apps/cli/src/ui/`.
+- Очередь UI хранится через порт `HistoryStore.scanQueue` в центральной SQLite. `ui/scan-queue.ts` читает общие билеты, `run_lock` захватывает только голову FIFO; переход started и создание скана коммитятся вместе. Рестарт сохраняет ожидающие ID и порядок; терминальные параметры очищаются. Безопасный маркер прав кэша записывается в summary и отображается в деталях скана.
 - Браузер каталогов `GET /api/fs` ограничен домашним каталогом. Список
   `GET /api/scans/:id/planned` читается из замороженного `scan_manifest`,
   а проекты группируются клиентом по каноническому `target_dir` истории.

@@ -9,7 +9,7 @@ import { OSS_TOOLS, readConfigFile } from "@codescan/core";
 import { AGW_BASE_URL_ENV, piProfileDir } from "@codescan/detectors";
 
 import { runPreflight } from "../apps/cli/src/preflight.js";
-import { createUiPreflightDeps } from "../apps/cli/src/ui-preflight.js";
+import { createUiPreflightDeps } from "../apps/cli/src/ui/preflight.js";
 import {
   CORPORATE_STREAMS_WARNING,
   type DemoMode,
