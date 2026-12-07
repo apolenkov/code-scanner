@@ -26,7 +26,6 @@
     "docs:stale": "node tools/docs-stale-terms.ts",
     "docs:links": "lychee --config lychee.toml --offline '**/*.md'",
     "docs:diagrams": "node tools/docs-diagrams.ts",
-    "docs:audit": "node tools/docs-stale-terms.ts --links",
     "demo": "pnpm build && pnpm exec tsx tools/demo.ts full",
     "demo:local": "pnpm build && node --import tsx tools/demo.ts local",
     "gate:benchmark": "pnpm build && pnpm exec tsx tools/pi-gate-benchmark/measure.ts",
