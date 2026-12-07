@@ -1637,7 +1637,7 @@ describe("runScan progress, stop and resume", () => {
       },
     );
     // The full set collapses to the historical key form — old 'sha|oss'
-    // rows stay valid for resume (plan: StreamKey contract).
+    // rows stay valid for resume (StreamKey contract).
     expect(full.flatMap((g) => g.resumeKeys)).toEqual(["a.ts|oss"]);
   });
 });

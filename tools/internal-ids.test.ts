@@ -19,7 +19,7 @@ const EXEMPT =
 const TRACES: readonly (readonly [string, RegExp])[] = [
   [
     "plan reference",
-    /\bplan\s+(?:§|"|[CPT]\d)|\baudit plan\b|\bdashboard-history plan\b/iu,
+    /\bplan\s+(?:§|"|[CPT]\d)|\(plan:|\baudit plan\b|\bdashboard-history plan\b/iu,
   ],
   ["stage code", /\b(?:C(?:[2-9]|1\d)|P[1-9]|T1\d)\b(?![$])/u],
   ["MR", /\bMR\b/u],
@@ -62,6 +62,7 @@ describe("public text without internal codes", () => {
     ).toHaveLength(1);
     expect(findTraces("a.ts", "// audit plan: validation")).toHaveLength(1);
     expect(findTraces("a.ts", '// Plan §"API surface"')).toHaveLength(1);
+    expect(findTraces("a.ts", "// resume (plan: StreamKey)")).toHaveLength(1);
   });
 
   it("names the found word even far from the start of a long line", () => {
