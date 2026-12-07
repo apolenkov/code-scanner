@@ -49,7 +49,7 @@ RunManager.
 `POST /api/scans/:id/streams/:stream/retry` (один поток; снимает флаг
 skipped — он же Undo у Skip) и `POST /api/scans/:id/finish-skipped`
 (все пропущенные, цепочкой по одному заданию) переиспользуют
-`ui-add-stream.ts` и `ui-stream-retry.ts` — третьего пути нет. Фильтры
+`ui/add-stream.ts` и `ui/stream-retry.ts` — третьего пути нет. Фильтры
 `stream-present`/`failed` снимаются только в этих режимах; проверка
 отпечатков и `configHash` остаются; `request_json` не меняется. Работают
 для `completed` и `failed` (для `running` — только skip, иначе 409);

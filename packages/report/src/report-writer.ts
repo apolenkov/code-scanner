@@ -2,7 +2,12 @@ import { randomUUID } from "node:crypto";
 import { chmod, mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import type { FileVerdict, Finding, PiReportData } from "@codescan/core";
+import type {
+  FileVerdict,
+  Finding,
+  MaskEdge,
+  PiReportData,
+} from "@codescan/core";
 
 import { stableStringify } from "./deterministic-json.js";
 import { renderFixRequest } from "./fix-request.js";
@@ -27,13 +32,17 @@ export interface ReportPayload {
   /** Built viewer index.html containing REPORT_JSON_MARKER. */
   readonly htmlTemplate: string;
   readonly target: string;
-  /** Complete C8 Pi report block — required: every v2 report states
+  /** Complete Pi report block — required: every v2 report states
    * its Pi coverage and provenance; `piProvenance` is
    * null only for a Pi-disabled run and an unattested revision stays the
    * literal "unknown". Emitted verbatim at the findings.json and
    * embedded-payload top level — per-file piStatus/piReason and
    * Finding.piReviews ride along on files/findings. */
   readonly pi: PiReportData;
+  /** Excerpt mask width the scan used (spec finding-model): the plan, the
+   * fix request and SARIF re-mask raw `--reveal` values at this width.
+   * Absent means the default (2). Not part of `summary.json`. */
+  readonly maskEdge?: MaskEdge | undefined;
 }
 
 const assertPiMetadataMatchesSummary = (
@@ -107,11 +116,17 @@ const reportDocs = (
       payload.findings,
       payload.target,
       payload.summary.reveal,
+      payload.maskEdge,
     ),
   ],
   [
     "fix-request.md",
-    renderFixRequest(payload.findings, payload.target, payload.summary.reveal),
+    renderFixRequest(
+      payload.findings,
+      payload.target,
+      payload.summary.reveal,
+      payload.maskEdge,
+    ),
   ],
   [
     "findings.sarif",
@@ -120,6 +135,7 @@ const reportDocs = (
         findings: payload.findings,
         target: payload.target,
         reveal: payload.summary.reveal,
+        maskEdge: payload.maskEdge,
         pi: payload.pi,
       }),
     ),

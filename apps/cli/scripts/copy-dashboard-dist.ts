@@ -1,6 +1,6 @@
 // Copies the built dashboard bundle into dist/dashboard/ so the emitted cli
 // tree resolves it at runtime (see uiStaticDirCandidates in
-// src/ui-static.ts). Invoked as the compiled file
+// src/ui/static.ts). Invoked as the compiled file
 // (dist/apps/cli/scripts/copy-dashboard-dist.js) by `pnpm build`. Fails when
 // the dashboard is not built: the devDependency edge makes `pnpm -r build`
 // build it first.

@@ -15,7 +15,7 @@ export interface SummaryInput {
   readonly configHash: string;
   readonly detectorVersions: readonly string[];
   readonly outcome: ScanOutcome;
-  /** Complete C8 Pi report block (spec "summary.json") — required, never
+  /** Complete Pi report block (spec "summary.json") — required, never
    * synthesized: `piProvenance` is null only for a Pi-disabled run. */
   readonly pi: PiReportData;
 }

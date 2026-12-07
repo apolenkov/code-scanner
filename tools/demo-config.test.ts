@@ -24,7 +24,7 @@ describe("planDemoRun", () => {
     expect(parseDemoMode(undefined)).toBe("full");
   });
 
-  it("keeps local mode explicitly OSS-only without corporate credentials", () => {
+  it("keeps local mode explicitly OSS-only without external-stream credentials", () => {
     expect(planDemoRun("local", {})).toEqual({
       mode: "local",
       streams: ["oss"],

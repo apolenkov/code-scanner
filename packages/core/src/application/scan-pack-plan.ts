@@ -97,7 +97,8 @@ export const planUnits = (
     ...streams.map(({ batching }) => batching.maxBatchBytes),
   );
   const units: number[][] = [];
-  const open = { unit: [] as number[], bytes: 0 };
+  let unit: number[] = [];
+  let bytes = 0;
   for (const [index, group] of groups.entries()) {
     if (!packable(group, streams, maxItem, piEligible, scope)) {
       units.push([index]);
@@ -105,16 +106,15 @@ export const planUnits = (
     }
     const { sizeBytes } = group.canonical;
     if (
-      open.unit.length > 0 &&
-      (open.bytes + sizeBytes > maxBatch ||
-        open.unit.length >= MAX_PACK_MEMBERS)
+      unit.length > 0 &&
+      (bytes + sizeBytes > maxBatch || unit.length >= MAX_PACK_MEMBERS)
     ) {
-      open.unit = [];
-      open.bytes = 0;
+      unit = [];
+      bytes = 0;
     }
-    if (open.unit.length === 0) units.push(open.unit);
-    open.unit.push(index);
-    open.bytes += sizeBytes;
+    if (unit.length === 0) units.push(unit);
+    unit.push(index);
+    bytes += sizeBytes;
   }
   return units;
 };

@@ -7,6 +7,7 @@
 import { DEFAULT_DETECTOR_IDS, DETECTOR_IDS } from "../domain/finding-kind.js";
 import { DEFAULT_CACHE_DIR } from "./cache.port.js";
 import type { CustomDetectorSpec } from "./custom-detector-spec.js";
+import type { MaskEdge } from "./masking.service.js";
 import type { PiFileConfig, PiProviderFileConfig } from "./pi-provider.js";
 import type { PiThinkingLevel } from "./pi-thinking.js";
 import type { ScanConcurrency } from "./scan-types.js";
@@ -55,6 +56,11 @@ export interface ScanFileConfig {
     readonly files?: number;
   };
   readonly maxFileBytes?: number;
+  /** Visible characters at each edge of a masked excerpt (0..2, spec
+   * finding-model "excerpt masking"); 2 when absent. Trusted `--config`
+   * only: a repo-local file is stripped with a warning, like every other
+   * knob that changes what a report discloses. */
+  readonly maskEdge?: MaskEdge;
   readonly cache?: {
     readonly enabled?: boolean;
     readonly dir?: string;
@@ -132,6 +138,8 @@ export interface ScanFlagOverrides {
    * bounds stay file-only. */
   readonly piBatch?: boolean;
   readonly maxFileBytes?: number;
+  /** `--mask-edge`: visible characters at each excerpt edge (0..2). */
+  readonly maskEdge?: MaskEdge;
   /** Gate flags: any of them enables the gate only together with a URL. */
   readonly piGateUrl?: string;
   readonly piGateThreshold?: number;
@@ -155,6 +163,8 @@ export interface ResolvedScanConfig {
   readonly cacheDir: string;
   readonly reveal: boolean;
   readonly noFail: boolean;
+  /** Excerpt mask width; absent means the default (2). */
+  readonly maskEdge?: MaskEdge;
   readonly out?: string;
   readonly domainsFile?: string;
   readonly namesFile?: string;
@@ -328,6 +338,7 @@ export const resolveScanConfig = (
   reveal: flags.reveal === true,
   noFail: flags.noFail === true,
   ...resolveOptionalFields(flags, file),
+  ...withOpt("maskEdge", pick([flags.maskEdge, file?.maskEdge])),
   ...withOpt("piGate", resolvePiGate(flags, file)),
   customDetectors: file?.customDetectors ?? [],
 });

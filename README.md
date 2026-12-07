@@ -123,7 +123,8 @@ other ADRs cite measurements in [docs/evidence](docs/evidence).
 
 ## Documentation
 
-The detailed documents are in Russian.
+The detailed documents are in Russian. An English summary is in
+[docs/en](docs/en/README.md).
 
 - [Usage and options](docs/usage.md)
 - [Architecture](docs/architecture.md)

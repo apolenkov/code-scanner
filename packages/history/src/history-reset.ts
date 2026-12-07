@@ -162,9 +162,9 @@ const planForVersion = (
     }
     return "fresh";
   }
-  // v7 (the unreleased C8 triage schema) upgrades in place to v11
-  // through v8 and v9 without losing rows (ADR 0015). Any schema newer than
-  // the v6 reset stays in the upgrade window.
+  // v7 (the unreleased triage schema) upgrades in place to the current
+  // schema through the migrations after it without losing rows (ADR 0015).
+  // Any schema newer than the v6 reset stays in the upgrade window.
   if (
     version > RESETTABLE_HISTORY_SCHEMA_VERSION &&
     version <= HISTORY_SCHEMA_VERSION

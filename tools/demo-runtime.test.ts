@@ -32,14 +32,14 @@ vi.mock("@codescan/detectors", () => ({
 vi.mock("../apps/cli/src/preflight.js", () => ({
   runPreflight: mocks.runPreflight,
 }));
-vi.mock("../apps/cli/src/ui-preflight.js", () => ({
+vi.mock("../apps/cli/src/ui/preflight.js", () => ({
   createUiPreflightDeps: (env: unknown) => ({ env }),
 }));
 vi.mock("./demo-report.js", () => ({
   summarizeDemoRun: mocks.summarizeDemoRun,
 }));
 
-import { CORPORATE_STREAMS_WARNING } from "./demo-config.js";
+import { EXTERNAL_STREAMS_WARNING } from "./demo-config.js";
 import { DEMO_CLI_PATH, DEMO_DOMAIN_FILE } from "./demo-paths.js";
 import {
   executeDemoScan,
@@ -152,7 +152,7 @@ describe("preflightDemo", () => {
 });
 
 describe("warnDemoMode", () => {
-  it("states that local mode runs no corporate streams", () => {
+  it("states that local mode runs no external streams", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
     warnDemoMode("local");
@@ -160,12 +160,12 @@ describe("warnDemoMode", () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("OSS-only"));
   });
 
-  it("warns that full mode sends fixture text to corporate services", () => {
+  it("warns that full mode sends fixture text to external services", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
     warnDemoMode("full");
 
-    expect(warn).toHaveBeenCalledWith(CORPORATE_STREAMS_WARNING);
+    expect(warn).toHaveBeenCalledWith(EXTERNAL_STREAMS_WARNING);
   });
 });
 
@@ -241,6 +241,45 @@ describe("executeDemoScan", () => {
       summary: { s: 1 },
       findingsDocument: { f: 2 },
     });
+  });
+
+  it("keeps the developer's NO_PROXY out of the local demo scan", async () => {
+    const dirs = await prepare();
+    vi.stubEnv("NO_PROXY", ".internal.example,10.0.0.0/8");
+    vi.stubEnv("no_proxy", ".lower.example");
+    spawnEnding({ code: 0, signal: null });
+
+    await executeDemoScan(input(dirs));
+
+    const [, , options] = mocks.spawn.mock.calls[0] as [
+      string,
+      string[],
+      { env: Record<string, string> },
+    ];
+    expect(options.env).not.toHaveProperty("NO_PROXY");
+    expect(options.env).not.toHaveProperty("no_proxy");
+  });
+
+  it("passes NO_PROXY to the full demo scan", async () => {
+    const dirs = await prepare();
+    for (const [key, value] of Object.entries(FULL_ENV)) {
+      vi.stubEnv(key, value);
+    }
+    vi.stubEnv("NO_PROXY", ".internal.example");
+    vi.stubEnv("no_proxy", ".lower.example");
+    spawnEnding({ code: 0, signal: null });
+
+    await executeDemoScan(
+      input(dirs, { mode: "full", configPath: "/synthetic/config.yml" }),
+    );
+
+    const [, , options] = mocks.spawn.mock.calls[0] as [
+      string,
+      string[],
+      { env: Record<string, string> },
+    ];
+    expect(options.env.NO_PROXY).toBe(".internal.example");
+    expect(options.env.no_proxy).toBe(".lower.example");
   });
 
   it("passes corporate credentials and the config path in full mode", async () => {

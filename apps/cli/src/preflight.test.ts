@@ -13,7 +13,7 @@ import { join } from "node:path";
 import type { CustomDetectorSpec } from "@codescan/core";
 import { describe, expect, it } from "vitest";
 
-import { TEST_PI_PROVIDER } from "./pi-provider.fixture.js";
+import { TEST_PI_PROVIDER } from "./pi/provider.fixture.js";
 import type { ExecProbe, PreflightDeps, PreflightInput } from "./preflight.js";
 import { runPreflight } from "./preflight.js";
 
@@ -439,7 +439,7 @@ describe("runPreflight", () => {
     expect(report.issues).toEqual([]);
   });
 
-  it("missing corporate keys suggest the local --streams oss run once, outside the issues", async () => {
+  it("missing external-stream keys suggest the local --streams oss run once, outside the issues", async () => {
     const report = await runPreflight(
       baseInput({ streams: ["agw", "pi"] }),
       baseDeps({ env: {} }),
@@ -464,7 +464,7 @@ describe("runPreflight", () => {
     expect(report.hints).toHaveLength(1);
   });
 
-  it("a failed oss stream (missing gitleaks) gets no corporate hint", async () => {
+  it("a failed oss stream (missing gitleaks) gets no external-services hint", async () => {
     const report = await runPreflight(
       baseInput({ streams: ["oss"] }),
       baseDeps({

@@ -190,10 +190,10 @@ const createFioRunner = (options: OssDetectorOptions): FioRunner => {
   };
   const taskTimeoutMs = options.fioTaskTimeoutMs ?? DEFAULT_FIO_TASK_TIMEOUT_MS;
   const makePool = options.createPool ?? createFioPool;
-  const poolBox: { current: FioPool | null } = { current: null };
+  let started: FioPool | null = null;
   const pool = (): FioPool => {
-    poolBox.current ??= makePool(Math.max(1, workerCount), poolData);
-    return poolBox.current;
+    started ??= makePool(Math.max(1, workerCount), poolData);
+    return started;
   };
   return {
     scan: (text, signal) =>
@@ -204,8 +204,8 @@ const createFioRunner = (options: OssDetectorOptions): FioRunner => {
           })
         : scanViaPool(pool, taskTimeoutMs, text, signal),
     close: async () => {
-      if (poolBox.current !== null) {
-        await poolBox.current.close();
+      if (started !== null) {
+        await started.close();
       }
     },
   };

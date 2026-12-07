@@ -70,7 +70,7 @@ const isAgwAuthFailure = (value: unknown): value is AgwAuthFailure =>
   typeof (value as { at?: unknown }).at === "number";
 
 /** The scan whose files all failed with agw-auth, if the viewer recorded
- * one. A bare pre-P2 `"1"` carries no scan id and reads as absent. */
+ * one. A bare legacy `"1"` carries no scan id and reads as absent. */
 export const readAgwAuthFailure = (): AgwAuthFailure | undefined => {
   try {
     const raw = storageOf()?.getItem(AGW_AUTH_KEY);

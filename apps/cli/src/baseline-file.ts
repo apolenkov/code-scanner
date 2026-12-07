@@ -111,10 +111,10 @@ export const writeBaselineFile = async (
     // Hex digests: code-unit order is the same everywhere.
     keys: [...keys].sort((a, b) => Number(a > b) - Number(a < b)),
   })}\n`;
-  const state = { created: false };
+  let created = false;
   try {
     const handle = await open(tmp, "wx", FILE_MODE);
-    state.created = true;
+    created = true;
     try {
       // The mode argument of open applies only at creation, minus umask.
       await handle.chmod(FILE_MODE);
@@ -126,7 +126,7 @@ export const writeBaselineFile = async (
     await rename(tmp, abs);
     await syncDirectory(dirname(abs));
   } catch (error) {
-    if (state.created) await unlink(tmp).catch(() => undefined);
+    if (created) await unlink(tmp).catch(() => undefined);
     throw new BaselineFileError(
       `cannot write baseline file ${abs}: ${codeOf(error)}`,
       { cause: error },

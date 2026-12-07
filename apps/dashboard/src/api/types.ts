@@ -13,7 +13,7 @@ import type {
   ViewerFinding,
 } from "@codescan/viewer";
 
-/** Frozen UI↔server contract (spec dashboard-history). Kept in step with the server DTOs in `apps/cli/src/ui-dto.ts`
+/** Frozen UI↔server contract (spec dashboard-history). Kept in step with the server DTOs in `apps/cli/src/ui/dto.ts`
  * by the type-level check in `contract-sync.test.ts` (`pnpm typecheck` fails
  * on drift); runtime shapes are checked by `api-guards.ts`. */
 
@@ -87,7 +87,7 @@ export interface ScanRequest {
   readonly detectors?: readonly string[];
 }
 
-/** Scan detail = summary + catalog metadata (plan §API surface). */
+/** Scan detail = summary + catalog metadata. */
 /** One stream's gate lane (server-computed): `skipped` while the scan
  * runs, `awaiting-finish` once it ended with the stream skipped,
  * `retrying` while a retry job is live or tails wait for one. */

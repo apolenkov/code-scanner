@@ -13,7 +13,7 @@
     "dist/viewer"
   ],
   "scripts": {
-    "build": "tsc6 -p tsconfig.build.json && node dist/apps/cli/scripts/copy-viewer-html.js && node dist/apps/cli/scripts/copy-dashboard-dist.js",
+    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc6 -p tsconfig.build.json && node dist/apps/cli/scripts/copy-viewer-html.js && node dist/apps/cli/scripts/copy-dashboard-dist.js",
     "dev": "tsx src/cli.ts",
     "typecheck": "tsc6 --noEmit -p tsconfig.json",
     "test": "pnpm --filter @codescan/viewer build && vitest run",

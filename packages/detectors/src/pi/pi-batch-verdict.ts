@@ -83,7 +83,6 @@ const step = (state: ScanState, char: string): ScanState | undefined => {
  * closer, none or more than two missing).
  */
 export const batchClosers = (candidate: string): string => {
-  // eslint-disable-next-line no-restricted-syntax -- folding scanner state
   let state: ScanState = { stack: [], inString: false, escaped: false };
   for (const char of candidate) {
     const next = step(state, char);

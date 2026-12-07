@@ -24,6 +24,8 @@ pre-push:
         set -eu
         # Test repositories must not inherit the pushing worktree's Git context.
         unset $(git rev-parse --local-env-vars)
+        # Fail in seconds, not after the long checks, when the diagram browser is missing.
+        node tools/docs-diagrams.ts --check
         # Scan the committed source, not generated reports or ignored local secrets.
         scan_dir=$(mktemp -d)
         trap 'rm -rf "$scan_dir"' EXIT
@@ -44,7 +46,6 @@ pre-push:
         node tools/cli-smoke.mjs
         CODESCAN_REQUIRE_GITLEAKS=1 pnpm test:ci
         pnpm mutation
-        pnpm docs:audit
         pnpm docs:links
         pnpm docs:diagrams
         lychee --config lychee.toml '**/*.md'

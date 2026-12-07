@@ -24,8 +24,8 @@ import {
 } from "@codescan/core";
 import { buildSummary, writeReport } from "@codescan/report";
 
-import type { RunHistory } from "./central-history.js";
-import type { RunHistorySummary } from "./central-run.js";
+import type { RunHistory } from "./central/history.js";
+import type { RunHistorySummary } from "./central/run.js";
 import type { Io } from "./io.js";
 import { createProgressPrinter } from "./progress.js";
 import { isInsideDir } from "./report-paths.js";
@@ -124,6 +124,7 @@ export const scanConfigOf = (
   maxFileBytes: config.maxFileBytes,
   concurrency: config.concurrency,
   reveal: config.reveal,
+  ...(config.maskEdge === undefined ? {} : { maskEdge: config.maskEdge }),
   cacheEnabled: config.cacheEnabled,
   configHash,
   ...(config.piMaxFiles === undefined ? {} : { piMaxFiles: config.piMaxFiles }),
@@ -200,6 +201,7 @@ export const executeScan = async (
     config.reveal,
     baseline,
     io,
+    config.maskEdge,
   );
   await writeRunReport({
     outDir: input.outDir,
@@ -280,6 +282,7 @@ const writeRunReport = async (input: WriteRunReportInput): Promise<void> => {
     htmlTemplate: await loadHtmlTemplate(),
     target: input.targetDir,
     pi,
+    maskEdge: input.config.maskEdge,
   });
   input.history.finish(
     input.outcome.status,

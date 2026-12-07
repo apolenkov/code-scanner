@@ -271,6 +271,59 @@ describe("renderRemediationPlan", () => {
   });
 });
 
+describe("writeReport mask width", () => {
+  const VALUE = "supersecretkey123";
+
+  const writeAt = async (
+    maskEdge?: 0 | 1 | 2,
+  ): Promise<Record<string, string>> => {
+    const dir = await tempDir();
+    const findings = [makeFinding("a.ts", "credential-secret", 1, VALUE, true)];
+    await writeReport(dir, {
+      findings,
+      files: [
+        {
+          path: "a.ts",
+          verdict: "flagged",
+          findingIds: [findings[0]?.id ?? ""],
+        },
+      ],
+      summary: { ...makeSummary(), reveal: true, excerptMode: "not-stored" },
+      htmlTemplate: `<script>${REPORT_JSON_MARKER}</script>`,
+      target: "/repo",
+      pi: PI_DISABLED,
+      ...(maskEdge === undefined ? {} : { maskEdge }),
+    });
+    const read = async (name: string): Promise<string> =>
+      readFile(join(dir, name), "utf8");
+    return {
+      plan: await read("remediation-plan.md"),
+      fix: await read("fix-request.md"),
+      sarif: await read("findings.sarif"),
+      findings: await read("findings.json"),
+      summary: await read("summary.json"),
+    };
+  };
+
+  it.each([
+    [undefined, "su…23 [17]"],
+    [1, "s…3 [17]"],
+    [0, "… [17]"],
+  ] as const)(
+    "re-masks the three outbound artifacts at width %s and keeps findings.json raw",
+    async (maskEdge, expected) => {
+      const docs = await writeAt(maskEdge);
+      for (const name of ["plan", "fix", "sarif"]) {
+        expect(docs[name], name).toContain(expected);
+        expect(docs[name], name).not.toContain(VALUE);
+      }
+      expect(docs.findings).toContain(VALUE);
+      // The width is not a summary field: the report format is unchanged.
+      expect(docs.summary).not.toMatch(/mask/i);
+    },
+  );
+});
+
 describe("writeReport", () => {
   it("writes 6 files: findings/summary/remediation/fix-request/sarif/index", async () => {
     const dir = await tempDir();
@@ -614,7 +667,7 @@ describe("writeReport atomicity", () => {
     await writeReport(dir, payload("/repo-old"));
     await writeFile(outside, "SENTINEL");
 
-    // The C5 review reproducer: a symlink pre-created where the old
+    // The review reproducer: a symlink pre-created where the old
     // predictable tmp name would land. An exclusive, unpredictable tmp
     // create must not touch it — the write succeeds and the link stays
     // inert instead of overwriting its target and being renamed onto

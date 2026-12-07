@@ -1,6 +1,6 @@
 /** Tools panel: one row per selected stream in fixed order
  * (AGW, Pi, oss), state read from the stream counters. Retry/skip
- * controls arrive with the P3 gate contract — the reserved slot stays
+ * controls arrive with the gate contract — the reserved slot stays
  * empty until the server offers them. */
 
 import type { PiGateSummary } from "@codescan/viewer";

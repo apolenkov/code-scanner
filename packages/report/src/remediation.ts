@@ -1,4 +1,4 @@
-import type { Finding, FindingKind } from "@codescan/core";
+import type { Finding, FindingKind, MaskEdge } from "@codescan/core";
 import { maskExcerpt } from "@codescan/core";
 
 /** Generates remediation-plan.md (spec remediation-plan): one section per
@@ -139,14 +139,21 @@ const mdLiteral = (text: string): string =>
 export const mdInline = (text: string): string =>
   MD_UNSAFE.test(text) ? mdLiteral(text) : `\`${text}\``;
 
-const itemLine = (finding: Finding, path: string, reveal: boolean): string => {
+const itemLine = (
+  finding: Finding,
+  path: string,
+  reveal: boolean,
+  maskEdge?: MaskEdge,
+): string => {
   const span =
     finding.span === undefined
       ? "file"
       : finding.span.startLine === finding.span.endLine
         ? `L${finding.span.startLine}`
         : `L${finding.span.startLine}-L${finding.span.endLine}`;
-  const masked = reveal ? maskExcerpt(finding.excerpt, false) : finding.excerpt;
+  const masked = reveal
+    ? maskExcerpt(finding.excerpt, false, maskEdge)
+    : finding.excerpt;
   const locator = mdInline(`${path}:${span}`);
   const excerpt = mdInline(masked);
   return `- [ ] ${locator} — ${excerpt} (id \`${finding.id}\`, ${finding.severity}/${finding.confidence}, det: ${finding.detectors.join("+")})`;
@@ -163,6 +170,7 @@ const firstPath = (finding: Finding): string => finding.paths[0] ?? "";
 export const findingItemsByPath = (
   findings: readonly Finding[],
   reveal: boolean,
+  maskEdge?: MaskEdge,
 ): string => {
   const ordered = [...findings].sort(
     (a, b) =>
@@ -180,7 +188,7 @@ export const findingItemsByPath = (
     .sort(([a], [b]) => a.localeCompare(b))
     .map(
       ([path, list]) =>
-        `\n#### ${mdInline(path)}\n${list.map((f) => itemLine(f, path, reveal)).join("\n")}`,
+        `\n#### ${mdInline(path)}\n${list.map((f) => itemLine(f, path, reveal, maskEdge)).join("\n")}`,
     )
     .join("\n");
 };
@@ -189,9 +197,10 @@ const sectionFor = (
   kind: FindingKind,
   findings: readonly Finding[],
   reveal: boolean,
+  maskEdge?: MaskEdge,
 ): string => {
   const steps = KIND_STEPS[kind].map((step) => `  - ${step}`).join("\n");
-  const items = findingItemsByPath(findings, reveal);
+  const items = findingItemsByPath(findings, reveal, maskEdge);
   return `## ${KIND_TITLES[kind]} (\`${kind}\`) — ${findings.length}\n\nSteps:\n${steps}\n${items}\n`;
 };
 
@@ -199,10 +208,11 @@ export const renderRemediationPlan = (
   findings: readonly Finding[],
   target: string,
   reveal: boolean,
+  maskEdge?: MaskEdge,
 ): string => {
   const byKind = Map.groupBy(findings, (finding) => finding.kind);
   const sections = KIND_ORDER.filter((kind) => byKind.has(kind)).map((kind) =>
-    sectionFor(kind, byKind.get(kind) ?? [], reveal),
+    sectionFor(kind, byKind.get(kind) ?? [], reveal, maskEdge),
   );
   const header = [
     "# Trade-secret remediation plan",

@@ -51,7 +51,6 @@ const readStreamCapped = async (
   options: CappedBodyOptions,
 ): Promise<string> => {
   const chunks: Uint8Array[] = [];
-  // eslint-disable-next-line no-restricted-syntax -- running byte total across streamed chunks.
   let total = 0;
   for (;;) {
     const { done, value } = await abortable(

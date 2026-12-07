@@ -101,6 +101,46 @@ describe("renderSarif", () => {
     expect(result?.message.text).not.toContain("supersecretkey123");
   });
 
+  it.each([
+    [undefined, "su…23 [17]"],
+    [2, "su…23 [17]"],
+    [1, "s…3 [17]"],
+    [0, "… [17]"],
+  ] as const)(
+    "re-masks a reveal scan at width %s as %j",
+    (maskEdge, expected) => {
+      const finding = makeFinding(
+        "src/leak.ts",
+        { span: { startLine: 1, endLine: 1 } },
+        true,
+      );
+      const [result] = results({
+        findings: [finding],
+        target: "/repo",
+        reveal: true,
+        ...(maskEdge === undefined ? {} : { maskEdge }),
+        pi: PI_DISABLED,
+      });
+      expect(result?.message.text).toBe(`src/leak.ts:L1-L1 — ${expected}`);
+    },
+  );
+
+  it("leaves a default-mode excerpt as the pipeline masked it, at any width", () => {
+    const finding = makeFinding("src/leak.ts", {
+      span: { startLine: 1, endLine: 1 },
+    });
+    for (const maskEdge of [0, 1, 2] as const) {
+      const [result] = results({
+        findings: [finding],
+        target: "/repo",
+        reveal: false,
+        maskEdge,
+        pi: PI_DISABLED,
+      });
+      expect(result?.message.text).toContain("su…23 [17]");
+    }
+  });
+
   it("carries the finding kind into result properties", () => {
     const [result, newKind] = results({
       findings: [
