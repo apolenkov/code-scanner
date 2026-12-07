@@ -33,10 +33,12 @@ By default only the local `oss` stream runs and no file text leaves the machine.
 The selected `agw` and `pi` streams receive file contents, and an HTTP custom
 detector receives `{path, text}`. The `pi` stream also sends the configured
 internal domains in the same request to the same route: at most 50 values, and
-only values shaped like a domain name. A configured classifier gate receives
-the text of every eligible file, over `https` unless its address is loopback. The list is part of the configuration hash
+only values shaped like a domain name. The list is part of the configuration hash
 and of the resume fingerprint, so cached results never mix runs with different
 hints.
+
+A configured classifier gate receives the text of every eligible file, over
+`https` unless its address is loopback.
 
 A configuration file inside the scanned repository is untrusted. It cannot enable
 external streams, cannot set the `pi` section, the classifier gate address or the

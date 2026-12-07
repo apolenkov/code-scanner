@@ -135,8 +135,10 @@ configuration hash. The cache stores normalized, **masked** findings. With
 forget it. A failed batch flush does not stop the scan.
 
 Findings and files are ordered by plain string comparison, and a finding id is
-the first 16 hex characters of the sha256 of path, kind, line and detector. The same detector results therefore give the same `findings.json`; run times
-and ids differ between runs.
+the first 16 hex characters of the sha256 of path, kind, line and detector.
+Finding ids and their order are therefore stable across runs of the same input
+and detector results. Run metadata, such as times and the count of live Pi
+calls, still differs.
 
 Pi results are cached only when the model revision and the route fingerprint are
 pinned (ADR 0001, 0023), so a silent model change cannot reuse old verdicts.

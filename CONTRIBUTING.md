@@ -122,7 +122,8 @@ Pre-push проверяет commitlint сообщений коммитов от 
 - **Код — только English**: идентификаторы, комментарии, сообщения
   ошибок, тесты. Документация (`docs/`, `openspec/`, корневые `*.md`) —
   русская проза, кроме английского `README.md` (русская копия —
-  `README.ru.md`). Контролирует `pnpm lang:check`;
+  `README.ru.md`) и английского слоя `docs/en/` (его проверяет
+  `tools/docs-en.ts`). Контролирует `pnpm lang:check`;
   доменные данные (ФИО-фикстуры, списки маркеров) — в whitelisted файлах.
 - **Onion-архитектура** enforced ESLint-boundaries: `core/domain` без
   импортов наружу; `core/application` без node builtins — только порты;
