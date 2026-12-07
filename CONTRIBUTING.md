@@ -209,8 +209,8 @@ Pre-push проверяет commitlint сообщений коммитов от 
   профильном `docs/*.md` (что делает) и в
   `docs/architecture.md` (карта и схема), обнови схемы Mermaid и счётчики.
 - Дельта OpenSpec: последний пункт `tasks.md` — «документы обновлены».
-- Pre-push выполняет audit, scale-smoke, `pnpm docs:audit`, lychee по
-  локальным и внешним ссылкам, а также `pnpm docs:diagrams`.
+- Pre-push выполняет audit, scale-smoke, lychee по локальным и внешним
+  ссылкам (включая якоря заголовков), а также `pnpm docs:diagrams`.
 
 ## Отчёты и секреты
 
