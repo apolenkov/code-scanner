@@ -101,29 +101,27 @@ export const createStreamChecker = (
   const deps = createUiPreflightDeps(env, preflightOverrides);
   const ping = agwPing ?? defaultAgwPing(env);
   const gateOf = gateStatus ?? defaultGateStatus(env);
-  const slot: {
-    cached: { at: number; data: CheckedCatalog } | undefined;
-    inflight: Promise<CheckedCatalog> | undefined;
-  } = { cached: undefined, inflight: undefined };
+  let cached: { at: number; data: CheckedCatalog } | undefined;
+  let inflight: Promise<CheckedCatalog> | undefined;
   return {
     check: async () => {
-      const hit = slot.cached;
+      const hit = cached;
       if (hit !== undefined && Date.now() - hit.at < CACHE_TTL_MS) {
         return hit.data;
       }
-      if (slot.inflight !== undefined) return slot.inflight;
+      if (inflight !== undefined) return inflight;
       const run = checkedOptions(deps, env, ping, gateOf, Date.now());
-      slot.inflight = run;
+      inflight = run;
       try {
         const data = await run;
-        slot.cached = { at: Date.now(), data };
+        cached = { at: Date.now(), data };
         return data;
       } finally {
-        slot.inflight = undefined;
+        inflight = undefined;
       }
     },
     clear: () => {
-      slot.cached = undefined;
+      cached = undefined;
     },
   };
 };

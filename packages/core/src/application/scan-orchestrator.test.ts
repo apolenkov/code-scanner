@@ -510,6 +510,52 @@ describe("runScan", () => {
     expect(setSpy).not.toHaveBeenCalled();
   });
 
+  it("masks excerpts at the configured width and never replays another width from the cache", async () => {
+    const files = new Map([["a.ts", { text: "t" }]]);
+    const raw: RawFindingInput = {
+      ...rawFinding("internal-domain", 1, "oss@test"),
+      excerpt: "super-secret-token-value",
+    };
+    const oss = detectorStub("oss", () => okResult([raw]));
+    // The cache key carries the config hash, as in the real composition.
+    const stored = new Map<string, StoredDetectorResult>();
+    const cache: CacheStore = {
+      get: (key) => stored.get(key),
+      set: (key, result) => {
+        stored.set(key, result);
+      },
+      flush: () => Promise.resolve(),
+    };
+    const excerptAt = async (
+      configHash: string,
+      maskEdge?: 0 | 1 | 2,
+    ): Promise<string | undefined> => {
+      const outcome = await runScan(
+        {
+          ...BASE_CONFIG,
+          streams: ["oss"],
+          configHash,
+          ...(maskEdge === undefined ? {} : { maskEdge }),
+        },
+        depsFor(files, [oss], cache),
+      );
+      return outcome.findings[0]?.excerpt;
+    };
+
+    expect(await excerptAt("h-default")).toBe("su…ue [24]");
+    expect(await excerptAt("h-zero", 0)).toBe("… [24]");
+    expect(await excerptAt("h-one", 1)).toBe("s…e [24]");
+    // Each width computed its own result: the detector ran for each hash.
+    expect(oss.calls).toHaveLength(3);
+    // A repeat of every width replays its own cached excerpt, not another's.
+    expect(await excerptAt("h-default")).toBe("su…ue [24]");
+    expect(await excerptAt("h-zero", 0)).toBe("… [24]");
+    expect(await excerptAt("h-one", 1)).toBe("s…e [24]");
+    expect(oss.calls).toHaveLength(3);
+    // Nothing in the stored rows carries the plaintext value.
+    expect(JSON.stringify([...stored.values()])).not.toContain("secret-token");
+  });
+
   it("skipped files are marked with a reason and streams never see them", async () => {
     const files = new Map([["link.ts", { text: "x" }]]);
     const deps = depsFor(files, [detectorStub("oss", () => okResult([]))]);

@@ -43,7 +43,6 @@ export const splitIntoWindows = (
   const windows: PiWindow[] = [];
   // Counts mirror estimateTokens incrementally, so packing a 10k-line file
   // does not re-scan a growing window for every line.
-  // eslint-disable-next-line no-restricted-syntax -- greedy packer: the open window grows line by line
   let open: { start: number; chars: number; digits: number; lines: string[] } =
     { start: 1, chars: 0, digits: 0, lines: [] };
   const close = (): void => {

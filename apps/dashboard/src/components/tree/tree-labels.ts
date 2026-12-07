@@ -46,7 +46,6 @@ export const splitHighlight = (
   }
   const lower = name.toLowerCase();
   const runs: NameRun[] = [];
-  // eslint-disable-next-line no-restricted-syntax -- forward scan cursor
   let rest = 0;
   for (;;) {
     const at = lower.indexOf(needle, rest);

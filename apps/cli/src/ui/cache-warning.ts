@@ -12,10 +12,10 @@ const createCachePermissionsNotice = (
   central: CentralRun,
   warn?: (line: string) => void,
 ): (() => void) => {
-  const sent = { value: false };
+  let sent = false;
   return () => {
-    if (sent.value) return;
-    sent.value = true;
+    if (sent) return;
+    sent = true;
     const text =
       "Cache directory permissions could not be restricted to 0700. Check the cache directory permissions.";
     try {

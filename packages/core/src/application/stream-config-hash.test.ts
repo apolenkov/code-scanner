@@ -97,3 +97,23 @@ describe("streamConfigHash pi thinking level", () => {
     expect(streamConfigHash({ ...base, piThinking: "high" })).not.toBe(off);
   });
 });
+
+describe("streamConfigHash mask edge", () => {
+  it("keeps the legacy hash for the default width and splits the others", () => {
+    const legacy = streamConfigHash({ ...base });
+    // Absent, explicit default: the same fingerprint, so caches and resume
+    // records of earlier runs stay valid.
+    expect(streamConfigHash({ ...base, maskEdge: 2 })).toBe(legacy);
+    const one = streamConfigHash({ ...base, maskEdge: 1 });
+    const zero = streamConfigHash({ ...base, maskEdge: 0 });
+    expect(one).not.toBe(legacy);
+    expect(zero).not.toBe(legacy);
+    expect(zero).not.toBe(one);
+  });
+
+  it("is stable per width", () => {
+    expect(streamConfigHash({ ...base, maskEdge: 0 })).toBe(
+      streamConfigHash({ ...base, maskEdge: 0 }),
+    );
+  });
+});

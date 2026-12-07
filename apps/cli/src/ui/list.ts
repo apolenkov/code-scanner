@@ -13,11 +13,11 @@ const SCAN_PAGE_SIZE = 100;
 const scanPages = function* (
   store: HistoryStore,
 ): Generator<readonly ScanRecord[]> {
-  const cursor = { offset: 0 };
+  let offset = 0;
   for (;;) {
     const page = store.listScans({
       limit: SCAN_PAGE_SIZE,
-      offset: cursor.offset,
+      offset,
     });
     if (page.length === 0) {
       return;
@@ -26,7 +26,7 @@ const scanPages = function* (
     if (page.length < SCAN_PAGE_SIZE) {
       return;
     }
-    cursor.offset += SCAN_PAGE_SIZE;
+    offset += SCAN_PAGE_SIZE;
   }
 };
 

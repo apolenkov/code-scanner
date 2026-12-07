@@ -20,6 +20,7 @@ import type {
 } from "./detector.port.js";
 import type { DiscoveredEntry, FileDiscovery } from "./discovery.port.js";
 import type { FileSource } from "./file-source.port.js";
+import type { MaskEdge } from "./masking.service.js";
 import type { PiGate, PiGateDecisionStore } from "./pi-gate.port.js";
 import type { Semaphore } from "./semaphore.js";
 
@@ -50,6 +51,9 @@ export interface ScanConfig {
   readonly maxFileBytes: number;
   readonly concurrency: ScanConcurrency;
   readonly reveal: boolean;
+  /** Visible characters at each excerpt edge; absent means the default (2).
+   * Already part of {@link configHash} when it is not the default. */
+  readonly maskEdge?: MaskEdge;
   /** false = --no-cache / cache.enabled:false. The orchestrator
    * substitutes the null store itself — the composer never wires the
    * reveal↔cache invariant (it cannot be mis-wired). */

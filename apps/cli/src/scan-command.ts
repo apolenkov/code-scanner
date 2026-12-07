@@ -194,7 +194,6 @@ const installStopSignals = (
   readonly uninstall: () => void;
   readonly stopped: () => (typeof STOP_SIGNALS)[number] | undefined;
 } => {
-  // eslint-disable-next-line no-restricted-syntax -- set once by the first signal handler, read after the scan returns
   let first: (typeof STOP_SIGNALS)[number] | undefined;
   const onForced = (): void => {
     removeLiveTempDirsSync();
