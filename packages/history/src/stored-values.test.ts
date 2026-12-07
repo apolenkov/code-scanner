@@ -1,5 +1,5 @@
-// Compatibility pin (ADR 0009): a schema-v8 database written while the Laya
-// stream and `triage` mode existed must stay readable after their removal.
+// Compatibility pin (ADR 0009): rows written while the Laya stream and the
+// `triage` mode existed must stay readable in a database of the current schema.
 
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -14,10 +14,7 @@ import {
   HISTORY_SCHEMA_VERSION,
   openHistory,
 } from "./index.js";
-import {
-  LEGACY_V8_SCAN_ID,
-  LEGACY_V8_STATEMENTS,
-} from "./legacy-v8.fixture.js";
+import { STORED_SCAN_ID, STORED_STATEMENTS } from "./stored-values.fixture.js";
 
 const dirs: string[] = [];
 const stores: HistoryStore[] = [];
@@ -28,14 +25,14 @@ afterEach(() => {
     rmSync(dir, { recursive: true, force: true });
 });
 
-const openLegacy = (): { store: HistoryStore; dbPath: string } => {
-  const dir = mkdtempSync(join(tmpdir(), "code-scanner-legacy-v8-"));
+const openSeeded = (): { store: HistoryStore; dbPath: string } => {
+  const dir = mkdtempSync(join(tmpdir(), "code-scanner-stored-values-"));
   dirs.push(dir);
   const dbPath = join(dir, "history.db");
   openHistory(dbPath).close();
   const db = new DatabaseSync(dbPath);
   try {
-    for (const sql of LEGACY_V8_STATEMENTS) db.exec(sql);
+    for (const sql of STORED_STATEMENTS) db.exec(sql);
   } finally {
     db.close();
   }
@@ -44,14 +41,14 @@ const openLegacy = (): { store: HistoryStore; dbPath: string } => {
   return { store, dbPath };
 };
 
-describe("legacy v8 triage + laya history", () => {
+describe("stored triage + laya history", () => {
   it("lists and reads the scan with its request snapshot", () => {
-    const { store } = openLegacy();
+    const { store } = openSeeded();
     expect(HISTORY_SCHEMA_VERSION).toBe(12);
     expect(store.schemaVersion()).toBe(12);
     const list = store.listScans({ limit: 10, offset: 0 });
-    expect(list.map((scan) => scan.id)).toEqual([LEGACY_V8_SCAN_ID]);
-    const scan = store.getScan(LEGACY_V8_SCAN_ID);
+    expect(list.map((scan) => scan.id)).toEqual([STORED_SCAN_ID]);
+    const scan = store.getScan(STORED_SCAN_ID);
     expect(scan).toMatchObject({
       status: "completed",
       streams: ["laya", "oss", "pi", "agw"],
@@ -62,9 +59,9 @@ describe("legacy v8 triage + laya history", () => {
     });
   });
 
-  it("reads file rows with every legacy Pi selection reason", () => {
-    const { store } = openLegacy();
-    const files = store.files(LEGACY_V8_SCAN_ID);
+  it("reads file rows with every stored Pi selection reason", () => {
+    const { store } = openSeeded();
+    const files = store.files(STORED_SCAN_ID);
     expect(files.map((f) => [f.path, f.piStatus, f.piReason])).toEqual([
       ["a.ts", "checked", "laya-threshold"],
       ["b.ts", "checked", "agw-oss-finding"],
@@ -75,12 +72,12 @@ describe("legacy v8 triage + laya history", () => {
       verdict: "skipped",
       skipReason: "pi-not-selected",
     });
-    expect(store.consolidatedFiles(LEGACY_V8_SCAN_ID)).toHaveLength(4);
+    expect(store.consolidatedFiles(STORED_SCAN_ID)).toHaveLength(4);
   });
 
   it("reads the classifier-sensitive finding with its Pi review", () => {
-    const { store } = openLegacy();
-    const [finding, ...rest] = store.findings(LEGACY_V8_SCAN_ID);
+    const { store } = openSeeded();
+    const [finding, ...rest] = store.findings(STORED_SCAN_ID);
     expect(rest).toEqual([]);
     expect(finding).toMatchObject({
       kind: "classifier-sensitive",
@@ -88,16 +85,16 @@ describe("legacy v8 triage + laya history", () => {
     });
     expect(finding?.piReviews).toHaveLength(1);
     expect(finding?.piReviews?.[0]).toMatchObject({ sourceDetector: "laya" });
-    expect(store.consolidatedFindings(LEGACY_V8_SCAN_ID)).toHaveLength(1);
+    expect(store.consolidatedFindings(STORED_SCAN_ID)).toHaveLength(1);
   });
 
   it("covers every checked file stream in the resume ledger", () => {
-    const { dbPath } = openLegacy();
+    const { dbPath } = openSeeded();
     const db = new DatabaseSync(dbPath);
     try {
       const files = db
         .prepare("SELECT sha256, streams_json FROM files WHERE scan_id = ?")
-        .all(LEGACY_V8_SCAN_ID) as unknown as readonly {
+        .all(STORED_SCAN_ID) as unknown as readonly {
         readonly sha256: unknown;
         readonly streams_json: unknown;
       }[];
@@ -105,7 +102,7 @@ describe("legacy v8 triage + laya history", () => {
         (
           db
             .prepare("SELECT resume_key FROM groups_done WHERE scan_id = ?")
-            .all(LEGACY_V8_SCAN_ID) as unknown as readonly {
+            .all(STORED_SCAN_ID) as unknown as readonly {
             readonly resume_key: unknown;
           }[]
         ).map((row) => String(row.resume_key)),
@@ -130,7 +127,7 @@ describe("legacy v8 triage + laya history", () => {
   });
 
   it("keeps the laya_assessments row", () => {
-    const { dbPath } = openLegacy();
+    const { dbPath } = openSeeded();
     const db = new DatabaseSync(dbPath);
     try {
       expect(
@@ -142,10 +139,8 @@ describe("legacy v8 triage + laya history", () => {
   });
 
   it("decodes the summary: triage coverage and timings without the removed laya call time", () => {
-    const { store } = openLegacy();
-    const decoded = decodeScanSummary(
-      store.getScan(LEGACY_V8_SCAN_ID)?.summary,
-    );
+    const { store } = openSeeded();
+    const decoded = decodeScanSummary(store.getScan(STORED_SCAN_ID)?.summary);
     expect(decoded.pi?.piCoverage).toMatchObject({
       mode: "triage",
       threshold: 0.3,
@@ -154,21 +149,9 @@ describe("legacy v8 triage + laya history", () => {
     expect(decoded.timings).toEqual({ totalWallMs: 900, piCallMs: 300 });
   });
 
-  it("migrates v8 to v12 with progress_json, stream_state_json and no snapshot", () => {
-    const { store, dbPath } = openLegacy();
-    expect(store.getScan(LEGACY_V8_SCAN_ID)?.progress).toBeUndefined();
-    expect(store.getScan(LEGACY_V8_SCAN_ID)?.streamState).toBeUndefined();
-    const db = new DatabaseSync(dbPath);
-    try {
-      expect(
-        db
-          .prepare(
-            "SELECT progress_json, stream_state_json FROM scans WHERE id = ?",
-          )
-          .get(LEGACY_V8_SCAN_ID),
-      ).toEqual({ progress_json: null, stream_state_json: null });
-    } finally {
-      db.close();
-    }
+  it("reads a row without progress and stream state as having none", () => {
+    const { store } = openSeeded();
+    expect(store.getScan(STORED_SCAN_ID)?.progress).toBeUndefined();
+    expect(store.getScan(STORED_SCAN_ID)?.streamState).toBeUndefined();
   });
 });

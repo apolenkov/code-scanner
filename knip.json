@@ -37,7 +37,7 @@
       "ignoreDependencies": ["@stryker-mutator/command-runner"]
     },
     "packages/history": {
-      "ignore": ["src/legacy-v8.fixture.ts"]
+      "ignore": ["src/stored-values.fixture.ts"]
     },
     "apps/dashboard": {
       "project": ["src/**/*.{ts,tsx,css}!", "!src/test-utils/**!"]

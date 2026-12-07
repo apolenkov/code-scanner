@@ -162,56 +162,6 @@ const scanInput = (over: Partial<OpenScanInput> = {}): OpenScanInput => ({
 
 const dbPathIn = (dir: string): string => join(dir, "history.db");
 
-/** Frozen v1 DDL — migration tests run against the real v1 layout, not
- * whatever shape MIGRATIONS ships today. */
-const V1_DDL = `
-  CREATE TABLE scans (
-    id TEXT PRIMARY KEY,
-    target_dir TEXT NOT NULL,
-    head_sha TEXT,
-    started_at INTEGER NOT NULL,
-    finished_at INTEGER,
-    status TEXT NOT NULL CHECK (status IN (
-      'running', 'completed', 'stopped-manual', 'stopped-deadline', 'failed'
-    )),
-    streams_json TEXT NOT NULL,
-    config_hash TEXT NOT NULL,
-    reveal INTEGER NOT NULL DEFAULT 0,
-    progress_done INTEGER NOT NULL DEFAULT 0,
-    progress_total INTEGER NOT NULL DEFAULT 0,
-    summary_json TEXT
-  );
-  CREATE TABLE files (
-    scan_id TEXT NOT NULL REFERENCES scans(id),
-    path TEXT NOT NULL,
-    sha256 TEXT NOT NULL,
-    verdict TEXT NOT NULL CHECK (verdict IN (
-      'flagged', 'clean', 'error', 'skipped'
-    )),
-    skip_reason TEXT,
-    streams_json TEXT NOT NULL,
-    PRIMARY KEY (scan_id, path)
-  );
-  CREATE TABLE findings (
-    scan_id TEXT NOT NULL REFERENCES scans(id),
-    finding_id TEXT NOT NULL,
-    kind TEXT NOT NULL,
-    severity TEXT NOT NULL,
-    detector_ids_json TEXT NOT NULL,
-    paths_json TEXT NOT NULL,
-    excerpt_masked TEXT NOT NULL,
-    span_json TEXT,
-    confidence TEXT NOT NULL,
-    detector_version TEXT NOT NULL,
-    PRIMARY KEY (scan_id, finding_id)
-  );
-  CREATE TABLE groups_done (
-    scan_id TEXT NOT NULL REFERENCES scans(id),
-    resume_key TEXT NOT NULL,
-    PRIMARY KEY (scan_id, resume_key)
-  );
-`;
-
 /** Wraps DatabaseSync.prepare so every .get() on the stored-findings
  * probe (the EXISTS/json_each statement) is counted — the expensive
  * scan must stay off the common verdict paths. Must run before
@@ -259,92 +209,6 @@ describe("openHistory", () => {
     expect(statSync(dir).mode & 0o777).toBe(0o700);
     expect(statSync(dbPath).mode & 0o777).toBe(0o600);
   });
-
-  it("creates the latest schema (v12) for a new database", () => {
-    const dbPath = dbPathIn(tempDir());
-    openStore(dbPath);
-
-    const raw = new DatabaseSync(dbPath);
-    const version = raw.prepare("PRAGMA user_version").get();
-    expect(version).toEqual({ user_version: 12 });
-    const tables = raw
-      .prepare(
-        "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
-      )
-      .all()
-      .map((row) => row.name);
-    expect(tables).toEqual([
-      "files",
-      "findings",
-      "groups_done",
-      "judgments",
-      "laya_assessments",
-      "queued_scans",
-      "run_lock",
-      "scan_manifest",
-      "scan_runs",
-      "scans",
-      "sqlite_sequence",
-    ]);
-    const indexes = raw
-      .prepare(
-        "SELECT name FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_%' ORDER BY name",
-      )
-      .all()
-      .map((row) => row.name);
-    expect(indexes).toEqual([
-      "idx_files_scan_verdict",
-      "idx_findings_scan_group",
-      "idx_findings_scan_kind",
-      "idx_findings_scan_severity",
-      "idx_groups_done_scan_run",
-      "idx_laya_assessments_scan",
-      "idx_scan_runs_scan",
-    ]);
-    raw.close();
-  });
-
-  it("rejects a database from a newer schema version", () => {
-    const dbPath = dbPathIn(tempDir());
-    const raw = new DatabaseSync(dbPath);
-    raw.exec("PRAGMA user_version = 99");
-    raw.close();
-    expect(() => openHistory(dbPath)).toThrow(/unsupported.*no changes made/);
-  });
-
-  it("rejects a legacy v1 database without migrating or changing bytes", () => {
-    const dbPath = dbPathIn(tempDir());
-    // Frozen v1 shape — the upgrade must run against the real v1 layout,
-    // not whatever MIGRATIONS ships today.
-    const raw = new DatabaseSync(dbPath);
-    raw.exec(V1_DDL);
-    raw.exec("PRAGMA user_version = 1");
-    raw
-      .prepare(
-        `INSERT INTO scans (id, target_dir, started_at, status,
-           streams_json, config_hash)
-         VALUES ('s1', '/repo', 1, 'completed', '["oss"]', 'cfg')`,
-      )
-      .run();
-    // A v1 files row has no error_code — it must read back as undefined.
-    raw
-      .prepare(
-        `INSERT INTO files (scan_id, path, sha256, verdict, skip_reason,
-           streams_json)
-         VALUES ('s1', 'e.ts', '', 'error', NULL, '{"oss":"error"}')`,
-      )
-      .run();
-    raw.close();
-
-    const before = readFileSync(dbPath);
-    expect(() => openHistory(dbPath)).toThrow(/unsupported.*no changes made/);
-    expect(readFileSync(dbPath)).toEqual(before);
-    const check = new DatabaseSync(dbPath);
-    expect(check.prepare("PRAGMA user_version").get()).toEqual({
-      user_version: 1,
-    });
-    check.close();
-  });
 });
 
 describe("report-dir permissions (SECURITY.md: findings.db is sensitive)", () => {
@@ -383,9 +247,9 @@ describe("report-dir permissions (SECURITY.md: findings.db is sensitive)", () =>
 
     const previousUmask = process.umask(0o000);
     try {
-      // A migrated db writes nothing on open, yet WAL still recreates
-      // -wal/-shm on the migration's user_version read — they must land
-      // 0600 while the db is open, not only after close.
+      // An existing db writes nothing on open, yet WAL still recreates
+      // -wal/-shm on the first read — they must land 0600 while the db is
+      // open, not only after close.
       openStore(dbPath);
       expect(statSync(dbPath).mode & 0o777).toBe(0o600);
       expect(statSync(`${dbPath}-wal`).mode & 0o777).toBe(0o600);

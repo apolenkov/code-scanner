@@ -1,4 +1,4 @@
-// Skipped-stream ledger writes (schema v10): one fenced UPDATE of
+// Skipped-stream ledger writes: one fenced UPDATE of
 // scans.stream_state_json per call. Unlike progress_json the ledger
 // survives reopenScan, so an ordinary resume keeps skipping those
 // streams until a finish-skipped clears them.

@@ -3,7 +3,7 @@
 // finding's group_sha256 — per-path, so a duplicate-group finding whose
 // bytes diverged on one path stays attributed to the unchanged siblings
 // (F1). Rows never leave the findings table: superseded and
-// legacy:unknown versions are audit data, excluded here only.
+// 'legacy:unknown' versions are audit data, excluded here only.
 
 import type { DatabaseSync } from "node:sqlite";
 
@@ -15,9 +15,9 @@ import { judgmentFromRow } from "./history-run-rows.js";
 import type { ConsolidatedFileRow, JudgmentRecord } from "./history-store.js";
 
 // The live-paths join: a finding row joins a files row only where the
-// path's CURRENT sha equals the finding's group version. 'legacy:unknown'
-// can never match — no files row carries that marker — so migrated rows
-// without provable provenance stay out of the consolidated view.
+// path's CURRENT sha equals the finding's group version. Stored rows stamped
+// 'legacy:unknown' (content version not known) can never match — no files row
+// carries that marker — so they stay out of the consolidated view.
 const LIVE_PATH_JOIN = `
   FROM json_each(f.paths_json) AS p
   JOIN files AS fl ON fl.scan_id = f.scan_id

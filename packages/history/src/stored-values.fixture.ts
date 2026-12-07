@@ -1,11 +1,11 @@
-// Synthetic schema-v8 history rows of a finished `triage` run with the Laya
-// stream (compatibility pin, ADR 0009). SQL statements rather than a `.db`
-// (`*.db` is never committed); produced once by the v8 writer, all values
-// are made up.
+// Synthetic history rows of a finished `triage` run with the Laya stream: values
+// that nothing writes any more but stored databases hold (ADR 0009). SQL
+// statements rather than a `.db` (`*.db` is never committed); all values are
+// made up.
 
-export const LEGACY_V8_SCAN_ID = "legacy-triage";
+export const STORED_SCAN_ID = "legacy-triage";
 
-export const LEGACY_V8_STATEMENTS: readonly string[] = [
+export const STORED_STATEMENTS: readonly string[] = [
   'INSERT INTO scans ("id", "target_dir", "head_sha", "started_at", "finished_at", "status", "streams_json", "config_hash", "reveal", "progress_done", "progress_total", "summary_json", "request_json", "manifest_complete") VALUES (\'legacy-triage\',\'/repo\',NULL,1000,2000,\'completed\',\'["laya","oss","pi","agw"]\',\'cfg-legacy\',0,0,4,\'{"usage":{"piTokens":{"input":10,"output":5},"piCalls":3,"piAttempts":3},"timings":{"totalWallMs":900,"layaCallMs":120,"piCallMs":300},"pi":{"piCoverage":{"mode":"triage","threshold":0.3,"eligible":4,"selected":3,"checked":3,"notSelected":1,"errors":0,"technicalSkipped":0,"calls":3},"piProvenance":{"providerId":"gateway","modelId":"model-a","modelRevision":"release-42","routeFingerprint":"route-42","detectorVersion":"pi@c8-test","contractVersion":"pi-review-v1"},"layaAssessments":[{"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","paths":["a.ts"],"assessment":{"status":"scored","ranges":[{"id":"0:10","startOffset":0,"endOffset":10,"span":{"startLine":1,"endLine":1},"scores":{"personal":0.9,"credentials":0,"corporate":0,"marker":0},"inputTokens":24,"model":"multilingual","modelRevision":"laya@1","questionVersion":"questions@1"}],"textChars":10,"questionsVersion":"questions@1","model":"multilingual","modelRevision":"laya@1"}}]}}\',\'{"v":1,"streams":["laya","oss","pi","agw"],"piMode":"triage","piTriageThreshold":0.3,"maxFileBytes":1024,"inputHashes":{"internalDomains":"h1","roster":"h2","customSpecs":"h3"},"detectors":["laya@1","oss@1","pi@1","agw@1"]}\',0);',
   'INSERT INTO scan_runs ("id", "scan_id", "kind", "detector_id", "detector_fp", "input_fp", "status", "started_at", "finished_at", "done_at_start", "done_at_end", "detail_json") VALUES (1,\'legacy-triage\',\'scan\',NULL,NULL,\'cfg-legacy\',\'completed\',1000,2000,0,0,\'{}\');',
   'INSERT INTO files ("scan_id", "path", "sha256", "verdict", "skip_reason", "streams_json", "error_code", "pi_status", "pi_reason", "pi_selection_reason") VALUES (\'legacy-triage\',\'a.ts\',\'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\',\'flagged\',NULL,\'{"oss":"checked","agw":"checked","laya":"checked","pi":"checked"}\',NULL,\'checked\',\'laya-threshold\',\'laya-threshold\');',

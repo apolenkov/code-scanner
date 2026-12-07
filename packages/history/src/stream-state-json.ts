@@ -1,4 +1,4 @@
-// Skipped-stream ledger (schema v10): scans.stream_state_json holds
+// Skipped-stream ledger: scans.stream_state_json holds
 // `{"skipped": [<stream>]}` — stream keys only, never paths, excerpts or
 // free text. Unlike progress_json it survives reopenScan, so an ordinary
 // resume still skips those streams until a finish-skipped clears them.

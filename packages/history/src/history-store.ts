@@ -222,7 +222,7 @@ export interface HistoryStore {
     owner?: string,
   ) => void;
   /** Complete original tracked-path snapshot; undefined means absent or
-   * a legacy/incomplete scan, while an empty array is a complete empty
+   * an incomplete scan, while an empty array is a complete empty
    * snapshot. An optional limit bounds the sorted rows read from storage. */
   readonly manifest: (
     scanId: string,
@@ -243,7 +243,7 @@ export interface HistoryStore {
    * fingerprint — a stream run must carry detector_id = streamKey and
    * (when given) detectorFp; a scan run contributes its keys on
    * input_fp alone (its detectors are gated against request.detectors
-   * by the caller). Legacy NULL-run_id keys are never returned. */
+   * by the caller). Keys with a NULL run_id are never returned. */
   readonly completedKeysForStream: (
     scanId: string,
     streamKey: string,
@@ -259,7 +259,7 @@ export interface HistoryStore {
     fp: StoredResultFingerprint,
   ) => ReadonlyMap<string, StoredDetectorResult>;
 
-  /** Fenced soft write: live progress counters plus the v9 per-stream
+  /** Fenced soft write: live progress counters plus the per-stream
    * snapshot for the dashboard's poll/SSE, in the same UPDATE with the
    * ownership check. `progressJson` is the whole `progress_json` value
    * (never a patch); absent means "no snapshot". Returns false on lost
@@ -271,7 +271,7 @@ export interface HistoryStore {
     owner?: string,
     progressJson?: string | null,
   ) => boolean;
-  /** Fenced write: replaces the v10 skipped-stream ledger
+  /** Fenced write: replaces the skipped-stream ledger
    * (`stream_state_json`, stream keys only). An empty list stores NULL
    * (no skipped stream). Unlike `progress_json` it survives `resumeScan`
    * — an ordinary resume keeps skipping those streams. Throws on an
@@ -298,11 +298,11 @@ export interface HistoryStore {
   readonly listScans: (query: ListScansQuery) => readonly ScanRecord[];
   readonly getScan: (scanId: string) => ScanRecord | undefined;
   /** All stored findings of a scan, rehydrated into domain Findings —
-   * the raw audit rows including superseded/legacy versions. */
+   * the raw audit rows including superseded and unknown versions. */
   readonly findings: (scanId: string) => readonly Finding[];
   /** Findings live on the scan's CURRENT file versions: at least one
    * attributed path must still carry files.sha256 = group_sha256; the
-   * returned paths are narrowed to the live subset. legacy:unknown rows
+   * returned paths are narrowed to the live subset. 'legacy:unknown' rows
    * can never match and stay out. */
   readonly consolidatedFindings: (scanId: string) => readonly Finding[];
   /** All stored file rows of a scan, ordered by path. */
@@ -313,10 +313,10 @@ export interface HistoryStore {
     scanId: string,
   ) => readonly ConsolidatedFileRow[];
   /** Findings rows with no live path — superseded versions and
-   * legacy:unknown entries excluded from consolidated reads. */
+   * 'legacy:unknown' entries excluded from consolidated reads. */
   readonly staleFindingsCount: (scanId: string) => number;
 
-  /** PRAGMA user_version — exposed for migration tests. */
+  /** PRAGMA user_version — exposed for tests. */
   readonly schemaVersion: () => number;
   /** Consistent snapshot of the database to `file` via the node:sqlite
    * module-level backup API — the only read path a portable export may

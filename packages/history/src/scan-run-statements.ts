@@ -103,7 +103,7 @@ const prepareRecovery = (db: DatabaseSync) => ({
   // runs qualify on input_fp alone — their detector set is fingerprinted
   // through request_json.detectors, gated by the caller before this
   // read; 'stream' runs must match streamKey and (when given)
-  // detectorFp. run_id IS NULL rows (legacy/unfenced) never join.
+  // detectorFp. Rows with run_id IS NULL never join.
   keysForStream: db.prepare(
     `SELECT g.resume_key FROM groups_done g
      JOIN scan_runs r ON r.id = g.run_id
@@ -130,7 +130,7 @@ const prepareStoredResultReads = (db: DatabaseSync) => ({
   // Findings are consolidated by scan+content without per-row provenance.
   // A prior run of this stream under different inputs/version can have
   // contributed stale findings even if groups_done now points at the
-  // latest run. Legacy unfenced keys also make a clean restore ambiguous.
+  // latest run. Unfenced keys also make a clean restore ambiguous.
   ambiguousResultProvenance: db.prepare(
     `SELECT 1 WHERE EXISTS (
        SELECT 1 FROM scan_runs r WHERE r.scan_id = ? AND (

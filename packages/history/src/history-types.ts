@@ -131,14 +131,14 @@ export interface ScanRecord {
   readonly progressTotal: number;
   /** Opaque JSON blob written by finishScan (report summary shape). */
   readonly summary: unknown;
-  /** The immutable non-secret input snapshot; `undefined` on rows written
-   * before schema v3 — those scans cannot be fingerprint-matched and are
-   * not resumable. */
+  /** The immutable non-secret input snapshot; `undefined` on rows without
+   * one — those scans cannot be fingerprint-matched and are not
+   * resumable. */
   readonly request: ScanRequestSnapshot | undefined;
-  /** Live per-stream progress snapshot (schema v9); `undefined` when the
-   * row carries no `progress_json` (pre-v9 writer or no movement yet). */
+  /** Live per-stream progress snapshot; `undefined` when the row carries no
+   * `progress_json`. */
   readonly progress: ScanProgressRecord | undefined;
-  /** Skipped-stream ledger (schema v10); `undefined` when the row
+  /** Skipped-stream ledger; `undefined` when the row
    * carries no `stream_state_json` (no skipped stream). */
   readonly streamState: StreamState | undefined;
 }
@@ -198,7 +198,7 @@ export interface HistoryFileRow {
   /** Typed code behind an `error` verdict — the group's sanitized
    * `GroupScan.errorCode` or a read-phase FileSourceError code
    * (`file-stat-failed`/`file-read-failed`); undefined for any other
-   * verdict and for rows written before schema v2. */
+   * verdict and for rows that stored none. */
   readonly errorCode: string | undefined;
   /** Per-stream outcomes merged across the group's emissions — a later
    * emission wins per stream (same shape as `GroupScan.perStream`). For

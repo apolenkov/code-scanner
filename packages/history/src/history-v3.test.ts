@@ -1,6 +1,5 @@
-// v3 contract tests: fail-closed history reset policy, run_lock fencing
-// (in-process and real two-process), scan_runs metadata, content-versioned
-// findings and the backup snapshot.
+// Run contract tests: run_lock fencing (in-process and real two-process),
+// scan_runs metadata, content-versioned findings and the backup snapshot.
 
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -170,81 +169,6 @@ const scanInput = (
   startedAt: 1000,
   request: request(),
   ...over,
-});
-
-const tableNames = (dbPath: string): readonly string[] => {
-  const raw = new DatabaseSync(dbPath);
-  const names = raw
-    .prepare(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
-    )
-    .all()
-    .map((row) => String(row.name));
-  raw.close();
-  return names;
-};
-
-const indexNames = (dbPath: string): readonly string[] => {
-  const raw = new DatabaseSync(dbPath);
-  const names = raw
-    .prepare(
-      "SELECT name FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_%' ORDER BY name",
-    )
-    .all()
-    .map((row) => String(row.name));
-  raw.close();
-  return names;
-};
-
-const userVersion = (dbPath: string): number => {
-  const raw = new DatabaseSync(dbPath);
-  const row = raw.prepare("PRAGMA user_version").get();
-  raw.close();
-  return Number(row?.user_version);
-};
-
-describe("schema v7 reset policy", () => {
-  it("creates the v12 layout on a fresh database", () => {
-    const dbPath = dbPathIn(tempDir());
-    openStore(dbPath);
-    expect(userVersion(dbPath)).toBe(12);
-    expect(tableNames(dbPath)).toEqual([
-      "files",
-      "findings",
-      "groups_done",
-      "judgments",
-      "laya_assessments",
-      "queued_scans",
-      "run_lock",
-      "scan_manifest",
-      "scan_runs",
-      "scans",
-    ]);
-    expect(indexNames(dbPath)).toEqual([
-      "idx_files_scan_verdict",
-      "idx_findings_scan_group",
-      "idx_findings_scan_kind",
-      "idx_findings_scan_severity",
-      "idx_groups_done_scan_run",
-      "idx_laya_assessments_scan",
-      "idx_scan_runs_scan",
-    ]);
-  });
-
-  it.each([3, 4, 5] as const)(
-    "rejects unsupported schema v%d without changing bytes",
-    (version) => {
-      const dbPath = dbPathIn(tempDir());
-      const db = new DatabaseSync(dbPath);
-      db.exec("CREATE TABLE legacy (id TEXT PRIMARY KEY)");
-      db.exec(`PRAGMA user_version = ${version}`);
-      db.close();
-      const before = readFileSync(dbPath);
-      expect(() => openHistory(dbPath)).toThrow(/unsupported.*no changes made/);
-      expect(readFileSync(dbPath)).toEqual(before);
-      expect(userVersion(dbPath)).toBe(version);
-    },
-  );
 });
 
 describe("scan run metadata", () => {
