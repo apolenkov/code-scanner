@@ -111,7 +111,7 @@ describe("public text without internal codes", () => {
       "docs/evidence/recall-pi.md",
       "docs/design/2026-09-22-dashboard-brief.md",
       "openspec/specs/finding-model/spec.md",
-      "packages/history/src/legacy-v8.fixture.ts",
+      "packages/history/src/stored-values.fixture.ts",
       "tools/internal-ids.test.ts",
     ]) {
       expect(findTraces(path, "plan C6 and C8 and MR")).toEqual([]);

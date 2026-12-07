@@ -114,7 +114,9 @@ and do not commit it.
 `ui` shows the scan history and the findings catalog. From it you can start,
 stop and queue scans (up to 20 waiting), resume an interrupted scan, add a
 stream to a finished scan, skip or retry a failing stream, and export a report.
-The central history is `~/.code-scanner/history.db`.
+The central history is `~/.code-scanner/history.db`. A database with another
+schema version (the central one or `findings.db` in `--out`) is rejected and left
+unchanged. Move it away together with its `-wal` and `-shm` files, if present.
 
 A scan killed by SIGKILL or a reboot stays "running" until its lease goes stale,
 about 45 seconds. Then the dashboard marks it "interrupted" and offers Resume:
