@@ -1,8 +1,9 @@
 # CONTRIBUTING
 
 Руководство для тех, кто меняет code-scanner. Спецификация поведения живёт в
-`openspec/specs/` (исходная дельта с proposal/design заархивирована в
-`openspec/changes/archive/2026-09-25-init-code-scanner/`). Если код расходится
+`openspec/specs/`. Архив дельт, принятых до открытого снимка, лежит в коммите
+`3d284bf` (`openspec/changes/archive/`). Завершенные после него change
+переносятся в `openspec/changes/archive/` командой `openspec archive`. Если код расходится
 с требованием, исправьте код; если требование устарело, сначала обновите его
 через OpenSpec.
 
@@ -13,25 +14,31 @@
 - `pnpm install` — всё остальное через корневые скрипты.
 - `pnpm build` собирает CLI, `apps/viewer` и `apps/dashboard`. После сборки
   дашборд запускается командой
-  `node apps/cli/dist/apps/cli/src/cli.js ui`; глобальная установка не нужна.
+  `pnpm cli ui`; глобальная установка не нужна.
 - Внешние бинари нужны только соответствующим потокам: `gitleaks` (oss),
-  `pi`. Дефолтный набор потоков — корпоративный (`agw`,`pi`);
-  локальный прогон без ключей: `--streams oss`.
+  `pi`. Набор потоков по умолчанию — локальный `oss`; `agw` и `pi`
+  включаются явно через `--streams` или файл из `--config`; конфигурация
+  внутри проверяемого репозитория их не включает.
 
 ## Локальные проверки и запросы на слияние
 
 Изменения направляйте в ветку `main` через запрос на слияние
 (pull request, PR) в `github.com/apolenkov/code-scanner`. CI — GitHub Actions
 (`.github/workflows/ci.yml`, ADR 0026): на push в `main` и на каждый PR
-форматирование, линтер, типы, `spec:check`, `repo:lint`, `docs:links`, сборка и `test:ci`. Релизный архив собирается
-локально.
+Gitleaks по дереву и всей истории, `pnpm audit`, форматирование, линтер, типы,
+`spec:check`, `repo:lint`, `docs:links`, сборка, smoke собранного CLI и
+`test:ci`. Мутационные тесты (`.github/workflows/mutation.yml`) идут раз в
+неделю, по ручному запуску и в PR, которые меняют мутируемые модули, их
+зависимости, тесты или конфигурацию. Релизный архив собирается локально.
 
 Полные проверки выполняет pre-push (`lefthook.yml`): Gitleaks (дерево и
 история), commitlint коммитов ветки, audit, форматирование, линтер, типы,
 OpenSpec, гигиена репозитория, сборка, smoke CLI, тесты с покрытием, mutation,
 документация (включая внешние ссылки и Mermaid) и scale-smoke.
-Нужны локальные Gitleaks, lychee и Chrome; для диаграмм задайте
-`PUPPETEER_EXECUTABLE_PATH`, если Chrome не найден автоматически.
+Нужны локальные Gitleaks, lychee и headless-браузер для диаграмм. Браузер
+ставится один раз командой `pnpm exec puppeteer browsers install chrome-headless-shell`
+(или укажите свой Chrome в `PUPPETEER_EXECUTABLE_PATH`). Pre-push проверяет
+наличие браузера первым шагом и без него останавливается сразу.
 
 Для локальной работы используйте SSH-ключ или `gh auth login`.
 Не помещайте токены в URL удалённого репозитория, команды, файлы, обсуждения
@@ -40,8 +47,9 @@ OpenSpec, гигиена репозитория, сборка, smoke CLI, тес
 ### Проверка PR
 
 - Перед push полный локальный гейт должен завершиться успешно на кандидате PR.
-- Откройте PR в `main`; сливайте после ревью, когда CI зелёный. CI проверяет
-  только часть гейта, поэтому локальный pre-push по-прежнему обязателен.
+- Откройте PR в `main`; сливайте после ревью, когда CI зелёный. Только
+  pre-push проверяет commitlint, mutation на каждом push, scale-smoke, внешние
+  ссылки и диаграммы Mermaid, поэтому он по-прежнему обязателен.
 
 ### Выпуск релиза
 
@@ -57,7 +65,7 @@ CI-заданий сборки и публикации артефактов в �
    `git push origin vX.Y.Z`.
 3. На этом коммите соберите архив и проверьте контрольную сумму:
    `pnpm build && node tools/release-tarball.ts`, затем
-   `(cd dist/release && shasum -a 256 code-scanner-*.tgz > code-scanner-*.tgz.sha256 && shasum -a 256 -c code-scanner-*.tgz.sha256)`
+   `(cd dist/release && shasum -a 256 code-scanner-X.Y.Z.tgz > code-scanner-X.Y.Z.tgz.sha256 && shasum -a 256 -c code-scanner-X.Y.Z.tgz.sha256)`
    (на Linux — `sha256sum` и `sha256sum -c`). `tools/release-tarball.ts`
    падает, если версия корневого `package.json`, `apps/cli/package.json` и
    `CLI_VERSION` расходятся, а также если на коммите есть тег и он не
@@ -113,7 +121,8 @@ Pre-push проверяет commitlint сообщений коммитов от 
 
 - **Код — только English**: идентификаторы, комментарии, сообщения
   ошибок, тесты. Документация (`docs/`, `openspec/`, корневые `*.md`) —
-  русская проза. Контролирует `pnpm lang:check`;
+  русская проза, кроме английского `README.md` (русская копия —
+  `README.ru.md`). Контролирует `pnpm lang:check`;
   доменные данные (ФИО-фикстуры, списки маркеров) — в whitelisted файлах.
 - **Onion-архитектура** enforced ESLint-boundaries: `core/domain` без
   импортов наружу; `core/application` без node builtins — только порты;
@@ -185,9 +194,7 @@ Pre-push проверяет commitlint сообщений коммитов от 
 
 Изменение поведения → дельта-спека в `openspec/changes/` → реализация →
 `pnpm spec:check` зелёный. Актуальный источник требований —
-`openspec/specs/`; `docs/superpowers/plans/` — архив
-планов исполнения первых батчей (исторический контекст, не источник
-текущих задач). Крупные решения фиксируются как ADR в `docs/adr/` (шаблон — в
+`openspec/specs/`. Крупные решения фиксируются как ADR в `docs/adr/` (шаблон — в
 `docs/adr/README.md`).
 
 ## Документы не должны устаревать

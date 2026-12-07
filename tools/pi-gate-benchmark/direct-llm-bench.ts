@@ -1,7 +1,7 @@
 /// <reference types="node" />
 
-// TASK-296 / ADR 0020: Kev gate + direct model request against Pi, on the
-// TASK-288.01 corpus and method (seed 2301, 100 files, batches of 5, 3
+// ADR 0020: Kev gate + direct model request against Pi, on the
+// ADR 0019 corpus and method (seed 2301, 100 files, batches of 5, 3
 // rounds, sequential calls). Four arms per round: Pi and direct, each on
 // all files and on the files Kev lets through.
 //
@@ -230,7 +230,7 @@ export const main = async (argv: readonly string[]): Promise<void> => {
   for (let round = 1; round <= rounds; round += 1) {
     const gate = await gateRound(round, gateUrl, kevUp, threshold, corpus);
     gateRuns.push(gate.run);
-    // Pair order alternates per round, like in 288.01.
+    // Pair order alternates per round, like in the direct-vs-pi measurement.
     const order = round % 2 === 1 ? [...ARMS] : [...ARMS].reverse();
     for (const arm of order) {
       const files = arm.endsWith("gated") ? gate.pass : corpus.paths;

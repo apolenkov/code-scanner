@@ -1,6 +1,9 @@
 // Numeric flag parsing for the argv parser: plain decimal digits only, and
 // every violation is an ArgsError so main() has one usage-error channel.
 
+import type { MaskEdge } from "@codescan/core";
+import { isMaskEdge } from "@codescan/core";
+
 import { ArgsError } from "./args-error.js";
 
 const CONCURRENCY_MIN = 1;
@@ -40,4 +43,10 @@ export const rangeFlag = (
   return value === undefined || (value >= min && value <= max)
     ? value
     : err(`--${flag} must be in ${min}..${max}, got ${raw ?? ""}`);
+};
+
+/** `--mask-edge`: visible characters at each excerpt edge, 0..2. */
+export const maskEdgeFlag = (raw: string | undefined): MaskEdge | undefined => {
+  const value = rangeFlag(raw, "mask-edge", 0, 2);
+  return isMaskEdge(value) ? value : undefined;
 };

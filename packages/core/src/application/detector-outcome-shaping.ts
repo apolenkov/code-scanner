@@ -65,6 +65,7 @@ export const normalizeAll = (
       path: group.canonical.path,
       detector: detector.id,
       reveal: config.reveal,
+      ...(config.maskEdge === undefined ? {} : { maskEdge: config.maskEdge }),
     }),
   );
   const dropped = isArray ? values.length - findings.length : 1;

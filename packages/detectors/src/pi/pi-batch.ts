@@ -206,7 +206,6 @@ export const createPiBatchScan = (
 ): ((
   inputs: readonly DetectorInput[],
 ) => Promise<readonly DetectorResult[]>) => {
-  // eslint-disable-next-line no-restricted-syntax -- lazy one-time read of models.json
   let cached: Promise<PiBatchPackLimits> | undefined;
   const resolvedLimits = (): Promise<PiBatchPackLimits> => {
     cached ??= ports

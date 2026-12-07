@@ -45,9 +45,7 @@ export const writeJsonAtomic = async (
   payload: unknown,
 ): Promise<void> => {
   const tmp = `${target}.${process.pid}.${randomUUID()}.tmp`;
-  // eslint-disable-next-line no-restricted-syntax -- cleared after close to avoid double-closing on cleanup
   let handle: FileHandle | undefined;
-  // eslint-disable-next-line no-restricted-syntax -- true only after this writer creates the exclusive temporary file
   let created = false;
   try {
     // `wx` makes the temporary path exclusive. Cleanup only runs after

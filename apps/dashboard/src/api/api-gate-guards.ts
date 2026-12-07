@@ -1,4 +1,4 @@
-/** Gate-lane wire guards for the P3 stream controls.
+/** Gate-lane wire guards for the stream controls.
  * Split from api-guards.ts so the route-guard file stays in lint budget. */
 
 import { ensure } from "./api-context-guards.js";

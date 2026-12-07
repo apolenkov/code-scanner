@@ -17,7 +17,7 @@ export interface DemoPlan {
   readonly credentialEnv: Readonly<Record<string, string>>;
 }
 
-const CORPORATE_STREAMS = ["agw", "oss", "pi"] as const;
+const FULL_DEMO_STREAMS = ["agw", "oss", "pi"] as const;
 
 export const planDemoRun = (
   mode: DemoMode,
@@ -37,7 +37,7 @@ export const planDemoRun = (
   );
   return {
     mode,
-    streams: CORPORATE_STREAMS,
+    streams: FULL_DEMO_STREAMS,
     missingCredentials,
     credentialEnv:
       missingCredentials.length === 0
@@ -62,5 +62,5 @@ export const missingCredentialsError = (
 ): string =>
   `Demo preflight failed: missing required environment variable${missing.length === 1 ? "" : "s"}: ${missing.join(", ")}`;
 
-export const CORPORATE_STREAMS_WARNING =
+export const EXTERNAL_STREAMS_WARNING =
   "Demo will send synthetic fixture text to the configured AGW and Pi services.";

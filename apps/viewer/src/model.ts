@@ -221,7 +221,7 @@ export const groupFindings = (
  * kind/detector/severity and the q substring filter the findings inside each
  * group; a group emptied this way survives only while the file path itself
  * matches a non-empty query — otherwise a kind filter would drown the view
- * in empty rows (plan ledger F11). */
+ * in empty rows. */
 export const groupFiles = (
   files: readonly ViewerFile[],
   findings: readonly ViewerFinding[],

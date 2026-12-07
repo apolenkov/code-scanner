@@ -13,7 +13,7 @@ import type {
 import { createNullCacheStore } from "@codescan/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { RunHistory } from "./central-history.js";
+import type { RunHistory } from "./central/history.js";
 import type { Io } from "./io.js";
 import { createProgressPrinter } from "./progress.js";
 import { executeScan, warnEnabledEgress } from "./run-report.js";

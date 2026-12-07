@@ -1,4 +1,4 @@
-import { access } from "node:fs/promises";
+import { access, rm } from "node:fs/promises";
 
 import { removeEphemeralProfile, runPiProcess } from "@codescan/detectors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -76,6 +76,12 @@ describe("piCall", () => {
     runner.mockResolvedValue({ stdout: piOutput(verdict), stderr: "" });
     vi.mocked(removeEphemeralProfile).mockRejectedValueOnce(new Error("busy"));
     const out = await piCall(["a", "b"]);
+    // The failed removal left the profile behind: remove it here so the
+    // run leaves no temp directory.
+    const profile = runner.mock.calls[0]?.[0].env.PI_CODING_AGENT_DIR ?? "";
+    expect(profile).not.toBe("");
+    await access(profile);
+    await rm(profile, { recursive: true, force: true });
     expect(out.entries).toHaveLength(2);
   });
 

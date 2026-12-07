@@ -14,11 +14,11 @@ import {
   listTrackedFiles,
 } from "@codescan/core";
 
-import type { CentralRun, RunHistory } from "./central-history.js";
-import { combineRunHistory, openRunHistory } from "./central-history.js";
+import type { CentralRun, RunHistory } from "./central/history.js";
+import { combineRunHistory, openRunHistory } from "./central/history.js";
 import type { Io } from "./io.js";
-import { pinnedCacheOf } from "./pi-endpoint-resolve.js";
-import { fullScanDir, writeFullScanMark } from "./pi-full-scan-mark.js";
+import { pinnedCacheOf } from "./pi/endpoint-resolve.js";
+import { fullScanDir, writeFullScanMark } from "./pi/full-scan-mark.js";
 import { createProgressPrinter } from "./progress.js";
 import {
   canonicalizeReportPath,

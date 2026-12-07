@@ -51,7 +51,7 @@ describe("buildGitleaksConfig", () => {
     expect(out).not.toContain("[[rules]]");
   });
 
-  it("keeps interior apostrophes — verbatim in basic strings (CS-AUD-37)", () => {
+  it("keeps interior apostrophes — verbatim in basic strings", () => {
     const [marker] = regexesOf(
       buildGitleaksConfig([], ["don't leak", "l'interne"]),
     );

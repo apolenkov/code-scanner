@@ -1,5 +1,5 @@
 // Recall metrics over the matcher: TP/FN/FP/recall/precision per stream x
-// kind (and x doc-139 category), false positives on hard-negatives and in
+// kind (and x labelled-corpus category), false positives on hard-negatives and in
 // clean files, and the contract recall against `expectedBy`.
 
 import type { FindingKind } from "@codescan/core";

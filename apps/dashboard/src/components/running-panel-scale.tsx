@@ -30,7 +30,7 @@ const EtaLine = ({ remaining }: { readonly remaining: number | null }) =>
     <p className="mt-1 font-mono text-xs text-ink-2">{formatEta(remaining)}</p>
   );
 
-/** Settled-files caption under the scale: the honest P1 denominator. */
+/** Settled-files caption under the scale: the honest denominator. */
 const SettledLine = ({ summary }: { readonly summary: ToolsSummary }) => (
   <p className="mt-1 font-mono text-xs tabular-nums text-ink-2">
     settled {formatCount(summary.settled)} of {formatCount(summary.total)} ·

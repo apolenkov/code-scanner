@@ -3,6 +3,7 @@ import { pathToFileURL } from "node:url";
 
 import type {
   Finding,
+  MaskEdge,
   PiFindingReview,
   PiReportData,
   Severity,
@@ -29,8 +30,12 @@ const LEVEL_OF: Readonly<Record<Severity, string>> = {
   low: "note",
 };
 
-const safeExcerpt = (finding: Finding, reveal: boolean): string =>
-  reveal ? maskExcerpt(finding.excerpt, false) : finding.excerpt;
+const safeExcerpt = (
+  finding: Finding,
+  reveal: boolean,
+  maskEdge?: MaskEdge,
+): string =>
+  reveal ? maskExcerpt(finding.excerpt, false, maskEdge) : finding.excerpt;
 
 const spanLabel = (finding: Finding): string =>
   finding.span === undefined
@@ -39,8 +44,7 @@ const spanLabel = (finding: Finding): string =>
 
 // artifactLocation.uri is a URI reference — each path segment is
 // percent-encoded while '/' separators stay literal, so a space, '%' or
-// '#' in a file path cannot corrupt resolution against uriBaseId
-// (CS-AUD-44).
+// '#' in a file path cannot corrupt resolution against uriBaseId.
 const artifactUri = (path: string): string =>
   // Native separators and traversal segments are normalized away: a
   // SARIF consumer resolves the uri against the scan root.
@@ -97,11 +101,16 @@ const resultProperties = (finding: Finding) => ({
     : { piReviews: finding.piReviews.map(piReviewProperties) }),
 });
 
-const toResult = (finding: Finding, path: string, reveal: boolean) => ({
+const toResult = (
+  finding: Finding,
+  path: string,
+  reveal: boolean,
+  maskEdge?: MaskEdge,
+) => ({
   ruleId: finding.kind,
   level: LEVEL_OF[finding.severity],
   message: {
-    text: `${path}:${spanLabel(finding)} — ${safeExcerpt(finding, reveal)}`,
+    text: `${path}:${spanLabel(finding)} — ${safeExcerpt(finding, reveal, maskEdge)}`,
   },
   locations: [{ physicalLocation: physicalLocation(finding, path) }],
   partialFingerprints: {
@@ -126,8 +135,10 @@ export interface SarifInput {
   readonly findings: readonly Finding[];
   readonly target: string;
   readonly reveal: boolean;
+  /** Mask width for the re-masking under `reveal`; absent means 2. */
+  readonly maskEdge?: MaskEdge | undefined;
   readonly toolVersion?: string;
-  /** Required C8 run-level metadata, emitted under run.properties: the
+  /** Required run-level metadata, emitted under run.properties: the
    * pi selection counters/calls and safe run provenance — allowlisted DTO fields only, never file text,
    * prompts or model prose. `piProvenance` is null only for a
    * Pi-disabled run; an unattested revision stays literal "unknown". */
@@ -154,7 +165,9 @@ export const renderSarif = (input: SarifInput) => ({
       // One result per finding×path — a fused finding that spans a dedup
       // group surfaces at every location it occupies.
       results: input.findings.flatMap((finding) =>
-        finding.paths.map((path) => toResult(finding, path, input.reveal)),
+        finding.paths.map((path) =>
+          toResult(finding, path, input.reveal, input.maskEdge),
+        ),
       ),
       originalUriBaseIds: {
         SCANROOT: { uri: scanRootUri(input.target) },

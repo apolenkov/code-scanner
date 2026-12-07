@@ -17,6 +17,22 @@ export const importExpressionRestrictions = [
   },
 ];
 
+// apps/cli/src/central and pi keep out of ui/ through an import-x zone; a
+// relative inline import type or an import = require() would slip past it.
+export const cliImportFormRestrictions = [
+  {
+    selector: String.raw`TSImportType[source.value=/^\./]`,
+    message:
+      "Use static import type declarations for relative CLI imports so module-import-boundaries can check them.",
+  },
+  {
+    selector:
+      'TSImportEqualsDeclaration[moduleReference.type="TSExternalModuleReference"]',
+    message:
+      "Use static import declarations, not import = require(), so module-import-boundaries can check them.",
+  },
+];
+
 export const importExpressionConfig: Linter.Config[] = [
   {
     files: ["packages/detectors/**/*.{ts,tsx}"],
@@ -29,6 +45,15 @@ export const importExpressionConfig: Linter.Config[] = [
             "Use static import type declarations for relative detector imports so module-import-boundaries can check them.",
         },
       ],
+    },
+  },
+  // The guard pass loads this config with inline comments disabled, so a
+  // local eslint-disable cannot hide the CLI inline type either.
+  {
+    files: ["apps/cli/src/{central,pi}/**/*.ts"],
+    ignores: [...TEST_CONTOUR_IGNORES],
+    rules: {
+      "no-restricted-syntax": ["error", ...cliImportFormRestrictions],
     },
   },
   {

@@ -16,7 +16,6 @@ const findTypeAhead = (
   index: number,
   needle: string,
 ): string | null => {
-  // eslint-disable-next-line no-restricted-syntax -- cyclic stepped scan
   for (let step = 1; step <= rows.length; step += 1) {
     const row = rows[(index + step) % rows.length];
     if (

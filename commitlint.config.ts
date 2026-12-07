@@ -3,7 +3,7 @@ import { RuleConfigSeverity, type UserConfig } from "@commitlint/types";
 const config: UserConfig = {
   extends: ["@commitlint/config-conventional"],
   rules: {
-    // Conventional types plus `merge:`, which GitLab merge commits may carry.
+    // Conventional types plus `merge:` for merge commits.
     "type-enum": [
       RuleConfigSeverity.Error,
       "always",

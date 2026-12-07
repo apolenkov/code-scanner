@@ -1,6 +1,6 @@
 /// <reference types="node" />
 
-// Prototype (TASK-296, ADR 0020): Kev gate -> direct request to an OpenAI-compatible
+// Prototype (ADR 0020): Kev gate -> direct request to an OpenAI-compatible
 // gateway. Benchmark-only: the product still goes
 // through Pi. The model answer is parsed and verified by the product's own
 // batch code, so both paths are judged by the same rules.
