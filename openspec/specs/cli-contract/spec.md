@@ -78,14 +78,6 @@ MUST NOT переключать режимы проверки, влияющие 
 - THEN окно разрешается по встроенному умолчанию, ключ перечислен в
   stderr-предупреждении; тот же файл через `--config` применяет значение.
 
-#### Scenario: репозиторий не включает гейт
-
-- GIVEN в целевом репозитории `code-scanner.config.json` с
-  `piGate.url`
-- WHEN `code-scanner scan .` без `--config`
-- THEN гейт выключен, адрес не используется, `piGate` перечислен в
-  stderr-предупреждении; тот же файл через `--config` применяет гейт.
-
 ### Requirement: Доверие к `.env` в рабочем каталоге
 
 `.env` из текущего каталога MAY загружаться до разбора аргументов, но
@@ -312,13 +304,6 @@ slim-профиля, читаемость целевого git-репозито�
 - WHEN `code-scanner scan` с потоком oss
 - THEN exit 2 и сообщение «install gitleaks (brew install gitleaks)».
 
-#### Scenario: недоступный сервис гейта не блокирует скан
-
-- GIVEN гейт включён адресом loopback, сервис не запущен
-- WHEN `code-scanner scan .`
-- THEN предварительная проверка проходит, прогон выполняется, группы
-  уходят в `pi` с диагностикой `pi-gate-error`.
-
 ### Requirement: Флаги командной строки
 
 CLI MUST поддерживать флаги: `--out`, `--streams agw,pi,oss`,
@@ -394,26 +379,6 @@ CLI MUST поддерживать флаги: `--out`, `--streams agw,pi,oss`,
 - WHEN разбор аргументов
 - THEN exit 2 и сообщение о взаимоисключающих флагах; скан не начинается.
 
-#### Scenario: гейт включается флагом
-
-- GIVEN `code-scanner scan . --streams agw,pi --pi-gate-url http://127.0.0.1:8009`
-- WHEN разбор аргументов
-- THEN гейт включён с порогом 0,2 и моделью `kev-latest`.
-
-#### Scenario: гейт без pi отклонён
-
-- GIVEN `code-scanner scan . --streams agw,oss --pi-gate-url http://127.0.0.1:8009`
-- WHEN разбор аргументов
-- THEN exit 2 с сообщением, что гейт требует потока `pi`.
-
-#### Scenario: отказ от гейта флагом
-
-- GIVEN `code-scanner scan . --streams agw,pi --no-pi-gate` при
-  `CODE_SCANNER_PI_GATE_URL` в окружении
-- WHEN разбор аргументов
-- THEN гейт выключен (`opt-out`), идентичность прогона прежняя; флаг
-  побеждает и env-адрес, и `piGate` доверенного конфига.
-
 ### Requirement: Файл конфигурации сканера
 
 CLI MUST поддерживать `code-scanner.config.json` (строгий JSON, schema-versioned)
@@ -476,28 +441,6 @@ exit 2 с указанием ключа и словом «removed», а не с�
 - WHEN `code-scanner scan .`
 - THEN exit 2 с именем ключа `piWindowTokens`; значение `30000`
   применяется и входит в `configHash`.
-
-#### Scenario: настройки гейта валидируются
-
-- GIVEN `--config` указывает на файл с `piGate:{url:"http://gate.example"}`,
-  `piGate:{threshold:1.5}` или `piGate:{timeoutMs:0}`
-- WHEN `code-scanner scan .`
-- THEN exit 2 с именем ключа и причиной: незащищённый удалённый адрес,
-  порог вне 0..1, неположительный таймаут.
-
-#### Scenario: пин гейта парный
-
-- GIVEN `--config` указывает на файл с `piGate:{url, modelRevision}`
-  без `routeFingerprint` (или наоборот)
-- WHEN `code-scanner scan .`
-- THEN exit 2 с указанием, что оба поля пина обязательны вместе.
-
-#### Scenario: отказ от гейта через конфиг
-
-- GIVEN `--config` указывает на файл с `piGate:false` при
-  `CODE_SCANNER_PI_GATE_URL` в окружении
-- WHEN `code-scanner scan .`
-- THEN env-адрес подавлен, гейт выключен, идентичность прогона прежняя.
 
 #### Scenario: удалённые ключи конфигурации
 

@@ -469,22 +469,6 @@ output}`. Причина MUST быть значением закрытого с�
   error=0, technical-skipped=1 и число вызовов 25 согласованы с
   `findings.json`; ключа `layaCallMs` нет.
 
-#### Scenario: сводка прогона с гейтом
-
-- GIVEN прогон с включённым гейтом, где 3 пути отсеяны классификатором
-- WHEN записывается `summary.json`
-- THEN `not-selected` равен 3, `selected` равен `eligible` минус 3, сверка
-  счётчиков с состояниями путей проходит, а отсеянные пути несут причину
-  `pi-not-selected` в `findings.json`; блок `piGate` содержит
-  `status.enabled=true` и `usage` с числом вызовов классификатора.
-
-#### Scenario: сводка прогона со сработавшим предохранителем
-
-- GIVEN прогон, где гейт был снят предохранителем
-- WHEN читается `summary.json`
-- THEN `piGate.status.reason` равен `pi-gate-disabled`,
-  `status.enabled` ложно, а `usage` содержит вызовы до срабатывания.
-
 ### Requirement: Грамматика количественных подписей просмотрщика
 
 В сводке файлов просмотрщик MUST использовать «file» при общем числе
