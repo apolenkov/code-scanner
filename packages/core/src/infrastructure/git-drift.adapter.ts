@@ -1,4 +1,4 @@
-// Drift primitives (dashboard-history plan, P4 seam → P7): HEAD sha for
+// Drift primitives (spec dashboard-history): HEAD sha for
 // drift confirmation and the live index/worktree status against the
 // tracked path set recorded at scan time. Shares the exec seam with the
 // discovery adapter via git-exec.ts.
@@ -45,7 +45,7 @@ const HEAD_SHA_PATTERN = /^[0-9a-f]{40,64}$/;
  * each from the fixed status alphabet (space = unchanged side). */
 const STATUS_RECORD_PATTERN = /^([ MTADRCU?!]{2}) ([\s\S]+)$/;
 /** Porcelain classes meaning "a stored path's content may differ"
- * (dashboard-history plan, P4 seam). D is excluded — it owns removed. */
+ * (spec dashboard-history). D is excluded — it owns removed. */
 const MODIFIED_STATUS_CODES = new Set(["M", "T", "U", "C", "A"]);
 /** Rename/copy records carry a second NUL-separated field — the source
  * path — which must be consumed, not parsed as another record. */

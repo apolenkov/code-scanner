@@ -117,6 +117,20 @@ describe("resolveScanConfig precedence (CLI flag > config file > default)", () =
     expect(flagged.piMaxFiles).toBe(5);
   });
 
+  it("resolves maskEdge flag-over-file; absent stays absent", () => {
+    expect(resolveScanConfig({}, undefined)).not.toHaveProperty("maskEdge");
+    expect(resolveScanConfig({}, {})).not.toHaveProperty("maskEdge");
+    expect(resolveScanConfig({}, { maskEdge: 1 }).maskEdge).toBe(1);
+    expect(resolveScanConfig({ maskEdge: 0 }, {}).maskEdge).toBe(0);
+    expect(resolveScanConfig({ maskEdge: 0 }, { maskEdge: 1 }).maskEdge).toBe(
+      0,
+    );
+    // A flag of 2 beats a narrower file: the flag is the CLI tier.
+    expect(resolveScanConfig({ maskEdge: 2 }, { maskEdge: 0 }).maskEdge).toBe(
+      2,
+    );
+  });
+
   it("resolves piThinking from the file only; absent stays absent", () => {
     expect(resolveScanConfig({}, { piThinking: "off" }).piThinking).toBe("off");
     expect(resolveScanConfig({}, {}).piThinking).toBeUndefined();

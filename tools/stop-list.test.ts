@@ -14,8 +14,8 @@ const SKIPPED: readonly RegExp[] = [
   /(^|\/)(pnpm-lock\.yaml|\.gitleaksignore|\.env\.example)$/,
   /\.test\.[cm]?[jt]sx?$/,
   /^(openspec|packages\/e2e\/fixtures)\//,
-  /^docs\/(adr|evidence|research|design|superpowers)\//,
-  /\.(png|svg|jpg|ico|db|tar|gz)$/,
+  /^docs\/(adr|evidence|design)\//,
+  /\.(png|svg|jpg|gif|ico|db|tar|gz)$/,
 ];
 
 const SYNTHETIC_SUFFIXES = [".example", ".invalid", ".test", ".localhost"];
@@ -41,7 +41,7 @@ const PUBLIC_HOSTS = new Set([
 const ALLOWED_IPS = new Set(["0.0.0.0", "169.254.169.254", "::1"]);
 const EXAMPLE_IPV4_PREFIX =
   /^(?:127\.\d{1,3}\.\d{1,3}\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)\d{1,3}$/u;
-const BINARY_ASSET = /\.(?:png|jpe?g|ico|db|tar|gz)$/iu;
+const BINARY_ASSET = /\.(?:png|jpe?g|gif|ico|db|tar|gz)$/iu;
 const LOCAL_ENV = /(^|\/)\.env(?!\.example$)/u;
 const PRIVATE_IDENTIFIER_FILE = "tools/private-identifiers.json";
 

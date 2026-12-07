@@ -1,4 +1,4 @@
-import { EngineCoverage } from "./engine-coverage.js";
+import { EngineCoverage, selectedEngines } from "./engine-coverage.js";
 import { PiPinStatus } from "./pin-status.js";
 import type {
   CoverageByStream,
@@ -63,7 +63,9 @@ const formatTriageThreshold = (value: unknown): string =>
 const formatGateThreshold = (value: number): string => value.toFixed(2);
 
 /** The resolved gate state sits right under the Pi counters: an enabled
- * gate explains the "Not selected" tally; a disabled one states why. */
+ * gate explains the "Not selected" tally; a disabled one states why. A scan
+ * that did not select Pi has no use for the gate, so it shows no gate line
+ * unless the gate was on. */
 const PiGateLine = ({ gate }: { readonly gate: PiGateSummary }) => (
   <p
     aria-label="Pi gate status"
@@ -158,6 +160,16 @@ const CatalogCounts = ({
   </dl>
 );
 
+const gateApplies = (
+  gate: PiGateSummary | undefined,
+  coverage: CoverageByStream | undefined,
+  selectedStreams: readonly string[] | undefined,
+): gate is PiGateSummary =>
+  gate !== undefined &&
+  (gate.status.enabled ||
+    selectedEngines(coverage, selectedStreams).has("pi") ||
+    coverage?.pi !== undefined);
+
 const SummaryEvidence = ({
   files,
   coverage,
@@ -182,7 +194,9 @@ const SummaryEvidence = ({
     <PiEvidenceSummary
       {...(piCoverage === undefined ? {} : { coverage: piCoverage })}
       {...(piProvenance === undefined ? {} : { provenance: piProvenance })}
-      {...(piGate === undefined ? {} : { gate: piGate })}
+      {...(gateApplies(piGate, coverage, selectedStreams)
+        ? { gate: piGate }
+        : {})}
     />
   </>
 );

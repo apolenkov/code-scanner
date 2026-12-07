@@ -127,7 +127,7 @@ const HistoryBody = ({
     return <p className="py-8 text-sm text-ink-2">loading…</p>;
   }
   // A failed first page renders the alert above — not the "No scans yet"
-  // empty state, which would read as a clean bill (CS-AUD-49).
+  // empty state, which would read as a clean bill.
   if (pages.error !== undefined && pages.scans.length === 0) {
     return null;
   }

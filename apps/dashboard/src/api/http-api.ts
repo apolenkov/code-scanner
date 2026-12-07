@@ -38,7 +38,7 @@ import { gateRoutes } from "./http-gate-api.js";
 import type { ApiErrorBody, PlannedFiles, QueueSnapshot } from "./types.js";
 
 /** Fetch-backed DashboardApi against the frozen loopback contract.
- * Mutations carry `X-Codescan-Request: 1` + JSON content type (C6): a form
+ * Mutations carry `X-Codescan-Request: 1` + JSON content type: a form
  * posted from a foreign tab cannot produce those headers, so the server can
  * reject cross-origin writes without CORS preflight ambiguity. */
 

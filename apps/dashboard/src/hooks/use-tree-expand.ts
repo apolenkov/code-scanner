@@ -22,7 +22,6 @@ interface AncestorExpand {
 const ancestorsOf = (path: string): readonly string[] => {
   const parts = path.split("/").filter((part) => part.length > 0);
   const ancestors: string[] = [];
-  // eslint-disable-next-line no-restricted-syntax -- prefix index walk
   for (let index = 1; index < parts.length; index += 1) {
     ancestors.push(parts.slice(0, index).join("/"));
   }
@@ -37,7 +36,6 @@ const ensurePathVisible = (
   target: string,
   ensureShown: (path: string, count: number) => void,
 ): void => {
-  // eslint-disable-next-line no-restricted-syntax -- tree descent cursor
   let node: FileTreeNode = root;
   while (!node.isFile) {
     const index = node.children.findIndex(

@@ -1,0 +1,52 @@
+# Mutation testing is too slow for every pull request: it runs weekly, on
+# demand and when the mutated modules, the modules they import, their tests,
+# the configuration or the lockfile change. pre-push runs it too.
+name: Mutation
+
+on:
+  schedule:
+    - cron: "23 2 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/mutation.yml
+      - packages/core/stryker.config.json
+      - packages/core/vitest.mutation.config.ts
+      - packages/core/src/application/fusion*.ts
+      - packages/core/src/application/masking*.ts
+      - packages/core/src/application/compare*.ts
+      - packages/core/src/application/detector.port.ts
+      - packages/core/src/application/pi-review-merge*.ts
+      - packages/core/src/domain/finding*.ts
+      - packages/core/src/domain/sha256.ts
+      - packages/core/package.json
+      - package.json
+      - vitest.base.config.ts
+      - tools/vitest-global-setup.ts
+      - tools/vitest-no-external-network.ts
+      - pnpm-lock.yaml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutation:
+    name: Stryker on fusion and masking (break threshold 85%)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm mutation

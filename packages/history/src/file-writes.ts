@@ -1,5 +1,5 @@
-// Write path for files/findings/groups_done (spec dashboard-history
-// C2/C3). Every public method is one BEGIN IMMEDIATE transaction with
+// Write path for files/findings/groups_done (spec dashboard-history).
+// Every public method is one BEGIN IMMEDIATE transaction with
 // the ownership check inside it — a stolen lock can never interleave
 // between the guard and the guarded writes.
 //

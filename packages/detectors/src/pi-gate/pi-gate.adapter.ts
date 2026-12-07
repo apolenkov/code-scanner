@@ -69,7 +69,6 @@ export const piGateServiceUrl = (base: string, path: string): string => {
   url.password = "";
   url.search = "";
   url.hash = "";
-  // eslint-disable-next-line no-restricted-syntax -- trims every trailing slash of a base-path prefix
   let prefix = url.pathname;
   while (prefix.endsWith("/")) {
     prefix = prefix.slice(0, -1);

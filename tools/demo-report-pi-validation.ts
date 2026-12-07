@@ -137,7 +137,7 @@ const validateLocalPi = (
   return { piProvenance: null };
 };
 
-const validateCorporatePi = (
+const validateFullModePi = (
   input: DemoRunSummaryInput,
   findingsDocument: JsonRecord,
   filesByPath: ReadonlyMap<string, JsonRecord>,
@@ -190,7 +190,7 @@ export const validatePi = (
   const tokenUsage = validatePiTokenUsage(usage);
   return input.mode === "local"
     ? validateLocalPi(findingsDocument, usage, tokenUsage)
-    : validateCorporatePi(
+    : validateFullModePi(
         input,
         findingsDocument,
         filesByPath,

@@ -81,6 +81,17 @@ const domainZones = [
   },
 ];
 
+// CLI layout: the dashboard server in apps/cli/src/ui sits on top of the scan
+// and history code, so central/ and pi/ never reach back into it.
+const cliZones = [
+  {
+    target: ["apps/cli/src/central", "apps/cli/src/pi"],
+    from: "apps/cli/src/ui",
+    message:
+      "central/ and pi/ must not import the dashboard server in ui/ (module-import-boundaries).",
+  },
+];
+
 const applicationZones = [
   {
     target: "packages/core/src/application",
@@ -164,6 +175,14 @@ export const boundaryConfig: Linter.Config[] = [
     plugins: { "import-x": importX },
     rules: {
       "import-x/no-restricted-paths": ["error", { zones: domainZones }],
+    },
+  },
+  {
+    files: ["apps/cli/src/{central,pi}/**/*.ts"],
+    ignores: [...TEST_CONTOUR_IGNORES],
+    plugins: { "import-x": importX },
+    rules: {
+      "import-x/no-restricted-paths": ["error", { zones: cliZones }],
     },
   },
   {

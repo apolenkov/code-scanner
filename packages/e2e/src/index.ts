@@ -22,6 +22,25 @@ export {
   snilsValid,
   SURNAMES,
 } from "./recall/recall-bank.fixture.js";
+export {
+  parseGitleaksReport,
+  parseTrufflehogReport,
+} from "./recall/recall-compare-parse.js";
+export type {
+  ComparisonInput,
+  ComparisonRow,
+} from "./recall/recall-compare-render.js";
+export {
+  comparisonMarkdown,
+  credentialRowPrefix,
+} from "./recall/recall-compare-render.js";
+export type { ToolRun, ToolVersions } from "./recall/recall-compare-run.js";
+export {
+  GITLEAKS_ARCHIVE_DEPTH,
+  runGitleaks,
+  runTrufflehog,
+  toolVersions,
+} from "./recall/recall-compare-run.js";
 export type {
   BuiltRecallCorpus,
   WrittenRecallCorpus,
@@ -50,6 +69,7 @@ export type {
   StreamMetrics,
 } from "./recall/recall-metrics.js";
 export { computeRecallReport } from "./recall/recall-metrics.js";
+export { scanOss } from "./recall/recall-oss-scan.js";
 export {
   missedLabelLines,
   reportJson,

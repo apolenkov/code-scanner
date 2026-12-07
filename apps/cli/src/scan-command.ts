@@ -14,9 +14,9 @@ import {
 import { defaultHistoryPath } from "@codescan/history";
 
 import type { ScanArgs } from "./args.js";
-import { centralFailureMessage } from "./central-failure.js";
-import type { CentralRun } from "./central-history.js";
-import { openCentralRun } from "./central-history.js";
+import { centralFailureMessage } from "./central/failure.js";
+import type { CentralRun } from "./central/history.js";
+import { openCentralRun } from "./central/history.js";
 import {
   EXIT_CLEAN,
   EXIT_ERROR,
@@ -27,12 +27,12 @@ import {
 } from "./exit-codes.js";
 import { EXTERNAL_DISABLED_LINE, hasExternalCheck } from "./external-checks.js";
 import type { Io } from "./io.js";
-import { piPinSourceNote, resolveEndpointPin } from "./pi-endpoint-resolve.js";
+import { piPinSourceNote, resolveEndpointPin } from "./pi/endpoint-resolve.js";
 import {
   fullScanDir,
   readFullScanMark,
   staleFullScanNote,
-} from "./pi-full-scan-mark.js";
+} from "./pi/full-scan-mark.js";
 import type { HttpProbe } from "./preflight.js";
 import { runPreflight } from "./preflight.js";
 import { piPreflightFields } from "./preflight-pi.js";
@@ -194,7 +194,6 @@ const installStopSignals = (
   readonly uninstall: () => void;
   readonly stopped: () => (typeof STOP_SIGNALS)[number] | undefined;
 } => {
-  // eslint-disable-next-line no-restricted-syntax -- set once by the first signal handler, read after the scan returns
   let first: (typeof STOP_SIGNALS)[number] | undefined;
   const onForced = (): void => {
     removeLiveTempDirsSync();

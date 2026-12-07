@@ -6,7 +6,7 @@
 // never creates the FIO pool. scan() never throws — errors surface as
 // DetectorResult.error.
 //
-// Binary identity (plan dashboard-history C4): with gitleaks active the
+// Binary identity: with gitleaks active the
 // binary is PATH-resolved once at construction, realpath'ed and SHA-256'd
 // — scans spawn that absolute path, so a mid-run PATH change cannot drift
 // the lookup under a stale name. The digest is encoded in
@@ -190,10 +190,10 @@ const createFioRunner = (options: OssDetectorOptions): FioRunner => {
   };
   const taskTimeoutMs = options.fioTaskTimeoutMs ?? DEFAULT_FIO_TASK_TIMEOUT_MS;
   const makePool = options.createPool ?? createFioPool;
-  const poolBox: { current: FioPool | null } = { current: null };
+  let started: FioPool | null = null;
   const pool = (): FioPool => {
-    poolBox.current ??= makePool(Math.max(1, workerCount), poolData);
-    return poolBox.current;
+    started ??= makePool(Math.max(1, workerCount), poolData);
+    return started;
   };
   return {
     scan: (text, signal) =>
@@ -204,8 +204,8 @@ const createFioRunner = (options: OssDetectorOptions): FioRunner => {
           })
         : scanViaPool(pool, taskTimeoutMs, text, signal),
     close: async () => {
-      if (poolBox.current !== null) {
-        await poolBox.current.close();
+      if (started !== null) {
+        await started.close();
       }
     },
   };

@@ -10,7 +10,7 @@ import { EngineTags, FlaggedRatio, SeverityCounts } from "./scan-facts.js";
 
 /** Scan header: repo + head, status, streams and coverage, plus the actions
  * that make sense for its state (Resume when stopped/failed, Add stream for
- * finished scans, Stop whenever a job is alive — C8). */
+ * finished scans, Stop whenever a job is alive). */
 
 const ACTION_CLASS =
   "min-h-8 rounded-[2px] border border-control px-2 py-1 text-xs text-ink hover:bg-surface";

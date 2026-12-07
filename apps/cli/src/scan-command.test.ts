@@ -31,8 +31,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ScanArgs } from "./args.js";
 import { stopState } from "./exit-codes.js";
 import type { Io } from "./io.js";
-import { readFullScanMark, writeFullScanMark } from "./pi-full-scan-mark.js";
-import { TEST_PI_PROVIDER } from "./pi-provider.fixture.js";
+import { readFullScanMark, writeFullScanMark } from "./pi/full-scan-mark.js";
+import { TEST_PI_PROVIDER } from "./pi/provider.fixture.js";
 import { runScanCommand } from "./scan-command.js";
 
 /** Real scans: seconds on a loaded CI container, not the default 5 s. */

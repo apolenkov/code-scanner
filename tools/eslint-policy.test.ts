@@ -32,7 +32,7 @@ async function ruleIds(
 }
 
 // The first lintText call builds the type-aware ESLint program; on the shared
-// CI runner under v8 coverage it exceeded 30 s (job 3206659), hence 90 s.
+// CI runner under v8 coverage it exceeded 30 s, hence 90 s.
 describe("architecture lint policy", { timeout: 90_000 }, () => {
   it.each([
     [domain, 'export { readFileSync } from "node:fs";'],
