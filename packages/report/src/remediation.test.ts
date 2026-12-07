@@ -163,3 +163,55 @@ describe("Markdown paragraph separators", () => {
     },
   );
 });
+
+describe("excerpt mask width in the plan and the fix request", () => {
+  const VALUE = "supersecretkey123";
+  const revealed = () => makeFinding("a.ts", { excerpt: VALUE }, true);
+
+  it.each([
+    [undefined, "su…23 [17]"],
+    [2, "su…23 [17]"],
+    [1, "s…3 [17]"],
+    [0, "… [17]"],
+  ] as const)(
+    "re-masks a --reveal value at width %s as %j",
+    (edge, expected) => {
+      const finding = revealed();
+      expect(finding.excerpt).toBe(VALUE);
+      for (const rendered of [
+        renderRemediationPlan([finding], "/repo", true, edge),
+        renderFixRequest([finding], "/repo", true, edge),
+        findingItemsByPath([finding], true, edge),
+      ]) {
+        expect(rendered).toContain(`\`${expected}\``);
+        expect(rendered).not.toContain(VALUE);
+        expect(rendered).not.toContain("supersecret");
+      }
+    },
+  );
+
+  it("passes an already masked excerpt through whatever the width", () => {
+    // Default mode masked at normalization; the renderers must not mask the
+    // mask again, at any width.
+    const finding = makeFinding("a.ts", { excerpt: VALUE });
+    for (const edge of [undefined, 0, 1, 2] as const) {
+      expect(renderRemediationPlan([finding], "/repo", false, edge)).toContain(
+        "`su…23 [17]`",
+      );
+      expect(renderFixRequest([finding], "/repo", false, edge)).toContain(
+        "`su…23 [17]`",
+      );
+    }
+  });
+
+  it("width 0 leaves no character of the value in either artifact", () => {
+    const finding = revealed();
+    for (const text of [
+      renderRemediationPlan([finding], "/repo", true, 0),
+      renderFixRequest([finding], "/repo", true, 0),
+    ]) {
+      expect(text).toContain("… [17]");
+      expect(text).not.toMatch(/\bsu|23 \[/);
+    }
+  });
+});

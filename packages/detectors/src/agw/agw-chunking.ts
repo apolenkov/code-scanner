@@ -126,9 +126,7 @@ export const chunkText = (
   }
   const lineStarts = lineStartOffsets(text);
   const chunks: TextChunk[] = [];
-  // eslint-disable-next-line no-restricted-syntax -- start of the next chunk, advanced by the loop
   let start = 0;
-  // eslint-disable-next-line no-restricted-syntax -- the previous cut, advanced by the loop
   let previous: Cut = { end: 0, midLine: false };
   while (previous.end < text.length) {
     const plan = planChunk(text, start, previous, chunkChars);

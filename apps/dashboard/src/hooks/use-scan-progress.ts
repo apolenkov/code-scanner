@@ -219,9 +219,7 @@ const usePollFallback = (
       return;
     }
     const controller = new AbortController();
-    // eslint-disable-next-line no-restricted-syntax -- mutated by the effect cleanup
     let stopped = false;
-    // eslint-disable-next-line no-restricted-syntax -- rescheduled on every tick
     let timer: ReturnType<typeof setTimeout> | undefined;
     // A self-scheduling timeout instead of setInterval: a slow response must
     // not stack overlapping polls.

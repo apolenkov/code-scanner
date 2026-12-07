@@ -102,24 +102,25 @@ const OVERSIZE_LINGER_MS = 500;
 /** @testOnly Direct body-reader settle checks for aborted uploads. */
 export const readJsonBody = (req: IncomingMessage): Promise<unknown> =>
   new Promise((resolveBody, rejectBody) => {
-    const state = { size: 0, failed: false };
+    let size = 0;
+    let failed = false;
     const chunks: Buffer[] = [];
     req.on("data", (chunk: Buffer) => {
-      if (state.failed) {
+      if (failed) {
         // Past the cap the chunks are dropped; the 413 handler closes the
         // connection once the response is flushed.
         return;
       }
-      state.size += chunk.length;
-      if (state.size > BODY_LIMIT_BYTES) {
-        state.failed = true;
+      size += chunk.length;
+      if (size > BODY_LIMIT_BYTES) {
+        failed = true;
         rejectBody(tooLargeError());
         return;
       }
       chunks.push(chunk);
     });
     req.on("end", () => {
-      if (state.failed) {
+      if (failed) {
         rejectBody(tooLargeError());
         return;
       }
@@ -132,7 +133,7 @@ export const readJsonBody = (req: IncomingMessage): Promise<unknown> =>
     // readableEnded means the body read aborted — under the cap that is
     // an invalid request, past it the 413 error still wins.
     req.on("close", () => {
-      if (state.failed) {
+      if (failed) {
         rejectBody(tooLargeError());
         return;
       }
@@ -270,7 +271,7 @@ const closeServer = (server: Server): Promise<void> =>
 export const createUiServer = async (
   options: UiServerOptions,
 ): Promise<UiServerHandle> => {
-  const gateState = { port: options.port ?? DEFAULT_UI_PORT };
+  let port = options.port ?? DEFAULT_UI_PORT;
   // Token-mode browser handoff: one random session secret per server
   // instance (memory only — a restart invalidates every issued cookie).
   const session = createUiSession(options.token);
@@ -279,14 +280,14 @@ export const createUiServer = async (
     handleGatedRequest(
       ctx,
       options.staticDir,
-      gateOptions(gateState.port, options.token, session),
+      gateOptions(port, options.token, session),
       req,
       res,
     );
   });
-  await listen(server, gateState.port);
+  await listen(server, port);
   const bound = server.address() as AddressInfo;
-  gateState.port = bound.port;
+  port = bound.port;
   const url = `http://${LOOPBACK_HOST}:${String(bound.port)}/`;
   return {
     url,

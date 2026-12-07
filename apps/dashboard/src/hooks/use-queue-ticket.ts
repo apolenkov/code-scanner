@@ -64,9 +64,7 @@ const startTicketPoll = (
   pollIntervalMs: number,
   deliver: (ticket: QueueTicket) => void,
 ): (() => void) => {
-  // eslint-disable-next-line no-restricted-syntax -- rescheduled on every tick
   let timer: ReturnType<typeof setTimeout> | undefined;
-  // eslint-disable-next-line no-restricted-syntax -- mutated by the cleanup
   let stopped = false;
   const tick = async (): Promise<void> => {
     const { ticket: state, done } = await pollTicket(api, ticketId);

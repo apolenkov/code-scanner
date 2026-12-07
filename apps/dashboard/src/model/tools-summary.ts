@@ -89,9 +89,7 @@ const dominantCodeOf = (
       counts.set(row.errorCode, (counts.get(row.errorCode) ?? 0) + 1);
     }
   }
-  // eslint-disable-next-line no-restricted-syntax -- small-map max scan
   let top: string | undefined;
-  // eslint-disable-next-line no-restricted-syntax -- small-map max scan
   let topCount = 0;
   for (const [code, count] of counts) {
     if (count > topCount) {

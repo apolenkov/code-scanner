@@ -118,35 +118,33 @@ const createProgressSink = (
   res: ServerResponse,
   scanId: string,
 ) => {
-  const flow: {
-    blocked: boolean;
-    closed: boolean;
-    pending: ProgressDto | undefined;
-  } = { blocked: false, closed: false, pending: undefined };
+  let blocked = false;
+  let closed = false;
+  let pending: ProgressDto | undefined;
   const write = (data: ProgressDto): void => {
-    flow.blocked = !writeEvent(res, { type: "progress", data });
+    blocked = !writeEvent(res, { type: "progress", data });
   };
   const offer = (raw: ProgressDto, reuse = true): void => {
-    if (flow.closed) return;
-    if (flow.blocked) {
-      flow.pending = raw;
+    if (closed) return;
+    if (blocked) {
+      pending = raw;
       return;
     }
     write(withGates(ctx, scanId, raw, reuse));
   };
   const close = (): void => {
-    flow.closed = true;
-    flow.pending = undefined;
+    closed = true;
+    pending = undefined;
   };
   // Write the held snapshot now: after `drain`, and before `done`.
   const finish = (): void => {
-    flow.blocked = false;
-    const raw = flow.pending;
-    flow.pending = undefined;
+    blocked = false;
+    const raw = pending;
+    pending = undefined;
     if (raw !== undefined) offer(raw, false);
   };
   res.on("drain", finish);
-  return { offer, write, finish, close, isBlocked: () => flow.blocked };
+  return { offer, write, finish, close, isBlocked: () => blocked };
 };
 
 type ProgressSink = ReturnType<typeof createProgressSink>;

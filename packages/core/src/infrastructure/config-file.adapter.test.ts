@@ -214,6 +214,23 @@ describe("parseConfigFile — strict validation naming the key", () => {
     }
   });
 
+  it("accepts maskEdge 0, 1 and 2 and rejects anything else naming the key", () => {
+    for (const value of [0, 1, 2]) {
+      expect(
+        parseConfigFile(JSON.stringify({ maskEdge: value }), CONFIG_NAME),
+        String(value),
+      ).toEqual({ maskEdge: value });
+    }
+    expect(parseConfigFile("{}", CONFIG_NAME)).not.toHaveProperty("maskEdge");
+    for (const value of [-1, 3, 1.5, 0.1, "2", "", null, true, [], {}]) {
+      const error = parseErrorOf(JSON.stringify({ maskEdge: value }));
+      expect(error, JSON.stringify(value)).toBeInstanceOf(ConfigFileError);
+      expect((error as ConfigFileError).key, JSON.stringify(value)).toBe(
+        "maskEdge",
+      );
+    }
+  });
+
   it("accepts piThinking levels and rejects others naming the key", () => {
     expect(
       parseConfigFile(JSON.stringify({ piThinking: "off" }), CONFIG_NAME),

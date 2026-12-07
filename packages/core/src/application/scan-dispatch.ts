@@ -88,9 +88,7 @@ interface FlushChain {
 }
 
 const createFlushChain = (cache: CacheStore): FlushChain => {
-  // eslint-disable-next-line no-restricted-syntax -- completion counter, bounded by group count
   let completedGroups = 0;
-  // eslint-disable-next-line no-restricted-syntax -- serial flush chain; reassigned per trigger
   let pendingFlush: Promise<void> = Promise.resolve();
   const flushSafe = (): Promise<void> =>
     cache.flush().catch(() => {
