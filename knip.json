@@ -9,9 +9,6 @@
       "entry": [
         "vitest.base.config.ts",
         "tools/*.ts!",
-        "tools/pi-gate-benchmark/throughput.ts!",
-        "tools/pi-gate-benchmark/direct-llm-bench.ts!",
-        "tools/pi-gate-benchmark/direct-llm-summary.ts!",
         "tools/types/**/*.d.ts"
       ],
       "project": ["{apps,packages,tools,eslint-config}/**/*.{ts,tsx}"],

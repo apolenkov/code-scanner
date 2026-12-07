@@ -28,7 +28,6 @@
     "docs:diagrams": "node tools/docs-diagrams.ts",
     "demo": "pnpm build && pnpm exec tsx tools/demo.ts full",
     "demo:local": "pnpm build && node --import tsx tools/demo.ts local",
-    "gate:benchmark": "pnpm build && pnpm exec tsx tools/pi-gate-benchmark/measure.ts",
     "test:live": "pnpm --filter @codescan/e2e exec vitest run src/live-canary.test.ts",
     "prepare": "lefthook install"
   },
