@@ -5,16 +5,15 @@
 находок в этих документах быть не должно. Сырые журналы прогонов хранятся
 вне репозитория.
 
-| Документ                                                                  | О чём                                                             | Как получен                                                                     |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `person-name-hard-negatives.md`                                           | Шесть синтетических ложных `person-name` и сохранение правила FIO | вручную по offline прогону `recall-oss.test.ts`                                 |
-| `live-canary.md`                                                          | Живая проверка контуров `agw` и `pi` на канарейке                 | вручную: `LIVE=1 pnpm exec vitest run src/live-canary.test.ts` в `packages/e2e` |
-| `recall-pi.md`                                                            | Полнота и точность Pi и `oss` на размеченном корпусе `recall-v1`  | вручную по выводу `pnpm --filter @codescan/e2e recall:live`                     |
-| `scanner-comparison.md`                                                   | Поток `oss` против gitleaks и trufflehog на корпусе `recall-v1`   | вручную по выводу `pnpm --filter @codescan/e2e recall:compare`, сверка в тесте  |
-| `pi-gate-stage-1.md`                                                      | Корпус и замер гейта-классификатора перед Pi                      | автогенерация `pnpm gate:benchmark`                                             |
-| `direct-vs-pi.md`, `kev-gate-direct-llm.md`, `direct-model-throughput.md` | Прямой вызов модели и гейт Kev против Pi (ADR 0020)               | замеры прямого вызова, гейта и пропускной способности                           |
-| `pi-concurrency.md`, `pi-thinking-differential.md`                        | Параллельность и уровень thinking у Pi                            | замеры параллельности и уровня thinking                                         |
-| `ci-quality-gates-20261015.md`                                            | Покрытие по пакетам и мутационный пилот                           | `pnpm coverage`, `pnpm mutation`                                                |
+| Документ                                           | О чём                                                             | Как получен                                                                     |
+| -------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `person-name-hard-negatives.md`                    | Шесть синтетических ложных `person-name` и сохранение правила FIO | вручную по offline прогону `recall-oss.test.ts`                                 |
+| `live-canary.md`                                   | Живая проверка контуров `agw` и `pi` на канарейке                 | вручную: `LIVE=1 pnpm exec vitest run src/live-canary.test.ts` в `packages/e2e` |
+| `recall-pi.md`                                     | Полнота и точность Pi и `oss` на размеченном корпусе `recall-v1`  | вручную по выводу `pnpm --filter @codescan/e2e recall:live`                     |
+| `scanner-comparison.md`                            | Поток `oss` против gitleaks и trufflehog на корпусе `recall-v1`   | вручную по выводу `pnpm --filter @codescan/e2e recall:compare`, сверка в тесте  |
+| `direct-vs-pi.md`, `direct-model-throughput.md`    | Прямой вызов модели против Pi (ADR 0019, 0021)                    | замеры прямого вызова и пропускной способности                                  |
+| `pi-concurrency.md`, `pi-thinking-differential.md` | Параллельность и уровень thinking у Pi                            | замеры параллельности и уровня thinking                                         |
+| `ci-quality-gates-20261015.md`                     | Покрытие по пакетам и мутационный пилот                           | `pnpm coverage`, `pnpm mutation`                                                |
 
 Правила: новый замер — отдельный файл с датой, версией детектора и моделью,
 числами и ограничениями; устаревший замер не переписывается, а дополняется

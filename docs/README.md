@@ -2,11 +2,10 @@
 
 Работа со сканером:
 
-- [checks.md](checks.md): потоки проверок, гейт и кэш `pi`.
+- [checks.md](checks.md): потоки проверок и кэш `pi`.
 - [usage.md](usage.md): требования, запуск, демо, коды выхода, флаги.
 - [security.md](security.md): отчет, дашборд, недоверенный конфиг и `.env`.
 - [baseline.md](baseline.md): базовая линия находок для CI.
-- [pi-gate-service.md](pi-gate-service.md): сервис гейта-классификатора.
 - [open-questions.md](open-questions.md): нерешенное и неизмеренное.
 
 Разработка:
