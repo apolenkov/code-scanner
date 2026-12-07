@@ -9,7 +9,7 @@ import { lineAt } from "./agw-chunking.js";
 import type { PositionedEntity } from "./agw-position.js";
 
 // Version bump invalidates cached findings whose spans came from the
-// first-match-only normalized position recovery (CS-AUD-33). Chunking
+// first-match-only normalized position recovery. Chunking
 // changes that leave every cached success valid — the 10000-char limit,
 // splitting over-limit lines, packing small files into one request —
 // keep the version: an over-limit file used to fail, errors are never

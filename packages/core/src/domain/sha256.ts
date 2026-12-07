@@ -1,4 +1,4 @@
-// Pure-TS SHA-256 (FIPS 180-4). The domain boundary bans `node:crypto`, so
+// Pure-TS SHA-256 (FIPS 180-4, ADR 0027). The domain boundary bans `node:crypto`, so
 // the digest is arithmetic on u32 words. Inputs to `stableFindingId` are
 // short strings (path+kind+line+detector, a few blocks), so the functional
 // reduce/spread style — allocation per round — is deliberate, not a hotspot.

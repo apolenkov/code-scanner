@@ -51,7 +51,6 @@
 [docs/release.md](docs/release.md)).
 
 1. Возьмите `code-scanner-X.Y.Z.tgz` и `code-scanner-X.Y.Z.tgz.sha256`.
-   Реестр пакетов GitLab не используется.
 2. Проверьте контрольную сумму (файлы лежат в одном каталоге):
    `sha256sum -c code-scanner-X.Y.Z.tgz.sha256` (на macOS —
    `shasum -a 256 -c code-scanner-X.Y.Z.tgz.sha256`). Без `OK` архив не
@@ -84,8 +83,8 @@ pnpm build
 ### Демо
 
 ```bash
-pnpm demo             # AGW + OSS + Pi, Pi проверяет все допустимые файлы
-pnpm demo:local       # только OSS, без корпоративных сервисов
+pnpm demo                    # AGW + OSS + Pi, Pi проверяет все допустимые файлы
+NO_PROXY='' pnpm demo:local  # только OSS, без корпоративных сервисов
 ```
 
 Обычный `pnpm demo` выполняет два сканирования 26 синтетических файлов: до и
@@ -146,7 +145,7 @@ Gitleaks или ФИО. Кнопка доступна с клавиатуры. �
 
 ```bash
 run_dir="$(find examples/.demo-work -mindepth 1 -maxdepth 1 -type d -name 'run-*' -print | sort | tail -n 1)"
-node apps/cli/dist/apps/cli/src/cli.js scan "$run_dir/repo" --streams oss --reveal --domains-file examples/demo-domains.txt --out "$run_dir/reveal-report-oss" --no-fail
+pnpm cli scan "$run_dir/repo" --streams oss --reveal --domains-file examples/demo-domains.txt --out "$run_dir/reveal-report-oss" --no-fail
 ```
 
 Откройте `$run_dir/reveal-report-oss/index.html`.
@@ -162,7 +161,7 @@ node apps/cli/dist/apps/cli/src/cli.js scan "$run_dir/repo" --streams oss --reve
 ### Дашборд
 
 ```bash
-node apps/cli/dist/apps/cli/src/cli.js ui
+pnpm cli ui
 ```
 
 Поднимает локальный дашборд на `http://127.0.0.1:7070/` (слушает только
@@ -179,18 +178,18 @@ loopback). Показывает историю сканов из `~/.code-scanne
 ```bash
 run_dir="$(find examples/.demo-work -mindepth 1 -maxdepth 1 -type d -name 'run-*' -print | sort | tail -n 1)"
 CODESCAN_HISTORY_PATH="$run_dir/history.db" \
-  node apps/cli/dist/apps/cli/src/cli.js ui
+  pnpm cli ui
 ```
 
 ### Настоящий скан
 
 ```bash
 # полностью локальный прогон, без ключей и egress
-node apps/cli/dist/apps/cli/src/cli.js scan /path/to/repo --streams oss
+pnpm cli scan /path/to/repo --streams oss
 
 # дефолтный набор — только oss; внешние потоки включаются явно
 # (нужны AGW_BASE_URL, AGW_API_KEY, AGW_USER_ID)
-node apps/cli/dist/apps/cli/src/cli.js scan /path/to/repo --streams oss,agw
+pnpm cli scan /path/to/repo --streams oss,agw
 ```
 
 - Цель — git-репозиторий: preflight проверяет `git rev-parse`, наличие

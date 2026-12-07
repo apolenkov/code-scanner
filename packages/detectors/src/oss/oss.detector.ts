@@ -6,7 +6,7 @@
 // never creates the FIO pool. scan() never throws — errors surface as
 // DetectorResult.error.
 //
-// Binary identity (plan dashboard-history C4): with gitleaks active the
+// Binary identity: with gitleaks active the
 // binary is PATH-resolved once at construction, realpath'ed and SHA-256'd
 // — scans spawn that absolute path, so a mid-run PATH change cannot drift
 // the lookup under a stale name. The digest is encoded in

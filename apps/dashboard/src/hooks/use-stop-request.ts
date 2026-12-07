@@ -16,7 +16,7 @@ export interface StopRequest {
   readonly errorSource: StopSource | undefined;
 }
 
-/** Stop request for the panel's Stop entry point (CS-AUD-50): a failed
+/** Stop request for the panel's Stop entry point: a failed
  * POST surfaces a visible error and releases the pending flag, so the
  * button does not stay "stopping". The in-flight ref is a synchronous
  * guard — React's disabled state commits only after the click, so `sent`

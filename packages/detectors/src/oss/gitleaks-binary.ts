@@ -1,4 +1,4 @@
-// Gitleaks binary identity (plan dashboard-history C4): the binary is
+// Gitleaks binary identity: the binary is
 // PATH-resolved ONCE, realpath'ed and SHA-256'd, and the scan spawns that
 // absolute path — a mid-run PATH edit cannot swap the binary under a stale
 // name lookup (lookup drift). The digest feeds detector.version

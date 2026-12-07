@@ -154,7 +154,7 @@ const writeDoc = async (
   // component and is created exclusively — a pre-planted file or
   // symlink at the tmp path is never followed or adopted. The mode is
   // pinned on the tmp before the rename — the published file is never
-  // world-readable (CS-AUD-42).
+  // world-readable.
   const tmp = `${path}.${process.pid}.${randomUUID()}.tmp`;
   try {
     await writeFile(tmp, content, { flag: "wx", mode: REPORT_FILE_MODE });

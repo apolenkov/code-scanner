@@ -44,8 +44,7 @@ const spanLabel = (finding: Finding): string =>
 
 // artifactLocation.uri is a URI reference — each path segment is
 // percent-encoded while '/' separators stay literal, so a space, '%' or
-// '#' in a file path cannot corrupt resolution against uriBaseId
-// (CS-AUD-44).
+// '#' in a file path cannot corrupt resolution against uriBaseId.
 const artifactUri = (path: string): string =>
   // Native separators and traversal segments are normalized away: a
   // SARIF consumer resolves the uri against the scan root.

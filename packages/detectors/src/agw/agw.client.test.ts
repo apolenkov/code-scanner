@@ -327,7 +327,7 @@ describe("evaluateWithAgw: errors", () => {
     ).toBeUndefined();
   });
 
-  it("caller abort mid-body unwinds a hung read → agw-deadline (CS-AUD-39)", async () => {
+  it("caller abort mid-body unwinds a hung read → agw-deadline", async () => {
     const controller = new AbortController();
     const pulls = { count: 0 };
     const body = new ReadableStream<Uint8Array>({
