@@ -134,9 +134,13 @@ let corpusDir: string;
 let maskedRun: CorpusScanRun;
 let maskedRunB: CorpusScanRun;
 let revealRun: CorpusScanRun;
+let maskedRunZero: CorpusScanRun;
+let revealRunZero: CorpusScanRun;
 let outA: string;
 let outB: string;
 let outReveal: string;
+let outZero: string;
+let outRevealZero: string;
 
 beforeAll(async () => {
   corpusDir = await makeTmpDir("codescan-e2e-corpus-");
@@ -144,13 +148,19 @@ beforeAll(async () => {
   maskedRun = await runCorpusScan(corpusDir, false);
   maskedRunB = await runCorpusScan(corpusDir, false);
   revealRun = await runCorpusScan(corpusDir, true);
+  maskedRunZero = await runCorpusScan(corpusDir, false, 0);
+  revealRunZero = await runCorpusScan(corpusDir, true, 0);
   outA = await makeTmpDir("codescan-e2e-out-a-");
   outB = await makeTmpDir("codescan-e2e-out-b-");
   outReveal = await makeTmpDir("codescan-e2e-out-reveal-");
   await writeScanReport(outA, maskedRun);
   await writeScanReport(outB, maskedRunB);
   await writeScanReport(outReveal, revealRun);
-}, 60_000);
+  outZero = await makeTmpDir("codescan-e2e-out-zero-");
+  outRevealZero = await makeTmpDir("codescan-e2e-out-reveal-zero-");
+  await writeScanReport(outZero, maskedRunZero);
+  await writeScanReport(outRevealZero, revealRunZero);
+}, 90_000);
 
 afterAll(async () => {
   await Promise.all(tmpDirs.splice(0).map((dir) => removeTempDir(dir)));
@@ -355,6 +365,46 @@ describe("report artifacts", () => {
     const fixRequest = await readArtifact(outReveal, "fix-request.md");
     expect(fixRequest).not.toContain(PLANTED_TOKEN);
     expect(fixRequest).not.toContain(PLANTED_DOMAIN);
+  });
+
+  it("hides every value completely at mask edge 0, in every artifact", async () => {
+    // Same findings as the default run, only the visible edges differ.
+    expect(maskedRunZero.outcome.findings.map((f) => f.id)).toEqual(
+      maskedRun.outcome.findings.map((f) => f.id),
+    );
+    for (const finding of maskedRunZero.outcome.findings) {
+      expect(finding.excerpt, finding.id).toMatch(/^…( \[\d+\])?$/u);
+    }
+    const secret = maskedRunZero.outcome.findings.find(
+      (finding) => finding.kind === "credential-secret",
+    );
+    expect(secret?.excerpt).toBe("… [40]");
+    for (const name of REPORT_FILES) {
+      const text = await readArtifact(outZero, name);
+      for (const value of ALL_PLANTED_VALUES) {
+        expect(text, `${name} leaked planted value ${value}`).not.toContain(
+          value,
+        );
+      }
+      // Not even the two edge characters of the planted secret.
+      expect(text, name).not.toContain("e2…aa");
+    }
+  });
+
+  it("re-masks a --reveal run at edge 0 in the artifacts that may leave", async () => {
+    const json = await readArtifact(outRevealZero, "findings.json");
+    expect(json).toContain(PLANTED_TOKEN);
+    for (const name of [
+      "remediation-plan.md",
+      "fix-request.md",
+      "findings.sarif",
+    ] as const) {
+      const text = await readArtifact(outRevealZero, name);
+      expect(text, name).not.toContain(PLANTED_TOKEN);
+      expect(text, name).not.toContain(PLANTED_DOMAIN);
+      expect(text, name).not.toContain("e2…aa");
+      expect(text, name).toContain("… [40]");
+    }
   });
 
   it("decodes the cp1251 file — Cyrillic name found verbatim", () => {

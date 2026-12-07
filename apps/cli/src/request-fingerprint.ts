@@ -116,6 +116,7 @@ const requestStreamHash = (
     ...(config.fioTaskTimeoutMs === undefined
       ? {}
       : { fioTaskTimeoutMs: config.fioTaskTimeoutMs }),
+    ...(config.maskEdge === undefined ? {} : { maskEdge: config.maskEdge }),
     maxFileBytes: config.maxFileBytes,
   });
 };

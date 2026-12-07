@@ -16,7 +16,7 @@ import type {
 } from "./args.js";
 import { ArgsError } from "./args-error.js";
 import { gateFlagsFrom, rejectUnusableGate } from "./args-gate.js";
-import { intFlag, rangeFlag } from "./args-numeric.js";
+import { intFlag, maskEdgeFlag, rangeFlag } from "./args-numeric.js";
 import { DEFAULT_SERVE_PORT } from "./serve.js";
 import { DEFAULT_UI_PORT } from "./ui-server.js";
 
@@ -28,6 +28,7 @@ const SCAN_OPTIONS = {
   "domains-file": { type: "string" },
   "names-file": { type: "string" },
   "max-file-bytes": { type: "string" },
+  "mask-edge": { type: "string" },
   concurrency: { type: "string" },
   "pi-concurrency": { type: "string" },
   "pi-max-files": { type: "string" },
@@ -129,6 +130,7 @@ const scanFlagsFrom = (v: ScanValues): ScanFlagValues => ({
   ...withOpt("domainsFile", stringFlag(v["domains-file"], "domains-file")),
   ...withOpt("namesFile", stringFlag(v["names-file"], "names-file")),
   ...withOpt("maxFileBytes", intFlag(v["max-file-bytes"], "max-file-bytes")),
+  ...withOpt("maskEdge", maskEdgeFlag(v["mask-edge"])),
   ...withOpt("concurrency", rangeFlag(v.concurrency, "concurrency")),
   ...withOpt("piConcurrency", rangeFlag(v["pi-concurrency"], "pi-concurrency")),
   ...withOpt("piMaxFiles", intFlag(v["pi-max-files"], "pi-max-files")),

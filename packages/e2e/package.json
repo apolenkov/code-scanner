@@ -11,9 +11,9 @@
   },
   "scripts": {
     "typecheck": "tsc6 --noEmit -p tsconfig.json",
-    "test": "vitest run && node src/temp-dir.ts",
-    "scale-smoke": "SCALE_SMOKE=1 vitest run src/scale-smoke.test.ts && node src/temp-dir.ts",
-    "recall:live": "pnpm --workspace-root build && LIVE=1 vitest run src/recall/recall-live.test.ts && node src/temp-dir.ts"
+    "test": "node src/temp-dir.ts --run vitest run",
+    "scale-smoke": "SCALE_SMOKE=1 node src/temp-dir.ts --run vitest run src/scale-smoke.test.ts",
+    "recall:live": "pnpm --workspace-root build && LIVE=1 node src/temp-dir.ts --run vitest run src/recall/recall-live.test.ts"
   },
   "dependencies": {
     "@codescan/core": "workspace:*",

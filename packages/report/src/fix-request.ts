@@ -1,4 +1,5 @@
-import type { Finding, FindingKind } from "@codescan/core";
+import type { Finding, FindingKind, MaskEdge } from "@codescan/core";
+import { DEFAULT_MASK_EDGE, isMaskEdge } from "@codescan/core";
 
 import {
   findingItemsByPath,
@@ -22,10 +23,41 @@ const TASK_INTRO = [
   "one of them in the working tree.",
 ];
 
-const BOUNDARIES = [
+/** The shape of a masked excerpt at each width, shown to the agent. */
+const MASK_SHAPE: Readonly<Record<MaskEdge, string>> = {
+  0: "… [N]",
+  1: "a…z [N]",
+  2: "ab…yz [N]",
+};
+
+const LENGTH_SUFFIX = / \[\d+\]$/u;
+
+/** A dashboard export rebuilds the request from the history, which keeps
+ * the masked excerpts but not the width they were masked at. A masked
+ * excerpt `head…tail [N]` shows its width itself: the code points before
+ * the ellipsis. A scan has one width, so the first such excerpt tells; no
+ * long value (all are a bare `…`) means the default. */
+const widthOfMasked = (findings: readonly Finding[]): MaskEdge => {
+  for (const { excerpt } of findings) {
+    const suffix = LENGTH_SUFFIX.exec(excerpt);
+    const parts =
+      suffix === null ? [] : excerpt.slice(0, suffix.index).split("…");
+    const head = Array.from(parts[0] ?? "").length;
+    if (
+      parts.length === 2 &&
+      isMaskEdge(head) &&
+      Array.from(parts[1] ?? "").length === head
+    ) {
+      return head;
+    }
+  }
+  return DEFAULT_MASK_EDGE;
+};
+
+const boundaries = (maskEdge: MaskEdge): readonly string[] => [
   "## Boundaries",
   "",
-  "- Excerpts are masked (`ab…yz [N]`): they are locators, not values.",
+  `- Excerpts are masked (\`${MASK_SHAPE[maskEdge]}\`): they are locators, not values.`,
   "  Open the file at the given `path:line` to see the real value.",
   "- Never print, log, commit or transmit the finding values themselves.",
   "  The required `git diff` below is the only exception: removed lines",
@@ -64,9 +96,10 @@ const sectionFor = (
   kind: FindingKind,
   findings: readonly Finding[],
   reveal: boolean,
+  maskEdge?: MaskEdge,
 ): string => {
   const steps = KIND_STEPS[kind].map((step) => `  - ${step}`).join("\n");
-  const items = findingItemsByPath(findings, reveal);
+  const items = findingItemsByPath(findings, reveal, maskEdge);
   return `### ${KIND_TITLES[kind]} (\`${kind}\`) — ${findings.length}\n\nSteps:\n${steps}\n${items}\n`;
 };
 
@@ -76,6 +109,7 @@ export const renderFixRequest = (
   findings: readonly Finding[],
   target: string,
   reveal: boolean,
+  maskEdge?: MaskEdge,
 ): string => {
   const intro = [
     HEADER,
@@ -91,13 +125,15 @@ export const renderFixRequest = (
   const sections = KIND_ORDER.filter((kind) => byKind.has(kind)).map((kind) =>
     /* v8 ignore next -- kinds are filtered by `has` first: the lookup
        always hits, so the fallback is unreachable */
-    sectionFor(kind, byKind.get(kind) ?? [], reveal),
+    sectionFor(kind, byKind.get(kind) ?? [], reveal, maskEdge),
   );
   return [
     ...intro,
     ...TASK_INTRO,
     "",
-    ...BOUNDARIES,
+    ...boundaries(
+      maskEdge ?? (reveal ? DEFAULT_MASK_EDGE : widthOfMasked(findings)),
+    ),
     "",
     "## Findings",
     "",

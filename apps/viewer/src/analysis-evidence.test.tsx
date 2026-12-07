@@ -242,12 +242,90 @@ describe("gate status summary", () => {
       <CatalogSummary
         files={[]}
         findings={[]}
+        selectedStreams={["oss", "pi"]}
         piGate={{ status: { enabled: false, reason: "probe-failed" } }}
       />,
     );
     const gate = screen.getByLabelText("Pi gate status");
     expect(gate.textContent).toContain("off");
     expect(gate.textContent).toContain("probe-failed");
+  });
+
+  it("shows no gate line for a scan that did not select Pi", () => {
+    render(
+      <CatalogSummary
+        files={[]}
+        findings={[]}
+        coverage={{ oss: { checked: 3, skipped: 0, errors: 0 } }}
+        piGate={{ status: { enabled: false, reason: "no-address" } }}
+      />,
+    );
+    expect(screen.queryByLabelText("Pi gate status")).toBeNull();
+    expect(screen.queryByText(/no-address/)).toBeNull();
+  });
+
+  it("keeps the gate line when Pi has coverage in the report", () => {
+    render(
+      <CatalogSummary
+        files={[]}
+        findings={[]}
+        coverage={{ pi: { checked: 2, skipped: 0, errors: 0 } }}
+        piGate={{ status: { enabled: false, reason: "no-address" } }}
+      />,
+    );
+    expect(screen.getByLabelText("Pi gate status").textContent).toContain(
+      "no-address",
+    );
+  });
+
+  it("shows no gate line when the selected streams exclude Pi and the gate is off", () => {
+    render(
+      <CatalogSummary
+        files={[]}
+        findings={[]}
+        selectedStreams={["oss"]}
+        piGate={{ status: { enabled: false, reason: "no-address" } }}
+      />,
+    );
+    expect(screen.queryByLabelText("Pi gate status")).toBeNull();
+  });
+
+  it("keeps the gate line for explicit streams without Pi when the gate is on", () => {
+    render(
+      <CatalogSummary
+        files={[]}
+        findings={[]}
+        selectedStreams={["oss"]}
+        piGate={{ status: { enabled: true, reason: "enabled" } }}
+      />,
+    );
+    expect(screen.getByLabelText("Pi gate status").textContent).toContain("on");
+  });
+
+  it("keeps the gate line for explicit streams without Pi when Pi has coverage", () => {
+    render(
+      <CatalogSummary
+        files={[]}
+        findings={[]}
+        selectedStreams={["oss"]}
+        coverage={{ pi: { checked: 2, skipped: 0, errors: 0 } }}
+        piGate={{ status: { enabled: false, reason: "no-address" } }}
+      />,
+    );
+    expect(screen.getByLabelText("Pi gate status").textContent).toContain(
+      "no-address",
+    );
+  });
+
+  it("keeps the gate line when the gate is on", () => {
+    render(
+      <CatalogSummary
+        files={[]}
+        findings={[]}
+        piGate={{ status: { enabled: true, reason: "enabled" } }}
+      />,
+    );
+    expect(screen.getByLabelText("Pi gate status").textContent).toContain("on");
   });
 
   it("renders no gate line when the run had no gate at all", () => {

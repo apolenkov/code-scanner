@@ -35,8 +35,10 @@ Gitleaks по дереву и всей истории, `pnpm audit`, форма�
 история), commitlint коммитов ветки, audit, форматирование, линтер, типы,
 OpenSpec, гигиена репозитория, сборка, smoke CLI, тесты с покрытием, mutation,
 документация (включая внешние ссылки и Mermaid) и scale-smoke.
-Нужны локальные Gitleaks, lychee и Chrome; для диаграмм задайте
-`PUPPETEER_EXECUTABLE_PATH`, если Chrome не найден автоматически.
+Нужны локальные Gitleaks, lychee и headless-браузер для диаграмм. Браузер
+ставится один раз командой `pnpm exec puppeteer browsers install chrome-headless-shell`
+(или укажите свой Chrome в `PUPPETEER_EXECUTABLE_PATH`). Pre-push проверяет
+наличие браузера первым шагом и без него останавливается сразу.
 
 Для локальной работы используйте SSH-ключ или `gh auth login`.
 Не помещайте токены в URL удалённого репозитория, команды, файлы, обсуждения
@@ -63,7 +65,7 @@ CI-заданий сборки и публикации артефактов в �
    `git push origin vX.Y.Z`.
 3. На этом коммите соберите архив и проверьте контрольную сумму:
    `pnpm build && node tools/release-tarball.ts`, затем
-   `(cd dist/release && shasum -a 256 code-scanner-*.tgz > code-scanner-*.tgz.sha256 && shasum -a 256 -c code-scanner-*.tgz.sha256)`
+   `(cd dist/release && shasum -a 256 code-scanner-X.Y.Z.tgz > code-scanner-X.Y.Z.tgz.sha256 && shasum -a 256 -c code-scanner-X.Y.Z.tgz.sha256)`
    (на Linux — `sha256sum` и `sha256sum -c`). `tools/release-tarball.ts`
    падает, если версия корневого `package.json`, `apps/cli/package.json` и
    `CLI_VERSION` расходятся, а также если на коммите есть тег и он не

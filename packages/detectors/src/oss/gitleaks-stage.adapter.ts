@@ -114,23 +114,22 @@ const runPool = async (
   width: number,
   work: (index: number) => Promise<void>,
 ): Promise<{ readonly error: unknown } | undefined> => {
-  const state: { next: number; failure?: { readonly error: unknown } } = {
-    next: 0,
-  };
+  let next = 0;
+  let failure: { readonly error: unknown } | undefined;
   const step = async (): Promise<void> => {
-    if (pool.aborted || state.next >= count) return;
-    const index = state.next++;
+    if (pool.aborted || next >= count) return;
+    const index = next++;
     try {
       await work(index);
     } catch (error) {
-      state.failure ??= { error };
+      failure ??= { error };
       stop.abort();
       return;
     }
     await step();
   };
   await Promise.all(Array.from({ length: Math.min(width, count) }, step));
-  return state.failure;
+  return failure;
 };
 
 /** Fills `stagedToTracked` (leaf name → tracked path); returns the tracked

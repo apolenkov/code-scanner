@@ -116,22 +116,16 @@ const readBoundedReport = (reportPath: string): string => {
     }
     // One spare byte proves the file grew past the size seen by fstat.
     const buffer = Buffer.allocUnsafe(size + 1);
-    const state = { total: 0 };
-    while (state.total < buffer.length) {
-      const count = readSync(
-        fd,
-        buffer,
-        state.total,
-        buffer.length - state.total,
-        null,
-      );
+    let total = 0;
+    while (total < buffer.length) {
+      const count = readSync(fd, buffer, total, buffer.length - total, null);
       if (count === 0) break;
-      state.total += count;
+      total += count;
     }
-    if (state.total > size) {
+    if (total > size) {
       throw new RangeError("gitleaks report grew while being read");
     }
-    return buffer.toString("utf8", 0, state.total);
+    return buffer.toString("utf8", 0, total);
   } finally {
     closeSync(fd);
   }
