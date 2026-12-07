@@ -173,7 +173,6 @@ export const rereadGroup = async (
   deps: ScanDeps,
   filesSem: Semaphore,
 ): Promise<{ item: FileItem | undefined; failure: string | undefined }> => {
-  // eslint-disable-next-line no-restricted-syntax -- keep only the canonical text while validating all metadata-only members
   let canonicalItem: FileItem | undefined;
   for (const member of group.members) {
     const result = await rereadMember(member, group, config, deps, filesSem);
