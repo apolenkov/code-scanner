@@ -20,8 +20,8 @@ the code and the Russian text win.
 - `tools/docs-en.ts`, part of `pnpm repo:lint`, fails when an ADR file has no
   entry in [decisions.md](decisions.md) or when a flag of `code-scanner --help`
   is missing from [usage.md](usage.md).
-- `pnpm docs:stale` and `pnpm docs:audit` read these files too: removed terms
-  and broken relative links.
+- `pnpm docs:stale` reads these files too and rejects removed terms;
+  `pnpm docs:links` checks their links.
 
 The checks catch omissions, not wrong prose. The prose is reviewed by hand.
 

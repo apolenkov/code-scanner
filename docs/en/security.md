@@ -33,7 +33,8 @@ By default only the local `oss` stream runs and no file text leaves the machine.
 The selected `agw` and `pi` streams receive file contents, and an HTTP custom
 detector receives `{path, text}`. The `pi` stream also sends the configured
 internal domains in the same request to the same route: at most 50 values, and
-only values shaped like a domain name. The list is part of the configuration hash
+only values shaped like a domain name. A configured classifier gate receives
+the text of every eligible file, over `https` unless its address is loopback. The list is part of the configuration hash
 and of the resume fingerprint, so cached results never mix runs with different
 hints.
 
@@ -70,9 +71,13 @@ masked fragment, keyed by `CODESCAN_BASELINE_KEY` (at least 16 characters, a CI
 secret). The key never enters the configuration, the request fingerprint, the
 report, the history or any message, and without it the scan refuses to start with
 baseline flags instead of falling back to an unkeyed hash. The baseline is a
-multiset: each match consumes one entry, so a new value with the same mask in the
-same place does not hide behind an accepted one. A baseline built with another key
-suppresses nothing. Keep the key and the file apart, and review baseline changes in
+multiset: each match consumes one entry, so one more finding with the same mask in the
+same place is not hidden by an accepted one. The key covers the mask and not the
+value: a secret replaced by another one with the same mask in the same file stays
+suppressed, and all values of up to 8 characters share the mask `…`. A baseline built with another key
+suppresses nothing. A baseline written at another `--mask-edge` width stops
+matching values longer than 8 characters, because their keys depend on the
+visible edges. Keep the key and the file apart, and review baseline changes in
 a pull request as a change of policy.
 
 ## Dashboard and report server
@@ -104,8 +109,10 @@ a pull request as a change of policy.
 
 ## Child processes
 
-Git, Gitleaks, `pi` and custom commands start with `spawn` and an argument array,
-never through a shell, with an allowlisted environment, a timeout that ends in
+Git, Gitleaks, `pi` and custom commands start with `spawn` and an argument array.
+The one shell is `/bin/sh` around Gitleaks when it unpacks archives: it sets a file
+size limit and runs the program with the arguments passed through unparsed. All of
+them get an allowlisted environment, a timeout that ends in
 `SIGKILL` and capped output. `pi` runs in an isolated temporary profile. Every Git call against the scanned repository pins `core.fsmonitor=false`, and `git status` also neutralizes repository-defined filter drivers and ignores submodules, so a hostile `.git/config` cannot run commands.
 A custom command and its version probe run in the directory of the trusted config
 file, not in the scanned repository.

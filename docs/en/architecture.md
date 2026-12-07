@@ -135,8 +135,8 @@ configuration hash. The cache stores normalized, **masked** findings. With
 forget it. A failed batch flush does not stop the scan.
 
 Findings and files are ordered by plain string comparison, and a finding id is
-the first 16 hex characters of the sha256 of path, kind, line and detector. The
-same input therefore gives the same report.
+the first 16 hex characters of the sha256 of path, kind, line and detector. The same detector results therefore give the same `findings.json`; run times
+and ids differ between runs.
 
 Pi results are cached only when the model revision and the route fingerprint are
 pinned (ADR 0001, 0023), so a silent model change cannot reuse old verdicts.
@@ -183,7 +183,8 @@ The [security model](security.md) lists them with the reasons. In short:
 
 - Findings are masked before the cache, the history and the report.
 - File reads stay inside the repository and are pinned by device and inode.
-- Child processes start without a shell, with an allowlisted environment, a
+- Child processes take argument arrays (a shell only caps the file size when
+  Gitleaks unpacks archives), with an allowlisted environment, a
   timeout and capped output.
 - External streams are opt-in and cannot be enabled by the scanned repository.
 - The dashboard listens on loopback only and checks Host, Origin and a token.
