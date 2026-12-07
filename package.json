@@ -24,7 +24,7 @@
     "lang:check": "node tools/lang-check.mjs",
     "docs:stale": "node tools/docs-stale-terms.ts",
     "docs:links": "lychee --config lychee.toml --offline '**/*.md'",
-    "docs:diagrams": "mmdc -p tools/ci/puppeteer.json -q -i docs/architecture.md -o \"$(mktemp -d)/out.md\"",
+    "docs:diagrams": "node tools/docs-diagrams.ts",
     "docs:audit": "node tools/docs-stale-terms.ts --links",
     "demo": "pnpm build && pnpm exec tsx tools/demo.ts full",
     "demo:local": "pnpm build && node --import tsx tools/demo.ts local",
