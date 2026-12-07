@@ -190,6 +190,14 @@ exit 2 с указанием ключа и словом «removed», а не с�
 - WHEN `code-scanner scan .`
 - THEN exit 2 с указанием ключа и словом «removed».
 
+#### Scenario: секция удалённого гейта отклоняется
+
+- GIVEN файл конфигурации с секцией `piGate`, переданный через `--config`
+  или лежащий в проверяемом репозитории
+- WHEN запуск сканирования
+- THEN exit 2 с сообщением, называющим `piGate` неизвестным ключом; скан
+  не начинается.
+
 ## REMOVED Requirements
 
 ### Requirement: Адрес гейта без userinfo, query и fragment
