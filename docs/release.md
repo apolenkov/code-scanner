@@ -10,9 +10,15 @@ CI собирает проект и проверяет каждый PR (ADR 0026
 создайте на актуальном `main` аннотированный тег и отправьте его:
 `git tag -a vX.Y.Z -m "code-scanner X.Y.Z"` и `git push origin vX.Y.Z`.
 
-На этом коммите соберите и проверьте архив:
+Соберите и проверьте архив из этого тега во временном клоне: путь репозитория
+попадает в имена каталогов `node_modules/.pnpm`, и архив, собранный в домашней
+папке, `verify` отклонит.
 
 ```bash
+d=$(mktemp -d /tmp/code-scanner-release.XXXXXX)
+git clone --branch vX.Y.Z https://github.com/apolenkov/code-scanner.git "$d/src"
+cd "$d/src"
+pnpm install --frozen-lockfile
 pnpm build
 node tools/release-tarball.ts
 (cd dist/release && shasum -a 256 -c code-scanner-X.Y.Z.tgz.sha256)
@@ -23,7 +29,10 @@ node tools/release-tarball.ts verify dist/release/code-scanner-X.Y.Z.tgz
 суммы `code-scanner-X.Y.Z.tgz.sha256`. Он падает, если версии в `package.json`,
 `apps/cli/package.json` и `CLI_VERSION` расходятся, а также если на
 коммите есть тег и он не равен `v<version>`. Если тега нет, сравнение
-тега пропускается. `verify` проверяет список файлов архива,
+тега пропускается. Все записи архива получают время коммита, а в заголовке gzip
+нет времени и имени файла. `verify` проверяет список файлов архива, одну дату у
+всех записей, заголовки без учётной записи и времени сборки и отсутствие пути
+домашней папки (`/Users`, `/home`, `/root`) в именах, затем
 запускает `--version` и скан синтетического секрета из распакованной копии
 во временном каталоге вне репозитория. На Linux вместо `shasum -a 256 -c`
 работает `sha256sum -c`.
@@ -31,5 +40,5 @@ node tools/release-tarball.ts verify dist/release/code-scanner-X.Y.Z.tgz
 Приложите `code-scanner-X.Y.Z.tgz` и `.sha256` к релизу GitHub этого тега;
 распаковка и запуск — в [ONBOARDING.md, «Установка из релиза»](../ONBOARDING.md#установка-из-релиза).
 Реестр пакетов не используется. Архив не воспроизводим побитово: pnpm
-называет каталоги `node_modules/.pnpm/…` по пути сборки машины, поэтому имена
-внутри архива содержат этот путь; на работу не влияет.
+называет каталоги `node_modules/.pnpm/…` по пути сборки, поэтому имена внутри
+архива содержат путь временного клона.

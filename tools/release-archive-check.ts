@@ -1,5 +1,6 @@
 // What a release archive may contain (spec cli-contract): no private paths,
-// and no tar header that names the account or group of the build machine.
+// no tar header that names the account or group of the build machine, and no
+// build time or home folder in the entry names, dates or gzip header.
 
 import { gunzipSync } from "node:zlib";
 
@@ -26,12 +27,23 @@ const FORBIDDEN: readonly RegExp[] = [
 export const forbiddenEntries = (entries: readonly string[]): string[] =>
   entries.filter((entry) => FORBIDDEN.some((re) => re.test(entry)));
 
+/** A build path below a home directory in a pnpm directory name: the encoded
+ * absolute path follows "file" directly, so a folder merely called "home"
+ * deeper down does not count. */
+const HOME_PATH = /@file\++(?:Users|home|root|(?:private\+)?var\+root)\+/;
+
+/** Archive entries that embed a build path below a home directory. */
+export const homePathEntries = (entries: readonly string[]): string[] =>
+  entries.filter((entry) => HOME_PATH.test(entry));
+
 const BLOCK = 512;
 /** [start, end) of the ustar header fields that are read here. */
 const UID_AT = 108;
 const GID_AT = 116;
 const SIZE_AT = 124;
 const SIZE_END = 136;
+const MTIME_AT = 136;
+const MTIME_END = 148;
 const TYPE_AT = 156;
 const TYPE_END = 157;
 const UNAME_AT = 265;
@@ -41,6 +53,7 @@ const FIELD = {
   uid: [UID_AT, GID_AT],
   gid: [GID_AT, SIZE_AT],
   size: [SIZE_AT, SIZE_END],
+  mtime: [MTIME_AT, MTIME_END],
   typeflag: [TYPE_AT, TYPE_END],
   uname: [UNAME_AT, GNAME_AT],
   gname: [GNAME_AT, GNAME_END],
@@ -54,6 +67,13 @@ const PAX_OWNER_KEYS: ReadonlySet<string> = new Set([
   "uname",
   "gname",
 ]);
+const PAX_TIME_KEYS: ReadonlySet<string> = new Set(["atime", "ctime"]);
+/** Extended-header entries: pax x/g and GNU long name/link. */
+const METADATA_TYPES: ReadonlySet<string> = new Set(["x", "g", "L", "K"]);
+const GZIP_HEADER = 10;
+const GZIP_FLAGS_AT = 3;
+const GZIP_MTIME_AT = 4;
+const GZIP_FNAME = 0x08;
 
 const field = (header: Buffer, [start, end]: readonly [number, number]) => {
   const raw = header.toString("utf8", start, end);
@@ -75,17 +95,62 @@ const ownerProblems = (header: Buffer): string[] => [
 ];
 
 const paxProblems = (body: string): string[] =>
-  [...body.matchAll(PAX_RECORD)].flatMap(([, key = "", value = ""]) =>
-    key.includes(".xattr.") ||
-    (PAX_OWNER_KEYS.has(key) && value !== "0" && value !== "")
+  [...body.matchAll(PAX_RECORD)].flatMap(([, key = "", value = ""]) => {
+    if (key.includes(".xattr.") || PAX_TIME_KEYS.has(key))
+      return [`pax record ${key}`];
+    return PAX_OWNER_KEYS.has(key) && value !== "0" && value !== ""
       ? [`pax record ${key}`]
-      : [],
-  );
+      : [];
+  });
+
+/** The dates one header block claims: a real entry's own field, or the pax
+ * mtime record that overrides the field of the entry after it. */
+const claimedDates = (
+  type: string,
+  mtime: number,
+  body: string,
+): readonly (readonly [string, number])[] =>
+  METADATA_TYPES.has(type)
+    ? [...body.matchAll(PAX_RECORD)].flatMap(([, key, value = ""]) =>
+        key === "mtime" ? [["pax record mtime", Number(value)] as const] : [],
+      )
+    : [["mtime", mtime] as const];
+
+const dateProblems = (
+  claimed: readonly (readonly [string, number])[],
+  first: number | undefined,
+): string[] =>
+  claimed
+    .filter(([, date]) => date !== first)
+    .map(([what]) => `${what} differs from the first date`);
+
+const gzipProblems = (archive: Buffer): string[] => {
+  if (archive.length < GZIP_HEADER) return [];
+  return [
+    ...(archive.readUInt32LE(GZIP_MTIME_AT) === 0
+      ? []
+      : ["gzip header holds a time"]),
+    ...((archive.readUInt8(GZIP_FLAGS_AT) & GZIP_FNAME) === 0
+      ? []
+      : ["gzip header has a file name"]),
+  ];
+};
+
+const paxBody = (
+  type: string,
+  tar: Buffer,
+  offset: number,
+  size: number,
+): string =>
+  type === "x" || type === "g"
+    ? tar.toString("utf8", offset + BLOCK, offset + BLOCK + size)
+    : "";
 
 /** Problems of a gzipped tar; an empty list means the headers are neutral. */
 export const checkTarHeaders = (archive: Buffer): string[] => {
   const tar = gunzipSync(archive);
-  const problems: string[] = [];
+  const problems: string[] = gzipProblems(archive);
+  let firstDate: number | undefined;
   let offset = 0;
   while (offset + BLOCK <= tar.length) {
     const header = tar.subarray(offset, offset + BLOCK);
@@ -93,14 +158,16 @@ export const checkTarHeaders = (archive: Buffer): string[] => {
     const size = octal(field(header, FIELD.size));
     if (Number.isNaN(size)) return [...problems, "unreadable entry size"];
     const type = field(header, FIELD.typeflag);
-    const body =
-      type === "x" || type === "g"
-        ? tar.toString("utf8", offset + BLOCK, offset + BLOCK + size)
-        : "";
+    const body = paxBody(type, tar, offset, size);
+    const mtime = octal(field(header, FIELD.mtime));
+    const claimed = claimedDates(type, mtime, body);
+    firstDate ??= claimed[0]?.[1];
     problems.push(
-      ...[...ownerProblems(header), ...paxProblems(body)].map(
-        (problem) => `entry at byte ${String(offset)}: ${problem}`,
-      ),
+      ...[
+        ...ownerProblems(header),
+        ...paxProblems(body),
+        ...dateProblems(claimed, firstDate),
+      ].map((problem) => `entry at byte ${String(offset)}: ${problem}`),
     );
     offset += BLOCK + Math.ceil(size / BLOCK) * BLOCK;
   }

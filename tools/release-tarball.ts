@@ -7,7 +7,7 @@
 // something else) and node tools/release-tarball.ts verify <archive>, which
 // inspects the archive and runs it from a temp dir outside the repository.
 // When HEAD carries a tag, it must equal v<version>.
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { hash } from "node:crypto";
 import {
   chmodSync,
@@ -24,11 +24,21 @@ import { fileURLToPath } from "node:url";
 import {
   checkTarHeaders,
   forbiddenEntries,
-  RELEASE_TAR_FLAGS,
+  homePathEntries,
 } from "./release-archive-check.ts";
+import {
+  commitTime,
+  must,
+  run,
+  stampTree,
+  tagAtHead,
+  writeArchive,
+} from "./release-process.ts";
 
 const CLI_ENTRY = "dist/apps/cli/src/cli.js";
 const EXECUTABLE = 0o755;
+/** Copies, not hard links: the staged files get their own dates. */
+const DEPLOY_FLAGS = ["--prod", "--config.package-import-method=clone-or-copy"];
 /** Output directory, relative to the repository root. */
 export const RELEASE_DIR = "dist/release";
 export const releaseName = (version: string): string =>
@@ -73,7 +83,7 @@ const stage = (repo: string, root: string, version: string): string => {
   execFileSync(
     // eslint-disable-next-line sonarjs/no-os-command-from-path -- release runs where pnpm is on the operator PATH; no shell, fixed arguments.
     "pnpm",
-    ["--filter", "@codescan/cli", "deploy", "--prod", root],
+    ["--filter", "@codescan/cli", "deploy", ...DEPLOY_FLAGS, root],
     {
       cwd: repo,
       stdio: "inherit",
@@ -112,31 +122,17 @@ const stage = (repo: string, root: string, version: string): string => {
   return wrapper;
 };
 
-/** Tag pointing at HEAD; undefined when the commit is not tagged. */
-const tagAtHead = (repo: string): string | undefined => {
-  try {
-    // eslint-disable-next-line sonarjs/no-os-command-from-path -- git from the operator PATH; no shell, fixed arguments.
-    const tag = execFileSync("git", ["describe", "--tags", "--exact-match"], {
-      cwd: repo,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
-    return tag === "" ? undefined : tag;
-  } catch {
-    // No tag on HEAD, no git, or not a repository: skip the tag comparison.
-    return undefined;
-  }
-};
-
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 export const main = (repo: string = REPO): void => {
   const outDir = resolve(repo, RELEASE_DIR);
   const version = readVersion(join(repo, "apps/cli/package.json"));
   const name = releaseName(version);
+  const commitSeconds = commitTime(repo);
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
-  const wrapper = stage(repo, join(outDir, name), version);
+  const staged = join(outDir, name);
+  const wrapper = stage(repo, staged, version);
 
   const cliVersion = execFileSync(wrapper, ["--version"], {
     encoding: "utf8",
@@ -152,37 +148,14 @@ export const main = (repo: string = REPO): void => {
     process.exit(1);
   }
 
+  stampTree(staged, commitSeconds);
   const archive = join(outDir, `${name}.tgz`);
-  const options = [...RELEASE_TAR_FLAGS, "-C", outDir, name];
-  // eslint-disable-next-line sonarjs/no-os-command-from-path -- system tar from PATH, no shell, fixed arguments.
-  execFileSync("tar", ["-czf", archive, ...options], {
-    env: { ...process.env, COPYFILE_DISABLE: "1" },
-  });
+  writeArchive(outDir, name, archive);
   // The `shasum -a 256` format with the bare file name, so that the pair checks
   // out in whatever directory it was downloaded to.
   const digest = hash("sha256", readFileSync(archive));
   writeFileSync(`${archive}.sha256`, `${digest}  ${name}.tgz\n`);
   console.log(`release-tarball: ${archive}`);
-};
-
-const run = (
-  file: string,
-  args: string[],
-  cwd: string,
-  env: NodeJS.ProcessEnv,
-) => spawnSync(file, args, { cwd, env, encoding: "utf8" });
-
-const must = (
-  result: ReturnType<typeof run>,
-  expected: number,
-  what: string,
-): string => {
-  if (result.status !== expected) {
-    throw new Error(
-      `${what}: exit ${String(result.status)} (expected ${String(expected)})\n${result.stdout}${result.stderr}`,
-    );
-  }
-  return `${result.stdout}${result.stderr}`;
 };
 
 /** A throwaway git repository holding one synthetic secret. */
@@ -253,6 +226,11 @@ export const verify = (archive: string): void => {
   const bad = forbiddenEntries(entries);
   if (bad.length > 0)
     throw new Error(`forbidden paths in the archive:\n${bad.join("\n")}`);
+  const home = homePathEntries(entries);
+  if (home.length > 0)
+    throw new Error(
+      `${String(home.length)} ${home.length === 1 ? "entry contains" : "entries contain"} a build path under a home folder; the release must be built from a temporary directory`,
+    );
   const headerErrors = checkTarHeaders(readFileSync(archive));
   if (headerErrors.length > 0)
     throw new Error(
