@@ -44,6 +44,8 @@ Scan options:
   --no-fail               findings do not set exit code 1
   --allow-check-errors    files that could not be checked do not set exit
                           code 3
+  --fail-on-skip          skipped files set exit code 3 unless findings or
+                          check errors already set the code
   --write-baseline <file> write the keys (keyed hashes, no text) of this run's
                           findings to <file>; both baseline flags need the
                           secret CODESCAN_BASELINE_KEY (16+ characters)
@@ -97,6 +99,7 @@ export interface ScanFlagValues {
   readonly reveal?: boolean;
   readonly noFail?: boolean;
   readonly allowCheckErrors?: boolean;
+  readonly failOnSkip?: boolean;
 }
 
 export interface ServeArgs {

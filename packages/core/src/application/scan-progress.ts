@@ -1,6 +1,7 @@
 import type { DetectorId, OssTool } from "../domain/finding-kind.js";
 import { OSS_TOOLS } from "../domain/finding-kind.js";
 import { compareStrings } from "./compare.js";
+import { reportedStatus } from "./reported-status.js";
 import type {
   DedupeGroup,
   GroupScan,
@@ -117,6 +118,7 @@ const emitProgress = (
 };
 
 const updateGroupStatus = (
+  group: DedupeGroup,
   counter: Counter | undefined,
   statuses: Map<DetectorId, StreamStatus>,
   id: DetectorId,
@@ -125,8 +127,10 @@ const updateGroupStatus = (
 ): void => {
   const previous = statuses.get(id);
   if (counter !== undefined && previous !== status) {
-    if (previous !== undefined) bump(counter, previous, -files);
-    bump(counter, status, files);
+    if (previous !== undefined) {
+      bump(counter, reportedStatus(group, previous), -files);
+    }
+    bump(counter, reportedStatus(group, status), files);
   }
   statuses.set(id, status);
 };
@@ -163,7 +167,7 @@ const recordPiStatus = (
       : scan.piStatus === "error"
         ? "error"
         : "skipped";
-  updateGroupStatus(counter, statuses, "pi", status, files);
+  updateGroupStatus(scan.group, counter, statuses, "pi", status, files);
 };
 
 const completeGroup = (
@@ -181,7 +185,14 @@ const completeGroup = (
     groupStatuses.get(key) ?? new Map<DetectorId, StreamStatus>();
   const wasComplete = isGroupComplete(streams, statuses, piDecided.has(key));
   for (const [id, status] of scan.perStream) {
-    updateGroupStatus(counters.get(id), statuses, id, status, files);
+    updateGroupStatus(
+      scan.group,
+      counters.get(id),
+      statuses,
+      id,
+      status,
+      files,
+    );
   }
   recordPiStatus(scan, counters, statuses, files);
   groupStatuses.set(key, statuses);

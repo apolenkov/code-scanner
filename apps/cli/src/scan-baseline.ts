@@ -40,7 +40,7 @@ import {
 } from "./exit-codes.js";
 import type { Io } from "./io.js";
 import { isInsideDir } from "./report-paths.js";
-import { warnCheckErrors } from "./scan-check-errors.js";
+import { warnCheckErrors, warnSkippedFiles } from "./scan-check-errors.js";
 
 const KEY_ENV = "CODESCAN_BASELINE_KEY";
 const MIN_KEY_LENGTH = 16;
@@ -240,14 +240,15 @@ const recordBaseline = async (
 };
 
 /** Writes the baseline when asked, then picks the exit code from the
- * findings the baseline does not cover and the files that could not be
- * checked (`--no-fail` only hides findings, `--allow-check-errors` only
- * hides check errors). A run stopped before the end never exits clean.
+ * findings the baseline does not cover, the files that could not be
+ * checked and, under --fail-on-skip, the files any stream skipped
+ * (`--no-fail` only hides findings, `--allow-check-errors` only hides
+ * check errors). A run stopped before the end never exits clean.
  * `suppressed` is the count decided once by
  * {@link suppressedCount}. */
 export const exitCodeFor = async (
   config: ResolvedScanConfig,
-  outcome: Pick<ScanOutcome, "findings" | "status" | "files">,
+  outcome: Pick<ScanOutcome, "findings" | "status" | "files" | "coverage">,
   baseline: Pick<BaselineOptions, "digest" | "writePath"> | undefined,
   suppressed: number,
   io: Io,
@@ -256,6 +257,7 @@ export const exitCodeFor = async (
     maskedForBaseline(finding, config.reveal, config.maskEdge),
   );
   warnCheckErrors(outcome.files, io);
+  const skipped = warnSkippedFiles(outcome.coverage, config.failOnSkip, io);
   if (
     !(await recordBaseline(
       baseline?.writePath,
@@ -272,5 +274,5 @@ export const exitCodeFor = async (
     outcome.status !== "completed" ||
     (!config.allowCheckErrors &&
       outcome.files.some((file) => file.verdict === "error"));
-  return unchecked ? EXIT_CHECK_ERRORS : EXIT_CLEAN;
+  return unchecked || skipped ? EXIT_CHECK_ERRORS : EXIT_CLEAN;
 };

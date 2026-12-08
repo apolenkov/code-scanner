@@ -192,7 +192,8 @@ export interface ScanDeps {
 }
 
 export interface StreamCoverage {
-  /** Files where the stream produced a result (scan or cache-hit). */
+  /** Files where the stream produced a result (scan or cache-hit) for the
+   * file content; a result on a file that was never read is a skip. */
   readonly checked: number;
   /** Files the stream never reached (pre-detection skip, cap). */
   readonly skipped: number;

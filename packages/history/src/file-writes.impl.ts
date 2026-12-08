@@ -5,7 +5,12 @@
 
 import type { DatabaseSync } from "node:sqlite";
 
-import type { DetectorId, FileVerdict, GroupCompleted } from "@codescan/core";
+import {
+  type DetectorId,
+  type FileVerdict,
+  type GroupCompleted,
+  reportedStatus,
+} from "@codescan/core";
 
 import type { FileWriteStatements } from "./file-write-statements.js";
 import { insertFindings, supersedeCheckedStreams } from "./finding-writes.js";
@@ -153,7 +158,9 @@ const recordFile = (
   path: string,
 ): void => {
   const { prior, streams } = fileState(ctx, scanId, path, group.sha256);
-  for (const [id, status] of group.scan.perStream) streams.set(id, status);
+  for (const [id, status] of group.scan.perStream) {
+    streams.set(id, reportedStatus(group.scan.group, status));
+  }
   const flagged = groupFlagged(ctx, scanId, group, emission, path, prior);
   const pi = piFieldsForGroup(group, prior);
   const { verdict, skipReason, errorCode } = fileVerdictParts(

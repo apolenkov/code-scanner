@@ -39,6 +39,7 @@ const config = (
   reveal: false,
   noFail: false,
   allowCheckErrors: false,
+  failOnSkip: false,
   piBatch: false,
   customDetectors: [],
   ...overrides,
@@ -72,13 +73,28 @@ const skippedFile = (): FileVerdict => ({
   findingIds: [],
 });
 
+const coverageWith = (
+  skipped: Readonly<Record<string, number>>,
+): ScanOutcome["coverage"] =>
+  Object.fromEntries(
+    Object.entries(skipped).map(([id, count]) => [
+      id,
+      { checked: 0, skipped: count, errors: 0 },
+    ]),
+  ) as ScanOutcome["coverage"];
+
+const coverageOf = (skipped = 0): ScanOutcome["coverage"] =>
+  coverageWith({ oss: skipped });
+
 const outcome = (
   findings: readonly Finding[],
   files: readonly FileVerdict[],
-): Pick<ScanOutcome, "findings" | "status" | "files"> => ({
+  coverage: ScanOutcome["coverage"] = coverageOf(),
+): Pick<ScanOutcome, "findings" | "status" | "files" | "coverage"> => ({
   findings,
   files,
   status: "completed",
+  coverage,
 });
 
 interface TestIo extends Io {
@@ -143,6 +159,71 @@ describe("exitCodeFor: findings x check errors x flags", () => {
       expect(code).toBe(row.code);
     },
   );
+
+  const skipRows = [
+    { findings: false, noFail: false, allow: false, skipped: 2, code: 3 },
+    { findings: false, noFail: true, allow: false, skipped: 1, code: 3 },
+    { findings: false, noFail: false, allow: true, skipped: 1, code: 3 },
+    { findings: true, noFail: false, allow: false, skipped: 1, code: 1 },
+    { findings: true, noFail: true, allow: true, skipped: 1, code: 3 },
+    { findings: true, noFail: true, allow: false, skipped: 1, code: 3 },
+    { findings: false, noFail: false, allow: false, skipped: 0, code: 0 },
+  ] as const;
+
+  it.each(skipRows)(
+    "fail-on-skip findings=$findings no-fail=$noFail allow=$allow skipped=$skipped → $code",
+    async (row) => {
+      const io = ioOf();
+      const code = await exitCodeFor(
+        config({
+          failOnSkip: true,
+          noFail: row.noFail,
+          allowCheckErrors: row.allow,
+        }),
+        outcome(row.findings ? [finding] : [], [], coverageOf(row.skipped)),
+        undefined,
+        0,
+        io,
+      );
+      expect(code).toBe(row.code);
+      expect(io.stderr).toEqual(
+        row.skipped === 0
+          ? []
+          : [`warning: files were skipped (oss: ${row.skipped})\n`],
+      );
+    },
+  );
+
+  it("names the skip count of every stream", async () => {
+    const io = ioOf();
+    const code = await exitCodeFor(
+      config({ failOnSkip: true }),
+      outcome([], [], coverageWith({ oss: 1, pi: 2 })),
+      undefined,
+      0,
+      io,
+    );
+    expect(code).toBe(3);
+    expect(io.stderr).toEqual([
+      "warning: files were skipped (oss: 1, pi: 2)\n",
+    ]);
+  });
+
+  it("keeps an existing check-error 3 under fail-on-skip", async () => {
+    const io = ioOf();
+    const code = await exitCodeFor(
+      config({ failOnSkip: true }),
+      outcome([], [errorFile()], coverageOf(1)),
+      undefined,
+      0,
+      io,
+    );
+    expect(code).toBe(3);
+    expect(io.stderr).toEqual([
+      "warning: 1 file could not be checked (file-read-failed: 1)\n",
+      "warning: files were skipped (oss: 1)\n",
+    ]);
+  });
 
   it.each(["stopped-manual", "stopped-deadline"] as const)(
     "never exits 0 for a %s run, whatever the flags",
@@ -303,6 +384,26 @@ describe("main: scan check-error exit codes", () => {
       );
       expect(run.code).toBe(0);
       expect(run.stderr).not.toContain("could not be checked");
+    },
+    REAL_SCAN_TIMEOUT_MS,
+  );
+
+  it(
+    "exits 3 with --fail-on-skip for a binary file and 0 without it",
+    async () => {
+      const files = {
+        "clean.ts": "export const a = 1;\n",
+        "blob.bin": "\u0000binary\u0000",
+      } as const;
+      const without = await runScan(files, { schemaVersion: 1 });
+      expect(without.code).toBe(0);
+      expect(without.stderr).not.toContain("skipped");
+
+      const withFlag = await runScan(files, { schemaVersion: 1 }, [
+        "--fail-on-skip",
+      ]);
+      expect(withFlag.code).toBe(3);
+      expect(withFlag.stderr).toContain("warning: files were skipped (oss: 1)");
     },
     REAL_SCAN_TIMEOUT_MS,
   );

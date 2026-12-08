@@ -255,6 +255,7 @@ describe("buildDetectors", () => {
         reveal: false,
         noFail: false,
         allowCheckErrors: false,
+        failOnSkip: false,
         piBatch,
         customDetectors: [],
       },

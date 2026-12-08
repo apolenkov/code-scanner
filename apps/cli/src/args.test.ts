@@ -33,6 +33,7 @@ describe("parseCliArgs — scan", () => {
       "--reveal",
       "--no-fail",
       "--allow-check-errors",
+      "--fail-on-skip",
       "--config",
       "cfg.json",
     ]);
@@ -55,6 +56,7 @@ describe("parseCliArgs — scan", () => {
         reveal: true,
         noFail: true,
         allowCheckErrors: true,
+        failOnSkip: true,
       },
     });
   });
@@ -87,6 +89,18 @@ describe("parseCliArgs — scan", () => {
     });
     expect(scan(["."])).not.toHaveProperty("flags.allowCheckErrors");
     expect(USAGE).toContain("--allow-check-errors");
+  });
+
+  it("parses --fail-on-skip as a scan-only flag and documents it", () => {
+    expect(scan([".", "--fail-on-skip"])).toMatchObject({
+      flags: { failOnSkip: true },
+    });
+    expect(scan(["."])).not.toHaveProperty("flags.failOnSkip");
+    expect(USAGE).toContain("--fail-on-skip");
+    expect(() => parseCliArgs(["ui", "--fail-on-skip"])).toThrow(ArgsError);
+    expect(() => parseCliArgs(["serve", "r", "--fail-on-skip"])).toThrow(
+      ArgsError,
+    );
   });
 
   it("defaults: only target, no flag keys present", () => {

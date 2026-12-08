@@ -228,7 +228,7 @@ describe("stored detector results", () => {
     );
 
     expect(oss.calls).toEqual(["large.bin"]);
-    expect(out.coverage.oss).toEqual({ checked: 1, skipped: 0, errors: 0 });
+    expect(out.coverage.oss).toEqual({ checked: 0, skipped: 1, errors: 0 });
   });
 });
 

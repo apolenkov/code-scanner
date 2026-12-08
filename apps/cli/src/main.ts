@@ -2,8 +2,9 @@
 // scan path lives in scan-command.ts; serve in serve.ts. stdout carries
 // progress + the final summary; stderr carries warnings and preflight
 // issues. Exit codes: 0 clean / 1 findings / 2 config-or-infra error /
-// 3 files could not be checked (--no-fail maps 1 → 0, --allow-check-errors
-// maps 3 → 0). Logs never carry file content or secrets.
+// 3 files could not be checked or, with --fail-on-skip, were skipped
+// (--no-fail maps 1 → 0, --allow-check-errors maps 3 → 0; a skip still
+// maps to 3 under either flag). Logs never carry file content or secrets.
 
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";

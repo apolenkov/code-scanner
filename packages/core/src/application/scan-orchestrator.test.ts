@@ -932,7 +932,8 @@ describe("runScan", () => {
     expect(out.files.find((f) => f.path === "big.bin")?.verdict).toBe(
       "flagged",
     );
-    expect(out.coverage.oss).toEqual({ checked: 2, skipped: 0, errors: 0 });
+    // The repo-side result on the unread file is reported as a skip.
+    expect(out.coverage.oss).toEqual({ checked: 1, skipped: 1, errors: 0 });
     expect(out.coverage.agw).toEqual({ checked: 1, skipped: 1, errors: 0 });
   });
 

@@ -4,7 +4,8 @@ export const EXIT_CLEAN = 0;
 export const EXIT_FINDINGS = 1;
 export const EXIT_ERROR = 2;
 /** The run completed without open findings, but at least one file could not
- * be checked (spec cli-contract "exit codes"). */
+ * be checked or, under --fail-on-skip, was skipped (spec cli-contract
+ * "exit codes"). */
 export const EXIT_CHECK_ERRORS = 3;
 /** Second stop signal while a command is still shutting down. */
 export const EXIT_SIGNAL_FORCED = 130;

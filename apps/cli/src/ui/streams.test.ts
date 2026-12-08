@@ -30,6 +30,7 @@ describe("warnUiEgress", () => {
     reveal,
     noFail: false,
     allowCheckErrors: false,
+    failOnSkip: false,
     piBatch: false,
     customDetectors: [],
   });

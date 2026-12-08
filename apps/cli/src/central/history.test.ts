@@ -126,6 +126,7 @@ const fingerprintResolved: ResolvedInput = {
     reveal: false,
     noFail: false,
     allowCheckErrors: false,
+    failOnSkip: false,
     piBatch: false,
     piProvider: TEST_PI_PROVIDER,
     customDetectors: customSpecs,
@@ -671,6 +672,7 @@ describe("central and report histories", () => {
       reveal: true,
       noFail: false,
       allowCheckErrors: false,
+      failOnSkip: false,
       piBatch: false,
       customDetectors: [],
     };

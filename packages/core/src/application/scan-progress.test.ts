@@ -415,7 +415,7 @@ describe("createProgressTracker", () => {
       phase: "scan",
     });
     expect(last?.perStream).toEqual({
-      oss: { checked: 4, skipped: 2, errors: 1 },
+      oss: { checked: 3, skipped: 3, errors: 1 },
       pi: { checked: 1, skipped: 6, errors: 0 },
     });
     // The contract: identical to the final ScanOutcome.coverage.

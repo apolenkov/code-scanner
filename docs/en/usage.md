@@ -71,6 +71,7 @@ environment or a file you pass with `--config`.
 | `--mask-edge <n>`                                                    | Visible characters at each edge of a masked excerpt: `2` (default), `1` or `0`. At `0` only the length stays. A trusted config sets it as `maskEdge`; a repo-local config cannot. Another width changes the cache and the baseline keys |
 | `--no-fail`                                                          | Findings do not set exit code 1. Check errors still set 3                                                                                                                                                                               |
 | `--allow-check-errors`                                               | Check errors do not change the exit code. A flag only: no configuration file sets it                                                                                                                                                    |
+| `--fail-on-skip`                                                     | A skipped file sets exit code 3 unless findings or check errors already set the code; one stderr line counts skips per stream. A flag only                                                                                              |
 | `--write-baseline <file>`, `--baseline <file>`                       | Write or read keyed hashes of findings. Baselined findings do not set exit code 1                                                                                                                                                       |
 | `--config <path>`                                                    | Trusted configuration file                                                                                                                                                                                                              |
 
@@ -85,7 +86,7 @@ environment or a file you pass with `--config`.
 | 0    | The run finished with no findings and no check errors                                                 |
 | 1    | Findings exist (`--no-fail` turns this off; baselined findings are not counted)                       |
 | 2    | Usage, configuration or environment error, including a missing `--config` file and a failed preflight |
-| 3    | At least one file could not be checked, and no finding sets the code                                  |
+| 3    | No finding sets the code, and a file could not be checked (or was skipped under `--fail-on-skip`)     |
 | 130  | SIGINT stopped `scan`, or a second stop signal arrived while `scan` or `ui` was shutting down         |
 | 143  | SIGTERM stopped `scan`                                                                                |
 | 129  | SIGHUP (closed terminal or ssh session) stopped `scan`                                                |
@@ -108,11 +109,14 @@ A run stopped without a signal (the Stop button in the dashboard, a deadline)
 never exits with 0: without a finding that sets the code it exits with 3, and
 `--allow-check-errors` does not turn that off.
 
-Exit code 0 does not mean that every file was checked. Skips by rule leave the
-code alone: binary files, files over the size limit, unsupported encodings,
-symlinks, submodules, files deleted from the working tree, a detector's own
-limits and the file selection for `pi`. The report and `summary.json` give
-their number and reasons.
+Exit code 0 does not mean that every file was checked. A file the scanner could
+not read (binary, over the size limit, unsupported encoding) counts as `skipped`
+in every stream's coverage, even when a repo-side detector (Gitleaks) saw it;
+that detector's findings stay in the report. Skips by rule leave the code alone
+unless `--fail-on-skip` is set: then any skip (including symlinks, submodules,
+files deleted from the working tree, a detector's own limits and the file
+selection for `pi`) exits with 3 unless findings or check errors already set the
+code. The report and `summary.json` give the number and reasons of the skips.
 
 A scan that did not finish never exits with 0. Use `setsid` or `tmux` for
 background runs: `nohup` does not protect against SIGHUP here.

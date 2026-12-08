@@ -10,6 +10,7 @@ export * from "./pi-coverage-check.js";
 export * from "./pi-provider.js";
 export * from "./pi-result-reuse.js";
 export * from "./pi-thinking.js";
+export * from "./reported-status.js";
 export * from "./scan-config.js";
 export * from "./scan-orchestrator.js";
 export * from "./scan-progress.js";

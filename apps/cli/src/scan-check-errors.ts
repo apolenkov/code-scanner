@@ -1,8 +1,12 @@
 // The one human-readable line about files a completed scan could not check
-// (spec cli-contract "exit codes"): counts and error codes only, never a
-// path or file content.
+// or, under --fail-on-skip, skipped (spec cli-contract "exit codes"):
+// counts and error codes only, never a path or file content.
 
-import { compareStrings, type FileVerdict } from "@codescan/core";
+import {
+  compareStrings,
+  type FileVerdict,
+  type ScanOutcome,
+} from "@codescan/core";
 
 import type { Io } from "./io.js";
 
@@ -25,4 +29,22 @@ export const warnCheckErrors = (
   io.err(
     `warning: ${total} ${total === 1 ? "file" : "files"} could not be checked (${codes})\n`,
   );
+};
+
+/** Writes one warning under --fail-on-skip when a stream skipped a file and
+ * returns whether the strict exit code applies. Counts stay per stream:
+ * streams may skip different files, so one total would be wrong. */
+export const warnSkippedFiles = (
+  coverage: ScanOutcome["coverage"],
+  failOnSkip: boolean,
+  io: Io,
+): boolean => {
+  if (!failOnSkip) return false;
+  const counts = Object.entries(coverage)
+    .filter(([, stream]) => stream.skipped > 0)
+    .sort(([left], [right]) => compareStrings(left, right))
+    .map(([id, stream]) => `${id}: ${stream.skipped}`);
+  if (counts.length === 0) return false;
+  io.err(`warning: files were skipped (${counts.join(", ")})\n`);
+  return true;
 };
