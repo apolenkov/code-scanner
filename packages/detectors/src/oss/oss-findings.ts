@@ -37,15 +37,17 @@ const toRawFio = (match: FioMatch, version: string): RawFindingInput => ({
   engine: "fio",
 });
 
-/** Per-file finding merge of the successful engine halves. */
+/** Per-file finding merge; a failed engine contributes nothing. */
 export const mergeFindings = (
-  gitleaksResult: Extract<GitleaksRunResult, { ok: true }>,
-  fioResult: Extract<FioOutcome, { ok: true }>,
+  gitleaksResult: GitleaksRunResult,
+  fioResult: FioOutcome,
   path: string,
   version: string,
 ): RawFindingInput[] => [
-  ...(gitleaksResult.byFile.get(path) ?? []).map((finding) =>
-    toRawGitleaks(finding, version),
+  ...(gitleaksResult.ok ? (gitleaksResult.byFile.get(path) ?? []) : []).map(
+    (finding) => toRawGitleaks(finding, version),
   ),
-  ...fioResult.matches.map((match) => toRawFio(match, version)),
+  ...(fioResult.ok ? fioResult.matches : []).map((match) =>
+    toRawFio(match, version),
+  ),
 ];

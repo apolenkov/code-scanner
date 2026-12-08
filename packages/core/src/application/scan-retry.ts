@@ -136,8 +136,28 @@ const mergedErrorCode = (
     (diagnostic) => perStream.get(diagnostic.detector) === "error",
   )?.code;
 
+/** Findings of an earlier attempt stay unless the retry checked their
+ * stream: a retry that fails or is stopped proves nothing about them. */
+const mergedFindings = (
+  base: GroupScan,
+  retry: GroupScan,
+  retried: ReadonlySet<DetectorId>,
+): GroupScan["findings"] => {
+  const fresh = new Set(retry.findings.map((finding) => finding.id));
+  const kept = base.findings.filter((finding) => {
+    const producer = finding.detectors[0];
+    const superseded =
+      producer !== undefined &&
+      retried.has(producer) &&
+      retry.perStream.get(producer) === "checked";
+    return !superseded && !fresh.has(finding.id);
+  });
+  return [...kept, ...retry.findings];
+};
+
 /** Fold one retry outcome into the group's running result: retried
- * streams take the new outcome, every other stream keeps its own. */
+ * streams take the new status and diagnostics, every other stream keeps
+ * its own. */
 interface MergedEmissions {
   readonly findings: GroupScan["findings"];
   readonly diagnostics: GroupScan["diagnostics"];
@@ -151,13 +171,7 @@ const mergeEmissions = (
   retried: ReadonlySet<DetectorId>,
 ): MergedEmissions => {
   const perStream = new Map([...base.perStream, ...retry.perStream]);
-  const findings = [
-    ...base.findings.filter((finding) => {
-      const producer = finding.detectors[0];
-      return producer === undefined || !retried.has(producer);
-    }),
-    ...retry.findings,
-  ];
+  const findings = mergedFindings(base, retry, retried);
   const diagnostics = [
     ...base.diagnostics.filter(
       (diagnostic) => !retried.has(diagnostic.detector),
