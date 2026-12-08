@@ -32,17 +32,22 @@ const coverageAfterStatus = (
   errors: current.errors + Number(status === "error"),
 });
 
-/** A file that failed to read stores "skipped" per stream; coverage
- * counts it as an error (spec dashboard-history). */
+/** The first read could not open the file, so no stream received it. A row
+ * where some stream already holds "error" failed on a later read: its
+ * skipped streams were skipped on their own. */
+const neverRead = (row: HistoryFileRow): boolean =>
+  row.verdict === "error" &&
+  (row.errorCode === "file-stat-failed" ||
+    row.errorCode === "file-read-failed") &&
+  ![...row.streams.values()].includes("error");
+
+/** Such a file stores "skipped" per stream; coverage counts it as an error
+ * (spec dashboard-history). */
 const statusForCoverage = (
   row: HistoryFileRow,
   status: GroupStreamStatus,
 ): GroupStreamStatus =>
-  status === "skipped" &&
-  row.verdict === "error" &&
-  (row.errorCode === "file-stat-failed" || row.errorCode === "file-read-failed")
-    ? "error"
-    : status;
+  status === "skipped" && neverRead(row) ? "error" : status;
 
 export const coverageFromFiles = (
   files: readonly HistoryFileRow[],
