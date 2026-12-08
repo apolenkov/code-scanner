@@ -29,6 +29,7 @@ const ERROR_LABELS: Readonly<Record<string, string>> = {
   "oss-gitleaks-report-parse": GITLEAKS_FAILED,
   "oss-gitleaks-staging": GITLEAKS_FAILED,
   "oss-gitleaks-stage-collision": GITLEAKS_FAILED,
+  "oss-tmp-inside-tree": "The temporary directory is inside the scanned tree",
   "file-read-failed": "File could not be read",
   "file-stat-failed": "File metadata could not be read",
   "file-changed": "File changed during the scan",

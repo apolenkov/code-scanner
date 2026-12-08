@@ -51,6 +51,10 @@ describe("FileDrawer", () => {
       label: "Gitleaks could not check this file",
     },
     {
+      outcome: { verdict: "error", code: "oss-tmp-inside-tree" },
+      label: "The temporary directory is inside the scanned tree",
+    },
+    {
       outcome: { verdict: "error", code: "token=synthetic-secret" },
       label: "Unknown failure reason",
     },
