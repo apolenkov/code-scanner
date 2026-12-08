@@ -578,6 +578,68 @@ describe("pi.detector", () => {
       expect(spawn).toHaveBeenCalledTimes(1);
     });
 
+    it("keeps findings collected before an abort between windows", async () => {
+      const controller = new AbortController();
+      const spawn = vi.fn(() => {
+        const child = new FakeChild();
+        child.respond(verdictJsonl(verdict([finding(1, "Иван Петров")])));
+        // Abort only once this window has answered and before the next starts.
+        child.on("close", () => queueMicrotask(() => controller.abort()));
+        return child;
+      });
+      const result = await detector({
+        spawnImpl: spawn,
+        windowTokens: WINDOW_TOKENS,
+      }).scan({ item: item(WINDOWED), signal: controller.signal });
+      expect(result).toMatchObject({
+        status: "error",
+        code: "pi-scan-aborted",
+        usage: { input: 100, output: 20, attempts: 1 },
+      });
+      if (result.status !== "error") throw new Error("expected error");
+      expect(result.findings).toHaveLength(1);
+      expect(result.findings?.[0]).toMatchObject({
+        kind: "person-name",
+        span: { startLine: 1, endLine: 1 },
+      });
+      expect(spawn).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps findings collected before an abort during a later window", async () => {
+      const controller = new AbortController();
+      const second = new FakeChild();
+      let calls = 0;
+      const spawn = vi.fn(() => {
+        calls += 1;
+        if (calls === 1) {
+          const first = new FakeChild();
+          first.respond(verdictJsonl(verdict([finding(1, "Иван Петров")])));
+          return first;
+        }
+        return second;
+      });
+      const pending = detector({
+        spawnImpl: spawn,
+        windowTokens: WINDOW_TOKENS,
+      }).scan({ item: item(WINDOWED), signal: controller.signal });
+      await vi.waitFor(() => expect(spawn).toHaveBeenCalledTimes(2));
+      controller.abort();
+      const result = await pending;
+      expect(result).toMatchObject({
+        status: "error",
+        code: "pi-scan-aborted",
+        usage: { input: 100, output: 20, attempts: 1 },
+      });
+      if (result.status !== "error") throw new Error("expected error");
+      expect(result.findings).toHaveLength(1);
+      expect(result.findings?.[0]).toMatchObject({
+        kind: "person-name",
+        span: { startLine: 1, endLine: 1 },
+      });
+      expect(spawn).toHaveBeenCalledTimes(2);
+      expect(second.kills).toContain("SIGKILL");
+    });
+
     it("leaves a file within the target to the single-call path", async () => {
       const spawn = sequenceSpawn([verdictJsonl(verdict([]))]);
       const result = await detector({
