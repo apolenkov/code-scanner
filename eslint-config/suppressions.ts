@@ -45,6 +45,10 @@ export const suppressionConfig: Linter.Config = {
       "sonarjs/pseudo-random",
       "sonarjs/hardcoded-secret-signatures",
       "jsx-a11y/*",
+      // A component with either of these disabled can no longer be analysed
+      // as following the Rules of React.
+      "react-hooks/exhaustive-deps",
+      "react-hooks/rules-of-hooks",
       "max-lines",
       "max-lines-per-function",
       "complexity",
