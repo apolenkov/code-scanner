@@ -1,5 +1,6 @@
 // What a release archive may contain (spec cli-contract): no private paths,
-// and no tar header that names the account or group of the build machine.
+// no tar header that names the account or group of the build machine, and no
+// build time or home folder in the entry names, dates or gzip header.
 
 import { gunzipSync } from "node:zlib";
 
@@ -26,12 +27,24 @@ const FORBIDDEN: readonly RegExp[] = [
 export const forbiddenEntries = (entries: readonly string[]): string[] =>
   entries.filter((entry) => FORBIDDEN.some((re) => re.test(entry)));
 
+/** Build paths below a home directory, as pnpm or a plain home path names them. */
+const HOME_PATHS: readonly RegExp[] = [
+  /@file\+[^/]*(?:Users|home)\+/,
+  /(?:^|\/)(?:Users|home)\/[^/]+\//,
+];
+
+/** Archive entries that embed a build path below a home directory. */
+export const homePathEntries = (entries: readonly string[]): string[] =>
+  entries.filter((entry) => HOME_PATHS.some((re) => re.test(entry)));
+
 const BLOCK = 512;
 /** [start, end) of the ustar header fields that are read here. */
 const UID_AT = 108;
 const GID_AT = 116;
 const SIZE_AT = 124;
 const SIZE_END = 136;
+const MTIME_AT = 136;
+const MTIME_END = 148;
 const TYPE_AT = 156;
 const TYPE_END = 157;
 const UNAME_AT = 265;
@@ -41,6 +54,7 @@ const FIELD = {
   uid: [UID_AT, GID_AT],
   gid: [GID_AT, SIZE_AT],
   size: [SIZE_AT, SIZE_END],
+  mtime: [MTIME_AT, MTIME_END],
   typeflag: [TYPE_AT, TYPE_END],
   uname: [UNAME_AT, GNAME_AT],
   gname: [GNAME_AT, GNAME_END],
@@ -54,6 +68,13 @@ const PAX_OWNER_KEYS: ReadonlySet<string> = new Set([
   "uname",
   "gname",
 ]);
+const PAX_TIME_KEYS: ReadonlySet<string> = new Set(["atime", "ctime"]);
+/** Extended-header entries: pax x/g and GNU long name/link. */
+const METADATA_TYPES: ReadonlySet<string> = new Set(["x", "g", "L", "K"]);
+const GZIP_HEADER = 10;
+const GZIP_FLAGS_AT = 3;
+const GZIP_MTIME_AT = 4;
+const GZIP_FNAME = 0x08;
 
 const field = (header: Buffer, [start, end]: readonly [number, number]) => {
   const raw = header.toString("utf8", start, end);
@@ -74,18 +95,52 @@ const ownerProblems = (header: Buffer): string[] => [
     .map((name) => `${name} is ${field(header, FIELD[name])}`),
 ];
 
-const paxProblems = (body: string): string[] =>
-  [...body.matchAll(PAX_RECORD)].flatMap(([, key = "", value = ""]) =>
-    key.includes(".xattr.") ||
-    (PAX_OWNER_KEYS.has(key) && value !== "0" && value !== "")
-      ? [`pax record ${key}`]
-      : [],
-  );
+const paxProblems = (body: string, mtime: number): string[] =>
+  [...body.matchAll(PAX_RECORD)].flatMap(([, key = "", value = ""]) => {
+    if (key.includes(".xattr.") || PAX_TIME_KEYS.has(key))
+      return [`pax record ${key}`];
+    if (PAX_OWNER_KEYS.has(key))
+      return value === "0" || value === "" ? [] : [`pax record ${key}`];
+    if (key !== "mtime") return [];
+    return Number(value) === mtime ? [] : [`pax record ${key}`];
+  });
+
+const gzipProblems = (archive: Buffer): string[] => {
+  if (archive.length < GZIP_HEADER) return [];
+  return [
+    ...(archive.readUInt32LE(GZIP_MTIME_AT) === 0
+      ? []
+      : ["gzip header holds a time"]),
+    ...((archive.readUInt8(GZIP_FLAGS_AT) & GZIP_FNAME) === 0
+      ? []
+      : ["gzip header has a file name"]),
+  ];
+};
+
+const mtimeProblems = (
+  mtime: number,
+  firstMtime: number | undefined,
+  metadata: boolean,
+): string[] =>
+  metadata || firstMtime === undefined || mtime === firstMtime
+    ? []
+    : [`mtime is ${String(mtime)}, first entry has ${String(firstMtime)}`];
+
+const paxBody = (
+  type: string,
+  tar: Buffer,
+  offset: number,
+  size: number,
+): string =>
+  type === "x" || type === "g"
+    ? tar.toString("utf8", offset + BLOCK, offset + BLOCK + size)
+    : "";
 
 /** Problems of a gzipped tar; an empty list means the headers are neutral. */
 export const checkTarHeaders = (archive: Buffer): string[] => {
   const tar = gunzipSync(archive);
-  const problems: string[] = [];
+  const problems: string[] = gzipProblems(archive);
+  let firstMtime: number | undefined;
   let offset = 0;
   while (offset + BLOCK <= tar.length) {
     const header = tar.subarray(offset, offset + BLOCK);
@@ -93,14 +148,15 @@ export const checkTarHeaders = (archive: Buffer): string[] => {
     const size = octal(field(header, FIELD.size));
     if (Number.isNaN(size)) return [...problems, "unreadable entry size"];
     const type = field(header, FIELD.typeflag);
-    const body =
-      type === "x" || type === "g"
-        ? tar.toString("utf8", offset + BLOCK, offset + BLOCK + size)
-        : "";
+    const mtime = octal(field(header, FIELD.mtime));
+    const metadata = METADATA_TYPES.has(type);
+    if (firstMtime === undefined && !metadata) firstMtime = mtime;
     problems.push(
-      ...[...ownerProblems(header), ...paxProblems(body)].map(
-        (problem) => `entry at byte ${String(offset)}: ${problem}`,
-      ),
+      ...[
+        ...ownerProblems(header),
+        ...mtimeProblems(mtime, firstMtime, metadata),
+        ...paxProblems(paxBody(type, tar, offset, size), firstMtime ?? mtime),
+      ].map((problem) => `entry at byte ${String(offset)}: ${problem}`),
     );
     offset += BLOCK + Math.ceil(size / BLOCK) * BLOCK;
   }

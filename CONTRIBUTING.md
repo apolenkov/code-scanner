@@ -63,9 +63,12 @@ CI-заданий сборки и публикации артефактов в �
 2. После слияния человек с правом создавать теги выполняет на актуальном
    `main`: `git tag -a vX.Y.Z -m "code-scanner X.Y.Z"` и
    `git push origin vX.Y.Z`.
-3. На этом коммите соберите архив и проверьте контрольную сумму:
-   `pnpm build && node tools/release-tarball.ts` (скрипт кладёт в
-   `dist/release` архив и файл `.sha256`), затем
+3. Соберите архив из этого тега во временном клоне: путь репозитория попадает в
+   имена каталогов `node_modules/.pnpm`, и архив, собранный в домашней папке,
+   проверка из шага 4 отклонит.
+   `d=$(mktemp -d /tmp/code-scanner-release.XXXXXX) && git clone --branch vX.Y.Z https://github.com/apolenkov/code-scanner.git "$d/src" && cd "$d/src" && pnpm install --frozen-lockfile && pnpm build && node tools/release-tarball.ts`
+   (скрипт кладёт в `dist/release` архив и файл `.sha256`; все записи архива
+   получают время коммита). Затем проверьте контрольную сумму:
    `(cd dist/release && shasum -a 256 -c code-scanner-X.Y.Z.tgz.sha256)`
    (на Linux — `sha256sum -c`). `tools/release-tarball.ts`
    падает, если версия корневого `package.json`, `apps/cli/package.json` и
@@ -73,8 +76,9 @@ CI-заданий сборки и публикации артефактов в �
    равен `v<version>`.
 4. Проверьте архив:
    `node tools/release-tarball.ts verify dist/release/code-scanner-X.Y.Z.tgz`:
-   список файлов без запрещённых путей, затем `--version` и скан
-   синтетического репозитория из распакованной копии во временном каталоге
+   список файлов без запрещённых путей и без пути домашней папки, одна дата у
+   всех записей, заголовки без учётной записи и времени сборки, затем
+   `--version` и скан синтетического репозитория из распакованной копии во временном каталоге
    вне репозитория. Приложите `code-scanner-X.Y.Z.tgz` и `.sha256` к релизу
    GitHub этого тега; порядок установки — в `ONBOARDING.md`, «Установка из релиза».
 

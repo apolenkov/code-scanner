@@ -3,23 +3,24 @@ import { createHash } from "node:crypto";
 import {
   chmodSync,
   existsSync,
+  lstatSync,
+  lutimesSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  checkTarHeaders,
-  forbiddenEntries,
-  RELEASE_TAR_FLAGS,
-} from "./release-archive-check.js";
+import { checkTarHeaders, RELEASE_TAR_FLAGS } from "./release-archive-check.js";
+import { tarArchive, tarHeader } from "./release-tar.fixture.js";
 import {
   checkVersions,
   cli,
@@ -29,7 +30,7 @@ import {
   verify,
 } from "./release-tarball.js";
 
-// Only `pnpm deploy` and the built CLI are stubbed; tar is the real one.
+// Only pnpm deploy, git and the built CLI are stubbed; tar is the real one.
 const exec = vi.hoisted(() => vi.fn());
 vi.mock("node:child_process", async (importOriginal) => ({
   ...(await importOriginal<typeof import("node:child_process")>()),
@@ -87,128 +88,44 @@ describe("RELEASE_DIR", () => {
   });
 });
 
-describe("forbiddenEntries", () => {
-  const forbidden = [
-    "code-scanner-1.2.3/.env",
-    "code-scanner-1.2.3/.env.local",
-    "code-scanner-1.2.3/.git/config",
-    "code-scanner-1.2.3/.worktrees/x/a.js",
-    "code-scanner-1.2.3/code-scanner-report-2026/summary.json",
-    "code-scanner-1.2.3/history.db",
-    "code-scanner-1.2.3/x/pi-profile/auth.json",
-    "code-scanner-1.2.3/x/pi-profile/models-store.json",
-    "code-scanner-1.2.3/sessions/a.jsonl",
-  ];
-  const allowed = [
-    "code-scanner-1.2.3/bin/code-scanner",
-    "code-scanner-1.2.3/dist/apps/cli/src/report-paths.js",
-    "code-scanner-1.2.3/dist/apps/cli/src/run-report-pi.js",
-    "code-scanner-1.2.3/x/pi-profile/models.json",
-    "code-scanner-1.2.3/.gitignore",
-    // pnpm names virtual-store dirs after the build path
-    "code-scanner-1.2.3/node_modules/.pnpm/@codescan+core@file++++a+.worktrees+release+packages+core_x/node_modules/@codescan/core/dist/index.js",
-  ];
-  it("flags secrets, VCS data, databases, reports and sessions", () => {
-    expect(forbiddenEntries(forbidden)).toEqual(forbidden);
-  });
-  it("lets ordinary files and pnpm build-path directory names through", () => {
-    expect(forbiddenEntries(allowed)).toEqual([]);
-  });
-});
-
 const VERSION = "1.2.3";
 const NAME = releaseName(VERSION);
+const COMMIT_TIME = 1_700_000_000;
+const OLD_TIME = 1_600_000_000;
 
-interface HeaderOverrides {
-  readonly uid?: number;
-  readonly gid?: number;
-  readonly uname?: string;
-  readonly gname?: string;
-  readonly typeflag?: string;
-  readonly size?: number;
-}
-
-/** A single tar header block with a valid checksum. */
-const tarHeader = (overrides: HeaderOverrides = {}): Buffer => {
-  const block = Buffer.alloc(512);
-  const size = overrides.size ?? 0;
-  block.write(`${NAME}/file`, 0, 100, "utf8");
-  const octal = (value: number, offset: number, length: number): void => {
-    block.write(
-      `${value.toString(8).padStart(length - 1, "0")}\0`,
-      offset,
-      length,
-      "ascii",
-    );
-  };
-  octal(0o644, 100, 8);
-  octal(overrides.uid ?? 0, 108, 8);
-  octal(overrides.gid ?? 0, 116, 8);
-  octal(size, 124, 12);
-  octal(0, 136, 12);
-  block.write(overrides.typeflag ?? "0", 156, 1, "ascii");
-  block.write("ustar\0", 257, 6, "ascii");
-  block.write("00", 263, 2, "ascii");
-  block.write(overrides.uname ?? "", 265, 32, "ascii");
-  block.write(overrides.gname ?? "", 297, 32, "ascii");
-  block.fill(0x20, 148, 156);
-  const sum = block.reduce((total, byte) => total + byte, 0);
-  block.write(`${sum.toString(8).padStart(6, "0")}\0 `, 148, 8, "ascii");
-  return block;
+/** Sets atime and mtime on a tree, as the release script does before packing. */
+const stamp = (path: string, seconds: number): void => {
+  const stat = lstatSync(path);
+  if (stat.isDirectory())
+    for (const entry of readdirSync(path)) stamp(join(path, entry), seconds);
+  const time = new Date(seconds * 1000);
+  if (stat.isSymbolicLink()) lutimesSync(path, time, time);
+  else utimesSync(path, time, time);
 };
 
-const paxRecord = (key: string, value: string): Buffer => {
-  const payload = ` ${key}=${value}\n`;
-  let length = Buffer.byteLength(payload) + 1;
-  for (;;) {
-    const text = `${String(length)}${payload}`;
-    const actual = Buffer.byteLength(text);
-    if (actual === length) return Buffer.from(text);
-    length = actual;
+const octalField = (header: Buffer, start: number, end: number): number => {
+  const raw = header.toString("utf8", start, end);
+  const nul = raw.indexOf("\0");
+  const text = (nul === -1 ? raw : raw.slice(0, nul)).trim();
+  return Number.parseInt(text || "0", 8);
+};
+
+/** mtimes of the real entries in a gzipped tar, pax metadata blocks excluded. */
+const entryMtimes = (archive: Buffer): number[] => {
+  const tar = gunzipSync(archive);
+  const times: number[] = [];
+  let offset = 0;
+  while (offset + 512 <= tar.length) {
+    const header = tar.subarray(offset, offset + 512);
+    if (header.every((byte) => byte === 0)) break;
+    const type = header.toString("ascii", 156, 157);
+    if (!["x", "g", "L", "K"].includes(type))
+      times.push(octalField(header, 136, 148));
+    const size = octalField(header, 124, 136);
+    offset += 512 + Math.ceil(size / 512) * 512;
   }
+  return times;
 };
-
-/** A gzip archive holding the blocks and the mandatory zero terminator. */
-const tarArchive = (blocks: readonly Buffer[]): Buffer =>
-  gzipSync(Buffer.concat([...blocks, Buffer.alloc(1024)]));
-
-const archiveWithBody = (header: Buffer, body: Buffer): Buffer =>
-  tarArchive([header, body, Buffer.alloc((512 - (body.length % 512)) % 512)]);
-
-describe("checkTarHeaders", () => {
-  it("accepts neutral owner and group fields", () => {
-    expect(checkTarHeaders(tarArchive([tarHeader()]))).toEqual([]);
-  });
-
-  it.each([
-    [{ uid: 1000 }, /uid is not 0/],
-    [{ gid: 1000 }, /gid is not 0/],
-    [{ uname: "builder" }, /uname is builder/],
-    [{ gname: "staff" }, /gname is staff/],
-  ] as const)("rejects %o in a header", (overrides, expected) => {
-    expect(
-      checkTarHeaders(tarArchive([tarHeader(overrides)])).join("\n"),
-    ).toMatch(expected);
-  });
-
-  it("rejects a pax extended header with an xattr record", () => {
-    const body = paxRecord("SCHILY.xattr.user.test", "1");
-    const archive = archiveWithBody(
-      tarHeader({ typeflag: "x", size: body.length }),
-      body,
-    );
-    expect(checkTarHeaders(archive).join("\n")).toMatch(/xattr/);
-  });
-
-  it("rejects pax records that change the owner", () => {
-    const body = paxRecord("uid", "1000");
-    const archive = archiveWithBody(
-      tarHeader({ typeflag: "x", size: body.length }),
-      body,
-    );
-    expect(checkTarHeaders(archive).join("\n")).toMatch(/pax record uid/);
-  });
-});
 
 /** Synthetic stand-in for the built CLI: reports `version`, finds one secret. */
 const fakeCli = (
@@ -250,14 +167,18 @@ describe("release archive", () => {
   /** Packs a release directory the way main() does. */
   const pack = (files: Record<string, string>): string => {
     const src = join(tmp, "src");
+    rmSync(src, { recursive: true, force: true });
     for (const [rel, text] of Object.entries(files)) {
       const path = join(src, NAME, rel);
       mkdirSync(join(path, ".."), { recursive: true });
       writeFileSync(path, text);
       if (rel.startsWith("bin/")) chmodSync(path, 0o755);
     }
+    stamp(join(src, NAME), COMMIT_TIME);
+    const tarFile = join(tmp, `${NAME}.tar`);
+    sh("tar", ["-cf", tarFile, ...RELEASE_TAR_FLAGS, "-C", src, NAME]);
     const archive = join(tmp, `${NAME}.tgz`);
-    sh("tar", ["-czf", archive, ...RELEASE_TAR_FLAGS, "-C", src, NAME]);
+    writeFileSync(archive, gzipSync(readFileSync(tarFile)));
     return archive;
   };
   const good = {
@@ -287,6 +208,38 @@ describe("release archive", () => {
       expect(() => {
         verify(pack({ ...good, ".env": "x\n" }));
       }).toThrow(`forbidden paths in the archive:\n${NAME}/.env`);
+    });
+
+    it("rejects a home-folder build path but accepts a temporary-directory one", () => {
+      const home = pack({
+        ...good,
+        "node_modules/.pnpm/@codescan+core@file++++Users+alice+work+packages+core_x/index.js":
+          "x\n",
+      });
+      let message = "";
+      try {
+        verify(home);
+      } catch (error) {
+        message = String(error);
+      }
+      expect(message).toMatch(/entr(?:y|ies) contain/);
+      expect(message).toMatch(/temporary directory/);
+      expect(message).not.toContain("alice");
+
+      const temporary = pack({
+        ...good,
+        "node_modules/.pnpm/@codescan+core@file++++var+folders+tmp+build+packages+core_x/index.js":
+          "x\n",
+      });
+      expect(() => {
+        verify(temporary);
+      }).not.toThrow();
+    });
+
+    it("rejects a literal home directory run in an entry name", () => {
+      expect(() => {
+        verify(pack({ ...good, "work/Users/alice/repo/x.js": "x\n" }));
+      }).toThrow(/temporary directory/);
     });
 
     it("rejects an empty archive", () => {
@@ -344,16 +297,23 @@ describe("release archive", () => {
     };
 
     /**
-     * Stub of `git describe --tags --exact-match HEAD`, `pnpm deploy --prod
-     * <root>` and the wrapper's --version; `tag: null` means no tag on HEAD.
+     * Stub of `git log -1 --format=%ct`, `git describe --tags --exact-match
+     * HEAD`, `pnpm deploy --prod <root>` and the wrapper's --version;
+     * `tag: null` means no tag on HEAD.
      */
     const stubTools = (
       printedVersion = VERSION,
       tag: string | null = `v${VERSION}`,
+      commitSeconds = COMMIT_TIME,
+      commitError?: Error,
     ): void => {
       exec.mockImplementation(
         (file: string, args: string[], options?: object): string => {
           if (file === "git") {
+            if (args[0] === "log") {
+              if (commitError !== undefined) throw commitError;
+              return `${String(commitSeconds)}\n`;
+            }
             if (tag === null) throw new Error("no tag on HEAD");
             return `${tag}\n`;
           }
@@ -379,6 +339,7 @@ else { console.log("1 finding"); process.exitCode = 1; }
               "node_modules/.pnpm/lock.yaml",
             ])
               writeFileSync(join(root, junk), "junk\n");
+            stamp(root, OLD_TIME);
             return "";
           }
           if (file === "tar") {
@@ -397,9 +358,16 @@ else { console.log("1 finding"); process.exitCode = 1; }
       main(repo);
 
       const staged = join(repo, RELEASE_DIR, NAME);
-      expect(exec.mock.calls[0]).toEqual([
+      expect(exec.mock.calls.find(([file]) => file === "pnpm")).toEqual([
         "pnpm",
-        ["--filter", "@codescan/cli", "deploy", "--prod", staged],
+        [
+          "--filter",
+          "@codescan/cli",
+          "deploy",
+          "--prod",
+          "--config.package-import-method=clone-or-copy",
+          staged,
+        ],
         { cwd: repo, stdio: "inherit" },
       ]);
       expect(readFileSync(join(staged, "VERSION"), "utf8")).toBe("1.2.3\n");
@@ -417,6 +385,26 @@ else { console.log("1 finding"); process.exitCode = 1; }
         `release-tarball: ${archive}`,
       );
       verify(archive);
+    });
+
+    it("stamps every archive entry with the commit time of HEAD", () => {
+      const repo = makeRepo();
+      stubTools();
+      main(repo);
+
+      const archive = readFileSync(join(repo, RELEASE_DIR, `${NAME}.tgz`));
+      expect(new Set(entryMtimes(archive))).toEqual(new Set([COMMIT_TIME]));
+      expect(existsSync(join(repo, RELEASE_DIR, `${NAME}.tar`))).toBe(false);
+    });
+
+    it("writes an archive whose gzip header has no build time or file name", () => {
+      const repo = makeRepo();
+      stubTools();
+      main(repo);
+
+      const archive = readFileSync(join(repo, RELEASE_DIR, `${NAME}.tgz`));
+      expect(archive.readUInt32LE(4)).toBe(0);
+      expect(archive.readUInt8(3) & 0x08).toBe(0);
     });
 
     it("writes a checksum file next to the archive in the shasum format", () => {
@@ -474,6 +462,20 @@ else { console.log("1 finding"); process.exitCode = 1; }
       stubTools(VERSION, null);
       main(repo);
       expect(existsSync(join(repo, RELEASE_DIR, `${NAME}.tgz`))).toBe(true);
+    });
+
+    it("fails when git cannot report the commit time", () => {
+      const repo = makeRepo();
+      stubTools(
+        VERSION,
+        `v${VERSION}`,
+        COMMIT_TIME,
+        new Error("git log failed"),
+      );
+      expect(() => {
+        main(repo);
+      }).toThrow("git log failed");
+      expect(exec.mock.calls.some(([file]) => file === "tar")).toBe(false);
     });
 
     it("fails when a package.json has no version", () => {
