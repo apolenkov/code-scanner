@@ -16,6 +16,7 @@
 - [scale-smoke.md](scale-smoke.md): нагрузочный замер локальных проверок.
 - [adr/README.md](adr/README.md): решения (ADR).
 - [evidence/README.md](evidence/README.md): сводки замеров.
+- [how-it-was-built.md](how-it-was-built.md): как делается проект.
 
 В корне репозитория: [ONBOARDING.md](../ONBOARDING.md) (установка, демо,
 новые детекторы), [CONTRIBUTING.md](../CONTRIBUTING.md) (гейты, правила кода,
