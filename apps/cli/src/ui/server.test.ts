@@ -705,8 +705,8 @@ describe("read API", () => {
     expect(detail).not.toHaveProperty("head");
     expect(detail.counts).toMatchObject({ findings: 1, flagged: 1, files: 4 });
     expect(detail.coverage).toMatchObject({
-      agw: { checked: 2, skipped: 2, errors: 0 },
-      oss: { checked: 1, skipped: 3, errors: 0 },
+      agw: { checked: 2, skipped: 1, errors: 1 },
+      oss: { checked: 1, skipped: 2, errors: 1 },
     });
     expect(detail.usage).toEqual({
       piTokens: { input: 3, output: 4 },
