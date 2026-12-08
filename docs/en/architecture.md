@@ -110,7 +110,10 @@ An adapter returns one of three results:
 - `{status: "ok", findings, diagnostics?, usage?}`
 - `{status: "skipped", reason, diagnostics?}` for the detector's own limit, such
   as a file that is too large. It counts as skipped in coverage.
-- `{status: "error", code, message?, usage?}` for a typed error.
+- `{status: "error", code, message?, findings?, usage?}` for a typed error.
+  `findings` carry what was found beside the failure (the other `oss` engine):
+  they are masked and reported, but the file does not count as checked and
+  nothing is cached.
 
 An adapter that throws anyway is turned into a `detector-unhandled` diagnostic
 by a guard, and the remaining files are still scanned. A raw finding carries the

@@ -89,6 +89,10 @@ export interface DetectorError {
   readonly code: string;
   /** Human-readable detail (e.g. thrown message for "detector-unhandled"). */
   readonly message?: string;
+  /** Raw findings obtained before or beside the failure (e.g. one engine of
+   * a two-engine stream). Masked and reported like successful ones, but the
+   * file is not checked: nothing is cached, resume scans it again. */
+  readonly findings?: readonly RawFindingInput[];
   /** Secondary non-fatal notes (e.g. a cleanup failure alongside the
    * primary error) — sanitized through the code allowlist like any
    * other diagnostics before persisting. */

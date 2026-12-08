@@ -480,7 +480,10 @@ interface Detector {
 - `{status:"ok", findings: RawFindingInput[], diagnostics?, usage?}`
 - `{status:"skipped", reason, diagnostics?}` — собственный лимит детектора
   (напр. `pi-file-too-large`) — считается в coverage как skipped
-- `{status:"error", code, message?, usage?}` — типизированная ошибка.
+- `{status:"error", code, message?, findings?, usage?}` — типизированная ошибка.
+  `findings` несут то, что найдено рядом со сбоем (второй движок `oss`): они
+  маскируются и попадают в отчет, но файл не считается проверенным и в кэш не
+  пишется.
 
 Если адаптер всё же бросит исключение, `guardedScan` превратит его в
 `detector-unhandled`; остальные файлы продолжат проверяться.

@@ -3,7 +3,11 @@
 
 import type { FileItem } from "../domain/file-item.js";
 import { cacheKey } from "./cache.port.js";
-import type { Detector, DetectorResult } from "./detector.port.js";
+import type {
+  Detector,
+  DetectorResult,
+  RawFindingInput,
+} from "./detector.port.js";
 import {
   failedOutcome,
   field,
@@ -79,14 +83,23 @@ const checkedOutcome = (
   );
 };
 
-const prepareFreshEvidence = (
-  result: Extract<DetectorResult, { readonly status: "ok" }>,
+/** The one masking path for adapter findings, successful or not. */
+const maskFindings = (
+  raw: readonly RawFindingInput[],
   { detector, group, config }: DetectorCall,
 ) => {
-  const normalized = normalizeAll(result.findings, detector, group, config);
+  const normalized = normalizeAll(raw, detector, group, config);
   const findings = normalized.findings.map((finding) =>
     reattribute(finding, group, detector.id),
   );
+  return { normalized, findings };
+};
+
+const prepareFreshEvidence = (
+  result: Extract<DetectorResult, { readonly status: "ok" }>,
+  call: DetectorCall,
+) => {
+  const { normalized, findings } = maskFindings(result.findings, call);
   const diagnostics = [
     ...normalized.diagnostics,
     ...sanitizeDiagnostics(result.diagnostics),
@@ -102,6 +115,22 @@ const invalidFindingOutcome = (
 ): DetectorOutcome =>
   normalizedOutcome(result, evidence.findings, evidence.diagnostics, "error");
 
+/** An error that still carries findings: they are reported, the failure code
+ * stays first, and nothing is cached. */
+const errorOutcome = (
+  result: Extract<DetectorResult, { readonly status: "error" }>,
+  call: DetectorCall,
+): DetectorOutcome => {
+  const failed = failedOutcome(result);
+  if (result.findings === undefined) return failed;
+  const { normalized, findings } = maskFindings(result.findings, call);
+  return {
+    ...failed,
+    findings,
+    diagnostics: [...failed.diagnostics, ...normalized.diagnostics],
+  };
+};
+
 /** Normalize a detector result into a stored/persisted outcome (cache write
  * included) — also used for results obtained by a shared batch call. */
 export const freshOutcome = (
@@ -109,7 +138,8 @@ export const freshOutcome = (
   key: string | undefined,
   call: DetectorCall,
 ): DetectorOutcome => {
-  if (result.status !== "ok") return failedOutcome(result);
+  if (result.status === "skipped") return failedOutcome(result);
+  if (result.status === "error") return errorOutcome(result, call);
   const evidence = prepareFreshEvidence(result, call);
   if (evidence.normalized.invalidCount > 0) {
     return invalidFindingOutcome(result, evidence);

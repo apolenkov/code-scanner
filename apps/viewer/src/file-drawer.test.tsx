@@ -39,6 +39,22 @@ describe("FileDrawer", () => {
       label: "File could not be read",
     },
     {
+      outcome: { verdict: "error", code: "oss-fio-timeout" },
+      label: "The name check ran out of time on this file",
+    },
+    {
+      outcome: { verdict: "error", code: "oss-fio-worker" },
+      label: "The name check failed on this file",
+    },
+    {
+      outcome: { verdict: "error", code: "oss-gitleaks-exit" },
+      label: "Gitleaks could not check this file",
+    },
+    {
+      outcome: { verdict: "error", code: "oss-tmp-inside-tree" },
+      label: "The temporary directory is inside the scanned tree",
+    },
+    {
       outcome: { verdict: "error", code: "token=synthetic-secret" },
       label: "Unknown failure reason",
     },

@@ -221,34 +221,36 @@ interface OssScanDeps {
   readonly version: string;
 }
 
-/** Both engines clean → findings merged; non-fatal adapter notes
- * (e.g. oss-gitleaks-cleanup) travel with the result instead of being
- * swallowed. */
-const okResult = (
-  gitleaksResult: Extract<GitleaksRunResult, { ok: true }>,
-  fioResult: Extract<FioOutcome, { ok: true }>,
+/** Engine halves → one detector result. A failed engine makes it an error
+ * with that engine's code, and what the other one found travels with it
+ * (spec detector-oss-rules); gitleaks wins when both failed. Gitleaks notes
+ * (e.g. oss-gitleaks-cleanup) are never swallowed — the pipeline allowlists
+ * the codes and generates the messages. */
+const engineResult = (
+  gitleaksResult: GitleaksRunResult,
+  fioResult: FioOutcome,
   path: string,
   version: string,
-): DetectorResult => ({
-  status: "ok",
-  findings: mergeFindings(gitleaksResult, fioResult, path, version),
-  ...(gitleaksResult.diagnostics === undefined
-    ? {}
-    : { diagnostics: [...gitleaksResult.diagnostics] }),
-});
-
-/** Gitleaks failure → typed error. The cleanup trace rides in the shared
- * diagnostics slot — the pipeline allowlists the codes and generates the
- * messages, so adapter-written text still never persists. */
-const errorResult = (
-  result: Extract<GitleaksRunResult, { ok: false }>,
-): DetectorResult => ({
-  status: "error",
-  code: result.code,
-  ...(result.diagnostics === undefined
-    ? {}
-    : { diagnostics: [...result.diagnostics] }),
-});
+): DetectorResult => {
+  const findings = mergeFindings(gitleaksResult, fioResult, path, version);
+  const notes =
+    gitleaksResult.diagnostics === undefined
+      ? {}
+      : { diagnostics: [...gitleaksResult.diagnostics] };
+  const failed = (code: string): DetectorResult => ({
+    status: "error",
+    code,
+    ...(findings.length === 0 ? {} : { findings }),
+    ...notes,
+  });
+  if (!gitleaksResult.ok) return failed(gitleaksResult.code);
+  if (!fioResult.ok) {
+    return failed(
+      fioResult.failure === "timeout" ? "oss-fio-timeout" : "oss-fio-worker",
+    );
+  }
+  return { status: "ok", findings, ...notes };
+};
 
 /** Per-file scan. gitleaks runs repo-side — it still covers files the
  * read pipeline skipped (oversized/binary/undecodable); fio inspects
@@ -278,17 +280,7 @@ const scanFile = async (
   if (isAborted(input.signal) && (!gitleaksResult.ok || !fioResult.ok)) {
     return { status: "skipped", reason: "oss-scan-aborted" };
   }
-  if (!gitleaksResult.ok) {
-    return errorResult(gitleaksResult);
-  }
-  if (!fioResult.ok) {
-    return {
-      status: "error",
-      code:
-        fioResult.failure === "timeout" ? "oss-fio-timeout" : "oss-fio-worker",
-    };
-  }
-  return okResult(gitleaksResult, fioResult, input.item.path, deps.version);
+  return engineResult(gitleaksResult, fioResult, input.item.path, deps.version);
 };
 
 /**
