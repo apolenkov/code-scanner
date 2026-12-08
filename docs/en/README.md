@@ -6,12 +6,13 @@ decision records. This directory is a maintained English layer for readers who
 do not read Russian. It condenses the Russian documents. Where the two differ,
 the code and the Russian text win.
 
-| English document                | What it covers                                                     | Russian source                             |
-| ------------------------------- | ------------------------------------------------------------------ | ------------------------------------------ |
-| [Usage](usage.md)               | Setup, commands, flags, configuration trust, exit codes, reports   | [docs/usage.md](../usage.md)               |
-| [Architecture](architecture.md) | Data flow, layers, the detector port, caching, reports and history | [docs/architecture.md](../architecture.md) |
-| [Security model](security.md)   | What counts as a vulnerability and which boundaries enforce it     | [SECURITY.md](../../SECURITY.md)           |
-| [Decisions](decisions.md)       | One line per architecture decision record, with the outcome        | [docs/adr/](../adr/README.md)              |
+| English document                        | What it covers                                                     | Russian source                                     |
+| --------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------- |
+| [Usage](usage.md)                       | Setup, commands, flags, configuration trust, exit codes, reports   | [docs/usage.md](../usage.md)                       |
+| [Architecture](architecture.md)         | Data flow, layers, the detector port, caching, reports and history | [docs/architecture.md](../architecture.md)         |
+| [Security model](security.md)           | What counts as a vulnerability and which boundaries enforce it     | [SECURITY.md](../../SECURITY.md)                   |
+| [Decisions](decisions.md)               | One line per architecture decision record, with the outcome        | [docs/adr/](../adr/README.md)                      |
+| [How it was built](how-it-was-built.md) | Agents, public history, decisions that changed direction           | [docs/how-it-was-built.md](../how-it-was-built.md) |
 
 ## What the checks guard
 
