@@ -13,6 +13,7 @@ import { nodeExec } from "./gitleaks-exec.js";
 import type { GitleaksFileFinding } from "./gitleaks-report.js";
 import { ambiguityNote, parseReport } from "./gitleaks-report.js";
 import { runGitleaks } from "./gitleaks-run.js";
+import { runExtras } from "./gitleaks-run-extras.js";
 import type { ScanPaths } from "./gitleaks-stage.adapter.js";
 import {
   stageScanDir,
@@ -33,9 +34,6 @@ export type { GitleaksFileFinding } from "./gitleaks-report.js";
 const ERR_EXIT = "oss-gitleaks-exit";
 const ERR_PARSE = "oss-gitleaks-report-parse";
 const ERR_STAGING = "oss-gitleaks-staging";
-/** Diagnostic-only code: tracked paths that collide on this filesystem
- * (case/NFC) were not staged — the rest of the repo is still scanned. */
-const DIAG_COLLISION = "oss-gitleaks-stage-collision";
 
 export type OssGitleaksErrorCode =
   | "oss-gitleaks-spawn"
@@ -77,6 +75,8 @@ export type GitleaksRunResult =
       readonly byFile: ReadonlyMap<string, readonly GitleaksFileFinding[]>;
       /** The archive run failed and the plain rerun answered instead. */
       readonly archiveFallback?: boolean;
+      /** Tracked archives whose content the depth limit left unscanned. */
+      readonly incompleteArchives?: ReadonlySet<string>;
       /** Non-fatal notes (e.g. oss-gitleaks-cleanup) — the scan itself
        * succeeded; present only when there is something to say. */
       readonly diagnostics?: readonly ScanDiagnostic[];
@@ -177,16 +177,6 @@ const prepareScan = async (
   };
 };
 
-const collisionNote = (count: number): readonly ScanDiagnostic[] =>
-  count > 0
-    ? [
-        {
-          code: DIAG_COLLISION,
-          message: `${String(count)} tracked path(s) collide on this filesystem and were not scanned by gitleaks`,
-        },
-      ]
-    : [];
-
 const scanInDir = async (
   dir: string,
   exec: OssExecFileFn,
@@ -197,6 +187,7 @@ const scanInDir = async (
     return { ok: false, code: prepared.code };
   }
   const { scanRoot, configPath, reportPath, unpackPath } = prepared;
+  const stagedPaths = new Set(prepared.stagedNames.keys());
   const run = await runGitleaks({
     ...options,
     exec,
@@ -204,7 +195,7 @@ const scanInDir = async (
     configPath,
     reportPath,
     unpackPath,
-    archives: [...prepared.stagedNames.keys()].some(isArchiveName),
+    archives: [...stagedPaths].some(isArchiveName),
   });
   if (!run.ok) {
     return { ok: false, code: run.code };
@@ -214,17 +205,8 @@ const scanInDir = async (
     prepared.scanRoot,
     prepared.stagedNames,
   );
-  const notes = [
-    ...(report.ok ? (report.diagnostics ?? []) : []),
-    ...(run.diagnostics ?? []),
-    ...collisionNote(prepared.collisions),
-  ];
   return report.ok
-    ? {
-        ...report,
-        ...(run.archiveFallback === true ? { archiveFallback: true } : {}),
-        ...(notes.length === 0 ? {} : { diagnostics: notes }),
-      }
+    ? { ...report, ...runExtras(report, run, prepared, stagedPaths) }
     : report;
 };
 
