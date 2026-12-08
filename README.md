@@ -76,8 +76,10 @@ The public history starts with one
 commit, `3d284bf` (2026-12-04), a snapshot of earlier work whose oldest ADR is
 dated 2026-09-22. That earlier history is not published, so the repository
 cannot show how much of the code the agents wrote, and this text gives no share.
-At commit `fa38f65` (2026-12-06), all 29 commits after the snapshot carry a
-Claude co-author trailer.
+At commit
+[`c16d11d`](https://github.com/apolenkov/code-scanner/commit/c16d11d1c601cf451792727fc6abb3c4859950b0)
+(2026-12-08), 16 of the 17 commits after the snapshot carry a Claude co-author
+trailer.
 
 The snapshot holds internal notes, such as plan ids in
 code comments; [pull request #1](https://github.com/apolenkov/code-scanner/pull/1)
