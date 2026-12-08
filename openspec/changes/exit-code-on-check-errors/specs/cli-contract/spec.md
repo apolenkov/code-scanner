@@ -26,7 +26,8 @@ MUST получать от `scan` такие коды: `0` — нет ни не�
 
 Пропуски файлов (бинарный, по размеру, кодировке, лимиту потока,
 отсутствующий на диске и другие) ошибками не являются и код не меняют: код
-`0` не подтверждает, что прочитан каждый файл. Ошибки и пропуски по
+`0` не подтверждает, что прочитан каждый файл. Нет прав или ошибка
+ввода-вывода при чтении — это ошибка, а не пропуск. Ошибки и пропуски по
 отдельным файлам указываются в отчёте.
 
 Когда есть файлы с вердиктом `error`, `scan` MUST писать в stderr одну строку
@@ -87,6 +88,83 @@ error (exit 2), не молчаливый skip.
 - GIVEN файл с ошибкой, прогон остановлен SIGTERM
 - WHEN завершение
 - THEN exit code 143.
+
+### Requirement: Файл конфигурации сканера
+
+CLI MUST поддерживать `code-scanner.config.json` (строгий JSON, schema-versioned)
+и флаг `--config <path>`; без флага файл MUST авто-обнаруживаться в корне
+сканируемого репозитория. Поля: `schemaVersion`, `streams`, `concurrency`
+(`agw`, `pi`, `ossWorkers`, `files`), `maxFileBytes`, `cache` (`enabled`,
+`dir`), `domainsFile`, `namesFile`, `piMaxFiles`, `piBatch` (boolean,
+пакетный режим Pi — включён по умолчанию, `false` отключает; только из
+`--config`), `piBatchMaxFiles` (целое
+1..64, по умолчанию 5) и `piBatchMaxInputTokens` (целое > 0, по
+умолчанию 6 000) — границы пакета Pi, только из `--config`,
+`piWindowTokens` (целое > 0, по умолчанию 48 000 — окно оценочных токенов,
+сверх которого файл проверяется потоком `pi` по окнам; спека
+detector-pi-agent; только из `--config`),
+`fioTaskTimeoutMs` (дедлайн задачи проверки ФИО в мс, по умолчанию
+30_000), `out`, `customDetectors` (см. спеку detector-custom), `pi`
+(`modelRevision`, `routeFingerprint` — операторские пины развёртывания
+Pi; оба поля обязательны вместе, формат — безопасный идентификатор
+пина; либо `pinFromEndpoint` — только литерал `true`, закрепление по данным
+эндпоинта (спека detector-pi-agent), несовместимо с двумя пинами). Приоритет MUST быть: CLI-флаг > config-файл > встроенный default.
+Неизвестные ключи, неверные типы и значения вне диапазона
+(concurrency 1..128, maxFileBytes > 0, fioTaskTimeoutMs > 0,
+piBatchMaxInputTokens > 0, piWindowTokens > 0)
+MUST давать
+exit 2 с указанием ключа. Удалённые ключи `laya`, `piMode`,
+`piTriageThreshold` (ADR 0009) в файле, заданном `--config`, MUST давать
+exit 2 с указанием ключа и словом «removed», а не сообщение о
+неизвестном ключе. Отсутствие автоматически обнаруживаемого файла — не
+ошибка (defaults). Файл, явно заданный `--config` и отсутствующий на диске,
+MUST давать пользователю CLI exit 2 с сообщением `config file not found` до
+начала скана.
+
+#### Scenario: приоритет и валидация
+
+- GIVEN `code-scanner.config.json` с `concurrency.pi=2`
+- WHEN `code-scanner scan .` без `--pi-concurrency` — применяется 2; с
+  `--pi-concurrency 6` — применяется 6; при ключе `"concurency"` (опечатка)
+  или `concurrency.pi=0` — exit 2 с именем ключа.
+
+#### Scenario: пакетные границы валидируются
+
+- GIVEN `--config` указывает на файл с `piBatch:false`,
+  `piBatchMaxFiles:0` или `piBatchMaxInputTokens:"x"`
+- WHEN `code-scanner scan .`
+- THEN `piBatch:false` выключает режим (прежняя пофайловая
+  идентичность); при значениях границ вне диапазона или неверного типа —
+  exit 2 с именем ключа.
+
+#### Scenario: окно pi валидируется
+
+- GIVEN `--config` указывает на файл с `piWindowTokens:0` или
+  `piWindowTokens:"x"`
+- WHEN `code-scanner scan .`
+- THEN exit 2 с именем ключа `piWindowTokens`; значение `30000`
+  применяется и входит в `configHash`.
+
+#### Scenario: удалённые ключи конфигурации
+
+- GIVEN `--config` указывает на файл с `piMode:"full"`, `laya:{}` или
+  `piTriageThreshold:0.3`
+- WHEN `code-scanner scan .`
+- THEN exit 2 с указанием ключа и словом «removed».
+
+#### Scenario: секция удалённого гейта отклоняется
+
+- GIVEN файл конфигурации с секцией `piGate`, переданный через `--config`
+  или лежащий в проверяемом репозитории
+- WHEN запуск сканирования
+- THEN exit 2 с сообщением, называющим `piGate` неизвестным ключом; скан
+  не начинается.
+
+#### Scenario: явно заданного файла нет
+
+- GIVEN `--config` указывает на отсутствующий файл
+- WHEN `code-scanner scan .`
+- THEN exit 2, в stderr `config file not found`, скан не начинается.
 
 ## ADDED Requirements
 
