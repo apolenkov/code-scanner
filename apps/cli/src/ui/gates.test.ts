@@ -102,7 +102,7 @@ describe("computeGates", () => {
       verdict: "error",
     };
     const gates = computeGates(
-      input({ files: [unread], streams: ["oss"], maxAttempts: 2 }),
+      input({ files: [unread], streams: ["oss", "pi"], maxAttempts: 2 }),
     );
     // Nothing to retry and no retry round was spent on it.
     expect(gates.oss).toEqual({
@@ -111,6 +111,30 @@ describe("computeGates", () => {
       pendingFiles: 0,
       maxAttempts: 2,
       lastError: "file-read-failed",
+    });
+    // Pi has no verdict for a file that was never read — that must not
+    // fabricate a pending tail for it either.
+    expect(gates.pi).toMatchObject({
+      state: "ok",
+      errors: 0,
+      pendingFiles: 0,
+    });
+    expect(gates.pi).not.toHaveProperty("attempt");
+
+    // A skipped-ledger entry must not turn the same unreadable file into a
+    // pending tail for a retry either.
+    const ledger = computeGates(
+      input({
+        files: [unread],
+        streams: ["oss"],
+        status: "running",
+        skipped: ["oss"],
+      }),
+    );
+    expect(ledger.oss).toMatchObject({
+      state: "skipped",
+      errors: 1,
+      pendingFiles: 0,
     });
   });
 

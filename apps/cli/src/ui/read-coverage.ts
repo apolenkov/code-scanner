@@ -35,7 +35,7 @@ const coverageAfterStatus = (
 /** The first read could not open the file, so no stream received it. A row
  * where some stream already holds "error" failed on a later read: its
  * skipped streams were skipped on their own. */
-const neverRead = (row: HistoryFileRow): boolean =>
+export const neverRead = (row: HistoryFileRow): boolean =>
   row.verdict === "error" &&
   (row.errorCode === "file-stat-failed" ||
     row.errorCode === "file-read-failed") &&

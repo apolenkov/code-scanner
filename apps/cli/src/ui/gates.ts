@@ -11,7 +11,7 @@ import type {
   ScanRunRecord,
 } from "@codescan/history";
 
-import { statusForCoverage } from "./read-coverage.js";
+import { neverRead, statusForCoverage } from "./read-coverage.js";
 import type { RunManager } from "./run-operations.js";
 
 export interface GateDto {
@@ -81,6 +81,10 @@ const isTailRow = (
   stream: string,
   skipped: readonly string[],
 ): boolean => {
+  // A known read failure produced no stream verdict at all: no retry can
+  // pick it up, so it is an error in coverage but never a pending tail —
+  // not even for a stream missing from the row (spec dashboard-history).
+  if (neverRead(row)) return false;
   const status = row.streams.get(stream);
   if (status === undefined) return true;
   if (status === "error") return true;
