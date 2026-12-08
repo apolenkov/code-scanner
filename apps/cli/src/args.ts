@@ -11,7 +11,7 @@ export { parseCliArgs } from "./args-parse.js";
 
 /** Mirrors package.json "version" (main.test.ts keeps them equal): the
  * emitted tree sits at a different depth than src, so no runtime lookup. */
-export const CLI_VERSION = "0.2.0";
+export const CLI_VERSION = "0.3.0";
 
 export const USAGE = `code-scanner — local DLP audit of a git repository
 
