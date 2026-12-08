@@ -121,15 +121,17 @@ file, not in the scanned repository.
 The `oss` stream hands every tracked file to Gitleaks, including binary ones, with
 an archive depth of 2. Common archive types are unpacked, recognized as Gitleaks
 does it: by the extension anywhere in the file name (`pack.zipx`,
-`backup.zip.bak`). Several office and package formats are checked after the
-private copy is renamed. Not covered: PDFs,
+`backup.zip.bak`). A plain text file under such a name (`app.browser.js`) is read
+too, through a second copy whose name does not look like an archive. Several office
+and package formats are checked after the private copy is renamed. Not covered: PDFs,
 executables and libraries, fonts, raster images, archives nested deeper than 2, and
 some zip-based containers. Archive contents are untrusted, so the first run with
 unpacking has a hard 60 second limit and a per-file size limit, and the unpack
 directory lives inside the private scan directory and goes away with it. If the
 run times out or fails, the stream is repeated without unpacking, the report
 carries an `oss-gitleaks-incomplete` diagnostic and every archive file is a check
-error with that code (exit code 3). The same diagnostic appears,
+error with that code (exit code 3); decoded text whose name only contains an archive
+extension in the middle stays checked. The same diagnostic appears,
 with no repeat, when an archive is nested deeper than 2 (the outer archive is
 then a check error with that code) or Gitleaks logs an error. The Russian document lists the exact limits and the residual disk risk.
 

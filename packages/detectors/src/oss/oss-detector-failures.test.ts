@@ -90,6 +90,24 @@ describe("createOssDetector failure results", () => {
     },
   );
 
+  it("after a fallback counts decoded text under an archive-like name as read", async () => {
+    runMock.mockResolvedValue({
+      ok: true,
+      byFile: new Map(),
+      archiveFallback: true,
+    });
+    const detector = detectorOf();
+
+    const text = await detector.scan(input("app.browser.js", "x"));
+    const packed = await detector.scan({
+      ...input("backup.zip.bak", ""),
+      skippedReason: "binary",
+    });
+
+    expect(text.status).toBe("ok");
+    expect(packed.status).toBe("error");
+  });
+
   it("keeps the working engine's findings when the scan is aborted", async () => {
     runMock.mockResolvedValue({ ok: false, code: "oss-gitleaks-exit" });
     let reads = 0;

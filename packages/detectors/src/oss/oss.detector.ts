@@ -10,7 +10,7 @@
 // binary is PATH-resolved once at construction, realpath'ed and SHA-256'd
 // — scans spawn that absolute path, so a mid-run PATH change cannot drift
 // the lookup under a stale name. The digest is encoded in
-// detector.version ("oss@0.3.0+gl:<hex>", "+gl:missing" when unresolved)
+// detector.version ("oss@0.4.0+gl:<hex>", "+gl:missing" when unresolved)
 // and flows into finding detectorVersion, the cache key and the resume
 // fingerprint.
 
@@ -30,7 +30,7 @@ import type { GitleaksRunResult, OssExecFileFn } from "./gitleaks.adapter.js";
 import { runGitleaksScan } from "./gitleaks.adapter.js";
 import type { GitleaksBinary, GitleaksBinaryDeps } from "./gitleaks-binary.js";
 import { resolveGitleaksBinary } from "./gitleaks-binary.js";
-import { isArchiveName, stagedName } from "./gitleaks-stage-names.js";
+import { leftUnread } from "./gitleaks-stage-names.js";
 import type { FioOutcome } from "./oss-findings.js";
 import { mergeFindings } from "./oss-findings.js";
 import type { OssTool } from "./oss-tools.js";
@@ -39,7 +39,7 @@ import { resolveOssTools } from "./oss-tools.js";
 /** Bumped because what gitleaks sees changed (0.2.0: the staged text; 0.3.0:
  * archives unpacked to depth 2 and renamed containers/binaries): cached results
  * computed before must be re-checked. */
-export const OSS_DETECTOR_VERSION = "oss@0.3.0";
+export const OSS_DETECTOR_VERSION = "oss@0.4.0";
 
 /** Per-file FIO deadline — a task over it is aborted (Tinypool
  * terminates the worker) and the file reports `oss-fio-timeout`
@@ -224,10 +224,6 @@ interface OssScanDeps {
 
 const SCAN_ABORTED = "oss-scan-aborted";
 
-/** Zip containers (.jar, .docx) become archives only in the staged copy. */
-const isStagedArchive = (path: string): boolean =>
-  isArchiveName(stagedName(path, undefined));
-
 /** Engine halves → one detector result. A failed engine makes it an error
  * with that engine's code, and what the other one found travels with it
  * (spec detector-oss-rules); gitleaks wins when both failed. Gitleaks notes
@@ -236,9 +232,10 @@ const isStagedArchive = (path: string): boolean =>
 const engineResult = (
   gitleaksResult: GitleaksRunResult,
   fioResult: FioOutcome,
-  path: string,
+  input: DetectorInput,
   version: string,
 ): DetectorResult => {
+  const { path } = input.item;
   const findings = mergeFindings(gitleaksResult, fioResult, path, version);
   const notes =
     gitleaksResult.diagnostics === undefined
@@ -252,10 +249,10 @@ const engineResult = (
   });
   if (!gitleaksResult.ok) return failed(gitleaksResult.code);
   // The fallback run left archives packed: only archive files are incomplete.
-  if (
-    (gitleaksResult.archiveFallback === true && isStagedArchive(path)) ||
-    gitleaksResult.incompleteArchives?.has(path) === true
-  ) {
+  const unread =
+    gitleaksResult.archiveFallback === true &&
+    leftUnread(path, input.skippedReason === undefined);
+  if (unread || gitleaksResult.incompleteArchives?.has(path) === true) {
     return failed("oss-gitleaks-incomplete");
   }
   if (!fioResult.ok) {
@@ -302,7 +299,7 @@ const scanFile = async (
       ? { status: "skipped", reason: SCAN_ABORTED }
       : { status: "error", code: SCAN_ABORTED, findings };
   }
-  return engineResult(gitleaksResult, fioResult, input.item.path, deps.version);
+  return engineResult(gitleaksResult, fioResult, input, deps.version);
 };
 
 /**

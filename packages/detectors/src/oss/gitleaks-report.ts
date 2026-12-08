@@ -16,6 +16,7 @@ import { isFindingRuleId } from "@codescan/core";
 import { GITLEAKS_RULE_KIND } from "./corp-toml.js";
 import { isPathWithinRoot, TREE_DIR } from "./gitleaks-stage.adapter.js";
 import { foldKey } from "./gitleaks-stage-copy.js";
+import { TEXT_DIR } from "./gitleaks-stage-names.js";
 
 /** Raw gitleaks JSON entry (before normalization; Secret/Match are
  * plaintext!).
@@ -92,7 +93,10 @@ const scanRelativePath = (
 ): string | undefined => {
   const treeRoot = resolve(scanRoot, TREE_DIR);
   const path = resolve(scanRoot, file);
-  if (!isPathWithinRoot(treeRoot, path)) return undefined;
+  const staged = [treeRoot, resolve(scanRoot, TEXT_DIR)].some((root) =>
+    isPathWithinRoot(root, path),
+  );
+  if (!staged) return undefined;
   const relativePath = relative(treeRoot, path);
   return sep === "\\" ? toPosix(relativePath) : relativePath;
 };
