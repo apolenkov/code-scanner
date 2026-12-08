@@ -144,6 +144,20 @@ describe("exitCodeFor: findings x check errors x flags", () => {
     },
   );
 
+  it.each(["stopped-manual", "stopped-deadline"] as const)(
+    "never exits 0 for a %s run, whatever the flags",
+    async (status) => {
+      const code = await exitCodeFor(
+        config({ noFail: true, allowCheckErrors: true }),
+        { ...outcome([], []), status },
+        undefined,
+        0,
+        ioOf(),
+      );
+      expect(code).toBe(3);
+    },
+  );
+
   it("takes the error code when every finding is baselined", async () => {
     const code = await exitCodeFor(
       config(),

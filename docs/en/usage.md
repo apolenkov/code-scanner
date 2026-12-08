@@ -104,6 +104,10 @@ both findings and check errors:
 | `--no-fail`                            | 3    |
 | `--no-fail` and `--allow-check-errors` | 0    |
 
+A run stopped without a signal (the Stop button in the dashboard, a deadline)
+never exits with 0: without a finding that sets the code it exits with 3, and
+`--allow-check-errors` does not turn that off.
+
 Exit code 0 does not mean that every file was checked. Skips by rule leave the
 code alone: binary files, files over the size limit, unsupported encodings,
 symlinks, submodules, files deleted from the working tree, a detector's own

@@ -242,7 +242,8 @@ const recordBaseline = async (
 /** Writes the baseline when asked, then picks the exit code from the
  * findings the baseline does not cover and the files that could not be
  * checked (`--no-fail` only hides findings, `--allow-check-errors` only
- * hides check errors); `suppressed` is the count decided once by
+ * hides check errors). A run stopped before the end never exits clean.
+ * `suppressed` is the count decided once by
  * {@link suppressedCount}. */
 export const exitCodeFor = async (
   config: ResolvedScanConfig,
@@ -267,8 +268,9 @@ export const exitCodeFor = async (
   }
   const open = findings.length > suppressed;
   if (open && !config.noFail) return EXIT_FINDINGS;
-  const checkErrors = outcome.files.some((file) => file.verdict === "error");
-  return checkErrors && !config.allowCheckErrors
-    ? EXIT_CHECK_ERRORS
-    : EXIT_CLEAN;
+  const unchecked =
+    outcome.status !== "completed" ||
+    (!config.allowCheckErrors &&
+      outcome.files.some((file) => file.verdict === "error"));
+  return unchecked ? EXIT_CHECK_ERRORS : EXIT_CLEAN;
 };

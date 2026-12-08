@@ -1,7 +1,8 @@
 // Live Pi recall measurement (OpenSpec capability recall-corpus). Opt-in:
 // skipped unless LIVE=1 and the LIVE_PI_* provider variables are set, never part of the
 // default lane. It drives the BUILT CLI exactly as a user would
-// (`scan <repo> --streams pi`, then `--streams oss,pi`, both `--no-fail`),
+// (`scan <repo> --streams pi`, then `--streams oss,pi`, both `--no-fail` and
+// `--allow-check-errors`),
 // matches the report against the corpus labels and PRINTS the metrics per
 // stream x kind plus the contract recall. There are no recall thresholds —
 // Pi is stochastic, the numbers go to docs/evidence/recall-pi.md by hand.
@@ -114,6 +115,7 @@ describe.skipIf(
         "--streams",
         streams,
         "--no-fail",
+        "--allow-check-errors",
         "--out",
         outDir,
         "--domains-file",

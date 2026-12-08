@@ -41,9 +41,9 @@ Scan options:
   --agw-concurrency <n>   agw stream concurrency (1..128)
   --no-cache              bypass the incremental cache
   --reveal                do not mask excerpts (plaintext report — sensitive)
-  --no-fail               exit 0 even when findings exist
-  --allow-check-errors    exit 0 when files could not be checked; findings
-                          still exit 1
+  --no-fail               findings do not set exit code 1
+  --allow-check-errors    files that could not be checked do not set exit
+                          code 3
   --write-baseline <file> write the keys (keyed hashes, no text) of this run's
                           findings to <file>; both baseline flags need the
                           secret CODESCAN_BASELINE_KEY (16+ characters)

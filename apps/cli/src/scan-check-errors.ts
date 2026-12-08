@@ -2,12 +2,9 @@
 // (spec cli-contract "exit codes"): counts and error codes only, never a
 // path or file content.
 
-import type { FileVerdict } from "@codescan/core";
+import { compareStrings, type FileVerdict } from "@codescan/core";
 
 import type { Io } from "./io.js";
-
-const compareCodes = (left: string, right: string): number =>
-  left < right ? -1 : left > right ? 1 : 0;
 
 /** Writes one warning when any file has verdict `error`; silent otherwise. */
 export const warnCheckErrors = (
@@ -22,7 +19,7 @@ export const warnCheckErrors = (
   const total = [...counts.values()].reduce((sum, count) => sum + count, 0);
   if (total === 0) return;
   const codes = [...counts.entries()]
-    .sort(([left], [right]) => compareCodes(left, right))
+    .sort(([left], [right]) => compareStrings(left, right))
     .map(([code, count]) => `${code}: ${count}`)
     .join(", ");
   io.err(
