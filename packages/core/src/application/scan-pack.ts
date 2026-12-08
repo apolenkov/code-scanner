@@ -9,7 +9,7 @@
 
 import type { FileItem } from "../domain/file-item.js";
 import type { DetectorId } from "../domain/finding-kind.js";
-import { cacheKey } from "./cache.port.js";
+import { cacheKeyFor } from "./cache.port.js";
 import type { DetectorResult } from "./detector.port.js";
 import { freshOutcome } from "./detector-outcome.js";
 import { canReusePiResult } from "./pi-result-reuse.js";
@@ -105,10 +105,11 @@ const memberCacheKey = (
 ): string | undefined =>
   stream.detector.id !== "pi" ||
   canReusePiResult(stream.detector.piReviewProvenance)
-    ? cacheKey(
+    ? cacheKeyFor(
         group.canonical.sha256,
-        stream.detector.version,
+        stream.detector,
         scope.config.configHash,
+        group.paths,
       )
     : undefined;
 

@@ -300,7 +300,12 @@ export const fuseFindings = (
       );
     }
     const key = groupKey(finding);
-    groups.set(key, [...(groups.get(key) ?? []), finding]);
+    const members = groups.get(key);
+    if (members === undefined) {
+      groups.set(key, [finding]);
+    } else {
+      members.push(finding);
+    }
   }
   return [...groups.values()]
     .flatMap((members) =>

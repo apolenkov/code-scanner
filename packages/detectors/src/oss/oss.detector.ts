@@ -10,7 +10,7 @@
 // binary is PATH-resolved once at construction, realpath'ed and SHA-256'd
 // — scans spawn that absolute path, so a mid-run PATH change cannot drift
 // the lookup under a stale name. The digest is encoded in
-// detector.version ("oss@0.4.0+gl:<hex>", "+gl:missing" when unresolved)
+// detector.version ("oss@0.5.0+gl:<hex>", "+gl:missing" when unresolved)
 // and flows into finding detectorVersion, the cache key and the resume
 // fingerprint.
 
@@ -37,9 +37,10 @@ import type { OssTool } from "./oss-tools.js";
 import { resolveOssTools } from "./oss-tools.js";
 
 /** Bumped because what gitleaks sees changed (0.2.0: the staged text; 0.3.0:
- * archives unpacked to depth 2 and renamed containers/binaries): cached results
- * computed before must be re-checked. */
-export const OSS_DETECTOR_VERSION = "oss@0.4.0";
+ * archives unpacked to depth 2 and renamed containers/binaries; 0.5.0: the
+ * findings of every path of identical files count): cached results computed
+ * before must be re-checked. */
+export const OSS_DETECTOR_VERSION = "oss@0.5.0";
 
 /** Per-file FIO deadline — a task over it is aborted (Tinypool
  * terminates the worker) and the file reports `oss-fio-timeout`
@@ -236,10 +237,10 @@ const isStagedArchive = (path: string): boolean =>
 const engineResult = (
   gitleaksResult: GitleaksRunResult,
   fioResult: FioOutcome,
-  path: string,
+  paths: readonly string[],
   version: string,
 ): DetectorResult => {
-  const findings = mergeFindings(gitleaksResult, fioResult, path, version);
+  const findings = mergeFindings(gitleaksResult, fioResult, paths, version);
   const notes =
     gitleaksResult.diagnostics === undefined
       ? {}
@@ -253,8 +254,8 @@ const engineResult = (
   if (!gitleaksResult.ok) return failed(gitleaksResult.code);
   // The fallback run left archives packed: only archive files are incomplete.
   if (
-    (gitleaksResult.archiveFallback === true && isStagedArchive(path)) ||
-    gitleaksResult.incompleteArchives?.has(path) === true
+    (gitleaksResult.archiveFallback === true && paths.some(isStagedArchive)) ||
+    paths.some((path) => gitleaksResult.incompleteArchives?.has(path) === true)
   ) {
     return failed("oss-gitleaks-incomplete");
   }
@@ -275,6 +276,7 @@ const scanFile = async (
   input: DetectorInput,
   deps: OssScanDeps,
 ): Promise<DetectorResult> => {
+  const paths = input.paths ?? [input.item.path];
   if (input.signal.aborted) {
     return { status: "skipped", reason: SCAN_ABORTED };
   }
@@ -295,14 +297,14 @@ const scanFile = async (
     const findings = mergeFindings(
       gitleaksResult,
       fioResult,
-      input.item.path,
+      paths,
       deps.version,
     );
     return findings.length === 0
       ? { status: "skipped", reason: SCAN_ABORTED }
       : { status: "error", code: SCAN_ABORTED, findings };
   }
-  return engineResult(gitleaksResult, fioResult, input.item.path, deps.version);
+  return engineResult(gitleaksResult, fioResult, paths, deps.version);
 };
 
 /**
@@ -343,6 +345,7 @@ export const createOssDetector = (options: OssDetectorOptions): OssDetector => {
   return {
     id: "oss",
     version,
+    dependsOnPaths: useGitleaks,
     scansSkipped: useGitleaks,
     scan: (input) => scanFile(input, deps),
     close: deps.fio.close,

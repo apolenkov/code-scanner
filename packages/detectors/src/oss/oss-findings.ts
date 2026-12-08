@@ -37,15 +37,45 @@ const toRawFio = (match: FioMatch, version: string): RawFindingInput => ({
   engine: "fio",
 });
 
-/** Per-file finding merge; a failed engine contributes nothing. */
+const findingKey = (finding: GitleaksFileFinding): string =>
+  JSON.stringify([
+    finding.kind,
+    finding.ruleId ?? null,
+    finding.startLine,
+    finding.endLine,
+    finding.excerpt,
+  ]);
+
+/** Gitleaks findings of every path in group order. A finding already taken
+ * from an earlier path is skipped; repeats within one path stay. */
+const gitleaksFindings = (
+  result: GitleaksRunResult,
+  paths: readonly string[],
+): readonly GitleaksFileFinding[] => {
+  if (!result.ok) return [];
+  const seen = new Set<string>();
+  const collected: GitleaksFileFinding[] = [];
+  for (const path of paths) {
+    const findings = result.byFile.get(path) ?? [];
+    const keys = findings.map(findingKey);
+    for (const [index, finding] of findings.entries()) {
+      const key = keys[index];
+      if (key !== undefined && !seen.has(key)) collected.push(finding);
+    }
+    for (const key of keys) seen.add(key);
+  }
+  return collected;
+};
+
+/** Group finding merge; a failed engine contributes nothing. */
 export const mergeFindings = (
   gitleaksResult: GitleaksRunResult,
   fioResult: FioOutcome,
-  path: string,
+  paths: readonly string[],
   version: string,
 ): RawFindingInput[] => [
-  ...(gitleaksResult.ok ? (gitleaksResult.byFile.get(path) ?? []) : []).map(
-    (finding) => toRawGitleaks(finding, version),
+  ...gitleaksFindings(gitleaksResult, paths).map((finding) =>
+    toRawGitleaks(finding, version),
   ),
   ...(fioResult.ok ? fioResult.matches : []).map((match) =>
     toRawFio(match, version),

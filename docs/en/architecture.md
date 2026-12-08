@@ -99,6 +99,7 @@ interface Detector {
   version: string; // part of the cache key
   piReviewProvenance?: PiReviewProvenance; // trusted identity of the Pi route and model
   scansSkipped?: boolean; // also receives path-only pseudo-groups
+  dependsOnPaths?: boolean; // gets every path of identical files; paths join the cache key
   concurrency?: number; // own parallelism limit (custom detectors)
   batching?: DetectorBatching; // optional: pack small groups into one call
   scan(input: DetectorInput): Promise<DetectorResult>;
@@ -133,7 +134,9 @@ Untracked files never appear. A file that disappears between `stat` and read
 ## Cache and determinism
 
 The cache key is the sha256 of the content, the detector version and the
-configuration hash. The cache stores normalized, **masked** findings. With
+configuration hash. For a detector whose result also depends on file names
+(`oss` with Gitleaks, which skips some names) the key holds the paths of the
+identical files too, so a copy or a rename is checked again. The cache stores normalized, **masked** findings. With
 `--reveal` or `cache.enabled: false` the run uses a null store, so wiring cannot
 forget it. A failed batch flush does not stop the scan.
 

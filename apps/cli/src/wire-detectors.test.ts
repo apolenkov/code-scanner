@@ -89,7 +89,7 @@ describe("buildDetectors", () => {
     const built = buildDetectors(detectorInput());
 
     expect(built.detectors[0]?.id).toBe("oss");
-    expect(built.detectors[0]?.version).toMatch(/^oss@0\.4\.0\+gl:/);
+    expect(built.detectors[0]?.version).toMatch(/^oss@0\.5\.0\+gl:/);
     await built.close();
   });
 

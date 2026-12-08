@@ -9,26 +9,45 @@
 // {@link createNullCacheStore} for the file implementation.
 
 import { sha256Hex } from "../domain/sha256.js";
-import type { StoredDetectorResult } from "./detector.port.js";
+import type { Detector, StoredDetectorResult } from "./detector.port.js";
 
 /** Fallback label in the merge tier; the composition root re-anchors the
  * default to `<data-dir>/cache` (outside the scanned repo — a committed
  * cache dir must never feed findings back). */
 export const DEFAULT_CACHE_DIR = ".code-scanner-cache";
 
-/** Cache key: content/config plus the finding-normalization contract epoch. */
+/** Cache key: content/config plus the finding-normalization contract epoch.
+ * A path-dependent detector adds the group's paths as a fifth element. */
 export const cacheKey = (
   sha256: string,
   detectorVersion: string,
   configHash: string,
+  paths?: readonly string[],
+): string => {
+  const parts = [
+    "code-scanner/finding-normalization/v2",
+    sha256,
+    detectorVersion,
+    configHash,
+  ];
+  return sha256Hex(
+    JSON.stringify(paths === undefined ? parts : [...parts, paths]),
+  );
+};
+
+/** Key for a detector result on a group: paths join the key only when the
+ * detector declares that its result depends on them. */
+export const cacheKeyFor = (
+  sha256: string,
+  detector: Pick<Detector, "version" | "dependsOnPaths">,
+  configHash: string,
+  paths: readonly string[],
 ): string =>
-  sha256Hex(
-    JSON.stringify([
-      "code-scanner/finding-normalization/v2",
-      sha256,
-      detectorVersion,
-      configHash,
-    ]),
+  cacheKey(
+    sha256,
+    detector.version,
+    configHash,
+    detector.dependsOnPaths === true ? paths : undefined,
   );
 
 /**

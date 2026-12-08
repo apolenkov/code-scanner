@@ -40,6 +40,9 @@ export interface RawFindingInput {
 export interface DetectorInput {
   readonly item: FileItem;
   readonly signal: AbortSignal;
+  /** All paths of the identical-file group, including `item.path`; only
+   * passed to a detector with {@link Detector.dependsOnPaths}. */
+  readonly paths?: readonly string[];
   /** Set when the file was skipped by the read pipeline. */
   readonly skippedReason?: SkipReason;
 }
@@ -152,6 +155,10 @@ export interface Detector {
   /** Per-detector concurrency override (custom detectors carry their
    * configured limit; builtins resolve theirs from ScanConfig). */
   readonly concurrency?: number;
+  /** True = the result depends on file names, not only on file text: the
+   * detector receives every path of the group and the cache key carries
+   * them. */
+  readonly dependsOnPaths?: boolean;
   scan(input: DetectorInput): Promise<DetectorResult>;
   /** Present only on detectors that can scan many small files per call. */
   readonly batching?: DetectorBatching;
