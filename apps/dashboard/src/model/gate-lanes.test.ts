@@ -96,12 +96,12 @@ describe("gateLaneOf", () => {
   });
 
   it("offers retry only for errors on settled scans", () => {
+    const failed = gate({ state: "errors", errors: 1, pendingFiles: 1 });
+    expect(gateLaneOf("agw", failed, "completed").canRetry).toBe(true);
+    expect(gateLaneOf("agw", failed, "running").canRetry).toBe(false);
+    // An unread file is an error with nothing for a retry to pick up.
     expect(
       gateLaneOf("agw", gate({ state: "errors", errors: 1 }), "completed")
-        .canRetry,
-    ).toBe(true);
-    expect(
-      gateLaneOf("agw", gate({ state: "errors", errors: 1 }), "running")
         .canRetry,
     ).toBe(false);
     expect(

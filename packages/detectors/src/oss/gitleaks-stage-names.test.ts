@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { stagedName } from "./gitleaks-stage-names.js";
+import { isArchiveName, stagedName } from "./gitleaks-stage-names.js";
 
 const MIB = 1024 * 1024;
 
@@ -54,4 +54,20 @@ describe("stagedName", () => {
   it("looks at the extension of the last path segment only", () => {
     expect(stagedName("dir.docx/readme", 1)).toBe("dir.docx/readme");
   });
+});
+
+describe("isArchiveName", () => {
+  it.each(["pack.zipx", "a/backup.zip.bak", "OLD.TAR.old", "x.s2", "y.tbz2"])(
+    "takes %s for an archive, as gitleaks does",
+    (path) => {
+      expect(isArchiveName(path)).toBe(true);
+    },
+  );
+
+  it.each(["src/server.js", "x.zip.d/b.js", "notes.lzma.md", "blobs/x.bin"])(
+    "does not take %s for one",
+    (path) => {
+      expect(isArchiveName(path)).toBe(false);
+    },
+  );
 });

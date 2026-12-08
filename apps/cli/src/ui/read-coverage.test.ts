@@ -29,7 +29,7 @@ describe("coverageFromFiles", () => {
     store.close();
   });
 
-  it("reports pi skipped for a pseudo-group only when the scan includes pi", () => {
+  it("reports pi skipped for a pseudo-group only after a run with pi", () => {
     store.openScan(scanInput({ id: "with-pi", streams: ["oss", "pi"] }));
     store.recordGroup("with-pi", pseudoGroup());
     const withPi = store.files("with-pi");
@@ -40,8 +40,16 @@ describe("coverageFromFiles", () => {
       errors: 0,
     });
 
+    // A run without Pi states no Pi exclusion on its groups.
     store.openScan(scanInput({ id: "without-pi", streams: ["oss"] }));
-    store.recordGroup("without-pi", pseudoGroup());
+    const base = completedGroup({ perStream: [["oss", "skipped"]] });
+    store.recordGroup("without-pi", {
+      ...base,
+      scan: {
+        ...base.scan,
+        group: { ...base.scan.group, skippedReason: "binary" },
+      },
+    });
     const withoutPi = store.files("without-pi");
     expect(withoutPi[0]?.streams.has("pi")).toBe(false);
     expect(coverageFromFiles(withoutPi)).not.toHaveProperty("pi");

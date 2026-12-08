@@ -233,10 +233,9 @@ export const reportedCutLimit = (
 ): number =>
   Math.max(0, ...[...stagedPaths].map(bangCount)) + bangCount(scanRoot) + 1;
 
-/** Applies the report path rule: the whole reported path, then each cut at
- * a `!` left to right, rejecting `..` segments; the first staged match is
- * returned. */
-export const matchReportedPath = (
+/** Every staged reading of a reported path: the whole path, then each cut
+ * at a `!` left to right, rejecting `..` segments. */
+export const reportedMatches = (
   file: string,
   scanRoot: string,
   resolveStaged: StagedPathResolver,
@@ -249,9 +248,13 @@ export const matchReportedPath = (
         : (scanRelativePath(scanRoot, head) ?? "");
       return { reported, member, ...resolveStaged(reported) };
     })
-    .find(
+    .filter(
       ({ path, ambiguous: isAmbiguous }) => path !== undefined || isAmbiguous,
     );
+
+/** The report path rule: the first staged reading, the outermost archive. */
+const matchReportedPath = (...reported: Parameters<typeof reportedMatches>) =>
+  reportedMatches(...reported).at(0);
 
 /** report.json → findings per repo-relative path. Throws on unreadable,
  * oversized, non-JSON, or malformed-entry input — the caller types all of

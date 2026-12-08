@@ -171,3 +171,34 @@ describe.runIf(gitleaksBin !== undefined)(
     });
   },
 );
+
+describe.runIf(gitleaksBin !== undefined)(
+  "archives under a name that only holds the extension — real binary",
+  () => {
+    it.each(["pack.zipx", "backup.zip.bak"])(
+      "finds the key inside %s",
+      async (name) => {
+        const repo = mkdtempSync(join(tmpdir(), "oss-archive-name-"));
+        const tmp = mkdtempSync(join(tmpdir(), "oss-archive-name-tmp-"));
+        roots.push(repo, tmp);
+        writeFileSync(
+          join(repo, name),
+          storedZip("s.txt", Buffer.from(KEY_LINE)),
+        );
+        const result = await runGitleaksScan({
+          repoRoot: repo,
+          configToml: buildGitleaksConfig(
+            INTERNAL_DOMAIN_SEED,
+            DEFAULT_MARKERS,
+          ),
+          trackedPaths: new Set([name]),
+          tmpDir: tmp,
+          ...(gitleaksBin === undefined
+            ? {}
+            : { binaryPath: gitleaksBin.path }),
+        });
+        expect(result.ok && [...result.byFile.keys()]).toEqual([name]);
+      },
+    );
+  },
+);
