@@ -72,7 +72,7 @@ describe("buildDetectors", () => {
     const built = buildDetectors(detectorInput(["fio"]));
 
     expect(built.detectors[0]?.id).toBe("oss");
-    expect(built.detectors[0]?.version).toBe("oss@0.4.0");
+    expect(built.detectors[0]?.version).toBe("oss@0.5.0");
     await built.close();
   });
 
