@@ -2,6 +2,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -81,6 +82,10 @@ describe("staging names", () => {
       "a/y.xlsx.zip": "a/y.xlsx",
       "lib/z.jar.zip": "lib/z.jar",
       "pkg.tar.gz": "pkg.tgz",
+      "../text/0/a/x.docx_zip": "a/x.docx",
+      "../text/1/a/y.xlsx_zip": "a/y.xlsx",
+      "../text/2/lib/z.jar_zip": "lib/z.jar",
+      "../text/3/pkg_tar_gz": "pkg.tgz",
     });
     expect([...tracked].sort()).toEqual([
       "a/x.docx",
@@ -114,8 +119,14 @@ describe("staging names", () => {
     const repo = makeRoot();
     write(repo, "big.docx", Buffer.alloc(64, 1));
     const { scanRoot, names } = await stage(repo, ["big.docx"], 16);
-    expect([...names.keys()]).toEqual(["big.docx.zip"]);
+    expect([...names.keys()]).toEqual([
+      "big.docx.zip",
+      "../text/0/big.docx_zip",
+    ]);
     expect(existsSync(join(scanRoot, "big.docx.zip"))).toBe(true);
+    expect(readFileSync(join(scanRoot, "../text/0/big.docx_zip"))).toEqual(
+      Buffer.alloc(64, 1),
+    );
   });
 
   it.each([
@@ -128,7 +139,10 @@ describe("staging names", () => {
       for (const path of order) write(repo, path, Buffer.from([0x50, 0x4b, 0]));
       const { tracked, names, collisions } = await stage(repo, order);
       expect([...tracked]).toEqual([winner]);
-      expect(Object.fromEntries(names)).toEqual({ "x.docx.zip": winner });
+      expect(Object.fromEntries(names)).toEqual({
+        "x.docx.zip": winner,
+        "../text/0/x.docx_zip": winner,
+      });
       expect(collisions).toEqual([loser]);
     },
   );
@@ -143,7 +157,10 @@ describe("staging names", () => {
       for (const path of order) write(repo, path, Buffer.from([0x1f, 0x8b, 0]));
       const { tracked, names, collisions } = await stage(repo, order);
       expect([...tracked]).toEqual([winner]);
-      expect(Object.fromEntries(names)).toEqual({ "x.tar.gz": winner });
+      expect(Object.fromEntries(names)).toEqual({
+        "x.tar.gz": winner,
+        "../text/0/x_tar_gz": winner,
+      });
       expect(collisions).toEqual([loser]);
     },
   );

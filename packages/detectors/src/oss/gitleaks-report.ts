@@ -16,6 +16,7 @@ import { isFindingRuleId } from "@codescan/core";
 import { GITLEAKS_RULE_KIND } from "./corp-toml.js";
 import { isPathWithinRoot, TREE_DIR } from "./gitleaks-stage.adapter.js";
 import { foldKey } from "./gitleaks-stage-copy.js";
+import { TEXT_DIR } from "./gitleaks-stage-names.js";
 
 /** Raw gitleaks JSON entry (before normalization; Secret/Match are
  * plaintext!).
@@ -92,7 +93,10 @@ const scanRelativePath = (
 ): string | undefined => {
   const treeRoot = resolve(scanRoot, TREE_DIR);
   const path = resolve(scanRoot, file);
-  if (!isPathWithinRoot(treeRoot, path)) return undefined;
+  const staged = [treeRoot, resolve(scanRoot, TEXT_DIR)].some((root) =>
+    isPathWithinRoot(root, path),
+  );
+  if (!staged) return undefined;
   const relativePath = relative(treeRoot, path);
   return sep === "\\" ? toPosix(relativePath) : relativePath;
 };
@@ -231,7 +235,10 @@ export const reportedCutLimit = (
   stagedPaths: ReadonlySet<string>,
   scanRoot: string,
 ): number =>
-  Math.max(0, ...[...stagedPaths].map(bangCount)) + bangCount(scanRoot) + 1;
+  // reduce, not a spread: one argument per staged path overflows the stack.
+  [...stagedPaths].reduce((most, path) => Math.max(most, bangCount(path)), 0) +
+  bangCount(scanRoot) +
+  1;
 
 /** Every staged reading of a reported path: the whole path, then each cut
  * at a `!` left to right, rejecting `..` segments. */

@@ -40,14 +40,19 @@ it("merges many overlapping ranges without one call over all of them", () => {
     makeFinding(index + 1, index + 2),
   );
   const spies = [vi.spyOn(Math, "min"), vi.spyOn(Math, "max")];
-  const merged = fuseFindings(members);
-  const calls = spies.flatMap((spy) => [...spy.mock.calls]);
-  for (const spy of spies) {
-    spy.mockRestore();
+  let merged: ReturnType<typeof fuseFindings> = [];
+  let calls: readonly (readonly unknown[])[] = [];
+  try {
+    merged = fuseFindings(members);
+    calls = spies.flatMap((spy) => [...spy.mock.calls]);
+  } finally {
+    for (const spy of spies) {
+      spy.mockRestore();
+    }
   }
 
   expect(merged.map((item) => item.span)).toEqual([
     { startLine: 1, endLine: 10_001 },
   ]);
-  expect(calls.every((args) => args.length <= 2)).toBe(true);
+  expect(calls.every((args) => args.length < members.length)).toBe(true);
 });

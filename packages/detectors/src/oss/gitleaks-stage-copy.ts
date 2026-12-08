@@ -1,6 +1,7 @@
 // Per-file copy step of the gitleaks staging tree: path-shape and symlink
-// gates, the pinned no-follow descriptor, decoded or raw copy. The pool and
-// the scan-dir setup live in gitleaks-stage.adapter.ts.
+// gates, the pinned no-follow descriptor, decoded or raw copy, and both for a
+// name that looks like an archive. The pool and the scan-dir setup live in
+// gitleaks-stage.adapter.ts.
 
 import * as fs from "node:fs";
 import {
@@ -10,12 +11,12 @@ import {
   open,
   realpath,
 } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
 
 import { decodeFile, readCapped } from "@codescan/core";
 
-import { stagedName } from "./gitleaks-stage-names.js";
+import { planTargets, type Targets } from "./gitleaks-stage-names.js";
 
 const TEMP_FILE_MODE = 0o600;
 /** Staging subdirectories: private even if a removal of the scan dir is
@@ -227,14 +228,29 @@ const writeIntoStage = async (
   }
 };
 
+/** The text copy of an over-cap file: the staged raw bytes once more. */
+const copyStaged = async (
+  leaf: string,
+  textCopy: string,
+  { caches, signal }: StageLimits,
+): Promise<void> => {
+  const staged = await open(leaf, fs.constants.O_RDONLY);
+  try {
+    await copyIntoStage(staged, textCopy, caches, signal);
+  } finally {
+    await staged.close();
+  }
+};
+
 /** Stages one verified descriptor. Reads through the same pinned descriptor
  * the caller's fstat verified, so the inode check covers the bytes being
  * decoded; at most cap + 1 bytes, so a file grown since fstat is never
- * buffered whole. */
+ * buffered whole. An archive-named leaf keeps the raw bytes (recoding would
+ * break a real archive) and the decoded text goes to its text copy. */
 const stageOpened = async (
   source: FileHandle,
   statSize: number,
-  target: string,
+  { leaf, textCopy }: Targets,
   limits: StageLimits,
 ): Promise<void> => {
   const { maxFileBytes, signal, caches } = limits;
@@ -245,20 +261,26 @@ const stageOpened = async (
   if (head === undefined || head.byteLength > maxFileBytes) {
     // Over the cap (now or since fstat): the read phase skips it, so
     // gitleaks gets the raw bytes, streamed.
-    await copyIntoStage(source, target, caches, signal);
+    await copyIntoStage(source, leaf, caches, signal);
+    if (textCopy !== undefined) await copyStaged(leaf, textCopy, limits);
+  } else if (textCopy === undefined) {
+    await writeIntoStage(leaf, stagedBytes(head), caches, signal);
   } else {
-    await writeIntoStage(target, stagedBytes(head), caches, signal);
+    await writeIntoStage(leaf, head, caches, signal);
+    await writeIntoStage(textCopy, stagedBytes(head), caches, signal);
   }
 };
 
-/** Copies one tracked file; resolves to the staged path relative to
- * `scanRoot` (see stagedName), or `undefined` when the file was skipped. */
+/** Copies one tracked file; resolves to its staged names relative to
+ * `scanRoot` (see stagedName and textCopyName), or `undefined` when the file
+ * was skipped. `index` is unique per file of the run. */
 export const stageOne = async (
   root: string,
   scanRoot: string,
   trackedPath: string,
   limits: StageLimits,
-): Promise<string | undefined> => {
+  index: number,
+): Promise<readonly string[] | undefined> => {
   const source = await inspectTrackedFile(root, trackedPath, limits.caches);
   if (source === undefined) return undefined;
   const noFollow = fs.constants.O_NOFOLLOW;
@@ -281,10 +303,9 @@ export const stageOne = async (
     ) {
       return undefined;
     }
-    const staged = stagedName(trackedPath, opened.size);
-    const target = join(scanRoot, ...staged.split("/"));
-    await stageOpened(handle, opened.size, target, limits);
-    return staged;
+    const plan = planTargets(scanRoot, trackedPath, opened.size, index);
+    await stageOpened(handle, opened.size, plan.targets, limits);
+    return plan.names;
   } finally {
     await handle.close();
   }

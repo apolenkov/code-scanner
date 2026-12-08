@@ -90,6 +90,21 @@ describe("createOssDetector failure results", () => {
     },
   );
 
+  it.each(["bundle.br.bak", "app.browser.js"])(
+    "after a fallback marks %s even when its bytes decode as text",
+    async (name) => {
+      runMock.mockResolvedValue({
+        ok: true,
+        byFile: new Map(),
+        archiveFallback: true,
+      });
+
+      const result = await detectorOf().scan(input(name, "x"));
+
+      expect(result.status).toBe("error");
+    },
+  );
+
   it("keeps the working engine's findings when the scan is aborted", async () => {
     runMock.mockResolvedValue({ ok: false, code: "oss-gitleaks-exit" });
     let reads = 0;

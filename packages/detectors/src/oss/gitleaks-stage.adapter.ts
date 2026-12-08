@@ -86,16 +86,18 @@ export const stageScanDir = (dir: string, repoRootRaw: string): ScanStage => {
   }
 };
 
-/** `staged` is the leaf name the file was copied to (see stagedName). */
-type StageOutcome = { readonly staged: string } | "skipped" | "collision";
+/** `staged` holds the names the file was copied to (see stageOne). */
+type StageOutcome =
+  { readonly staged: readonly string[] } | "skipped" | "collision";
 
 const stagePath = (
   root: string,
   scanRoot: string,
   trackedPath: string,
   limits: StageLimits,
+  index: number,
 ): Promise<StageOutcome> =>
-  stageOne(root, scanRoot, trackedPath, limits).then(
+  stageOne(root, scanRoot, trackedPath, limits, index).then(
     (staged) => (staged === undefined ? "skipped" : { staged }),
     (error: unknown) => {
       if (!(error instanceof StageCollisionError)) throw error;
@@ -142,7 +144,9 @@ const recordStaged = (
   const staged = new Set<string>();
   outcomes.forEach((outcome, i) => {
     if (typeof outcome === "object") {
-      stagedToTracked.set(outcome.staged, paths[i] ?? "");
+      for (const name of outcome.staged) {
+        stagedToTracked.set(name, paths[i] ?? "");
+      }
       staged.add(paths[i] ?? "");
     }
   });
@@ -179,7 +183,7 @@ const splitTwins = (
  * first failure or an abort stops the pool and the call settles only after
  * every in-flight copy has finished, so the caller can remove the scan dir
  * without a late write recreating files in it. `stagedToTracked` receives
- * the leaf name → tracked path of every staged file (renamed or not). */
+ * staged name → tracked path of every copy (two for an archive-like name). */
 export const stageTrackedGitleaksFiles = async (
   repoRoot: string,
   scanRoot: string,
@@ -205,6 +209,7 @@ export const stageTrackedGitleaksFiles = async (
       scanRoot,
       paths[index] ?? "",
       limits,
+      index,
     );
   };
   const { leaders, twins } = splitTwins(paths);
