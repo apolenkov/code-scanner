@@ -69,7 +69,8 @@ environment or a file you pass with `--config`.
 | `--no-cache`                                                         | Bypass the incremental cache                                                                                                                                                                                                            |
 | `--reveal`                                                           | Do not mask excerpts. The report becomes sensitive                                                                                                                                                                                      |
 | `--mask-edge <n>`                                                    | Visible characters at each edge of a masked excerpt: `2` (default), `1` or `0`. At `0` only the length stays. A trusted config sets it as `maskEdge`; a repo-local config cannot. Another width changes the cache and the baseline keys |
-| `--no-fail`                                                          | Exit with 0 even when there are findings                                                                                                                                                                                                |
+| `--no-fail`                                                          | Findings do not set exit code 1. Check errors still set 3                                                                                                                                                                               |
+| `--allow-check-errors`                                               | Check errors do not change the exit code. A flag only: no configuration file sets it                                                                                                                                                    |
 | `--write-baseline <file>`, `--baseline <file>`                       | Write or read keyed hashes of findings. Baselined findings do not set exit code 1                                                                                                                                                       |
 | `--config <path>`                                                    | Trusted configuration file                                                                                                                                                                                                              |
 
@@ -79,14 +80,39 @@ environment or a file you pass with `--config`.
 
 ## Exit codes
 
-| Code | Meaning                                                                                       |
-| ---- | --------------------------------------------------------------------------------------------- |
-| 0    | No findings. Per-file errors and skips do not change the code: read the report                |
-| 1    | Findings exist (`--no-fail` turns it into 0; baselined findings are not counted)              |
-| 2    | Usage, configuration or environment error, including a failed preflight                       |
-| 130  | SIGINT stopped `scan`, or a second stop signal arrived while `scan` or `ui` was shutting down |
-| 143  | SIGTERM stopped `scan`                                                                        |
-| 129  | SIGHUP (closed terminal or ssh session) stopped `scan`                                        |
+| Code | Meaning                                                                                               |
+| ---- | ----------------------------------------------------------------------------------------------------- |
+| 0    | The run finished with no findings and no check errors                                                 |
+| 1    | Findings exist (`--no-fail` turns this off; baselined findings are not counted)                       |
+| 2    | Usage, configuration or environment error, including a missing `--config` file and a failed preflight |
+| 3    | At least one file could not be checked, and no finding sets the code                                  |
+| 130  | SIGINT stopped `scan`, or a second stop signal arrived while `scan` or `ui` was shutting down         |
+| 143  | SIGTERM stopped `scan`                                                                                |
+| 129  | SIGHUP (closed terminal or ssh session) stopped `scan`                                                |
+
+A check error means that a file could not be read (permissions, I/O error) or
+that a detector returned no answer. Such a file counts in the `errors` coverage,
+and `scan` writes the number of files and the error codes to stderr, without
+paths. `--no-fail` does not affect code 3. Only `--allow-check-errors` restores
+the earlier behaviour, where check errors leave the code alone. When a run has
+both findings and check errors:
+
+| Flags                                  | Code |
+| -------------------------------------- | ---- |
+| none                                   | 1    |
+| `--allow-check-errors`                 | 1    |
+| `--no-fail`                            | 3    |
+| `--no-fail` and `--allow-check-errors` | 0    |
+
+A run stopped without a signal (the Stop button in the dashboard, a deadline)
+never exits with 0: without a finding that sets the code it exits with 3, and
+`--allow-check-errors` does not turn that off.
+
+Exit code 0 does not mean that every file was checked. Skips by rule leave the
+code alone: binary files, files over the size limit, unsupported encodings,
+symlinks, submodules, files deleted from the working tree, a detector's own
+limits and the file selection for `pi`. The report and `summary.json` give
+their number and reasons.
 
 A scan that did not finish never exits with 0. Use `setsid` or `tmux` for
 background runs: `nohup` does not protect against SIGHUP here.

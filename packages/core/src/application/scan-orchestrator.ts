@@ -186,7 +186,13 @@ const discoverAndRead = async (scope: RunScope): Promise<ReadPhase> => {
   callSink(() => deps.onReadPhaseVerdicts?.(readVerdicts));
   const files =
     groups.reduce((sum, group) => sum + group.paths.length, 0) + skipped.length;
-  tracker.begin(groups.length, skipped.length, files);
+  const readErrors = skipped.filter(({ verdict }) => verdict === "error");
+  tracker.begin(
+    groups.length,
+    skipped.length - readErrors.length,
+    files,
+    readErrors.length,
+  );
   return { groups, skipped: readVerdicts };
 };
 
@@ -206,7 +212,7 @@ const assembleOutcome = (
   return {
     findings: fused,
     files: buildVerdicts(scans, readSkipped, fused),
-    coverage: sumCoverage(scans, scope.config.streams, skipped.length),
+    coverage: sumCoverage(scans, scope.config.streams, skipped),
     diagnostics: scans.flatMap((s) => s.diagnostics),
     usage: sumUsage(scans),
     ...piData,

@@ -180,7 +180,7 @@ const streamStatusOf = (
 export const sumCoverage = (
   scans: readonly GroupScan[],
   streams: readonly DetectorId[],
-  skippedCount: number,
+  preDetection: readonly FileVerdict[],
 ): Record<DetectorId, StreamCoverage> => {
   const counters = new Map<DetectorId, CoverageCounter>(
     streams.map((id) => [id, zeroCoverage()]),
@@ -196,10 +196,18 @@ export const sumCoverage = (
       }
     }
   }
-  // Files cut before detection count as skipped for every stream.
+  // Files cut before detection are skipped for every stream, except a read
+  // failure: it is a check error, not a skip (spec finding-model).
+  const preDetectionErrors = preDetection.filter(
+    (file) => file.verdict === "error",
+  ).length;
+  const preDetectionSkipped = preDetection.length - preDetectionErrors;
   for (const id of streams) {
     const counter = counters.get(id);
-    if (counter !== undefined) counter.skipped += skippedCount;
+    if (counter !== undefined) {
+      counter.errors += preDetectionErrors;
+      counter.skipped += preDetectionSkipped;
+    }
   }
   return Object.fromEntries(counters) as Record<DetectorId, StreamCoverage>;
 };

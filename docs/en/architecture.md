@@ -113,7 +113,8 @@ An adapter returns one of three results:
 - `{status: "error", code, message?, findings?, usage?}` for a typed error.
   `findings` carry what was found beside the failure (the other `oss` engine):
   they are masked and reported, but the file does not count as checked and
-  nothing is cached.
+  nothing is cached. The file verdict is `error`: a run without findings exits
+  with code 3. Skips leave the exit code alone.
 
 An adapter that throws anyway is turned into a `detector-unhandled` diagnostic
 by a guard, and the remaining files are still scanned. A raw finding carries the

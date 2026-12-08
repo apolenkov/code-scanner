@@ -1,7 +1,8 @@
 // Scan baseline wiring (spec cli-contract, scan baseline): reads the
 // `--baseline` keys before the scan, writes `--write-baseline` after it and
-// maps the findings that remain unsuppressed to the exit code. The file
-// format lives in baseline-file.ts, the key derivation in @codescan/core.
+// maps the findings that remain unsuppressed, plus the files that could not
+// be checked, to the exit code. The file format lives in baseline-file.ts,
+// the key derivation in @codescan/core.
 // The secret (CODESCAN_BASELINE_KEY) is read once from the env snapshot,
 // validated before any scan cost and kept only inside the digest closure:
 // it is never part of the scan config, the request fingerprint, a report or
@@ -31,9 +32,15 @@ import {
   readBaselineFile,
   writeBaselineFile,
 } from "./baseline-file.js";
-import { EXIT_CLEAN, EXIT_ERROR, EXIT_FINDINGS } from "./exit-codes.js";
+import {
+  EXIT_CHECK_ERRORS,
+  EXIT_CLEAN,
+  EXIT_ERROR,
+  EXIT_FINDINGS,
+} from "./exit-codes.js";
 import type { Io } from "./io.js";
 import { isInsideDir } from "./report-paths.js";
+import { warnCheckErrors } from "./scan-check-errors.js";
 
 const KEY_ENV = "CODESCAN_BASELINE_KEY";
 const MIN_KEY_LENGTH = 16;
@@ -233,11 +240,14 @@ const recordBaseline = async (
 };
 
 /** Writes the baseline when asked, then picks the exit code from the
- * findings the baseline does not cover (`--no-fail` still wins);
- * `suppressed` is the count decided once by {@link suppressedCount}. */
+ * findings the baseline does not cover and the files that could not be
+ * checked (`--no-fail` only hides findings, `--allow-check-errors` only
+ * hides check errors). A run stopped before the end never exits clean.
+ * `suppressed` is the count decided once by
+ * {@link suppressedCount}. */
 export const exitCodeFor = async (
   config: ResolvedScanConfig,
-  outcome: Pick<ScanOutcome, "findings" | "status">,
+  outcome: Pick<ScanOutcome, "findings" | "status" | "files">,
   baseline: Pick<BaselineOptions, "digest" | "writePath"> | undefined,
   suppressed: number,
   io: Io,
@@ -245,6 +255,7 @@ export const exitCodeFor = async (
   const findings = outcome.findings.map((finding) =>
     maskedForBaseline(finding, config.reveal, config.maskEdge),
   );
+  warnCheckErrors(outcome.files, io);
   if (
     !(await recordBaseline(
       baseline?.writePath,
@@ -256,5 +267,10 @@ export const exitCodeFor = async (
     return EXIT_ERROR;
   }
   const open = findings.length > suppressed;
-  return open && !config.noFail ? EXIT_FINDINGS : EXIT_CLEAN;
+  if (open && !config.noFail) return EXIT_FINDINGS;
+  const unchecked =
+    outcome.status !== "completed" ||
+    (!config.allowCheckErrors &&
+      outcome.files.some((file) => file.verdict === "error"));
+  return unchecked ? EXIT_CHECK_ERRORS : EXIT_CLEAN;
 };

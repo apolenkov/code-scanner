@@ -254,6 +254,7 @@ describe("buildDetectors", () => {
         cacheDir: ".cache",
         reveal: false,
         noFail: false,
+        allowCheckErrors: false,
         piBatch,
         customDetectors: [],
       },

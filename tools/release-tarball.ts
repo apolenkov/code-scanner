@@ -21,26 +21,16 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import {
+  checkTarHeaders,
+  forbiddenEntries,
+  RELEASE_TAR_FLAGS,
+} from "./release-archive-check.ts";
+
 const CLI_ENTRY = "dist/apps/cli/src/cli.js";
 const EXECUTABLE = 0o755;
 /** Output directory, relative to the repository root. */
 export const RELEASE_DIR = "dist/release";
-
-/** Paths that must never ship: secrets, VCS data, local state, reports. */
-const FORBIDDEN: readonly RegExp[] = [
-  /(^|\/)\.env(\.|\/|$)/,
-  /(^|\/)\.git(\/|$)/,
-  /(^|\/)\.worktrees(\/|$)/,
-  /code-scanner-report-/,
-  /\.db(-wal|-shm)?$/,
-  /pi-profile\/(auth|models-store)\.json$/,
-  /(^|\/)sessions(\/|$)/,
-];
-
-/** Archive entries that match a forbidden path. */
-export const forbiddenEntries = (entries: readonly string[]): string[] =>
-  entries.filter((entry) => FORBIDDEN.some((re) => re.test(entry)));
-
 export const releaseName = (version: string): string =>
   `code-scanner-${version}`;
 
@@ -163,8 +153,9 @@ export const main = (repo: string = REPO): void => {
   }
 
   const archive = join(outDir, `${name}.tgz`);
+  const options = [...RELEASE_TAR_FLAGS, "-C", outDir, name];
   // eslint-disable-next-line sonarjs/no-os-command-from-path -- system tar from PATH, no shell, fixed arguments.
-  execFileSync("tar", ["-czf", archive, "-C", outDir, name], {
+  execFileSync("tar", ["-czf", archive, ...options], {
     env: { ...process.env, COPYFILE_DISABLE: "1" },
   });
   // The `shasum -a 256` format with the bare file name, so that the pair checks
@@ -262,6 +253,11 @@ export const verify = (archive: string): void => {
   const bad = forbiddenEntries(entries);
   if (bad.length > 0)
     throw new Error(`forbidden paths in the archive:\n${bad.join("\n")}`);
+  const headerErrors = checkTarHeaders(readFileSync(archive));
+  if (headerErrors.length > 0)
+    throw new Error(
+      `unsafe tar headers in the archive:\n${headerErrors.join("\n")}`,
+    );
   const name = entries[0]?.split("/")[0];
   if (name === undefined) throw new Error("the archive is empty");
 

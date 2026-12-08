@@ -16,9 +16,13 @@ import { gzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  checkTarHeaders,
+  forbiddenEntries,
+  RELEASE_TAR_FLAGS,
+} from "./release-archive-check.js";
+import {
   checkVersions,
   cli,
-  forbiddenEntries,
   main,
   RELEASE_DIR,
   releaseName,
@@ -31,6 +35,21 @@ vi.mock("node:child_process", async (importOriginal) => ({
   ...(await importOriginal<typeof import("node:child_process")>()),
   execFileSync: exec,
 }));
+
+describe("the script under plain node", () => {
+  it("resolves its imports without a bundler", async () => {
+    const { spawnSync: spawn } =
+      await vi.importActual<typeof import("node:child_process")>(
+        "node:child_process",
+      );
+    const run = spawn(
+      process.execPath,
+      [join(import.meta.dirname, "release-tarball.ts"), "verify", "x.tgz"],
+      { encoding: "utf8" },
+    );
+    expect(run.stderr).not.toContain("ERR_MODULE_NOT_FOUND");
+  });
+});
 
 describe("releaseName", () => {
   it("names the directory and archive after the version", () => {
@@ -100,6 +119,97 @@ describe("forbiddenEntries", () => {
 const VERSION = "1.2.3";
 const NAME = releaseName(VERSION);
 
+interface HeaderOverrides {
+  readonly uid?: number;
+  readonly gid?: number;
+  readonly uname?: string;
+  readonly gname?: string;
+  readonly typeflag?: string;
+  readonly size?: number;
+}
+
+/** A single tar header block with a valid checksum. */
+const tarHeader = (overrides: HeaderOverrides = {}): Buffer => {
+  const block = Buffer.alloc(512);
+  const size = overrides.size ?? 0;
+  block.write(`${NAME}/file`, 0, 100, "utf8");
+  const octal = (value: number, offset: number, length: number): void => {
+    block.write(
+      `${value.toString(8).padStart(length - 1, "0")}\0`,
+      offset,
+      length,
+      "ascii",
+    );
+  };
+  octal(0o644, 100, 8);
+  octal(overrides.uid ?? 0, 108, 8);
+  octal(overrides.gid ?? 0, 116, 8);
+  octal(size, 124, 12);
+  octal(0, 136, 12);
+  block.write(overrides.typeflag ?? "0", 156, 1, "ascii");
+  block.write("ustar\0", 257, 6, "ascii");
+  block.write("00", 263, 2, "ascii");
+  block.write(overrides.uname ?? "", 265, 32, "ascii");
+  block.write(overrides.gname ?? "", 297, 32, "ascii");
+  block.fill(0x20, 148, 156);
+  const sum = block.reduce((total, byte) => total + byte, 0);
+  block.write(`${sum.toString(8).padStart(6, "0")}\0 `, 148, 8, "ascii");
+  return block;
+};
+
+const paxRecord = (key: string, value: string): Buffer => {
+  const payload = ` ${key}=${value}\n`;
+  let length = Buffer.byteLength(payload) + 1;
+  for (;;) {
+    const text = `${String(length)}${payload}`;
+    const actual = Buffer.byteLength(text);
+    if (actual === length) return Buffer.from(text);
+    length = actual;
+  }
+};
+
+/** A gzip archive holding the blocks and the mandatory zero terminator. */
+const tarArchive = (blocks: readonly Buffer[]): Buffer =>
+  gzipSync(Buffer.concat([...blocks, Buffer.alloc(1024)]));
+
+const archiveWithBody = (header: Buffer, body: Buffer): Buffer =>
+  tarArchive([header, body, Buffer.alloc((512 - (body.length % 512)) % 512)]);
+
+describe("checkTarHeaders", () => {
+  it("accepts neutral owner and group fields", () => {
+    expect(checkTarHeaders(tarArchive([tarHeader()]))).toEqual([]);
+  });
+
+  it.each([
+    [{ uid: 1000 }, /uid is not 0/],
+    [{ gid: 1000 }, /gid is not 0/],
+    [{ uname: "builder" }, /uname is builder/],
+    [{ gname: "staff" }, /gname is staff/],
+  ] as const)("rejects %o in a header", (overrides, expected) => {
+    expect(
+      checkTarHeaders(tarArchive([tarHeader(overrides)])).join("\n"),
+    ).toMatch(expected);
+  });
+
+  it("rejects a pax extended header with an xattr record", () => {
+    const body = paxRecord("SCHILY.xattr.user.test", "1");
+    const archive = archiveWithBody(
+      tarHeader({ typeflag: "x", size: body.length }),
+      body,
+    );
+    expect(checkTarHeaders(archive).join("\n")).toMatch(/xattr/);
+  });
+
+  it("rejects pax records that change the owner", () => {
+    const body = paxRecord("uid", "1000");
+    const archive = archiveWithBody(
+      tarHeader({ typeflag: "x", size: body.length }),
+      body,
+    );
+    expect(checkTarHeaders(archive).join("\n")).toMatch(/pax record uid/);
+  });
+});
+
 /** Synthetic stand-in for the built CLI: reports `version`, finds one secret. */
 const fakeCli = (
   version: string,
@@ -147,7 +257,7 @@ describe("release archive", () => {
       if (rel.startsWith("bin/")) chmodSync(path, 0o755);
     }
     const archive = join(tmp, `${NAME}.tgz`);
-    sh("tar", ["-czf", archive, "-C", src, NAME]);
+    sh("tar", ["-czf", archive, ...RELEASE_TAR_FLAGS, "-C", src, NAME]);
     return archive;
   };
   const good = {
@@ -156,11 +266,21 @@ describe("release archive", () => {
   };
 
   describe("verify", () => {
-    it("accepts an archive whose CLI reports the version and finds the secret", () => {
-      verify(pack(good));
+    it("accepts an archive with the release tar flags whose CLI reports the version and finds the secret", () => {
+      const archive = pack(good);
+      expect(checkTarHeaders(readFileSync(archive))).toEqual([]);
+      verify(archive);
       expect(vi.mocked(console.log)).toHaveBeenCalledWith(
         `release-tarball: verified ${NAME} (--version ${VERSION}, scan found 1 finding)`,
       );
+    });
+
+    it("rejects an archive with a builder-owned tar header", () => {
+      const archive = join(tmp, "owned.tgz");
+      writeFileSync(archive, tarArchive([tarHeader({ uid: 1000 })]));
+      expect(() => {
+        verify(archive);
+      }).toThrow(/uid is not 0/);
     });
 
     it("rejects forbidden paths", () => {

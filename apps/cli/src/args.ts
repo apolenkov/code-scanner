@@ -11,7 +11,7 @@ export { parseCliArgs } from "./args-parse.js";
 
 /** Mirrors package.json "version" (main.test.ts keeps them equal): the
  * emitted tree sits at a different depth than src, so no runtime lookup. */
-export const CLI_VERSION = "0.1.1";
+export const CLI_VERSION = "0.2.0";
 
 export const USAGE = `code-scanner — local DLP audit of a git repository
 
@@ -41,7 +41,9 @@ Scan options:
   --agw-concurrency <n>   agw stream concurrency (1..128)
   --no-cache              bypass the incremental cache
   --reveal                do not mask excerpts (plaintext report — sensitive)
-  --no-fail               exit 0 even when findings exist
+  --no-fail               findings do not set exit code 1
+  --allow-check-errors    files that could not be checked do not set exit
+                          code 3
   --write-baseline <file> write the keys (keyed hashes, no text) of this run's
                           findings to <file>; both baseline flags need the
                           secret CODESCAN_BASELINE_KEY (16+ characters)
@@ -94,6 +96,7 @@ export interface ScanFlagValues {
   readonly noCache?: boolean;
   readonly reveal?: boolean;
   readonly noFail?: boolean;
+  readonly allowCheckErrors?: boolean;
 }
 
 export interface ServeArgs {

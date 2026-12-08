@@ -29,6 +29,7 @@ describe("warnUiEgress", () => {
     cacheDir: ".cache",
     reveal,
     noFail: false,
+    allowCheckErrors: false,
     piBatch: false,
     customDetectors: [],
   });
