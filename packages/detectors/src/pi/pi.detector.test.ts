@@ -543,7 +543,7 @@ describe("pi.detector", () => {
       expect(stdinOf(spawn, 1)).not.toContain("Олег Смирнов");
     });
 
-    it("fails closed when a window fails after its retries and skips the rest", async () => {
+    it("keeps earlier findings when a window fails after its retries and skips the rest", async () => {
       const spawn = sequenceSpawn(
         [verdictJsonl(verdict([finding(1, "Иван Петров")]))],
         [verdictJsonl("not json at all")],
@@ -552,11 +552,13 @@ describe("pi.detector", () => {
         spawnImpl: spawn,
         windowTokens: WINDOW_TOKENS,
       }).scan(input(item(WINDOWED)));
-      expect(result).toEqual({
+      expect(result).toMatchObject({
         status: "error",
         code: "pi-verdict-invalid",
         usage: { input: 400, output: 80, attempts: 4 },
       });
+      if (result.status !== "error") throw new Error("expected error");
+      expect(result.findings).toHaveLength(1);
       expect(spawn).toHaveBeenCalledTimes(4);
     });
 

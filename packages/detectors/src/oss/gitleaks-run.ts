@@ -83,7 +83,12 @@ export interface GitleaksInvocation {
 }
 
 export type GitleaksRunOutcome =
-  | { readonly ok: true; readonly diagnostics?: readonly ScanDiagnostic[] }
+  | {
+      readonly ok: true;
+      /** The archive run failed and the plain rerun answered instead. */
+      readonly archiveFallback?: boolean;
+      readonly diagnostics?: readonly ScanDiagnostic[];
+    }
   | {
       readonly ok: false;
       readonly code: "oss-gitleaks-spawn" | "oss-gitleaks-exit";
@@ -247,6 +252,7 @@ export const runGitleaks = async (
   return plain.ok
     ? {
         ok: true,
+        archiveFallback: true,
         diagnostics: incomplete(fallbackReason(first.kind, archiveTimeout)),
       }
     : { ok: false, code: plain.code };

@@ -18,7 +18,7 @@ import { elapsedMs, monotonicNow } from "./scan-clock.js";
 import type { DispatchScope } from "./scan-dispatch.js";
 import type { BatchStream } from "./scan-pack-plan.js";
 import { needsBatchScan } from "./scan-pack-plan.js";
-import { rereadGroup } from "./scan-pipeline.js";
+import { abortedOutcome, rereadGroup } from "./scan-pipeline.js";
 import {
   batchSafely,
   isStreamAborted,
@@ -133,14 +133,10 @@ const memberOutcome = (
     }),
     callDurationMs,
   };
-  // Same rule as a per-file scan: a cancelled, unfinished result never counts.
+  // Same rule as a per-file scan: a cancelled, unfinished result never counts,
+  // but its findings survive.
   return streamGated(scope, stream) && outcome.status !== "checked"
-    ? {
-        detector: stream.detector,
-        outcome: undefined,
-        status: "skipped",
-        callDurationMs,
-      }
+    ? abortedOutcome(stream.detector, outcome, callDurationMs)
     : {
         detector: stream.detector,
         outcome,

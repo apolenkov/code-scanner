@@ -93,6 +93,7 @@ const scanFile = async (
   if (input.item.text.length === 0) {
     return EMPTY_FILE_RESULT;
   }
+  const findings: RawFindingInput[] = [];
   try {
     const chunks = chunkText(
       input.item.text,
@@ -100,7 +101,6 @@ const scanFile = async (
       options.overlapChars ?? AGW_CHUNK_OVERLAP_CHARS,
     );
     const lineStarts = lineStartOffsets(input.item.text);
-    const findings: RawFindingInput[] = [];
     for (const chunk of chunks) {
       findings.push(
         ...(await scanChunk(
@@ -114,7 +114,11 @@ const scanFile = async (
     }
     return { status: "ok", findings };
   } catch (error) {
-    return { status: "error", code: errorCode(error) };
+    return {
+      status: "error",
+      code: errorCode(error),
+      ...(findings.length === 0 ? {} : { findings }),
+    };
   }
 };
 

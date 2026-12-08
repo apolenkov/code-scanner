@@ -30,6 +30,7 @@ import type { GitleaksRunResult, OssExecFileFn } from "./gitleaks.adapter.js";
 import { runGitleaksScan } from "./gitleaks.adapter.js";
 import type { GitleaksBinary, GitleaksBinaryDeps } from "./gitleaks-binary.js";
 import { resolveGitleaksBinary } from "./gitleaks-binary.js";
+import { isArchiveName, stagedName } from "./gitleaks-stage-names.js";
 import type { FioOutcome } from "./oss-findings.js";
 import { mergeFindings } from "./oss-findings.js";
 import type { OssTool } from "./oss-tools.js";
@@ -221,6 +222,12 @@ interface OssScanDeps {
   readonly version: string;
 }
 
+const SCAN_ABORTED = "oss-scan-aborted";
+
+/** Zip containers (.jar, .docx) become archives only in the staged copy. */
+const isStagedArchive = (path: string): boolean =>
+  isArchiveName(stagedName(path, undefined));
+
 /** Engine halves → one detector result. A failed engine makes it an error
  * with that engine's code, and what the other one found travels with it
  * (spec detector-oss-rules); gitleaks wins when both failed. Gitleaks notes
@@ -244,6 +251,10 @@ const engineResult = (
     ...notes,
   });
   if (!gitleaksResult.ok) return failed(gitleaksResult.code);
+  // The fallback run left archives packed: only archive files are incomplete.
+  if (gitleaksResult.archiveFallback === true && isStagedArchive(path)) {
+    return failed("oss-gitleaks-incomplete");
+  }
   if (!fioResult.ok) {
     return failed(
       fioResult.failure === "timeout" ? "oss-fio-timeout" : "oss-fio-worker",
@@ -262,7 +273,7 @@ const scanFile = async (
   deps: OssScanDeps,
 ): Promise<DetectorResult> => {
   if (input.signal.aborted) {
-    return { status: "skipped", reason: "oss-scan-aborted" };
+    return { status: "skipped", reason: SCAN_ABORTED };
   }
   const [gitleaksResult, fioResult] = await Promise.all([
     deps.useGitleaks
@@ -278,7 +289,15 @@ const scanFile = async (
   // abort surfaced through (in-flight gitleaks or a pool task), the
   // group was not checked — skipped, it is re-checked on resume.
   if (isAborted(input.signal) && (!gitleaksResult.ok || !fioResult.ok)) {
-    return { status: "skipped", reason: "oss-scan-aborted" };
+    const findings = mergeFindings(
+      gitleaksResult,
+      fioResult,
+      input.item.path,
+      deps.version,
+    );
+    return findings.length === 0
+      ? { status: "skipped", reason: SCAN_ABORTED }
+      : { status: "error", code: SCAN_ABORTED, findings };
   }
   return engineResult(gitleaksResult, fioResult, input.item.path, deps.version);
 };

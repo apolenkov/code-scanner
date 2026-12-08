@@ -161,6 +161,21 @@ describe("detector error with findings", () => {
     expect(out.files[0]).toMatchObject({ verdict: "clean" });
   });
 
+  it("keeps the findings of a call that a stop left unfinished", async () => {
+    const controller = new AbortController();
+    const { deps, cache } = harness(() => {
+      controller.abort();
+      return failingWith([FINDING]);
+    });
+    const out = await runScan(CONFIG, { ...deps, signal: controller.signal });
+
+    expect(out.status).toBe("stopped-manual");
+    expect(out.findings).toHaveLength(1);
+    expect(out.coverage.oss).toMatchObject({ skipped: 1, errors: 0 });
+    expect(out.diagnostics).toEqual([]);
+    expect(cache.size).toBe(0);
+  });
+
   it("drops an invalid finding without losing the failure code", async () => {
     const broken = { ...FINDING, excerpt: 1 } as unknown as RawFindingInput;
     const { deps, cache } = harness(failingWith([FINDING, broken]));

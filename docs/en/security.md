@@ -125,8 +125,9 @@ executables and libraries, fonts, raster images, archives nested deeper than 2, 
 some zip-based containers. Archive contents are untrusted, so the first run with
 unpacking has a hard 60 second limit and a per-file size limit, and the unpack
 directory lives inside the private scan directory and goes away with it. If the
-run times out or fails, the stream is repeated without unpacking and the report
-carries an `oss-gitleaks-incomplete` diagnostic. The same diagnostic appears,
+run times out or fails, the stream is repeated without unpacking, the report
+carries an `oss-gitleaks-incomplete` diagnostic and every archive file is a check
+error with that code (exit code 3). The same diagnostic appears,
 with no repeat, when an archive is nested deeper than 2 or Gitleaks logs an
 error. The Russian document lists the exact limits and the residual disk risk.
 

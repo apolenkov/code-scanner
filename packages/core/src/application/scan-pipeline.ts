@@ -4,7 +4,7 @@ import type { Detector } from "./detector.port.js";
 import type { DetectorCall } from "./detector-outcome.js";
 import { scanWithCache } from "./detector-outcome.js";
 import { GENERIC_ERROR_CODE, safeCode } from "./safe-diagnostic-codes.js";
-import type { StreamOutcome } from "./scan-aggregation.js";
+import type { DetectorOutcome, StreamOutcome } from "./scan-aggregation.js";
 import { collectGroupScan } from "./scan-aggregation.js";
 import { isStreamAborted, isStreamSkipped } from "./scan-stream-control.js";
 import {
@@ -56,6 +56,25 @@ const skippedOutcome = (call: DetectorCall): StreamOutcome | undefined =>
     ? { detector: call.detector, outcome: undefined, status: "skipped" }
     : undefined;
 
+/** A stop after the detector answered keeps what it found, but drops the
+ * failure's diagnostics: the stream is skipped, not errored. */
+export const abortedOutcome = (
+  detector: Detector,
+  outcome: DetectorOutcome,
+  callDurationMs: number | undefined,
+): StreamOutcome => {
+  const kept: DetectorOutcome | undefined =
+    outcome.findings.length === 0
+      ? undefined
+      : { ...outcome, status: "skipped", diagnostics: [] };
+  return {
+    detector,
+    outcome: kept,
+    status: "skipped",
+    ...(callDurationMs === undefined ? {} : { callDurationMs }),
+  };
+};
+
 const FILE_CHANGED = "file-changed";
 
 const scanInSemaphore = (
@@ -70,12 +89,7 @@ const scanInSemaphore = (
     const outcome = await scanWithCache(call);
     const callDuration = outcome.callDurationMs;
     if (isStreamAborted(deps, detector.id) && outcome.status !== "checked") {
-      return {
-        detector,
-        outcome: undefined,
-        status: "skipped",
-        ...(callDuration === undefined ? {} : { callDurationMs: callDuration }),
-      };
+      return abortedOutcome(detector, outcome, callDuration);
     }
     return {
       detector,
