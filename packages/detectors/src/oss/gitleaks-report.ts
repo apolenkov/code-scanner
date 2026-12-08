@@ -16,6 +16,7 @@ import { isFindingRuleId } from "@codescan/core";
 import { GITLEAKS_RULE_KIND } from "./corp-toml.js";
 import { isPathWithinRoot, TREE_DIR } from "./gitleaks-stage.adapter.js";
 import { foldKey } from "./gitleaks-stage-copy.js";
+import { TEXT_DIR } from "./gitleaks-stage-names.js";
 
 /** Raw gitleaks JSON entry (before normalization; Secret/Match are
  * plaintext!).
@@ -92,7 +93,10 @@ const scanRelativePath = (
 ): string | undefined => {
   const treeRoot = resolve(scanRoot, TREE_DIR);
   const path = resolve(scanRoot, file);
-  if (!isPathWithinRoot(treeRoot, path)) return undefined;
+  const staged = [treeRoot, resolve(scanRoot, TEXT_DIR)].some((root) =>
+    isPathWithinRoot(root, path),
+  );
+  if (!staged) return undefined;
   const relativePath = relative(treeRoot, path);
   return sep === "\\" ? toPosix(relativePath) : relativePath;
 };
@@ -231,12 +235,14 @@ export const reportedCutLimit = (
   stagedPaths: ReadonlySet<string>,
   scanRoot: string,
 ): number =>
-  Math.max(0, ...[...stagedPaths].map(bangCount)) + bangCount(scanRoot) + 1;
+  // reduce, not a spread: one argument per staged path overflows the stack.
+  [...stagedPaths].reduce((most, path) => Math.max(most, bangCount(path)), 0) +
+  bangCount(scanRoot) +
+  1;
 
-/** Applies the report path rule: the whole reported path, then each cut at
- * a `!` left to right, rejecting `..` segments; the first staged match is
- * returned. */
-export const matchReportedPath = (
+/** Every staged reading of a reported path: the whole path, then each cut
+ * at a `!` left to right, rejecting `..` segments. */
+export const reportedMatches = (
   file: string,
   scanRoot: string,
   resolveStaged: StagedPathResolver,
@@ -249,9 +255,13 @@ export const matchReportedPath = (
         : (scanRelativePath(scanRoot, head) ?? "");
       return { reported, member, ...resolveStaged(reported) };
     })
-    .find(
+    .filter(
       ({ path, ambiguous: isAmbiguous }) => path !== undefined || isAmbiguous,
     );
+
+/** The report path rule: the first staged reading, the outermost archive. */
+const matchReportedPath = (...reported: Parameters<typeof reportedMatches>) =>
+  reportedMatches(...reported).at(0);
 
 /** report.json → findings per repo-relative path. Throws on unreadable,
  * oversized, non-JSON, or malformed-entry input — the caller types all of

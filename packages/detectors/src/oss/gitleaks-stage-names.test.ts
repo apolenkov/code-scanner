@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { stagedName } from "./gitleaks-stage-names.js";
+import {
+  isArchiveName,
+  planTargets,
+  stagedName,
+} from "./gitleaks-stage-names.js";
 
 const MIB = 1024 * 1024;
 
@@ -53,5 +57,40 @@ describe("stagedName", () => {
 
   it("looks at the extension of the last path segment only", () => {
     expect(stagedName("dir.docx/readme", 1)).toBe("dir.docx/readme");
+  });
+});
+
+describe("isArchiveName", () => {
+  it.each(["pack.zipx", "a/backup.zip.bak", "OLD.TAR.old", "x.s2", "y.tbz2"])(
+    "takes %s for an archive, as gitleaks does",
+    (path) => {
+      expect(isArchiveName(path)).toBe(true);
+    },
+  );
+
+  it.each(["src/server.js", "x.zip.d/b.js", "notes.lzma.md", "blobs/x.bin"])(
+    "does not take %s for one",
+    (path) => {
+      expect(isArchiveName(path)).toBe(false);
+    },
+  );
+});
+
+describe("planTargets for an archive-like name", () => {
+  it.each([
+    ["app.browser.js", "app_browser.js"],
+    ["user.zipcode.ts", "user_zipcode.ts"],
+    ["build.target.json", "build_target.json"],
+    ["pack.tar.gz", "pack_tar_gz"],
+    ["PACK.ZIP", "PACK_ZIP"],
+    ["notes.tbz2", "notes_tbz2"],
+    ["data.lz", "data_lz"],
+    [".br", "_br"],
+  ])("adds for %s a copy that is not an archive: %s", (name, copy) => {
+    expect(planTargets("/tree", `a.zip/${name}`, 1, 7).names).toEqual([
+      `a.zip/${name}`,
+      `../text/7/a.zip/${copy}`,
+    ]);
+    expect(isArchiveName(copy)).toBe(false);
   });
 });

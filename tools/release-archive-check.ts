@@ -30,7 +30,7 @@ export const forbiddenEntries = (entries: readonly string[]): string[] =>
 /** A build path below a home directory in a pnpm directory name: the encoded
  * absolute path follows "file" directly, so a folder merely called "home"
  * deeper down does not count. */
-const HOME_PATH = /@file\++(?:Users|home|root|(?:private\+)?var\+root)\+/;
+const HOME_PATH = /@file\+(?:[^/]*\+)?(?:Users|home|root)\+/;
 
 /** Archive entries that embed a build path below a home directory. */
 export const homePathEntries = (entries: readonly string[]): string[] =>

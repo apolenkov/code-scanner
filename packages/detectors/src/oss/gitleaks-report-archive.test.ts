@@ -4,7 +4,7 @@ import { join, sep } from "node:path";
 
 import { afterAll, describe, expect, it } from "vitest";
 
-import { parseReport } from "./gitleaks-report.js";
+import { parseReport, reportedCutLimit } from "./gitleaks-report.js";
 
 const root = mkdtempSync(join(tmpdir(), "gitleaks-report-archive-"));
 mkdirSync(join(root, "repo"));
@@ -169,5 +169,16 @@ describe("parseReport — archive entries", () => {
     );
     expect(keysOf(byFile)).toEqual([name]);
     expect(byFile.get(name)?.[0]?.archiveMember).toBe("mid.zip!deep/p");
+  });
+});
+
+describe("reportedCutLimit", () => {
+  it("takes a very long staged set", () => {
+    const staged = new Set(
+      Array.from({ length: 200_000 }, (_, index) => `f${String(index)}.br`),
+    );
+    staged.add("a!b!c.zip");
+
+    expect(reportedCutLimit(staged, "/scan")).toBe(3);
   });
 });

@@ -198,15 +198,15 @@ const pickExcerpt = (best: string, candidate: string): string =>
     : best;
 
 const mergedSpan = (members: readonly Finding[]): FindingSpan | undefined => {
-  const spans = members.flatMap((member) =>
-    member.span === undefined ? [] : [member.span],
-  );
-  return spans.length === 0
-    ? undefined
-    : {
-        startLine: Math.min(...spans.map((span) => span.startLine)),
-        endLine: Math.max(...spans.map((span) => span.endLine)),
-      };
+  let startLine = Infinity;
+  let endLine = -Infinity;
+  for (const { span } of members) {
+    if (span !== undefined) {
+      startLine = Math.min(startLine, span.startLine);
+      endLine = Math.max(endLine, span.endLine);
+    }
+  }
+  return Number.isFinite(startLine) ? { startLine, endLine } : undefined;
 };
 
 /** Minimum detector count that raises confidence to medium. */

@@ -241,6 +241,8 @@ describe("release archive", () => {
       "file++++home+bob+src+packages+core_x",
       "file++++root+src+packages+core_x",
       "file++++private+var+root+src+packages+core_x",
+      "file++++var+home+alice+src+packages+core_x",
+      "file++++mnt+c+Users+alice+src+packages+core_x",
     ])("rejects a build path under another home folder: %s", (folder) => {
       const path = `node_modules/.pnpm/@codescan+core@${folder}/index.js`;
       expect(() => {

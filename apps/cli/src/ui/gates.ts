@@ -11,6 +11,7 @@ import type {
   ScanRunRecord,
 } from "@codescan/history";
 
+import { statusForCoverage } from "./read-coverage.js";
 import type { RunManager } from "./run-operations.js";
 
 export interface GateDto {
@@ -45,15 +46,21 @@ export interface GatesInput {
   readonly manifestTotal?: number;
 }
 
+/** Errors as the coverage counts them; `retryable` leaves out unread files,
+ * which no stream retry picks up. */
 const tallyFor = (
   files: readonly HistoryFileRow[],
   stream: string,
-): { errors: number; lastError?: string } => {
+): { errors: number; retryable: number; lastError?: string } => {
   const codes = new Map<string, number>();
   let errors = 0;
+  let retryable = 0;
   for (const row of files) {
-    if (row.streams.get(stream) !== "error") continue;
+    const stored = row.streams.get(stream);
+    if (stored === undefined || statusForCoverage(row, stored) !== "error")
+      continue;
     errors += 1;
+    retryable += Number(stored === "error");
     if (row.errorCode !== undefined) {
       codes.set(row.errorCode, (codes.get(row.errorCode) ?? 0) + 1);
     }
@@ -64,6 +71,7 @@ const tallyFor = (
   )[0];
   return {
     errors,
+    retryable,
     ...(top === undefined ? {} : { lastError: top[0] }),
   };
 };
@@ -157,7 +165,7 @@ export const computeGates = (input: GatesInput): Record<string, GateDto> => {
   // Null prototype: a custom detector id can be `__proto__`.
   const gates = Object.create(null) as Record<string, GateDto>;
   for (const stream of streams) {
-    const { errors, lastError } = tallyFor(input.files, stream);
+    const { errors, retryable, lastError } = tallyFor(input.files, stream);
     const pendingFiles = pendingFor(
       input.files,
       stream,
@@ -175,7 +183,7 @@ export const computeGates = (input: GatesInput): Record<string, GateDto> => {
       }),
       errors,
       pendingFiles,
-      ...gateAttempt(stream, errors, input.maxAttempts, input.retryAttempts),
+      ...gateAttempt(stream, retryable, input.maxAttempts, input.retryAttempts),
       ...(lastError === undefined ? {} : { lastError }),
     };
   }

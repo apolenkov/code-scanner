@@ -149,7 +149,7 @@ const recordFile = (
   for (const [id, status] of group.scan.perStream) {
     streams.set(id, reportedStatus(group.scan.group, status));
   }
-  const piStatus = piStreamStatusOf(scan, group);
+  const piStatus = piStreamStatusOf(group);
   if (piStatus !== undefined) {
     streams.set("pi", reportedStatus(group.scan.group, piStatus));
   }
@@ -224,7 +224,11 @@ const recordReadFile = (
   // state a Pi run stamped (spec dashboard-history).
   const pi: Pick<FileVerdict, "piStatus" | "piReason" | "piSelectionReason"> =
     (file.piStatus === undefined ? prior : file) ?? {};
-  for (const id of scan.streams) {
+  // Only a run with Pi states this exclusion; a Pi stream added later is
+  // not yet listed in the scan while it writes (spec dashboard-history).
+  const added: readonly DetectorId[] =
+    file.piReason === "file-excluded" ? ["pi"] : [];
+  for (const id of [...scan.streams, ...added]) {
     streams.set(id, "skipped");
   }
   const sha256 = prior?.sha256 ?? "";

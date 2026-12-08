@@ -79,6 +79,17 @@ environment or a file you pass with `--config`.
 `ui` also takes `--config <path>`. Every command takes `--help`, and
 `--version` prints the version.
 
+## Comparing repeated findings
+
+For findings combined from several detectors, the report id uses the file path,
+kind, first line and alphabetically first detector. Reordering detector output
+preserves that id. Moving the finding or changing the first detector can change
+it. The CLI's baseline facility uses a separate set of keyed digests for
+matching accepted findings across scans.
+
+See [fusion](../../packages/core/src/application/fusion.service.ts) and the
+[baseline matching rules](../../packages/core/src/domain/baseline.ts).
+
 ## Exit codes
 
 | Code | Meaning                                                                                               |
