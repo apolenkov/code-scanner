@@ -9,7 +9,7 @@ import type { Finding, PiReviewProvenance } from "../domain/finding.js";
 import type { DetectorId } from "../domain/finding-kind.js";
 import type { FileVerdict } from "../domain/verdict.js";
 import { compareStrings } from "./compare.js";
-import { reportedStatus } from "./reported-status.js";
+import { reportedStatus, streamStatusOf } from "./reported-status.js";
 import type {
   GroupScan,
   PiCoverageCounts,
@@ -155,27 +155,6 @@ const bumpCoverage = (
   } else {
     counter.skipped += files;
   }
-};
-
-// Two-phase groups keep pi's state on piStatus instead of the
-// per-stream ledger; not-selected and technical skips count as skipped
-// coverage, an error as error.
-const streamStatusOf = (
-  scan: GroupScan,
-  id: DetectorId,
-): StreamStatus | undefined => {
-  const status = scan.perStream.get(id);
-  if (status !== undefined) {
-    return status;
-  }
-  if (id !== "pi" || scan.piStatus === undefined) {
-    return undefined;
-  }
-  return scan.piStatus === "checked"
-    ? "checked"
-    : scan.piStatus === "error"
-      ? "error"
-      : "skipped";
 };
 
 export const sumCoverage = (

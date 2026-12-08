@@ -1,4 +1,5 @@
-import type { DedupeGroup, StreamStatus } from "./scan-types.js";
+import type { DetectorId } from "../domain/finding-kind.js";
+import type { DedupeGroup, GroupScan, StreamStatus } from "./scan-types.js";
 
 /** The stream status a user sees. A path-only group was never read, so a
  * repo-side detector's `checked` is reported as a skip; an error stays an
@@ -10,3 +11,24 @@ export const reportedStatus = (
   group.skippedReason !== undefined && status === "checked"
     ? "skipped"
     : status;
+
+// Two-phase groups keep pi's state on piStatus instead of the
+// per-stream ledger; not-selected and technical skips count as skipped
+// coverage, an error as error.
+export const streamStatusOf = (
+  scan: GroupScan,
+  id: DetectorId,
+): StreamStatus | undefined => {
+  const status = scan.perStream.get(id);
+  if (status !== undefined) {
+    return status;
+  }
+  if (id !== "pi" || scan.piStatus === undefined) {
+    return undefined;
+  }
+  return scan.piStatus === "checked"
+    ? "checked"
+    : scan.piStatus === "error"
+      ? "error"
+      : "skipped";
+};

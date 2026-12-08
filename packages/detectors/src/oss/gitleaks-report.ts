@@ -137,18 +137,21 @@ const ancestors = (path: string): string[] => {
   return parts.map((_, i) => parts.slice(0, i + 1).join("/"));
 };
 
+/** Matches a reported path against the staged set; see `matchReportedPath`. */
+export type StagedPathResolver = (reported: string) => {
+  readonly path: string | undefined;
+  readonly ambiguous: boolean;
+};
+
 /** Staged path for a reported one: exact, else — only among staged paths
  * with an ancestor directory spelled differently elsewhere in the set — by
  * the case/NFC-folded name. `Dir/sub/a.txt` and `dir/b.txt` share the
  * directory on a case-insensitive volume and gitleaks reports the spelling
  * on disk; any other case mismatch is not a staged file and stays
  * unmatched. Several folded candidates are ambiguous: no path, flagged. */
-const stagedPathResolver = (
+export const stagedPathResolver = (
   staged: ReadonlySet<string>,
-): ((reported: string) => {
-  readonly path: string | undefined;
-  readonly ambiguous: boolean;
-}) => {
+): StagedPathResolver => {
   const spellings = new Map<string, Set<string>>();
   for (const path of staged) {
     for (const dir of ancestors(path)) {
@@ -223,6 +226,33 @@ const reportedCandidates = (
   })),
 ];
 
+/** Safe cut count for `reportedCandidates` over the whole staged set. */
+export const reportedCutLimit = (
+  stagedPaths: ReadonlySet<string>,
+  scanRoot: string,
+): number =>
+  Math.max(0, ...[...stagedPaths].map(bangCount)) + bangCount(scanRoot) + 1;
+
+/** Applies the report path rule: the whole reported path, then each cut at
+ * a `!` left to right, rejecting `..` segments; the first staged match is
+ * returned. */
+export const matchReportedPath = (
+  file: string,
+  scanRoot: string,
+  resolveStaged: StagedPathResolver,
+  maxCuts: number,
+) =>
+  reportedCandidates(file, maxCuts)
+    .map(({ head, member }) => {
+      const reported = hasDotDotSegment(head)
+        ? ""
+        : (scanRelativePath(scanRoot, head) ?? "");
+      return { reported, member, ...resolveStaged(reported) };
+    })
+    .find(
+      ({ path, ambiguous: isAmbiguous }) => path !== undefined || isAmbiguous,
+    );
+
 /** report.json → findings per repo-relative path. Throws on unreadable,
  * oversized, non-JSON, or malformed-entry input — the caller types all of
  * it as oss-gitleaks-report-parse. Reported paths that match several staged
@@ -242,22 +272,12 @@ export const parseReport = (
   }
   const byFile = new Map<string, GitleaksFileFinding[]>();
   const resolveStaged = stagedPathResolver(stagedPaths);
-  const maxCuts =
-    Math.max(0, ...[...stagedPaths].map(bangCount)) + bangCount(scanRoot) + 1;
+  const maxCuts = reportedCutLimit(stagedPaths, scanRoot);
   for (const entry of parsed) {
     if (!isReportEntry(entry)) {
       throw new TypeError("gitleaks report entry has unexpected shape");
     }
-    const hit = reportedCandidates(entry.File, maxCuts)
-      .map(({ head, member }) => {
-        const reported = hasDotDotSegment(head)
-          ? ""
-          : (scanRelativePath(scanRoot, head) ?? "");
-        return { reported, member, ...resolveStaged(reported) };
-      })
-      .find(
-        ({ path, ambiguous: isAmbiguous }) => path !== undefined || isAmbiguous,
-      );
+    const hit = matchReportedPath(entry.File, scanRoot, resolveStaged, maxCuts);
     if (hit?.ambiguous === true) ambiguous.push(hit.reported);
     if (hit?.path === undefined) continue;
     const file = trackedOf.get(hit.path) ?? hit.path;

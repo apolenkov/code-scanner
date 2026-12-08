@@ -20,6 +20,7 @@ import type {
   HistoryFileRow,
   ScanRecord,
 } from "./history-store.js";
+import { piFieldsForGroup, piStreamStatusOf } from "./pi-file-state.js";
 import type { RunLock } from "./run-lock.js";
 import { inWriteTransaction } from "./run-lock.js";
 
@@ -136,32 +137,23 @@ const groupFlagged = (
   ) ||
   clearedErrorStaysFlagged(ctx, scanId, group, path, prior);
 
-/** Pi state of this emission, else the kept state of the same bytes. */
-const piFieldsForGroup = (
-  group: GroupCompleted,
-  prior: HistoryFileRow | undefined,
-) => {
-  const same = prior?.sha256 === group.sha256 ? prior : undefined;
-  return {
-    status: group.scan.piStatus ?? same?.piStatus,
-    reason: group.scan.piReason ?? same?.piReason,
-    selection: group.scan.piSelectionReason ?? same?.piSelectionReason,
-  };
-};
-
 /** Merge one group's stream results with prior rows for the same bytes. */
 const recordFile = (
   ctx: FileWritesCtx,
-  scanId: string,
+  scan: ScanRecord,
   group: GroupCompleted,
   emission: Emission,
   path: string,
 ): void => {
-  const { prior, streams } = fileState(ctx, scanId, path, group.sha256);
+  const { prior, streams } = fileState(ctx, scan.id, path, group.sha256);
   for (const [id, status] of group.scan.perStream) {
     streams.set(id, reportedStatus(group.scan.group, status));
   }
-  const flagged = groupFlagged(ctx, scanId, group, emission, path, prior);
+  const piStatus = piStreamStatusOf(scan, group);
+  if (piStatus !== undefined) {
+    streams.set("pi", reportedStatus(group.scan.group, piStatus));
+  }
+  const flagged = groupFlagged(ctx, scan.id, group, emission, path, prior);
   const pi = piFieldsForGroup(group, prior);
   const { verdict, skipReason, errorCode } = fileVerdictParts(
     group.scan.errorCode,
@@ -174,7 +166,7 @@ const recordFile = (
     pi.status,
   );
   ctx.stmts.upsertFile.run(
-    scanId,
+    scan.id,
     path,
     group.sha256,
     verdict,
@@ -197,7 +189,8 @@ const fencedRecordGroup = (
   // Existence is probed inside the write transaction, behind the
   // ownership check — a fenced-out caller learns only ownership loss,
   // never whether the scan id exists.
-  const reveal = ctx.requireScan(scanId).reveal;
+  const scan = ctx.requireScan(scanId);
+  const reveal = scan.reveal;
   assertActiveRun(ctx, scanId, o.owner, o.runId);
   const superseded = supersedeCheckedStreams(ctx, scanId, group);
   insertFindings(ctx, scanId, group, reveal, o.runId);
@@ -207,7 +200,7 @@ const fencedRecordGroup = (
   // table. See fileVerdictParts for the verdict precedence.
   const findingPaths = new Set(group.scan.findings.flatMap((f) => f.paths));
   for (const path of group.paths) {
-    recordFile(ctx, scanId, group, { findingPaths, superseded }, path);
+    recordFile(ctx, scan, group, { findingPaths, superseded }, path);
   }
   for (const key of group.resumeKeys) {
     ctx.stmts.insertDone.run(scanId, key, o.runId ?? null);

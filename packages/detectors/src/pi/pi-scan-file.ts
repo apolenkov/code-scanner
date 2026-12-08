@@ -95,6 +95,36 @@ const addUsage = (
   attempts: (sum.attempts ?? 0) + (used?.attempts ?? 1),
 });
 
+/** A cancelled run still returns the findings of windows already checked;
+ * without any it stays the ordinary skipped cancellation result. */
+const abortedResult = (tally: WindowTally): DetectorResult =>
+  tally.findings.length === 0
+    ? cancelledResult
+    : {
+        status: "error",
+        code: "pi-scan-aborted",
+        findings: tally.findings,
+        usage: tally.usage,
+      };
+
+/** The result that ends a windowed file early: a skipped window (after an abort
+ * the findings of earlier windows are kept) or a failed one. */
+const stoppedResult = (
+  input: DetectorInput,
+  tally: WindowTally,
+  result: Exclude<DetectorResult, { readonly status: "ok" }>,
+): DetectorResult => {
+  if (result.status === "skipped") {
+    return hasBeenCancelled(input) ? abortedResult(tally) : result;
+  }
+  return {
+    status: "error",
+    code: result.code,
+    usage: addUsage(tally.usage, result.usage),
+    ...(tally.findings.length === 0 ? {} : { findings: tally.findings }),
+  };
+};
+
 const scanWindowed = async (
   input: DetectorInput,
   context: PiMessageContext,
@@ -103,22 +133,13 @@ const scanWindowed = async (
 ): Promise<DetectorResult> => {
   let tally = NO_TALLY;
   for (const window of windows) {
-    if (hasBeenCancelled(input)) return cancelledResult;
+    if (hasBeenCancelled(input)) return abortedResult(tally);
     const result = await scanWindow(input, context, version, window);
-    if (result.status === "skipped") return result;
-    const usage = addUsage(tally.usage, result.usage);
-    if (result.status === "error") {
-      return {
-        status: "error",
-        code: result.code,
-        usage,
-        ...(tally.findings.length === 0 ? {} : { findings: tally.findings }),
-      };
-    }
+    if (result.status !== "ok") return stoppedResult(input, tally, result);
     tally = {
       findings: [...tally.findings, ...result.findings],
       diagnostics: [...tally.diagnostics, ...(result.diagnostics ?? [])],
-      usage,
+      usage: addUsage(tally.usage, result.usage),
     };
   }
   return {

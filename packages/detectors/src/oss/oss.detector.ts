@@ -252,7 +252,10 @@ const engineResult = (
   });
   if (!gitleaksResult.ok) return failed(gitleaksResult.code);
   // The fallback run left archives packed: only archive files are incomplete.
-  if (gitleaksResult.archiveFallback === true && isStagedArchive(path)) {
+  if (
+    (gitleaksResult.archiveFallback === true && isStagedArchive(path)) ||
+    gitleaksResult.incompleteArchives?.has(path) === true
+  ) {
     return failed("oss-gitleaks-incomplete");
   }
   if (!fioResult.ok) {

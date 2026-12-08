@@ -32,13 +32,33 @@ const coverageAfterStatus = (
   errors: current.errors + Number(status === "error"),
 });
 
+/** The first read could not open the file, so no stream received it. A row
+ * where some stream already holds "error" failed on a later read: its
+ * skipped streams were skipped on their own. */
+const neverRead = (row: HistoryFileRow): boolean =>
+  row.verdict === "error" &&
+  (row.errorCode === "file-stat-failed" ||
+    row.errorCode === "file-read-failed") &&
+  ![...row.streams.values()].includes("error");
+
+/** Such a file stores "skipped" per stream; coverage counts it as an error
+ * (spec dashboard-history). */
+const statusForCoverage = (
+  row: HistoryFileRow,
+  status: GroupStreamStatus,
+): GroupStreamStatus =>
+  status === "skipped" && neverRead(row) ? "error" : status;
+
 export const coverageFromFiles = (
   files: readonly HistoryFileRow[],
 ): Record<string, ApiStreamCoverage> => {
   const tally = new Map<string, ApiStreamCoverage>();
   for (const row of files) {
     for (const [stream, status] of row.streams) {
-      tally.set(stream, coverageAfterStatus(tally.get(stream), status));
+      tally.set(
+        stream,
+        coverageAfterStatus(tally.get(stream), statusForCoverage(row, status)),
+      );
     }
   }
   // Null prototype: a custom detector id can be `__proto__`, and a plain

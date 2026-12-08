@@ -92,7 +92,9 @@ environment or a file you pass with `--config`.
 | 129  | SIGHUP (closed terminal or ssh session) stopped `scan`                                                |
 
 A check error means that a file could not be read (permissions, I/O error) or
-that a detector returned no answer. Such a file counts in the `errors` coverage,
+that a detector returned no answer. So does an archive that holds archives nested
+deeper than two levels: Gitleaks does not open them, and the outer archive gets
+`oss-gitleaks-incomplete`. Such a file counts in the `errors` coverage,
 and `scan` writes the number of files and the error codes to stderr, without
 paths. `--no-fail` does not affect code 3. Only `--allow-check-errors` restores
 the earlier behaviour, where check errors leave the code alone. When a run has
