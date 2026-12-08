@@ -118,6 +118,32 @@ describe("detector error with findings", () => {
     });
   });
 
+  it("a stopped retry keeps the failure and the findings of the first attempt", async () => {
+    const results: DetectorResult[] = [
+      failingWith([FINDING]),
+      { status: "skipped", reason: "oss-scan-aborted" },
+    ];
+    const { deps } = harness(
+      () =>
+        results.shift() ?? { status: "skipped", reason: "oss-scan-aborted" },
+    );
+    const out = await runScan(CONFIG, {
+      ...deps,
+      streamRetry: { maxAttempts: 1 },
+    });
+
+    expect(results).toHaveLength(0);
+    expect(out.findings).toHaveLength(1);
+    expect(out.files[0]).toMatchObject({
+      verdict: "error",
+      code: "oss-fio-timeout",
+    });
+    expect(out.diagnostics.map((entry) => entry.code)).toEqual([
+      "oss-fio-timeout",
+    ]);
+    expect(out.coverage.oss).toMatchObject({ errors: 1, skipped: 0 });
+  });
+
   it("a successful retry replaces the findings of the failed attempt", async () => {
     const results: DetectorResult[] = [
       failingWith([FINDING]),

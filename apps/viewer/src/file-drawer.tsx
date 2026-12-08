@@ -19,7 +19,16 @@ const SKIP_LABELS: Readonly<Record<string, string>> = {
   untracked: "File is not tracked by Git",
 };
 
+const GITLEAKS_FAILED = "Gitleaks could not check this file";
+
 const ERROR_LABELS: Readonly<Record<string, string>> = {
+  "oss-fio-timeout": "The name check ran out of time on this file",
+  "oss-fio-worker": "The name check failed on this file",
+  "oss-gitleaks-spawn": GITLEAKS_FAILED,
+  "oss-gitleaks-exit": GITLEAKS_FAILED,
+  "oss-gitleaks-report-parse": GITLEAKS_FAILED,
+  "oss-gitleaks-staging": GITLEAKS_FAILED,
+  "oss-gitleaks-stage-collision": GITLEAKS_FAILED,
   "file-read-failed": "File could not be read",
   "file-stat-failed": "File metadata could not be read",
   "file-changed": "File changed during the scan",

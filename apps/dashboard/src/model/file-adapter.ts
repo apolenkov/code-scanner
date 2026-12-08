@@ -78,7 +78,7 @@ const mapFileRow = (
         ...common,
         verdict: "error",
         code: row.errorCode ?? "unknown",
-        findingIds: [],
+        findingIds,
       };
     case "skipped":
       return {

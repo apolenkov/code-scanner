@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 import type {
@@ -171,6 +172,13 @@ describe("renderSarif", () => {
       engines: ["gitleaks"],
       detectorRuleId: "corp-internal-domain",
     });
+  });
+
+  it("keeps TOOL_VERSION equal to the package version", () => {
+    const manifest = JSON.parse(
+      readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+    ) as { version: string };
+    expect(TOOL_VERSION).toBe(manifest.version);
   });
 
   it("emits one result per path of a fused finding and uses TOOL_VERSION", () => {

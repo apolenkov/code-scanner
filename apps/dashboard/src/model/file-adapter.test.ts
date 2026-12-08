@@ -57,6 +57,22 @@ describe("toViewerFileVerdicts", () => {
     ]);
   });
 
+  it("keeps the findings of a file that ended with an error", () => {
+    const row: ApiFileRow = {
+      path: "src/b.ts",
+      sha256: "b".repeat(64),
+      verdict: "error",
+      errorCode: "oss-fio-timeout",
+      streams: { oss: "error" },
+    };
+    expect(
+      toViewerFileVerdicts(
+        [row],
+        [makeFinding({ id: "f1", paths: ["src/b.ts"] })],
+      )[0]?.findingIds,
+    ).toEqual(["f1"]);
+  });
+
   it("fails closed when a skipped API row has no reason", () => {
     const row: ApiFileRow = {
       path: "src/c.ts",
