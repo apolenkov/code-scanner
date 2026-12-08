@@ -27,15 +27,25 @@ const FORBIDDEN: readonly RegExp[] = [
 export const forbiddenEntries = (entries: readonly string[]): string[] =>
   entries.filter((entry) => FORBIDDEN.some((re) => re.test(entry)));
 
-/** A home folder in the build path that pnpm encodes into a directory name
- * under `.pnpm/`: a whole segment `Users`, `home` or `root` at any depth. A
- * folder that only contains such a word, and a name outside `.pnpm/`, do not
- * count. */
-const HOME_PATH = /\.pnpm\/[^/]*@file\+(?:[^/]*\+)?(?:Users|home|root)\+/;
+/** A home folder in the build path that pnpm encodes into a directory name:
+ * a whole segment `Users`, `home` or `root` at any depth. A folder that only
+ * contains such a word does not count. */
+const HOME_BUILD_DIR = /@file\+(?:.*\+)?(?:Users|home|root)\+/;
+
+/** Only directories below `.pnpm/` carry a build path: a file name, or the
+ * same text elsewhere, is not one. */
+const hasHomeBuildDir = (entry: string): boolean => {
+  const folders = entry.split("/").slice(0, -1);
+  const store = folders.indexOf(".pnpm");
+  return (
+    store !== -1 &&
+    folders.slice(store + 1).some((folder) => HOME_BUILD_DIR.test(folder))
+  );
+};
 
 /** Archive entries that embed a build path below a home directory. */
 export const homePathEntries = (entries: readonly string[]): string[] =>
-  entries.filter((entry) => HOME_PATH.test(entry));
+  entries.filter((entry) => hasHomeBuildDir(entry));
 
 const BLOCK = 512;
 /** [start, end) of the ustar header fields that are read here. */
