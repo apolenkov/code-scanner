@@ -4,7 +4,6 @@ import vitest from "@vitest/eslint-plugin";
 import type { ESLint, Linter } from "eslint";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 import react from "eslint-plugin-react";
-import reactCompiler from "eslint-plugin-react-compiler";
 import reactHooks from "eslint-plugin-react-hooks";
 
 const reactHooksPlugin = reactHooks as unknown as ESLint.Plugin;
@@ -23,7 +22,6 @@ const unrestrictedTestContourRules: Linter.RulesRecord = {
   "sonarjs/cognitive-complexity": "off",
   "sonarjs/no-nested-functions": "off",
   "@typescript-eslint/no-magic-numbers": "off",
-  "react-compiler/react-compiler": "off",
 };
 
 export const overrideConfig: Linter.Config[] = [
@@ -40,7 +38,7 @@ export const overrideConfig: Linter.Config[] = [
     },
   },
   // React surface: the report viewer and the dashboard are the only
-  // React code in the repo, so react/jsx-a11y/react-hooks/react-compiler are
+  // React code in the repo, so react/jsx-a11y/react-hooks are
   // scoped to apps/{viewer,dashboard} instead of the base block.
   {
     files: ["apps/viewer/**/*.{ts,tsx}", "apps/dashboard/**/*.{ts,tsx}"],
@@ -48,7 +46,6 @@ export const overrideConfig: Linter.Config[] = [
       react,
       "jsx-a11y": jsxA11y,
       "react-hooks": reactHooksPlugin,
-      "react-compiler": reactCompiler,
     },
     settings: { react: { version: "detect" } },
     rules: {
@@ -65,7 +62,7 @@ export const overrideConfig: Linter.Config[] = [
       ],
       // Full v7 recommended preset: the classic two rules plus the
       // React-Compiler-powered diagnostics (purity, set-state-in-effect,
-      // immutability, refs, …) that pair with react-compiler/react-compiler.
+      // immutability, refs, …).
       ...reactHooks.configs.recommended.rules,
       "react-hooks/exhaustive-deps": "error",
       // Destructure hooks that bundle refs with data; deliberate render-time
@@ -74,9 +71,10 @@ export const overrideConfig: Linter.Config[] = [
       // Effect-owned external sync and timer choreography require a reasoned
       // per-site disable.
       "react-hooks/set-state-in-effect": "error",
-
-      // React Compiler (React 19)
-      "react-compiler/react-compiler": "error",
+      // Not in the recommended preset: hooks passed around or swapped as
+      // values, and invalid JavaScript the compiler analysis rejects.
+      "react-hooks/hooks": "error",
+      "react-hooks/syntax": "error",
     },
   },
   // The focused drawer and its descendants share Escape handling. Preserve
@@ -103,9 +101,9 @@ export const overrideConfig: Linter.Config[] = [
       "**/*.spec.tsx",
       "**/__tests__/**",
     ],
-    // jsx-a11y and react-compiler are registered here because the relaxations
-    // below reference their rules by name even outside apps/viewer.
-    plugins: { vitest, "jsx-a11y": jsxA11y, "react-compiler": reactCompiler },
+    // jsx-a11y is registered here because the relaxations below reference its
+    // rules by name even outside apps/viewer.
+    plugins: { vitest, "jsx-a11y": jsxA11y },
     rules: {
       // `expect(mock.method)` is the whole point of a spy assertion, but the
       // base rule cannot tell it from a genuine `this`-losing method capture,
@@ -176,7 +174,6 @@ export const overrideConfig: Linter.Config[] = [
       "**/*-fixture.{ts,tsx}",
       "**/*-test-fixture.{ts,tsx}",
     ],
-    plugins: { "react-compiler": reactCompiler },
     rules: unrestrictedTestContourRules,
   },
 ];

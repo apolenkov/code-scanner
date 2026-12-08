@@ -67,6 +67,14 @@ overrides:
   # GHSA-37g9-w4hg-h9qr (high): ws >=8.0.0 <8.23.0 memory exhaustion;
   # reached through puppeteer-core in the docs diagram tooling.
   ws: ">=8.23.0 <9"
+  # GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4: minimatch <11.0.8.
+  # @stryker-mutator/core (also 10.1.1) declares ~10.2.4, so its edge is
+  # overridden; drop this entry once Stryker moves to 11.
+  "@stryker-mutator/core>minimatch": ">=11.0.8 <12"
+  # GHSA-q8mj-m7cp-5q26, GHSA-x5fp-wj9c-mxmx, GHSA-4mjr-xmp4-gh2g,
+  # GHSA-6pq8-jhm2-2vcw: qs <6.16.1. typed-rest-client 2.3.x (used by
+  # Stryker) pins qs 6.15.1 exactly.
+  "typed-rest-client>qs": ">=6.16.1 <7"
 
 # Dependency-audit policy: `pnpm audit --audit-level high` runs in CI and
 # must stay clean. The ONLY tolerated-advisory mechanism is ignoreGhsas —
@@ -74,27 +82,7 @@ overrides:
 # affected dependency path, why it is tolerable and a re-check date.
 # Suppressing by package name or severity is not permitted.
 auditConfig:
-  ignoreGhsas:
-    # GHSA-vfj7-8cjw-p6xm (high, ReDoS in braces <= 3.0.3, no patched
-    # version published). Reachable only through dev tooling glob patterns
-    # that no scanned repository controls: knip > fast-glob > micromatch,
-    # @fission-ai/openspec > fast-glob > micromatch and
-    # apps/viewer > vite-plugin-singlefile > micromatch. Nothing on this
-    # path ships in the packed CLI. Re-check at the next dependency refresh
-    # (no later than 2027-01-15).
-    - GHSA-vfj7-8cjw-p6xm
-    # GHSA-mrhx-c7xc-m3w5 (high, zod <4.6.6 exhausts memory when an
-    # unconstrained array schema validates a large array). Every zod edge but
-    # one resolves the patched 4.6.7; the remaining path is
-    # eslint-plugin-react-compiler@19.1.0-rc.2 (latest) > zod ^3.22.4 plus its
-    # zod-validation-error ^3.0.3. The plugin calls z.function().args() while
-    # loading, an API zod 4 removed, so overriding that edge to 4.6.7 crashes
-    # `pnpm lint` (confirmed by loading the plugin against zod 4.6.5). The
-    # plugin only validates repository-controlled compiler options at lint
-    # time — no external input and nothing ships in the packed CLI. Re-check
-    # at the next dependency refresh, when the plugin moves to zod 4
-    # (no later than 2027-01-15).
-    - GHSA-mrhx-c7xc-m3w5
+  ignoreGhsas: []
 
 minimumReleaseAgeExclude:
   - "@pnpm/exe.android-arm64@12.12.0"
