@@ -2,7 +2,7 @@
 // which groups share one batched detector call. Pure over the group list,
 // cache and resume state — deterministic.
 
-import { cacheKey } from "./cache.port.js";
+import { cacheKeyFor } from "./cache.port.js";
 import type { Detector, DetectorBatching } from "./detector.port.js";
 import { canReusePiResult } from "./pi-result-reuse.js";
 import type { DispatchScope } from "./scan-dispatch.js";
@@ -54,10 +54,11 @@ export const needsBatchScan = (
     streamResumed(group, detector, scope.config, scope.runDeps) === undefined &&
     (!reusable ||
       scope.runDeps.cache.get(
-        cacheKey(
+        cacheKeyFor(
           group.canonical.sha256,
-          detector.version,
+          detector,
           scope.config.configHash,
+          group.paths,
         ),
       ) === undefined)
   );

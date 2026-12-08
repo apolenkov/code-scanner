@@ -131,7 +131,7 @@ describe("resolveOssTools", () => {
 
 describe("OSS detector cache version", () => {
   it("changes after tracked-only Gitleaks behavior is corrected", () => {
-    expect(OSS_DETECTOR_VERSION).toBe("oss@0.4.0");
+    expect(OSS_DETECTOR_VERSION).toBe("oss@0.5.0");
   });
 });
 
@@ -151,6 +151,7 @@ describe("tools selection", () => {
     // Path-only items have no decoded text — fio has nothing to inspect,
     // so the stream honestly reports them skipped instead of checked.
     expect(detector.scansSkipped).toBe(false);
+    expect(detector.dependsOnPaths).toBe(false);
     if (result.status !== "ok") throw new Error("expected ok");
     expect(result.findings.map((finding) => finding.kind)).toEqual([
       "person-name",
@@ -179,6 +180,7 @@ describe("tools selection", () => {
     );
     await detector.close();
     expect(detector.scansSkipped).toBe(true);
+    expect(detector.dependsOnPaths).toBe(true);
     if (result.status !== "ok") throw new Error("expected ok");
     const kinds = result.findings.map((finding) => finding.kind);
     expect(kinds).toContain("internal-domain");

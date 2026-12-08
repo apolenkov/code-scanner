@@ -2,7 +2,7 @@
 // safe codes, masked findings, and exceptions contained at this boundary.
 
 import type { FileItem } from "../domain/file-item.js";
-import { cacheKey } from "./cache.port.js";
+import { cacheKeyFor } from "./cache.port.js";
 import type {
   Detector,
   DetectorResult,
@@ -45,6 +45,7 @@ const scanDetectorSafely = async ({
     return await detector.scan({
       item: item ?? { ...group.canonical, text: "" },
       signal: signalForStream(deps, detector.id),
+      ...(detector.dependsOnPaths === true ? { paths: group.paths } : {}),
       ...field("skippedReason", group.skippedReason),
     });
   } catch {
@@ -156,7 +157,12 @@ export const scanWithCache = async (
     detector.id !== "pi" || canReusePiResult(detector.piReviewProvenance);
   const key =
     group.skippedReason === undefined && reusable
-      ? cacheKey(group.canonical.sha256, detector.version, config.configHash)
+      ? cacheKeyFor(
+          group.canonical.sha256,
+          detector,
+          config.configHash,
+          group.paths,
+        )
       : undefined;
   const cached = key === undefined ? undefined : deps.cache.get(key);
   if (cached !== undefined) {

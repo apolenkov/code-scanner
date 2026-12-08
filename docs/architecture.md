@@ -469,6 +469,7 @@ interface Detector {
   version: string; // входит в cache key и detectorVersion
   piReviewProvenance?: PiReviewProvenance; // доверенная личность маршрута и модели Pi
   scansSkipped?: boolean; // видит path-only псевдо-группы
+  dependsOnPaths?: boolean; // получает все пути одинаковых файлов; пути входят в cache key
   concurrency?: number; // свой лимит параллельности (custom-детекторы)
   batching?: DetectorBatching; // опционально: упаковка мелких групп (agw всегда; pi — по умолчанию, отключается --no-pi-batch)
   scan(input: DetectorInput): Promise<DetectorResult>;
@@ -518,7 +519,10 @@ skipped-вердикты; `untracked` отсутствуют в результа
 
 ## Кэш и детерминизм
 
-Ключ = sha256(content) + detectorVersion + configHash. Кэш хранит
+Ключ = sha256(content) + detectorVersion + configHash. У детектора, результат
+которого зависит и от имен (`oss` с gitleaks: часть имен он не читает), в ключ
+входят пути одинаковых файлов, поэтому копия или переименование проверяются
+заново. Кэш хранит
 **нормализованные замаскированные** находки; hit перевыводит paths/id по
 дедуп-группе текущего прогона. `reveal` или `cache.enabled:false` →
 null-store внутри `runScan` (проводку нельзя забыть). Ошибки пакетных
