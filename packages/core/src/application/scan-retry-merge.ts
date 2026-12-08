@@ -61,20 +61,12 @@ const mergedFindings = (
 };
 
 /** Retried streams whose new outcome counts. A retry that was stopped or
- * skipped says nothing about a stream that already reported findings, so
- * that stream keeps its failed attempt. */
+ * skipped never answers, so the stream keeps its earlier attempt. */
 const answeredStreams = (
-  base: GroupScan,
   retry: GroupScan,
   retried: ReadonlySet<DetectorId>,
 ): ReadonlySet<DetectorId> =>
-  new Set(
-    [...retried].filter(
-      (id) =>
-        retry.perStream.get(id) !== "skipped" ||
-        !base.findings.some((finding) => finding.detectors[0] === id),
-    ),
-  );
+  new Set([...retried].filter((id) => retry.perStream.get(id) !== "skipped"));
 
 /** Fold one retry outcome into the group's running result: answered
  * streams take the new status and diagnostics, every other stream keeps
@@ -91,7 +83,7 @@ const mergeEmissions = (
   retry: GroupScan,
   retried: ReadonlySet<DetectorId>,
 ): MergedEmissions => {
-  const answered = answeredStreams(base, retry, retried);
+  const answered = answeredStreams(retry, retried);
   const perStream = new Map([
     ...base.perStream,
     ...[...retry.perStream].filter(([id]) => answered.has(id)),

@@ -75,6 +75,8 @@ export type GitleaksRunResult =
       readonly ok: true;
       /** repo-relative path → findings of that file. */
       readonly byFile: ReadonlyMap<string, readonly GitleaksFileFinding[]>;
+      /** The archive run failed and the plain rerun answered instead. */
+      readonly archiveFallback?: boolean;
       /** Non-fatal notes (e.g. oss-gitleaks-cleanup) — the scan itself
        * succeeded; present only when there is something to say. */
       readonly diagnostics?: readonly ScanDiagnostic[];
@@ -217,8 +219,12 @@ const scanInDir = async (
     ...(run.diagnostics ?? []),
     ...collisionNote(prepared.collisions),
   ];
-  return report.ok && notes.length > 0
-    ? { ...report, diagnostics: notes }
+  return report.ok
+    ? {
+        ...report,
+        ...(run.archiveFallback === true ? { archiveFallback: true } : {}),
+        ...(notes.length === 0 ? {} : { diagnostics: notes }),
+      }
     : report;
 };
 

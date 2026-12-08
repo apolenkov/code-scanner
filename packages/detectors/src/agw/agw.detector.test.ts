@@ -351,6 +351,39 @@ describe("createAgwDetector", () => {
     expect(result.findings[0]?.confidence).toBe("low");
   });
 
+  it("a later chunk failure keeps earlier findings", async () => {
+    const { fetchImpl: inner } = namesAgw(["Jane Doe"], 10_000);
+    let submits = 0;
+    const fetchImpl = ((
+      url: Parameters<typeof fetch>[0] | URL,
+      init?: RequestInit,
+    ) => {
+      if (init?.method === "POST") {
+        submits += 1;
+        if (submits > 1) return Promise.resolve(jsonResponse(400, {}));
+      }
+      return inner(url, init);
+    }) as typeof fetch;
+    const detector = createAgwDetector({
+      ...baseOptions,
+      fetchImpl,
+      chunkChars: 20,
+      overlapChars: 4,
+    });
+
+    const result = await detector.scan(
+      input(item("a.ts", `Jane Doe\n${"x".repeat(100)}`)),
+    );
+
+    expect(submits).toBe(2);
+    expect(result.status).toBe("error");
+    if (result.status !== "error") return;
+    expect(result.code).toBe("agw-submit-rejected");
+    expect(result.findings?.map((finding) => finding.excerpt)).toContain(
+      "Jane Doe",
+    );
+  });
+
   it("AGW error → DetectorResult.error with a code", async () => {
     const fetchImpl = (() =>
       Promise.resolve(jsonResponse(500, {}))) as typeof fetch;

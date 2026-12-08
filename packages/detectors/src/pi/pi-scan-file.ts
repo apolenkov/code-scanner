@@ -108,7 +108,12 @@ const scanWindowed = async (
     if (result.status === "skipped") return result;
     const usage = addUsage(tally.usage, result.usage);
     if (result.status === "error") {
-      return { status: "error", code: result.code, usage };
+      return {
+        status: "error",
+        code: result.code,
+        usage,
+        ...(tally.findings.length === 0 ? {} : { findings: tally.findings }),
+      };
     }
     tally = {
       findings: [...tally.findings, ...result.findings],
