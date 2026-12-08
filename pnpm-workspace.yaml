@@ -72,7 +72,7 @@ overrides:
   # overridden; drop this entry once Stryker moves to 11.
   "@stryker-mutator/core>minimatch": ">=11.0.8 <12"
   # GHSA-q8mj-m7cp-5q26, GHSA-x5fp-wj9c-mxmx, GHSA-4mjr-xmp4-gh2g,
-  # GHSA-6pq8-jhm2-2vcw: qs <6.16.1. typed-rest-client 2.3.x (used by
+  # GHSA-6pq8-jhm2-2vcw: qs <6.16.1. typed-rest-client 2.3.1 (used by
   # Stryker) pins qs 6.15.1 exactly.
   "typed-rest-client>qs": ">=6.16.1 <7"
 

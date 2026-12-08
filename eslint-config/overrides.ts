@@ -71,6 +71,8 @@ export const overrideConfig: Linter.Config[] = [
       // Effect-owned external sync and timer choreography require a reasoned
       // per-site disable.
       "react-hooks/set-state-in-effect": "error",
+      // Known gap of eslint-plugin-react-hooks 7.1.1: the compiler diagnostics
+      // skip a file whose only components are wrapped in memo or forwardRef.
       // Not in the recommended preset: hooks passed around or swapped as
       // values, and invalid JavaScript the compiler analysis rejects.
       "react-hooks/hooks": "error",
