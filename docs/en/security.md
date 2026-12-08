@@ -62,7 +62,8 @@ findings. The `oss` stream runs Gitleaks with `--ignore-gitleaks-allow` and neve
 honours a `.gitleaksignore` from the repository.
 
 A baseline (`--write-baseline`, `--baseline`) is an allow-list of findings by
-keyed hash. It changes only the exit code: the report stays complete. The file is
+keyed hash. It changes only the exit code: the report stays complete. It does not suppress
+check errors: those still give exit code 3. The file is
 read as a bounded regular file (at most 4 MiB, no symlinks) and written atomically
 with mode 0600. Each entry is an HMAC-SHA256 of the finding kind, the path and the
 masked fragment, keyed by `CODESCAN_BASELINE_KEY` (at least 16 characters, a CI

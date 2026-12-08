@@ -51,14 +51,15 @@ export const resumeKey = (group: DedupeGroup, streamKey: string): string =>
 export interface ProgressTracker {
   /** Enters a phase and emits the snapshot. */
   readonly enter: (phase: ScanPhase) => ScanProgress;
-  /** Fixes the group total, books the read-phase skipped files as
-   * skipped for every stream (as coverage does) and enters `scan`.
+  /** Fixes the group total, books the read-phase skips and read errors
+   * for every stream (as coverage does) and enters `scan`.
    * `files` is the file-unit denominator (sum of group paths +
    * read skips); absent on old callers — snapshots then omit it. */
   readonly begin: (
     total: number,
     readSkipped: number,
     files?: number,
+    readErrors?: number,
   ) => ScanProgress;
   /** Records a completed group and emits the snapshot. Per-stream
    * counters advance by the group's path count — file units, as
@@ -209,11 +210,12 @@ export const createProgressTracker = (
       state.phase = phase;
       return emit();
     },
-    begin: (total, readSkipped, files) => {
+    begin: (total, readSkipped, files, readErrors = 0) => {
       state.total = total;
       if (files !== undefined) state.files = files;
       for (const counter of counters.values()) {
         counter.skipped += readSkipped;
+        counter.errors += readErrors;
       }
       state.phase = "scan";
       return emit();

@@ -96,10 +96,10 @@ export interface ResolveInputDeps {
   readonly trustedConfig?: ScanFileConfig;
 }
 
-/** Reads the config file; undefined = absent (defaults apply — spec
- * cli-contract). Any other failure reports to io and yields undefined
- * through the `failed` flag so the caller can distinguish "absent" from
- * "unreadable". */
+/** Reads the config file; an absent auto-discovered file yields undefined
+ * (defaults apply — spec cli-contract), while an explicitly named file must
+ * exist. Any other failure reports to io and yields `ok: false` so the caller
+ * can distinguish "absent" from "unreadable". */
 const readScanConfigFile = async (
   args: ScanArgs,
   targetDir: string,
@@ -108,11 +108,16 @@ const readScanConfigFile = async (
   readonly file: ScanFileConfig | undefined;
   readonly ok: boolean;
 }> => {
+  const path = resolveConfigPath(args, targetDir);
   try {
-    return {
-      file: await readConfigFile(resolveConfigPath(args, targetDir)),
-      ok: true,
-    };
+    const file = await readConfigFile(path);
+    // An auto-discovered file may be absent (defaults apply), but a path the
+    // user named explicitly must exist (spec cli-contract).
+    if (file === undefined && args.configPath !== undefined) {
+      io.err(`config error: config file not found: ${path}\n`);
+      return { file: undefined, ok: false };
+    }
+    return { file, ok: true };
   } catch (error) {
     const detail =
       error instanceof ConfigFileError

@@ -39,6 +39,7 @@ const SCAN_OPTIONS = {
   "no-cache": { type: "boolean" },
   reveal: { type: "boolean" },
   "no-fail": { type: "boolean" },
+  "allow-check-errors": { type: "boolean" },
   baseline: { type: "string" },
   "write-baseline": { type: "string" },
   config: { type: "string" },
@@ -145,6 +146,10 @@ const scanFlagsFrom = (v: ScanValues): ScanFlagValues => ({
   ...withOpt("noCache", v["no-cache"] === true ? true : undefined),
   ...withOpt("reveal", v.reveal === true ? true : undefined),
   ...withOpt("noFail", v["no-fail"] === true ? true : undefined),
+  ...withOpt(
+    "allowCheckErrors",
+    v["allow-check-errors"] === true ? true : undefined,
+  ),
 });
 
 const configOption = (path: string | undefined) =>

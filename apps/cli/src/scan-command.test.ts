@@ -53,6 +53,8 @@ const historyControls = vi.hoisted(() => ({
 const detectorControls = vi.hoisted(() => ({
   calls: [] as string[],
   stopAtPath: undefined as string | undefined,
+  /** Path whose scan fails with oss-fio-timeout, before any stop signal. */
+  errorAtPath: undefined as string | undefined,
   /** Signals the detector delivers, in order, when it reaches stopAtPath. */
   signals: ["SIGINT"] as ("SIGINT" | "SIGTERM" | "SIGHUP")[],
   emergencyCleanups: [] as string[],
@@ -144,6 +146,12 @@ vi.mock("@codescan/detectors", async (importOriginal) => {
         detectorControls.calls.push(item.path);
         if (detectorControls.stopAtPath === item.path) {
           for (const signal of detectorControls.signals) process.emit(signal);
+        }
+        if (detectorControls.errorAtPath === item.path) {
+          return Promise.resolve({
+            status: "error" as const,
+            code: "oss-fio-timeout",
+          });
         }
         return Promise.resolve({
           status: "ok" as const,
@@ -240,6 +248,7 @@ afterEach(async () => {
   historyControls.writesAfterClose.splice(0);
   detectorControls.calls.splice(0);
   detectorControls.stopAtPath = undefined;
+  detectorControls.errorAtPath = undefined;
   detectorControls.signals = ["SIGINT"];
   detectorControls.emergencyCleanups.splice(0);
   vi.restoreAllMocks();
@@ -409,6 +418,35 @@ describe("runScanCommand: stop signals", () => {
       store.close();
     }
   };
+
+  it(
+    "a stop signal wins over the check-error code 3",
+    async () => {
+      const { root, repo } = await makeRepo();
+      setHistoryPath(repo);
+      preflightGate.bypass = true;
+      detectorControls.errorAtPath = "report/old.html";
+      detectorControls.stopAtPath = "report2/keep.txt";
+      detectorControls.signals = ["SIGTERM"];
+      const io = ioOf();
+      const args = scanArgs(repo, join(root, "out"));
+
+      const code = await runScanCommand(
+        {
+          ...args,
+          flags: { ...args.flags, streams: ["oss"], concurrency: 1 },
+        },
+        io,
+      );
+
+      expect(code).toBe(143);
+      expect(io.stderr.join("")).toContain(
+        "warning: 1 file could not be checked (oss-fio-timeout: 1)",
+      );
+      stopState.requested = false;
+    },
+    REAL_SCAN_TIMEOUT_MS,
+  );
 
   it.each(SIGNALS)(
     "%s aborts the scan once, runs no emergency exit and unhooks the listeners",
@@ -654,8 +692,12 @@ describe("runScanCommand: findings.db covers every reported file", () => {
     await chmod(join(repo, "locked.txt"), 0o000);
 
     const outDir = join(root, "out");
-    const code = await runScanCommand(scanArgs(repo, outDir), ioOf());
-    expect(code).toBe(0);
+    const io = ioOf();
+    const code = await runScanCommand(scanArgs(repo, outDir), io);
+    expect(code).toBe(3);
+    expect(io.stderr.join("")).toContain(
+      "warning: 1 file could not be checked (file-read-failed: 1)",
+    );
 
     const doc = JSON.parse(
       await readFile(join(outDir, "findings.json"), "utf8"),

@@ -121,7 +121,7 @@ const toResult = (
 
 /** Driver version stamped into the SARIF — kept in sync with
  * package.json manually (no runtime package.json read: fragile in dist). */
-export const TOOL_VERSION = "0.1.1";
+export const TOOL_VERSION = "0.2.0";
 
 // pathToFileURL quotes the target correctly for the platform (spaces,
 // '%', '#'); the trailing slash keeps the base a directory that

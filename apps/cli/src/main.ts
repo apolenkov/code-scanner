@@ -1,8 +1,9 @@
 // Composition root (spec cli-contract): argv → command dispatch. The
 // scan path lives in scan-command.ts; serve in serve.ts. stdout carries
 // progress + the final summary; stderr carries warnings and preflight
-// issues. Exit codes: 0 clean / 1 findings / 2 config-or-infra error
-// (--no-fail maps 1 → 0). Logs never carry file content or secrets.
+// issues. Exit codes: 0 clean / 1 findings / 2 config-or-infra error /
+// 3 files could not be checked (--no-fail maps 1 → 0, --allow-check-errors
+// maps 3 → 0). Logs never carry file content or secrets.
 
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";

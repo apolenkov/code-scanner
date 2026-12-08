@@ -78,6 +78,7 @@ const configOf = (
   cacheDir: join(tmpdir(), "code-scanner-cache"),
   reveal: false,
   noFail: false,
+  allowCheckErrors: false,
   piBatch: false,
   customDetectors: [],
 });

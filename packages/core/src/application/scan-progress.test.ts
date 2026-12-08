@@ -419,7 +419,13 @@ describe("createProgressTracker", () => {
       pi: { checked: 1, skipped: 6, errors: 0 },
     });
     // The contract: identical to the final ScanOutcome.coverage.
-    expect(last?.perStream).toEqual(sumCoverage(scans, ["oss", "pi"], 2));
+    const cut = ["a.bin", "b.bin"].map((path) => ({
+      path,
+      verdict: "skipped" as const,
+      reason: "binary" as const,
+      findingIds: [],
+    }));
+    expect(last?.perStream).toEqual(sumCoverage(scans, ["oss", "pi"], cut));
     // A mid-run snapshot keeps its own tallies and stays frozen.
     expect(snapshots[0]?.perStream.oss).toEqual({
       checked: 3,

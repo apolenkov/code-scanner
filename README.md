@@ -46,7 +46,8 @@ NO_PROXY='' pnpm demo:local         # synthetic before/after demo
 pnpm cli ui                         # local dashboard on 127.0.0.1:7070
 ```
 
-Exit code `1` means the scan found something. The command prints the
+Exit code `1` means the scan found something, `3` means some files could not
+be checked ([all codes](docs/en/usage.md#exit-codes)). The command prints the
 report directory; keep reports where access suits their content.
 
 ## How the project is checked

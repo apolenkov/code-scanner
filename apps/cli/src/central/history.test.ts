@@ -125,6 +125,7 @@ const fingerprintResolved: ResolvedInput = {
     cacheDir: ".code-scanner-cache",
     reveal: false,
     noFail: false,
+    allowCheckErrors: false,
     piBatch: false,
     piProvider: TEST_PI_PROVIDER,
     customDetectors: customSpecs,
@@ -669,6 +670,7 @@ describe("central and report histories", () => {
       cacheDir: join(root, "cache"),
       reveal: true,
       noFail: false,
+      allowCheckErrors: false,
       piBatch: false,
       customDetectors: [],
     };

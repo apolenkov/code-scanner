@@ -22,6 +22,7 @@ const config = (
   cacheDir: ".code-scanner-cache",
   reveal: false,
   noFail: false,
+  allowCheckErrors: false,
   // The pins below are the per-file legacy identity — the opt-out.
   piBatch: false,
   // Keep the synthetic provider config stable across fingerprint revisions.

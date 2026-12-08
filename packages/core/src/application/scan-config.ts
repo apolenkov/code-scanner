@@ -114,6 +114,8 @@ export interface ScanFlagOverrides {
   readonly noCache?: boolean;
   readonly reveal?: boolean;
   readonly noFail?: boolean;
+  /** `--allow-check-errors`: flag-only, like noFail; never a config key. */
+  readonly allowCheckErrors?: boolean;
   readonly out?: string;
   readonly domainsFile?: string;
   readonly namesFile?: string;
@@ -128,6 +130,8 @@ export interface ResolvedScanConfig {
   readonly cacheDir: string;
   readonly reveal: boolean;
   readonly noFail: boolean;
+  /** `--allow-check-errors`: check errors do not set exit code 3. */
+  readonly allowCheckErrors: boolean;
   /** Excerpt mask width; absent means the default (2). */
   readonly maskEdge?: MaskEdge;
   readonly out?: string;
@@ -262,6 +266,7 @@ export const resolveScanConfig = (
   piBatch: pick([flags.piBatch, file?.piBatch]) ?? true,
   reveal: flags.reveal === true,
   noFail: flags.noFail === true,
+  allowCheckErrors: flags.allowCheckErrors === true,
   ...resolveOptionalFields(flags, file),
   ...withOpt("maskEdge", pick([flags.maskEdge, file?.maskEdge])),
   customDetectors: file?.customDetectors ?? [],

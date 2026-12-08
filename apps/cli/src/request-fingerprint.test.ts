@@ -20,6 +20,7 @@ const resolved = (): ResolvedInput => ({
     cacheDir: ".code-scanner-cache",
     reveal: false,
     noFail: false,
+    allowCheckErrors: false,
     piBatch: false,
     customDetectors: [],
   },
@@ -57,6 +58,17 @@ describe("request fingerprint — pi batch identity", () => {
     expect(base.request.detectors).toEqual(["pi@0.7.0:m"]);
     expect(batched.request.detectors).toEqual(["pi@0.7.0:m+batch"]);
     expect(batched.configHash).not.toBe(base.configHash);
+  });
+
+  it("keeps --allow-check-errors out of the request and config hash", () => {
+    const base = resolved();
+    const allowed = {
+      ...base,
+      config: { ...base.config, allowCheckErrors: true },
+    };
+    expect(
+      buildRequestFingerprint(allowed, piDetector("pi@0.7.0:m"), { env }),
+    ).toEqual(buildRequestFingerprint(base, piDetector("pi@0.7.0:m"), { env }));
   });
 
   it("batch limits shift configHash only while the mode is on", () => {

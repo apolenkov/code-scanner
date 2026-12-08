@@ -32,6 +32,7 @@ describe("parseCliArgs — scan", () => {
       "--no-cache",
       "--reveal",
       "--no-fail",
+      "--allow-check-errors",
       "--config",
       "cfg.json",
     ]);
@@ -53,6 +54,7 @@ describe("parseCliArgs — scan", () => {
         noCache: true,
         reveal: true,
         noFail: true,
+        allowCheckErrors: true,
       },
     });
   });
@@ -78,6 +80,14 @@ describe("parseCliArgs — scan", () => {
       expect(() => scan([".", flag])).toThrow(ArgsError);
     },
   );
+
+  it("parses --allow-check-errors and documents it", () => {
+    expect(scan([".", "--allow-check-errors"])).toMatchObject({
+      flags: { allowCheckErrors: true },
+    });
+    expect(scan(["."])).not.toHaveProperty("flags.allowCheckErrors");
+    expect(USAGE).toContain("--allow-check-errors");
+  });
 
   it("defaults: only target, no flag keys present", () => {
     const parsed = scan(["repo"]);
