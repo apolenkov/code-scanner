@@ -40,6 +40,7 @@ const SCAN_OPTIONS = {
   reveal: { type: "boolean" },
   "no-fail": { type: "boolean" },
   "allow-check-errors": { type: "boolean" },
+  "fail-on-skip": { type: "boolean" },
   baseline: { type: "string" },
   "write-baseline": { type: "string" },
   config: { type: "string" },
@@ -150,6 +151,7 @@ const scanFlagsFrom = (v: ScanValues): ScanFlagValues => ({
     "allowCheckErrors",
     v["allow-check-errors"] === true ? true : undefined,
   ),
+  ...withOpt("failOnSkip", v["fail-on-skip"] === true ? true : undefined),
 });
 
 const configOption = (path: string | undefined) =>

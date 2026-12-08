@@ -21,6 +21,7 @@ const resolved = (): ResolvedInput => ({
     reveal: false,
     noFail: false,
     allowCheckErrors: false,
+    failOnSkip: false,
     piBatch: false,
     customDetectors: [],
   },

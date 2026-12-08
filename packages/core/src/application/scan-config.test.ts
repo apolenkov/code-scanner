@@ -48,6 +48,7 @@ describe("resolveScanConfig precedence (CLI flag > config file > default)", () =
     expect(resolved.reveal).toBe(false);
     expect(resolved.noFail).toBe(false);
     expect(resolved.allowCheckErrors).toBe(false);
+    expect(resolved.failOnSkip).toBe(false);
     expect(resolved.customDetectors).toEqual([]);
   });
 
@@ -166,16 +167,23 @@ describe("resolveScanConfig precedence (CLI flag > config file > default)", () =
     expect(resolveScanConfig({}, {}).fioTaskTimeoutMs).toBeUndefined();
   });
 
-  it("keeps reveal/noFail/allowCheckErrors flag-only (never settable from a shared config file)", () => {
+  it("keeps reveal/noFail/allowCheckErrors/failOnSkip flag-only (never settable from a shared config file)", () => {
     const file: ScanFileConfig = { out: "x" };
     const resolved = resolveScanConfig(
-      { reveal: true, noFail: true, allowCheckErrors: true },
+      {
+        reveal: true,
+        noFail: true,
+        allowCheckErrors: true,
+        failOnSkip: true,
+      },
       file,
     );
     expect(resolved.reveal).toBe(true);
     expect(resolved.noFail).toBe(true);
     expect(resolved.allowCheckErrors).toBe(true);
+    expect(resolved.failOnSkip).toBe(true);
     expect(resolveScanConfig({}, file).allowCheckErrors).toBe(false);
+    expect(resolveScanConfig({}, file).failOnSkip).toBe(false);
   });
 
   it("carries customDetectors from the config file", () => {

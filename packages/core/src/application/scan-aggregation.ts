@@ -9,6 +9,7 @@ import type { Finding, PiReviewProvenance } from "../domain/finding.js";
 import type { DetectorId } from "../domain/finding-kind.js";
 import type { FileVerdict } from "../domain/verdict.js";
 import { compareStrings } from "./compare.js";
+import { reportedStatus } from "./reported-status.js";
 import type {
   GroupScan,
   PiCoverageCounts,
@@ -192,7 +193,11 @@ export const sumCoverage = (
       if (counter !== undefined && status !== undefined) {
         // Coverage counts files (StreamCoverage), not dedupe groups —
         // one group stands for every path sharing its content.
-        bumpCoverage(counter, status, scan.group.paths.length);
+        bumpCoverage(
+          counter,
+          reportedStatus(scan.group, status),
+          scan.group.paths.length,
+        );
       }
     }
   }

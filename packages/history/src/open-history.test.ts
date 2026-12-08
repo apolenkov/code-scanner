@@ -600,7 +600,7 @@ describe("recordGroup", () => {
         verdict: "skipped",
         skipReason: "size",
         errorCode: undefined,
-        streams: new Map([["oss", "checked"]]),
+        streams: new Map([["oss", "skipped"]]),
       },
       {
         path: "clean.ts",
@@ -661,6 +661,11 @@ describe("recordGroup", () => {
       expect.objectContaining({
         verdict: "skipped",
         skipReason: "size",
+        streams: new Map([
+          ["oss", "skipped"],
+          ["agw", "skipped"],
+          ["pi", "skipped"],
+        ]),
       }),
     ]);
   });
