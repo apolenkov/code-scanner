@@ -101,16 +101,6 @@ const textCopyName = (staged: string, index: number): string => {
   return `../${TEXT_DIR}/${String(index)}/${staged.slice(0, cut)}${name}`;
 };
 
-/** After the rerun without unpacking: true when an archive-named file was
- * not read. Decoded text with an ordinary last extension (app.browser.js)
- * was read through its text copy. */
-export const leftUnread = (trackedPath: string, decoded: boolean): boolean => {
-  const staged = stagedName(trackedPath, undefined);
-  return (
-    isArchiveName(staged) && (!decoded || isArchiveName(extensionOf(staged)))
-  );
-};
-
 /** Where one file is staged: the leaf, and the text copy of a leaf that
  * looks like an archive. */
 export interface Targets {

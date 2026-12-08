@@ -235,7 +235,10 @@ export const reportedCutLimit = (
   stagedPaths: ReadonlySet<string>,
   scanRoot: string,
 ): number =>
-  Math.max(0, ...[...stagedPaths].map(bangCount)) + bangCount(scanRoot) + 1;
+  // reduce, not a spread: one argument per staged path overflows the stack.
+  [...stagedPaths].reduce((most, path) => Math.max(most, bangCount(path)), 0) +
+  bangCount(scanRoot) +
+  1;
 
 /** Every staged reading of a reported path: the whole path, then each cut
  * at a `!` left to right, rejecting `..` segments. */

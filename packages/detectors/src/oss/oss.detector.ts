@@ -30,7 +30,7 @@ import type { GitleaksRunResult, OssExecFileFn } from "./gitleaks.adapter.js";
 import { runGitleaksScan } from "./gitleaks.adapter.js";
 import type { GitleaksBinary, GitleaksBinaryDeps } from "./gitleaks-binary.js";
 import { resolveGitleaksBinary } from "./gitleaks-binary.js";
-import { leftUnread } from "./gitleaks-stage-names.js";
+import { isArchiveName, stagedName } from "./gitleaks-stage-names.js";
 import type { FioOutcome } from "./oss-findings.js";
 import { mergeFindings } from "./oss-findings.js";
 import type { OssTool } from "./oss-tools.js";
@@ -224,6 +224,10 @@ interface OssScanDeps {
 
 const SCAN_ABORTED = "oss-scan-aborted";
 
+/** Zip containers (.jar, .docx) become archives only in the staged copy. */
+const isStagedArchive = (path: string): boolean =>
+  isArchiveName(stagedName(path, undefined));
+
 /** Engine halves → one detector result. A failed engine makes it an error
  * with that engine's code, and what the other one found travels with it
  * (spec detector-oss-rules); gitleaks wins when both failed. Gitleaks notes
@@ -232,10 +236,9 @@ const SCAN_ABORTED = "oss-scan-aborted";
 const engineResult = (
   gitleaksResult: GitleaksRunResult,
   fioResult: FioOutcome,
-  input: DetectorInput,
+  path: string,
   version: string,
 ): DetectorResult => {
-  const { path } = input.item;
   const findings = mergeFindings(gitleaksResult, fioResult, path, version);
   const notes =
     gitleaksResult.diagnostics === undefined
@@ -249,10 +252,10 @@ const engineResult = (
   });
   if (!gitleaksResult.ok) return failed(gitleaksResult.code);
   // The fallback run left archives packed: only archive files are incomplete.
-  const unread =
-    gitleaksResult.archiveFallback === true &&
-    leftUnread(path, input.skippedReason === undefined);
-  if (unread || gitleaksResult.incompleteArchives?.has(path) === true) {
+  if (
+    (gitleaksResult.archiveFallback === true && isStagedArchive(path)) ||
+    gitleaksResult.incompleteArchives?.has(path) === true
+  ) {
     return failed("oss-gitleaks-incomplete");
   }
   if (!fioResult.ok) {
@@ -299,7 +302,7 @@ const scanFile = async (
       ? { status: "skipped", reason: SCAN_ABORTED }
       : { status: "error", code: SCAN_ABORTED, findings };
   }
-  return engineResult(gitleaksResult, fioResult, input, deps.version);
+  return engineResult(gitleaksResult, fioResult, input.item.path, deps.version);
 };
 
 /**
