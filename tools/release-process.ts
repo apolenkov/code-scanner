@@ -41,12 +41,16 @@ export const must = (
 
 /** Commit time of HEAD in whole seconds; a failing git call fails the build. */
 export const commitTime = (repo: string): number => {
-  // eslint-disable-next-line sonarjs/no-os-command-from-path -- git from the operator PATH; no shell, fixed arguments.
-  const text = execFileSync("git", ["log", "-1", "--format=%ct"], {
-    cwd: repo,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "ignore"],
-  }).trim();
+  const text = execFileSync(
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- git from the operator PATH; no shell, fixed arguments.
+    "git",
+    ["log", "-1", "--no-show-signature", "--format=%ct"],
+    {
+      cwd: repo,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    },
+  ).trim();
   const seconds = Number.parseInt(text, 10);
   if (!Number.isSafeInteger(seconds) || String(seconds) !== text)
     throw new Error(`git log: unreadable commit time ${text}`);

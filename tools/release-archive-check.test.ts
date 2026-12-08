@@ -118,11 +118,29 @@ describe("checkTarHeaders", () => {
 
   it("rejects a pax mtime that differs from the first entry", () => {
     const body = paxRecord("mtime", String(COMMIT_TIME + 1));
-    const archive = archiveWithBody(
+    const archive = tarArchive([
+      tarHeader({ mtime: COMMIT_TIME }),
       tarHeader({ typeflag: "x", size: body.length, mtime: COMMIT_TIME }),
       body,
-    );
+      Buffer.alloc((512 - (body.length % 512)) % 512),
+    ]);
     expect(checkTarHeaders(archive).join("\n")).toMatch(/pax record mtime/);
+  });
+
+  it("rejects a first entry whose pax date differs from the later entries", () => {
+    const body = paxRecord("mtime", String(COMMIT_TIME + 1));
+    const archive = tarArchive([
+      tarHeader({
+        typeflag: "x",
+        size: body.length,
+        mtime: COMMIT_TIME + 1,
+      }),
+      body,
+      Buffer.alloc((512 - (body.length % 512)) % 512),
+      tarHeader({ mtime: COMMIT_TIME }),
+      tarHeader({ mtime: COMMIT_TIME }),
+    ]);
+    expect(checkTarHeaders(archive).join("\n")).toMatch(/mtime differs/);
   });
 
   it("rejects a gzip header with a build time or a file name", () => {

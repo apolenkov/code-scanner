@@ -27,15 +27,14 @@ const FORBIDDEN: readonly RegExp[] = [
 export const forbiddenEntries = (entries: readonly string[]): string[] =>
   entries.filter((entry) => FORBIDDEN.some((re) => re.test(entry)));
 
-/** Build paths below a home directory, as pnpm or a plain home path names them. */
-const HOME_PATHS: readonly RegExp[] = [
-  /@file\+[^/]*(?:Users|home)\+/,
-  /(?:^|\/)(?:Users|home)\/[^/]+\//,
-];
+/** A build path below a home directory in a pnpm directory name: the encoded
+ * absolute path follows "file" directly, so a folder merely called "home"
+ * deeper down does not count. */
+const HOME_PATH = /@file\++(?:Users|home|root|(?:private\+)?var\+root)\+/;
 
 /** Archive entries that embed a build path below a home directory. */
 export const homePathEntries = (entries: readonly string[]): string[] =>
-  entries.filter((entry) => HOME_PATHS.some((re) => re.test(entry)));
+  entries.filter((entry) => HOME_PATH.test(entry));
 
 const BLOCK = 512;
 /** [start, end) of the ustar header fields that are read here. */
@@ -95,15 +94,35 @@ const ownerProblems = (header: Buffer): string[] => [
     .map((name) => `${name} is ${field(header, FIELD[name])}`),
 ];
 
-const paxProblems = (body: string, mtime: number): string[] =>
+const paxProblems = (body: string): string[] =>
   [...body.matchAll(PAX_RECORD)].flatMap(([, key = "", value = ""]) => {
     if (key.includes(".xattr.") || PAX_TIME_KEYS.has(key))
       return [`pax record ${key}`];
-    if (PAX_OWNER_KEYS.has(key))
-      return value === "0" || value === "" ? [] : [`pax record ${key}`];
-    if (key !== "mtime") return [];
-    return Number(value) === mtime ? [] : [`pax record ${key}`];
+    return PAX_OWNER_KEYS.has(key) && value !== "0" && value !== ""
+      ? [`pax record ${key}`]
+      : [];
   });
+
+/** The dates one header block claims: a real entry's own field, or the pax
+ * mtime record that overrides the field of the entry after it. */
+const claimedDates = (
+  type: string,
+  mtime: number,
+  body: string,
+): readonly (readonly [string, number])[] =>
+  METADATA_TYPES.has(type)
+    ? [...body.matchAll(PAX_RECORD)].flatMap(([, key, value = ""]) =>
+        key === "mtime" ? [["pax record mtime", Number(value)] as const] : [],
+      )
+    : [["mtime", mtime] as const];
+
+const dateProblems = (
+  claimed: readonly (readonly [string, number])[],
+  first: number | undefined,
+): string[] =>
+  claimed
+    .filter(([, date]) => date !== first)
+    .map(([what]) => `${what} differs from the first date`);
 
 const gzipProblems = (archive: Buffer): string[] => {
   if (archive.length < GZIP_HEADER) return [];
@@ -116,15 +135,6 @@ const gzipProblems = (archive: Buffer): string[] => {
       : ["gzip header has a file name"]),
   ];
 };
-
-const mtimeProblems = (
-  mtime: number,
-  firstMtime: number | undefined,
-  metadata: boolean,
-): string[] =>
-  metadata || firstMtime === undefined || mtime === firstMtime
-    ? []
-    : [`mtime is ${String(mtime)}, first entry has ${String(firstMtime)}`];
 
 const paxBody = (
   type: string,
@@ -140,7 +150,7 @@ const paxBody = (
 export const checkTarHeaders = (archive: Buffer): string[] => {
   const tar = gunzipSync(archive);
   const problems: string[] = gzipProblems(archive);
-  let firstMtime: number | undefined;
+  let firstDate: number | undefined;
   let offset = 0;
   while (offset + BLOCK <= tar.length) {
     const header = tar.subarray(offset, offset + BLOCK);
@@ -148,14 +158,15 @@ export const checkTarHeaders = (archive: Buffer): string[] => {
     const size = octal(field(header, FIELD.size));
     if (Number.isNaN(size)) return [...problems, "unreadable entry size"];
     const type = field(header, FIELD.typeflag);
+    const body = paxBody(type, tar, offset, size);
     const mtime = octal(field(header, FIELD.mtime));
-    const metadata = METADATA_TYPES.has(type);
-    if (firstMtime === undefined && !metadata) firstMtime = mtime;
+    const claimed = claimedDates(type, mtime, body);
+    firstDate ??= claimed[0]?.[1];
     problems.push(
       ...[
         ...ownerProblems(header),
-        ...mtimeProblems(mtime, firstMtime, metadata),
-        ...paxProblems(paxBody(type, tar, offset, size), firstMtime ?? mtime),
+        ...paxProblems(body),
+        ...dateProblems(claimed, firstDate),
       ].map((problem) => `entry at byte ${String(offset)}: ${problem}`),
     );
     offset += BLOCK + Math.ceil(size / BLOCK) * BLOCK;

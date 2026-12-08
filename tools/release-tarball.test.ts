@@ -10,6 +10,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   utimesSync,
   writeFileSync,
 } from "node:fs";
@@ -236,10 +237,28 @@ describe("release archive", () => {
       }).not.toThrow();
     });
 
-    it("rejects a literal home directory run in an entry name", () => {
+    it.each([
+      "file++++home+bob+src+packages+core_x",
+      "file++++root+src+packages+core_x",
+      "file++++private+var+root+src+packages+core_x",
+    ])("rejects a build path under another home folder: %s", (folder) => {
+      const path = `node_modules/.pnpm/@codescan+core@${folder}/index.js`;
       expect(() => {
-        verify(pack({ ...good, "work/Users/alice/repo/x.js": "x\n" }));
+        verify(pack({ ...good, [path]: "x\n" }));
       }).toThrow(/temporary directory/);
+    });
+
+    it("accepts folders that are only called home", () => {
+      expect(() => {
+        verify(
+          pack({
+            ...good,
+            "dist/home/components/a.js": "x\n",
+            "node_modules/.pnpm/@codescan+core@file++++tmp+nursing-home+core_x/a.js":
+              "x\n",
+          }),
+        );
+      }).not.toThrow();
     });
 
     it("rejects an empty archive", () => {
@@ -339,6 +358,7 @@ else { console.log("1 finding"); process.exitCode = 1; }
               "node_modules/.pnpm/lock.yaml",
             ])
               writeFileSync(join(root, junk), "junk\n");
+            symlinkSync("package.json", join(root, "linked.json"));
             stamp(root, OLD_TIME);
             return "";
           }
