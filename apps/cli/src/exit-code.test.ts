@@ -166,6 +166,7 @@ describe("exitCodeFor: findings x check errors x flags", () => {
     { findings: false, noFail: false, allow: true, skipped: 1, code: 3 },
     { findings: true, noFail: false, allow: false, skipped: 1, code: 1 },
     { findings: true, noFail: true, allow: true, skipped: 1, code: 3 },
+    { findings: true, noFail: true, allow: false, skipped: 1, code: 3 },
     { findings: false, noFail: false, allow: false, skipped: 0, code: 0 },
   ] as const;
 
@@ -188,14 +189,12 @@ describe("exitCodeFor: findings x check errors x flags", () => {
       expect(io.stderr).toEqual(
         row.skipped === 0
           ? []
-          : [
-              `warning: ${row.skipped} ${row.skipped === 1 ? "file was" : "files were"} skipped\n`,
-            ],
+          : [`warning: files were skipped (oss: ${row.skipped})\n`],
       );
     },
   );
 
-  it("warns with the largest skipped count across streams", async () => {
+  it("names the skip count of every stream", async () => {
     const io = ioOf();
     const code = await exitCodeFor(
       config({ failOnSkip: true }),
@@ -205,7 +204,9 @@ describe("exitCodeFor: findings x check errors x flags", () => {
       io,
     );
     expect(code).toBe(3);
-    expect(io.stderr).toEqual(["warning: 2 files were skipped\n"]);
+    expect(io.stderr).toEqual([
+      "warning: files were skipped (oss: 1, pi: 2)\n",
+    ]);
   });
 
   it("keeps an existing check-error 3 under fail-on-skip", async () => {
@@ -220,7 +221,7 @@ describe("exitCodeFor: findings x check errors x flags", () => {
     expect(code).toBe(3);
     expect(io.stderr).toEqual([
       "warning: 1 file could not be checked (file-read-failed: 1)\n",
-      "warning: 1 file was skipped\n",
+      "warning: files were skipped (oss: 1)\n",
     ]);
   });
 
@@ -396,13 +397,13 @@ describe("main: scan check-error exit codes", () => {
       } as const;
       const without = await runScan(files, { schemaVersion: 1 });
       expect(without.code).toBe(0);
-      expect(without.stderr).not.toContain("were skipped");
+      expect(without.stderr).not.toContain("skipped");
 
       const withFlag = await runScan(files, { schemaVersion: 1 }, [
         "--fail-on-skip",
       ]);
       expect(withFlag.code).toBe(3);
-      expect(withFlag.stderr).toContain("warning: 1 file was skipped");
+      expect(withFlag.stderr).toContain("warning: files were skipped (oss: 1)");
     },
     REAL_SCAN_TIMEOUT_MS,
   );

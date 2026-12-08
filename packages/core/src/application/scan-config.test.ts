@@ -182,6 +182,14 @@ describe("resolveScanConfig precedence (CLI flag > config file > default)", () =
     expect(resolved.noFail).toBe(true);
     expect(resolved.allowCheckErrors).toBe(true);
     expect(resolved.failOnSkip).toBe(true);
+    // A file that smuggles the keys in still cannot switch them on.
+    const smuggled = resolveScanConfig({}, {
+      ...file,
+      allowCheckErrors: true,
+      failOnSkip: true,
+    } as ScanFileConfig);
+    expect(smuggled.allowCheckErrors).toBe(false);
+    expect(smuggled.failOnSkip).toBe(false);
     expect(resolveScanConfig({}, file).allowCheckErrors).toBe(false);
     expect(resolveScanConfig({}, file).failOnSkip).toBe(false);
   });

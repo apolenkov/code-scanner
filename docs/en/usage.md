@@ -71,13 +71,9 @@ environment or a file you pass with `--config`.
 | `--mask-edge <n>`                                                    | Visible characters at each edge of a masked excerpt: `2` (default), `1` or `0`. At `0` only the length stays. A trusted config sets it as `maskEdge`; a repo-local config cannot. Another width changes the cache and the baseline keys |
 | `--no-fail`                                                          | Findings do not set exit code 1. Check errors still set 3                                                                                                                                                                               |
 | `--allow-check-errors`                                               | Check errors do not change the exit code. A flag only: no configuration file sets it                                                                                                                                                    |
+| `--fail-on-skip`                                                     | A skipped file sets exit code 3 unless findings or check errors already set the code; one stderr line counts skips per stream. A flag only                                                                                              |
 | `--write-baseline <file>`, `--baseline <file>`                       | Write or read keyed hashes of findings. Baselined findings do not set exit code 1                                                                                                                                                       |
 | `--config <path>`                                                    | Trusted configuration file                                                                                                                                                                                                              |
-
-`--fail-on-skip` makes any skipped file set exit code 3 unless findings or
-check errors already set the code. It is a flag only: no configuration file
-sets it. It also writes one stderr line with the number of skipped files,
-without paths.
 
 `serve` and `ui` take `--port <n>` (default 8080 and 7070) and `--no-auth`.
 `ui` also takes `--config <path>`. Every command takes `--help`, and
@@ -90,7 +86,7 @@ without paths.
 | 0    | The run finished with no findings and no check errors                                                 |
 | 1    | Findings exist (`--no-fail` turns this off; baselined findings are not counted)                       |
 | 2    | Usage, configuration or environment error, including a missing `--config` file and a failed preflight |
-| 3    | A file could not be checked, or was skipped with --fail-on-skip flag                                  |
+| 3    | No finding sets the code, and a file could not be checked (or was skipped under `--fail-on-skip`)     |
 | 130  | SIGINT stopped `scan`, or a second stop signal arrived while `scan` or `ui` was shutting down         |
 | 143  | SIGTERM stopped `scan`                                                                                |
 | 129  | SIGHUP (closed terminal or ssh session) stopped `scan`                                                |

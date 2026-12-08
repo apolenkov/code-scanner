@@ -32,21 +32,19 @@ export const warnCheckErrors = (
 };
 
 /** Writes one warning under --fail-on-skip when a stream skipped a file and
- * returns whether the strict exit code applies. The count is the largest
- * per-stream skip tally — a file is counted once, not once per stream. */
+ * returns whether the strict exit code applies. Counts stay per stream:
+ * streams may skip different files, so one total would be wrong. */
 export const warnSkippedFiles = (
   coverage: ScanOutcome["coverage"],
   failOnSkip: boolean,
   io: Io,
 ): boolean => {
   if (!failOnSkip) return false;
-  const skipped = Math.max(
-    0,
-    ...Object.values(coverage).map((stream) => stream.skipped),
-  );
-  if (skipped === 0) return false;
-  io.err(
-    `warning: ${skipped} ${skipped === 1 ? "file was" : "files were"} skipped\n`,
-  );
+  const counts = Object.entries(coverage)
+    .filter(([, stream]) => stream.skipped > 0)
+    .sort(([left], [right]) => compareStrings(left, right))
+    .map(([id, stream]) => `${id}: ${stream.skipped}`);
+  if (counts.length === 0) return false;
+  io.err(`warning: files were skipped (${counts.join(", ")})\n`);
   return true;
 };
