@@ -96,6 +96,24 @@ describe("computeGates", () => {
     expect(tails.pi?.state).toBe("errors");
   });
 
+  it("counts an unread file as an error, as the coverage does", () => {
+    const unread: HistoryFileRow = {
+      ...row("locked.txt", { oss: "skipped" }, "file-read-failed"),
+      verdict: "error",
+    };
+    const gates = computeGates(
+      input({ files: [unread], streams: ["oss"], maxAttempts: 2 }),
+    );
+    // Nothing to retry and no retry round was spent on it.
+    expect(gates.oss).toEqual({
+      state: "errors",
+      errors: 1,
+      pendingFiles: 0,
+      maxAttempts: 2,
+      lastError: "file-read-failed",
+    });
+  });
+
   it("treats routine skipped files as clean, not retrying", () => {
     const gates = computeGates(
       input({

@@ -75,6 +75,16 @@ describe("incompleteArchivesFromDepth", () => {
     ).toEqual(new Set(["a.zip"]));
   });
 
+  it("marks every staged file a path with ! in a name can mean", () => {
+    expect(
+      incompleteArchivesFromDepth(
+        depth("repo/release.zip!backup.zip!mid.zip!inner.zip"),
+        "/scan",
+        new Set(["release.zip", "release.zip!backup.zip", "other.zip"]),
+      ),
+    ).toEqual(new Set(["release.zip", "release.zip!backup.zip"]));
+  });
+
   it("marks a named file without an archive name, and every archive", () => {
     expect(
       incompleteArchivesFromDepth(

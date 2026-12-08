@@ -5,8 +5,8 @@
 // mapping live here, away from the process runner and the report parser.
 
 import {
-  matchReportedPath,
   reportedCutLimit,
+  reportedMatches,
   stagedPathResolver,
 } from "./gitleaks-report.js";
 import { isArchiveName } from "./gitleaks-stage-names.js";
@@ -78,10 +78,29 @@ const stagedArchives = (
   return archives;
 };
 
-/** Tracked paths that the depth lines leave partly unscanned. A line that
- * cannot be mapped to a file with an archive name fails closed: every staged
- * archive is incomplete, plus any file the line did name (gitleaks also
- * recognises archives by content, and a "!" in a name can shorten the match). */
+/** The tracked paths one depth line can mean. The log cannot tell a "!" in
+ * a file name from the archive separator, so every staged reading counts. A
+ * line without a reading, or naming a file without an archive name (gitleaks
+ * also recognises archives by content), fails closed with every archive. */
+const namedByLine = (
+  matches: ReturnType<typeof reportedMatches>,
+  all: ReadonlySet<string>,
+  trackedOf: ReadonlyMap<string, string>,
+): readonly string[] => {
+  const named = matches.flatMap(({ path }) =>
+    path === undefined ? [] : [path],
+  );
+  const unsure =
+    named.length === 0 ||
+    named.length < matches.length ||
+    !named.every((path) => isArchiveName(path));
+  return [
+    ...named.map((path) => trackedOf.get(path) ?? path),
+    ...(unsure ? all : []),
+  ];
+};
+
+/** Tracked paths that the depth lines leave partly unscanned. */
 export const incompleteArchivesFromDepth = (
   depth: DepthSkip,
   scanRoot: string,
@@ -94,12 +113,9 @@ export const incompleteArchivesFromDepth = (
   const maxCuts = reportedCutLimit(stagedPaths, scanRoot);
   const incomplete = new Set<string>();
   for (const path of depth.paths) {
-    const hit = matchReportedPath(path, scanRoot, resolveStaged, maxCuts);
-    if (hit?.path !== undefined) {
-      incomplete.add(trackedOf.get(hit.path) ?? hit.path);
-    }
-    if (hit?.path === undefined || !isArchiveName(hit.path)) {
-      for (const archive of all) incomplete.add(archive);
+    const matches = reportedMatches(path, scanRoot, resolveStaged, maxCuts);
+    for (const named of namedByLine(matches, all, trackedOf)) {
+      incomplete.add(named);
     }
   }
   return incomplete;
