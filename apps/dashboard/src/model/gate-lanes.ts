@@ -83,7 +83,12 @@ export const gateLaneOf = (
     pendingFiles: gate.pendingFiles,
     errors: gate.errors,
     ...(detail === undefined ? {} : { detail }),
-    canRetry: gate.state === STATE.errors && status !== STATE.running,
+    // The server retries only pending files: an unread one is an error
+    // that no retry picks up.
+    canRetry:
+      gate.state === STATE.errors &&
+      gate.pendingFiles > 0 &&
+      status !== STATE.running,
   };
 };
 

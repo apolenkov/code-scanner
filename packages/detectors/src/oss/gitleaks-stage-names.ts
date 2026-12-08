@@ -67,11 +67,15 @@ export const stagedName = (
     : trackedPath;
 };
 
-/** Names gitleaks can unpack (mholt/archives: archive and compression
- * formats, by extension; `.tgz` and the like are renamed before this). A tree
- * with none of them has nothing for `--max-archive-depth` to open. */
-const ARCHIVE_NAME =
-  /\.(?:zip|tar|gz|tgz|bz2|tbz2?|xz|txz|7z|zst|tzst|br|lz4|lz|sz|zz|rar)$/iu;
+/** Names gitleaks takes for an archive (checked on 8.30.1): one of these
+ * extensions anywhere in the file name, in any case. It reads such a file
+ * only as an archive, so without `--max-archive-depth` it is not read at all.
+ * The short forms count at the end of a name. A tree with no such name has
+ * nothing for the flag to open. */
+const ARCHIVE_IN_NAME = /\.(?:zip|tar|rar|7z|gz|bz2|xz|zst|br|lz4|s2|sz|zz)/iu;
+const SHORT_ARCHIVE_END = /\.(?:tgz|tbz2?|txz|tzst|lz)$/iu;
 
-export const isArchiveName = (stagedPath: string): boolean =>
-  ARCHIVE_NAME.test(stagedPath);
+export const isArchiveName = (stagedPath: string): boolean => {
+  const name = stagedPath.slice(stagedPath.lastIndexOf("/") + 1);
+  return ARCHIVE_IN_NAME.test(name) || SHORT_ARCHIVE_END.test(name);
+};

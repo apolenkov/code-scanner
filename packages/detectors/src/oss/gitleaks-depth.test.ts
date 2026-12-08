@@ -85,6 +85,19 @@ describe("incompleteArchivesFromDepth", () => {
     ).toEqual(new Set(["release.zip", "release.zip!backup.zip"]));
   });
 
+  it.each([
+    ["release.zip", "release.zip!notes.txt"],
+    ["a", "a!b.zip"],
+  ])("leaves other archives alone next to %s and %s", (shorter, longer) => {
+    expect(
+      incompleteArchivesFromDepth(
+        depth(`repo/${longer}!mid.zip!inner.zip`),
+        "/scan",
+        new Set([shorter, longer, "other.zip"]),
+      ),
+    ).not.toContain("other.zip");
+  });
+
   it("marks a named file without an archive name, and every archive", () => {
     expect(
       incompleteArchivesFromDepth(

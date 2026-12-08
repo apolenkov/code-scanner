@@ -256,6 +256,7 @@ describe("release archive", () => {
           pack({
             ...good,
             "dist/home/components/a.js": "x\n",
+            "dist/fixtures/example@file+tmp+home+page.txt": "x\n",
             "node_modules/.pnpm/@codescan+core@file++++tmp+nursing-home+core_x/a.js":
               "x\n",
           }),

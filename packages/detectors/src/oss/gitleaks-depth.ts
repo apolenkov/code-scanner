@@ -79,9 +79,9 @@ const stagedArchives = (
 };
 
 /** The tracked paths one depth line can mean. The log cannot tell a "!" in
- * a file name from the archive separator, so every staged reading counts. A
- * line without a reading, or naming a file without an archive name (gitleaks
- * also recognises archives by content), fails closed with every archive. */
+ * a file name from the archive separator, so every staged reading with an
+ * archive name counts. A line without one, or with an ambiguous reading,
+ * fails closed with every archive. */
 const namedByLine = (
   matches: ReturnType<typeof reportedMatches>,
   all: ReadonlySet<string>,
@@ -90,12 +90,13 @@ const namedByLine = (
   const named = matches.flatMap(({ path }) =>
     path === undefined ? [] : [path],
   );
+  const archives = named.filter((path) => isArchiveName(path));
   const unsure =
-    named.length === 0 ||
-    named.length < matches.length ||
-    !named.every((path) => isArchiveName(path));
+    archives.length === 0 || matches.some(({ ambiguous }) => ambiguous);
   return [
-    ...named.map((path) => trackedOf.get(path) ?? path),
+    ...(archives.length === 0 ? named : archives).map(
+      (path) => trackedOf.get(path) ?? path,
+    ),
     ...(unsure ? all : []),
   ];
 };

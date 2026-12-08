@@ -27,10 +27,11 @@ const FORBIDDEN: readonly RegExp[] = [
 export const forbiddenEntries = (entries: readonly string[]): string[] =>
   entries.filter((entry) => FORBIDDEN.some((re) => re.test(entry)));
 
-/** A build path below a home directory in a pnpm directory name: the encoded
- * absolute path follows "file" directly, so a folder merely called "home"
- * deeper down does not count. */
-const HOME_PATH = /@file\+(?:[^/]*\+)?(?:Users|home|root)\+/;
+/** A home folder in the build path that pnpm encodes into a directory name
+ * under `.pnpm/`: a whole segment `Users`, `home` or `root` at any depth. A
+ * folder that only contains such a word, and a name outside `.pnpm/`, do not
+ * count. */
+const HOME_PATH = /\.pnpm\/[^/]*@file\+(?:[^/]*\+)?(?:Users|home|root)\+/;
 
 /** Archive entries that embed a build path below a home directory. */
 export const homePathEntries = (entries: readonly string[]): string[] =>
