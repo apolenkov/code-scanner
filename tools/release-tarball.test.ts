@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   chmodSync,
   existsSync,
@@ -296,6 +297,20 @@ else { console.log("1 finding"); process.exitCode = 1; }
         `release-tarball: ${archive}`,
       );
       verify(archive);
+    });
+
+    it("writes a checksum file next to the archive in the shasum format", () => {
+      const repo = makeRepo();
+      stubTools();
+      main(repo);
+
+      const outDir = join(repo, RELEASE_DIR);
+      const digest = createHash("sha256")
+        .update(readFileSync(join(outDir, `${NAME}.tgz`)))
+        .digest("hex");
+      expect(readFileSync(join(outDir, `${NAME}.tgz.sha256`), "utf8")).toBe(
+        `${digest}  ${NAME}.tgz\n`,
+      );
     });
 
     it("clears stale output from an earlier run", () => {
