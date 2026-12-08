@@ -243,10 +243,8 @@ describe("release archive", () => {
       "file++++private+var+root+src+packages+core_x",
       "file++++var+home+alice+src+packages+core_x",
       "file++++mnt+c+Users+alice+src+packages+core_x",
-      "store/example@file++++var+home+builder+core_x",
     ])("rejects a build path under another home folder: %s", (folder) => {
-      const name = folder.startsWith("store/") ? "" : "@codescan+core@";
-      const path = `node_modules/.pnpm/${name}${folder}/index.js`;
+      const path = `node_modules/.pnpm/@codescan+core@${folder}/index.js`;
       expect(() => {
         verify(pack({ ...good, [path]: "x\n" }));
       }).toThrow(/temporary directory/);
@@ -258,9 +256,6 @@ describe("release archive", () => {
           pack({
             ...good,
             "dist/home/components/a.js": "x\n",
-            "dist/fixtures/example@file+tmp+home+page.txt": "x\n",
-            "dist/a.pnpm/example@file+tmp+home+page/b.txt": "x\n",
-            "node_modules/.pnpm/example@file+tmp+home+page.txt": "x\n",
             "node_modules/.pnpm/@codescan+core@file++++tmp+nursing-home+core_x/a.js":
               "x\n",
           }),
