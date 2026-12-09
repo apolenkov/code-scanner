@@ -2,7 +2,7 @@
 // PATH-resolved ONCE, realpath'ed and SHA-256'd, and the scan spawns that
 // absolute path — a mid-run PATH edit cannot swap the binary under a stale
 // name lookup (lookup drift). The digest feeds detector.version
-// ("oss@0.5.0+gl:<hex>"), which flows into finding detectorVersion, the
+// ("oss@0.5.1+gl:<hex>"), which flows into finding detectorVersion, the
 // cache key and the resume fingerprint.
 //
 // Lookup mirrors execvp semantics: PATH entries are tried in order and the

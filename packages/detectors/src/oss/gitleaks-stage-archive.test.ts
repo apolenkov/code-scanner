@@ -115,6 +115,23 @@ describe("staging names", () => {
     expect(existsSync(join(scanRoot, "b/small.bin"))).toBe(false);
   });
 
+  it("stages yarn.lock under a text name and maps it back", async () => {
+    const repo = makeRoot();
+    write(repo, "yarn.lock", "lock\n");
+    write(repo, "sub/yarn.lock", "lock\n");
+    const { scanRoot, names } = await stage(repo, [
+      "yarn.lock",
+      "sub/yarn.lock",
+    ]);
+    expect(Object.fromEntries(names)).toEqual({
+      "yarn.lock.codescan.txt": "yarn.lock",
+      "sub/yarn.lock.codescan.txt": "sub/yarn.lock",
+    });
+    expect(existsSync(join(scanRoot, "yarn.lock.codescan.txt"))).toBe(true);
+    expect(existsSync(join(scanRoot, "sub/yarn.lock.codescan.txt"))).toBe(true);
+    expect(existsSync(join(scanRoot, "yarn.lock"))).toBe(false);
+  });
+
   it("an over-cap archive container is still renamed and streamed raw", async () => {
     const repo = makeRoot();
     write(repo, "big.docx", Buffer.alloc(64, 1));

@@ -55,6 +55,25 @@ describe("stagedName", () => {
     expect(stagedName("x.bin", undefined)).toBe("x.bin.codescan.txt");
   });
 
+  it.each(["yarn.lock", "a/b/yarn.lock", "YARN.LOCK", "a/Yarn.Lock"])(
+    "stages %s under a text name in any case and directory",
+    (tracked) => {
+      expect(stagedName(tracked, 10)).toBe(`${tracked}.codescan.txt`);
+    },
+  );
+
+  it("stages yarn.lock under a text name whatever its size", () => {
+    expect(stagedName("yarn.lock", MIB + 1)).toBe("yarn.lock.codescan.txt");
+    expect(stagedName("yarn.lock", undefined)).toBe("yarn.lock.codescan.txt");
+  });
+
+  it.each(["yarn.lock.bak", "my-yarn.lock", "yarn.lockb", "Cargo.lock"])(
+    "keeps %s as it is",
+    (tracked) => {
+      expect(stagedName(tracked, 10)).toBe(tracked);
+    },
+  );
+
   it("looks at the extension of the last path segment only", () => {
     expect(stagedName("dir.docx/readme", 1)).toBe("dir.docx/readme");
   });

@@ -2,7 +2,8 @@
 // applies its path allowlist by extension, so a few tracked names hide
 // scannable content from it. Only the name of a staged copy changes —
 // mode and the fs checks of the copy are untouched. A name that looks like
-// an archive gets a second copy under a name that does not.
+// an archive gets a second copy under a name that does not. gitleaks 8.30.1
+// skips a file named `yarn.lock` outright, so that name is staged as text too.
 
 import { join } from "node:path";
 
@@ -44,8 +45,13 @@ const TEXT_RENAME_EXTENSIONS: ReadonlySet<string> = new Set([
 ]);
 const TEXT_SUFFIX = ".codescan.txt";
 
+/** Skipped by gitleaks by name alone (in any case, in any directory). */
+const LOCK_TEXT_NAME = "yarn.lock";
+
+const nameOf = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
+
 const extensionOf = (path: string): string => {
-  const name = path.slice(path.lastIndexOf("/") + 1);
+  const name = nameOf(path);
   const dot = name.lastIndexOf(".");
   return dot === -1 ? "" : name.slice(dot).toLowerCase();
 };
@@ -57,6 +63,9 @@ export const stagedName = (
   trackedPath: string,
   size: number | undefined,
 ): string => {
+  if (nameOf(trackedPath).toLowerCase() === LOCK_TEXT_NAME) {
+    return `${trackedPath}${TEXT_SUFFIX}`;
+  }
   const extension = extensionOf(trackedPath);
   if (ZIP_CONTAINER_EXTENSIONS.has(extension)) {
     return `${trackedPath}${ZIP_SUFFIX}`;
