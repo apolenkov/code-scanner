@@ -1,9 +1,9 @@
 // Staging names for gitleaks. gitleaks picks an unpacker by FILE NAME and
-// applies its path allowlist by extension, so a few tracked names hide
-// scannable content from it. Only the name of a staged copy changes —
-// mode and the fs checks of the copy are untouched. A name that looks like
-// an archive gets a second copy under a name that does not. gitleaks 8.30.1
-// skips a file named `yarn.lock` outright, so that name is staged as text too.
+// skips files by extension and by certain names, so a few tracked names hide
+// scannable content from it. Only the name of a staged copy changes — mode
+// and the fs checks of the copy are untouched. A name that looks like an
+// archive gets a second copy under a name that does not. gitleaks 8.30.1
+// skips the names below outright (in any case), so each gets a readable name.
 
 import { join } from "node:path";
 
@@ -45,8 +45,35 @@ const TEXT_RENAME_EXTENSIONS: ReadonlySet<string> = new Set([
 ]);
 const TEXT_SUFFIX = ".codescan.txt";
 
-/** Skipped by gitleaks by name alone (in any case, in any directory). */
-const LOCK_TEXT_NAME = "yarn.lock";
+/** Skipped by the gitleaks 8.30.1 default path allowlist by NAME alone,
+ * whatever the content. gitleaks matches case-insensitively. These end the
+ * path, so a text suffix is enough (go.* have no left boundary, as in
+ * gitleaks). */
+const END_ANCHORED_SKIPS: readonly RegExp[] = [
+  /go\.(?:mod|sum|work(?:\.sum)?)$/iu,
+  /(?:^|\/)gradlew(?:\.bat)?$/iu,
+  /(?:^|\/)gradle\.lockfile$/iu,
+  /(?:^|\/)mvnw(?:\.cmd)?$/iu,
+  /(?:^|\/)\.mvn\/wrapper\/MavenWrapperDownloader\.java$/iu,
+  /(?:^|\/)(?:deno\.lock|npm-shrinkwrap\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$/iu,
+  /(?:^|\/)(?:Pipfile|poetry)\.lock$/iu,
+  /\.gem$/iu,
+];
+/** The same, but anywhere in the path: a suffix would keep the match, so the
+ * staged name gets `.codescan` inside it. */
+const INNER_SKIPS: readonly {
+  readonly pattern: RegExp;
+  readonly replacement: string;
+}[] = [
+  {
+    pattern: /(verification-metadata)(\.xml)/giu,
+    replacement: "$1.codescan$2",
+  },
+  {
+    pattern: /(Database)(.refactorlog)/giu,
+    replacement: "$1.codescan$2",
+  },
+];
 
 const nameOf = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
 
@@ -63,20 +90,25 @@ export const stagedName = (
   trackedPath: string,
   size: number | undefined,
 ): string => {
-  if (nameOf(trackedPath).toLowerCase() === LOCK_TEXT_NAME) {
-    return `${trackedPath}${TEXT_SUFFIX}`;
+  const path = INNER_SKIPS.reduce(
+    (current, { pattern, replacement }) =>
+      current.replaceAll(pattern, replacement),
+    trackedPath,
+  );
+  if (END_ANCHORED_SKIPS.some((pattern) => pattern.test(path))) {
+    return `${path}${TEXT_SUFFIX}`;
   }
-  const extension = extensionOf(trackedPath);
+  const extension = extensionOf(path);
   if (ZIP_CONTAINER_EXTENSIONS.has(extension)) {
-    return `${trackedPath}${ZIP_SUFFIX}`;
+    return `${path}${ZIP_SUFFIX}`;
   }
   if (extension === TGZ_EXTENSION) {
-    return `${trackedPath.slice(0, -TGZ_EXTENSION.length)}${TAR_GZ_EXTENSION}`;
+    return `${path.slice(0, -TGZ_EXTENSION.length)}${TAR_GZ_EXTENSION}`;
   }
   return TEXT_RENAME_EXTENSIONS.has(extension) &&
     (size ?? 0) <= TEXT_RENAME_MAX_BYTES
-    ? `${trackedPath}${TEXT_SUFFIX}`
-    : trackedPath;
+    ? `${path}${TEXT_SUFFIX}`
+    : path;
 };
 
 /** Names gitleaks takes for an archive (checked on 8.30.1): one of these

@@ -1,6 +1,6 @@
-// gitleaks skips a file named yarn.lock by name alone, whatever its content:
-// the staged copy must carry a text name, and the finding must map back to
-// the tracked path. Real binary only.
+// gitleaks skips certain file names by name alone, whatever their content:
+// every name in the table must be staged under a readable name and the
+// finding must map back to the tracked path. Real binary only.
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,9 +12,38 @@ import { afterEach, describe, expect, it } from "vitest";
 import { buildGitleaksConfig, DEFAULT_MARKERS } from "./corp-toml.js";
 import { runGitleaksScan } from "./gitleaks.adapter.js";
 import { resolveGitleaksBinary } from "./gitleaks-binary.js";
+import { stagedName } from "./gitleaks-stage-names.js";
 
 const gitleaksBin = resolveGitleaksBinary();
 const KEY_LINE = `aws_access_key_id = "${["AKIA", "Q7XJ2MZP5TWN4HVB"].join("")}"\n`;
+
+const NAMES: readonly string[] = [
+  "package-lock.json",
+  "pnpm-lock.yaml",
+  "npm-shrinkwrap.json",
+  "deno.lock",
+  "yarn.lock",
+  "sub/yarn.lock",
+  "Pipfile.lock",
+  "poetry.lock",
+  "gradle.lockfile",
+  "gradlew",
+  "gradlew.bat",
+  "mvnw",
+  "mvnw.cmd",
+  ".mvn/wrapper/MavenWrapperDownloader.java",
+  "go.mod",
+  "go.sum",
+  "go.work",
+  "go.work.sum",
+  "foo.go.mod",
+  "mygo.sum",
+  "pkg/lib.gem",
+  "gradle/verification-metadata.xml",
+  "verification-metadata.xml/inner.txt",
+  "db/Database.refactorlog",
+  "db/DatabaseXrefactorlog",
+];
 
 const roots: string[] = [];
 afterEach(() => {
@@ -49,15 +78,26 @@ const secretOn = (startLine: number) => ({
   startLine,
 });
 
-describe.runIf(gitleaksBin !== undefined)("gitleaks over yarn.lock", () => {
-  it("reads a root and a nested lock file, reporting the tracked paths", async () => {
-    const found = await scan({
-      "yarn.lock": KEY_LINE,
-      "sub/yarn.lock": KEY_LINE,
-    });
-    for (const path of ["yarn.lock", "sub/yarn.lock"]) {
-      expect(found(path)).toEqual([secretOn(1)]);
-      expect(found(`${path}.codescan.txt`)).toEqual([]);
+const filesFrom = (paths: readonly string[]): Record<string, string> =>
+  Object.fromEntries(
+    paths.map((path, index) => [path, `# ${index}\n${KEY_LINE}`]),
+  );
+
+describe.runIf(gitleaksBin !== undefined)("gitleaks skipped names", () => {
+  it("reads lower-case names and maps findings back", async () => {
+    const found = await scan(filesFrom(NAMES));
+    for (const path of NAMES) {
+      expect(found(path), path).toEqual([secretOn(2)]);
+      expect(found(stagedName(path, undefined)), path).toEqual([]);
+    }
+  });
+
+  it("reads upper-case names and maps findings back", async () => {
+    const upper = NAMES.map((path) => path.toUpperCase());
+    const found = await scan(filesFrom(upper));
+    for (const path of upper) {
+      expect(found(path), path).toEqual([secretOn(2)]);
+      expect(found(stagedName(path, undefined)), path).toEqual([]);
     }
   });
 });

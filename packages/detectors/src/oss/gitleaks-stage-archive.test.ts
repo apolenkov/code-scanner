@@ -132,6 +132,28 @@ describe("staging names", () => {
     expect(existsSync(join(scanRoot, "yarn.lock"))).toBe(false);
   });
 
+  it("stages an inner-name match and a go.mod name, and maps them back", async () => {
+    const repo = makeRoot();
+    write(repo, "a/verification-metadata.xml", "xml\n");
+    write(repo, "go.mod", "module x\n");
+    const { scanRoot, names } = await stage(repo, [
+      "a/verification-metadata.xml",
+      "go.mod",
+    ]);
+    expect(Object.fromEntries(names)).toEqual({
+      "a/verification-metadata.codescan.xml": "a/verification-metadata.xml",
+      "go.mod.codescan.txt": "go.mod",
+    });
+    expect(
+      existsSync(join(scanRoot, "a/verification-metadata.codescan.xml")),
+    ).toBe(true);
+    expect(existsSync(join(scanRoot, "go.mod.codescan.txt"))).toBe(true);
+    expect(existsSync(join(scanRoot, "a/verification-metadata.xml"))).toBe(
+      false,
+    );
+    expect(existsSync(join(scanRoot, "go.mod"))).toBe(false);
+  });
+
   it("an over-cap archive container is still renamed and streamed raw", async () => {
     const repo = makeRoot();
     write(repo, "big.docx", Buffer.alloc(64, 1));

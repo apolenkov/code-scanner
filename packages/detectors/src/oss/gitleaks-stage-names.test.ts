@@ -55,24 +55,103 @@ describe("stagedName", () => {
     expect(stagedName("x.bin", undefined)).toBe("x.bin.codescan.txt");
   });
 
-  it.each(["yarn.lock", "a/b/yarn.lock", "YARN.LOCK", "a/Yarn.Lock"])(
-    "stages %s under a text name in any case and directory",
-    (tracked) => {
-      expect(stagedName(tracked, 10)).toBe(`${tracked}.codescan.txt`);
+  it.each([
+    ["package-lock.json", "package-lock.json.codescan.txt"],
+    ["sub/package-lock.json", "sub/package-lock.json.codescan.txt"],
+    ["pnpm-lock.yaml", "pnpm-lock.yaml.codescan.txt"],
+    ["sub/pnpm-lock.yaml", "sub/pnpm-lock.yaml.codescan.txt"],
+    ["npm-shrinkwrap.json", "npm-shrinkwrap.json.codescan.txt"],
+    ["sub/npm-shrinkwrap.json", "sub/npm-shrinkwrap.json.codescan.txt"],
+    ["deno.lock", "deno.lock.codescan.txt"],
+    ["sub/deno.lock", "sub/deno.lock.codescan.txt"],
+    ["yarn.lock", "yarn.lock.codescan.txt"],
+    ["sub/yarn.lock", "sub/yarn.lock.codescan.txt"],
+    ["Pipfile.lock", "Pipfile.lock.codescan.txt"],
+    ["sub/Pipfile.lock", "sub/Pipfile.lock.codescan.txt"],
+    ["poetry.lock", "poetry.lock.codescan.txt"],
+    ["sub/poetry.lock", "sub/poetry.lock.codescan.txt"],
+    ["gradle.lockfile", "gradle.lockfile.codescan.txt"],
+    ["gradle/gradle.lockfile", "gradle/gradle.lockfile.codescan.txt"],
+    ["gradlew", "gradlew.codescan.txt"],
+    ["sub/gradlew", "sub/gradlew.codescan.txt"],
+    ["gradlew.bat", "gradlew.bat.codescan.txt"],
+    ["sub/gradlew.bat", "sub/gradlew.bat.codescan.txt"],
+    ["mvnw", "mvnw.codescan.txt"],
+    ["sub/mvnw", "sub/mvnw.codescan.txt"],
+    ["mvnw.cmd", "mvnw.cmd.codescan.txt"],
+    ["sub/mvnw.cmd", "sub/mvnw.cmd.codescan.txt"],
+    [
+      ".mvn/wrapper/MavenWrapperDownloader.java",
+      ".mvn/wrapper/MavenWrapperDownloader.java.codescan.txt",
+    ],
+    [
+      "a/.mvn/wrapper/MavenWrapperDownloader.java",
+      "a/.mvn/wrapper/MavenWrapperDownloader.java.codescan.txt",
+    ],
+    ["go.mod", "go.mod.codescan.txt"],
+    ["a/b/go.mod", "a/b/go.mod.codescan.txt"],
+    ["go.sum", "go.sum.codescan.txt"],
+    ["a/b/go.sum", "a/b/go.sum.codescan.txt"],
+    ["go.work", "go.work.codescan.txt"],
+    ["a/b/go.work", "a/b/go.work.codescan.txt"],
+    ["go.work.sum", "go.work.sum.codescan.txt"],
+    ["a/b/go.work.sum", "a/b/go.work.sum.codescan.txt"],
+    ["foo.go.mod", "foo.go.mod.codescan.txt"],
+    ["mygo.sum", "mygo.sum.codescan.txt"],
+    ["pkg/lib.gem", "pkg/lib.gem.codescan.txt"],
+    ["YARN.LOCK", "YARN.LOCK.codescan.txt"],
+    ["a/YARN.LOCK", "a/YARN.LOCK.codescan.txt"],
+    ["Package-Lock.json", "Package-Lock.json.codescan.txt"],
+    ["GRADLEW.BAT", "GRADLEW.BAT.codescan.txt"],
+    ["X.GEM", "X.GEM.codescan.txt"],
+  ])(
+    "stages the gitleaks-skipped name %s as %s in any case and directory",
+    (tracked, staged) => {
+      expect(stagedName(tracked, 10)).toBe(staged);
     },
   );
 
-  it("stages yarn.lock under a text name whatever its size", () => {
+  it.each([
+    ["a/verification-metadata.xml", "a/verification-metadata.codescan.xml"],
+    ["verification-metadata.xml.bak", "verification-metadata.codescan.xml.bak"],
+    [
+      "verification-metadata.xml/inner.txt",
+      "verification-metadata.codescan.xml/inner.txt",
+    ],
+    ["Database.refactorlog", "Database.codescan.refactorlog"],
+    ["DatabaseXrefactorlog", "Database.codescanXrefactorlog"],
+    ["db/Database.refactorlog", "db/Database.codescan.refactorlog"],
+    ["database.refactorlog", "database.codescan.refactorlog"],
+    ["VERIFICATION-METADATA.XML", "VERIFICATION-METADATA.codescan.XML"],
+  ])(
+    "puts .codescan inside the anywhere-in-path name %s: %s",
+    (tracked, staged) => {
+      expect(stagedName(tracked, 10)).toBe(staged);
+    },
+  );
+
+  it("stages yarn.lock by name whatever its size", () => {
     expect(stagedName("yarn.lock", MIB + 1)).toBe("yarn.lock.codescan.txt");
     expect(stagedName("yarn.lock", undefined)).toBe("yarn.lock.codescan.txt");
   });
 
-  it.each(["yarn.lock.bak", "my-yarn.lock", "yarn.lockb", "Cargo.lock"])(
-    "keeps %s as it is",
-    (tracked) => {
-      expect(stagedName(tracked, 10)).toBe(tracked);
-    },
-  );
+  it.each([
+    "yarn.lock.bak",
+    "my-yarn.lock",
+    "yarn.lockb",
+    "Cargo.lock",
+    "go.modx",
+    "go.sum.txt",
+    "gradlew.sh",
+    "mvnw.sh",
+    "x.gem.txt",
+    "x.mvn/wrapper/MavenWrapperDownloader.java",
+    ".mvn/wrapper/Other.java",
+    "verification-metadata.json",
+    "Database.txt",
+  ])("keeps %s as it is", (tracked) => {
+    expect(stagedName(tracked, 10)).toBe(tracked);
+  });
 
   it("looks at the extension of the last path segment only", () => {
     expect(stagedName("dir.docx/readme", 1)).toBe("dir.docx/readme");
