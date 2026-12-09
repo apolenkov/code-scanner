@@ -67,25 +67,28 @@ Node `>=26 <27`, а также `git` и `gitleaks` 8.27 или новее в PAT
    `sha256sum -c "$archive.sha256"` (на macOS —
    `shasum -a 256 -c "$archive.sha256"`). Без `OK` архив не распаковывайте.
 3. Для нового подписанного релиза проверьте подпись до распаковки. Ожидаемые
-   `SIGNER_IDENTITY` и `SIGNER_ISSUER` — точные публичные литералы, которые
-   выпускающий сообщает отдельным аутентифицированным каналом. Не выводите их
-   из `.sigstore.json`, релиза или других ассетов. Задайте обе переменные в
-   оболочке из этого доверенного сообщения и выполните в том же каталоге:
+   `SIGNER_IDENTITY` и `SIGNER_ISSUER` — точные публичные литералы из таблицы
+   [SECURITY.md, «Подпись релизов»](SECURITY.md#подпись-релизов) основной
+   ветки: выпускающий публикует их там отдельным аутентифицированным каналом.
+   Не выводите их из `.sigstore.json`, релиза или других ассетов. Задайте обе
+   переменные в оболочке и выполните в том же каталоге:
 
-```bash
-cosign verify-blob --bundle "$archive.sigstore.json" --certificate-identity "${SIGNER_IDENTITY:?}" --certificate-oidc-issuer "${SIGNER_ISSUER:?}" "$archive"
-```
+   ```bash
+   cosign verify-blob --bundle "$archive.sigstore.json" --certificate-identity "${SIGNER_IDENTITY:?}" --certificate-oidc-issuer "${SIGNER_ISSUER:?}" "$archive"
+   ```
 
-Если файла `.sigstore.json` нет, `SIGNER_IDENTITY`/`SIGNER_ISSUER` не
-заданы или проверка не прошла, не распаковывайте архив: для нового релиза
-молчаливого перехода на проверку только по SHA нет. Для `v0.3.1` и более
-ранних шаг пропускается, потому что эти релизы неподписанные. 4. Распакуйте и запустите:
+   Если файла `.sigstore.json` нет, `SIGNER_IDENTITY`/`SIGNER_ISSUER` не
+   заданы или проверка не прошла, не распаковывайте архив: для нового релиза
+   молчаливого перехода на проверку только по SHA нет. Для `v0.3.1` и более
+   ранних шаг пропускается, потому что эти релизы неподписанные.
 
-```bash
-tar xzf "$archive"
-code-scanner-X.Y.Z/bin/code-scanner --version     # печатает X.Y.Z
-code-scanner-X.Y.Z/bin/code-scanner scan <path-to-repo> --streams oss
-```
+4. Распакуйте и запустите:
+
+   ```bash
+   tar xzf "$archive"
+   code-scanner-X.Y.Z/bin/code-scanner --version     # печатает X.Y.Z
+   code-scanner-X.Y.Z/bin/code-scanner scan <path-to-repo> --streams oss
+   ```
 
 Версия лежит в файле `VERSION` внутри каталога и в выводе `--version`.
 Запускайте `bin/code-scanner` по пути или добавьте каталог `bin` в PATH;
