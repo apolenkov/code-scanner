@@ -8,8 +8,9 @@
 import { join } from "node:path";
 
 const KIB = 1024;
-/** Largest non-archive binary renamed to text. Bigger ones keep their name:
- * they are rare, and the rename would only widen what gitleaks reads. */
+/** Largest non-archive file renamed to a text name. Bigger ones keep their
+ * name: the spec forbids renaming non-archive files over 1 MiB, and the
+ * rename would only widen what gitleaks reads. */
 const TEXT_RENAME_MAX_BYTES = KIB * KIB;
 
 /** Plain zip containers under a name gitleaks does not unpack. */
@@ -47,8 +48,8 @@ const TEXT_SUFFIX = ".codescan.txt";
 
 /** Skipped by the gitleaks 8.30.1 default path allowlist by NAME alone,
  * whatever the content. gitleaks matches case-insensitively. These end the
- * path, so a text suffix is enough (go.* have no left boundary, as in
- * gitleaks). */
+ * path, so a text suffix is enough when the file is up to 1 MiB (go.* have
+ * no left boundary, as in gitleaks). */
 const END_ANCHORED_SKIPS: readonly RegExp[] = [
   /go\.(?:mod|sum|work(?:\.sum)?)$/iu,
   /(?:^|\/)gradlew(?:\.bat)?$/iu,
@@ -85,17 +86,22 @@ const extensionOf = (path: string): string => {
 
 /** Name of the staged copy of a tracked path. `size` is the size of the
  * source file; `undefined` (not known yet) is read as "small", which is the
- * name used to group paths that could share one staging leaf. */
+ * name used to group paths that could share one staging leaf. Only names
+ * that look like archives are renamed whatever the size; every text rename
+ * stops at 1 MiB. */
 export const stagedName = (
   trackedPath: string,
   size: number | undefined,
 ): string => {
-  const path = INNER_SKIPS.reduce(
-    (current, { pattern, replacement }) =>
-      current.replaceAll(pattern, replacement),
-    trackedPath,
-  );
-  if (END_ANCHORED_SKIPS.some((pattern) => pattern.test(path))) {
+  const renamed = (size ?? 0) <= TEXT_RENAME_MAX_BYTES;
+  const path = renamed
+    ? INNER_SKIPS.reduce(
+        (current, { pattern, replacement }) =>
+          current.replaceAll(pattern, replacement),
+        trackedPath,
+      )
+    : trackedPath;
+  if (renamed && END_ANCHORED_SKIPS.some((pattern) => pattern.test(path))) {
     return `${path}${TEXT_SUFFIX}`;
   }
   const extension = extensionOf(path);

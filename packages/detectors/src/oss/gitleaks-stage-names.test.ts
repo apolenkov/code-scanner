@@ -130,9 +130,25 @@ describe("stagedName", () => {
     },
   );
 
-  it("stages yarn.lock by name whatever its size", () => {
-    expect(stagedName("yarn.lock", MIB + 1)).toBe("yarn.lock.codescan.txt");
+  it("stages yarn.lock by name up to 1 MiB", () => {
+    expect(stagedName("yarn.lock", MIB)).toBe("yarn.lock.codescan.txt");
     expect(stagedName("yarn.lock", undefined)).toBe("yarn.lock.codescan.txt");
+  });
+
+  it("keeps every name-skipped file over 1 MiB as it is", () => {
+    expect(stagedName("go.mod", MIB)).toBe("go.mod.codescan.txt");
+    for (const path of [
+      "go.mod",
+      "a/b/go.sum",
+      "yarn.lock",
+      "sub/pnpm-lock.yaml",
+      "gradlew",
+      "pkg/lib.gem",
+      "a/verification-metadata.xml",
+      "db/Database.refactorlog",
+    ]) {
+      expect(stagedName(path, MIB + 1)).toBe(path);
+    }
   });
 
   it.each([
