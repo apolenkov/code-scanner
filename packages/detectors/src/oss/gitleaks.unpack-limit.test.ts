@@ -156,6 +156,7 @@ describe.runIf(gitleaksBin !== undefined)(
         "oss-gitleaks-incomplete",
       ]);
       expect(result.diagnostics?.[0]?.message).toContain("size limit");
+      expect(result.incompletePaths).toEqual(new Set(["data/nested.tar.gz"]));
       expect(leftovers).toEqual([[]]);
     });
 

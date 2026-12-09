@@ -157,4 +157,45 @@ describe("oss detector archive depth", () => {
     });
     expect(plain).toMatchObject({ status: "ok" });
   });
+
+  it("marks only the file an ERR line names, not the rest of the run", async () => {
+    const names = ["x.tar.gz", "other.zip", "plain.txt"];
+    const workspace = makeWorkspace(names);
+    const detector = createOssDetector({
+      repoRoot: workspace.repoRoot,
+      trackedPaths: new Set(names),
+      tmpDir: workspace.tmpDir,
+      tools: ["gitleaks"],
+      exec: (_file, args, options) => {
+        const reportIndex = args.indexOf("--report-path");
+        writeFileSync(
+          args[reportIndex + 1] ?? "",
+          JSON.stringify([reportEntry(options.cwd, "plain.txt")]),
+        );
+        return Promise.resolve({
+          stdout: "",
+          stderr:
+            "7:48AM ERR could not copy archive file path=repo/x.tar.gz!big.zip",
+        });
+      },
+    });
+
+    const named = await scan(detector, "x.tar.gz");
+    const other = await scan(detector, "other.zip");
+    const plain = await scan(detector, "plain.txt");
+    await detector.close();
+
+    expect(named).toMatchObject({
+      status: "error",
+      code: "oss-gitleaks-incomplete",
+    });
+    expect(named.status === "skipped" ? [] : (named.diagnostics ?? [])).toEqual(
+      [expect.objectContaining({ code: "oss-gitleaks-incomplete" })],
+    );
+    expect(other).toMatchObject({ status: "ok" });
+    expect(other).not.toHaveProperty("diagnostics");
+    expect(plain).toMatchObject({ status: "ok" });
+    expect(plain).not.toHaveProperty("diagnostics");
+    expect(foundIn(plain)).toHaveLength(1);
+  });
 });

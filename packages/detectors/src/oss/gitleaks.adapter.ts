@@ -75,8 +75,8 @@ export type GitleaksRunResult =
       readonly byFile: ReadonlyMap<string, readonly GitleaksFileFinding[]>;
       /** The archive run failed and the plain rerun answered instead. */
       readonly archiveFallback?: boolean;
-      /** Tracked archives whose content the depth limit left unscanned. */
-      readonly incompleteArchives?: ReadonlySet<string>;
+      /** Tracked paths whose content a log line left unscanned. */
+      readonly incompletePaths?: ReadonlySet<string>;
       /** Non-fatal notes (e.g. oss-gitleaks-cleanup) — the scan itself
        * succeeded; present only when there is something to say. */
       readonly diagnostics?: readonly ScanDiagnostic[];

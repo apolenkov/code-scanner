@@ -81,6 +81,8 @@ export interface DetectorSkipped {
   /** Stable machine reason (e.g. "pi-file-too-large"). */
   readonly reason: string;
   readonly diagnostics?: readonly ScanDiagnostic[];
+  /** Tokens burned before the stop — still counted in the summary. */
+  readonly usage?: TokenUsage;
 }
 
 /** Detector error — part of the contract, not an exception: scan() does

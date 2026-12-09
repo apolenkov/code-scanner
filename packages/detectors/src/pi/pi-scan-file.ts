@@ -40,6 +40,10 @@ const cancelledResult: DetectorResult = {
   reason: "pi-scan-aborted",
 };
 
+/** The stopped result plus the tokens already spent, when there are any. */
+const cancelledWith = (usage: TokenUsage | undefined): DetectorResult =>
+  usage === undefined ? cancelledResult : { ...cancelledResult, usage };
+
 const hasBeenCancelled = (input: DetectorInput): boolean =>
   input.signal.aborted;
 
@@ -60,16 +64,14 @@ const scanWindow = async (
   );
   if (!attempt.ok) {
     return hasBeenCancelled(input)
-      ? cancelledResult
+      ? cancelledWith(attempt.usage)
       : {
           status: "error",
           code: attempt.code,
           ...(attempt.usage === undefined ? {} : { usage: attempt.usage }),
         };
   }
-  return attempt.result.status === "skipped"
-    ? attempt.result
-    : { ...attempt.result, usage: attempt.usage };
+  return { ...attempt.result, usage: attempt.usage };
 };
 
 interface WindowTally {
@@ -97,15 +99,21 @@ const addUsage = (
 
 /** A cancelled run still returns the findings of windows already checked;
  * without any it stays the ordinary skipped cancellation result. */
-const abortedResult = (tally: WindowTally): DetectorResult =>
-  tally.findings.length === 0
+const abortedResult = (tally: WindowTally): DetectorResult => {
+  if (tally.findings.length > 0) {
+    return {
+      status: "error",
+      code: "pi-scan-aborted",
+      findings: tally.findings,
+      usage: tally.usage,
+    };
+  }
+  // Nothing found, but answered windows still spent tokens: skipped keeps
+  // them so the summary reports the real cost of the stopped file.
+  return (tally.usage.attempts ?? 0) === 0
     ? cancelledResult
-    : {
-        status: "error",
-        code: "pi-scan-aborted",
-        findings: tally.findings,
-        usage: tally.usage,
-      };
+    : { ...cancelledResult, usage: tally.usage };
+};
 
 /** The result that ends a windowed file early: a skipped window (after an abort
  * the findings of earlier windows are kept) or a failed one. */
@@ -115,7 +123,14 @@ const stoppedResult = (
   result: Exclude<DetectorResult, { readonly status: "ok" }>,
 ): DetectorResult => {
   if (result.status === "skipped") {
-    return hasBeenCancelled(input) ? abortedResult(tally) : result;
+    if (!hasBeenCancelled(input)) return result;
+    // The stopped window may have answered before the signal landed: its
+    // usage belongs to the file even when no finding survived.
+    return abortedResult(
+      result.usage === undefined
+        ? tally
+        : { ...tally, usage: addUsage(tally.usage, result.usage) },
+    );
   }
   return {
     status: "error",

@@ -224,6 +224,7 @@ interface OssScanDeps {
 }
 
 const SCAN_ABORTED = "oss-scan-aborted";
+const INCOMPLETE = "oss-gitleaks-incomplete";
 
 /** Zip containers (.jar, .docx) become archives only in the staged copy. */
 const isStagedArchive = (path: string): boolean =>
@@ -233,7 +234,8 @@ const isStagedArchive = (path: string): boolean =>
  * with that engine's code, and what the other one found travels with it
  * (spec detector-oss-rules); gitleaks wins when both failed. Gitleaks notes
  * (e.g. oss-gitleaks-cleanup) are never swallowed — the pipeline allowlists
- * the codes and generates the messages. */
+ * the codes and generates the messages. The incomplete note belongs only to
+ * the paths a log line named; other files keep their own verdict and notes. */
 const engineResult = (
   gitleaksResult: GitleaksRunResult,
   fioResult: FioOutcome,
@@ -241,30 +243,32 @@ const engineResult = (
   version: string,
 ): DetectorResult => {
   const findings = mergeFindings(gitleaksResult, fioResult, paths, version);
-  const notes =
-    gitleaksResult.diagnostics === undefined
-      ? {}
-      : { diagnostics: [...gitleaksResult.diagnostics] };
-  const failed = (code: string): DetectorResult => ({
+  const diagnostics = gitleaksResult.diagnostics ?? [];
+  const incompleteNotes = diagnostics.filter(({ code }) => code === INCOMPLETE);
+  const otherNotes = diagnostics.filter(({ code }) => code !== INCOMPLETE);
+  const notesFor = (incomplete: boolean) => {
+    const notes = incomplete ? [...incompleteNotes, ...otherNotes] : otherNotes;
+    return notes.length === 0 ? {} : { diagnostics: notes };
+  };
+  const failed = (code: string, incomplete = false): DetectorResult => ({
     status: "error",
     code,
     ...(findings.length === 0 ? {} : { findings }),
-    ...notes,
+    ...notesFor(incomplete),
   });
   if (!gitleaksResult.ok) return failed(gitleaksResult.code);
-  // The fallback run left archives packed: only archive files are incomplete.
-  if (
+  // The fallback run left archives packed; an ERR or depth line leaves the
+  // path it names unscanned.
+  const incomplete =
     (gitleaksResult.archiveFallback === true && paths.some(isStagedArchive)) ||
-    paths.some((path) => gitleaksResult.incompleteArchives?.has(path) === true)
-  ) {
-    return failed("oss-gitleaks-incomplete");
-  }
+    paths.some((path) => gitleaksResult.incompletePaths?.has(path) === true);
+  if (incomplete) return failed(INCOMPLETE, true);
   if (!fioResult.ok) {
     return failed(
       fioResult.failure === "timeout" ? "oss-fio-timeout" : "oss-fio-worker",
     );
   }
-  return { status: "ok", findings, ...notes };
+  return { status: "ok", findings, ...notesFor(false) };
 };
 
 /** Per-file scan. gitleaks runs repo-side — it still covers files the

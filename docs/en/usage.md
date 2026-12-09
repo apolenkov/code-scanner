@@ -104,8 +104,9 @@ See [fusion](../../packages/core/src/application/fusion.service.ts) and the
 
 A check error means that a file could not be read (permissions, I/O error) or
 that a detector returned no answer. So does an archive that holds archives nested
-deeper than two levels: Gitleaks does not open them, and the outer archive gets
-`oss-gitleaks-incomplete`. Such a file counts in the `errors` coverage,
+deeper than two levels, and the file named by an ERR line in the Gitleaks log:
+that file gets `oss-gitleaks-incomplete`, and an unmappable line fails closed over
+the run's archives. Such a file counts in the `errors` coverage,
 and `scan` writes the number of files and the error codes to stderr, without
 paths. `--no-fail` does not affect code 3. Only `--allow-check-errors` restores
 the earlier behaviour, where check errors leave the code alone. When a run has

@@ -14,8 +14,12 @@ import { mkdirSync, rmSync } from "node:fs";
 import type { ScanDiagnostic } from "@codescan/core";
 import { safeChildEnv } from "@codescan/core";
 
-import type { DepthSkip } from "./gitleaks-depth.js";
-import { parseDepthSkipped, stripAnsi } from "./gitleaks-depth.js";
+import type { DepthSkip, ErrSkip } from "./gitleaks-depth.js";
+import {
+  parseDepthSkipped,
+  parseErrSkipped,
+  stripAnsi,
+} from "./gitleaks-depth.js";
 import type { OssExecFileFn } from "./gitleaks-exec.js";
 import { DEFAULT_TIMEOUT_MS, GITLEAKS_BIN } from "./gitleaks-exec.js";
 
@@ -33,12 +37,6 @@ const ARCHIVE_TIMEOUT_MS = 60_000;
  * gitleaks works on up to 40 files at once (its detect semgroup, no flag to
  * lower it), each with at most one live copy of up to the limit: the disk peak
  * is up to 40 x the limit, not a couple of copies. */
-const COPY_FAILED_MARK = "could not copy archive file";
-/** Fail-safe: whatever gitleaks logs at ERR level (this one, a failed temp
- * file, a read error, a line that does not exist yet) means a part of the
- * input was not scanned. gitleaks 8.30.1 prints `<time> ERR <message>`, in
- * colour or not; WRN lines (the depth one) are a separate, known case. */
-const ERR_LINE = /(?:^|\s)ERR\s/u;
 const ERR_REASON =
   "a nested archive could not be unpacked (size limit or read error)";
 const COPY_FAILED_REASON =
@@ -88,6 +86,8 @@ export type GitleaksRunOutcome =
       readonly archiveFallback?: boolean;
       /** Paths from depth-exceeded log lines, for per-archive reporting. */
       readonly depthSkipped?: DepthSkip;
+      /** Paths from ERR log lines, for per-file reporting. */
+      readonly errSkipped?: ErrSkip;
       readonly diagnostics?: readonly ScanDiagnostic[];
     }
   | {
@@ -198,13 +198,11 @@ const incomplete = (reason: string): readonly ScanDiagnostic[] => [
 /** What the log of a successful run says was left unscanned. */
 const logNotes = (
   depth: DepthSkip | undefined,
-  plain: string,
+  err: ErrSkip | undefined,
 ): readonly ScanDiagnostic[] => [
-  ...(ERR_LINE.test(plain)
-    ? incomplete(
-        plain.includes(COPY_FAILED_MARK) ? COPY_FAILED_REASON : ERR_REASON,
-      )
-    : []),
+  ...(err === undefined
+    ? []
+    : incomplete(err.copyFailed ? COPY_FAILED_REASON : ERR_REASON)),
   ...(depth === undefined
     ? []
     : incomplete(`archive deeper than ${String(ARCHIVE_DEPTH)} not scanned`)),
@@ -232,11 +230,13 @@ const fallbackReason = (
 const withNotes = (log: string): GitleaksRunOutcome => {
   const plain = stripAnsi(log);
   const depthSkipped = parseDepthSkipped(plain);
-  const notes = logNotes(depthSkipped, plain);
+  const errSkipped = parseErrSkipped(plain);
+  const notes = logNotes(depthSkipped, errSkipped);
   return {
     ok: true,
     ...(notes.length === 0 ? {} : { diagnostics: notes }),
     ...(depthSkipped === undefined ? {} : { depthSkipped }),
+    ...(errSkipped === undefined ? {} : { errSkipped }),
   };
 };
 
