@@ -58,6 +58,18 @@ describe("parseReport — archive entries", () => {
     expect(byFile.get("a.zip")?.[0]?.archiveMember).toBe("mid.zip!deep/p");
   });
 
+  it("attributes the entry of a same-named nested archive to the outer file", () => {
+    const byFile = parseReport(
+      reportOf("repo/release.zip!backup.zip!secret.txt"),
+      root,
+      new Set(["release.zip", "release.zip!backup.zip"]),
+    );
+    expect(keysOf(byFile)).toEqual(["release.zip"]);
+    expect(byFile.get("release.zip")?.[0]?.archiveMember).toBe(
+      "backup.zip!secret.txt",
+    );
+  });
+
   it("maps the staged name back to the tracked path", () => {
     const byFile = parseReport(
       reportOf("repo/docs/x.docx.zip!word/document.xml"),

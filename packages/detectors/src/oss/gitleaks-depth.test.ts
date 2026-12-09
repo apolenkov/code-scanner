@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   incompleteArchivesFromDepth,
+  incompletePathsFromErr,
   parseDepthSkipped,
+  parseErrSkipped,
 } from "./gitleaks-depth.js";
 
 const depthLine = (path: string): string =>
@@ -106,5 +108,92 @@ describe("incompleteArchivesFromDepth", () => {
         new Set(["data.bin", "a.zip"]),
       ),
     ).toEqual(new Set(["data.bin", "a.zip"]));
+  });
+});
+
+const errLine = (path: string, message = "could not create tmp file"): string =>
+  `7:48AM ERR ${message} path=${path}`;
+
+describe("parseErrSkipped", () => {
+  it("reads an ERR path and the copy-failure reason", () => {
+    expect(
+      parseErrSkipped(
+        errLine("repo/x.tar.gz!big.zip", "could not copy archive file"),
+      ),
+    ).toEqual({
+      paths: ["repo/x.tar.gz!big.zip"],
+      unparsable: false,
+      copyFailed: true,
+    });
+  });
+
+  it("keeps other ERR lines without the size-limit reason", () => {
+    expect(parseErrSkipped(errLine("repo/x"))).toEqual({
+      paths: ["repo/x"],
+      unparsable: false,
+      copyFailed: false,
+    });
+  });
+
+  it("flags an ERR line without a path", () => {
+    expect(parseErrSkipped("7:48AM ERR could not create tmp file")).toEqual({
+      paths: [],
+      unparsable: true,
+      copyFailed: false,
+    });
+  });
+
+  it("ignores WRN and INF lines", () => {
+    expect(
+      parseErrSkipped("7:48AM WRN warning\n7:48AM INF info"),
+    ).toBeUndefined();
+  });
+});
+
+describe("incompletePathsFromErr", () => {
+  const err = (path: string) => ({
+    paths: [path],
+    unparsable: false,
+    copyFailed: true,
+  });
+
+  it("marks only the outer archive an entry path names", () => {
+    expect(
+      incompletePathsFromErr(
+        err("repo/x.tar.gz!big.zip"),
+        "/scan",
+        new Set(["x.tar.gz", "other.zip", "plain.txt"]),
+      ),
+    ).toEqual(new Set(["x.tar.gz"]));
+  });
+
+  it("marks a named plain file and nothing else", () => {
+    expect(
+      incompletePathsFromErr(
+        err("repo/src/a.ts"),
+        "/scan",
+        new Set(["a.zip", "src/a.ts"]),
+      ),
+    ).toEqual(new Set(["src/a.ts"]));
+  });
+
+  it("fails closed over every archive for an unnamed line", () => {
+    expect(
+      incompletePathsFromErr(
+        { paths: [], unparsable: true, copyFailed: false },
+        "/scan",
+        new Set(["a.zip", "b.zip", "plain.txt"]),
+      ),
+    ).toEqual(new Set(["a.zip", "b.zip"]));
+  });
+
+  it("fails closed over every staged file when the run has no archive", () => {
+    expect(
+      incompletePathsFromErr(
+        { paths: [], unparsable: true, copyFailed: false },
+        "/scan",
+        new Set(["a.txt", "b.txt"]),
+      ),
+    ).toEqual(new Set(["a.txt", "b.txt"]));
   });
 });

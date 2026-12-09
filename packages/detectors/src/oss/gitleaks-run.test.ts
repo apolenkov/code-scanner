@@ -70,6 +70,29 @@ describe("runGitleaks archives", () => {
     });
   });
 
+  it("keeps the path and reason of an ERR line", async () => {
+    const workspace = makeWorkspace();
+    const exec = execOf(() =>
+      Promise.resolve({
+        stdout: "",
+        stderr:
+          "7:48AM ERR could not copy archive file path=repo/x.tar.gz!big.zip",
+      }),
+    );
+
+    const outcome = await runGitleaks(invocationOf(exec, workspace));
+
+    expect(outcome).toMatchObject({
+      ok: true,
+      errSkipped: {
+        paths: ["repo/x.tar.gz!big.zip"],
+        unparsable: false,
+        copyFailed: true,
+      },
+      diagnostics: [{ code: "oss-gitleaks-incomplete" }],
+    });
+  });
+
   it("keeps a depth diagnostic without a fallback flag", async () => {
     const workspace = makeWorkspace();
     const exec = execOf(() =>
