@@ -1,14 +1,16 @@
 // Staging names for gitleaks. gitleaks picks an unpacker by FILE NAME and
-// applies its path allowlist by extension, so a few tracked names hide
-// scannable content from it. Only the name of a staged copy changes —
-// mode and the fs checks of the copy are untouched. A name that looks like
-// an archive gets a second copy under a name that does not.
+// skips files by extension and by certain names, so a few tracked names hide
+// scannable content from it. Only the name of a staged copy changes — mode
+// and the fs checks of the copy are untouched. A name that looks like an
+// archive gets a second copy under a name that does not. gitleaks 8.30.1
+// skips the names below outright (in any case), so each gets a readable name.
 
 import { join } from "node:path";
 
 const KIB = 1024;
-/** Largest non-archive binary renamed to text. Bigger ones keep their name:
- * they are rare, and the rename would only widen what gitleaks reads. */
+/** Largest non-archive file renamed to a text name. Bigger ones keep their
+ * name: the spec forbids renaming non-archive files over 1 MiB, and the
+ * rename would only widen what gitleaks reads. */
 const TEXT_RENAME_MAX_BYTES = KIB * KIB;
 
 /** Plain zip containers under a name gitleaks does not unpack. */
@@ -44,30 +46,75 @@ const TEXT_RENAME_EXTENSIONS: ReadonlySet<string> = new Set([
 ]);
 const TEXT_SUFFIX = ".codescan.txt";
 
+/** Skipped by the gitleaks 8.30.1 default path allowlist by NAME alone,
+ * whatever the content. gitleaks matches case-insensitively. These end the
+ * path, so a text suffix is enough when the file is up to 1 MiB (go.* have
+ * no left boundary, as in gitleaks). */
+const END_ANCHORED_SKIPS: readonly RegExp[] = [
+  /go\.(?:mod|sum|work(?:\.sum)?)$/iu,
+  /(?:^|\/)gradlew(?:\.bat)?$/iu,
+  /(?:^|\/)gradle\.lockfile$/iu,
+  /(?:^|\/)mvnw(?:\.cmd)?$/iu,
+  /(?:^|\/)\.mvn\/wrapper\/MavenWrapperDownloader\.java$/iu,
+  /(?:^|\/)(?:deno\.lock|npm-shrinkwrap\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$/iu,
+  /(?:^|\/)(?:Pipfile|poetry)\.lock$/iu,
+  /\.gem$/iu,
+];
+/** The same, but anywhere in the path: a suffix would keep the match, so the
+ * staged name gets `.codescan` inside it. */
+const INNER_SKIPS: readonly {
+  readonly pattern: RegExp;
+  readonly replacement: string;
+}[] = [
+  {
+    pattern: /(verification-metadata)(\.xml)/giu,
+    replacement: "$1.codescan$2",
+  },
+  {
+    pattern: /(Database)(.refactorlog)/giu,
+    replacement: "$1.codescan$2",
+  },
+];
+
+const nameOf = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
+
 const extensionOf = (path: string): string => {
-  const name = path.slice(path.lastIndexOf("/") + 1);
+  const name = nameOf(path);
   const dot = name.lastIndexOf(".");
   return dot === -1 ? "" : name.slice(dot).toLowerCase();
 };
 
 /** Name of the staged copy of a tracked path. `size` is the size of the
  * source file; `undefined` (not known yet) is read as "small", which is the
- * name used to group paths that could share one staging leaf. */
+ * name used to group paths that could share one staging leaf. Only names
+ * that look like archives are renamed whatever the size; every text rename
+ * stops at 1 MiB. */
 export const stagedName = (
   trackedPath: string,
   size: number | undefined,
 ): string => {
-  const extension = extensionOf(trackedPath);
+  const renamed = (size ?? 0) <= TEXT_RENAME_MAX_BYTES;
+  const path = renamed
+    ? INNER_SKIPS.reduce(
+        (current, { pattern, replacement }) =>
+          current.replaceAll(pattern, replacement),
+        trackedPath,
+      )
+    : trackedPath;
+  if (renamed && END_ANCHORED_SKIPS.some((pattern) => pattern.test(path))) {
+    return `${path}${TEXT_SUFFIX}`;
+  }
+  const extension = extensionOf(path);
   if (ZIP_CONTAINER_EXTENSIONS.has(extension)) {
-    return `${trackedPath}${ZIP_SUFFIX}`;
+    return `${path}${ZIP_SUFFIX}`;
   }
   if (extension === TGZ_EXTENSION) {
-    return `${trackedPath.slice(0, -TGZ_EXTENSION.length)}${TAR_GZ_EXTENSION}`;
+    return `${path.slice(0, -TGZ_EXTENSION.length)}${TAR_GZ_EXTENSION}`;
   }
   return TEXT_RENAME_EXTENSIONS.has(extension) &&
     (size ?? 0) <= TEXT_RENAME_MAX_BYTES
-    ? `${trackedPath}${TEXT_SUFFIX}`
-    : trackedPath;
+    ? `${path}${TEXT_SUFFIX}`
+    : path;
 };
 
 /** Names gitleaks takes for an archive (checked on 8.30.1): one of these

@@ -1,5 +1,6 @@
 // Files with the same text are checked once, and gitleaks does not read some
-// names at all (package-lock.json). The result must not depend on which name
+// names at all (javascript.json: a name the scanner does not rename yet, unlike
+// package-lock.json). The result must not depend on which name
 // comes first or which run filled the cache. Real runs, real binary only.
 
 import { execFileSync } from "node:child_process";
@@ -85,7 +86,7 @@ const scan = async (
 };
 
 describe.runIf(hasGitleaks)("same text under a name gitleaks skips", () => {
-  const skipped = "package-lock.json";
+  const skipped = "javascript.json";
   const read = "zeta.json";
 
   it("finds the secret in one run when the skipped name comes first", async () => {
