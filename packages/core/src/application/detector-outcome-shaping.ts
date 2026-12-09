@@ -106,7 +106,7 @@ export const failedOutcome = (
         ...sanitizeDiagnostics(result.diagnostics),
         { code: reason, message: reason },
       ],
-      usage: undefined,
+      usage: result.usage,
       called: true,
       status: "skipped",
     };

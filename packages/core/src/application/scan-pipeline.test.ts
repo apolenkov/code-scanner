@@ -39,4 +39,24 @@ describe("abortedOutcome", () => {
     expect(stream.outcome).toBeUndefined();
     expect(stream.callDurationMs).toBeUndefined();
   });
+
+  it("keeps the usage of a stop when nothing was found", () => {
+    const stream = abortedOutcome(
+      detector,
+      {
+        ...errorOutcome,
+        findings: [],
+        usage: { input: 100, output: 20, attempts: 1 },
+      },
+      undefined,
+    );
+
+    expect(stream.status).toBe("skipped");
+    expect(stream.outcome?.usage).toEqual({
+      input: 100,
+      output: 20,
+      attempts: 1,
+    });
+    expect(stream.outcome?.diagnostics).toEqual([]);
+  });
 });

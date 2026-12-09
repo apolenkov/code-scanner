@@ -567,14 +567,19 @@ describe("pi.detector", () => {
       const spawn = vi.fn(() => {
         const child = new FakeChild();
         child.respond(verdictJsonl(verdict([])));
-        controller.abort();
+        // Abort after this window answered and before the next starts.
+        child.on("close", () => queueMicrotask(() => controller.abort()));
         return child;
       });
       const result = await detector({
         spawnImpl: spawn,
         windowTokens: WINDOW_TOKENS,
       }).scan({ item: item(WINDOWED), signal: controller.signal });
-      expect(result).toEqual({ status: "skipped", reason: "pi-scan-aborted" });
+      expect(result).toEqual({
+        status: "skipped",
+        reason: "pi-scan-aborted",
+        usage: { input: 100, output: 20, attempts: 1 },
+      });
       expect(spawn).toHaveBeenCalledTimes(1);
     });
 

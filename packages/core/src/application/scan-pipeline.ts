@@ -64,7 +64,7 @@ export const abortedOutcome = (
   callDurationMs: number | undefined,
 ): StreamOutcome => {
   const kept: DetectorOutcome | undefined =
-    outcome.findings.length === 0
+    outcome.findings.length === 0 && outcome.usage === undefined
       ? undefined
       : { ...outcome, status: "skipped", diagnostics: [] };
   return {
