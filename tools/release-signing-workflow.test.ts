@@ -65,6 +65,19 @@ describe("release signature workflow", () => {
     );
   });
 
+  it("pins the repository for gh without a checkout", () => {
+    // The job has no actions/checkout, so gh cannot read a git remote.
+    // GH_REPO makes every gh command resolve the repository from the event.
+    expect(workflow).toMatch(/^ {6}GH_REPO: \$\{\{ github\.repository \}\}$/m);
+
+    const steps = workflow.split(/^ {6}- name: /m).slice(1);
+    const ghSteps = steps.filter((step) => step.includes("gh release "));
+    expect(ghSteps).toHaveLength(3);
+    for (const step of ghSteps) {
+      expect(step).not.toMatch(/^ {8}GH_REPO:/m);
+    }
+  });
+
   it("does not build release assets in CI", () => {
     expect(workflow).not.toContain("pnpm build");
     expect(workflow).not.toContain("release-tarball.ts");

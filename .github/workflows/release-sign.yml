@@ -23,6 +23,8 @@ jobs:
     env:
       SIGNER_ISSUER: https://token.actions.githubusercontent.com
       TAG: ${{ github.ref_name }}
+      # There is no checkout, so gh cannot infer the repository from a remote.
+      GH_REPO: ${{ github.repository }}
     steps:
       - name: Resolve and validate the release tag
         run: |
