@@ -5,79 +5,78 @@ import { describe, expect, it } from "vitest";
 const readRepoFile = (path: string): string =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-// Shell parameter expansion is a literal in the docs, not a template.
-const shellRef = (name: string): string => "$" + `{${name}:?}`;
-
 describe("release signing documentation", () => {
   const release = readRepoFile("docs/release.md");
   const contributing = readRepoFile("CONTRIBUTING.md");
   const onboarding = readRepoFile("ONBOARDING.md");
   const security = readRepoFile("SECURITY.md");
+  const changelog = readRepoFile("CHANGELOG.md");
 
-  it("signs and verifies the exact archive", () => {
-    expect(release).toContain(
-      'cosign sign-blob --bundle "$archive.sigstore.json" "$archive"',
-    );
-    expect(release).toContain(
-      'cosign verify-blob --bundle "$archive.sigstore.json"',
-    );
-    expect(release).toContain(
-      `--certificate-identity "${shellRef("SIGNER_IDENTITY")}"`,
-    );
-    expect(release).toContain(
-      `--certificate-oidc-issuer "${shellRef("SIGNER_ISSUER")}"`,
-    );
-    expect(release).toContain("archive=dist/release/code-scanner-X.Y.Z.tgz");
+  it("signs the published archive in GitHub Actions", () => {
+    expect(release).toContain(".github/workflows/release-sign.yml");
+    expect(release).toContain("`id-token: write`");
+    expect(release).toContain("`keyless`");
+    expect(release).toContain("входа выпускающего");
+    expect(release).toContain("cosign sign-blob");
+    expect(release).toContain("cosign verify-blob");
+    expect(release).toContain("code-scanner-X.Y.Z.tgz.sigstore.json");
+    expect(release).toContain("release` типа `published`");
+    expect(release).toContain("workflow_dispatch");
   });
 
-  it("checks the expected variables before signing", () => {
-    const guard = `: "${shellRef("SIGNER_IDENTITY")}" "${shellRef("SIGNER_ISSUER")}"`;
-    const guardAt = release.indexOf(guard);
+  it("checks the checksum before signing", () => {
+    const downloadAt = release.indexOf("скачивает из релиза архив");
     const signAt = release.indexOf("cosign sign-blob");
-    expect(guardAt).toBeGreaterThanOrEqual(0);
-    expect(signAt).toBeGreaterThan(guardAt);
+    expect(downloadAt).toBeGreaterThanOrEqual(0);
+    expect(signAt).toBeGreaterThan(downloadAt);
+    expect(release).toContain("проверяет\nконтрольную сумму");
   });
 
-  it("publishes exactly three verified assets", () => {
-    expect(release).toContain("Только после успешного завершения");
-    expect(release).toContain("ровно три файла");
+  it("publishes exactly the signature as the CI asset", () => {
+    expect(release).toContain("ровно два файла");
+    expect(release).toContain("ровно три");
     expect(release).toContain("code-scanner-X.Y.Z.tgz");
     expect(release).toContain("code-scanner-X.Y.Z.tgz.sha256");
     expect(release).toContain("code-scanner-X.Y.Z.tgz.sigstore.json");
+    expect(release).toContain("не распространяйте архив");
   });
 
   it("links CONTRIBUTING to the runbook", () => {
     expect(contributing).toContain("docs/release.md#подпись-и-публикация");
+    expect(contributing).toContain(".github/workflows/release-sign.yml");
     expect(contributing).toContain("code-scanner-X.Y.Z.tgz.sigstore.json");
+    expect(contributing).toMatch(/без\s+входа\s+выпускающего/);
   });
 
-  it("names where the consumer gets the expected signer", () => {
+  it("pins the trusted signer in SECURITY.md", () => {
+    const identity =
+      "https://github.com/apolenkov/code-scanner/.github/workflows/release-sign.yml@refs/tags/<тег>";
+    expect(security).toContain(identity);
+    expect(security).toContain("https://token.actions.githubusercontent.com");
     expect(security).toContain("SIGNER_IDENTITY");
     expect(security).toContain("SIGNER_ISSUER");
-    expect(security).toContain("Кто заполняет");
-    expect(security).toContain("выпускающий");
-    expect(security).toMatch(/при первом подписанном\s+релизе/);
-    expect(security).toContain("<…>");
+    expect(security).not.toContain("<identity подписанта");
+    expect(security).toContain("Fulcio");
     expect(release).toContain("SECURITY.md#подпись-релизов");
     expect(onboarding).toContain("SECURITY.md#подпись-релизов");
   });
 
-  it("warns that the signer identity is public", () => {
-    expect(release).toContain("e-mail");
-    expect(release).toContain("`Rekor`");
-    expect(release).toContain("заведите отдельную релизную");
-    expect(security).toMatch(/отдельной\s+релизной учётной записью/);
+  it("keeps the signer identity a public workflow URI", () => {
+    expect(security).toContain("публичная идентичность workflow");
+    expect(security).not.toContain("отдельной релизной учётной записью");
+    expect(security).toContain("`Rekor`");
+    expect(release).toContain("нельзя");
+    expect(release).toContain("выводить из `bundle`");
   });
 
   it("verifies before extracting the archive", () => {
     expect(onboarding).toContain(
       'cosign verify-blob --bundle "$archive.sigstore.json"',
     );
+    expect(onboarding).toContain('--certificate-identity "$SIGNER_IDENTITY"');
+    expect(onboarding).toContain('--certificate-oidc-issuer "$SIGNER_ISSUER"');
     expect(onboarding).toContain(
-      `--certificate-identity "${shellRef("SIGNER_IDENTITY")}"`,
-    );
-    expect(onboarding).toContain(
-      `--certificate-oidc-issuer "${shellRef("SIGNER_ISSUER")}"`,
+      "https://github.com/apolenkov/code-scanner/.github/workflows/release-sign.yml@refs/tags/vX.Y.Z",
     );
 
     const verifyAt = onboarding.indexOf("cosign verify-blob");
@@ -93,14 +92,14 @@ describe("release signing documentation", () => {
     expect(onboarding).toMatch(/\n {3}```bash\n {3}cosign verify-blob/);
   });
 
-  it("pins signer identity and fails closed", () => {
-    expect(release).toMatch(/отдельным\s+аутентифицированным\s+каналом/);
-    expect(release).toContain("нельзя выводить из `bundle`");
-    expect(onboarding).toContain("отдельным аутентифицированным каналом");
-    expect(onboarding).toContain("Не выводите их");
+  it("fails closed instead of falling back to SHA-only", () => {
+    expect(release).toContain(
+      "молчаливого перехода на проверку только по SHA нет",
+    );
     expect(onboarding).toContain(
       "молчаливого перехода на проверку только по SHA нет",
     );
+    expect(onboarding).toContain("не распаковывайте архив");
   });
 
   it("keeps legacy unsigned releases explicit", () => {
@@ -108,5 +107,10 @@ describe("release signing documentation", () => {
     expect(release).toContain("неподписанными");
     expect(onboarding).toMatch(/v0\.3\.1`?\s+и более ранние/);
     expect(onboarding).toContain("неподписанные");
+  });
+
+  it("mentions CI signing in the changelog", () => {
+    expect(changelog).toContain("Release signature");
+    expect(changelog).toContain("no owner login");
   });
 });

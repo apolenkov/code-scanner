@@ -37,9 +37,10 @@
 
 ### Docs
 
-- New release archives are signed locally with `cosign` in keyless mode.
-  `SECURITY.md` defines where the trusted signer identity and issuer live;
-  `docs/release.md` describes signing and verification.
+- New release archives are signed by the `Release signature` GitHub Actions
+  workflow with `cosign` in keyless mode: no owner login, long-lived key or
+  secret is needed. `SECURITY.md` defines where the trusted signer identity and
+  issuer live; `docs/release.md` describes signing and verification.
 
 ### Upgrade notes
 

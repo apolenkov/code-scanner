@@ -1,9 +1,11 @@
 # Выпуск релиза
 
-CI собирает проект и проверяет каждый PR (ADR 0026), но релизных заданий в
-нем нет: архив собирается, подписывается и публикуется на машине
-выпускающего, полный гейт выполняется локально в pre-push. CI, workflow и
-автоматическая подпись при этом не меняются.
+CI собирает проект и проверяет каждый PR (ADR 0026); сборка релизного архива
+остаётся локальной, полный гейт выполняется локально в pre-push. Подпись
+выпуска выполняет отдельный workflow
+[`release-sign.yml`](../.github/workflows/release-sign.yml) в GitHub Actions:
+при публикации релиза он добавляет в него `bundle` `cosign` в режиме
+`keyless`. Интерактивного входа выпускающего, личного ключа и секретов нет.
 
 Поднимите версию одним коммитом в PR: `version` в корневом `package.json` и
 в `apps/cli/package.json`, `CLI_VERSION` в `apps/cli/src/args.ts`; тест
@@ -28,8 +30,8 @@ node tools/release-tarball.ts verify dist/release/code-scanner-X.Y.Z.tgz
 
 `tools/release-tarball.ts` кладёт в `dist/release` архив и файл контрольной
 суммы `code-scanner-X.Y.Z.tgz.sha256`. Он падает, если версии в `package.json`,
-`apps/cli/package.json` и `CLI_VERSION` расходятся, а также если на
-коммите есть тег и он не равен `v<version>`. Если тега нет, сравнение
+`apps/cli/package.json` и `CLI_VERSION` расходятся, а также если на коммите
+есть тег и он не равен `v<version>`. Если тега нет, сравнение
 тега пропускается. Все записи архива получают время коммита, а в заголовке gzip
 нет времени и имени файла. `verify` проверяет список файлов архива, одну дату у
 всех записей, заголовки без учётной записи и времени сборки и отсутствие пути
@@ -40,53 +42,63 @@ node tools/release-tarball.ts verify dist/release/code-scanner-X.Y.Z.tgz
 
 ## Подпись и публикация
 
-Новые релизы подписываются локально в режиме `keyless` командой `cosign`; CI
-не меняется, отдельных заданий подписи и публикации нет. `cosign` должен быть
-установлен на машине выпускающего. `sign-blob` интерактивно проходит
-OIDC-вход, создаёт одноразовый (`ephemeral`) ключ и оставляет публичную запись
-прозрачности в `Rekor` под публичной идентичностью подписанта. Личного
-долгоживущего ключа нет; потребитель проверяет публичную идентичность и
-`issuer`, а не секрет.
+Подпись выполняет workflow
+[`release-sign.yml`](../.github/workflows/release-sign.yml) в GitHub Actions.
+Он запускается после публикации GitHub-релиза (`release` типа `published`), а
+вручную — только на теге релиза (`workflow_dispatch` → «Use workflow from: tag
+vX.Y.Z»). Workflow получает короткоживущий OIDC-токен GitHub Actions
+(`id-token: write`), скачивает из релиза архив и `.sha256`, проверяет
+контрольную сумму, подписывает архив `cosign sign-blob` в режиме `keyless` и до
+загрузки проверяет свежий `bundle` командой `cosign verify-blob` с точной
+идентичностью workflow и `issuer`. Только после этой проверки workflow
+загружает в релиз `code-scanner-X.Y.Z.tgz.sigstore.json` и проверяет скачанный
+обратно `bundle` ещё раз.
 
-Публичность `identity` — осознанная цена `keyless`: публичный идентификатор
-учётной записи, которой выполнен OIDC-вход (у большинства провайдеров это
-e-mail), навсегда попадает в сертификат и публичную запись `Rekor` и виден
-всем. Не подписывайте личной учётной записью: заведите отдельную релизную.
+Личного долгоживущего ключа, секретов и интерактивного входа нет: `sign-blob`
+получает одноразовый ключ от Fulcio и оставляет публичную запись прозрачности
+в `Rekor` под идентичностью workflow GitHub Actions.
 
-В том же shell после сборки и проверки архива (переменная `d` и каталог
-`$d/src` — из блока выше) выполните:
+Порядок выпуска:
+
+1. Соберите и проверьте архив по блокам выше.
+2. Создайте GitHub-релиз для тега и приложите к нему ровно два файла:
+   `code-scanner-X.Y.Z.tgz` и `code-scanner-X.Y.Z.tgz.sha256`. Опубликуйте
+   релиз.
+3. Дождитесь зелёного запуска `Release signature`. Он сам добавит третий
+   файл — `code-scanner-X.Y.Z.tgz.sigstore.json`. Проверьте, что в релизе
+   ровно три ассета, а запуск workflow зелёный.
+
+Если workflow упал, релиз остаётся без подписи: не распространяйте архив.
+Откройте лог, исправьте причину и перезапустите workflow на том же теге
+вручную. Он скачает ассеты заново, подпишет их и заменит прежний `bundle`
+только после успешной проверки. Повторный запуск также нужен, если ассеты
+релиза заменили после первой подписи.
+
+`SIGNER_IDENTITY` — точная идентичность workflow для тега:
+`https://github.com/apolenkov/code-scanner/.github/workflows/release-sign.yml@refs/tags/vX.Y.Z`;
+`SIGNER_ISSUER` — `https://token.actions.githubusercontent.com`. Оба литерала
+опубликованы в таблице раздела «Подпись релизов» файла
+[SECURITY.md](../SECURITY.md#подпись-релизов) основной ветки. Их нельзя
+выводить из `bundle` или ассетов релиза.
+
+Проверка скачанного набора:
 
 ```bash
-(
-  set -eu
-  : "${SIGNER_IDENTITY:?}" "${SIGNER_ISSUER:?}"
-  cd "$d/src"
-  archive=dist/release/code-scanner-X.Y.Z.tgz
-  rm -f "$archive.sigstore.json"
-  cosign sign-blob --bundle "$archive.sigstore.json" "$archive"
-  cosign verify-blob --bundle "$archive.sigstore.json" --certificate-identity "${SIGNER_IDENTITY:?}" --certificate-oidc-issuer "${SIGNER_ISSUER:?}" "$archive"
-)
+set -eu
+TAG=vX.Y.Z
+archive=code-scanner-X.Y.Z.tgz
+SIGNER_IDENTITY="https://github.com/apolenkov/code-scanner/.github/workflows/release-sign.yml@refs/tags/${TAG}"
+SIGNER_ISSUER=https://token.actions.githubusercontent.com
+shasum -a 256 -c "$archive.sha256"
+cosign verify-blob \
+  --bundle "$archive.sigstore.json" \
+  --certificate-identity "$SIGNER_IDENTITY" \
+  --certificate-oidc-issuer "$SIGNER_ISSUER" \
+  "$archive"
 ```
 
-`SIGNER_IDENTITY` и `SIGNER_ISSUER` — точные публичные литералы ожидаемого
-подписанта; они опубликованы в таблице раздела «Подпись релизов» файла
-[SECURITY.md](../SECURITY.md#подпись-релизов) основной ветки. Выпускающий
-заполняет её при первом подписанном релизе и передаёт значения потребителю
-отдельным аутентифицированным каналом; их нельзя выводить из `bundle` или
-ассетов релиза. Пустая или незаданная переменная останавливает блок до
-`sign-blob`: подпись не создаётся с неизвестной идентичностью. Удаление
-`$archive.sigstore.json` перед подписью не даёт переиспользовать `bundle` от
-неудачного предыдущего запуска. Скобки ограничивают переменную `archive` и
-режим `set -eu` этим блоком; при ошибке любой команды блок завершается
-ненулевым кодом.
-
-Только после успешного завершения обеих команд загрузите вручную в
-GitHub-релиз этого тега ровно три файла: `code-scanner-X.Y.Z.tgz`,
-`code-scanner-X.Y.Z.tgz.sha256` и
-`code-scanner-X.Y.Z.tgz.sigstore.json`. Не загружайте частичный набор и не
-публикуйте `bundle` от предыдущего прогона. Если подпись или проверка не
-удалась, релиз не публикуется: исправьте причину, удалите старый `bundle` и
-повторите.
+При ошибке любой команды установка останавливается: для нового релиза
+молчаливого перехода на проверку только по SHA нет.
 
 Релизы `v0.3.1` и более ранние остаются неподписанными: для них действуют
 только `code-scanner-X.Y.Z.tgz` и `.sha256` по прежней инструкции. Не
