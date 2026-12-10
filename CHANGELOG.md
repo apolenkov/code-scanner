@@ -37,8 +37,8 @@
 
 ### Docs
 
-- Release archives are signed locally with `cosign` in keyless mode.
-  `SECURITY.md` holds the trusted signer identity and issuer;
+- New release archives are signed locally with `cosign` in keyless mode.
+  `SECURITY.md` defines where the trusted signer identity and issuer live;
   `docs/release.md` describes signing and verification.
 
 ### Upgrade notes
