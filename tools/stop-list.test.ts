@@ -34,6 +34,7 @@ const PUBLIC_HOSTS = new Set([
   "img.shields.io",
   "securityscorecards.dev",
   "api.securityscorecards.dev",
+  "token.actions.githubusercontent.com",
   "docs.renovatebot.com",
   "unpkg.com",
   "devin.ai",

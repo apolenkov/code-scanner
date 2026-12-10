@@ -1,0 +1,96 @@
+name: Release signature
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-sign-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    name: Sign and verify the release archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      SIGNER_ISSUER: https://token.actions.githubusercontent.com
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Resolve and validate the release tag
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF}" != refs/tags/* ]]; then
+            echo "::error::run this workflow on a release tag, not on ${GITHUB_REF}"
+            exit 1
+          fi
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::unexpected release tag: $TAG"
+            exit 1
+          fi
+          echo "RELEASE_VERSION=${TAG#v}" >> "$GITHUB_ENV"
+      - name: Download the archive and its checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          archive="code-scanner-${RELEASE_VERSION}.tgz"
+          mkdir -p release
+          gh release download "$TAG" --dir release --pattern "$archive" --pattern "$archive.sha256"
+          test -f "release/$archive"
+          test -f "release/$archive.sha256"
+      - name: Check the checksum before signing
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum -c "code-scanner-${RELEASE_VERSION}.tgz.sha256"
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.6
+      - name: Sign the archive keylessly
+        run: |
+          set -euo pipefail
+          cd release
+          archive="code-scanner-${RELEASE_VERSION}.tgz"
+          rm -f "$archive.sigstore.json"
+          cosign sign-blob --yes --bundle "$archive.sigstore.json" "$archive"
+      - name: Verify the bundle before uploading it
+        run: |
+          set -euo pipefail
+          cd release
+          archive="code-scanner-${RELEASE_VERSION}.tgz"
+          identity="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release-sign.yml@refs/tags/${TAG}"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "$identity" \
+            --certificate-oidc-issuer "$SIGNER_ISSUER" \
+            "$archive"
+      - name: Upload the verified bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" "release/code-scanner-${RELEASE_VERSION}.tgz.sigstore.json" --clobber
+      - name: Verify the published bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          archive="code-scanner-${RELEASE_VERSION}.tgz"
+          identity="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release-sign.yml@refs/tags/${TAG}"
+          mkdir -p published
+          gh release download "$TAG" --dir published --pattern "$archive.sigstore.json" --clobber
+          cmp "release/$archive.sigstore.json" "published/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "published/$archive.sigstore.json" \
+            --certificate-identity "$identity" \
+            --certificate-oidc-issuer "$SIGNER_ISSUER" \
+            "release/$archive"

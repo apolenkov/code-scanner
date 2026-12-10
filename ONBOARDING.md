@@ -48,10 +48,10 @@
 Node `>=26 <27`, а также `git` и `gitleaks` 8.27 или новее в PATH
 (`gitleaks` — для потока `oss`). Для новых подписанных релизов дополнительно
 нужен `cosign`. Архив, контрольная сумма и подпись лежат на
-[странице релизов](https://github.com/apolenkov/code-scanner/releases). CI архив
-не собирает и не подписывает: его собирает, подписывает и вручную прикладывает
-к релизу выпускающий (как — в
-[docs/release.md](docs/release.md#подпись-и-публикация)).
+[странице релизов](https://github.com/apolenkov/code-scanner/releases). Архив
+собирает локально выпускающий; подпись в режиме `keyless` добавляет workflow
+[`release-sign.yml`](.github/workflows/release-sign.yml) после публикации
+релиза, без входа выпускающего и без личного ключа.
 
 Релизы `v0.3.1` и более ранние — неподписанные: для них есть только `.tgz` и
 `.sha256`, и действует SHA-проверка ниже без `cosign`. Для новых релизов
@@ -69,12 +69,15 @@ Node `>=26 <27`, а также `git` и `gitleaks` 8.27 или новее в PAT
 3. Для нового подписанного релиза проверьте подпись до распаковки. Ожидаемые
    `SIGNER_IDENTITY` и `SIGNER_ISSUER` — точные публичные литералы из таблицы
    [SECURITY.md, «Подпись релизов»](SECURITY.md#подпись-релизов) основной
-   ветки: выпускающий публикует их там отдельным аутентифицированным каналом.
-   Не выводите их из `.sigstore.json`, релиза или других ассетов. Задайте обе
-   переменные в оболочке и выполните в том же каталоге:
+   ветки. Для тега `vX.Y.Z` `SIGNER_IDENTITY` равна
+   `https://github.com/apolenkov/code-scanner/.github/workflows/release-sign.yml@refs/tags/vX.Y.Z`,
+   `SIGNER_ISSUER` — `https://token.actions.githubusercontent.com`. Не
+   выводите их из `.sigstore.json`, релиза или других ассетов: доверенная
+   точка — `SECURITY.md` основной ветки. Задайте обе переменные в оболочке и
+   выполните в том же каталоге:
 
    ```bash
-   cosign verify-blob --bundle "$archive.sigstore.json" --certificate-identity "${SIGNER_IDENTITY:?}" --certificate-oidc-issuer "${SIGNER_ISSUER:?}" "$archive"
+   cosign verify-blob --bundle "$archive.sigstore.json" --certificate-identity "$SIGNER_IDENTITY" --certificate-oidc-issuer "$SIGNER_ISSUER" "$archive"
    ```
 
    Если файла `.sigstore.json` нет, `SIGNER_IDENTITY`/`SIGNER_ISSUER` не
