@@ -23,7 +23,11 @@ import type {
   PiFindingReview,
   SkipReason,
 } from "@codescan/core";
-import { FINDING_ENGINE_IDS, FINDING_RULE_IDS } from "@codescan/core";
+import {
+  FINDING_ENGINE_IDS,
+  FINDING_RULE_IDS,
+  pathSetFingerprint,
+} from "@codescan/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type {
@@ -1399,12 +1403,16 @@ describe("recordReadVerdicts", () => {
         verdict: "error",
         code: "file-read-failed",
         findingIds: [],
+        piStatus: "technical-skip",
+        piReason: "file-excluded",
       },
       {
         path: "link.ts",
         verdict: "skipped",
         reason: "symlink",
         findingIds: [],
+        piStatus: "technical-skip",
+        piReason: "file-excluded",
       },
     ]);
 
@@ -1415,6 +1423,8 @@ describe("recordReadVerdicts", () => {
       {
         path: "gone.txt",
         sha256: "",
+        piStatus: "technical-skip",
+        piReason: "file-excluded",
         verdict: "error",
         skipReason: undefined,
         errorCode: "file-read-failed",
@@ -1426,6 +1436,8 @@ describe("recordReadVerdicts", () => {
       {
         path: "link.ts",
         sha256: "",
+        piStatus: "technical-skip",
+        piReason: "file-excluded",
         verdict: "skipped",
         skipReason: "symlink",
         errorCode: undefined,
@@ -1485,6 +1497,47 @@ describe("recordReadVerdicts", () => {
         piReason: "file-excluded",
       }),
     ]);
+  });
+
+  it("keeps a checked pi when a resumed run without pi fails to read the file", () => {
+    const store = openStore(dbPathIn(tempDir()));
+    store.openScan(scanInput({ streams: ["oss"] }));
+    const path = "checked.ts";
+    const runId = store.openStreamRun("scan-1", "pi", "pi@1", "cfg-1");
+    store.recordGroup(
+      "scan-1",
+      completedGroup({
+        paths: [path],
+        piStatus: "checked",
+        perStream: [["pi", "checked"]],
+        resumeKeys: [],
+      }),
+      { runId },
+    );
+    store.finishScanRun(runId, { status: "completed", markStream: "pi" });
+    expect(store.files("scan-1")[0]?.streams.get("pi")).toBe("checked");
+
+    // The resume re-reads the path with the oss stream only. The read
+    // fails, so the write carries no pi verdict of its own.
+    store.resumeScan("scan-1", { startedAt: 2000 });
+    store.recordReadVerdicts("scan-1", [
+      { path, verdict: "error", code: "file-read-failed", findingIds: [] },
+      {
+        path: "new.ts",
+        verdict: "error",
+        code: "file-read-failed",
+        findingIds: [],
+      },
+    ]);
+
+    const files = store.files("scan-1");
+    const row = files.find((file) => file.path === path);
+    expect(row?.verdict).toBe("error");
+    expect(row?.piStatus).toBe("checked");
+    expect(row?.streams.get("pi")).toBe("checked");
+    const fresh = files.find((file) => file.path === "new.ts");
+    expect(fresh?.verdict).toBe("error");
+    expect(fresh?.streams.has("pi")).toBe(false);
   });
 
   it("keeps a stored Pi state when a run without Pi re-reads the path", () => {
@@ -1572,6 +1625,8 @@ describe("recordReadVerdicts", () => {
         verdict: "skipped",
         reason: "symlink",
         findingIds: [],
+        piStatus: "technical-skip",
+        piReason: "file-excluded",
       },
     ]);
 
@@ -1828,6 +1883,103 @@ describe("reopen", () => {
 });
 
 describe("storedResultsForStream", () => {
+  it("replaces path-dependent resume evidence across A-B-A path sets", () => {
+    const store = openStore(dbPathIn(tempDir()));
+    const runId = store.openScan(scanInput());
+    const sha = "e".repeat(64);
+    const pathsA = ["package-lock.json"];
+    const pathsB = ["package-lock.json", "zeta.json"];
+    const keyFor = (paths: readonly string[]) =>
+      `${sha}|paths:${pathSetFingerprint(paths)}|oss`;
+    const fp = { inputFp: "cfg-1" };
+
+    store.recordGroup(
+      "scan-1",
+      completedGroup({
+        sha256: sha,
+        paths: pathsA,
+        findings: [finding({ paths: pathsA })],
+        perStream: [
+          ["oss", "checked"],
+          ["pi", "checked"],
+        ],
+        resumeKeys: [keyFor(pathsA), `${sha}|pi`],
+      }),
+      { runId },
+    );
+    expect([
+      ...store.storedResultsForStream("scan-1", "oss", fp).keys(),
+    ]).toEqual([keyFor(pathsA)]);
+
+    store.recordGroup(
+      "scan-1",
+      completedGroup({
+        sha256: sha,
+        paths: pathsB,
+        findings: [],
+        resumeKeys: [keyFor(pathsB)],
+      }),
+      { runId },
+    );
+    expect([
+      ...store.storedResultsForStream("scan-1", "oss", fp).keys(),
+    ]).toEqual([keyFor(pathsB)]);
+    expect(store.completedKeys("scan-1")).toEqual(
+      new Set([keyFor(pathsB), `${sha}|pi`]),
+    );
+    expect(
+      store.storedResultsForStream("scan-1", "oss", fp).get(keyFor(pathsB))
+        ?.findings,
+    ).toEqual([]);
+
+    store.recordGroup(
+      "scan-1",
+      completedGroup({
+        sha256: sha,
+        paths: pathsA,
+        findings: [finding({ paths: pathsA })],
+        resumeKeys: [keyFor(pathsA)],
+      }),
+      { runId },
+    );
+    const restored = store.storedResultsForStream("scan-1", "oss", fp);
+    expect([...restored.keys()]).toEqual([keyFor(pathsA)]);
+    expect(restored.get(keyFor(pathsA))?.findings).toEqual([
+      finding({ paths: pathsA }),
+    ]);
+    expect(store.completedKeys("scan-1")).toContain(`${sha}|pi`);
+
+    const legacyKey = `${sha}|oss`;
+    store.recordGroup(
+      "scan-1",
+      completedGroup({
+        sha256: sha,
+        paths: pathsA,
+        findings: [finding({ paths: pathsA })],
+        resumeKeys: [legacyKey],
+      }),
+      { runId },
+    );
+    expect([
+      ...store.storedResultsForStream("scan-1", "oss", fp).keys(),
+    ]).toEqual([legacyKey]);
+
+    store.recordGroup(
+      "scan-1",
+      completedGroup({
+        sha256: sha,
+        paths: pathsA,
+        findings: [finding({ paths: pathsA })],
+        resumeKeys: [keyFor(pathsA)],
+      }),
+      { runId },
+    );
+    expect([
+      ...store.storedResultsForStream("scan-1", "oss", fp).keys(),
+    ]).toEqual([keyFor(pathsA)]);
+    expect(store.completedKeys("scan-1")).toContain(`${sha}|pi`);
+  });
+
   it("restores a verified base scan and subset retry while retaining exact provenance guards", () => {
     const store = openStore(dbPathIn(tempDir()));
     const base = store.openScan(scanInput());

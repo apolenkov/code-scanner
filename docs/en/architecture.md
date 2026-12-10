@@ -171,7 +171,11 @@ readable (ADR 0009). A `--reveal` scan stores
 finding metadata only: the central database never receives a raw excerpt.
 
 The dashboard (`apps/dashboard`) is served by `code-scanner ui` on a loopback
-address. The history also stores an immutable manifest of each scan's file set (ADR 0006), which is what makes resume and added streams safe.
+address. Resumes and added streams use the scan's original file manifest (ADR 0006).
+For detectors that use filenames, a resumed result must match both the content hash
+and the group's paths. Stopping an added Pi run preserves known binary-file skips.
+If a later run without Pi cannot read a file, history records the read error and
+keeps the previous Pi result.
 
 ## Adding a check
 

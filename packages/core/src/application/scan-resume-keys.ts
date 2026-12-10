@@ -1,5 +1,5 @@
 import type { PiReviewProvenance } from "../domain/finding.js";
-import type { OssTool } from "../domain/finding-kind.js";
+import type { DetectorId, OssTool } from "../domain/finding-kind.js";
 import type { StoredDetectorResult } from "./detector.port.js";
 import { canReusePiResult } from "./pi-result-reuse.js";
 import { resumeKey, streamKeyOf } from "./scan-progress.js";
@@ -12,11 +12,25 @@ export const newResumeKeys = (
   resumed: ReadonlyMap<string, StoredDetectorResult> | undefined,
   ossTools?: readonly OssTool[],
   piProvenance?: PiReviewProvenance,
-): readonly string[] =>
-  [...scan.perStream]
-    .filter(
-      ([id, status]) =>
-        status === "checked" && (id !== "pi" || canReusePiResult(piProvenance)),
-    )
-    .map(([id]) => resumeKey(scan.group, streamKeyOf(id, ossTools)))
-    .filter((key) => resumed?.has(key) !== true);
+  pathDependentStreams: ReadonlySet<DetectorId> = new Set(),
+): readonly string[] => {
+  const keys: string[] = [];
+  for (const [id, status] of scan.perStream) {
+    if (
+      status !== "checked" ||
+      (id === "pi" && !canReusePiResult(piProvenance))
+    ) {
+      continue;
+    }
+    const pathDependent = pathDependentStreams.has(id);
+    const key = resumeKey(
+      scan.group,
+      streamKeyOf(id, ossTools),
+      pathDependent ? scan.group.paths : undefined,
+    );
+    if (resumed?.has(key) !== true) {
+      keys.push(key);
+    }
+  }
+  return keys;
+};

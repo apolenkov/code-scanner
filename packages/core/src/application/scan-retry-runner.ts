@@ -56,6 +56,11 @@ export const emitIfFresh = (
     scope.deps.resume?.completed,
     scope.config.ossTools,
     piProvenance,
+    new Set(
+      scope.enabled
+        .filter((detector) => detector.dependsOnPaths === true)
+        .map((detector) => detector.id),
+    ),
   );
   const checkedPiWithoutReusablePin =
     scan.perStream.get("pi") === "checked" && !piReusable;

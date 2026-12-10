@@ -7,6 +7,7 @@ import type { CacheStore } from "./cache.port.js";
 import type { Detector, StoredDetectorResult } from "./detector.port.js";
 import type { ScanConfig, ScanDeps } from "./scan-orchestrator.js";
 import { runScan } from "./scan-orchestrator.js";
+import type { GroupCompleted } from "./scan-types.js";
 
 const CONFIG: ScanConfig = {
   targetDir: "/repo",
@@ -101,4 +102,77 @@ it("keys the result by the paths only for a path-dependent detector", async () =
   await run(["b.txt"]);
   expect(byName).toEqual([["a.txt"], ["a.txt", "b.txt"], ["b.txt"]]);
   expect(byText).toEqual([undefined]);
+});
+
+it("re-runs a path-dependent stream when the resumed sha now has different paths", async () => {
+  const calls: (readonly string[] | undefined)[] = [];
+  const detector: Detector = {
+    id: "oss",
+    version: "oss@test",
+    dependsOnPaths: true,
+    scan: (input) => {
+      calls.push(input.paths);
+      return Promise.resolve({
+        status: "ok",
+        findings:
+          input.paths?.includes("zeta.json") === true
+            ? [
+                {
+                  kind: "internal-domain",
+                  span: { startLine: 1, endLine: 1 },
+                  excerpt: "example.internal",
+                  confidence: "high",
+                  detectorVersion: "oss@test",
+                },
+              ]
+            : [],
+      });
+    },
+  };
+  const firstGroups: GroupCompleted[] = [];
+  const firstConfig = {
+    ...CONFIG,
+    streams: ["oss"] as const,
+    cacheEnabled: false,
+  };
+  await runScan(firstConfig, {
+    ...depsFor(["package-lock.json"], [detector], memoryCache()),
+    onGroupCompleted: (group) => firstGroups.push(group),
+  });
+  const completed = new Map(
+    firstGroups.flatMap((group) =>
+      group.resumeKeys.map(
+        (key) => [key, { findings: group.scan.findings }] as const,
+      ),
+    ),
+  );
+
+  const secondGroups: GroupCompleted[] = [];
+  const second = await runScan(firstConfig, {
+    ...depsFor(["package-lock.json", "zeta.json"], [detector], memoryCache()),
+    resume: { completed },
+    onGroupCompleted: (group) => secondGroups.push(group),
+  });
+
+  expect(calls).toEqual([
+    ["package-lock.json"],
+    ["package-lock.json", "zeta.json"],
+  ]);
+  expect(second.findings.map((finding) => finding.paths)).toEqual([
+    ["package-lock.json", "zeta.json"],
+  ]);
+  expect(secondGroups[0]?.resumeKeys).toHaveLength(1);
+
+  const updated = new Map(
+    secondGroups.flatMap((group) =>
+      group.resumeKeys.map(
+        (key) => [key, { findings: group.scan.findings }] as const,
+      ),
+    ),
+  );
+  await runScan(firstConfig, {
+    ...depsFor(["package-lock.json", "zeta.json"], [detector], memoryCache()),
+    resume: { completed: updated },
+  });
+  expect(calls).toHaveLength(2);
 });

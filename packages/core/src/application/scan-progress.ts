@@ -1,5 +1,6 @@
 import type { DetectorId, OssTool } from "../domain/finding-kind.js";
 import { OSS_TOOLS } from "../domain/finding-kind.js";
+import { sha256Hex } from "../domain/sha256.js";
 import { compareStrings } from "./compare.js";
 import { reportedStatus } from "./reported-status.js";
 import type {
@@ -44,10 +45,39 @@ export const PATH_GROUP_KEY_PREFIX = "path:";
  * Path-only pseudo-groups have no hash and key by canonical path. The
  * stream key comes from {@link streamKeyOf} — bare detector id or
  * `oss[:<tools>]`. */
-export const resumeKey = (group: DedupeGroup, streamKey: string): string =>
-  group.skippedReason === undefined
-    ? `${group.canonical.sha256}|${streamKey}`
-    : `${PATH_GROUP_KEY_PREFIX}${group.canonical.path}|${streamKey}`;
+export const resumeKey = (
+  group: DedupeGroup,
+  streamKey: string,
+  paths?: readonly string[],
+): string => {
+  if (group.skippedReason !== undefined) {
+    return `${PATH_GROUP_KEY_PREFIX}${group.canonical.path}|${streamKey}`;
+  }
+  const pathWitness =
+    paths === undefined ? "" : `paths:${pathSetFingerprint(paths)}|`;
+  return `${group.canonical.sha256}|${pathWitness}${streamKey}`;
+};
+
+/** Stable witness for the exact group path set a path-dependent stream saw. */
+export const pathSetFingerprint = (paths: readonly string[]): string =>
+  sha256Hex(JSON.stringify([...paths].sort(compareStrings)));
+
+export interface ResumeKeyParts {
+  readonly sha256: string;
+  readonly streamKey: string;
+}
+
+/** Decodes the content-key grammar shared by history reads and writes. */
+export const parseContentResumeKey = (
+  key: string,
+): ResumeKeyParts | undefined => {
+  const match = /^([0-9a-f]{64})\|(paths:[0-9a-f]{64}\|)?([^|]+)$/.exec(key);
+  const sha256 = match?.[1];
+  const streamKey = match?.[3];
+  return sha256 === undefined || streamKey === undefined
+    ? undefined
+    : { sha256, streamKey };
+};
 
 export interface ProgressTracker {
   /** Enters a phase and emits the snapshot. */

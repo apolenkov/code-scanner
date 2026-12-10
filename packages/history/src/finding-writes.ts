@@ -3,7 +3,7 @@
 // recheck of the same content.
 
 import type { GroupCompleted } from "@codescan/core";
-import { isFindingRuleId } from "@codescan/core";
+import { isFindingRuleId, parseContentResumeKey } from "@codescan/core";
 
 import type { FileWriteStatements } from "./file-write-statements.js";
 
@@ -24,8 +24,10 @@ const ruleIdsJsonFor = (ruleId: string | undefined): string | null =>
  * content version — the head-matched `<sha>|<streamKey>` resume keys. */
 const checkedStreamKeys = (group: GroupCompleted): readonly string[] =>
   group.resumeKeys
-    .filter((key) => key.startsWith(`${group.sha256}|`))
-    .map((key) => key.slice(group.sha256.length + 1));
+    .map(parseContentResumeKey)
+    .flatMap((parts) =>
+      parts?.sha256 === group.sha256 ? [parts.streamKey] : [],
+    );
 
 /** Supersedes earlier rows of every stream this emission completed;
  * findings it re-emits are revived by the insert's conflict branch.
