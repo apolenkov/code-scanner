@@ -149,6 +149,14 @@ const prepareRunRows = (db: DatabaseSync) => ({
      ON CONFLICT (scan_id, resume_key) DO UPDATE SET
        run_id = excluded.run_id`,
   ),
+  deleteOtherResumeKeysForGroup: db.prepare(
+    `DELETE FROM groups_done
+     WHERE scan_id = ?
+       AND resume_key >= ? COLLATE BINARY
+       AND resume_key < ? COLLATE BINARY
+       AND substr(resume_key, -length(?) - 1) = '|' || ?
+       AND resume_key <> ?`,
+  ),
   activeRunById: db.prepare(
     "SELECT scan_id, status FROM scan_runs WHERE id = ?",
   ),

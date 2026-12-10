@@ -100,7 +100,8 @@ const runPiPhase = async (
       );
 
 // A Pi-only first pass is a selection scaffold, not dispatched work.
-// Once stopped, retain only groups admitted by the real Pi pass.
+// Once stopped, retain groups admitted by the real Pi pass and read-phase
+// exclusions, which Pi never receives but history still needs to record.
 const completedFirstPass = (
   firstPass: GroupScan[],
   piScans: readonly GroupScan[],
@@ -110,7 +111,11 @@ const completedFirstPass = (
   if (detectors.length > 0 || scope.stop.check() === undefined)
     return firstPass;
   const admitted = new Set(piScans.map((scan) => scan.group.canonical.path));
-  return firstPass.filter((scan) => admitted.has(scan.group.canonical.path));
+  return firstPass.filter(
+    (scan) =>
+      scan.group.skippedReason !== undefined ||
+      admitted.has(scan.group.canonical.path),
+  );
 };
 
 export const runTwoPhaseGroups = async (

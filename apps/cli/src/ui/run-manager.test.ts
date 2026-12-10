@@ -1159,6 +1159,170 @@ describe("createUiRunManager foreign active-job progress", () => {
     REAL_SCAN_TIMEOUT_MS,
   );
 
+  it(
+    "recomputes path-dependent OSS when a resumed file joins another SHA group",
+    async () => {
+      const { root, historyPath, repo, store } = await createRepo([
+        "a.ts",
+        "b.ts",
+      ]);
+      const firstContent = "const shared = true;\n";
+      await writeFile(join(repo, "a.ts"), firstContent);
+      await writeFile(join(repo, "b.ts"), "const separate = true;\n");
+      execFileSync(GIT_COMMAND, ["add", "a.ts", "b.ts"], { cwd: repo });
+      execFileSync(GIT_COMMAND, ["commit", "--quiet", "-m", "distinct files"], {
+        cwd: repo,
+      });
+      await writeFile(
+        join(repo, "code-scanner.config.json"),
+        JSON.stringify({ cache: { enabled: false, dir: join(root, "cache") } }),
+      );
+
+      const scannedPathSets: string[][] = [];
+      const pathSetSignatures = () =>
+        scannedPathSets.map((paths) => paths.toSorted().join(",")).sort();
+      const manager = createUiRunManager({
+        store,
+        historyPath,
+        env: env(),
+        warn: () => undefined,
+        preflightDeps,
+        buildDetectors: (input) => ({
+          detectors: input.streams.map((id) => ({
+            id,
+            version: `${id}@test-v1`,
+            dependsOnPaths: true,
+            scan: ({ paths }) => {
+              const groupPaths = [...(paths ?? [])];
+              scannedPathSets.push(groupPaths);
+              return Promise.resolve({
+                status: "ok" as const,
+                findings:
+                  groupPaths.includes("a.ts") && groupPaths.includes("b.ts")
+                    ? [
+                        {
+                          kind: "internal-domain" as const,
+                          span: { startLine: 1, endLine: 1 },
+                          excerpt: "synthetic-marker.invalid",
+                          confidence: "high" as const,
+                          detectorVersion: "oss@test-v1",
+                        },
+                      ]
+                    : [],
+              });
+            },
+          })),
+          close: () => Promise.resolve(),
+        }),
+      });
+
+      const { id } = await manager.start({ targetDir: repo, streams: ["oss"] });
+      await vi.waitFor(() => expect(store.lockState(id)).toBeUndefined());
+      expect(pathSetSignatures()).toEqual(["a.ts", "b.ts"]);
+      expect(store.findings(id)).toEqual([]);
+
+      await writeFile(join(repo, "b.ts"), firstContent);
+      await manager.start({
+        targetDir: repo,
+        streams: ["oss"],
+        resumeFrom: id,
+        acknowledgeDrift: true,
+      });
+      await vi.waitFor(() => expect(store.lockState(id)).toBeUndefined());
+
+      expect(pathSetSignatures()).toEqual(["a.ts", "a.ts,b.ts", "b.ts"]);
+      expect(
+        store
+          .consolidatedFindings(id)
+          .some(
+            (finding) =>
+              finding.kind === "internal-domain" &&
+              finding.paths.includes("a.ts") &&
+              finding.paths.includes("b.ts"),
+          ),
+      ).toBe(true);
+      expect(store.files(id).every((file) => file.verdict === "flagged")).toBe(
+        true,
+      );
+
+      await manager.start({
+        targetDir: repo,
+        streams: ["oss"],
+        resumeFrom: id,
+        acknowledgeDrift: true,
+      });
+      await vi.waitFor(() => expect(store.lockState(id)).toBeUndefined());
+
+      expect(store.scanRuns(id).map((run) => run.status)).toEqual([
+        "completed",
+        "completed",
+        "completed",
+      ]);
+      expect(pathSetSignatures()).toEqual(["a.ts", "a.ts,b.ts", "b.ts"]);
+      await manager.shutdown();
+    },
+    REAL_SCAN_TIMEOUT_MS,
+  );
+
+  it(
+    "records binary Pi skips when an added Pi run stops on a text file",
+    async () => {
+      const { historyPath, repo, store } = await createRepo(["a.ts", "z.bin"]);
+      await writeFile(join(repo, "z.bin"), Buffer.from([0, 1, 2]));
+      const started = deferred();
+      const manager = createUiRunManager({
+        store,
+        historyPath,
+        env: env(),
+        warn: () => undefined,
+        preflightDeps,
+        buildDetectors: (input) => ({
+          detectors: input.streams.map((id) => ({
+            id,
+            version: `${id}@test-v1`,
+            scan: async ({ signal }) => {
+              if (id === "pi") {
+                started.resolve();
+                await new Promise<void>((resolve) => {
+                  signal.addEventListener("abort", () => resolve(), {
+                    once: true,
+                  });
+                });
+                return { status: "error" as const, code: "test-aborted" };
+              }
+              return { status: "ok" as const, findings: [] };
+            },
+          })),
+          close: () => Promise.resolve(),
+        }),
+      });
+
+      const { id } = await manager.start({ targetDir: repo, streams: ["oss"] });
+      await vi.waitFor(() => expect(store.lockState(id)).toBeUndefined());
+      await manager.addStream(id, {
+        detectorId: "pi",
+        acknowledgeDrift: true,
+      });
+      await started.promise;
+      await manager.stop(id);
+      await vi.waitFor(() => expect(store.lockState(id)).toBeUndefined(), {
+        timeout: 5000,
+      });
+
+      const binary = store.files(id).find((file) => file.path === "z.bin");
+      expect(binary).toMatchObject({
+        piStatus: "technical-skip",
+        piReason: "file-excluded",
+      });
+      expect(binary?.streams.get("pi")).toBe("skipped");
+      expect(
+        store.scanRuns(id).find((run) => run.streamKey === "pi")?.status,
+      ).toBe("stopped-manual");
+      await manager.shutdown();
+    },
+    REAL_SCAN_TIMEOUT_MS,
+  );
+
   it("refuses a repeated pi add-stream whose interrupted run predates the +batch default", async () => {
     const { historyPath, repo, store } = await createRepo();
     const manifest = manifestHarness();

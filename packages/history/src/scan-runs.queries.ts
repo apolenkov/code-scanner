@@ -4,7 +4,7 @@
 // with the write-side api.
 
 import type { Finding, StoredDetectorResult } from "@codescan/core";
-import { OSS_TOOLS, PATH_GROUP_KEY_PREFIX } from "@codescan/core";
+import { OSS_TOOLS, parseContentResumeKey } from "@codescan/core";
 
 import { findingFromRow } from "./history-finding-rows.js";
 import { resumeKeyFromRow } from "./history-rows.js";
@@ -121,15 +121,15 @@ const storedResultForKey = (
   ossTools: readonly string[] | undefined,
   fp: StoredResultFingerprint,
 ): StoredDetectorResult | undefined => {
-  const groupPart = key.slice(0, key.length - streamKey.length - 1);
+  const parts = parseContentResumeKey(key);
   if (
-    groupPart.startsWith(PATH_GROUP_KEY_PREFIX) ||
+    parts?.streamKey !== streamKey ||
     ambiguousResult(ctx, scanId, key, streamKey, fp)
   ) {
     return undefined;
   }
   const findings = ctx.stmts.findingsForGroupSha
-    .all(scanId, groupPart)
+    .all(scanId, parts.sha256)
     .map(findingFromRow);
   if (unattributedSubsetFinding(findings, ossTools)) {
     // The row cannot be assigned to this subset safely. Returning a
@@ -162,21 +162,20 @@ const storedResults = (
   streamKey: string,
   fp: StoredResultFingerprint,
 ): ReadonlyMap<string, StoredDetectorResult> => {
-  const keys = ctx.stmts.keysForStoredResults
-    .all(
-      scanId,
-      fp.baseInputFp ?? fp.inputFp,
-      fp.inputFp,
-      streamKey,
-      streamKey,
-      streamKey,
-      fp.detectorFp ?? null,
-      fp.detectorFp ?? null,
-    )
-    .map(resumeKeyFromRow);
+  const keyRows = ctx.stmts.keysForStoredResults.all(
+    scanId,
+    fp.baseInputFp ?? fp.inputFp,
+    fp.inputFp,
+    streamKey,
+    streamKey,
+    streamKey,
+    fp.detectorFp ?? null,
+    fp.detectorFp ?? null,
+  );
   const ossTools = ossToolsOf(streamKey);
   const results = new Map<string, StoredDetectorResult>();
-  for (const key of keys) {
+  for (const row of keyRows) {
+    const key = resumeKeyFromRow(row);
     const result = storedResultForKey(
       ctx,
       scanId,

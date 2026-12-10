@@ -28,7 +28,11 @@ export const streamResumed = (
     return undefined;
   }
   return deps.resume?.completed.get(
-    resumeKey(group, streamKeyOf(detector.id, config.ossTools)),
+    resumeKey(
+      group,
+      streamKeyOf(detector.id, config.ossTools),
+      detector.dependsOnPaths === true ? group.paths : undefined,
+    ),
   );
 };
 
