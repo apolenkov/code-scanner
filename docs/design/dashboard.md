@@ -314,7 +314,7 @@ charset=utf-8`; ошибки — `{error: {code, message}}` с 4xx/5xx.
 ## 7. План сборки (frontend-design: план → ревью → сборка → самокритика)
 
 Порядок — снизу вверх, каждый шаг проверяем до следующего; код на
-TypeScript, английские идентификаторы и строки UI (`tools/lang-check.mjs`),
+TypeScript, английские идентификаторы и строки UI (`tools/lang-check.ts`),
 TDD для model/hooks/API, компонентные тесты jsdom как в viewer.
 
 1. **Сервер + API поверх history.** `code-scanner ui`: роуты §5 на

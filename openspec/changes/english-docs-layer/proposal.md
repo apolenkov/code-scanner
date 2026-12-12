@@ -15,4 +15,4 @@
 
 ## Impact
 
-Только документация и проверки репозитория: `docs/en/`, `tools/lang-check.mjs`, `tools/docs-en.ts`, `tools/docs-stale-terms.ts`, `package.json`. Код продукта не меняется. Строка про русскую документацию в README и ссылка на `docs/en/` правятся после слияния PR #1, который переписывает README.
+Только документация и проверки репозитория: `docs/en/`, `tools/lang-check.ts`, `tools/docs-en.ts`, `tools/docs-stale-terms.ts`, `package.json`. Код продукта не меняется. Строка про русскую документацию в README и ссылка на `docs/en/` правятся после слияния PR #1, который переписывает README.

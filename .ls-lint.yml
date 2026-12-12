@@ -2,7 +2,7 @@
 # examples/ (fixtures carry non-kebab, Cyrillic and Greek names on purpose),
 # docs/ and openspec/ (prose trees; OpenSpec fixes its own layout), root
 # *.md (conventional UPPERCASE names such as README.md) and non-TS assets
-# such as tools/lang-check.mjs.
+# such as tools/lang-check.ts.
 ls:
   "{apps,packages,eslint-config,tools}/**/*":
     .ts: kebab-case

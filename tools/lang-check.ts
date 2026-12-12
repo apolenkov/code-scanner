@@ -10,7 +10,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
-const CYRILLIC = /[А-Яа-яЁё]/;
+const CYRILLIC = /[\u0410-\u044F\u0401\u0451]/;
 
 /** Detection-domain data: Russian strings ARE the payload (FIO
  * dictionaries, marker lists, regex patterns). Tests carry fixtures. */
@@ -41,6 +41,8 @@ const MIN_PROSE_LETTERS = 400;
  * Deliberately low: Russian docs dense with identifiers/paths (tasks.md)
  * drop to ~20%, while a genuinely English doc sits at ~0–2%. */
 const MIN_CYRILLIC_SHARE = 0.1;
+const PERCENT = 100;
+const GIT_BUFFER = 67_108_864;
 
 /** A failed git or file read is a broken checkout, not a language
  * violation: report it as such instead of an unhandled stack. */
@@ -49,22 +51,24 @@ const trackedFiles = (() => {
     // eslint-disable-next-line sonarjs/no-os-command-from-path -- local dev tool: resolving git via the developer's PATH is intended
     return execFileSync("git", ["ls-files", "-z"], {
       encoding: "utf8",
-      maxBuffer: 64 * 1024 * 1024,
+      maxBuffer: GIT_BUFFER,
     })
       .split("\0")
       .filter((p) => p.length > 0);
   } catch (error) {
-    process.stderr.write(`lang:check: cannot list tracked files: ${error}\n`);
+    process.stderr.write(
+      `lang:check: cannot list tracked files: ${String(error)}\n`,
+    );
     process.exit(1);
   }
 })();
 
-const isSource = (p) => /\.(ts|tsx)$/.test(p);
+const isSource = (p: string) => /\.(ts|tsx)$/.test(p);
 // docs/en is the English layer: tools/docs-en.ts checks it, so it is exempt here.
-const isDoc = (p) =>
-  /\.md$/.test(p) && DOC_SCOPE.test(p) && !/^docs\/en\//.test(p);
+const isDoc = (p: string) =>
+  p.endsWith(".md") && DOC_SCOPE.test(p) && !p.startsWith("docs/en/");
 
-const failures = [];
+const failures: string[] = [];
 
 for (const path of trackedFiles) {
   if (!existsSync(path)) continue;
@@ -86,15 +90,15 @@ for (const path of trackedFiles) {
       .replaceAll(/`[^`]*`/g, " ")
       .replaceAll(/https?:\/\/\S+/g, " ");
     const latin = (prose.match(/[A-Za-z]/g) ?? []).length;
-    const cyrillic = (prose.match(/[А-Яа-яЁё]/g) ?? []).length;
+    const cyrillic = (prose.match(/[\u0410-\u044F\u0401\u0451]/g) ?? []).length;
     if (
       latin + cyrillic >= MIN_PROSE_LETTERS &&
       cyrillic / (latin + cyrillic) < MIN_CYRILLIC_SHARE
     ) {
       failures.push(
         `${path}  doc is not Russian (cyrillic share ${Math.round(
-          (cyrillic / (latin + cyrillic)) * 100,
-        )}% < ${MIN_CYRILLIC_SHARE * 100}% of prose)`,
+          (cyrillic / (latin + cyrillic)) * PERCENT,
+        )}% < ${MIN_CYRILLIC_SHARE * PERCENT}% of prose)`,
       );
     }
   }

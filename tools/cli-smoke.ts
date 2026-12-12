@@ -32,10 +32,10 @@ try {
       TMPDIR: root,
       CODESCAN_HISTORY_PATH: join(root, "history.db"),
     },
-    stdio: "inherit",
+    stdio: "inherit" as const,
     timeout: 60_000,
   };
-  const run = (expectedExit, ...args) => {
+  const run = (expectedExit: number, ...args: [string, ...string[]]) => {
     const child = spawnSync(process.execPath, [cli, ...args], options);
     assert.ifError(child.error);
     assert.equal(child.status, expectedExit, `CLI ${args[0]} exit code`);
@@ -84,7 +84,7 @@ try {
   for (const [name, flags, expectedExit] of [
     ["default", [], 1],
     ["no-fail", ["--no-fail"], 0],
-  ]) {
+  ] as const) {
     const out = join(root, name);
     run(
       expectedExit,
@@ -100,7 +100,15 @@ try {
     if (!existsSync(join(out, "summary.json"))) {
       throw new Error(`smoke failed: ${out}/summary.json was not written`);
     }
-    const summary = JSON.parse(readFileSync(join(out, "summary.json"), "utf8"));
+    const summary = JSON.parse(
+      readFileSync(join(out, "summary.json"), "utf8"),
+    ) as {
+      exitReason: unknown;
+      counts?: null | {
+        findings: number;
+        byKind: { "confidentiality-marker": number };
+      };
+    } | null;
     if (typeof summary?.counts !== "object" || summary.counts === null) {
       throw new Error("smoke failed: summary.json has no counts object");
     }

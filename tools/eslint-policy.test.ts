@@ -127,9 +127,9 @@ describe("architecture lint policy", { timeout: 90_000 }, () => {
   });
 
   it("rejects unused native JavaScript bindings", async () => {
-    expect(
-      await ruleIds("const unused = 42;", "tools/lang-check.mjs"),
-    ).toContain("no-unused-vars");
+    expect(await ruleIds("const unused = 42;", "tools/example.mjs")).toContain(
+      "no-unused-vars",
+    );
   });
 });
 
