@@ -43,7 +43,7 @@ pre-push:
         pnpm spec:check
         pnpm repo:lint
         pnpm build
-        node tools/cli-smoke.mjs
+        node tools/cli-smoke.ts
         CODESCAN_REQUIRE_GITLEAKS=1 pnpm test:ci
         pnpm mutation
         pnpm docs:links

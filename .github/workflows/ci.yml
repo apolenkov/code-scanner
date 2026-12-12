@@ -69,7 +69,7 @@ jobs:
       - run: pnpm repo:lint
       - run: pnpm docs:links
       - run: pnpm build
-      - run: node tools/cli-smoke.mjs
+      - run: node tools/cli-smoke.ts
       - run: pnpm test:ci
         env:
           CODESCAN_REQUIRE_GITLEAKS: "1"
