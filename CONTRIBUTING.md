@@ -175,7 +175,7 @@ Pre-push проверяет commitlint сообщений коммитов от 
   ненулевой код и валит `pnpm mutation` в pre-push. Тесты Stryker гоняет через
   `command`-раннер (`vitest run` с `vitest.mutation.config.ts`, только тесты этих двух
   модулей): `vitest-runner` 10.0.0 на Vitest 5 не выполняет тесты для большинства
-  мутантов (см. `docs/evidence/ci-quality-gates-20261015.md`). Когда исправят
+  мутантов (см. `docs/evidence/ci-quality-gates.md`). Когда исправят
   апстрим, можно вернуть `vitest-runner` с `perTest`. Расширять список `mutate` —
   отдельным решением. Stryker работает в режиме `inPlace`: при жёстком обрыве прогона
   (`kill -9`) в `src/` остаётся инструментированный код — вернуть его командой

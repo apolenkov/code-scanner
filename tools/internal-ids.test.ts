@@ -109,7 +109,7 @@ describe("public text without internal codes", () => {
     for (const path of [
       "docs/adr/0001-c8-mvp-history-reset.md",
       "docs/evidence/recall-pi.md",
-      "docs/design/2026-09-22-dashboard-brief.md",
+      "docs/design/dashboard.md",
       "openspec/specs/finding-model/spec.md",
       "packages/history/src/stored-values.fixture.ts",
       "tools/internal-ids.test.ts",
