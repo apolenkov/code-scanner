@@ -1,10 +1,18 @@
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  DIAGRAM_SOURCES,
   errorText,
   isFile,
   main,
@@ -23,6 +31,22 @@ const deps = (
   isFile: (path: string) => browserExists && path === BROWSER,
   render,
   error: vi.fn<(message: string) => void>(),
+});
+
+describe("DIAGRAM_SOURCES", () => {
+  it("lists every document under docs/ that has a Mermaid diagram", () => {
+    const docs = join(import.meta.dirname, "..", "docs");
+    const withDiagrams = readdirSync(docs, {
+      recursive: true,
+      encoding: "utf8",
+    })
+      .filter((file) => file.endsWith(".md"))
+      .filter((file) =>
+        readFileSync(join(docs, file), "utf8").includes("```mermaid"),
+      )
+      .map((file) => `docs/${file}`);
+    expect(withDiagrams.toSorted()).toEqual([...DIAGRAM_SOURCES].toSorted());
+  });
 });
 
 describe("missingBrowserMessage", () => {

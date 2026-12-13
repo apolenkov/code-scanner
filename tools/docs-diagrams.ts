@@ -1,4 +1,4 @@
-// Diagram gate: renders the Mermaid diagrams of docs/architecture.md with
+// Diagram gate: renders the Mermaid diagrams of the architecture documents with
 // mermaid-cli, which needs a headless browser. Run via `pnpm docs:diagrams`.
 // With `--check` only the browser is verified, so pre-push can fail in seconds
 // instead of after the long checks.
@@ -12,7 +12,11 @@ import puppeteer from "puppeteer";
 
 const INSTALL_COMMAND =
   "pnpm exec puppeteer browsers install chrome-headless-shell";
-const DIAGRAM_SOURCE = "docs/architecture.md";
+export const DIAGRAM_SOURCES = [
+  "docs/architecture.md",
+  "docs/architecture-diagrams.md",
+  "docs/dashboard-scan-management.md",
+] as const;
 
 // A trace frame ends in `:line:column` with an optional closing parenthesis.
 const TRACE_FRAME = /:\d+:\d+\)?$/;
@@ -77,14 +81,19 @@ export const main = async (
 };
 
 // Sandbox-less flags for CI-style hosts; the browser itself comes from puppeteer.
-const renderWithMermaidCli = (outFile: `${string}.md`): Promise<void> =>
-  run(DIAGRAM_SOURCE, outFile, {
-    quiet: true,
-    puppeteerConfig: {
-      headless: "shell",
-      args: ["--no-sandbox", "--disable-gpu"],
-    },
-  });
+const renderWithMermaidCli = async (outFile: `${string}.md`): Promise<void> => {
+  await Promise.all(
+    DIAGRAM_SOURCES.map((source, index) =>
+      run(source, `${outFile.replace(/\.md$/, "")}-${index}.md`, {
+        quiet: true,
+        puppeteerConfig: {
+          headless: "shell",
+          args: ["--no-sandbox", "--disable-gpu"],
+        },
+      }),
+    ),
+  );
+};
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const code = await main(process.argv.slice(2), {

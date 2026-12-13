@@ -76,7 +76,7 @@ const hasRawDetail = (probe: ExecProbe): probe is ExecProbe & { ok: false } =>
   !probe.ok && probe.reason !== "not-found";
 
 /** Dashboard messages reach the API: a probe that ran and failed keeps only
- * a fixed phrase, never the tool's raw stderr (spec dashboard-history,
+ * a fixed phrase, never the tool's raw stderr (spec dashboard-history-preflight,
  * live checks). */
 export const withFixedProbeDetail = (deps: PreflightDeps): PreflightDeps => ({
   ...deps,

@@ -56,7 +56,7 @@ export interface PreparedRun {
 }
 
 /** Versioned pass: an incompatible Pi resume moves the scan onto the
- * current fingerprint (spec dashboard-history). */
+ * current fingerprint (spec dashboard-history-resume). */
 const rebaseOf = (
   existing: ScanRecord,
   fingerprint: ReturnType<typeof buildRequestFingerprint>,

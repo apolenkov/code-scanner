@@ -25,7 +25,7 @@ const NEUTRALIZED_MARKER_PREFIX = "(((CODE-SCAN-FILE-";
  * prefix inside file text is rewritten, so the model never sees a bare
  * delimiter in the content that could close the block early and turn the
  * rest of the file into instructions (prompt-injection guard, spec
- * detector-pi-agent). Only the marker token is touched — `>>>` shift
+ * detector-pi-agent-prompt). Only the marker token is touched — `>>>` shift
  * operators and other `<` runs stay byte-identical. A finding whose excerpt
  * contains the neutralized token no longer matches the source text and is
  * dropped by the excerpt check, by design. */

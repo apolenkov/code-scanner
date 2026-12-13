@@ -220,7 +220,7 @@ const recordReadFile = (
   const { prior, streams } = fileState(ctx, scanId, file.path);
   // The verdict's Pi state, else the stored one as a whole: a run without
   // Pi (a stream added later) re-reads the path and must not erase the
-  // state a Pi run stamped (spec dashboard-history).
+  // state a Pi run stamped (spec dashboard-history-coverage).
   const pi: Pick<FileVerdict, "piStatus" | "piReason" | "piSelectionReason"> =
     (file.piStatus === undefined ? prior : file) ?? {};
   for (const id of nonPiStreams) streams.set(id, "skipped");

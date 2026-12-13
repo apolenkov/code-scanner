@@ -1,5 +1,5 @@
 // FIO engine — the single owner of the `person-name` kind (spec
-// detector-oss-rules: "FIO — in-process regex in worker_threads", "one
+// detector-oss-rules-fio: "FIO — in-process regex in worker_threads", "one
 // owner per finding kind", design D4). Pure functions + data: no I/O, so
 // the same logic runs both in-process (tests) and in worker_threads (the
 // pool receives patterns/stoplist/rosterKeys via workerData — see

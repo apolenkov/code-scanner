@@ -50,16 +50,16 @@ export interface PiDetectorOptions {
   /** `pi --thinking` level (trusted config); `low` when absent. */
   readonly thinking?: PiThinkingLevel;
   /** Configured internal domains, handed to the model as a hint line
-   * (spec detector-pi-agent); normalization and the cap live in
+   * (spec detector-pi-agent-prompt); normalization and the cap live in
    * pi-domain-hint.ts. */
   readonly internalDomains?: readonly string[];
-  /** Opt-in batch mode (spec detector-pi-agent "Pi batch mode"):
+  /** Opt-in batch mode (spec detector-pi-agent-batch "Pi batch mode"):
    * adds the `+batch` version suffix and the `batching` capability. */
   readonly batch?: boolean;
   readonly batchMaxFiles?: number;
   readonly batchMaxInputTokens?: number;
   /** Token estimate above which a file is scanned in windows (spec
-   * detector-pi-agent, windows for files over the context); trusted
+   * detector-pi-agent-windows, windows for files over the context); trusted
    * `piWindowTokens`, `PI_WINDOW_TOKENS` when absent. */
   readonly windowTokens?: number;
   readonly spawnImpl?: PiSpawnFn;

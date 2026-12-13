@@ -166,7 +166,7 @@ const updateGroupStatus = (
 };
 
 /** A final Pi decision that needs no Pi call: a read-phase exclusion (spec
- * scan-orchestration: pi coverage). */
+ * scan-orchestration-pi: pi coverage). */
 const piDecidedWithoutCall = (scan: GroupScan): boolean =>
   scan.piReason === "file-excluded";
 

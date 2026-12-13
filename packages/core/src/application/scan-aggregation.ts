@@ -234,7 +234,7 @@ const piCoverageOf = (
   // Pseudo-groups carry a Pi state (technical-skip/file-excluded) but sit
   // outside the selection domain: eligible = selected + notSelected and
   // selected = checked + errors + technicalSkipped hold over eligible
-  // content groups only (spec scan-orchestration: pi coverage).
+  // content groups only (spec scan-orchestration-pi: pi coverage).
   // `notSelected` counts paths with the stored state `not-selected`; this
   // build never produces it.
   const eligible = (predicate: (scan: GroupScan) => boolean): number =>

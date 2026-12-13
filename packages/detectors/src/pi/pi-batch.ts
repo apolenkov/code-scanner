@@ -1,5 +1,5 @@
 // Pi batch mode — on by default since ADR 0011, off via `--no-pi-batch`
-// (spec detector-pi-agent "Pi batch mode" /
+// (spec detector-pi-agent-batch "Pi batch mode" /
 // "batch request and response" / "batch-mode accounting"): a
 // `scanBatch` implementation that packs several small files into one
 // `/skill:code-secret-scan-batch` call and distributes the verdict — and

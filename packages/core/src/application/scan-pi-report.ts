@@ -1,4 +1,4 @@
-// Pi run-level report assembly (spec scan-orchestration phase C): the
+// Pi run-level report assembly (spec scan-orchestration-pi phase C): the
 // provenance card, the coverage/provenance piData block, the read-skip
 // stamping for a run without Pi, and per-detector call durations.
 

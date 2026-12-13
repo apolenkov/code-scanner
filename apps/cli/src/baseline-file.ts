@@ -1,4 +1,4 @@
-// Baseline file (spec cli-contract, scan baseline): the on-disk
+// Baseline file (spec cli-contract-baseline, scan baseline): the on-disk
 // side of `scan --baseline` / `--write-baseline`. The file holds only sorted
 // HMAC-SHA256 keys (a multiset: a key repeats once per accepted finding).
 // Reading is bounded and refuses anything but a regular file; version 1

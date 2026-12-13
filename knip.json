@@ -16,6 +16,10 @@
     },
     "packages/detectors": {
       "ignore": ["src/pi/pi-provider.fixture.ts"],
+      "project": [
+        "**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!",
+        "!src/**/*.fixture.ts!"
+      ],
       "entry": [
         "src/{index,cli,main}.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!",
         "src/**/*.worker.ts!",
@@ -34,13 +38,31 @@
     },
     "packages/core": {
       "entry": ["vitest.mutation.config.ts"],
+      "project": [
+        "**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!",
+        "!src/**/*.fixture.ts!"
+      ],
       "ignoreDependencies": ["@stryker-mutator/command-runner"]
     },
     "packages/history": {
-      "ignore": ["src/stored-values.fixture.ts"]
+      "ignore": ["src/stored-values.fixture.ts"],
+      "project": [
+        "**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!",
+        "!src/**/*.fixture.ts!"
+      ]
+    },
+    "packages/report": {
+      "project": [
+        "**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!",
+        "!src/**/*.fixture.ts!"
+      ]
     },
     "apps/dashboard": {
-      "project": ["src/**/*.{ts,tsx,css}!", "!src/test-utils/**!"]
+      "project": [
+        "src/**/*.{ts,tsx,css}!",
+        "!src/test-utils/**!",
+        "!src/**/*.fixture.{ts,tsx}!"
+      ]
     }
   }
 }

@@ -1,4 +1,4 @@
-// Batch scan for the AGW detector (spec detector-remote-agw "packing of
+// Batch scan for the AGW detector (spec detector-remote-agw-batching "packing of
 // small files"): small files share one request, findings are split back
 // to each file by offsets. A failed or unattributable packed request
 // falls back to per-file scans — except for systemic errors, where

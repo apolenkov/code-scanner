@@ -1,4 +1,4 @@
-// Scan baseline wiring (spec cli-contract, scan baseline): reads the
+// Scan baseline wiring (spec cli-contract-baseline, scan baseline): reads the
 // `--baseline` keys before the scan, writes `--write-baseline` after it and
 // maps the findings that remain unsuppressed, plus the files that could not
 // be checked, to the exit code. The file format lives in baseline-file.ts,

@@ -179,7 +179,7 @@ const discoverAndRead = async (scope: RunScope): Promise<ReadPhase> => {
   // so the history writer's files rows match ScanOutcome.files even
   // when a stop leaves every group undispatched. A run without Pi hands
   // them over without a Pi state, so a stream added later never
-  // overwrites a stored one (spec dashboard-history).
+  // overwrites a stored one (spec dashboard-history-coverage).
   const readVerdicts = scope.enabled.some(({ id }) => id === "pi")
     ? withPiSkip(skipped, "file-excluded")
     : skipped;

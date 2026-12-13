@@ -35,7 +35,7 @@ const REMOVED_KEYS = [
   "piTriageThreshold",
 ] as const satisfies readonly (keyof ScanFileConfig)[];
 
-/** Repo-local config is untrusted input (spec cli-contract, config-trust
+/** Repo-local config is untrusted input (spec cli-contract-config, config-trust
  * requirement): only benign tuning keys apply — `schemaVersion`,
  * `concurrency`, `cache.enabled`. Everything that steers detection
  * coverage (`streams`, `maxFileBytes`, `piMaxFiles`, `fioTaskTimeoutMs`),

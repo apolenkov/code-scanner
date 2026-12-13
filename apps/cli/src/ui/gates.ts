@@ -83,7 +83,7 @@ const isTailRow = (
 ): boolean => {
   // A known read failure produced no stream verdict at all: no retry can
   // pick it up, so it is an error in coverage but never a pending tail —
-  // not even for a stream missing from the row (spec dashboard-history).
+  // not even for a stream missing from the row (spec dashboard-history-gates).
   if (neverRead(row)) return false;
   const status = row.streams.get(stream);
   if (status === undefined) return true;

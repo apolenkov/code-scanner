@@ -59,7 +59,7 @@ export interface DetectorsInput {
    * `pi` section); the stream cannot be built without them — preflight
    * names the missing fields first. */
   readonly piProvider?: PiProviderConfig;
-  /** Pi batch mode toggle (spec detector-pi-agent "Pi batch mode") — on
+  /** Pi batch mode toggle (spec detector-pi-agent-batch "Pi batch mode") — on
    * by default; `false` is the explicit opt-out. Resolved only from
    * flag/trusted config — never from the repo-local file. */
   readonly piBatch?: boolean;

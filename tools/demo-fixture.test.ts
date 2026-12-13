@@ -128,7 +128,7 @@ afterEach(async () => {
   }
 });
 
-/* Real-git plumbing mirrors git-discovery.adapter.test.ts: pinned
+/* Real-git plumbing mirrors git-discovery.adapter-real-git.test.ts: pinned
  * identity, nulled user configs, a generous timeout for loaded hosts. */
 const execFileAsync = promisify(execFile);
 const FIXTURE_ENV_KEYS = ["PATH", "HOME", "TMPDIR"] as const;

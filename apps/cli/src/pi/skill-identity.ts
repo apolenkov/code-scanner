@@ -1,4 +1,4 @@
-// Skill-bound Pi route identity (spec detector-pi-agent): the cache key and
+// Skill-bound Pi route identity (spec detector-pi-agent-limits): the cache key and
 // the resume fingerprint must change when a skill the run reads changes.
 
 import { readFileSync } from "node:fs";

@@ -1,6 +1,6 @@
 // Token-estimate packing for the Pi batch mode — on by default since
 // ADR 0011, off via `--no-pi-batch` (spec
-// detector-pi-agent "Pi batch mode"): the estimator, the profile's
+// detector-pi-agent-batch "Pi batch mode"): the estimator, the profile's
 // model geometry, the greedy deterministic packer and the usage split.
 // Model output and process behaviour live in pi-batch.ts.
 

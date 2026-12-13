@@ -1,5 +1,5 @@
 // worker_threads pool for the FIO regex (spec scan-orchestration: regex
-// worker limit default min(cores-1,4); spec detector-oss-rules: work in
+// worker limit default min(cores-1,4); spec detector-oss-rules-fio: work in
 // worker_threads without blocking the event loop). Backed by Tinypool —
 // a maintained pool handles the task queue, worker respawn and teardown;
 // this module keeps only the domain-facing contract. The worker is the

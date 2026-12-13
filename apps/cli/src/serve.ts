@@ -1,4 +1,4 @@
-// `code-scanner serve <report-dir>` (spec catalog-report "serve command"):
+// `code-scanner serve <report-dir>` (spec catalog-report-viewer "serve command"):
 // static node:http server bound to loopback only — a report directory is
 // sensitive even masked, so it MUST NOT be reachable from the network.
 // Every request first passes the shared Host/Origin gate (ui/security.ts),

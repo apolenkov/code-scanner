@@ -1,4 +1,4 @@
-// Live probes for `GET /api/streams?check=1` (spec dashboard-history
+// Live probes for `GET /api/streams?check=1` (spec dashboard-history-preflight
 // "live checks"): one minimal authed AGW call through the existing client.
 // No new HTTP client, no copied auth logic, no secrets in reasons.
 

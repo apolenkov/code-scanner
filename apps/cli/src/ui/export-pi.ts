@@ -104,7 +104,7 @@ const savedPi = (
       piCoverage.mode !== (scan.request.piMode ?? "full")) ||
     // Full per-path Pi stamp and counters over Pi's eligible domain —
     // the one rule the CLI report writer applies too (spec
-    // dashboard-history): both call piCoverageMatchesPaths, never copies.
+    // dashboard-history-coverage): both call piCoverageMatchesPaths, never copies.
     !piCoverageMatchesPaths(piCoverage, files, usage.piCalls)
   ) {
     throw invalid();

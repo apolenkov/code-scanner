@@ -1,5 +1,5 @@
 /** Strict pi verdict schema + excerpt verification against the source
- * (spec detector-pi-agent: "verdict validation"). Model output is untrusted:
+ * (spec detector-pi-agent-prompt: "verdict validation"). Model output is untrusted:
  * shape checking is mandatory, excerpts are verified verbatim per line. */
 
 /** Pi's own kinds; source-only agw-entity/classifier-sensitive stay excluded. */

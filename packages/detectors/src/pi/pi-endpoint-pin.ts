@@ -1,5 +1,5 @@
 // Pi deployment pin from what the model endpoint reports (spec
-// detector-pi-agent, ADR 0023). One tiny chat request, twice: the response body
+// detector-pi-agent-limits, ADR 0023). One tiny chat request, twice: the response body
 // names the model (`model`) and the server build (`system_fingerprint`), the
 // LiteLLM header names the routed deployment (`x-litellm-model-id`). Both probes
 // must agree, otherwise the endpoint load-balances or reports nothing stable and

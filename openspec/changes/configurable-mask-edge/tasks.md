@@ -1,7 +1,7 @@
 ## 1. Контракт
 
-- [x] 1.1 Записать решения D1..D7 и дельты спек `finding-model` и `cli-contract` до кода.
-- [x] 1.2 По ревью круга 1: `maskEdge` в перечнях `cli-contract` (доверие, поля файла) и дельта `dashboard-history`.
+- [x] 1.1 Записать решения D1..D7 и дельты спек `finding-model` и `cli-contract-*` до кода.
+- [x] 1.2 По ревью круга 1: `maskEdge` в перечнях `cli-contract-config` (доверие, поля файла) и дельта `dashboard-history-context`.
 
 ## 2. Ядро
 

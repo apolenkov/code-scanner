@@ -1,4 +1,4 @@
-// Resolves `pi.pinFromEndpoint` (spec detector-pi-agent, ADR 0023) once, before
+// Resolves `pi.pinFromEndpoint` (spec detector-pi-agent-limits, ADR 0023) once, before
 // the detectors are built: the pins the endpoint reports replace the config
 // section, so provenance, configHash, the cache key and preflight need no
 // special case. Anything short of two agreeing probes leaves the run unpinned,
@@ -22,7 +22,7 @@ import { isForeignKeyEnv } from "./key-env.js";
 
 type Probe = typeof probeEndpointPin;
 
-/** Where the Pi pins came from — never their values (spec detector-pi-agent). */
+/** Where the Pi pins came from — never their values (spec detector-pi-agent-limits). */
 const PI_PIN_SOURCE_NOTE = {
   endpoint: "pi pins: from endpoint (reported by the model server)",
   config: "pi pins: from --config",
@@ -98,7 +98,7 @@ export const resolveEndpointPin = async (
 };
 
 /** After the run: the deferred pi results enter the cache only if the endpoint
- * is confirmed to be the deployment the pins came from (spec detector-pi-agent). */
+ * is confirmed to be the deployment the pins came from (spec detector-pi-agent-limits). */
 const settleDeferredCache = async (
   deferred: DeferredCacheStore,
   check: () => Promise<PinCheck>,

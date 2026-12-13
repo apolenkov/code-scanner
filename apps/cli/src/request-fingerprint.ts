@@ -1,4 +1,4 @@
-// Resume request fingerprints (spec dashboard-history): the snapshot a
+// Resume request fingerprints (spec dashboard-history-resume): the snapshot a
 // resume must match — enabled streams, the sorted detector id@version
 // list and per-field input hashes. Sensitive values (domains, roster,
 // custom specs, env) only feed hashes, never the snapshot itself.

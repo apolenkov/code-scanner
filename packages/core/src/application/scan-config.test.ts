@@ -29,7 +29,7 @@ describe("SCAN_DEFAULTS", () => {
     expect(SCAN_DEFAULTS.concurrency.pi).toBe(8);
   });
 
-  it("carries the built-in internal-domain seed from the cli-contract spec", () => {
+  it("carries the built-in internal-domain seed from the cli-contract-config spec", () => {
     expect(INTERNAL_DOMAIN_SEED).toEqual([
       "northwind.example",
       "contoso.example",

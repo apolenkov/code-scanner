@@ -1,4 +1,4 @@
-// `pi` section of code-scanner.config.json (spec detector-pi-agent): pins a
+// `pi` section of code-scanner.config.json (spec detector-pi-agent-limits): pins a
 // deployment, one of two ways. Self-contained so the parser module stays inside
 // the file budget.
 

@@ -1,4 +1,4 @@
-// Plan of the packs (spec scan-orchestration "packing of small files"):
+// Plan of the packs (spec scan-orchestration-packing "packing of small files"):
 // which groups share one batched detector call. Pure over the group list,
 // cache and resume state — deterministic.
 

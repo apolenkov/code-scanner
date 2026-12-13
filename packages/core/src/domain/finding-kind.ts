@@ -52,7 +52,7 @@ export const isDetectorId = (value: unknown): value is DetectorId =>
   typeof value === "string" && DETECTOR_ID_PATTERN.test(value);
 
 /** OSS sub-tools selectable under the `oss` stream — the dashboard
- * renders them as sub-checkboxes (spec dashboard-history: stream
+ * renders them as sub-checkboxes (spec dashboard-history-streams: stream
  * checkboxes). The order is fixed: it is the canonical/display order. */
 export const OSS_TOOLS = ["gitleaks", "fio"] as const;
 

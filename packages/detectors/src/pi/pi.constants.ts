@@ -9,7 +9,7 @@ export const PI_MAX_FILE_BYTES = MAX_FILE_KIB * KIB;
 export const PI_VERDICT_MAX_ATTEMPTS = 3;
 
 /** Files whose token estimate exceeds this many tokens are scanned in
- * line-aligned windows (spec detector-pi-agent, windows for files over the
+ * line-aligned windows (spec detector-pi-agent-windows, windows for files over the
  * context); trusted `piWindowTokens` overrides it. Well under the
  * 131 072-token context: at ~113k tokens the model paraphrases excerpts,
  * at ~48k it still quotes them verbatim (measured 2026-10-12). */
@@ -34,7 +34,7 @@ export const PI_DIAGNOSTICS = {
   batchMisattributed: "pi-batch-misattributed",
 } as const;
 
-/** Batch mode defaults (spec detector-pi-agent "Pi batch mode") — the
+/** Batch mode defaults (spec detector-pi-agent-batch "Pi batch mode") — the
  * mode is on by default and opted out of with `--no-pi-batch` /
  * `piBatch: false` (ADR 0011): a sub-batch holds at most five files and
  * roughly six thousand estimated input tokens. */

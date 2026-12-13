@@ -1,5 +1,5 @@
 // Shaping a parsed batch answer into per-member DetectorResults (spec
-// detector-pi-agent "batch-mode accounting"): the shared call's usage is
+// detector-pi-agent-batch "batch-mode accounting"): the shared call's usage is
 // split evenly with the remainder and the `attempts` flag on the first
 // member; package-level failures are marked for the caller's fallback.
 

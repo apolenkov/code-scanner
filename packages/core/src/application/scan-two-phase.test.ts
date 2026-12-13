@@ -1,4 +1,4 @@
-// Two-phase dispatch (spec scan-orchestration): the other streams run first,
+// Two-phase dispatch (spec scan-orchestration-pi): the other streams run first,
 // then Pi takes every eligible group, capped by `piMaxFiles` and stopped
 // together with the run.
 

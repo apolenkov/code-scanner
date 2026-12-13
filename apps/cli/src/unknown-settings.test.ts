@@ -1,5 +1,5 @@
 // Settings this build does not know are refused before anything runs (spec
-// cli-contract): exit 2, from an explicit --config, from the target
+// cli-contract-config): exit 2, from an explicit --config, from the target
 // repository's own file and on the command line.
 
 import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";

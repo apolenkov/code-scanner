@@ -1,7 +1,7 @@
 // openHistory — the concrete HistoryStore on node:sqlite DatabaseSync.
 // One prepared statement per access pattern; every recordGroup /
 // recordReadVerdicts call is a single transaction so a crash cannot
-// leave an emission half-persisted (spec dashboard-history: incremental
+// leave an emission half-persisted (spec dashboard-history-resume: incremental
 // writes make a run resumable). Run ownership (run_lock fencing) lives
 // in run-lock.ts and is threaded through every mutating method; the
 // per-table write/read machinery lives in file-writes.ts, scan-runs.ts

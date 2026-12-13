@@ -10,7 +10,7 @@ const excluded = {
 } as const;
 
 // One path per Pi state, plus the three read-phase exclusions the
-// scan-orchestration spec keeps outside the counters: a skipped binary
+// scan-orchestration-pi spec keeps outside the counters: a skipped binary
 // pseudo-group, a binary pseudo-group flagged by oss and a symlink.
 const FILES: readonly FileVerdict[] = [
   {

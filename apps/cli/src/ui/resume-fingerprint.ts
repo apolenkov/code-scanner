@@ -1,5 +1,5 @@
 // Resume fingerprint checks: the strict gate and the incompatible-resume
-// decision for requests that record the Pi snapshot (spec dashboard-history).
+// decision for requests that record the Pi snapshot (spec dashboard-history-resume).
 
 import { REMOVED_STREAM_ID, sortedStrings } from "@codescan/core";
 import { PI_BATCH_VERSION_SUFFIX } from "@codescan/detectors";
@@ -116,7 +116,7 @@ const piKnobs = (request: ScanRequestSnapshot): string =>
 
 /** True when a scan with a Pi snapshot (it records `piMode`) is resumed with
  * a changed Pi knob — questions, model or detector versions. Spec
- * dashboard-history: the Pi selection is recomputed inside the same scan as
+ * dashboard-history-resume: the Pi selection is recomputed inside the same scan as
  * a versioned pass; stored results are not applied and old history rows
  * stay as written. (Laya and triage scans never get here: they are rejected
  * earlier, ADR 0009.) A hash mismatch the snapshots do not explain (an older

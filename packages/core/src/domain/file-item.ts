@@ -1,6 +1,6 @@
 /** Reasons a file is skipped — discovery/decoding cuts, a detector that
  * declined to scan it, or a finished Pi selection decision
- * (spec scan-orchestration, finding-model). */
+ * (spec scan-orchestration-pi, finding-model). */
 export const SKIP_REASONS = [
   "binary",
   "detector-skip",
