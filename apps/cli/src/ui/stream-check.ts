@@ -1,5 +1,5 @@
 // Probed stream catalog for `GET /api/streams?check=1` (spec
-// dashboard-history "live checks"): static options plus live per-stream
+// dashboard-history-preflight "live checks"): static options plus live per-stream
 // verdicts. Streams are probed in parallel under one ceiling; one slow stream
 // never blocks the rest. At most one check runs at a time (single flight) and
 // the result is cached for 5 minutes.

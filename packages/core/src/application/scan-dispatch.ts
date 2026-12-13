@@ -112,7 +112,7 @@ export { emitIfFresh };
 /** Group admission is bounded at 2 × Σ enabled stream limits: a wide
  * window would park every group inside a stream semaphore at once and
  * a stop could no longer leave groups unprocessed for resume (spec
- * dashboard-history: "stop", "resume"). Inside the window the
+ * dashboard-history-resume: "stop", "resume"). Inside the window the
  * per-stream semaphores still pace the detectors. */
 const ADMISSION_FACTOR = 2;
 

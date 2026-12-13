@@ -11,7 +11,7 @@ export interface PiGroupSelection {
   readonly dispatch: boolean;
   /** Recorded selection reason — present whenever the group entered Pi's
    * selection domain: dispatched, capped by `piMaxFiles`, or cut by a stop.
-   * Spec scan-orchestration counts `selected` by this field. */
+   * Spec scan-orchestration-pi counts `selected` by this field. */
   readonly selectionReason?: PiSelectionReason;
 }
 
@@ -132,7 +132,7 @@ const technicalSkip = (
   // group capped by `piMaxFiles` or cut by a stop keeps it, or
   // `selected = checked + errors + technicalSkipped` and
   // `eligible = selected + notSelected` break for that group (spec
-  // scan-orchestration: pi coverage).
+  // scan-orchestration-pi: pi coverage).
   ...(selection.selectionReason === undefined
     ? {}
     : { piSelectionReason: selection.selectionReason }),

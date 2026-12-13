@@ -14,7 +14,7 @@
 
 ### Modified Capabilities
 
-- `detector-pi-agent`: учёт токенов при отмене между окнами.
+- `detector-pi-agent-windows`: учёт токенов при отмене между окнами.
 
 ## Impact
 

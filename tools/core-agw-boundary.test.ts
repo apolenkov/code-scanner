@@ -48,7 +48,8 @@ describe("core boundary", () => {
 
   it("mentions agw only in the allowlisted files and not more than before", () => {
     const counts: Record<string, number> = {};
-    for (const path of coreFiles()) {
+    // Fixtures hold what was moved out of the tests; they never ship.
+    for (const path of coreFiles().filter((p) => !p.endsWith(".fixture.ts"))) {
       const lines = readFileSync(join(ROOT, path), "utf8")
         .split("\n")
         .filter((line) => /agw/i.test(line)).length;

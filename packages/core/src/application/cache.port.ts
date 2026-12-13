@@ -1,4 +1,4 @@
-// Incremental-cache port (spec scan-orchestration: "incremental cache",
+// Incremental-cache port (spec scan-orchestration-cache: "incremental cache",
 // design D6). The store holds NORMALIZED findings — the excerpt is
 // masked at normalization.
 //

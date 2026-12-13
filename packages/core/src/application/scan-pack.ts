@@ -1,5 +1,5 @@
 // Packing of small files into shared detector requests (spec
-// scan-orchestration "packing of small files", docs/adr/0005). A pack is
+// scan-orchestration-packing "packing of small files", docs/adr/0005). A pack is
 // the unit that takes an admission slot: its members are re-read once,
 // then every batching stream gets its own `Detector.batching.scanBatch`
 // call over the subset it still needs, inside that stream's semaphore —

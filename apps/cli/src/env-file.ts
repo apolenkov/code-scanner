@@ -1,4 +1,4 @@
-// Dotenv bootstrap (spec cli-contract): `.env` in the current working
+// Dotenv bootstrap (spec cli-contract-env): `.env` in the current working
 // directory is loaded before main() reads any credential. A checked-out
 // repository may itself ship a `.env`, so keys that steer tool behavior —
 // codescan config overrides, the pi profile dir, proxy domain hints, the

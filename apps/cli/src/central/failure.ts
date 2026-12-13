@@ -1,5 +1,5 @@
 // Operator-facing text for a failed central-history open (spec
-// cli-contract): says WHERE (the database that also holds the run lock),
+// cli-contract-run): says WHERE (the database that also holds the run lock),
 // WHY (the sanitized underlying error) and WHAT TO DO. Exit code stays 2.
 
 import { DEFAULT_LOCK_STALE_MS } from "@codescan/history";

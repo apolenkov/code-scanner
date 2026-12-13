@@ -1,4 +1,4 @@
-// Internal-domain hint for the pi stream (spec detector-pi-agent
+// Internal-domain hint for the pi stream (spec detector-pi-agent-prompt
 // "configured internal domains in the Pi request"): the configured domains
 // reach the model as one trusted line ahead of the file block, so it can
 // recognise hosts of any deployment — not only the two the skill names.

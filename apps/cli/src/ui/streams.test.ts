@@ -50,7 +50,7 @@ describe("warnUiEgress", () => {
 
 // Dashboard requests carry no mode or config path in StartScanRequest, so a
 // dashboard scan always resolves the default-on `pi@…+batch` identity (ADR
-// 0011; spec dashboard-history "Дашборд всегда строит пакетную идентичность
+// 0011; spec dashboard-history-streams "Дашборд всегда строит пакетную идентичность
 // Pi").
 describe("resolveUiInput", () => {
   it("builds the +batch pi identity even with piBatch false in the operator file", async () => {

@@ -1,4 +1,4 @@
-// NO_PROXY/no_proxy → internal-domain suffixes (spec cli-contract
+// NO_PROXY/no_proxy → internal-domain suffixes (spec cli-contract-config
 // "Internal domain sources"): the system proxy-bypass list is the
 // original intent of "internal hosts". Only domain-shaped values are
 // taken — after normalizing `*.`/`.` prefixes — while ports, the bare

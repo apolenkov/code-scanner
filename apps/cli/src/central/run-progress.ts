@@ -1,5 +1,5 @@
 // CentralRun progress persistence: per-stream snapshot plus movement
-// stamps (spec dashboard-history). The snapshot goes out in the same
+// stamps (spec dashboard-history-progress). The snapshot goes out in the same
 // fenced UPDATE as the counters — whole JSON, never a patch.
 
 import { encodeScanProgress } from "@codescan/history";

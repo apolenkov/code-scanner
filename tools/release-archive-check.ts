@@ -1,4 +1,4 @@
-// What a release archive may contain (spec cli-contract): no private paths,
+// What a release archive may contain (spec cli-contract-release): no private paths,
 // no tar header that names the account or group of the build machine, and no
 // build time or home folder in the entry names, dates or gzip header.
 

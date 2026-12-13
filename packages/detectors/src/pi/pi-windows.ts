@@ -1,4 +1,4 @@
-// Windows for files over the model's context (spec detector-pi-agent,
+// Windows for files over the model's context (spec detector-pi-agent-windows,
 // windows for files over the context): a file whose token estimate exceeds the
 // target is cut into line-aligned, non-overlapping windows, each sent to pi
 // as its own invocation with absolute line numbers. The split is a pure

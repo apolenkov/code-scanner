@@ -166,7 +166,7 @@ describe("UI low-priority regressions", () => {
   );
 
   it("names the Pi exclusion of a binary file as its Pi skip reason", () => {
-    // spec scan-orchestration: a read-phase exclusion is a Pi technical
+    // spec scan-orchestration-pi: a read-phase exclusion is a Pi technical
     // skip with the safe reason file-excluded, never "not selected".
     render(
       <EngineCoverage

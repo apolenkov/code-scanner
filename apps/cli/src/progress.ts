@@ -1,4 +1,4 @@
-// Progress renderer (spec cli-contract "Observability"): stdout gets a
+// Progress renderer (spec cli-contract-run "Observability"): stdout gets a
 // single overwritten status line on a TTY and phase lines only when piped
 // — progress must never interleave with the final summary and must never
 // carry file content (paths are fine, excerpts are not).

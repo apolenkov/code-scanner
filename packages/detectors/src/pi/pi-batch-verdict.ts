@@ -1,5 +1,5 @@
 /** Batch verdict `{"files":[…]}` parsing and per-member verification
- * (spec detector-pi-agent "batch request and response"). Model output is
+ * (spec detector-pi-agent-batch "batch request and response"). Model output is
  * untrusted: the shape is checked strictly and every excerpt is verified
  * verbatim against the text of the file it claims to come from. */
 

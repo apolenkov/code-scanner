@@ -146,7 +146,7 @@ Pre-push проверяет commitlint сообщений коммитов от 
 - **Onion-архитектура** enforced ESLint-boundaries: `core/domain` без
   импортов наружу; `core/application` без node builtins — только порты;
   адаптеры в `infrastructure`/`detectors`. Карта слоёв —
-  `docs/architecture.md`.
+  `docs/layers-and-extension.md`.
   Проверка циклов охватывает `.ts` и `.tsx`. Интеграционные тесты, которые
   создают реальные файлы или процессы, располагаются в инфраструктуре;
   проверки доменного и прикладного слоёв сохраняют их запреты платформенных
@@ -160,7 +160,7 @@ Pre-push проверяет commitlint сообщений коммитов от 
   репозиторий (`git init/add/commit` в tmpdir), получают явный
   `describe(..., { timeout: 30_000 })`. Под нагрузкой хоста такие
   фикстуры уходят за 5-секундный дефолт vitest без дефекта продукта —
-  образец: `git-discovery.adapter.test.ts`.
+  образец: `git-discovery.adapter-real-git.test.ts`.
 - **Покрытие**: `pnpm coverage` гейтит пакеты
   `{core,detectors,report,history,cli}`, приложения `{dashboard,viewer}` и
   каталог `tools/` (`tools/vitest.config.ts`) порогами из их `vitest.config.ts` —
@@ -202,12 +202,12 @@ Pre-push проверяет commitlint сообщений коммитов от 
 
 ## Как добавить детектор
 
-Основной путь описан в `docs/architecture.md` («Как добавить проверку»):
+Основной путь описан в `docs/layers-and-extension.md` («Как добавить проверку»):
 адаптер готового анализатора в `packages/detectors/src/<name>/`.
 `customDetectors` для команды или HTTP-сервиса — необязательное расширение.
 Оба пути используют порт `Detector`. Для custom-потока конвейер менять не
 нужно; новый встроенный поток затрагивает несколько файлов — перечень в
-`docs/architecture.md`.
+`docs/layers-and-extension.md`.
 
 ## Процесс изменений (OpenSpec)
 
@@ -226,7 +226,8 @@ Pre-push проверяет commitlint сообщений коммитов от 
   `pnpm repo:lint` падает, если термин остался в абзаце без ссылки на ADR.
 - Добавил функцию, поток или экран: назови его в `README.md` или в
   профильном `docs/*.md` (что делает) и в
-  `docs/architecture.md` (карта и схема), обнови схемы Mermaid и счётчики.
+  `docs/architecture.md` и `docs/architecture-diagrams.md` (карта и схема),
+  обнови схемы Mermaid и счётчики.
 - Дельта OpenSpec: последний пункт `tasks.md` — «документы обновлены».
 - Pre-push выполняет audit, scale-smoke, lychee по локальным и внешним
   ссылкам (включая якоря заголовков), а также `pnpm docs:diagrams`.

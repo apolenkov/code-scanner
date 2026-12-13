@@ -1,5 +1,5 @@
 // Packing of many small files into one AGW request (spec
-// detector-remote-agw "packing of small files"). Members are joined by a
+// detector-remote-agw-batching "packing of small files"). Members are joined by a
 // blank-line + marker separator; AGW was verified live not to glue an
 // entity across it. Offsets are UTF-16 code units in the packed text.
 // Anything that cannot be attributed to exactly one member (an entity

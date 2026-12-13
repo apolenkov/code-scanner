@@ -1,4 +1,4 @@
-// Config-file adapter (spec cli-contract "Configuration file"): reads and
+// Config-file adapter (spec cli-contract-config "Configuration file"): reads and
 // strictly validates code-scanner.config.json. Strict JSON, optional
 // schemaVersion (must equal the current schema), unknown keys / wrong
 // types / out-of-range values are rejected with a ConfigFileError that
@@ -49,7 +49,7 @@ const describeError = (error: unknown): string =>
 
 /**
  * Reads and validates a config file. Missing file → undefined (the run
- * falls back to defaults; spec cli-contract). Every other failure —
+ * falls back to defaults; spec cli-contract-config). Every other failure —
  * unreadable file, bad JSON, invalid key — is a ConfigFileError.
  */
 export const readConfigFile = async (

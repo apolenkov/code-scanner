@@ -1,4 +1,4 @@
-// One file through pi (spec detector-pi-agent): the empty/oversize checks,
+// One file through pi (spec detector-pi-agent-windows): the empty/oversize checks,
 // then either a single invocation or — for a file whose token estimate
 // exceeds the window target — one invocation per line-aligned window
 // (windows for files over the context). Windows run in order inside the

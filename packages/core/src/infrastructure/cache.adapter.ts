@@ -1,4 +1,4 @@
-// Incremental findings cache (spec scan-orchestration: "incremental
+// Incremental findings cache (spec scan-orchestration-cache: "incremental
 // cache", design D6). Key = digest(content sha256 + detectorVersion +
 // stream-config hash) — the orchestrator computes configHash, cacheKey
 // only assembles the components deterministically (JSON serialization

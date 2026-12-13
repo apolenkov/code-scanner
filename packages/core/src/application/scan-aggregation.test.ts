@@ -173,7 +173,7 @@ describe("buildVerdicts", () => {
 
 describe("buildPiReportData", () => {
   it("pi counters reconcile: excluded read-phase files stay outside selected", () => {
-    // spec scan-orchestration: eligible = selected and
+    // spec scan-orchestration-pi: eligible = selected and
     // selected = checked + errors + technicalSkipped. Read-phase
     // exclusions (pure skips and pseudo-groups) are never eligible.
     const scans = [

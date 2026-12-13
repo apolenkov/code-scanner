@@ -68,7 +68,7 @@ export interface ScanConfig {
 /** Run phases reported through {@link ScanDeps.onProgress}. */
 export type ScanPhase = "discover" | "read" | "scan" | "fuse" | "done";
 
-/** Live progress snapshot (spec dashboard-history: "live progress and
+/** Live progress snapshot (spec dashboard-history-progress: "live progress and
  * stop"). The unit of work is the dedupe group: `total` is 0 until the
  * scan phase (groups are known only after read/dedupe). */
 export interface ScanProgress {
@@ -90,7 +90,7 @@ export interface ScanProgress {
   readonly files?: number;
 }
 
-/** Incremental-persistence event (spec dashboard-history: "resume" —
+/** Incremental-persistence event (spec dashboard-history-resume: "resume" —
  * "results are written to history incrementally, per completed group").
  * Emitted for every group that produced a fresh outcome this run — a
  * stream newly checked, skipped or errored — so its verdict row can
@@ -118,7 +118,7 @@ export interface GroupCompleted {
  * group with a skipped or errored stream remains pending in progress. */
 export type ScanStatus = "completed" | "stopped-manual" | "stopped-deadline";
 
-/** Stop deadline for night windows (spec dashboard-history). */
+/** Stop deadline for night windows (spec dashboard-history-progress). */
 export interface ScanDeadline {
   /** Epoch ms on the `ScanDeps.now` clock; at or past it no new group is
    * dispatched. */

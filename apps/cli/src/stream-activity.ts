@@ -1,5 +1,5 @@
 // Per-stream movement stamps for the live progress snapshot (spec
-// dashboard-history): streamActivity[stream] is the epoch ms of the last
+// dashboard-history-progress): streamActivity[stream] is the epoch ms of the last
 // change of the stream's whole {checked, skipped, errors} triple. The
 // tracker's rebalancing (skipped → checked at a constant sum) still counts
 // as movement, so the triple is compared field-by-field, never by sum.

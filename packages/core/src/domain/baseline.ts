@@ -1,4 +1,4 @@
-// Scan baseline keys (spec cli-contract, scan baseline): a finding
+// Scan baseline keys (spec cli-contract-baseline, scan baseline): a finding
 // is identified by what it says and where, never by its line, so inserting
 // lines above it keeps the key. The excerpt is already masked and the key is
 // a one-way keyed digest, so a baseline file never carries finding text. The

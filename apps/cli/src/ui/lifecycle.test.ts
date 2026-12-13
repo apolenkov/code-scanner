@@ -67,7 +67,7 @@ afterEach(async () => {
   }
 });
 
-// Absolute path, like run-manager.test.ts — the sonar rule wants no
+// Absolute path, like ui-run-manager.fixture.ts — the sonar rule wants no
 // PATH lookup for spawned commands.
 const GIT_COMMAND = "/usr/bin/git";
 

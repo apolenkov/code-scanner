@@ -95,6 +95,6 @@
   отдельное улучшение.
 - Перелом качества цитирования между 48 и 113 тысячами токенов не замерен;
   умолчание можно сдвинуть ключом без смены контракта.
-- Контракт — `openspec/specs/detector-pi-agent/spec.md` («Окна для файлов
+- Контракт — `openspec/specs/detector-pi-agent-windows/spec.md` («Окна для файлов
   сверх контекста», «Переполнение контекста модели не повторяется») и
-  `openspec/specs/cli-contract/spec.md` (`piWindowTokens`).
+  `openspec/specs/cli-contract-config/spec.md` (`piWindowTokens`).

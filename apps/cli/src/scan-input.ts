@@ -1,4 +1,4 @@
-// Scan input resolution (spec cli-contract): config file → merge →
+// Scan input resolution (spec cli-contract-config): config file → merge →
 // validation → domains/roster loading. A `number` result means the
 // error was already reported to io and is the process exit code.
 
@@ -97,7 +97,7 @@ export interface ResolveInputDeps {
 }
 
 /** Reads the config file; an absent auto-discovered file yields undefined
- * (defaults apply — spec cli-contract), while an explicitly named file must
+ * (defaults apply — spec cli-contract-config), while an explicitly named file must
  * exist. Any other failure reports to io and yields `ok: false` so the caller
  * can distinguish "absent" from "unreadable". */
 const readScanConfigFile = async (
@@ -112,7 +112,7 @@ const readScanConfigFile = async (
   try {
     const file = await readConfigFile(path);
     // An auto-discovered file may be absent (defaults apply), but a path the
-    // user named explicitly must exist (spec cli-contract).
+    // user named explicitly must exist (spec cli-contract-config).
     if (file === undefined && args.configPath !== undefined) {
       io.err(`config error: config file not found: ${path}\n`);
       return { file: undefined, ok: false };

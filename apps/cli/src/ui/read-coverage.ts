@@ -42,7 +42,7 @@ export const neverRead = (row: HistoryFileRow): boolean =>
   ![...row.streams.values()].includes("error");
 
 /** Such a file stores "skipped" per stream; coverage and gates count it as
- * an error (spec dashboard-history). */
+ * an error (spec dashboard-history-gates). */
 export const statusForCoverage = (
   row: HistoryFileRow,
   status: GroupStreamStatus,

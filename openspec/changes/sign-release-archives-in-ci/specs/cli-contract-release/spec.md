@@ -1,4 +1,4 @@
-# cli-contract Delta
+# cli-contract-release Delta
 
 ## MODIFIED Requirements
 

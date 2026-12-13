@@ -1,6 +1,9 @@
 # Security model
 
-Source: the Russian [SECURITY.md](../../SECURITY.md) and the ADRs it cites.
+Source: the Russian [SECURITY.md](../../SECURITY.md) with its detail pages
+([file boundaries](../security-file-boundaries.md),
+[dashboard](../security-dashboard.md),
+[finding access](../security-finding-access.md)) and the ADRs they cite.
 Code Scanner is a data-loss-prevention audit tool, so it handles secrets and
 personal data by design. This page states what counts as a vulnerability of the
 tool itself and which mechanisms enforce each boundary.

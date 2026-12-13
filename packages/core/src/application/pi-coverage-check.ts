@@ -1,4 +1,4 @@
-// Pi summary vs per-path state reconciliation (spec scan-orchestration:
+// Pi summary vs per-path state reconciliation (spec scan-orchestration-pi:
 // pi coverage; spec catalog-report: summary.json). Every consumer that
 // re-derives the Pi counters from per-path states — the CLI report
 // writer and the history export — shares this one definition of Pi's
@@ -35,7 +35,7 @@ const isExcluded = (path: PiPathState): boolean =>
  * other path of a Pi run carries a full Pi stamp (status and reason).
  * This is the one per-path rule both the CLI report writer and the
  * history export apply — they share this validator, never copies of it
- * (spec catalog-report, dashboard-history). */
+ * (spec catalog-report, dashboard-history-coverage). */
 const wellFormed = (path: PiPathState): boolean =>
   isExcluded(path)
     ? path.piStatus === "technical-skip" && path.piSelectionReason === undefined
@@ -51,7 +51,7 @@ const countEligible = (paths: readonly PiPathState[]): PathCounts => {
     checked: count((path) => path.piStatus === "checked"),
     // A selected path is never not-selected: a stored not-selected path has
     // no selection reason, so a path carrying one cannot sit in this bucket
-    // (spec scan-orchestration: pi coverage).
+    // (spec scan-orchestration-pi: pi coverage).
     notSelected: count(
       (path) =>
         path.piStatus === "not-selected" &&

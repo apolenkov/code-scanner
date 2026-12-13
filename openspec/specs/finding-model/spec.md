@@ -190,7 +190,7 @@ MUST принимать их из сохранённых данных. Файл,
 получать причину `pi-not-selected`: его вердикт определяют этап чтения и
 другие потоки (например, `skipped` с причиной `binary` или `flagged` с
 находкой `oss`), а состояние `pi` — технический пропуск с причиной
-`file-excluded` (спека scan-orchestration). Потребители — `findings.json`,
+`file-excluded` (спека scan-orchestration-pi). Потребители — `findings.json`,
 просмотрщик и дашборд.
 
 #### Scenario: упавший поток виден в coverage

@@ -1,4 +1,4 @@
-// Shared stream-check wording and verdict shapes (spec dashboard-history
+// Shared stream-check wording and verdict shapes (spec dashboard-history-preflight
 // "live checks"): one source for the human reason phrases so the server
 // verdict and the dashboard dictionary cannot drift apart.
 

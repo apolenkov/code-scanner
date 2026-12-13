@@ -28,7 +28,7 @@ checked, not-selected, error, технически пропущенные — а
 запись отчёта ошибкой `scan: Pi report metadata is inconsistent`, а
 история прогона получает статус `failed`; путь, исключённый на этапе
 чтения, сам по себе MUST NOT приводить к этой ошибке. Выгрузка отчёта из
-истории MUST применять то же правило сверки (спека dashboard-history).
+истории MUST применять то же правило сверки (спека dashboard-history-coverage).
 
 #### Scenario: summary полнота
 

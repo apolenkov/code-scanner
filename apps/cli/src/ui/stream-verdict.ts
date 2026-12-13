@@ -1,5 +1,5 @@
 // Per-stream verdicts for `GET /api/streams?check=1` (spec
-// dashboard-history "live checks"). Only env var names and endpoint
+// dashboard-history-preflight "live checks"). Only env var names and endpoint
 // origins reach a reason — values, full URLs and paths outside
 // piProfileDir stay out. Git issues are filtered: the start-time
 // `target-not-git` gate owns them.

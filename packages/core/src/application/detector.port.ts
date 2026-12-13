@@ -48,7 +48,7 @@ export interface DetectorInput {
 }
 
 /** A non-fatal file problem: part of the detector output was dropped, but
- * the run for this file is not failed (spec detector-pi-agent:
+ * the run for this file is not failed (spec detector-pi-agent-prompt:
  * "findings are dropped, the file gets diagnostics"). */
 export interface ScanDiagnostic {
   /** Stable machine code (e.g. "pi-verdict-invalid"). */
@@ -57,7 +57,7 @@ export interface ScanDiagnostic {
 }
 
 /** Token consumption of an external LLM detector per scan call;
- * the orchestrator sums it into summary.json (spec detector-pi-agent). */
+ * the orchestrator sums it into summary.json (spec detector-pi-agent-accounting). */
 export interface TokenUsage {
   readonly input: number;
   readonly output: number;
@@ -119,7 +119,7 @@ export interface StoredDetectorResult {
 
 export type DetectorResult = DetectorSuccess | DetectorSkipped | DetectorError;
 
-/** Optional batch capability (spec scan-orchestration "packing of small
+/** Optional batch capability (spec scan-orchestration-packing "packing of small
  * files"): the detector accepts several small files in one call and
  * answers with one result per input, in input order. AGW declares it
  * always; Pi declares it in batch mode (`+batch` version) — on by

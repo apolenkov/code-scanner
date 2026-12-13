@@ -37,7 +37,7 @@ export const missingPiProviderFields = (
   PI_PROVIDER_FIELDS.filter((field) => provider?.[field] === undefined);
 
 /** The identity of the Pi deployment a result belongs to: both fields pin
- * the exact bundle (spec detector-pi-agent). */
+ * the exact bundle (spec detector-pi-agent-limits). */
 export interface PiPins {
   /** Model/checkpoint revision — declared by the operator, or the model id
    * the endpoint reports. Its syntax does not attest runtime. */
@@ -49,7 +49,7 @@ export interface PiPins {
 /** Pi deployment pin section (trusted `--config` only — a repo-local file
  * never sets it): operator-declared pins, or `pinFromEndpoint` to take them
  * from what the endpoint reports. A Pi result becomes reusable across runs
- * only when both pins are known (spec detector-pi-agent). */
+ * only when both pins are known (spec detector-pi-agent-limits). */
 export type PiFileConfig = PiPins | { readonly pinFromEndpoint: true };
 
 /** The pins of a `pi` section, `undefined` while they are not known yet

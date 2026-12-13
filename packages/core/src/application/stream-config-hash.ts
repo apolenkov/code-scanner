@@ -1,4 +1,4 @@
-// Stream-config fingerprint (spec scan-orchestration): the deterministic
+// Stream-config fingerprint (spec scan-orchestration-cache): the deterministic
 // digest of every stream-affecting input — the configHash component of
 // every cache key and the resume fingerprint. Sensitive inputs
 // (domains, roster, custom specs) are covered by the hash only — their
@@ -15,7 +15,7 @@ import { DEFAULT_PI_THINKING, type PiThinkingLevel } from "./pi-thinking.js";
 import type { CustomDetectorSpec } from "./scan-config.js";
 
 /** Inputs that change detector output — every stream-affecting knob.
- * The cache key MUST include all of them (spec scan-orchestration):
+ * The cache key MUST include all of them (spec scan-orchestration-cache):
  * a partial hash silently replays stale findings. The same digest is the
  * resume fingerprint: sensitive inputs (domains, roster,
  * custom specs) are covered by the hash only — their plaintext never

@@ -22,7 +22,10 @@ const SOURCE_CYRILLIC_WHITELIST = [
   /(^|\/)corp-toml\.ts$/,
   /(^|\/)build-corpus\.ts$/, // e2e corpus generator — FIO fixtures are the payload
   /(^|\/)e2e-harness\.ts$/, // e2e harness — asserts on Cyrillic fixture content
-  /(^|\/)recall-bank\.fixture\.ts$/, // recall corpus descriptors — Cyrillic names and markers are the payload
+  /(^|\/)recall-bank(-[a-z]+)*\.fixture\.ts$/, // recall corpus descriptors — Cyrillic names and markers are the payload
+  /(^|\/)agw\.client\.fixture\.ts$/, // agw client test data — Cyrillic payload moved out of the tests
+  /(^|\/)pi\.detector\.fixture\.ts$/, // pi detector test data — Cyrillic names are the payload
+  /(^|\/)ui-api\.fixture\.ts$/, // UI API test data — masked Cyrillic name is the payload
   /\.test\.tsx?$/,
   /\.spec\.tsx?$/,
 ];

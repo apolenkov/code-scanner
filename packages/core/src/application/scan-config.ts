@@ -1,4 +1,4 @@
-// Scan configuration contract (spec cli-contract "Configuration file",
+// Scan configuration contract (spec cli-contract-config "Configuration file",
 // design D8): the pure half of the config layer — the file shape,
 // built-in defaults, and the CLI-flag > config-file > default merge.
 // No I/O in this layer: reading/validating the JSON file lives in
@@ -19,7 +19,7 @@ export type {
   CustomHttpSpec,
 } from "./custom-detector-spec.js";
 
-/** Built-in internal-domain seed (spec cli-contract "Internal domain
+/** Built-in internal-domain seed (spec cli-contract-config "Internal domain
  * sources") — the single source: the oss detector falls back to it, and the
  * composition root unions it with --domains-file and NO_PROXY-derived
  * suffixes. */
@@ -73,7 +73,7 @@ export interface ScanFileConfig {
    * applies when absent. */
   readonly piBatchMaxInputTokens?: number;
   /** Token estimate above which Pi scans a file in windows (> 0; spec
-   * detector-pi-agent, windows for files over the context); detector
+   * detector-pi-agent-windows, windows for files over the context); detector
    * default applies when absent. */
   readonly piWindowTokens?: number;
   /** `pi --thinking` level (spec detector-pi-agent); trusted `--config`
@@ -181,7 +181,7 @@ const pick = <T>(candidates: readonly (T | undefined)[]): T | undefined =>
   candidates.find((candidate) => candidate !== undefined);
 
 /**
- * Merge precedence (spec cli-contract): a specific CLI flag beats the
+ * Merge precedence (spec cli-contract-config): a specific CLI flag beats the
  * matching config key, which beats the built-in default. The global
  * `--concurrency` flag is NOT a per-stream override — it rescales the
  * defaults tier, so a file pin like `concurrency.pi=2` still beats it
@@ -250,7 +250,7 @@ const resolveOptionalFields = (
 });
 
 /**
- * Merge precedence (spec cli-contract): a specific CLI flag beats the
+ * Merge precedence (spec cli-contract-config): a specific CLI flag beats the
  * matching config key, which beats the built-in default. The global
  * `--concurrency` flag is NOT a per-stream override — it rescales the
  * defaults tier, so a file pin like `concurrency.pi=2` still beats it
