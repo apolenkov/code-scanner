@@ -2,6 +2,8 @@
 
 ## 0.4.0 — 2026-12-10
 
+Tagged commit: `393a2aec76668d91f7009e78e6e01044aff8f0ac`.
+
 ### Changed
 
 - The `oss` stream stages files that Gitleaks 8.30.1 skips by name under a
