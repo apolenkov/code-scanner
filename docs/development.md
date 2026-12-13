@@ -5,10 +5,11 @@ pnpm lint && pnpm typecheck && pnpm test
 pnpm format:check && pnpm spec:check && pnpm repo:lint
 ```
 
-- `docs/architecture.md` — архитектура, слои и потоки, точки расширения.
+- `docs/architecture.md` — архитектура и потоки данных; слои и точки
+  расширения — `docs/layers-and-extension.md`.
 - `docs/scale-smoke.md` — нагрузочный замер локальных проверок на
   синтетическом корпусе из 5 000 файлов.
-- `docs/architecture.md`, раздел «Офлайн-гейт `oss` на корпусе recall» —
+- `docs/recall-measurements.md`, раздел «Офлайн-гейт `oss` на корпусе recall» —
   как проверяется полнота локальных проверок на размеченном корпусе.
 - `docs/evidence/recall-pi.md` — живой замер полноты Pi на том же корпусе
   (`LIVE_PI_*` и переменная ключа, см. `docs/usage.md`: `pnpm --filter @codescan/e2e recall:live`).

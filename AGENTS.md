@@ -1,7 +1,7 @@
 # Правила для агентов
 
 Полные правила — в `CONTRIBUTING.md` (процесс, код, контракты, коммиты, хуки),
-`docs/architecture.md` (слои, потоки, инварианты безопасности), `SECURITY.md`,
+`docs/architecture.md` (слои, потоки; инварианты — `docs/security-invariants.md`), `SECURITY.md`,
 `openspec/specs/` (требования), `docs/adr/` (решения), `ONBOARDING.md`
 (установка и демо). Здесь только то, что из кода не выводится.
 
@@ -44,7 +44,7 @@
 - Изменение поведения: дельта в `openspec/changes/` → реализация → архив и
   `pnpm spec:check`. Новый код — сначала падающий тест.
 - Правка fs/spawn/HTTP, конфига цели или `.env` — чек-лист «Инварианты
-  безопасности» в `docs/architecture.md` и `SECURITY.md`.
+  безопасности» в `docs/security-invariants.md` и `SECURITY.md`.
 
 ## Definition of done
 

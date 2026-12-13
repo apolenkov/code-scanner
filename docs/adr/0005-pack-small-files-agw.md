@@ -5,7 +5,8 @@
 - Заменено: —
 
 Замеры — ниже; дизайн — в архивной дельте `pack-small-files-agw` (коммит
-`3d284bf`, `openspec/changes/archive/`) и в требованиях `detector-remote-agw`, `scan-orchestration`.
+`3d284bf`, `openspec/changes/archive/`) и в требованиях `detector-remote-agw-batching`,
+`scan-orchestration-packing`.
 
 ## Контекст
 
