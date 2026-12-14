@@ -49,9 +49,8 @@ const GIT_BUFFER = 67_108_864;
 
 /** A failed git or file read is a broken checkout, not a language
  * violation: report it as such instead of an unhandled stack. */
-const trackedFiles = (() => {
+const listTrackedFiles = (): readonly string[] => {
   try {
-    // eslint-disable-next-line sonarjs/no-os-command-from-path -- local dev tool: resolving git via the developer's PATH is intended
     return execFileSync("git", ["ls-files", "-z"], {
       encoding: "utf8",
       maxBuffer: GIT_BUFFER,
@@ -62,53 +61,62 @@ const trackedFiles = (() => {
     process.stderr.write(`lang:check: cannot list tracked files: ${String(error)}\n`);
     process.exit(1);
   }
-})();
+};
 
-const isSource = (p: string) => /\.(ts|tsx)$/.test(p);
+const trackedFiles = listTrackedFiles();
+
+const isSource = (p: string): boolean => /\.(ts|tsx)$/.test(p);
 // docs/en is the English layer: tools/docs-en.ts checks it, so it is exempt here.
-const isDoc = (p: string) => p.endsWith(".md") && DOC_SCOPE.test(p) && !p.startsWith("docs/en/");
+const isDoc = (p: string): boolean =>
+  p.endsWith(".md") && DOC_SCOPE.test(p) && !p.startsWith("docs/en/");
 
-const failures: string[] = [];
+const sourceViolations = (path: string): readonly string[] => {
+  if (SOURCE_CYRILLIC_WHITELIST.some((re) => re.test(path))) return [];
+  return readFileSync(path, "utf8")
+    .split("\n")
+    .flatMap((line, index) =>
+      CYRILLIC.test(line)
+        ? [
+            `${path}:${String(index + 1)}  cyrillic in source (code is English-only; ` +
+              `detection-domain data belongs to whitelisted files)`,
+          ]
+        : [],
+    );
+};
 
-for (const path of trackedFiles) {
-  if (!existsSync(path)) continue;
-  if (isSource(path)) {
-    if (SOURCE_CYRILLIC_WHITELIST.some((re) => re.test(path))) continue;
-    const lines = readFileSync(path, "utf8").split("\n");
-    lines.forEach((line, i) => {
-      if (CYRILLIC.test(line)) {
-        failures.push(
-          `${path}:${i + 1}  cyrillic in source (code is English-only; ` +
-            `detection-domain data belongs to whitelisted files)`,
-        );
-      }
-    });
-  } else if (isDoc(path)) {
-    if (DOC_EXEMPT.some((re) => re.test(path))) continue;
-    const prose = readFileSync(path, "utf8")
-      .replaceAll(/```[\s\S]*?```/g, " ")
-      .replaceAll(/`[^`]*`/g, " ")
-      .replaceAll(/https?:\/\/\S+/g, " ");
-    const latin = (prose.match(/[A-Za-z]/g) ?? []).length;
-    const cyrillic = (prose.match(/[\u0410-\u044F\u0401\u0451]/g) ?? []).length;
-    if (
-      latin + cyrillic >= MIN_PROSE_LETTERS &&
-      cyrillic / (latin + cyrillic) < MIN_CYRILLIC_SHARE
-    ) {
-      failures.push(
-        `${path}  doc is not Russian (cyrillic share ${Math.round(
-          (cyrillic / (latin + cyrillic)) * PERCENT,
-        )}% < ${MIN_CYRILLIC_SHARE * PERCENT}% of prose)`,
-      );
-    }
-  }
-}
+const letterCounts = (prose: string): { latin: number; cyrillic: number } => ({
+  latin: (prose.match(/[A-Za-z]/g) ?? []).length,
+  cyrillic: (prose.match(/[\u0410-\u044F\u0401\u0451]/g) ?? []).length,
+});
+
+const docViolations = (path: string): readonly string[] => {
+  if (DOC_EXEMPT.some((re) => re.test(path))) return [];
+  const prose = readFileSync(path, "utf8")
+    .replaceAll(/```[\s\S]*?```/g, " ")
+    .replaceAll(/`[^`]*`/g, " ")
+    .replaceAll(/https?:\/\/\S+/g, " ");
+  const { latin, cyrillic } = letterCounts(prose);
+  const total = latin + cyrillic;
+  if (total < MIN_PROSE_LETTERS || cyrillic / total >= MIN_CYRILLIC_SHARE) return [];
+  const share = Math.round((cyrillic / total) * PERCENT);
+  return [
+    `${path}  doc is not Russian (cyrillic share ${String(share)}% < ${String(MIN_CYRILLIC_SHARE * PERCENT)}% of prose)`,
+  ];
+};
+
+const violationsFor = (path: string): readonly string[] => {
+  if (isSource(path)) return sourceViolations(path);
+  if (isDoc(path)) return docViolations(path);
+  return [];
+};
+
+const failures = trackedFiles.filter((path) => existsSync(path)).flatMap(violationsFor);
 
 if (failures.length > 0) {
-  console.error(`lang-check: ${failures.length} violation(s)`);
-  for (const f of failures) console.error(`  ${f}`);
+  console.error(`lang-check: ${String(failures.length)} violation(s)`);
+  failures.forEach((failure) => console.error(`  ${failure}`));
   process.exit(1);
 }
 console.log(
-  `lang-check: ok (${trackedFiles.length} files — code English, docs Russian, docs/en English)`,
+  `lang-check: ok (${String(trackedFiles.length)} files — code English, docs Russian, docs/en English)`,
 );

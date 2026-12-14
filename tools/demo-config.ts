@@ -1,3 +1,4 @@
+// Demo modes, credential requirements and environment planning.
 /// <reference types="node" />
 
 export const DEMO_CREDENTIAL_VARS = [

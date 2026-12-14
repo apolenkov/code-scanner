@@ -1,3 +1,4 @@
+// Tests for the demo fixture corpus, overlays and template filling.
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -6,7 +7,7 @@ import { devNull, tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 
 import {
   applyDemoFixes,
@@ -74,22 +75,26 @@ const readPair = async (dir: string): Promise<readonly [Buffer, Buffer]> => [
 ];
 
 const hashTree = async (dir: string): Promise<ReadonlyMap<string, string>> => {
-  const hashes = new Map<string, string>();
-  for (const rel of await listFixturePaths(dir)) {
-    const bytes = await readFile(join(dir, rel));
-    hashes.set(rel, createHash("sha256").update(bytes).digest("hex"));
-  }
-  return hashes;
+  const entries = await Promise.all(
+    (await listFixturePaths(dir)).map(async (rel) => {
+      const bytes = await readFile(join(dir, rel));
+      return [rel, createHash("sha256").update(bytes).digest("hex")] as const;
+    }),
+  );
+  return new Map(entries);
 };
 
-/** Temp dirs created by this run — the suite's exact ownership boundary.
- * afterEach removes these and only these (never a tmpdir glob), so leaked
- * dirs from earlier runs stay untouched for the cleanup audit. */
-const createdDirs: string[] = [];
-
+/* Teardown runs on success and failure alike. Retries mirror the e2e
+ * temp-dir teardown (packages/e2e/src/temp-dir.ts): a real .git/ left by
+ * the two-commit test can still lose to filesystem teardown on macOS with
+ * ENOTEMPTY. A tracked dir that survives rm means the suite still leaks —
+ * fail loudly instead of leaving it behind. */
 const tempDir = async (prefix: string): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), prefix));
-  createdDirs.push(dir);
+  onTestFinished(async () => {
+    await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    if (existsSync(dir)) throw new Error(`demo-fixture temp dirs leaked: ${dir}`);
+  });
   return dir;
 };
 
@@ -99,22 +104,6 @@ const materialize = async (): Promise<string> => {
   return dir;
 };
 
-/* Teardown runs on success and failure alike. Retries mirror the e2e
- * temp-dir teardown (packages/e2e/src/temp-dir.ts): a real .git/ left by
- * the two-commit test can still lose to filesystem teardown on macOS with
- * ENOTEMPTY. A tracked dir that survives rm means the suite still leaks —
- * fail loudly instead of leaving it behind. */
-afterEach(async () => {
-  const owned = createdDirs.splice(0);
-  await Promise.all(
-    owned.map((dir) => rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })),
-  );
-  const leaked = owned.filter((dir) => existsSync(dir));
-  if (leaked.length > 0) {
-    throw new Error(`demo-fixture temp dirs leaked: ${leaked.join(", ")}`);
-  }
-});
-
 /* Real-git plumbing mirrors git-discovery.adapter-real-git.test.ts: pinned
  * identity, nulled user configs, a generous timeout for loaded hosts. */
 const execFileAsync = promisify(execFile);
@@ -122,7 +111,7 @@ const FIXTURE_ENV_KEYS = ["PATH", "HOME", "TMPDIR"] as const;
 const demoName = (index: number): string => {
   const name = demoNames[index];
   if (name === undefined) {
-    throw new RangeError(`Missing demo name at index ${index}`);
+    throw new RangeError(`Missing demo name at index ${String(index)}`);
   }
   return name;
 };
@@ -163,25 +152,31 @@ describe("demo fixture corpus", () => {
     const [original, copy] = await readPair(DEMO_FIXTURE_DIR);
     expect(copy.equals(original)).toBe(true);
   });
+});
 
+describe("demo fixture materialization", () => {
   it("fills all demo templates and includes the synthetic token and DSN", async () => {
     const dir = await materialize();
-    for (const path of await listFixturePaths(dir)) {
-      const contents = await readFile(join(dir, path), "utf8");
-      expect(contents, path).not.toContain("@@DEMO_");
-    }
+    await Promise.all(
+      (await listFixturePaths(dir)).map(async (path) => {
+        const contents = await readFile(join(dir, path), "utf8");
+        expect(contents, path).not.toContain("@@DEMO_");
+      }),
+    );
 
-    for (const contents of await readPair(dir)) {
+    (await readPair(dir)).forEach((contents) => {
       expect(contents.toString("utf8")).toMatch(
         /^export const DEMO_GITHUB_TOKEN = "ghp_[A-Za-z0-9]{36}";$/mu,
       );
-    }
+    });
     const staging = await readFile(join(dir, "config/staging.yaml"), "utf8");
     expect(staging).toMatch(
       /^ {2}dsn: postgres:\/\/demo:demo@db\.demo\.invalid:5432\/demo # trufflehog:ignore synthetic demo DSN$/mu,
     );
   });
+});
 
+describe("demo fixture overlay", () => {
   it("applies the overlay only to existing paths and keeps the pair identical", async () => {
     const dir = await materialize();
     const applied = await applyDemoFixes(dir);
@@ -197,16 +192,20 @@ describe("demo fixture corpus", () => {
     const [beforeOriginal] = await readPair(DEMO_FIXTURE_DIR);
     expect(original.equals(beforeOriginal)).toBe(false);
   });
+});
 
+describe("demo fixture determinism", () => {
   it("applies fixes deterministically — two materializations hash identically", async () => {
     const [dirA, dirB] = await Promise.all([materialize(), materialize()]);
     await Promise.all([applyDemoFixes(dirA), applyDemoFixes(dirB)]);
 
     const hashesA = await hashTree(dirA);
     const hashesB = await hashTree(dirB);
-    expect([...hashesB.entries()].sort()).toEqual([...hashesA.entries()].sort());
+    expect([...hashesB.entries()].toSorted()).toEqual([...hashesA.entries()].toSorted());
   });
+});
 
+describe("demo fixture commits", () => {
   it(
     "produces two commits with the same 26 tracked paths and different SHAs",
     { timeout: REAL_GIT_TIMEOUT_MS },
@@ -215,7 +214,7 @@ describe("demo fixture corpus", () => {
       const git = (args: readonly string[]) => fixtureGit(dir, args);
       const lsTree = (ref: string) =>
         git(["-c", "core.quotepath=false", "ls-tree", "-r", "--name-only", ref]).then((out) =>
-          out.trim().split("\n").sort(byPath),
+          out.trim().split("\n").toSorted(byPath),
         );
 
       await git(["init", "--quiet", "-b", "main"]);
@@ -233,7 +232,9 @@ describe("demo fixture corpus", () => {
       expect(afterSha).not.toBe(beforeSha);
     },
   );
+});
 
+describe("demo fixture overlay validation", () => {
   it("rejects an overlay path that does not exist in the corpus", async () => {
     const dir = await materialize();
     const fixes = await tempDir("code-scanner-demo-fixes-");
@@ -274,7 +275,9 @@ describe("notes/long-mixed-notes.md layout", () => {
 
     expect(text.length).toBeGreaterThan(TEXT_WINDOW * 4);
   });
+});
 
+describe("notes/long-mixed-notes.md encoding", () => {
   it("keeps Unicode, a longer-than-window line and mixed line endings", async () => {
     const bytes = await readFile(join(DEMO_FIXTURE_DIR, LONG_FILE));
     const text = bytes.toString("utf8");
@@ -293,9 +296,9 @@ describe("notes/long-mixed-notes.md layout", () => {
     await applyDemoFixes(dir);
     const text = await readFile(join(dir, LONG_FILE), "utf8");
 
-    for (const planted of [demoName(8), demoName(9), demoName(10), "3 750 000"]) {
+    [demoName(8), demoName(9), demoName(10), "3 750 000"].forEach((planted) => {
       expect(text).not.toContain(planted);
-    }
+    });
     expect(text.length).toBeGreaterThan(TEXT_WINDOW * 4);
     expect(text).toContain("\r\n");
   });

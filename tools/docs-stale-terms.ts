@@ -15,18 +15,34 @@ export const parseTerms = (text: string): RegExp[] =>
     .filter((l) => l !== "" && !l.startsWith("#"))
     .map((l) => new RegExp(l, "i"));
 
+const newlineOffsets = (text: string): readonly number[] =>
+  [...text.matchAll(/\n/g)].map((match) => match.index);
+
+const countNewlinesBefore = (offsets: readonly number[], index: number): number => {
+  const step = (low: number, high: number): number => {
+    if (low >= high) return low;
+    const middle = Math.floor((low + high) / 2);
+    return (offsets[middle] ?? 0) < index ? step(middle + 1, high) : step(low, middle);
+  };
+  return step(0, offsets.length);
+};
+
 /** Returns "path:line term" for every paragraph that names a removed term without citing an ADR. */
 export const findStale = (
   files: Readonly<Record<string, string>>,
   terms: readonly RegExp[],
 ): string[] =>
   Object.entries(files).flatMap(([path, text]) => {
-    let line = 1;
-    return text.split(/\n\s*\n/).flatMap((para) => {
-      const start = line;
-      line += para.split("\n").length + 1;
-      const hit = terms.find((t) => t.test(para));
-      return hit && !/ADR/.test(para) ? [`${path}:${start}  ${hit.source}`] : [];
+    const offsets = newlineOffsets(text);
+    const separators = [...text.matchAll(/\n\s*\n/g)];
+    return text.split(/\n\s*\n/).flatMap((paragraph, index) => {
+      const separator = separators[index - 1];
+      const offset = separator === undefined ? 0 : separator.index + separator[0].length;
+      const line = countNewlinesBefore(offsets, offset) + 1;
+      const hit = terms.find((term) => term.test(paragraph));
+      return hit !== undefined && !paragraph.includes("ADR")
+        ? [`${path}:${String(line)}  ${hit.source}`]
+        : [];
     });
   });
 
@@ -45,9 +61,9 @@ export const main = (root = "."): number => {
     );
   const files = Object.fromEntries(tracked.map((p) => [p, readFileSync(join(root, p), "utf8")]));
   const stale = findStale(files, parseTerms(readFileSync(join(root, TERMS_FILE), "utf8")));
-  for (const s of stale) console.error(`removed term without ADR: ${s}`);
+  stale.forEach((s) => console.error(`removed term without ADR: ${s}`));
   if (stale.length > 0) return 1;
-  console.log(`docs-stale-terms: ok (${tracked.length} files)`);
+  console.log(`docs-stale-terms: ok (${String(tracked.length)} files)`);
   return 0;
 };
 

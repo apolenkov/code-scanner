@@ -126,31 +126,79 @@ const gzipProblems = (archive: Buffer): string[] => {
   ];
 };
 
-const paxBody = (type: string, tar: Buffer, offset: number, size: number): string =>
+interface PaxBodyInput {
+  readonly type: string;
+  readonly tar: Buffer;
+  readonly offset: number;
+  readonly size: number;
+}
+
+const paxBody = ({ type, tar, offset, size }: PaxBodyInput): string =>
   type === "x" || type === "g" ? tar.toString("utf8", offset + BLOCK, offset + BLOCK + size) : "";
+
+const entryProblems = (
+  header: Buffer,
+  inputs: {
+    readonly body: string;
+    readonly offset: number;
+    readonly firstDate: number | undefined;
+  },
+): readonly string[] => {
+  const type = field(header, FIELD.typeflag);
+  const mtime = octal(field(header, FIELD.mtime));
+  const claimed = claimedDates(type, mtime, inputs.body);
+  return [
+    ...ownerProblems(header),
+    ...paxProblems(inputs.body),
+    ...dateProblems(claimed, inputs.firstDate),
+  ].map((problem) => `entry at byte ${String(inputs.offset)}: ${problem}`);
+};
+
+interface TarScanState {
+  readonly offset: number;
+  readonly firstDate: number | undefined;
+  readonly problems: string;
+  readonly fatal: string | undefined;
+}
+
+const scanBlock = (state: TarScanState, index: number, tar: Buffer): TarScanState => {
+  if (state.fatal !== undefined || state.offset !== index * BLOCK) return state;
+  const header = tar.subarray(state.offset, state.offset + BLOCK);
+  if (header.every((byte) => byte === 0)) {
+    return { ...state, offset: Number.POSITIVE_INFINITY };
+  }
+  const size = octal(field(header, FIELD.size));
+  if (Number.isNaN(size)) return { ...state, fatal: "unreadable entry size" };
+  const type = field(header, FIELD.typeflag);
+  const body = paxBody({ type, tar, offset: state.offset, size });
+  const mtime = octal(field(header, FIELD.mtime));
+  const claimed = claimedDates(type, mtime, body);
+  const firstDate = state.firstDate ?? claimed[0]?.[1];
+  const problems = entryProblems(header, { body, offset: state.offset, firstDate });
+  const text = problems.map((problem) => `${problem}\n`).join("");
+  return {
+    offset: state.offset + BLOCK + Math.ceil(size / BLOCK) * BLOCK,
+    firstDate,
+    problems: `${state.problems}${text}`,
+    fatal: undefined,
+  };
+};
 
 /** Problems of a gzipped tar; an empty list means the headers are neutral. */
 export const checkTarHeaders = (archive: Buffer): string[] => {
   const tar = gunzipSync(archive);
-  const problems: string[] = gzipProblems(archive);
-  let firstDate: number | undefined;
-  let offset = 0;
-  while (offset + BLOCK <= tar.length) {
-    const header = tar.subarray(offset, offset + BLOCK);
-    if (header.every((byte) => byte === 0)) break;
-    const size = octal(field(header, FIELD.size));
-    if (Number.isNaN(size)) return [...problems, "unreadable entry size"];
-    const type = field(header, FIELD.typeflag);
-    const body = paxBody(type, tar, offset, size);
-    const mtime = octal(field(header, FIELD.mtime));
-    const claimed = claimedDates(type, mtime, body);
-    firstDate ??= claimed[0]?.[1];
-    problems.push(
-      ...[...ownerProblems(header), ...paxProblems(body), ...dateProblems(claimed, firstDate)].map(
-        (problem) => `entry at byte ${String(offset)}: ${problem}`,
-      ),
-    );
-    offset += BLOCK + Math.ceil(size / BLOCK) * BLOCK;
-  }
-  return problems;
+  const initial: TarScanState = {
+    offset: 0,
+    firstDate: undefined,
+    problems: "",
+    fatal: undefined,
+  };
+  const blocks = Array.from({ length: Math.floor(tar.length / BLOCK) }, (_, index) => index);
+  const state = blocks.reduce((current, index) => scanBlock(current, index, tar), initial);
+  const entryProblemsList = state.problems === "" ? [] : state.problems.slice(0, -1).split("\n");
+  return [
+    ...gzipProblems(archive),
+    ...entryProblemsList,
+    ...(state.fatal === undefined ? [] : [state.fatal]),
+  ];
 };

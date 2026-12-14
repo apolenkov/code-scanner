@@ -28,7 +28,6 @@ const AGW_CEILING: Readonly<Record<string, number>> = {
 };
 
 const coreFiles = (): readonly string[] =>
-  // eslint-disable-next-line sonarjs/no-os-command-from-path -- git from the operator PATH; no shell, fixed arguments.
   execFileSync("git", ["ls-files", "-z", CORE], {
     cwd: ROOT,
     encoding: "utf8",
@@ -47,16 +46,20 @@ describe("core boundary", () => {
   });
 
   it("mentions agw only in the allowlisted files and not more than before", () => {
-    const counts: Record<string, number> = {};
     // Fixtures hold what was moved out of the tests; they never ship.
-    for (const path of coreFiles().filter((p) => !p.endsWith(".fixture.ts"))) {
-      const lines = readFileSync(join(ROOT, path), "utf8")
-        .split("\n")
-        .filter((line) => /agw/i.test(line)).length;
-      if (lines > 0) counts[path.slice(CORE.length + 1)] = lines;
-    }
-    for (const [file, count] of Object.entries(counts)) {
+    const counts = Object.fromEntries(
+      coreFiles()
+        .filter((p) => !p.endsWith(".fixture.ts"))
+        .map((path) => {
+          const lines = readFileSync(join(ROOT, path), "utf8")
+            .split("\n")
+            .filter((line) => /agw/i.test(line)).length;
+          return [path.slice(CORE.length + 1), lines] as const;
+        })
+        .filter(([, lines]) => lines > 0),
+    );
+    Object.entries(counts).forEach(([file, count]) => {
       expect(AGW_CEILING[file] ?? 0, file).toBeGreaterThanOrEqual(count);
-    }
+    });
   });
 });

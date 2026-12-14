@@ -1,3 +1,4 @@
+// Tests for release signing documentation.
 import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
@@ -5,13 +6,13 @@ import { describe, expect, it } from "vitest";
 const readRepoFile = (path: string): string =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-describe("release signing documentation", () => {
-  const release = readRepoFile("docs/release.md");
-  const contributing = readRepoFile("CONTRIBUTING.md");
-  const onboarding = readRepoFile("ONBOARDING.md");
-  const security = readRepoFile("SECURITY.md");
-  const changelog = readRepoFile("CHANGELOG.md");
+const release = readRepoFile("docs/release.md");
+const contributing = readRepoFile("CONTRIBUTING.md");
+const onboarding = readRepoFile("ONBOARDING.md");
+const security = readRepoFile("SECURITY.md");
+const changelog = readRepoFile("CHANGELOG.md");
 
+describe("release signing documentation", () => {
   it("signs the published archive in GitHub Actions", () => {
     expect(release).toContain(".github/workflows/release-sign.yml");
     expect(release).toContain("`id-token: write`");
@@ -40,7 +41,9 @@ describe("release signing documentation", () => {
     expect(release).toContain("code-scanner-X.Y.Z.tgz.sigstore.json");
     expect(release).toContain("не распространяйте архив");
   });
+});
 
+describe("release signing links", () => {
   it("links CONTRIBUTING to the runbook", () => {
     expect(contributing).toContain("docs/release.md#подпись-и-публикация");
     expect(contributing).toContain(".github/workflows/release-sign.yml");
@@ -68,7 +71,9 @@ describe("release signing documentation", () => {
     expect(release).toContain("нельзя");
     expect(release).toContain("выводить из `bundle`");
   });
+});
 
+describe("release verification documentation", () => {
   it("verifies before extracting the archive", () => {
     expect(onboarding).toContain('cosign verify-blob --bundle "$archive.sigstore.json"');
     expect(onboarding).toContain('--certificate-identity "$SIGNER_IDENTITY"');
@@ -95,7 +100,9 @@ describe("release signing documentation", () => {
     expect(onboarding).toContain("молчаливого перехода на проверку только по SHA нет");
     expect(onboarding).toContain("не распаковывайте архив");
   });
+});
 
+describe("release signing legacy notes", () => {
   it("keeps legacy unsigned releases explicit", () => {
     expect(release).toMatch(/v0\.3\.1`?\s+и более ранние/);
     expect(release).toContain("неподписанными");

@@ -1,3 +1,4 @@
+// Tests for README image paths, alt text, size and ordering.
 import { readFile, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
@@ -100,32 +101,36 @@ describe("imagesOf", () => {
   });
 });
 
-describe.each(READMES)("$file images", ({ file, quickStart, demoGif }) => {
-  const load = async () => {
-    const text = await readFile(new URL(file, ROOT), "utf8");
-    return { text, images: imagesOf(text) };
-  };
+const loadReadme = async (file: string) => {
+  const text = await readFile(new URL(file, ROOT), "utf8");
+  return { text, images: imagesOf(text) };
+};
 
+describe.each(READMES)("$file images", ({ file, quickStart, demoGif }) => {
   it("give every image a path and alt text", async () => {
-    const { images } = await load();
+    const { images } = await loadReadme(file);
     expect(images.length).toBeGreaterThan(0);
-    for (const image of images) {
-      expect(image.path, `image at offset ${image.offset}`).not.toBe("");
+    await images.reduce(async (previous, image) => {
+      await previous;
+      expect(image.path, `image at offset ${String(image.offset)}`).not.toBe("");
       expect(image.alt, image.path).not.toBe("");
-    }
+    }, Promise.resolve());
   });
 
   // Remote images such as the CI badge are not part of the repository size.
   it("keep every local image under 400 KB", async () => {
-    const { images } = await load();
-    for (const image of images.filter(({ path }) => !REMOTE.test(path))) {
-      const { size } = await stat(fileURLToPath(new URL(image.path, ROOT)));
-      expect(size, image.path).toBeLessThan(MAX_IMAGE_BYTES);
-    }
+    const { images } = await loadReadme(file);
+    await images
+      .filter(({ path }) => !REMOTE.test(path))
+      .reduce(async (previous, image) => {
+        await previous;
+        const { size } = await stat(fileURLToPath(new URL(image.path, ROOT)));
+        expect(size, image.path).toBeLessThan(MAX_IMAGE_BYTES);
+      }, Promise.resolve());
   });
 
   it("show the demo report GIF before the quick start", async () => {
-    const { text, images } = await load();
+    const { text, images } = await loadReadme(file);
     const gif = images.find((image) => image.path === demoGif);
     const quickStartOffset = text.indexOf(quickStart);
     expect(gif).toBeDefined();

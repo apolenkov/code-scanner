@@ -1,3 +1,4 @@
+// Tests for demo path anchoring and fixture size.
 import { access } from "node:fs/promises";
 import { join } from "node:path";
 

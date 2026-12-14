@@ -39,13 +39,12 @@ const findTraces = (path: string, text: string): string[] =>
           const hit = pattern.exec(line);
           return hit === null
             ? []
-            : [`${path}:${index + 1}  ${kind} "${hit[0]}": ${around(line, hit.index)}`];
+            : [`${path}:${String(index + 1)}  ${kind} "${hit[0]}": ${around(line, hit.index)}`];
         }),
       )
     : [];
 
 const tracked = (): readonly string[] =>
-  // eslint-disable-next-line sonarjs/no-os-command-from-path -- git from the operator PATH; no shell, fixed arguments.
   execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8" })
     .split("\0")
     .filter((path) => path !== "");
@@ -76,32 +75,36 @@ describe("public text without internal codes", () => {
   it("flags MR in prose", () => {
     expect(findTraces("CONTRIBUTING.md", "Open a separate MR per group")).toHaveLength(1);
   });
+});
 
+describe("public text exclusions", () => {
   it("leaves control codes, percentiles, timestamps and longer words alone", () => {
-    for (const line of [
+    [
       "// strips C0 and C1 control characters",
       "// P95 latency and P99 tail",
       "const at = '2026-09-22T13:00:00Z';",
       "const hex = 'AC8F'; const word = 'PC8';",
       "const dcs = ESC + 'P1$r' + ST; // a DCS request, not a stage",
-    ]) {
+    ].forEach((line) => {
       expect(findTraces("a.ts", line)).toEqual([]);
-    }
+    });
   });
 
   it("skips records of decisions, evidence, design notes, specs and fixtures", () => {
-    for (const path of [
+    [
       "docs/adr/0001-c8-mvp-history-reset.md",
       "docs/evidence/recall-pi.md",
       "docs/design/dashboard.md",
       "openspec/specs/finding-model/spec.md",
       "packages/history/src/stored-values.fixture.ts",
       "tools/internal-ids.test.ts",
-    ]) {
+    ].forEach((path) => {
       expect(findTraces(path, "plan C6 and C8 and MR")).toEqual([]);
-    }
+    });
   });
+});
 
+describe("public text tracked tree", () => {
   it("finds no trace in the tracked tree", () => {
     const found = tracked().flatMap((path) => {
       try {

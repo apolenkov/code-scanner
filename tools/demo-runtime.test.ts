@@ -1,9 +1,10 @@
+// Tests for demo preflight, environment and scan execution.
 import { EventEmitter } from "node:events";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   spawn: vi.fn(),
@@ -55,8 +56,6 @@ const FULL_ENV = {
   AGW_BASE_URL: "https://agw.example.invalid/v1",
 };
 
-const ownedRoots: string[] = [];
-
 beforeEach(() => {
   mocks.spawn.mockReset();
   mocks.access.mockReset().mockResolvedValue(undefined);
@@ -65,15 +64,16 @@ beforeEach(() => {
   mocks.summarizeDemoRun.mockReset().mockImplementation((input: unknown) => input);
 });
 
-afterEach(async () => {
+afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
-  await Promise.all(ownedRoots.splice(0).map((path) => rm(path, { recursive: true, force: true })));
 });
 
 const tempRoot = async (): Promise<string> => {
   const path = await mkdtemp(join(tmpdir(), "code-scanner-demo-runtime-"));
-  ownedRoots.push(path);
+  onTestFinished(async () => {
+    await rm(path, { recursive: true, force: true });
+  });
   return path;
 };
 
@@ -161,36 +161,86 @@ describe("warnDemoMode", () => {
   });
 });
 
-describe("executeDemoScan", () => {
-  const prepare = async () => {
-    const root = await tempRoot();
-    const repoDir = join(root, "repo");
-    const reportDir = join(root, "report");
-    await mkdir(repoDir);
-    await mkdir(reportDir);
-    await writeFile(join(repoDir, "a.txt"), "same");
-    await writeFile(join(repoDir, "b.txt"), "same");
-    await writeFile(join(reportDir, "summary.json"), '{"s":1}');
-    await writeFile(join(reportDir, "findings.json"), '{"f":2}');
-    return { root, repoDir, reportDir };
-  };
+const prepare = async () => {
+  const root = await tempRoot();
+  const repoDir = join(root, "repo");
+  const reportDir = join(root, "report");
+  await mkdir(repoDir);
+  await mkdir(reportDir);
+  await writeFile(join(repoDir, "a.txt"), "same");
+  await writeFile(join(repoDir, "b.txt"), "same");
+  await writeFile(join(reportDir, "summary.json"), '{"s":1}');
+  await writeFile(join(reportDir, "findings.json"), '{"f":2}');
+  return { root, repoDir, reportDir };
+};
 
-  const input = (
-    dirs: { repoDir: string; reportDir: string; root: string },
-    extra: Record<string, unknown> = {},
-  ) =>
-    ({
-      mode: "local",
-      repoDir: dirs.repoDir,
-      reportDir: dirs.reportDir,
-      historyPath: join(dirs.root, "history.db"),
-      gitSha: "abc123",
-      paths: ["a.txt", "b.txt"],
-      requireOssHits: true,
-      requirePiCall: false,
-      ...extra,
-    }) as const;
+const input = (
+  dirs: { repoDir: string; reportDir: string; root: string },
+  extra: Record<string, unknown> = {},
+) =>
+  ({
+    mode: "local",
+    repoDir: dirs.repoDir,
+    reportDir: dirs.reportDir,
+    historyPath: join(dirs.root, "history.db"),
+    gitSha: "abc123",
+    paths: ["a.txt", "b.txt"],
+    requireOssHits: true,
+    requirePiCall: false,
+    ...extra,
+  }) as const;
 
+const stubFullEnv = (): void => {
+  Object.entries(FULL_ENV).forEach(([key, value]) => {
+    vi.stubEnv(key, value);
+  });
+};
+
+const spawnCall = () =>
+  mocks.spawn.mock.calls[0] as [
+    string,
+    string[],
+    { cwd: string; env: Record<string, string>; shell: boolean },
+  ];
+
+const expectedLocalArgs = (dirs: { repoDir: string; reportDir: string }): string[] => [
+  DEMO_CLI_PATH,
+  "scan",
+  dirs.repoDir,
+  "--streams",
+  "oss",
+  "--domains-file",
+  DEMO_DOMAIN_FILE,
+  "--out",
+  dirs.reportDir,
+  "--no-fail",
+];
+
+const expectLocalScan = (
+  dirs: { repoDir: string; reportDir: string; root: string },
+  summary: unknown,
+): void => {
+  const [command, args, options] = spawnCall();
+  expect(command).toBe(process.execPath);
+  expect(args).toEqual(expectedLocalArgs(dirs));
+  expect(options.cwd).toBe(dirs.repoDir);
+  expect(options.shell).toBe(false);
+  expect(options.env.CODESCAN_HISTORY_PATH).toBe(join(dirs.root, "history.db"));
+  expect(options.env.TEST_PI_API_KEY).toBeUndefined();
+  expect(summary).toMatchObject({
+    mode: "local",
+    gitSha: "abc123",
+    expectedPaths: ["a.txt", "b.txt"],
+    // Identical content collapses into one group.
+    contentGroupCount: 1,
+    requireOssHits: true,
+    requirePiCall: false,
+    summary: { s: 1 },
+    findingsDocument: { f: 2 },
+  });
+};
+
+describe("executeDemoScan local", () => {
   it("runs the local scan without credentials and summarises the reports", async () => {
     const dirs = await prepare();
     vi.stubEnv("TEST_PI_API_KEY", "must-not-leak");
@@ -198,39 +248,7 @@ describe("executeDemoScan", () => {
 
     const summary = await executeDemoScan(input(dirs));
 
-    const [command, args, options] = mocks.spawn.mock.calls[0] as [
-      string,
-      string[],
-      { cwd: string; env: Record<string, string>; shell: boolean },
-    ];
-    expect(command).toBe(process.execPath);
-    expect(args).toEqual([
-      DEMO_CLI_PATH,
-      "scan",
-      dirs.repoDir,
-      "--streams",
-      "oss",
-      "--domains-file",
-      DEMO_DOMAIN_FILE,
-      "--out",
-      dirs.reportDir,
-      "--no-fail",
-    ]);
-    expect(options.cwd).toBe(dirs.repoDir);
-    expect(options.shell).toBe(false);
-    expect(options.env.CODESCAN_HISTORY_PATH).toBe(join(dirs.root, "history.db"));
-    expect(options.env.TEST_PI_API_KEY).toBeUndefined();
-    expect(summary).toMatchObject({
-      mode: "local",
-      gitSha: "abc123",
-      expectedPaths: ["a.txt", "b.txt"],
-      // Identical content collapses into one group.
-      contentGroupCount: 1,
-      requireOssHits: true,
-      requirePiCall: false,
-      summary: { s: 1 },
-      findingsDocument: { f: 2 },
-    });
+    expectLocalScan(dirs, summary);
   });
 
   it("keeps the developer's NO_PROXY out of the local demo scan", async () => {
@@ -241,49 +259,37 @@ describe("executeDemoScan", () => {
 
     await executeDemoScan(input(dirs));
 
-    const [, , options] = mocks.spawn.mock.calls[0] as [
-      string,
-      string[],
-      { env: Record<string, string> },
-    ];
+    const [, , options] = spawnCall();
     expect(options.env).not.toHaveProperty("NO_PROXY");
     expect(options.env).not.toHaveProperty("no_proxy");
   });
+});
 
+describe("executeDemoScan full", () => {
   it("passes NO_PROXY to the full demo scan", async () => {
     const dirs = await prepare();
-    for (const [key, value] of Object.entries(FULL_ENV)) {
-      vi.stubEnv(key, value);
-    }
+    stubFullEnv();
     vi.stubEnv("NO_PROXY", ".internal.example");
     vi.stubEnv("no_proxy", ".lower.example");
     spawnEnding({ code: 0, signal: null });
 
     await executeDemoScan(input(dirs, { mode: "full", configPath: "/synthetic/config.yml" }));
 
-    const [, , options] = mocks.spawn.mock.calls[0] as [
-      string,
-      string[],
-      { env: Record<string, string> },
-    ];
+    const [, , options] = spawnCall();
     expect(options.env.NO_PROXY).toBe(".internal.example");
     expect(options.env.no_proxy).toBe(".lower.example");
   });
+});
 
+describe("executeDemoScan full credentials", () => {
   it("passes corporate credentials and the config path in full mode", async () => {
     const dirs = await prepare();
-    for (const [key, value] of Object.entries(FULL_ENV)) {
-      vi.stubEnv(key, value);
-    }
+    stubFullEnv();
     spawnEnding({ code: 0, signal: null });
 
     await executeDemoScan(input(dirs, { mode: "full", configPath: "/synthetic/config.yml" }));
 
-    const [, args, options] = mocks.spawn.mock.calls[0] as [
-      string,
-      string[],
-      { env: Record<string, string> },
-    ];
+    const [, args, options] = spawnCall();
     expect(args).toEqual(
       expect.arrayContaining(["agw,oss,pi", "--config", "/synthetic/config.yml"]),
     );
@@ -292,9 +298,7 @@ describe("executeDemoScan", () => {
 
   it("forwards the key variable the scan config names, and only that one", async () => {
     const dirs = await prepare();
-    for (const [key, value] of Object.entries(FULL_ENV)) {
-      vi.stubEnv(key, value);
-    }
+    stubFullEnv();
     vi.stubEnv("TEST_PI_API_KEY", "pi-key");
     vi.stubEnv("OTHER_SECRET", "must-not-pass");
     mocks.readConfigFile.mockResolvedValue({
@@ -304,15 +308,13 @@ describe("executeDemoScan", () => {
 
     await executeDemoScan(input(dirs, { mode: "full", configPath: "/synthetic/config.yml" }));
 
-    const [, , options] = mocks.spawn.mock.calls[0] as [
-      string,
-      string[],
-      { env: Record<string, string> },
-    ];
+    const [, , options] = spawnCall();
     expect(options.env.TEST_PI_API_KEY).toBe("pi-key");
     expect(options.env.OTHER_SECRET).toBeUndefined();
   });
+});
 
+describe("executeDemoScan failures", () => {
   it.each([
     [{ code: 3, signal: null }, "exited with code 3"],
     [{ code: null, signal: null }, "exited with code unknown"],

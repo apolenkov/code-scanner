@@ -45,9 +45,10 @@ const EXAMPLE_IPV4_PREFIX =
 const BINARY_ASSET = /\.(?:png|jpe?g|gif|ico|db|tar|gz)$/iu;
 const LOCAL_ENV = /(^|\/)\.env(?!\.example$)/u;
 const PRIVATE_IDENTIFIER_FILE = "tools/private-identifiers.json";
+const URL_HOST = /https?:\/\/(\[[\da-f:.]+\]|[a-z0-9][a-z0-9.-]*)/giu;
+const IPV4_ADDRESS = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
 
 const gitText = (args: readonly string[], input = ""): string =>
-  // eslint-disable-next-line sonarjs/no-os-command-from-path -- git from the operator PATH; no shell, fixed arguments.
   execFileSync("git", args, { cwd: ROOT, encoding: "utf8", input });
 
 const tracked = (): readonly string[] =>
@@ -79,23 +80,40 @@ const exported = (paths: readonly string[]): readonly string[] => {
   return paths.filter((_, index) => attributes[index * 3 + 2] !== "set");
 };
 
+interface PrefixInput {
+  readonly parts: readonly string[];
+  readonly index: number;
+  readonly current: string;
+  readonly maxLength: number;
+}
+
+const prefixesFrom = ({ parts, index, current, maxLength }: PrefixInput): readonly string[] => {
+  if (index >= parts.length) return [];
+  const candidate = `${current}${parts[index] ?? ""}`;
+  if (candidate.length > maxLength) return [];
+  const rest = prefixesFrom({ parts, index: index + 1, current: candidate, maxLength });
+  return [candidate, ...rest];
+};
+
+const wordHasPrivateIdentifier = (
+  word: string,
+  names: ReadonlySet<string>,
+  maxLength: number,
+): boolean => {
+  const parts = word.split(/[-_./ ]+/u);
+  return parts.some((_, start) =>
+    prefixesFrom({ parts, index: start, current: "", maxLength }).some((candidate) =>
+      names.has(candidate),
+    ),
+  );
+};
+
 const hasPrivateIdentifier = (text: string, identifiers: ReadonlySet<string>): boolean => {
   const names = new Set([...identifiers].map((name) => name.replaceAll(/[-_./ ]/gu, "")));
   const maxLength = Math.max(0, ...[...names].map((name) => name.length));
   const words = new Set(text.toLowerCase().match(/[a-z0-9]+(?:[-_./ ]+[a-z0-9]+)*/gu) ?? []);
-  for (const word of words) {
-    // Keys and package paths can surround a private name with other parts.
-    const parts = word.split(/[-_./ ]+/u);
-    for (const start of parts.keys()) {
-      let candidate = "";
-      for (let end = start; end < parts.length; end += 1) {
-        candidate += parts[end] ?? "";
-        if (candidate.length > maxLength) break;
-        if (names.has(candidate)) return true;
-      }
-    }
-  }
-  return false;
+  // Keys and package paths can surround a private name with other parts.
+  return [...words].some((word) => wordHasPrivateIdentifier(word, names, maxLength));
 };
 
 const ipAllowed = (ip: string): boolean => ALLOWED_IPS.has(ip) || EXAMPLE_IPV4_PREFIX.test(ip);
@@ -110,22 +128,29 @@ const hostAllowed = (host: string): boolean => {
   );
 };
 
-const findings = (path: string, text: string): readonly string[] => {
-  const out: string[] = [];
-  for (const match of text.matchAll(/https?:\/\/(\[[\da-f:.]+\]|[a-z0-9][a-z0-9.-]*)/giu)) {
-    const host = match[1] ?? "";
-    // Bare words in URL-shaped examples ("https://user@...") have no dot.
-    if (
-      (host.includes(".") || host.startsWith("[")) &&
-      !hostAllowed(host.replaceAll(/^\[|\]$/gu, ""))
-    )
-      out.push(`host in ${path}`);
-  }
-  for (const match of text.matchAll(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g)) {
-    if (!ipAllowed(match[0])) out.push(`ip in ${path}`);
-  }
-  return out;
-};
+const hostFindings = (path: string, text: string): readonly string[] =>
+  [...text.matchAll(URL_HOST)]
+    .filter((match) => {
+      const host = match[1] ?? "";
+      // Bare words in URL-shaped examples ("https://user@...") have no dot.
+      return (
+        (host.includes(".") || host.startsWith("[")) &&
+        !hostAllowed(host.replaceAll(/^\[|\]$/gu, ""))
+      );
+    })
+    .map(() => `host in ${path}`);
+
+const ipFindings = (path: string, text: string): readonly string[] =>
+  [...text.matchAll(IPV4_ADDRESS)]
+    .filter((match) => !ipAllowed(match[0]))
+    .map(() => `ip in ${path}`);
+
+const findings = (path: string, text: string): readonly string[] => [
+  ...hostFindings(path, text),
+  ...ipFindings(path, text),
+];
+
+const privateIdentifiers = readPrivateIdentifiers();
 
 describe("stop-list", () => {
   it("has no network addresses outside the allowlist", () => {
@@ -135,7 +160,6 @@ describe("stop-list", () => {
     expect(found).toEqual([]);
   });
 
-  const privateIdentifiers = readPrivateIdentifiers();
   it.skipIf(privateIdentifiers === undefined)("checks the private list when available", () => {
     if (privateIdentifiers === undefined) return;
     const found = exported(tracked()).filter(
@@ -145,7 +169,9 @@ describe("stop-list", () => {
     );
     expect(found).toEqual([]);
   });
+});
 
+describe("stop-list identifiers", () => {
   it("recognizes identifiers in environment keys and package paths", () => {
     const names = new Set(["samplegateway", "sample_schema"]);
     expect(hasPrivateIdentifier("SAMPLEGATEWAY_API_KEY=", names)).toBe(true);
@@ -160,7 +186,9 @@ describe("stop-list", () => {
     expect(hasPrivateIdentifier("sampleschematics", names)).toBe(false);
     expect(hasPrivateIdentifier("anonymization gateway", names)).toBe(false);
   });
+});
 
+describe("stop-list addresses", () => {
   it("allows loopback and documentation addresses in plain text and URLs", () => {
     const examples = [
       "http://[::1]:3000",

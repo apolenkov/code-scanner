@@ -11,19 +11,29 @@ const CYRILLIC = /[\u0400-\u04FF]/;
 const ADR_FILE = /^\d{4}-.+\.md$/;
 const LONG_FLAG = /(?<![\w-])--[a-z][a-z0-9-]*/g;
 
+const stripFencedCode = (text: string): string => {
+  const { kept } = text.split("\n").reduce(
+    (state, line) => {
+      if (/^\s*```/.test(line)) return { fenced: !state.fenced, kept: `${state.kept}\n` };
+      return {
+        fenced: state.fenced,
+        kept: `${state.kept}${state.fenced ? "" : line}\n`,
+      };
+    },
+    { fenced: false, kept: "" },
+  );
+  return kept;
+};
+
 /** "path:line" for each line with Cyrillic outside fenced and inline code. */
 export const findCyrillic = (files: Readonly<Record<string, string>>): string[] =>
-  Object.entries(files).flatMap(([path, text]) => {
-    let fenced = false;
-    return text.split("\n").flatMap((line, index) => {
-      if (/^\s*```/.test(line)) {
-        fenced = !fenced;
-        return [];
-      }
-      const prose = fenced ? "" : line.replaceAll(/`[^`]*`/g, "");
-      return CYRILLIC.test(prose) ? [`${path}:${index + 1}`] : [];
-    });
-  });
+  Object.entries(files).flatMap(([path, text]) =>
+    stripFencedCode(text)
+      .split("\n")
+      .flatMap((line, index) =>
+        CYRILLIC.test(line.replaceAll(/`[^`]*`/g, "")) ? [`${path}:${String(index + 1)}`] : [],
+      ),
+  );
 
 /** ADR files that the English decisions page does not link. */
 export const findMissingAdrs = (adrFiles: readonly string[], decisions: string): string[] =>
@@ -45,6 +55,24 @@ export const usageFromSource = (source: string): string => {
   return end === -1 ? "" : source.slice(start + open.length, end);
 };
 
+const loadEnglishDocs = (dir: string): Readonly<Record<string, string>> =>
+  Object.fromEntries(
+    readdirSync(dir, { recursive: true, encoding: "utf8" })
+      .map((file) => file.replaceAll("\\", "/"))
+      .filter((file) => file.endsWith(".md"))
+      .map((file) => [`docs/en/${file}`, readFileSync(join(dir, file), "utf8")]),
+  );
+
+const reportProblems = (problems: {
+  readonly cyrillic: readonly string[];
+  readonly adrs: readonly string[];
+  readonly flags: readonly string[];
+}): void => {
+  problems.cyrillic.forEach((where) => console.error(`cyrillic in English docs: ${where}`));
+  problems.adrs.forEach((file) => console.error(`decision not listed: docs/adr/${file}`));
+  problems.flags.forEach((flag) => console.error(`flag not documented: ${flag}`));
+};
+
 /** Runs the gate over `root` (default: the current directory); returns the exit code. */
 export const main = (root = ".", helpText?: string): number => {
   const dir = join(root, "docs/en");
@@ -52,27 +80,22 @@ export const main = (root = ".", helpText?: string): number => {
     console.error("docs-en: docs/en is missing");
     return 1;
   }
-  const files = Object.fromEntries(
-    readdirSync(dir, { recursive: true, encoding: "utf8" })
-      .map((file) => file.replaceAll("\\", "/"))
-      .filter((file) => file.endsWith(".md"))
-      .map((file) => [`docs/en/${file}`, readFileSync(join(dir, file), "utf8")]),
-  );
+  const files = loadEnglishDocs(dir);
   const read = (name: string): string => files[`docs/en/${name}`] ?? "";
-  const cyrillic = findCyrillic(files);
-  const adrs = findMissingAdrs(readdirSync(join(root, "docs/adr")), read("decisions.md"));
   const help =
     helpText ?? usageFromSource(readFileSync(join(root, "apps/cli/src/args.ts"), "utf8"));
   if (help === "") {
     console.error("docs-en: USAGE not found in apps/cli/src/args.ts");
     return 1;
   }
-  const flags = findMissingFlags(help, read("usage.md"));
-  for (const where of cyrillic) console.error(`cyrillic in English docs: ${where}`);
-  for (const file of adrs) console.error(`decision not listed: docs/adr/${file}`);
-  for (const flag of flags) console.error(`flag not documented: ${flag}`);
-  if (cyrillic.length + adrs.length + flags.length > 0) return 1;
-  console.log(`docs-en: ok (${Object.keys(files).length} files)`);
+  const problems = {
+    cyrillic: findCyrillic(files),
+    adrs: findMissingAdrs(readdirSync(join(root, "docs/adr")), read("decisions.md")),
+    flags: findMissingFlags(help, read("usage.md")),
+  };
+  reportProblems(problems);
+  if (problems.cyrillic.length + problems.adrs.length + problems.flags.length > 0) return 1;
+  console.log(`docs-en: ok (${String(Object.keys(files).length)} files)`);
   return 0;
 };
 

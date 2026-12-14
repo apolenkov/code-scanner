@@ -1,13 +1,17 @@
+// Tests for the removed-terms documentation gate.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { findStale, main, parseTerms } from "./docs-stale-terms.js";
 
 const terms = parseTerms(String.raw`# c
 \blaya\b`);
+
+const messages = (spy: { mock: { calls: unknown[][] } }): string[] =>
+  spy.mock.calls.map((c) => String(c[0]));
 
 describe("findStale", () => {
   it("flags a removed term in a paragraph without an ADR", () => {
@@ -22,27 +26,28 @@ describe("findStale", () => {
   });
 });
 
-describe("main", () => {
-  let root: string;
-  const write = (rel: string, text: string): void => {
-    writeFileSync(join(root, rel), text);
-  };
-  const messages = (spy: { mock: { calls: unknown[][] } }): string[] =>
-    spy.mock.calls.map((c) => String(c[0]));
-
-  beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), "docs-stale-"));
-    mkdirSync(join(root, "docs"));
-    write("docs/removed-terms.txt", String.raw`\blaya\b`);
-    vi.spyOn(console, "log").mockImplementation(() => undefined);
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-  });
-  afterEach(() => {
+const setupStaleDocs = (): {
+  readonly root: string;
+  readonly write: (rel: string, text: string) => void;
+} => {
+  const root = mkdtempSync(join(tmpdir(), "docs-stale-"));
+  onTestFinished(() => {
     vi.restoreAllMocks();
     rmSync(root, { recursive: true, force: true });
   });
+  const write = (rel: string, text: string): void => {
+    writeFileSync(join(root, rel), text);
+  };
+  mkdirSync(join(root, "docs"));
+  write("docs/removed-terms.txt", String.raw`\blaya\b`);
+  vi.spyOn(console, "log").mockImplementation(() => undefined);
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  return { root, write };
+};
 
+describe("main", () => {
   it("passes on clean markdown and counts the scanned files", () => {
+    const { root, write } = setupStaleDocs();
     write("README.md", "Plain text.\n");
     write("docs/a.md", "More text.\n");
     write("docs/skip.txt", "laya\n");
@@ -51,6 +56,7 @@ describe("main", () => {
   });
 
   it("also scans docs/en when it exists", () => {
+    const { root, write } = setupStaleDocs();
     mkdirSync(join(root, "docs/en"));
     write("docs/en/a.md", "laya is back.\n");
     expect(main(root)).toBe(1);
@@ -58,8 +64,11 @@ describe("main", () => {
       String.raw`removed term without ADR: docs/en/a.md:1  \blaya\b`,
     ]);
   });
+});
 
+describe("main stale reports", () => {
   it("scans pages in subdirectories of docs/en", () => {
+    const { root, write } = setupStaleDocs();
     mkdirSync(join(root, "docs/en/sub"), { recursive: true });
     write("docs/en/sub/b.md", "laya is back.\n");
     expect(main(root)).toBe(1);
@@ -69,6 +78,7 @@ describe("main", () => {
   });
 
   it("fails and names the file and line of a removed term", () => {
+    const { root, write } = setupStaleDocs();
     write("README.md", "ok\n\nlaya is back.\n");
     expect(main(root)).toBe(1);
     expect(messages(vi.mocked(console.error))).toEqual([

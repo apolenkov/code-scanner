@@ -1,3 +1,4 @@
+// Tests for the Mermaid diagram gate.
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -135,7 +136,9 @@ describe("main", () => {
     expect(present.error).not.toHaveBeenCalled();
     expect(render).not.toHaveBeenCalled();
   });
+});
 
+describe("main rendering", () => {
   it("renders into a temporary directory and removes it afterwards", async () => {
     const existedDuringRender = vi.fn<(existed: boolean) => void>();
     const outFiles = vi.fn<(outFile: string) => void>();

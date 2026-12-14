@@ -1,3 +1,4 @@
+// Validates individual Pi report fields, statuses and provenance.
 /// <reference types="node" />
 
 import type { JsonRecord } from "./demo-report-common.js";
@@ -55,7 +56,9 @@ const validatePiFileStatus = (file: JsonRecord): void => {
 };
 
 export const validatePiFileStatuses = (filesByPath: ReadonlyMap<string, JsonRecord>): void => {
-  for (const file of filesByPath.values()) validatePiFileStatus(file);
+  filesByPath.forEach((file) => {
+    validatePiFileStatus(file);
+  });
 };
 
 const PI_PROVENANCE_FIELDS = [

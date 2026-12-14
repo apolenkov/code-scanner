@@ -1,8 +1,9 @@
+// Tests for the English documentation layer gate.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import {
   findCyrillic,
@@ -57,32 +58,36 @@ describe("usageFromSource", () => {
   });
 });
 
-describe("main", () => {
-  let root: string;
-  const write = (rel: string, text: string): void => {
-    writeFileSync(join(root, rel), text);
-  };
-
-  beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), "docs-en-"));
-    mkdirSync(join(root, "docs/en"), { recursive: true });
-    mkdirSync(join(root, "docs/adr"));
-    write("docs/adr/0001-first.md", "# 1\n");
-    write("docs/en/decisions.md", "[0001](../adr/0001-first.md)\n");
-    write("docs/en/usage.md", "`--reveal`\n");
-    vi.spyOn(console, "log").mockImplementation(() => undefined);
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-  });
-  afterEach(() => {
+const setupDocs = (): {
+  readonly root: string;
+  readonly write: (rel: string, text: string) => void;
+} => {
+  const root = mkdtempSync(join(tmpdir(), "docs-en-"));
+  onTestFinished(() => {
     vi.restoreAllMocks();
     rmSync(root, { recursive: true, force: true });
   });
+  const write = (rel: string, text: string): void => {
+    writeFileSync(join(root, rel), text);
+  };
+  mkdirSync(join(root, "docs/en"), { recursive: true });
+  mkdirSync(join(root, "docs/adr"));
+  write("docs/adr/0001-first.md", "# 1\n");
+  write("docs/en/decisions.md", "[0001](../adr/0001-first.md)\n");
+  write("docs/en/usage.md", "`--reveal`\n");
+  vi.spyOn(console, "log").mockImplementation(() => undefined);
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  return { root, write };
+};
 
+describe("main", () => {
   it("passes on a complete English layer", () => {
+    const { root } = setupDocs();
     expect(main(root, "--reveal")).toBe(0);
   });
 
   it("fails on a missing decision, a missing flag and Cyrillic", () => {
+    const { root, write } = setupDocs();
     write("docs/adr/0002-second.md", "# 2\n");
     write("docs/en/extra.md", "Русский текст.\n");
     expect(main(root, "--reveal --example")).toBe(1);
@@ -95,6 +100,7 @@ describe("main", () => {
   });
 
   it("checks pages in subdirectories of docs/en", () => {
+    const { root, write } = setupDocs();
     mkdirSync(join(root, "docs/en/sub"));
     write("docs/en/sub/page.md", "Русский текст.\n");
     expect(main(root, "--reveal")).toBe(1);
@@ -102,8 +108,11 @@ describe("main", () => {
       "cyrillic in English docs: docs/en/sub/page.md:1",
     ]);
   });
+});
 
+describe("main help text", () => {
   it("reads the help text from the CLI source when none is passed", () => {
+    const { root, write } = setupDocs();
     mkdirSync(join(root, "apps/cli/src"), { recursive: true });
     write("apps/cli/src/args.ts", "export const USAGE = `--reveal`;\n");
     expect(main(root)).toBe(0);
@@ -112,12 +121,14 @@ describe("main", () => {
   });
 
   it("fails when the help text cannot be found", () => {
+    const { root, write } = setupDocs();
     mkdirSync(join(root, "apps/cli/src"), { recursive: true });
     write("apps/cli/src/args.ts", "export const OTHER = 1;\n");
     expect(main(root)).toBe(1);
   });
 
   it("fails when the English layer is absent", () => {
+    const { root } = setupDocs();
     rmSync(join(root, "docs/en"), { recursive: true });
     expect(main(root, "")).toBe(1);
   });

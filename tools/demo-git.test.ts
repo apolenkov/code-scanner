@@ -1,8 +1,9 @@
+// Tests for demo fixture Git commits and path hashing.
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 
 import {
   createAfterDemoCommit,
@@ -11,15 +12,11 @@ import {
   listDemoFixturePaths,
 } from "./demo-git.js";
 
-const ownedRoots: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(ownedRoots.splice(0).map((path) => rm(path, { recursive: true, force: true })));
-});
-
 const tempRoot = async (): Promise<string> => {
   const path = await mkdtemp(join(tmpdir(), "code-scanner-demo-git-"));
-  ownedRoots.push(path);
+  onTestFinished(async () => {
+    await rm(path, { recursive: true, force: true });
+  });
   return path;
 };
 
@@ -64,14 +61,17 @@ describe("demo git fixture", () => {
 describe("hashDemoPaths", () => {
   it("hashes equal content equally and different content differently", async () => {
     const dir = await tempRoot();
-    for (const [path, text] of [
-      ["a.txt", "same"],
-      ["nested/b.txt", "same"],
-      ["c.txt", "other"],
-    ] as const) {
+    await (
+      [
+        ["a.txt", "same"],
+        ["nested/b.txt", "same"],
+        ["c.txt", "other"],
+      ] as const
+    ).reduce(async (previous, [path, text]) => {
+      await previous;
       await mkdir(dirname(join(dir, path)), { recursive: true });
       await writeFile(join(dir, path), text);
-    }
+    }, Promise.resolve());
 
     const hashes = await hashDemoPaths(dir, ["a.txt", "nested/b.txt", "c.txt"]);
 

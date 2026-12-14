@@ -1,3 +1,4 @@
+// Shared report types and value guards for demo report validation.
 import type { DemoMode } from "./demo-config.js";
 
 export type JsonRecord = Record<string, unknown>;

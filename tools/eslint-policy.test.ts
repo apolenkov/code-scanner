@@ -1,3 +1,4 @@
+// Tests for the repository architecture and suppression lint policies.
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
@@ -29,7 +30,7 @@ async function ruleIds(
 
 // The first lintText call builds the type-aware ESLint program; on the shared
 // CI runner under v8 coverage it exceeded 30 s, hence 90 s.
-describe("architecture lint policy", { timeout: 90_000 }, () => {
+describe("architecture lint forbidden imports", { timeout: 90_000 }, () => {
   it.each([
     [domain, 'export { readFileSync } from "node:fs";'],
     [domain, 'export type { Stats } from "node:fs";'],
@@ -47,7 +48,9 @@ describe("architecture lint policy", { timeout: 90_000 }, () => {
   ])("rejects forbidden imports in %s: %s", async (filePath, text) => {
     expect(await ruleIds(text, filePath)).toContain(restriction);
   });
+});
 
+describe("architecture lint allowed local imports", { timeout: 90_000 }, () => {
   it("allows domain-relative modules and its test runner", async () => {
     expect(
       await ruleIds(
@@ -71,13 +74,9 @@ describe("architecture lint policy", { timeout: 90_000 }, () => {
       ),
     ).not.toContain(restriction);
   });
+});
 
-  it("allows application imports from its domain layer", async () => {
-    expect(
-      await ruleIds('export type { Finding } from "../domain/finding.js";', application),
-    ).not.toContain(restriction);
-  });
-
+describe("architecture lint platform imports", { timeout: 90_000 }, () => {
   it.each([
     'export { readFileSync } from "node:fs";',
     'export { createRequire } from "node:module";',
@@ -102,6 +101,14 @@ describe("architecture lint policy", { timeout: 90_000 }, () => {
       "no-restricted-globals",
     );
   });
+});
+
+describe("architecture lint module imports", { timeout: 90_000 }, () => {
+  it("allows application imports from its domain layer", async () => {
+    expect(
+      await ruleIds('export type { Finding } from "../domain/finding.js";', application),
+    ).not.toContain(restriction);
+  });
 
   it("rejects runtime cycles in TSX modules", async () => {
     expect(
@@ -118,7 +125,7 @@ describe("architecture lint policy", { timeout: 90_000 }, () => {
   });
 });
 
-describe("lint suppression policy", { timeout: 90_000 }, () => {
+describe("lint suppression policy type directives", { timeout: 90_000 }, () => {
   it.each([
     "// @ts-ignore -- bypass type validation\nexport const value: string = 42;",
     "// @ts-nocheck\nexport const value: string = 42;",
@@ -140,45 +147,15 @@ describe("lint suppression policy", { timeout: 90_000 }, () => {
       ),
     ).toContain("@typescript-eslint/ban-ts-comment");
   });
+});
+
+describe("lint suppression policy hidden suppressions", { timeout: 90_000 }, () => {
   it("rejects a type suppression hidden behind an ESLint exception", async () => {
     const text =
       "// eslint-disable-next-line @typescript-eslint/ban-ts-comment -- bypass\n// @ts-ignore -- hide a compiler error\nexport const value: string = 42;";
     const ids = await ruleIds(text, domain, guard);
     expect(ids).toContain("@typescript-eslint/ban-ts-comment");
     expect(ids).toContain("@eslint-community/eslint-comments/no-restricted-disable");
-  });
-  it.each([
-    'export const platform = import("node:fs");',
-    'export type Platform = typeof import("node:fs");',
-    'export type Platform = typeof import("../infrastructure/cache.adapter.js");',
-  ])("rejects imports that bypass static declarations: %s", async (text) => {
-    expect(await ruleIds(text, domain)).toContain("no-restricted-syntax");
-    expect(await ruleIds(text, domain, guard)).toContain("no-restricted-syntax");
-  });
-  it.each([
-    ["packages/core/src/domain/finding.test.ts", 'export const platform = import("./sha256.js");'],
-    [
-      "packages/core/src/domain/finding.test.ts",
-      'export type Platform = typeof import("./sha256.js");',
-    ],
-    [
-      "packages/core/src/application/scan-config.test.ts",
-      'export const platform = import("./cache.port.js");',
-    ],
-    [
-      "packages/core/src/application/scan-config.test.ts",
-      'export type Platform = typeof import("./cache.port.js");',
-    ],
-  ])("keeps core test imports statically checked in %s: %s", async (filePath, text) => {
-    for (const engine of [eslint, guard]) {
-      expect(await ruleIds(text, filePath, engine)).toContain("no-restricted-syntax");
-    }
-  });
-
-  it("does not let a counter exception hide a dynamic import", async () => {
-    const text =
-      '// eslint-disable-next-line no-restricted-syntax -- bounded lifecycle assignment\nlet platform = import("node:fs"); platform = import("node:fs");\nexport { platform };';
-    expect(await ruleIds(text, application, guard)).toContain("no-restricted-syntax");
   });
   it("rejects inline rule configuration", async () => {
     expect(
@@ -188,7 +165,9 @@ describe("lint suppression policy", { timeout: 90_000 }, () => {
       ),
     ).toContain("@eslint-community/eslint-comments/no-use");
   });
+});
 
+describe("lint suppression policy type safety", { timeout: 90_000 }, () => {
   it("rejects suppressing type safety", async () => {
     expect(
       await ruleIds(
@@ -206,7 +185,9 @@ describe("lint suppression policy", { timeout: 90_000 }, () => {
       ),
     ).toContain("@eslint-community/eslint-comments/require-description");
   });
+});
 
+describe("lint suppression policy local exceptions", { timeout: 90_000 }, () => {
   it("retains a reasoned local accumulator exception", async () => {
     const ids = await ruleIds(
       "// eslint-disable-next-line no-restricted-syntax -- bounded counter for streamed chunks\nlet count = 0;\ncount += 1;\nexport { count };",
@@ -224,5 +205,44 @@ describe("lint suppression policy", { timeout: 90_000 }, () => {
   ])("rejects attempts to disable the independent guard: %s", async (text) => {
     const ids = await ruleIds(text, domain, guard);
     expect(ids.some((id) => id?.startsWith("@eslint-community/eslint-comments/"))).toBe(true);
+  });
+});
+
+describe("lint suppression policy import expressions", { timeout: 90_000 }, () => {
+  it.each([
+    'export const platform = import("node:fs");',
+    'export type Platform = typeof import("node:fs");',
+    'export type Platform = typeof import("../infrastructure/cache.adapter.js");',
+  ])("rejects imports that bypass static declarations: %s", async (text) => {
+    expect(await ruleIds(text, domain)).toContain("no-restricted-syntax");
+    expect(await ruleIds(text, domain, guard)).toContain("no-restricted-syntax");
+  });
+  it("does not let a counter exception hide a dynamic import", async () => {
+    const text =
+      '// eslint-disable-next-line no-restricted-syntax -- bounded lifecycle assignment\nlet platform = import("node:fs"); platform = import("node:fs");\nexport { platform };';
+    expect(await ruleIds(text, application, guard)).toContain("no-restricted-syntax");
+  });
+});
+
+describe("lint suppression policy core test imports", { timeout: 90_000 }, () => {
+  it.each([
+    ["packages/core/src/domain/finding.test.ts", 'export const platform = import("./sha256.js");'],
+    [
+      "packages/core/src/domain/finding.test.ts",
+      'export type Platform = typeof import("./sha256.js");',
+    ],
+    [
+      "packages/core/src/application/scan-config.test.ts",
+      'export const platform = import("./cache.port.js");',
+    ],
+    [
+      "packages/core/src/application/scan-config.test.ts",
+      'export type Platform = typeof import("./cache.port.js");',
+    ],
+  ])("keeps core test imports statically checked in %s: %s", async (filePath, text) => {
+    await [eslint, guard].reduce(async (previous, engine) => {
+      await previous;
+      expect(await ruleIds(text, filePath, engine)).toContain("no-restricted-syntax");
+    }, Promise.resolve());
   });
 });

@@ -1,3 +1,4 @@
+// Creates a fresh private run directory for each demo invocation.
 import { chmod, lstat, mkdir, mkdtemp } from "node:fs/promises";
 import { join } from "node:path";
 

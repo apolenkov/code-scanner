@@ -76,7 +76,7 @@ export const main = async (args: readonly string[], deps: Deps): Promise<number>
 const renderWithMermaidCli = async (outFile: `${string}.md`): Promise<void> => {
   await Promise.all(
     DIAGRAM_SOURCES.map((source, index) =>
-      run(source, `${outFile.replace(/\.md$/, "")}-${index}.md`, {
+      run(source, `${outFile.replace(/\.md$/, "")}-${String(index)}.md`, {
         quiet: true,
         puppeteerConfig: {
           headless: "shell",

@@ -1,3 +1,4 @@
+// Tests for demo finding projection and raw-context removal.
 import { describe, expect, it } from "vitest";
 
 import { summarizeDemoRun } from "./demo-report.js";
@@ -68,7 +69,9 @@ describe("demo finding projection", () => {
     });
     expect(JSON.stringify(finding)).not.toContain("synthetic-raw-context");
   });
+});
 
+describe("demo finding span projection", () => {
   it.each([
     null,
     "raw-context",
@@ -78,7 +81,9 @@ describe("demo finding projection", () => {
   ])("omits malformed spans: %s", (invalidSpan) => {
     expect(summarizeFinding({ span: invalidSpan })).not.toHaveProperty("span");
   });
+});
 
+describe("demo finding review projection", () => {
   it.each(
     [
       null,

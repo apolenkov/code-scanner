@@ -1,3 +1,4 @@
+// Validates demo scan artifacts and coverage before summarising them.
 import type { DemoRunSummaryInput, JsonRecord, ValidatedDemoReport } from "./demo-report-common.js";
 import {
   reportNumber,
@@ -28,7 +29,7 @@ const validateSummary = (
 ): { counts: JsonRecord; coverage: JsonRecord; usage: JsonRecord } => {
   const counts = reportRecord(summary.counts);
   if (counts === undefined || reportNumber(counts.files) !== expectedFileCount) {
-    throw new Error(`demo expected ${expectedFileCount} files in the scan summary`);
+    throw new Error(`demo expected ${String(expectedFileCount)} files in the scan summary`);
   }
   if (summary.exitReason !== "completed") {
     throw new Error("demo scan did not complete");
@@ -46,15 +47,18 @@ const validateStreamCoverage = (
   expectedFileCount: number,
 ): void => {
   const streams = mode === "local" ? ["oss"] : ["agw", "oss"];
-  for (const stream of streams) {
+  const invalid = streams.filter((stream) => {
     const row = reportRecord(coverage[stream]);
-    if (
+    return (
       reportNumber(row?.checked) !== expectedFileCount ||
       reportNumber(row?.skipped) !== 0 ||
       reportNumber(row?.errors) !== 0
-    ) {
-      throw new Error(`demo ${stream} coverage must check every file without skips or errors`);
-    }
+    );
+  });
+  if (invalid.length > 0) {
+    throw new Error(
+      `demo ${invalid[0] ?? ""} coverage must check every file without skips or errors`,
+    );
   }
 };
 
@@ -62,13 +66,16 @@ const indexFiles = (
   findingsDocument: JsonRecord,
   expectedPaths: ReadonlySet<string>,
 ): Map<string, JsonRecord> => {
-  const byPath = new Map<string, JsonRecord>();
-  for (const item of reportRecords(findingsDocument.files)) {
+  const entries = reportRecords(findingsDocument.files).map((item) => {
     const path = reportString(item.path);
-    if (path === undefined || !expectedPaths.has(path) || byPath.has(path)) {
+    if (path === undefined || !expectedPaths.has(path)) {
       throw new Error("demo file report contains an unknown or duplicate path");
     }
-    byPath.set(path, item);
+    return [path, item] as const;
+  });
+  const byPath = new Map(entries);
+  if (byPath.size !== entries.length) {
+    throw new Error("demo file report contains an unknown or duplicate path");
   }
   if (byPath.size !== expectedPaths.size) {
     throw new Error("demo file report does not cover all fixture paths");
@@ -92,13 +99,13 @@ export const validateDemoReport = (input: DemoRunSummaryInput): ValidatedDemoRep
   const filesByPath = indexFiles(findingsDocument, expectedPaths);
   const fileFindings = reportRecords(findingsDocument.findings);
   validateRequiredOssHits(fileFindings, input.requireOssHits === true);
-  const pi = validatePi(
+  const pi = validatePi({
     input,
     findingsDocument,
     filesByPath,
-    summaryState.usage,
+    usage: summaryState.usage,
     expectedFileCount,
-  );
+  });
   const configHash = reportString(summary.configHash);
   return {
     ...summaryState,

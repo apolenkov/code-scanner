@@ -1,3 +1,4 @@
+// Validates Pi coverage and provenance in demo reports.
 import type { DemoRunSummaryInput, JsonRecord } from "./demo-report-common.js";
 import { reportNumber, reportRecord } from "./demo-report-common.js";
 import type { PiTokenUsage } from "./demo-report-pi-fields-validation.js";
@@ -11,10 +12,25 @@ import {
 
 const PI_CHECKED = "checked";
 
+export interface PiValidationInput {
+  readonly input: DemoRunSummaryInput;
+  readonly findingsDocument: JsonRecord;
+  readonly filesByPath: ReadonlyMap<string, JsonRecord>;
+  readonly usage: JsonRecord;
+  readonly expectedFileCount: number;
+}
+
+interface PiCoverageNumbers {
+  readonly checked: number;
+  readonly notSelected: number;
+  readonly errors: number;
+  readonly technicalSkipped: number;
+}
+
 const assertPiPartition = (
   coverage: JsonRecord,
   expectedFileCount: number,
-  counts: { checked: number; notSelected: number; errors: number },
+  counts: PiCoverageNumbers,
 ): void => {
   const technicalSkipped = reportNumber(coverage.technicalSkipped);
   const selected = reportNumber(coverage.selected);
@@ -28,11 +44,11 @@ const assertPiPartition = (
   }
 };
 
-const validatePiShape = (
+const readCoverageNumbers = (
   input: DemoRunSummaryInput,
   coverage: JsonRecord,
   expectedFileCount: number,
-): { checked: number; notSelected: number } => {
+): PiCoverageNumbers => {
   const checked = reportNumber(coverage.checked);
   const notSelected = reportNumber(coverage.notSelected);
   const errors = reportNumber(coverage.errors);
@@ -47,21 +63,26 @@ const validatePiShape = (
   ) {
     throw new Error("demo Pi coverage must partition every eligible file by its final status");
   }
-  assertPiPartition(coverage, expectedFileCount, {
-    checked,
-    notSelected,
-    errors,
-  });
-  if (errors > 0 || technicalSkipped > 0) {
+  return { checked, notSelected, errors, technicalSkipped };
+};
+
+const validatePiShape = (
+  input: DemoRunSummaryInput,
+  coverage: JsonRecord,
+  expectedFileCount: number,
+): { checked: number; notSelected: number } => {
+  const counts = readCoverageNumbers(input, coverage, expectedFileCount);
+  assertPiPartition(coverage, expectedFileCount, counts);
+  if (counts.errors > 0 || counts.technicalSkipped > 0) {
     throw new Error("demo Pi coverage contains an error or technical skip");
   }
   if (
     input.mode === "full" &&
-    (reportNumber(coverage.selected) !== expectedFileCount || notSelected !== 0)
+    (reportNumber(coverage.selected) !== expectedFileCount || counts.notSelected !== 0)
   ) {
     throw new Error("full-Pi demo must select every eligible file");
   }
-  return { checked, notSelected };
+  return { checked: counts.checked, notSelected: counts.notSelected };
 };
 
 const validatePiCalls = (
@@ -101,11 +122,7 @@ const PI_COVERAGE_ZERO_KEYS = [
   "calls",
 ] as const;
 
-const validateLocalPi = (
-  findingsDocument: JsonRecord,
-  usage: JsonRecord,
-  tokenUsage: PiTokenUsage,
-): { piProvenance: null } => {
+const assertLocalPiCoverage = (findingsDocument: JsonRecord): void => {
   const piCoverage = reportRecord(findingsDocument.piCoverage);
   if (
     piCoverage !== undefined &&
@@ -113,9 +130,21 @@ const validateLocalPi = (
   ) {
     throw new Error("OSS-only demo unexpectedly contains Pi coverage");
   }
+};
+
+const assertLocalPiProvenance = (findingsDocument: JsonRecord): void => {
   if (findingsDocument.piProvenance !== null && findingsDocument.piProvenance !== undefined) {
     throw new Error("OSS-only demo unexpectedly contains Pi provenance");
   }
+};
+
+const validateLocalPi = (
+  findingsDocument: JsonRecord,
+  usage: JsonRecord,
+  tokenUsage: PiTokenUsage,
+): { piProvenance: null } => {
+  assertLocalPiCoverage(findingsDocument);
+  assertLocalPiProvenance(findingsDocument);
   if (reportNumber(usage.piCalls) !== 0) {
     throw new Error("OSS-only demo unexpectedly invoked Pi");
   }
@@ -125,19 +154,19 @@ const validateLocalPi = (
   return { piProvenance: null };
 };
 
-const validateFullModePi = (
-  input: DemoRunSummaryInput,
-  findingsDocument: JsonRecord,
-  filesByPath: ReadonlyMap<string, JsonRecord>,
-  usage: JsonRecord,
-  expectedFileCount: number,
-): { piCoverage: JsonRecord; piProvenance: JsonRecord } => {
+const validateFullModePi = ({
+  input,
+  findingsDocument,
+  filesByPath,
+  usage,
+  expectedFileCount,
+}: PiValidationInput): { piCoverage: JsonRecord; piProvenance: JsonRecord } => {
   validatePiFileStatuses(filesByPath);
   const piCoverage = reportRecord(findingsDocument.piCoverage);
   if (piCoverage === undefined) throw new Error("demo Pi coverage is missing");
   const piProvenance = validatePiProvenance(findingsDocument.piProvenance);
   const { checked, notSelected } = validatePiShape(input, piCoverage, expectedFileCount);
-  validatePathCounters(filesByPath, piCoverage, checked, notSelected);
+  validatePathCounters({ filesByPath, coverage: piCoverage, checked, notSelected });
   validatePiCalls(input, piCoverage, filesByPath);
   if (reportNumber(usage.piCalls) !== reportNumber(piCoverage.calls)) {
     throw new Error("demo Pi usage does not match the number of Pi group calls");
@@ -145,12 +174,19 @@ const validateFullModePi = (
   return { piCoverage, piProvenance };
 };
 
-const validatePathCounters = (
-  filesByPath: ReadonlyMap<string, JsonRecord>,
-  coverage: JsonRecord,
-  checked: number,
-  notSelected: number,
-): void => {
+interface PathCounterInput {
+  readonly filesByPath: ReadonlyMap<string, JsonRecord>;
+  readonly coverage: JsonRecord;
+  readonly checked: number;
+  readonly notSelected: number;
+}
+
+const validatePathCounters = ({
+  filesByPath,
+  coverage,
+  checked,
+  notSelected,
+}: PathCounterInput): void => {
   if (
     statusCount(filesByPath, PI_CHECKED) !== checked ||
     statusCount(filesByPath, PI_NOT_SELECTED) !== notSelected ||
@@ -162,14 +198,10 @@ const validatePathCounters = (
 };
 
 export const validatePi = (
-  input: DemoRunSummaryInput,
-  findingsDocument: JsonRecord,
-  filesByPath: ReadonlyMap<string, JsonRecord>,
-  usage: JsonRecord,
-  expectedFileCount: number,
+  options: PiValidationInput,
 ): { piCoverage?: JsonRecord; piProvenance: JsonRecord | null } => {
-  const tokenUsage = validatePiTokenUsage(usage);
-  return input.mode === "local"
-    ? validateLocalPi(findingsDocument, usage, tokenUsage)
-    : validateFullModePi(input, findingsDocument, filesByPath, usage, expectedFileCount);
+  const tokenUsage = validatePiTokenUsage(options.usage);
+  return options.input.mode === "local"
+    ? validateLocalPi(options.findingsDocument, options.usage, tokenUsage)
+    : validateFullModePi(options);
 };

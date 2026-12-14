@@ -1,3 +1,4 @@
+// Demo fixture templates and before/after corpus helpers.
 /// <reference types="node" />
 
 // Demo fixture plumbing: examples/demo-repo holds the 26-file "before"
@@ -30,7 +31,7 @@ export const demoNames = fixtureValues.names.map((parts) =>
 /** Copy the fixture templates and fill the synthetic fields in the copy. */
 export const materializeDemoFixture = async (destination: string): Promise<void> => {
   const replacements = {
-    ...Object.fromEntries(demoNames.map((name, i) => [`@@DEMO_NAME_${i + 1}@@`, name])),
+    ...Object.fromEntries(demoNames.map((name, i) => [`@@DEMO_NAME_${String(i + 1)}@@`, name])),
     "@@DEMO_GITHUB_TOKEN@@": `ghp_${fixtureValues.githubProbe}`,
   };
   await cp(DEMO_FIXTURE_DIR, destination, { recursive: true });
@@ -68,11 +69,12 @@ export const applyDemoFixes = async (
 ): Promise<readonly string[]> => {
   const applied = await listFixturePaths(fixesDir);
   const repoPaths = new Set(await listFixturePaths(repoDir));
-  for (const rel of applied) {
+  await applied.reduce(async (previous, rel) => {
+    await previous;
     if (!repoPaths.has(rel)) {
       throw new Error(`demo fix targets a path absent from the corpus: ${rel}`);
     }
     await cp(join(fixesDir, rel), join(repoDir, rel));
-  }
+  }, Promise.resolve());
   return applied;
 };

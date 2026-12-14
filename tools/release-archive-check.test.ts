@@ -1,3 +1,4 @@
+// Tests for release archive content and tar header checks.
 import { gzipSync } from "node:zlib";
 
 import { describe, expect, it } from "vitest";
@@ -9,13 +10,12 @@ const COMMIT_TIME = 1_700_000_000;
 
 const paxRecord = (key: string, value: string): Buffer => {
   const payload = ` ${key}=${value}\n`;
-  let length = Buffer.byteLength(payload) + 1;
-  for (;;) {
+  const fit = (length: number): Buffer => {
     const text = `${String(length)}${payload}`;
     const actual = Buffer.byteLength(text);
-    if (actual === length) return Buffer.from(text);
-    length = actual;
-  }
+    return actual === length ? Buffer.from(text) : fit(actual);
+  };
+  return fit(Buffer.byteLength(payload) + 1);
 };
 
 const archiveWithBody = (header: Buffer, body: Buffer): Buffer =>
@@ -84,7 +84,9 @@ describe("checkTarHeaders", () => {
     const archive = archiveWithBody(tarHeader({ typeflag: "x", size: body.length }), body);
     expect(checkTarHeaders(archive).join("\n")).toMatch(/pax record uid/);
   });
+});
 
+describe("checkTarHeaders dates", () => {
   it("rejects an entry whose mtime differs from the first entry", () => {
     const archive = tarArchive([
       tarHeader({ mtime: COMMIT_TIME }),
@@ -112,7 +114,9 @@ describe("checkTarHeaders", () => {
     ]);
     expect(checkTarHeaders(archive).join("\n")).toMatch(/pax record mtime/);
   });
+});
 
+describe("checkTarHeaders pax and gzip", () => {
   it("rejects a first entry whose pax date differs from the later entries", () => {
     const body = paxRecord("mtime", String(COMMIT_TIME + 1));
     const archive = tarArchive([

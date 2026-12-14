@@ -1,3 +1,4 @@
+// Summarises validated demo scan reports for comparison output.
 import type { DemoMode } from "./demo-config.js";
 import { projectFindingEvidence } from "./demo-finding-projection.js";
 import type { DemoRunSummaryInput, JsonRecord } from "./demo-report-common.js";
@@ -38,65 +39,84 @@ const PI_VERSION_FIELDS = [
   "contractVersion",
 ] as const;
 
-const countBy = (items: readonly JsonRecord[], key: string): Record<string, number> => {
-  const counts: Record<string, number> = {};
-  for (const item of items) {
-    for (const value of new Set(reportStrings(item[key]))) {
-      counts[value] = (counts[value] ?? 0) + 1;
-    }
-  }
-  return Object.fromEntries(
-    Object.entries(counts).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
-  );
+const compareStrings = (left: string, right: string): number => {
+  if (left < right) return -1;
+  return left > right ? 1 : 0;
 };
 
-const projectFindings = (findings: readonly JsonRecord[]) =>
-  findings.map((finding) => ({
-    ...(reportString(finding.id) === undefined ? {} : { id: finding.id }),
-    ...(reportStrings(finding.paths).length === 0 ? {} : { paths: reportStrings(finding.paths) }),
-    ...(reportString(finding.kind) === undefined ? {} : { kind: finding.kind }),
-    ...(reportString(finding.ruleId) === undefined ? {} : { ruleId: finding.ruleId }),
-    ...(reportString(finding.severity) === undefined ? {} : { severity: finding.severity }),
-    ...(reportString(finding.confidence) === undefined ? {} : { confidence: finding.confidence }),
-    detectors: reportStrings(finding.detectors),
-    engines: reportStrings(finding.engines),
-    ...projectFindingEvidence(finding),
-  }));
+const countBy = (items: readonly JsonRecord[], key: string): Record<string, number> => {
+  const values = items.flatMap((item) => [...new Set(reportStrings(item[key]))]);
+  const entries = Object.entries(Object.groupBy(values, (value) => value))
+    .map(([value, group]) => [value, group?.length ?? 0] as const)
+    .sort(([left], [right]) => compareStrings(left, right));
+  return Object.fromEntries(entries);
+};
 
-const projectFiles = (filesByPath: ReadonlyMap<string, JsonRecord>) =>
+const optionalString = (record: JsonRecord, key: string): JsonRecord => {
+  const value = reportString(record[key]);
+  return value === undefined ? {} : { [key]: value };
+};
+
+const projectFinding = (finding: JsonRecord): JsonRecord => ({
+  ...optionalString(finding, "id"),
+  ...(reportStrings(finding.paths).length === 0 ? {} : { paths: reportStrings(finding.paths) }),
+  ...optionalString(finding, "kind"),
+  ...optionalString(finding, "ruleId"),
+  ...optionalString(finding, "severity"),
+  ...optionalString(finding, "confidence"),
+  detectors: reportStrings(finding.detectors),
+  engines: reportStrings(finding.engines),
+  ...projectFindingEvidence(finding),
+});
+
+const projectFindings = (findings: readonly JsonRecord[]): readonly JsonRecord[] =>
+  findings.map(projectFinding);
+
+const projectFile = (file: JsonRecord): JsonRecord => ({
+  ...optionalString(file, "path"),
+  ...optionalString(file, "verdict"),
+  findingIds: reportStrings(file.findingIds),
+  ...optionalString(file, "piStatus"),
+  ...optionalString(file, "piReason"),
+  ...optionalString(file, "piSelectionReason"),
+});
+
+const projectFiles = (filesByPath: ReadonlyMap<string, JsonRecord>): readonly JsonRecord[] =>
   [...filesByPath.values()]
-    .sort((a, b) => {
-      const left = reportString(a.path) ?? "";
-      const right = reportString(b.path) ?? "";
-      return left < right ? -1 : left > right ? 1 : 0;
-    })
-    .map((file) => ({
-      ...(reportString(file.path) === undefined ? {} : { path: file.path }),
-      ...(reportString(file.verdict) === undefined ? {} : { verdict: file.verdict }),
-      findingIds: reportStrings(file.findingIds),
-      ...(reportString(file.piStatus) === undefined ? {} : { piStatus: file.piStatus }),
-      ...(reportString(file.piReason) === undefined ? {} : { piReason: file.piReason }),
-      ...(reportString(file.piSelectionReason) === undefined
-        ? {}
-        : { piSelectionReason: file.piSelectionReason }),
-    }));
+    .sort((a, b) => compareStrings(reportString(a.path) ?? "", reportString(b.path) ?? ""))
+    .map(projectFile);
 
-/** A single demo process uses one Pi configuration for both scans. */
-export const assertStableDemoModels = (before: DemoRunSummary, after: DemoRunSummary): void => {
-  if (before.mode !== after.mode) {
-    throw new Error("demo mode changed between scans");
-  }
+const assertSameMode = (before: DemoRunSummary, after: DemoRunSummary): void => {
+  if (before.mode !== after.mode) throw new Error("demo mode changed between scans");
+};
+
+const assertSameProvenancePresence = (before: DemoRunSummary, after: DemoRunSummary): void => {
   if ((before.piProvenance === null) !== (after.piProvenance === null)) {
     throw new Error("demo Pi provenance changed between scans");
   }
-  if (before.mode === "local") return;
+};
+
+const assertSamePiVersion = (before: DemoRunSummary, after: DemoRunSummary): void => {
   const beforePi = before.piProvenance;
   const afterPi = after.piProvenance;
-  if (beforePi !== null && afterPi !== null) {
-    const piChanged = PI_VERSION_FIELDS.some((key) => beforePi[key] !== afterPi[key]);
-    if (piChanged) throw new Error("demo Pi model provenance changed between scans");
+  if (beforePi === null || afterPi === null) return;
+  if (PI_VERSION_FIELDS.some((key) => beforePi[key] !== afterPi[key])) {
+    throw new Error("demo Pi model provenance changed between scans");
   }
 };
+
+/** A single demo process uses one Pi configuration for both scans. */
+export const assertStableDemoModels = (before: DemoRunSummary, after: DemoRunSummary): void => {
+  assertSameMode(before, after);
+  assertSameProvenancePresence(before, after);
+  if (before.mode !== "local") assertSamePiVersion(before, after);
+};
+
+const deduplicationCounts = (input: DemoRunSummaryInput) => ({
+  eligiblePaths: input.expectedPaths.length,
+  contentGroups: input.contentGroupCount,
+  duplicateGroups: input.expectedPaths.length - input.contentGroupCount,
+});
 
 /** Validates coverage before publishing a comparison and omits all excerpts
  * and raw scan context from the projected results. */
@@ -117,10 +137,6 @@ export const summarizeDemoRun = (input: DemoRunSummaryInput): DemoRunSummary => 
     usage: validated.usage,
     detectorVersions: validated.detectorVersions,
     ...(validated.configHash === undefined ? {} : { configHash: validated.configHash }),
-    deduplication: {
-      eligiblePaths: input.expectedPaths.length,
-      contentGroups: input.contentGroupCount,
-      duplicateGroups: input.expectedPaths.length - input.contentGroupCount,
-    },
+    deduplication: deduplicationCounts(input),
   };
 };

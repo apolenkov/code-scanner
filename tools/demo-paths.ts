@@ -1,3 +1,4 @@
+// Repository-anchored paths and fixture constants for the demo command.
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 

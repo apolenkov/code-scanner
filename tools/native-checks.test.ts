@@ -1,38 +1,48 @@
-import { afterEach, expect, it, vi } from "vitest";
+// Tests for the native repository check scripts.
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
-  files: new Map<string, string>(),
-  status: "completed",
+  files: vi.fn<() => Record<string, string>>(() => ({})),
+  status: vi.fn<() => string>(() => "completed"),
   cleanup: vi.fn(),
 }));
+
 vi.mock("node:fs", () => ({
   existsSync: (file: string) =>
-    state.files.has(file) || file.endsWith("index.html") || file.endsWith("summary.json"),
-  readFileSync: (file: string) =>
-    state.files.get(file) ??
-    JSON.stringify({
-      exitReason: state.status,
-      counts: { findings: 1, byKind: { "confidentiality-marker": 1 } },
-    }),
+    Object.hasOwn(state.files(), file) ||
+    file.endsWith("index.html") ||
+    file.endsWith("summary.json"),
+  readFileSync: (file: string) => {
+    const files = state.files();
+    return (
+      (Object.hasOwn(files, file) ? files[file] : undefined) ??
+      JSON.stringify({
+        exitReason: state.status(),
+        counts: { findings: 1, byKind: { "confidentiality-marker": 1 } },
+      })
+    );
+  },
   mkdirSync: vi.fn(),
   mkdtempSync: () => "/fixture",
   writeFileSync: vi.fn(),
   rmSync: state.cleanup,
 }));
 vi.mock("node:child_process", () => ({
-  execFileSync: () => [...state.files.keys(), "missing.ts", ""].join("\0"),
+  execFileSync: () => [...Object.keys(state.files()), "missing.ts", ""].join("\0"),
   spawnSync: (_command: string, args: string[]) => ({
     status: args.includes("scan") && !args.includes("--no-fail") ? 1 : 0,
     stderr: "external check disabled",
     stdout: "",
   }),
 }));
+beforeEach(() => {
+  state.files.mockReturnValue({});
+  state.status.mockReturnValue("completed");
+  state.cleanup.mockClear();
+});
 afterEach(() => {
   vi.restoreAllMocks();
   vi.resetModules();
-  state.files.clear();
-  state.cleanup.mockClear();
-  state.status = "completed";
 });
 it("checks both summary modes and removes the isolated smoke fixture", async () => {
   await import("./cli-smoke.ts");
@@ -42,21 +52,25 @@ it("checks both summary modes and removes the isolated smoke fixture", async () 
   });
 });
 it("rejects an incomplete scan even with the expected exit code", async () => {
-  state.status = "incomplete";
+  state.status.mockReturnValue("incomplete");
   await expect(import("./cli-smoke.ts")).rejects.toThrow(/completed/);
   expect(state.cleanup).toHaveBeenCalledOnce();
 });
 it("accepts translated docs and source fixtures", async () => {
-  state.files.set("docs/guide.md", "Описание ".repeat(100));
-  state.files.set("docs/en/guide.md", "English ".repeat(100));
-  state.files.set("README.md", "English ".repeat(100));
-  state.files.set("src/main.ts", "export {}");
-  state.files.set("src/main.test.ts", "пример");
+  state.files.mockReturnValue({
+    "docs/guide.md": "Описание ".repeat(100),
+    "docs/en/guide.md": "English ".repeat(100),
+    "README.md": "English ".repeat(100),
+    "src/main.ts": "export {}",
+    "src/main.test.ts": "пример",
+  });
   await expect(import("./lang-check.ts")).resolves.toBeDefined();
 });
 it("reports the source line and untranslated prose before failing", async () => {
-  state.files.set("src/app.ts", "\n// пример");
-  state.files.set("docs/file.md", "English ".repeat(100));
+  state.files.mockReturnValue({
+    "src/app.ts": "\n// пример",
+    "docs/file.md": "English ".repeat(100),
+  });
   const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
   vi.spyOn(process, "exit").mockImplementation(() => {
     throw new Error("gate failed");

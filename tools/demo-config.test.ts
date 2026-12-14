@@ -1,3 +1,4 @@
+// Tests for demo mode parsing and credential planning.
 import { describe, expect, it } from "vitest";
 
 import { parseDemoMode, planDemoRun } from "./demo-config.js";
@@ -32,7 +33,9 @@ describe("planDemoRun", () => {
       credentialEnv: {},
     });
   });
+});
 
+describe("demo credential planning", () => {
   it("keeps the three-stream route and refuses a partial credential set", () => {
     const plan = planDemoRun("full", { AGW_API_KEY: "agw-key" });
     expect(plan.streams).toEqual(["agw", "oss", "pi"]);

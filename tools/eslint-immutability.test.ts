@@ -1,3 +1,4 @@
+// Tests for the repository mutable-state lint policy.
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 

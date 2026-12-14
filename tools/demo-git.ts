@@ -1,3 +1,4 @@
+// Creates demo fixture Git commits and hashes fixture paths.
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -31,7 +32,6 @@ const git = (repoDir: string, args: readonly string[]): Promise<string> =>
   new Promise((resolveGit, rejectGit) => {
     // The checked operator-installed Git is also the binary used by scans.
     execFile(
-      // eslint-disable-next-line sonarjs/no-os-command-from-path -- preflight requires Git on the operator PATH; run it without a shell in the private fixture.
       "git",
       [...args],
       { cwd: repoDir, env: gitEnv(), encoding: "utf8", shell: false },
@@ -67,7 +67,7 @@ const assertCommitPaths = async (
     expectedPaths.every((path) => actualPaths.has(path));
   if (!matches) {
     throw new Error(
-      `demo git commit does not contain the fixed ${expectedPaths.length}-path fixture`,
+      `demo git commit does not contain the fixed ${String(expectedPaths.length)}-path fixture`,
     );
   }
 };

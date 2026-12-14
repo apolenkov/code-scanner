@@ -1,3 +1,4 @@
+// Tests for ignored local artifact paths.
 import { execFile } from "node:child_process";
 import { createRequire } from "node:module";
 import { promisify } from "node:util";
@@ -9,11 +10,12 @@ const require = createRequire(import.meta.url);
 
 describe("local artifact exclusions", () => {
   it("ignores SQLite files and sidecars even in nested directories", async () => {
-    for (const suffix of [".db", ".db-shm", ".db-wal"]) {
+    await [".db", ".db-shm", ".db-wal"].reduce(async (previous, suffix) => {
+      await previous;
       const path = `tools/synthetic-state/history${suffix}`;
       const { stdout } = await execFileAsync("git", ["check-ignore", "--no-index", "--", path]);
       expect(stdout.trim()).toBe(path);
-    }
+    }, Promise.resolve());
   });
 
   it.each([

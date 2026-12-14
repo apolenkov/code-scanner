@@ -2,6 +2,7 @@ import type { Linter } from "eslint";
 
 import { boundaryConfig } from "./eslint-config/boundaries.ts";
 import { coreConfig } from "./eslint-config/core.ts";
+import { exceptionConfig } from "./eslint-config/exceptions.ts";
 import { immutabilityConfig } from "./eslint-config/immutability.ts";
 import { jsdocConfig } from "./eslint-config/jsdoc.ts";
 import { overrideConfig } from "./eslint-config/overrides.ts";
@@ -17,6 +18,7 @@ const eslintConfig: Linter.Config[] = [
   suppressionConfig,
   ...typeDirectiveConfig,
   ...overrideConfig,
+  ...exceptionConfig,
 ];
 
 export default eslintConfig;

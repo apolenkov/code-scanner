@@ -1,3 +1,4 @@
+// Demo preflight, environment and scan runtime orchestration.
 /// <reference types="node" />
 
 import { spawn } from "node:child_process";
@@ -108,19 +109,26 @@ const runCli = async (
         : rejectRun(
             new Error(
               signal === null
-                ? `code-scanner exited with code ${code ?? "unknown"}`
+                ? `code-scanner exited with code ${String(code ?? "unknown")}`
                 : `code-scanner was terminated by ${signal}`,
             ),
           ),
     );
   });
 
-const scanArguments = (
-  mode: DemoMode,
-  repoDir: string,
-  reportDir: string,
-  configPath: string | undefined,
-): readonly string[] => {
+interface ScanArgumentsInput {
+  readonly mode: DemoMode;
+  readonly repoDir: string;
+  readonly reportDir: string;
+  readonly configPath: string | undefined;
+}
+
+const scanArguments = ({
+  mode,
+  repoDir,
+  reportDir,
+  configPath,
+}: ScanArgumentsInput): readonly string[] => {
   const plan = planDemoRun(mode, process.env);
   return [
     "scan",
@@ -147,7 +155,7 @@ const readJson = async (path: string): Promise<unknown> => {
   }
 };
 
-export const executeDemoScan = async (input: {
+interface DemoScanInput {
   readonly mode: DemoMode;
   readonly repoDir: string;
   readonly reportDir: string;
@@ -157,12 +165,23 @@ export const executeDemoScan = async (input: {
   readonly requireOssHits: boolean;
   readonly requirePiCall: boolean;
   readonly configPath?: string;
-}): Promise<DemoRunSummary> => {
+}
+
+const scanDemo = async (input: DemoScanInput): Promise<void> => {
   await runCli(
-    scanArguments(input.mode, input.repoDir, input.reportDir, input.configPath),
+    scanArguments({
+      mode: input.mode,
+      repoDir: input.repoDir,
+      reportDir: input.reportDir,
+      configPath: input.configPath,
+    }),
     input.repoDir,
     await scanEnv(input.mode, input.historyPath, input.configPath),
   );
+};
+
+export const executeDemoScan = async (input: DemoScanInput): Promise<DemoRunSummary> => {
+  await scanDemo(input);
   const pathHashes = await hashDemoPaths(input.repoDir, input.paths);
   return summarizeDemoRun({
     mode: input.mode,

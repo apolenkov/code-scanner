@@ -1,3 +1,4 @@
+// Tests for the release signing GitHub workflow.
 import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
@@ -31,7 +32,9 @@ describe("release signature workflow", () => {
     expect(checksumAt).toBeGreaterThan(downloadAt);
     expect(signAt).toBeGreaterThan(checksumAt);
   });
+});
 
+describe("release signature workflow signing", () => {
   it("installs a pinned cosign", () => {
     expect(workflow).toMatch(/sigstore\/cosign-installer@[0-9a-f]{40} # v\d+\.\d+\.\d+/);
     expect(workflow).toMatch(/cosign-release: v\d+\.\d+\.\d+/);
@@ -48,7 +51,9 @@ describe("release signature workflow", () => {
     expect(workflow).toContain('--certificate-oidc-issuer "$SIGNER_ISSUER"');
     expect(workflow).toContain("SIGNER_ISSUER: https://token.actions.githubusercontent.com");
   });
+});
 
+describe("release signature workflow upload", () => {
   it("publishes only the verified bundle and checks it after upload", () => {
     const uploadAt = workflow.indexOf("gh release upload");
     expect(uploadAt).toBeGreaterThanOrEqual(0);
@@ -67,11 +72,13 @@ describe("release signature workflow", () => {
     const steps = workflow.split(/^ {6}- name: /m).slice(1);
     const ghSteps = steps.filter((step) => step.includes("gh release "));
     expect(ghSteps).toHaveLength(3);
-    for (const step of ghSteps) {
+    ghSteps.forEach((step) => {
       expect(step).not.toMatch(/^ {8}GH_REPO:/m);
-    }
+    });
   });
+});
 
+describe("release signature workflow assets", () => {
   it("does not build release assets in CI", () => {
     expect(workflow).not.toContain("pnpm build");
     expect(workflow).not.toContain("release-tarball.ts");
