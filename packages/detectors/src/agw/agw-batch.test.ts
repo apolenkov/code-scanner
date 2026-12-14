@@ -3,19 +3,11 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type {
-  DetectorInput,
-  DetectorResult,
-  FileItem,
-  ScanDeps,
-} from "@codescan/core";
+import type { DetectorInput, DetectorResult, FileItem, ScanDeps } from "@codescan/core";
 import { runScan } from "@codescan/core";
 import { describe, expect, it } from "vitest";
 
-import {
-  listFixturePaths,
-  materializeDemoFixture,
-} from "../../../../tools/demo-fixture.js";
+import { listFixturePaths, materializeDemoFixture } from "../../../../tools/demo-fixture.js";
 import { createAgwDetector } from "./agw.detector.js";
 
 /** Mirrors the production separator on purpose: a change must fail here. */
@@ -47,9 +39,10 @@ interface FakeEntity {
  * an e-mail. Every occurrence is replaced, one mapping entry per unique
  * original. */
 const detect = (text: string): readonly FakeEntity[] => [
-  ...[...text.matchAll(/[А-ЯЁ][а-яё]+ [А-ЯЁ][а-яё]+ [А-ЯЁ][а-яё]+/g)].map(
-    (m) => ({ original: m[0], type: "PERSON" }),
-  ),
+  ...[...text.matchAll(/[А-ЯЁ][а-яё]+ [А-ЯЁ][а-яё]+ [А-ЯЁ][а-яё]+/g)].map((m) => ({
+    original: m[0],
+    type: "PERSON",
+  })),
   ...[...text.matchAll(/\b\w+@\w+\.\w+/g)].map((m) => ({
     original: m[0],
     type: "EMAIL_ADDRESS",
@@ -98,29 +91,20 @@ const createFakeAgw = (options: FakeOptions = {}) => {
   const threads = new Map<string, Thread>();
   const replaceIn = (text: string, original: string, placeholder: string) => {
     const kept =
-      text.includes(AGW_PACK_SEPARATOR) &&
-      (options.keepFirstWhenPacked ?? []).includes(original)
+      text.includes(AGW_PACK_SEPARATOR) && (options.keepFirstWhenPacked ?? []).includes(original)
         ? text.indexOf(original) + original.length
         : 0;
-    return (
-      text.slice(0, kept) + text.slice(kept).replaceAll(original, placeholder)
-    );
+    return text.slice(0, kept) + text.slice(kept).replaceAll(original, placeholder);
   };
   const anonymized = ({ text, entities }: Thread): string =>
     // An entity absent from the text still shows up as a placeholder —
     // what AGW does when it rewrote something the mapping cannot locate.
-    entities.reduce(
-      (acc, e) => replaceIn(acc, e.original, e.placeholder),
-      text,
-    ) +
+    entities.reduce((acc, e) => replaceIn(acc, e.original, e.placeholder), text) +
     entities
       .filter((e) => !text.includes(e.original))
       .map((e) => ` ${e.placeholder}`)
       .join("");
-  const fetchImpl = ((
-    url: Parameters<typeof fetch>[0] | URL,
-    init?: RequestInit,
-  ) => {
+  const fetchImpl = ((url: Parameters<typeof fetch>[0] | URL, init?: RequestInit) => {
     const target = urlOf(url);
     if (init?.method === "POST") {
       const { text } = JSON.parse(init.body as string) as { text: string };
@@ -132,23 +116,16 @@ const createFakeAgw = (options: FakeOptions = {}) => {
       const threadId = `t${String(submitted.length)}`;
       threads.set(threadId, {
         text,
-        entities: numbered([
-          ...detect(text),
-          ...(options.extraEntities?.(text) ?? []),
-        ]),
+        entities: numbered([...detect(text), ...(options.extraEntities?.(text) ?? [])]),
       });
-      return Promise.resolve(
-        jsonResponse(202, { status: "CREATED", threadId, taskId: "k" }),
-      );
+      return Promise.resolve(jsonResponse(202, { status: "CREATED", threadId, taskId: "k" }));
     }
     const thread = threads.get(threadIdOf(target)) ?? {
       text: "",
       entities: [],
     };
     if (target.includes("/mapping")) {
-      return Promise.resolve(
-        jsonResponse(200, { text: thread.entities, file: null }),
-      );
+      return Promise.resolve(jsonResponse(200, { text: thread.entities, file: null }));
     }
     return Promise.resolve(
       jsonResponse(200, {
@@ -205,9 +182,7 @@ describe("agw scanBatch", () => {
       ...options,
       fetchImpl: packed.fetchImpl,
     });
-    const actual = await batchOf(detector).scanBatch(
-      files.map((f) => inputOf(f)),
-    );
+    const actual = await batchOf(detector).scanBatch(files.map((f) => inputOf(f)));
     expect(actual).toEqual(expected);
     expect(packed.submitted).toHaveLength(1);
     expect(packed.submitted[0]).toContain(AGW_PACK_SEPARATOR);
@@ -217,9 +192,7 @@ describe("agw scanBatch", () => {
   it("maps CRLF, astral and empty files to the right lines", async () => {
     const { fetchImpl } = createFakeAgw();
     const detector = createAgwDetector({ ...options, fetchImpl });
-    const results = await batchOf(detector).scanBatch(
-      files.map((f) => inputOf(f)),
-    );
+    const results = await batchOf(detector).scanBatch(files.map((f) => inputOf(f)));
     const lines = results.map((r) =>
       r.status === "ok" ? r.findings.map((f) => f.span?.startLine) : r.status,
     );
@@ -236,9 +209,7 @@ describe("agw scanBatch", () => {
       fetchImpl,
       chunkChars: 300,
     });
-    const results = await batchOf(detector).scanBatch(
-      many.map((f) => inputOf(f)),
-    );
+    const results = await batchOf(detector).scanBatch(many.map((f) => inputOf(f)));
     expect(results.every((r) => r.status === "ok")).toBe(true);
     expect(submitted.length).toBeGreaterThan(1);
     expect(submitted.every((t) => t.length <= 300)).toBe(true);
@@ -260,8 +231,7 @@ describe("agw scanBatch", () => {
 
   it("retries members one by one when the packed request is rejected", async () => {
     const fake = createFakeAgw({
-      rejectWhen: (text) =>
-        text.includes(AGW_PACK_SEPARATOR) ? 400 : undefined,
+      rejectWhen: (text) => (text.includes(AGW_PACK_SEPARATOR) ? 400 : undefined),
     });
     const detector = createAgwDetector({
       ...options,
@@ -271,9 +241,7 @@ describe("agw scanBatch", () => {
       createAgwDetector({ ...options, fetchImpl: createFakeAgw().fetchImpl }),
       files,
     );
-    const results = await batchOf(detector).scanBatch(
-      files.map((f) => inputOf(f)),
-    );
+    const results = await batchOf(detector).scanBatch(files.map((f) => inputOf(f)));
     expect(results).toEqual(reference);
     expect(fake.submitted).toHaveLength(1 + 4);
   });
@@ -284,12 +252,14 @@ describe("agw scanBatch", () => {
       ...options,
       fetchImpl: fake.fetchImpl,
     });
-    const results = await batchOf(detector).scanBatch(
-      files.map((f) => inputOf(f)),
-    );
-    expect(
-      results.map((r) => (r.status === "error" ? r.code : r.status)),
-    ).toEqual(["agw-auth", "agw-auth", "skipped", "agw-auth", "agw-auth"]);
+    const results = await batchOf(detector).scanBatch(files.map((f) => inputOf(f)));
+    expect(results.map((r) => (r.status === "error" ? r.code : r.status))).toEqual([
+      "agw-auth",
+      "agw-auth",
+      "skipped",
+      "agw-auth",
+      "agw-auth",
+    ]);
     expect(fake.submitted).toHaveLength(1);
   });
 
@@ -309,9 +279,7 @@ describe("agw scanBatch", () => {
       ...options,
       fetchImpl: fake.fetchImpl,
     });
-    const results = await batchOf(detector).scanBatch(
-      glued.map((f) => inputOf(f)),
-    );
+    const results = await batchOf(detector).scanBatch(glued.map((f) => inputOf(f)));
     expect(fake.submitted).toHaveLength(1 + 2);
     expect(results.map((r) => r.status)).toEqual(["ok", "ok", "ok"]);
     expect(results[0]?.status === "ok" && results[0].findings).toEqual([]);
@@ -321,9 +289,7 @@ describe("agw scanBatch", () => {
   it("rescans per file when an entity's text also sits unreplaced in another member", async () => {
     const fake = createFakeAgw({
       extraEntities: (text) =>
-        text.includes("inn 12345678")
-          ? [{ original: "12345678", type: "INN" }]
-          : [],
+        text.includes("inn 12345678") ? [{ original: "12345678", type: "INN" }] : [],
       keepFirstWhenPacked: ["12345678"],
     });
     const detector = createAgwDetector({
@@ -331,9 +297,7 @@ describe("agw scanBatch", () => {
       fetchImpl: fake.fetchImpl,
     });
     const results = await batchOf(detector).scanBatch(
-      [item("h.txt", "sha 12345678"), item("i.txt", "inn 12345678")].map((f) =>
-        inputOf(f),
-      ),
+      [item("h.txt", "sha 12345678"), item("i.txt", "inn 12345678")].map((f) => inputOf(f)),
     );
     expect(fake.submitted).toHaveLength(1 + 2);
     expect(results[0]?.status === "ok" && results[0].findings).toEqual([]);
@@ -343,9 +307,7 @@ describe("agw scanBatch", () => {
   it("rescans per file when an entity cannot be placed", async () => {
     const fake = createFakeAgw({
       extraEntities: (text) =>
-        text.includes(AGW_PACK_SEPARATOR)
-          ? [{ original: "нет такого", type: "PERSON" }]
-          : [],
+        text.includes(AGW_PACK_SEPARATOR) ? [{ original: "нет такого", type: "PERSON" }] : [],
     });
     const detector = createAgwDetector({
       ...options,
@@ -445,9 +407,7 @@ describe("agw packing through the orchestrator", () => {
     const texts = new Map(
       Array.from({ length: 300 }, (_, i) => [
         `d/f${String(i).padStart(4, "0")}.txt`,
-        i % 25 === 0
-          ? `Иванов Иван Иванович ${String(i)}`
-          : `значение ${String(i)}`,
+        i % 25 === 0 ? `Иванов Иван Иванович ${String(i)}` : `значение ${String(i)}`,
       ]),
     );
     const single = await scanRepo(texts, false);
@@ -466,8 +426,7 @@ describe("agw packing through the orchestrator", () => {
       const texts = new Map(
         await Promise.all(
           (await listFixturePaths(root)).map(
-            async (path) =>
-              [path, await readFile(join(root, path), "utf8")] as const,
+            async (path) => [path, await readFile(join(root, path), "utf8")] as const,
           ),
         ),
       );

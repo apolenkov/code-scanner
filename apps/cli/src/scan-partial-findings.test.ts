@@ -16,8 +16,7 @@ import { main } from "./main.js";
 const REAL_SCAN_TIMEOUT_MS = 30_000;
 
 vi.mock("./viewer-template.js", () => ({
-  loadHtmlTemplate: () =>
-    Promise.resolve("<!doctype html><script>__REPORT_JSON__</script>"),
+  loadHtmlTemplate: () => Promise.resolve("<!doctype html><script>__REPORT_JSON__</script>"),
 }));
 
 const git = (args: readonly string[]): void => {
@@ -28,9 +27,7 @@ const git = (args: readonly string[]): void => {
 const roots: string[] = [];
 
 afterEach(async () => {
-  await Promise.all(
-    roots.splice(0).map((dir) => rm(dir, { recursive: true, force: true })),
-  );
+  await Promise.all(roots.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
 });
 
 /** Assembled at run time so no token-shaped literal lives in the tree. */
@@ -59,10 +56,7 @@ describe("scan with a failing name check", () => {
       git(["-C", repo, "add", "."]);
       // 1 ms is shorter than a worker start: the name check always times out.
       const config = join(root, "config.json");
-      await writeFile(
-        config,
-        JSON.stringify({ schemaVersion: 1, fioTaskTimeoutMs: 1 }),
-      );
+      await writeFile(config, JSON.stringify({ schemaVersion: 1, fioTaskTimeoutMs: 1 }));
 
       const code = await main(
         ["scan", repo, "--streams", "oss", "--config", config, "--out", out],
@@ -81,9 +75,7 @@ describe("scan with a failing name check", () => {
       const findings = await readFile(join(out, "findings.json"), "utf8");
       expect(findings).toContain("credential-secret");
       expect(findings).not.toContain(syntheticToken());
-      const summary = JSON.parse(
-        await readFile(join(out, "summary.json"), "utf8"),
-      ) as unknown;
+      const summary = JSON.parse(await readFile(join(out, "summary.json"), "utf8")) as unknown;
       expect(summary).toMatchObject({
         coverage: { oss: { checked: 0, errors: 1 } },
         diagnostics: [{ code: "oss-fio-timeout", path: "config.ts" }],
@@ -92,14 +84,12 @@ describe("scan with a failing name check", () => {
       expect(db.prepare("SELECT kind FROM findings").all()).toEqual([
         expect.objectContaining({ kind: "credential-secret" }),
       ]);
-      expect(db.prepare("SELECT verdict, error_code FROM files").all()).toEqual(
-        [
-          expect.objectContaining({
-            verdict: "error",
-            error_code: "oss-fio-timeout",
-          }),
-        ],
-      );
+      expect(db.prepare("SELECT verdict, error_code FROM files").all()).toEqual([
+        expect.objectContaining({
+          verdict: "error",
+          error_code: "oss-fio-timeout",
+        }),
+      ]);
       db.close();
     },
     REAL_SCAN_TIMEOUT_MS,

@@ -4,19 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { Io } from "../io.js";
 import type { ResolvedInput } from "../scan-input.js";
-import {
-  pinnedCacheOf,
-  piPinSourceNote,
-  resolveEndpointPin,
-} from "./endpoint-resolve.js";
+import { pinnedCacheOf, piPinSourceNote, resolveEndpointPin } from "./endpoint-resolve.js";
 import { TEST_PI_PROVIDER } from "./provider.fixture.js";
 
 const PINS = { modelRevision: "m/one", routeFingerprint: "fp+route" };
 
-const inputOf = (
-  pi: unknown,
-  streams: readonly string[] = ["pi"],
-): ResolvedInput =>
+const inputOf = (pi: unknown, streams: readonly string[] = ["pi"]): ResolvedInput =>
   ({
     config: {
       streams,
@@ -58,11 +51,7 @@ describe("resolveEndpointPin", () => {
 
   it("replaces the section with the reported pins and sets a guard", async () => {
     const probe = vi.fn(() => Promise.resolve(ok()));
-    const resolved = await resolveEndpointPin(
-      inputOf({ pinFromEndpoint: true }),
-      ioOf(),
-      probe,
-    );
+    const resolved = await resolveEndpointPin(inputOf({ pinFromEndpoint: true }), ioOf(), probe);
     expect(resolved.config.pi).toEqual(PINS);
     expect(resolved.piPinSource).toBe("endpoint");
     expect(await resolved.piPinGuard?.()).toBe("same");
@@ -70,25 +59,20 @@ describe("resolveEndpointPin", () => {
     expect(await resolved.piPinGuard?.()).toBe("changed");
     probe.mockResolvedValueOnce({
       ok: false,
-      reason:
-        "two probes disagreed — the endpoint balances the load, pin manually",
+      reason: "two probes disagreed — the endpoint balances the load, pin manually",
     });
     expect(await resolved.piPinGuard?.()).toEqual({
-      unconfirmed:
-        "two probes disagreed — the endpoint balances the load, pin manually",
+      unconfirmed: "two probes disagreed — the endpoint balances the load, pin manually",
     });
   });
 
   it("runs unpinned with one reason line when the endpoint gives no stable pin", async () => {
     const io = ioOf();
-    const resolved = await resolveEndpointPin(
-      inputOf({ pinFromEndpoint: true }),
-      io,
-      () =>
-        Promise.resolve({
-          ok: false,
-          reason: "the endpoint did not report system_fingerprint",
-        }),
+    const resolved = await resolveEndpointPin(inputOf({ pinFromEndpoint: true }), io, () =>
+      Promise.resolve({
+        ok: false,
+        reason: "the endpoint did not report system_fingerprint",
+      }),
     );
     expect(resolved.config.pi).toBeUndefined();
     expect(resolved.piPinGuard).toBeUndefined();

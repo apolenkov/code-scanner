@@ -30,9 +30,7 @@ describe("useFindingContext", () => {
     const api = {
       context: vi.fn(() => Promise.resolve(body("hello"))),
     } as unknown as DashboardApi;
-    const { result } = renderHook(() =>
-      useFindingContext(api, "s1", "docs/CONTEXT.md", 433),
-    );
+    const { result } = renderHook(() => useFindingContext(api, "s1", "docs/CONTEXT.md", 433));
     expect(result.current.status).toBe("idle");
     act(() => {
       result.current.load();
@@ -55,9 +53,7 @@ describe("useFindingContext", () => {
         .mockReturnValueOnce(first.promise)
         .mockResolvedValueOnce(body("second")),
     } as unknown as DashboardApi;
-    const { result } = renderHook(() =>
-      useFindingContext(api, "s1", "docs/CONTEXT.md", 433),
-    );
+    const { result } = renderHook(() => useFindingContext(api, "s1", "docs/CONTEXT.md", 433));
     act(() => {
       result.current.load();
     });
@@ -82,9 +78,7 @@ describe("useFindingContext", () => {
       const api = {
         context: vi.fn(() => gate.promise),
       } as unknown as DashboardApi;
-      const { result } = renderHook(() =>
-        useFindingContext(api, "s1", "docs/CONTEXT.md", 433),
-      );
+      const { result } = renderHook(() => useFindingContext(api, "s1", "docs/CONTEXT.md", 433));
       act(() => {
         result.current.load();
       });
@@ -109,9 +103,7 @@ describe("useFindingContext", () => {
         .mockReturnValueOnce(hanging.promise)
         .mockResolvedValueOnce(body("second")),
     } as unknown as DashboardApi;
-    const { result } = renderHook(() =>
-      useFindingContext(api, "s1", "docs/CONTEXT.md", 433),
-    );
+    const { result } = renderHook(() => useFindingContext(api, "s1", "docs/CONTEXT.md", 433));
     act(() => {
       result.current.load();
     });
@@ -130,9 +122,7 @@ describe("useFindingContext", () => {
     const api = {
       context: vi.fn(() => Promise.reject(new Error("boom"))),
     } as unknown as DashboardApi;
-    const { result } = renderHook(() =>
-      useFindingContext(api, "s1", "docs/CONTEXT.md", 433),
-    );
+    const { result } = renderHook(() => useFindingContext(api, "s1", "docs/CONTEXT.md", 433));
     act(() => {
       result.current.load();
     });
@@ -172,12 +162,8 @@ describe("useFindingContext", () => {
         .mockReturnValueOnce(first.promise)
         .mockResolvedValue(body("second")),
     } as unknown as DashboardApi;
-    const hookA = renderHook(() =>
-      useFindingContext(api, "s1", "docs/A.md", 1),
-    );
-    const hookB = renderHook(() =>
-      useFindingContext(api, "s1", "docs/B.md", 2),
-    );
+    const hookA = renderHook(() => useFindingContext(api, "s1", "docs/A.md", 1));
+    const hookB = renderHook(() => useFindingContext(api, "s1", "docs/B.md", 2));
     act(() => {
       hookA.result.current.load();
     });
@@ -223,12 +209,8 @@ describe("useFindingContext", () => {
           });
         }),
     } as unknown as DashboardApi;
-    const firstHook = renderHook(() =>
-      useFindingContext(api, "s1", "docs/A.md", 1),
-    );
-    const secondHook = renderHook(() =>
-      useFindingContext(api, "s1", "docs/B.md", 2),
-    );
+    const firstHook = renderHook(() => useFindingContext(api, "s1", "docs/A.md", 1));
+    const secondHook = renderHook(() => useFindingContext(api, "s1", "docs/B.md", 2));
     act(() => {
       firstHook.result.current.load();
       secondHook.result.current.load();
@@ -238,22 +220,13 @@ describe("useFindingContext", () => {
     act(() => {
       first.resolve(body("one"));
     });
-    await waitFor(() =>
-      expect(secondHook.result.current.status).toBe("loading"),
-    );
+    await waitFor(() => expect(secondHook.result.current.status).toBe("loading"));
     expect(order).toContain("second-start");
     act(() => {
       second.resolve(body("two"));
     });
     await waitFor(() => expect(firstHook.result.current.status).toBe("loaded"));
-    await waitFor(() =>
-      expect(secondHook.result.current.status).toBe("loaded"),
-    );
-    expect(order).toEqual([
-      "first-start",
-      "first-end",
-      "second-start",
-      "second-end",
-    ]);
+    await waitFor(() => expect(secondHook.result.current.status).toBe("loaded"));
+    expect(order).toEqual(["first-start", "first-end", "second-start", "second-end"]);
   });
 });

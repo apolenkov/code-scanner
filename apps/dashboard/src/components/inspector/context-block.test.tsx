@@ -42,9 +42,7 @@ describe("ContextBlock", () => {
     expect(current?.textContent).toContain("▶");
     expect(screen.getByText("Баранов А. В.").tagName).toBe("MARK");
     expect(screen.getByText(/line truncated/)).toBeDefined();
-    expect(
-      screen.getByText(/read from your repository and is not stored/),
-    ).toBeDefined();
+    expect(screen.getByText(/read from your repository and is not stored/)).toBeDefined();
   });
 
   it("hides line numbers from assistive tech and selection", () => {

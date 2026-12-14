@@ -20,14 +20,10 @@ import type { UiProgressEvent } from "./dto.js";
 import { createUiRunManager } from "./run-manager.js";
 
 vi.mock("../viewer-template.js", async () =>
-  (
-    await import("../test-utils/ui-run-manager-mocks.fixture.js")
-  ).viewerTemplateMock(),
+  (await import("../test-utils/ui-run-manager-mocks.fixture.js")).viewerTemplateMock(),
 );
 vi.mock("./streams.js", async (importOriginal) =>
-  (await import("../test-utils/ui-run-manager-mocks.fixture.js")).streamsMock(
-    importOriginal,
-  ),
+  (await import("../test-utils/ui-run-manager-mocks.fixture.js")).streamsMock(importOriginal),
 );
 
 describe("createUiRunManager foreign active-job progress", () => {
@@ -57,10 +53,9 @@ describe("createUiRunManager foreign active-job progress", () => {
 
     await manager.stop(id);
 
-    await vi.waitFor(
-      () => expect(store.getScan(id)?.status).toBe("stopped-manual"),
-      { timeout: 5000 },
-    );
+    await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("stopped-manual"), {
+      timeout: 5000,
+    });
     expect(store.lockState(id)).toBeUndefined();
     expect(store.files(id)).toHaveLength(1);
   });
@@ -78,9 +73,7 @@ describe("createUiRunManager foreign active-job progress", () => {
       };
       const initial = createUiRunManager(options);
       const { id } = await initial.start({ targetDir: repo, streams: ["agw"] });
-      await vi.waitFor(() =>
-        expect(store.getScan(id)?.status).toBe("completed"),
-      );
+      await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"));
       const probing = deferred();
       const release = deferred();
       const manager = createUiRunManager({
@@ -152,11 +145,7 @@ describe("createUiRunManager foreign active-job progress", () => {
             },
           })),
           close: async () => {
-            if (
-              state.retry &&
-              input.streams.length === 1 &&
-              input.streams[0] === "agw"
-            ) {
+            if (state.retry && input.streams.length === 1 && input.streams[0] === "agw") {
               cleaning.resolve();
               await release.promise;
             }
@@ -167,9 +156,7 @@ describe("createUiRunManager foreign active-job progress", () => {
         targetDir: repo,
         streams: ["oss", "agw"],
       });
-      await vi.waitFor(() =>
-        expect(store.getScan(id)?.status).toBe("completed"),
-      );
+      await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"));
       store.setStreamSkipped(id, ["oss", "agw"]);
       state.retry = true;
       await manager.finishSkipped(id);
@@ -263,10 +250,7 @@ describe("createUiRunManager foreign active-job progress", () => {
         "checked.ts",
       ]);
       await writeFile(join(repo, "b.ts"), "export const b = 2;\n");
-      await writeFile(
-        join(repo, "checked.ts"),
-        "export const checked = true;\n",
-      );
+      await writeFile(join(repo, "checked.ts"), "export const checked = true;\n");
       execFileSync(GIT_COMMAND, ["add", "b.ts", "checked.ts"], { cwd: repo });
       execFileSync(GIT_COMMAND, ["commit", "--quiet", "-m", "second file"], {
         cwd: repo,
@@ -292,8 +276,7 @@ describe("createUiRunManager foreign active-job progress", () => {
               const failed =
                 id === "agw" &&
                 item.path !== "checked.ts" &&
-                (state.round === 0 ||
-                  (state.round === 1 && item.path === "b.ts"));
+                (state.round === 0 || (state.round === 1 && item.path === "b.ts"));
               return Promise.resolve(
                 failed
                   ? { status: "error", code: "synthetic-failure" }
@@ -323,9 +306,7 @@ describe("createUiRunManager foreign active-job progress", () => {
       await manager.retryStream(id, { detectorId: "agw" });
       await vi.waitFor(() => expect(store.lockState(id)).toBeUndefined());
       expect(calls).toEqual(["b.ts"]);
-      expect(
-        store.files(id).every((file) => file.streams.get("agw") === "checked"),
-      ).toBe(true);
+      expect(store.files(id).every((file) => file.streams.get("agw") === "checked")).toBe(true);
       await manager.shutdown();
     },
     REAL_SCAN_TIMEOUT_MS,

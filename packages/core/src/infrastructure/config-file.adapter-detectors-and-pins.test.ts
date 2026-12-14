@@ -46,9 +46,7 @@ describe("parseConfigFile — customDetectors", () => {
   });
 
   it("rejects a duplicate id and an id reserved by a first-party stream", () => {
-    const dup = parseErrorOf(
-      JSON.stringify({ customDetectors: [commandEntry, commandEntry] }),
-    );
+    const dup = parseErrorOf(JSON.stringify({ customDetectors: [commandEntry, commandEntry] }));
     expect((dup as ConfigFileError).key).toBe("customDetectors[1].id");
 
     const reserved = parseErrorOf(
@@ -77,9 +75,7 @@ describe("parseConfigFile — customDetectors", () => {
     );
     expect(legacyId).toBeInstanceOf(ConfigFileError);
     expect((legacyId as ConfigFileError).key).toBe("customDetectors[0].id");
-    expect((legacyId as ConfigFileError).message).toContain(
-      "reserved by a first-party stream",
-    );
+    expect((legacyId as ConfigFileError).message).toContain("reserved by a first-party stream");
   });
 
   it("rejects an http entry without endpoint / a command entry without command", () => {
@@ -104,9 +100,7 @@ describe("parseConfigFile — customDetectors", () => {
   });
 
   it("rejects kind values outside command|http", () => {
-    const error = parseErrorOf(
-      JSON.stringify({ customDetectors: [{ id: "z", kind: "grpc" }] }),
-    );
+    const error = parseErrorOf(JSON.stringify({ customDetectors: [{ id: "z", kind: "grpc" }] }));
     expect((error as ConfigFileError).key).toBe("customDetectors[0].kind");
   });
 
@@ -122,14 +116,10 @@ describe("parseConfigFile — customDetectors", () => {
   it("rejects headersEnv values that are not env-var names", () => {
     const error = parseErrorOf(
       JSON.stringify({
-        customDetectors: [
-          { ...httpEntry, headersEnv: { "X-Key": "not an env name!!" } },
-        ],
+        customDetectors: [{ ...httpEntry, headersEnv: { "X-Key": "not an env name!!" } }],
       }),
     );
-    expect((error as ConfigFileError).key).toBe(
-      "customDetectors[0].headersEnv",
-    );
+    expect((error as ConfigFileError).key).toBe("customDetectors[0].headersEnv");
   });
 
   it.each(["CODESCAN_BASELINE_KEY", "codescan_ui_token", "CODE_SCANNER_X"])(
@@ -140,12 +130,8 @@ describe("parseConfigFile — customDetectors", () => {
           customDetectors: [{ ...httpEntry, headersEnv: { "X-Key": name } }],
         }),
       );
-      expect((error as ConfigFileError).key).toBe(
-        "customDetectors[0].headersEnv",
-      );
-      expect((error as Error).message).toContain(
-        `headersEnv must not reference ${name}`,
-      );
+      expect((error as ConfigFileError).key).toBe("customDetectors[0].headersEnv");
+      expect((error as Error).message).toContain(`headersEnv must not reference ${name}`);
     },
   );
 
@@ -153,15 +139,11 @@ describe("parseConfigFile — customDetectors", () => {
     const conc = parseErrorOf(
       JSON.stringify({ customDetectors: [{ ...httpEntry, concurrency: 0 }] }),
     );
-    expect((conc as ConfigFileError).key).toBe(
-      "customDetectors[0].concurrency",
-    );
+    expect((conc as ConfigFileError).key).toBe("customDetectors[0].concurrency");
     const timeout = parseErrorOf(
       JSON.stringify({ customDetectors: [{ ...httpEntry, timeoutMs: -1 }] }),
     );
-    expect((timeout as ConfigFileError).key).toBe(
-      "customDetectors[0].timeoutMs",
-    );
+    expect((timeout as ConfigFileError).key).toBe("customDetectors[0].timeoutMs");
   });
 });
 
@@ -171,8 +153,7 @@ describe("parseConfigFile — pi deployment pins", () => {
       parseConfigFile(
         JSON.stringify({
           pi: {
-            modelRevision:
-              "d261518e5a539ad0bdc748dd6088fa634c996b294b2988be64d04bbdef663db0",
+            modelRevision: "d261518e5a539ad0bdc748dd6088fa634c996b294b2988be64d04bbdef663db0",
             routeFingerprint:
               "relay:2b8d43224677ecbf9404a392c13044b2d68e495c6920cbf73ccc1d942eeec8b7",
           },
@@ -180,27 +161,18 @@ describe("parseConfigFile — pi deployment pins", () => {
         CONFIG_NAME,
       ).pi,
     ).toEqual({
-      modelRevision:
-        "d261518e5a539ad0bdc748dd6088fa634c996b294b2988be64d04bbdef663db0",
-      routeFingerprint:
-        "relay:2b8d43224677ecbf9404a392c13044b2d68e495c6920cbf73ccc1d942eeec8b7",
+      modelRevision: "d261518e5a539ad0bdc748dd6088fa634c996b294b2988be64d04bbdef663db0",
+      routeFingerprint: "relay:2b8d43224677ecbf9404a392c13044b2d68e495c6920cbf73ccc1d942eeec8b7",
     });
   });
 
   it("accepts pinFromEndpoint alone, only as the literal true", () => {
     expect(
-      parseConfigFile(
-        JSON.stringify({ pi: { pinFromEndpoint: true } }),
-        CONFIG_NAME,
-      ).pi,
+      parseConfigFile(JSON.stringify({ pi: { pinFromEndpoint: true } }), CONFIG_NAME).pi,
     ).toEqual({ pinFromEndpoint: true });
     for (const bad of [false, "true", 1, null]) {
       expect(
-        (
-          parseErrorOf(
-            JSON.stringify({ pi: { pinFromEndpoint: bad } }),
-          ) as ConfigFileError
-        ).key,
+        (parseErrorOf(JSON.stringify({ pi: { pinFromEndpoint: bad } })) as ConfigFileError).key,
       ).toBe("pi.pinFromEndpoint");
     }
   });
@@ -230,10 +202,7 @@ describe("parseConfigFile — pi deployment pins", () => {
     );
     expect(both.piProvider).toEqual(provider);
     expect(both.pi).toEqual({ pinFromEndpoint: true });
-    const partial = parseConfigFile(
-      JSON.stringify({ pi: { providerId: "prov-1" } }),
-      CONFIG_NAME,
-    );
+    const partial = parseConfigFile(JSON.stringify({ pi: { providerId: "prov-1" } }), CONFIG_NAME);
     expect(partial.piProvider).toEqual({ providerId: "prov-1" });
     expect(parseConfigFile("{}", CONFIG_NAME).piProvider).toBeUndefined();
   });
@@ -252,11 +221,7 @@ describe("parseConfigFile — pi deployment pins", () => {
       42,
     ]) {
       expect(
-        (
-          parseErrorOf(
-            JSON.stringify({ pi: { apiKeyEnv: bad } }),
-          ) as ConfigFileError
-        ).key,
+        (parseErrorOf(JSON.stringify({ pi: { apiKeyEnv: bad } })) as ConfigFileError).key,
       ).toBe("pi.apiKeyEnv");
     }
   });
@@ -272,40 +237,25 @@ describe("parseConfigFile — pi deployment pins", () => {
       ["modelId", "m".repeat(101)],
     ]) {
       expect(
-        (
-          parseErrorOf(
-            JSON.stringify({ pi: { [key ?? ""]: bad } }),
-          ) as ConfigFileError
-        ).key,
+        (parseErrorOf(JSON.stringify({ pi: { [key ?? ""]: bad } })) as ConfigFileError).key,
       ).toBe(`pi.${key ?? ""}`);
     }
   });
 
   it("requires both identity fields together", () => {
     expect(
-      (
-        parseErrorOf(
-          JSON.stringify({ pi: { modelRevision: "rev-1" } }),
-        ) as ConfigFileError
-      ).key,
+      (parseErrorOf(JSON.stringify({ pi: { modelRevision: "rev-1" } })) as ConfigFileError).key,
     ).toBe("pi.routeFingerprint");
     expect(
-      (
-        parseErrorOf(
-          JSON.stringify({ pi: { routeFingerprint: "route-1" } }),
-        ) as ConfigFileError
-      ).key,
+      (parseErrorOf(JSON.stringify({ pi: { routeFingerprint: "route-1" } })) as ConfigFileError)
+        .key,
     ).toBe("pi.modelRevision");
   });
 
   it("rejects unsafe pin values and unknown keys naming the key", () => {
     const planted = ["pass", "word=INJECTION"].join("");
     expect(
-      (
-        parseErrorOf(
-          JSON.stringify({ pi: { modelRevision: planted } }),
-        ) as ConfigFileError
-      ).key,
+      (parseErrorOf(JSON.stringify({ pi: { modelRevision: planted } })) as ConfigFileError).key,
     ).toBe("pi.modelRevision");
     expect(
       (
@@ -316,8 +266,6 @@ describe("parseConfigFile — pi deployment pins", () => {
         ) as ConfigFileError
       ).key,
     ).toBe("pi.extra");
-    expect(
-      (parseErrorOf(JSON.stringify({ pi: 4 })) as ConfigFileError).key,
-    ).toBe("pi");
+    expect((parseErrorOf(JSON.stringify({ pi: 4 })) as ConfigFileError).key).toBe("pi");
   });
 });

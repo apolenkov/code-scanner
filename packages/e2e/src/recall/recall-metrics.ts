@@ -4,17 +4,8 @@
 
 import type { FindingKind } from "@codescan/core";
 
-import type {
-  MatchResult,
-  ObservedFinding,
-  RecallStream,
-} from "./recall-match.js";
-import {
-  categoryOf,
-  compareText,
-  matchFindings,
-  streamFindings,
-} from "./recall-match.js";
+import type { MatchResult, ObservedFinding, RecallStream } from "./recall-match.js";
+import { categoryOf, compareText, matchFindings, streamFindings } from "./recall-match.js";
 import type { RecallLabel } from "./recall-types.js";
 
 export interface Counts {
@@ -89,8 +80,7 @@ const countsOf = (tp: number, fn: number, fp: number): Counts => ({
   precision: ratio(tp, tp + fp),
 });
 
-const sortedKeys = <T>(map: ReadonlyMap<string, T>): string[] =>
-  [...map.keys()].sort(compareText);
+const sortedKeys = <T>(map: ReadonlyMap<string, T>): string[] => [...map.keys()].sort(compareText);
 
 const tally = (
   match: MatchResult,
@@ -115,9 +105,7 @@ const tally = (
 };
 
 const expectedFrom = (label: RecallLabel, stream: RecallStream): boolean =>
-  stream === "merged"
-    ? label.expectedBy.length > 0
-    : label.expectedBy.includes(stream);
+  stream === "merged" ? label.expectedBy.length > 0 : label.expectedBy.includes(stream);
 
 const contractOf = (
   labels: readonly RecallLabel[],
@@ -125,10 +113,7 @@ const contractOf = (
 ): ContractCounts => ({
   expected: labels.length,
   found: labels.filter((label) => matched.has(label.caseId)).length,
-  recall: ratio(
-    labels.filter((label) => matched.has(label.caseId)).length,
-    labels.length,
-  ),
+  recall: ratio(labels.filter((label) => matched.has(label.caseId)).length, labels.length),
 });
 
 const contractMetrics = (
@@ -138,9 +123,7 @@ const contractMetrics = (
 ): Pick<StreamMetrics, "contract" | "contractMissed"> => {
   const matched = new Set(match.pairs.map((pair) => pair.label.caseId));
   const expected = positives.filter((label) => expectedFrom(label, stream));
-  const kinds = [...new Set(expected.map((label) => label.kind))].sort(
-    compareText,
-  );
+  const kinds = [...new Set(expected.map((label) => label.kind))].sort(compareText);
   return {
     contract: {
       total: contractOf(expected, matched),
@@ -166,25 +149,18 @@ const hardNegMetrics = (
   match: MatchResult,
 ): StreamMetrics["hardNeg"] => {
   const total = labels.filter((label) => label.truth === "hard-neg").length;
-  const hit = new Set(
-    match.falsePositives.flatMap((row) => row.hardNegCaseId ?? []),
-  ).size;
+  const hit = new Set(match.falsePositives.flatMap((row) => row.hardNegCaseId ?? [])).size;
   return { total, hit, rate: ratio(hit, total) };
 };
 
 const falsePositiveList = (match: MatchResult): string[] =>
   [
     ...new Set(
-      match.falsePositives.map(
-        ({ observation: o }) => `${o.path}:${o.startLine}:${o.kind}`,
-      ),
+      match.falsePositives.map(({ observation: o }) => `${o.path}:${o.startLine}:${o.kind}`),
     ),
   ].sort(compareText);
 
-const streamMetrics = (
-  input: RecallInput,
-  stream: RecallStream,
-): StreamMetrics => {
+const streamMetrics = (input: RecallInput, stream: RecallStream): StreamMetrics => {
   const findings = streamFindings(input.findings, stream);
   const kindMatch = matchFindings(input.labels, findings, "kind");
   const categoryMatch = matchFindings(input.labels, findings, "category");
@@ -197,16 +173,12 @@ const streamMetrics = (
       kindMatch.falsePositives.length,
     ),
     byKind: tally(kindMatch, (kind) => kind),
-    byCategory: tally(
-      categoryMatch,
-      (kind) => categoryOf(kind) ?? UNCATEGORIZED,
-    ),
+    byCategory: tally(categoryMatch, (kind) => categoryOf(kind) ?? UNCATEGORIZED),
     duplicates: kindMatch.duplicates.length,
     unlocated: kindMatch.unlocated.length,
     hardNeg: hardNegMetrics(input.labels, kindMatch),
-    falsePositivesInClean: kindMatch.falsePositives.filter((row) =>
-      clean.has(row.observation.path),
-    ).length,
+    falsePositivesInClean: kindMatch.falsePositives.filter((row) => clean.has(row.observation.path))
+      .length,
     ...contractMetrics(positives, kindMatch, stream),
     missed: kindMatch.missed.map((label) => label.caseId).sort(compareText),
     falsePositives: falsePositiveList(kindMatch),
@@ -214,19 +186,14 @@ const streamMetrics = (
 };
 
 export const computeRecallReport = (input: RecallInput): RecallReport => {
-  const streams = ALL_STREAMS.filter((stream) =>
-    (input.streams ?? ALL_STREAMS).includes(stream),
-  );
+  const streams = ALL_STREAMS.filter((stream) => (input.streams ?? ALL_STREAMS).includes(stream));
   return {
     schemaVersion: 1,
     labels: {
       positive: input.labels.filter((label) => label.truth === "pos").length,
-      hardNeg: input.labels.filter((label) => label.truth === "hard-neg")
-        .length,
+      hardNeg: input.labels.filter((label) => label.truth === "hard-neg").length,
       cleanFiles: new Set(input.cleanPaths).size,
     },
-    streams: Object.fromEntries(
-      streams.map((stream) => [stream, streamMetrics(input, stream)]),
-    ),
+    streams: Object.fromEntries(streams.map((stream) => [stream, streamMetrics(input, stream)])),
   };
 };

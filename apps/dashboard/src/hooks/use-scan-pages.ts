@@ -83,10 +83,7 @@ const applySettled = (
   }
 };
 
-const reduce = (
-  state: ScanPagesState,
-  action: ScanPagesAction,
-): ScanPagesState => {
+const reduce = (state: ScanPagesState, action: ScanPagesAction): ScanPagesState => {
   switch (action.type) {
     case "reset":
       return { ...INITIAL, repo: action.repo, epoch: action.epoch };
@@ -136,8 +133,7 @@ const dispatchPage = (
 ): void => {
   void settled.then(
     (page) => dispatch({ type, epoch, items: page.scans, total: page.total }),
-    (error: unknown) =>
-      dispatch({ type: "failed", epoch, error: toError(error) }),
+    (error: unknown) => dispatch({ type: "failed", epoch, error: toError(error) }),
   );
 };
 
@@ -164,10 +160,7 @@ const useFirstPage = (
   return { epochRef, retry: restart };
 };
 
-export const useScanPages = (
-  api: DashboardApi,
-  repo: string | null,
-): ScanPages => {
+export const useScanPages = (api: DashboardApi, repo: string | null): ScanPages => {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const { epochRef, retry } = useFirstPage(api, repo, dispatch);
 
@@ -186,12 +179,7 @@ export const useScanPages = (
       return;
     }
     dispatch({ type: "more", epoch: state.epoch });
-    dispatchPage(
-      fetchScans(api, repo, state.scans.length),
-      state.epoch,
-      "page",
-      dispatch,
-    );
+    dispatchPage(fetchScans(api, repo, state.scans.length), state.epoch, "page", dispatch);
   }, [
     api,
     repo,
@@ -214,13 +202,7 @@ export const useScanPages = (
 const visibleList = (
   state: ScanPagesState,
   repo: string | null,
-): Pick<
-  ScanPages,
-  "scans" | "total" | "loading" | "loadingMore" | "hasMore" | "error"
-> => ({
+): Pick<ScanPages, "scans" | "total" | "loading" | "loadingMore" | "hasMore" | "error"> => ({
   ...(state.repo === repo ? state : INITIAL),
-  hasMore:
-    state.repo === repo &&
-    state.error === undefined &&
-    state.scans.length < state.total,
+  hasMore: state.repo === repo && state.error === undefined && state.scans.length < state.total,
 });

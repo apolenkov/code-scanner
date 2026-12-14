@@ -7,9 +7,7 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock("node:fs", () => ({
   existsSync: (file: string) =>
-    state.files.has(file) ||
-    file.endsWith("index.html") ||
-    file.endsWith("summary.json"),
+    state.files.has(file) || file.endsWith("index.html") || file.endsWith("summary.json"),
   readFileSync: (file: string) =>
     state.files.get(file) ??
     JSON.stringify({

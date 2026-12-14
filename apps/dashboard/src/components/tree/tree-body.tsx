@@ -35,13 +35,7 @@ interface BodyRowsProps {
 }
 
 /** One treeitem row with its expansion and focus state. */
-const BodyRow = ({
-  row,
-  shared,
-}: {
-  readonly row: VisibleRow;
-  readonly shared: BodyRowsProps;
-}) => (
+const BodyRow = ({ row, shared }: { readonly row: VisibleRow; readonly shared: BodyRowsProps }) => (
   <TreeRow
     key={rowKey(row)}
     row={row}
@@ -73,9 +67,7 @@ const BodyRows = (props: BodyRowsProps) => (
 const withPlanned = (
   plannedByFolder: ReadonlyMap<string, number> | null | undefined,
 ): { readonly plannedByFolder?: ReadonlyMap<string, number> } =>
-  plannedByFolder === undefined || plannedByFolder === null
-    ? {}
-    : { plannedByFolder };
+  plannedByFolder === undefined || plannedByFolder === null ? {} : { plannedByFolder };
 
 /** Focusable tree container; focus itself lives on the rows. Key
  * handling sits on the rows too — a container listener would dispatch
@@ -110,8 +102,12 @@ export const TreeBody = ({
   ossTools,
   onSelect,
 }: TreeBodyProps) => {
-  const { activeKey, registerRef, onAction, onTreeFocus, onKeyDown } =
-    useBodyWiring(state, rows, selected, onSelect);
+  const { activeKey, registerRef, onAction, onTreeFocus, onKeyDown } = useBodyWiring(
+    state,
+    rows,
+    selected,
+    onSelect,
+  );
   return (
     <TreeFrame onTreeFocus={onTreeFocus}>
       <BodyRows

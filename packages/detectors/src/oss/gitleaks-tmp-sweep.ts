@@ -71,16 +71,10 @@ const processIsGone = (pid: number): boolean => {
  * the PID. A recycled PID keeps the dir (safe direction, the next sweep
  * after that process exits removes it); a scan in another PID namespace
  * sharing this tmpdir (containers) looks dead and would be swept. */
-const ownedByDeadScan = (
-  path: string,
-  pidText: string | undefined,
-  stale: boolean,
-): boolean => {
+const ownedByDeadScan = (path: string, pidText: string | undefined, stale: boolean): boolean => {
   if (pidText === undefined) return stale; // legacy name: age is the only gate
   const pid = Number(pidText);
-  return pid === process.pid
-    ? stale && !liveDirs.has(path)
-    : processIsGone(pid);
+  return pid === process.pid ? stale && !liveDirs.has(path) : processIsGone(pid);
 };
 
 /** True when removing the entry failed. */
@@ -107,9 +101,7 @@ const sweepEntry = (
   }
 };
 
-const listOurs = (
-  base: string,
-): readonly (readonly [string, string | undefined])[] => {
+const listOurs = (base: string): readonly (readonly [string, string | undefined])[] => {
   try {
     return readdirSync(base).flatMap((name) => {
       const match = TEMP_NAME.exec(name);
@@ -129,9 +121,7 @@ export const sweepStaleTempDirs = (
   uid: number | undefined = process.getuid?.(),
 ): number => {
   const cutoff = Date.now() - STALE_TEMP_AGE_MS;
-  return listOurs(base).filter(([path, pidText]) =>
-    sweepEntry(path, pidText, cutoff, uid),
-  ).length;
+  return listOurs(base).filter(([path, pidText]) => sweepEntry(path, pidText, cutoff, uid)).length;
 };
 
 /** Diagnostic-only code: temp-dir removal failed after the result was

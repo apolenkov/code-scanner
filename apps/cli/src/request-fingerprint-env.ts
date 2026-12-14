@@ -8,9 +8,7 @@ import type { ResolvedInput } from "./scan-input.js";
 
 /** The base URL joins only when set, so fingerprints of URL-less (older)
  * scans stay stable. */
-const agwEnvNames = (
-  env: Readonly<Record<string, string | undefined>>,
-): readonly string[] => [
+const agwEnvNames = (env: Readonly<Record<string, string | undefined>>): readonly string[] => [
   "AGW_API_KEY",
   "AGW_USER_ID",
   ...(env.AGW_BASE_URL === undefined ? [] : ["AGW_BASE_URL"]),
@@ -42,7 +40,5 @@ export const selectedEnvPairs = (
       : []),
     ...customEnvNames(resolved),
   ]);
-  return [...names]
-    .sort(compareStrings)
-    .map((name) => [name, env[name] ?? null]);
+  return [...names].sort(compareStrings).map((name) => [name, env[name] ?? null]);
 };

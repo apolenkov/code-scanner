@@ -27,12 +27,7 @@ import {
 export type { DiscoveredEntry } from "../application/discovery.port.js";
 export type { WorktreeStatus } from "./git-drift.adapter.js";
 export { gitHeadSha, worktreeStatus } from "./git-drift.adapter.js";
-export type {
-  ExecFileFn,
-  ExecFileOptions,
-  ExecOutput,
-  GitDiscoveryErrorCode,
-} from "./git-exec.js";
+export type { ExecFileFn, ExecFileOptions, ExecOutput, GitDiscoveryErrorCode } from "./git-exec.js";
 export { GIT_DISCOVERY_ERROR_CODES, GitDiscoveryError } from "./git-exec.js";
 
 const LS_FILES_ARGS = ["ls-files", "-s", "-z"] as const;
@@ -60,8 +55,7 @@ const parseRecord = (record: string): ParsedRecord => {
 
 const REGULAR_FILE_MODE = 0o10_0000;
 const FILE_TYPE_MASK = 0o17_0000;
-const isRegular = (mode: number): boolean =>
-  (mode & FILE_TYPE_MASK) === REGULAR_FILE_MODE;
+const isRegular = (mode: number): boolean => (mode & FILE_TYPE_MASK) === REGULAR_FILE_MODE;
 
 /**
  * Tracked files of the repository with git modes. Paths of stages 1–3
@@ -72,12 +66,7 @@ export const listTrackedFiles = async (
   repoRoot: string,
   exec: ExecFileFn = nodeExecFile,
 ): Promise<readonly DiscoveredEntry[]> => {
-  const output = await runGit(
-    exec,
-    repoRoot,
-    LS_FILES_ARGS,
-    LS_FILES_INVOCATION,
-  );
+  const output = await runGit(exec, repoRoot, LS_FILES_ARGS, LS_FILES_INVOCATION);
   // A regular-file stage wins over a symlink/gitlink one: the mode only
   // gates those skips, and the read path re-checks the real working-tree
   // object (lstat walk, O_NOFOLLOW), so a stale stage-1 symlink mode cannot

@@ -1,10 +1,4 @@
-import {
-  act,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { StreamHandlers } from "../hooks/use-scan-progress.js";
@@ -30,30 +24,18 @@ describe("ScanDetailView", () => {
       }),
     );
     const { setUrl } = renderDetail(api);
-    fireEvent.click(
-      await screen.findByRole("button", { name: /resume scan/i }),
-    );
-    expect(setUrl).toHaveBeenCalledWith(
-      { view: "new", resume: "s1", scan: null },
-      "push",
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /resume scan/i }));
+    expect(setUrl).toHaveBeenCalledWith({ view: "new", resume: "s1", scan: null }, "push");
   });
 
   it("offers Resume — not a live panel — for an interrupted scan", async () => {
-    const api = makeApi(
-      makeScanDetail({ id: "s1", status: "running", interrupted: true }),
-    );
+    const api = makeApi(makeScanDetail({ id: "s1", status: "running", interrupted: true }));
     const { setUrl } = renderDetail(api);
     expect(await screen.findByText("Failed")).toBeDefined();
     expect(screen.queryByLabelText("live progress")).toBeNull();
     expect(screen.queryByRole("button", { name: /stop scan/i })).toBeNull();
-    fireEvent.click(
-      await screen.findByRole("button", { name: /resume scan/i }),
-    );
-    expect(setUrl).toHaveBeenCalledWith(
-      { view: "new", resume: "s1", scan: null },
-      "push",
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /resume scan/i }));
+    expect(setUrl).toHaveBeenCalledWith({ view: "new", resume: "s1", scan: null }, "push");
   });
 
   it("refreshes to interrupted when the lease dies mid-view", async () => {
@@ -143,9 +125,7 @@ describe("ScanDetailView", () => {
     renderDetail(api, {}, () => () => undefined);
     fireEvent.click(await screen.findByRole("button", { name: /add stream/i }));
     fireEvent.click(await screen.findByRole("button", { name: /gitleaks/i }));
-    fireEvent.click(
-      await screen.findByRole("button", { name: /run gitleaks/i }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /run gitleaks/i }));
     await waitFor(() =>
       expect(api.addStream).toHaveBeenCalledWith("s1", {
         detectorId: "oss",
@@ -157,9 +137,7 @@ describe("ScanDetailView", () => {
   it("exports a completed scan and shows the saved directory", async () => {
     const api = makeApi();
     renderDetail(api);
-    fireEvent.click(
-      await screen.findByRole("button", { name: /export report/i }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /export report/i }));
     await waitFor(() => expect(api.exportReport).toHaveBeenCalledWith("s1"));
     expect(await screen.findByText("/reports/export")).toBeDefined();
   });
@@ -198,23 +176,17 @@ describe("ScanDetailView", () => {
         at: Date.parse("2026-09-23T06:00:00.000Z"),
       });
     });
-    await waitFor(() =>
-      expect(vi.mocked(api.scan).mock.calls.length).toBeGreaterThanOrEqual(2),
-    );
+    await waitFor(() => expect(vi.mocked(api.scan).mock.calls.length).toBeGreaterThanOrEqual(2));
   });
 
   it("offers a single Stop in the live panel", async () => {
     const api = makeApi(makeScanDetail({ id: "s1", status: "running" }));
     const { container } = renderDetail(api, {}, () => () => undefined);
     await screen.findByLabelText("live progress");
-    expect(screen.getAllByRole("button", { name: /stop scan/i })).toHaveLength(
-      1,
-    );
+    expect(screen.getAllByRole("button", { name: /stop scan/i })).toHaveLength(1);
     const header = container.querySelector("header");
     expect(
-      header === null
-        ? null
-        : within(header).queryByRole("button", { name: /stop scan/i }),
+      header === null ? null : within(header).queryByRole("button", { name: /stop scan/i }),
     ).toBeNull();
   });
 
@@ -286,9 +258,7 @@ describe("ScanDetailView", () => {
     );
     renderDetail(api, {}, () => () => undefined);
     expect(await screen.findByLabelText("live progress")).toBeDefined();
-    expect(screen.getAllByRole("button", { name: /stop scan/i })).toHaveLength(
-      1,
-    );
+    expect(screen.getAllByRole("button", { name: /stop scan/i })).toHaveLength(1);
   });
 
   it("announces clipboard feedback on a completed scan", async () => {
@@ -297,30 +267,18 @@ describe("ScanDetailView", () => {
     renderDetail(makeApi(), { file: "src/a.ts" });
     expect(await screen.findByText("erp-monolith")).toBeDefined();
     expect(screen.queryByLabelText("live progress")).toBeNull();
-    fireEvent.click(
-      await screen.findByRole("button", { name: /copy path:line/i }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /copy path:line/i }));
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining("src/a.ts"));
-    await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveProperty(
-        "textContent",
-        "Copied",
-      ),
-    );
+    await waitFor(() => expect(screen.getByRole("status")).toHaveProperty("textContent", "Copied"));
   });
 
   it("announces clipboard failure on a completed scan", async () => {
     const writeText = vi.fn().mockRejectedValue(new Error("denied"));
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     renderDetail(makeApi(), { file: "src/a.ts" });
-    fireEvent.click(
-      await screen.findByRole("button", { name: /copy path:line/i }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /copy path:line/i }));
     await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveProperty(
-        "textContent",
-        "Copy failed",
-      ),
+      expect(screen.getByRole("status")).toHaveProperty("textContent", "Copy failed"),
     );
   });
 });

@@ -34,9 +34,7 @@ const abortable = <T>(pending: Promise<T>, signal: AbortSignal): Promise<T> => {
       },
       () => {
         signal.removeEventListener("abort", onAbort);
-        reject(
-          new AgwError(signal.aborted ? AGW_ERR.deadline : AGW_ERR.fetchFailed),
-        );
+        reject(new AgwError(signal.aborted ? AGW_ERR.deadline : AGW_ERR.fetchFailed));
       },
     );
   });
@@ -59,10 +57,7 @@ const parseJson = (body: string, code: AgwErrorCode): unknown => {
   }
 };
 
-const parseJsonObject = (
-  body: string,
-  code: AgwErrorCode,
-): Record<string, unknown> => {
+const parseJsonObject = (body: string, code: AgwErrorCode): Record<string, unknown> => {
   const value = parseJson(body, code);
   if (!isRecord(value)) {
     throw new AgwError(code);
@@ -133,9 +128,7 @@ const failureCode = (
   response: Awaited<ReturnType<AgwFetch>> | undefined,
   step: RequestStep,
 ): AgwErrorCode =>
-  response === undefined
-    ? AGW_ERR.fetchFailed
-    : statusCode(response.status, step);
+  response === undefined ? AGW_ERR.fetchFailed : statusCode(response.status, step);
 
 /** One HTTP step with bounded retry on 429/5xx and transport failures inside
  * the shared deadline. The expected-status body is read under

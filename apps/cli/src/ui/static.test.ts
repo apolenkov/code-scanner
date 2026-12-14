@@ -58,9 +58,7 @@ describe("serveUiStatic", () => {
   it("finds dashboard dist from source and emitted CLI module layouts", () => {
     const repoRoot = fileURLToPath(new URL("../../../..", import.meta.url));
     const dashboardDist = join(repoRoot, "apps/dashboard/dist");
-    const sourceModuleUrl = pathToFileURL(
-      join(repoRoot, "apps/cli/src/main.js"),
-    ).href;
+    const sourceModuleUrl = pathToFileURL(join(repoRoot, "apps/cli/src/main.js")).href;
     const emittedModuleUrl = pathToFileURL(
       join(repoRoot, "apps/cli/dist/apps/cli/src/main.js"),
     ).href;
@@ -74,9 +72,7 @@ describe("serveUiStatic", () => {
     const res = await fetch(`${url}/`);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/html");
-    expect(res.headers.get("content-security-policy")).toContain(
-      "default-src 'self'",
-    );
+    expect(res.headers.get("content-security-policy")).toContain("default-src 'self'");
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     expect(await res.text()).toBe(HTML);
@@ -161,9 +157,7 @@ describe("serveUiStatic", () => {
       req.end();
     });
     expect(rawStatus).toBe(403);
-    expect((await fetch(`${url}/%2e%2e%2f%2e%2e%2fetc%2fpasswd`)).status).toBe(
-      403,
-    );
+    expect((await fetch(`${url}/%2e%2e%2f%2e%2e%2fetc%2fpasswd`)).status).toBe(403);
     expect((await fetch(`${url}/..%5c..%5csecret`)).status).toBe(403);
   });
 

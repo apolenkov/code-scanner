@@ -1,12 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import {
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  stat,
-  symlink,
-} from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, stat, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,14 +21,10 @@ const hostRoot = async (): Promise<string> => {
 /** The witness checks only the run directory it is given; `root` is the
  * shared tmpdir it must not read. */
 const witness = (root: string, runDir: string) =>
-  spawnSync(
-    process.execPath,
-    [fileURLToPath(new URL("./temp-dir.ts", import.meta.url)), runDir],
-    {
-      env: { PATH: process.env.PATH, TMPDIR: root },
-      encoding: "utf8",
-    },
-  );
+  spawnSync(process.execPath, [fileURLToPath(new URL("./temp-dir.ts", import.meta.url)), runDir], {
+    env: { PATH: process.env.PATH, TMPDIR: root },
+    encoding: "utf8",
+  });
 
 describe("e2e leftover witness", () => {
   it.each(["codescan-e2e-crashed", "code-scanner-scale-crashed"])(
@@ -105,10 +94,7 @@ describe("e2e leftover witness", () => {
     });
     await symlink(outside, join(runDir, "codescan-test-root-link"));
     await mkdir(join(runDir, "codescan-test-root-real"));
-    await symlink(
-      join(outside, "tmp"),
-      join(runDir, "codescan-test-root-real", "tmp"),
-    );
+    await symlink(join(outside, "tmp"), join(runDir, "codescan-test-root-real", "tmp"));
     expect(witness(root, runDir).status).toBe(0);
   });
 });
@@ -116,11 +102,10 @@ describe("e2e leftover witness", () => {
 const SCRIPT = fileURLToPath(new URL("./temp-dir.ts", import.meta.url));
 /** Runs `node -e childSource` through the runner, with `root` as the shared tmpdir. */
 const runScoped = (root: string, childSource: string) =>
-  spawnSync(
-    process.execPath,
-    [SCRIPT, "--run", process.execPath, "-e", childSource],
-    { env: { PATH: process.env.PATH, TMPDIR: root }, encoding: "utf8" },
-  );
+  spawnSync(process.execPath, [SCRIPT, "--run", process.execPath, "-e", childSource], {
+    env: { PATH: process.env.PATH, TMPDIR: root },
+    encoding: "utf8",
+  });
 const runDirs = async (root: string): Promise<string[]> =>
   (await readdir(root)).filter((name) => name.startsWith("cs-e2e-run-"));
 
@@ -129,10 +114,7 @@ const LEAK = `require("node:fs").mkdirSync(process.env.TMPDIR + "/codescan-e2e-l
 describe("e2e run-scoped runner", () => {
   it("gives the command a private run directory as TMPDIR and removes it when clean", async () => {
     const root = await hostRoot();
-    const result = runScoped(
-      root,
-      `process.stdout.write(process.env.TMPDIR ?? "")`,
-    );
+    const result = runScoped(root, `process.stdout.write(process.env.TMPDIR ?? "")`);
     expect(result.status).toBe(0);
     expect(result.stdout.startsWith(join(root, "cs-e2e-run-"))).toBe(true);
     expect(await runDirs(root)).toEqual([]);
@@ -175,11 +157,10 @@ describe("e2e run-scoped runner", () => {
   });
   it("reports a command that cannot start and leaves no directory", async () => {
     const root = await hostRoot();
-    const result = spawnSync(
-      process.execPath,
-      [SCRIPT, "--run", "cs-e2e-no-such-command"],
-      { env: { PATH: process.env.PATH, TMPDIR: root }, encoding: "utf8" },
-    );
+    const result = spawnSync(process.execPath, [SCRIPT, "--run", "cs-e2e-no-such-command"], {
+      env: { PATH: process.env.PATH, TMPDIR: root },
+      encoding: "utf8",
+    });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("failed to start");
     expect(await runDirs(root)).toEqual([]);

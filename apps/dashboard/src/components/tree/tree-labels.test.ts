@@ -21,9 +21,7 @@ describe("TREE_GLYPHS", () => {
   });
 
   it("prefers the scanning glyph on folders while live", () => {
-    const root = buildFileTree(
-      toTreeEntries([{ path: "src/a.ts", verdict: "flagged" }], []),
-    );
+    const root = buildFileTree(toTreeEntries([{ path: "src/a.ts", verdict: "flagged" }], []));
     const folder = root.children[0];
     if (folder === undefined) throw new Error("folder not built");
     expect(glyphFor(folder, true).glyph).toBe("◐");
@@ -41,8 +39,6 @@ describe("splitHighlight", () => {
   });
 
   it("returns the whole name untouched without a query", () => {
-    expect(splitHighlight("a.ts", "  ")).toEqual([
-      { start: 0, text: "a.ts", hit: false },
-    ]);
+    expect(splitHighlight("a.ts", "  ")).toEqual([{ start: 0, text: "a.ts", hit: false }]);
   });
 });

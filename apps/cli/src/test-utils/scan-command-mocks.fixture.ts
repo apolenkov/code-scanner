@@ -28,9 +28,7 @@ export const reportPathRace = {
   target: undefined as string | undefined,
 };
 
-export const historyMock = async (
-  importOriginal: <M = unknown>() => Promise<M>,
-) => {
+export const historyMock = async (importOriginal: <M = unknown>() => Promise<M>) => {
   const actual = await importOriginal<typeof import("@codescan/history")>();
   return {
     ...actual,
@@ -62,15 +60,11 @@ export const historyMock = async (
           beforeWrite("recordManifest");
           store.recordManifest(...args);
         },
-        recordManifestHashes: (
-          ...args: Parameters<typeof store.recordManifestHashes>
-        ) => {
+        recordManifestHashes: (...args: Parameters<typeof store.recordManifestHashes>) => {
           beforeWrite("recordManifestHashes");
           store.recordManifestHashes(...args);
         },
-        recordReadVerdicts: (
-          ...args: Parameters<typeof store.recordReadVerdicts>
-        ) => {
+        recordReadVerdicts: (...args: Parameters<typeof store.recordReadVerdicts>) => {
           beforeWrite("recordReadVerdicts");
           store.recordReadVerdicts(...args);
         },
@@ -91,9 +85,7 @@ export const historyMock = async (
   };
 };
 
-export const detectorsMock = async (
-  importOriginal: <M = unknown>() => Promise<M>,
-) => {
+export const detectorsMock = async (importOriginal: <M = unknown>() => Promise<M>) => {
   const actual = await importOriginal<typeof import("@codescan/detectors")>();
   return {
     ...actual,
@@ -154,9 +146,7 @@ export const detectorsMock = async (
   };
 };
 
-export const preflightMock = async (
-  importOriginal: <M = unknown>() => Promise<M>,
-) => {
+export const preflightMock = async (importOriginal: <M = unknown>() => Promise<M>) => {
   const actual = await importOriginal<typeof import("../preflight.js")>();
   return {
     ...actual,
@@ -170,24 +160,15 @@ export const preflightMock = async (
   };
 };
 
-export const reportPathsMock = async (
-  importOriginal: <M = unknown>() => Promise<M>,
-) => {
+export const reportPathsMock = async (importOriginal: <M = unknown>() => Promise<M>) => {
   const actual = await importOriginal<typeof import("../report-paths.js")>();
   const { symlink: createSymlink } = await import("node:fs/promises");
   return {
     ...actual,
     canonicalizeReportPath: async (path: string) => {
       const canonicalPath = await actual.canonicalizeReportPath(path);
-      if (
-        reportPathRace.ancestor !== undefined &&
-        reportPathRace.target !== undefined
-      ) {
-        await createSymlink(
-          reportPathRace.target,
-          reportPathRace.ancestor,
-          "dir",
-        );
+      if (reportPathRace.ancestor !== undefined && reportPathRace.target !== undefined) {
+        await createSymlink(reportPathRace.target, reportPathRace.ancestor, "dir");
         reportPathRace.ancestor = undefined;
         reportPathRace.target = undefined;
       }
@@ -197,6 +178,5 @@ export const reportPathsMock = async (
 };
 
 export const viewerTemplateMock = () => ({
-  loadHtmlTemplate: () =>
-    Promise.resolve("<!doctype html><script>__REPORT_JSON__</script>"),
+  loadHtmlTemplate: () => Promise.resolve("<!doctype html><script>__REPORT_JSON__</script>"),
 });

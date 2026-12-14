@@ -80,9 +80,7 @@ export const sequenceSpawn = (...responses: readonly [string, number?][]) => {
   let call = 0;
   return vi.fn(() => {
     const child = new FakeChild();
-    const [stdout, code = 0] = responses[
-      Math.min(call, responses.length - 1)
-    ] ?? ["", 0];
+    const [stdout, code = 0] = responses[Math.min(call, responses.length - 1)] ?? ["", 0];
     call += 1;
     child.respond(stdout, code);
     return child;
@@ -98,7 +96,5 @@ export const WINDOWED = Array.from({ length: 30 }, (_, index) => {
   if (line === 30) return "// Правки: Анна Кузнецова";
   return `const value${line} = ${line}; // filler to fill the window`;
 }).join("\n");
-export const stdinOf = (
-  spawn: ReturnType<typeof vi.fn>,
-  call: number,
-): string => (spawn.mock.results[call]?.value as FakeChild).stdinBuf.join("");
+export const stdinOf = (spawn: ReturnType<typeof vi.fn>, call: number): string =>
+  (spawn.mock.results[call]?.value as FakeChild).stdinBuf.join("");

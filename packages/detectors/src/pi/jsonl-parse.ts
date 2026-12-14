@@ -23,9 +23,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 /** Token counters are safe non-negative integers; anything else counts as 0. */
 const asTokenCount = (value: unknown): number =>
-  typeof value === "number" && Number.isSafeInteger(value) && value >= 0
-    ? value
-    : 0;
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
 
 const toAssistantMessage = (event: unknown): PiAssistantMessage | undefined => {
   if (!isRecord(event) || event.type !== "message_end") {
@@ -40,9 +38,7 @@ const toAssistantMessage = (event: unknown): PiAssistantMessage | undefined => {
     ? content
         .filter(
           (part): part is { readonly text: string } =>
-            isRecord(part) &&
-            part.type === "text" &&
-            typeof part.text === "string",
+            isRecord(part) && part.type === "text" && typeof part.text === "string",
         )
         .map((part) => part.text)
         .join("")
@@ -50,20 +46,15 @@ const toAssistantMessage = (event: unknown): PiAssistantMessage | undefined => {
   const usage = isRecord(message.usage) ? message.usage : {};
   return {
     text,
-    stopReason:
-      typeof message.stopReason === "string" ? message.stopReason : "",
+    stopReason: typeof message.stopReason === "string" ? message.stopReason : "",
     model: typeof message.model === "string" ? message.model : undefined,
     usage: {
       input: asTokenCount(
-        asTokenCount(usage.input) +
-          asTokenCount(usage.cacheRead) +
-          asTokenCount(usage.cacheWrite),
+        asTokenCount(usage.input) + asTokenCount(usage.cacheRead) + asTokenCount(usage.cacheWrite),
       ),
       output: asTokenCount(usage.output),
     },
-    ...(typeof message.errorMessage === "string"
-      ? { errorMessage: message.errorMessage }
-      : {}),
+    ...(typeof message.errorMessage === "string" ? { errorMessage: message.errorMessage } : {}),
   };
 };
 
@@ -73,9 +64,7 @@ const toAssistantMessage = (event: unknown): PiAssistantMessage | undefined => {
  * Unparseable lines are skipped. `undefined` — when no completed
  * assistant message exists.
  */
-export const parsePiJsonl = (
-  stdout: string,
-): PiAssistantMessage | undefined => {
+export const parsePiJsonl = (stdout: string): PiAssistantMessage | undefined => {
   const events = stdout
     .split("\n")
     .map((line) => line.trim())
@@ -87,9 +76,7 @@ export const parsePiJsonl = (
         return [];
       }
     });
-  const messages = events
-    .map(toAssistantMessage)
-    .filter((message) => message !== undefined);
+  const messages = events.map(toAssistantMessage).filter((message) => message !== undefined);
   const final = messages.at(-1);
   if (final === undefined) return undefined;
   const usage = messages.reduce(

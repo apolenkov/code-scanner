@@ -42,8 +42,7 @@ describe("assertScanTarget", () => {
       checkUiPreflight(
         input,
         {
-          exec: () =>
-            Promise.resolve({ ok: false, reason: "failed", detail: "no repo" }),
+          exec: () => Promise.resolve({ ok: false, reason: "failed", detail: "no repo" }),
           env: {},
           probeUrl: () => Promise.resolve({ ok: true }),
           exists: () => Promise.resolve(true),

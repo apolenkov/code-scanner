@@ -9,8 +9,7 @@ const chars = fc.array(fc.constantFrom("a", "b", " ", "\n", "😀"), {
   minLength: 1,
   maxLength: 24,
 });
-const tokens = (value: string): string =>
-  value.split(/\s+/).filter(Boolean).join(" ");
+const tokens = (value: string): string => value.split(/\s+/).filter(Boolean).join(" ");
 
 describe("recoverPositions properties", () => {
   it("every position slices back to the original or its whitespace variant", () => {
@@ -26,18 +25,15 @@ describe("recoverPositions properties", () => {
             const to = from + 1 + (b % (source.length - from));
             const original = source.slice(from, to).join("");
             const text = source.join("");
-            const positions = recoverPositions(
-              text,
-              "{{P:1}}".repeat(placeholders),
-              [{ original, placeholder: "{{P:1}}", type: "PERSON" }],
-            );
+            const positions = recoverPositions(text, "{{P:1}}".repeat(placeholders), [
+              { original, placeholder: "{{P:1}}", type: "PERSON" },
+            ]);
             // The entity occurs in the source: never degraded, never more
             // positions than placeholders, strictly increasing offsets.
             // Overlapping verbatim occurrences, counted independently.
-            const verbatim = Array.from(
-              { length: text.length },
-              (_, i) => i,
-            ).filter((i) => text.startsWith(original, i)).length;
+            const verbatim = Array.from({ length: text.length }, (_, i) => i).filter((i) =>
+              text.startsWith(original, i),
+            ).length;
             if (
               positions.length < Math.min(placeholders, verbatim) ||
               positions.length > placeholders
@@ -46,14 +42,9 @@ describe("recoverPositions properties", () => {
             }
             const offsets = positions.map((p) => p.offset ?? -1);
             return (
-              offsets.every(
-                (o, i) => o >= 0 && (i === 0 || o > (offsets[i - 1] ?? 0)),
-              ) &&
+              offsets.every((o, i) => o >= 0 && (i === 0 || o > (offsets[i - 1] ?? 0))) &&
               positions.every((p) => {
-                const slice = text.slice(
-                  p.offset ?? 0,
-                  (p.offset ?? 0) + p.length,
-                );
+                const slice = text.slice(p.offset ?? 0, (p.offset ?? 0) + p.length);
                 return p.matchQuality === "verbatim"
                   ? slice === original
                   : tokens(slice) === tokens(original);

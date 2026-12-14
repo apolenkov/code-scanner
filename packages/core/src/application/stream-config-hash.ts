@@ -56,9 +56,7 @@ const sortedUnique = (values: readonly string[]): readonly string[] =>
 
 /** A record hashes as sorted [key, value] pairs — key order in the
  * source config must not change the fingerprint. */
-const sortedPairs = <V>(
-  record: Readonly<Record<string, V>>,
-): readonly (readonly [string, V])[] =>
+const sortedPairs = <V>(record: Readonly<Record<string, V>>): readonly (readonly [string, V])[] =>
   Object.entries(record).sort(([a], [b]) => compareStrings(a, b));
 
 /** Canonical spec form: fixed key order, transport fields by kind,
@@ -72,8 +70,7 @@ const canonicalSpec = (spec: CustomDetectorSpec) => ({
     : { endpoint: spec.endpoint, kindMap: sortedPairs(spec.kindMap) }),
   concurrency: spec.concurrency ?? null,
   timeoutMs: spec.timeoutMs ?? null,
-  headersEnv:
-    spec.headersEnv === undefined ? null : sortedPairs(spec.headersEnv),
+  headersEnv: spec.headersEnv === undefined ? null : sortedPairs(spec.headersEnv),
 });
 
 const canonicalSpecs = (specs: readonly CustomDetectorSpec[]) =>
@@ -100,18 +97,12 @@ const canonicalProvenance = (
 /** Pi batch limits and reasoning level: each adds a key only when set to a
  * non-default value, so hashes of existing runs stay byte for byte. */
 const piTuning = (input: StreamHashInput) => ({
-  ...(input.piBatchMaxFiles === undefined &&
-  input.piBatchMaxInputTokens === undefined
+  ...(input.piBatchMaxFiles === undefined && input.piBatchMaxInputTokens === undefined
     ? {}
     : {
-        piBatch: [
-          input.piBatchMaxFiles ?? null,
-          input.piBatchMaxInputTokens ?? null,
-        ],
+        piBatch: [input.piBatchMaxFiles ?? null, input.piBatchMaxInputTokens ?? null],
       }),
-  ...(input.piWindowTokens === undefined
-    ? {}
-    : { piWindowTokens: input.piWindowTokens }),
+  ...(input.piWindowTokens === undefined ? {} : { piWindowTokens: input.piWindowTokens }),
   ...(input.piThinking === undefined || input.piThinking === DEFAULT_PI_THINKING
     ? {}
     : { piThinking: input.piThinking }),

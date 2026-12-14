@@ -19,22 +19,16 @@ import {
 } from "./test-utils/scan-baseline.fixture.js";
 
 vi.mock("@codescan/history", async (importOriginal) =>
-  (await import("./test-utils/scan-baseline-mocks.fixture.js")).historyMock(
-    importOriginal,
-  ),
+  (await import("./test-utils/scan-baseline-mocks.fixture.js")).historyMock(importOriginal),
 );
 vi.mock("@codescan/detectors", async (importOriginal) =>
-  (await import("./test-utils/scan-baseline-mocks.fixture.js")).detectorsMock(
-    importOriginal,
-  ),
+  (await import("./test-utils/scan-baseline-mocks.fixture.js")).detectorsMock(importOriginal),
 );
 vi.mock("./preflight.js", async () =>
   (await import("./test-utils/scan-baseline-mocks.fixture.js")).preflightMock(),
 );
 vi.mock("./viewer-template.js", async () =>
-  (
-    await import("./test-utils/scan-baseline-mocks.fixture.js")
-  ).viewerTemplateMock(),
+  (await import("./test-utils/scan-baseline-mocks.fixture.js")).viewerTemplateMock(),
 );
 
 afterEach(cleanupFixtures);
@@ -59,12 +53,12 @@ describe("scan --write-baseline / --baseline", () => {
         findings: readonly { id: string }[];
         counts: unknown;
       }> => {
-        const findings = JSON.parse(
-          await readFile(join(outDir, "findings.json"), "utf8"),
-        ) as { findings: readonly { id: string }[] };
-        const summary = JSON.parse(
-          await readFile(join(outDir, "summary.json"), "utf8"),
-        ) as { counts: unknown };
+        const findings = JSON.parse(await readFile(join(outDir, "findings.json"), "utf8")) as {
+          findings: readonly { id: string }[];
+        };
+        const summary = JSON.parse(await readFile(join(outDir, "summary.json"), "utf8")) as {
+          counts: unknown;
+        };
         return { findings: findings.findings, counts: summary.counts };
       };
       const before = await reportOf(first.outDir);
@@ -151,10 +145,7 @@ describe("scan --write-baseline / --baseline", () => {
       const base = join(fixture.root, "base.json");
       await scan(fixture, { writeBaselinePath: base });
       // Same kind, path and mask ("al…01 [17]"): a second finding, not a repeat.
-      await fixture.put(
-        "a.txt",
-        "secret:al_alpha_value_01\nsecret:al_bravo_value_01\n",
-      );
+      await fixture.put("a.txt", "secret:al_alpha_value_01\nsecret:al_bravo_value_01\n");
 
       const result = await scan(fixture, { baselinePath: base });
       expect(result.code).toBe(1);
@@ -204,9 +195,7 @@ describe("scan --write-baseline / --baseline", () => {
       });
       const base = join(fixture.root, "base.json");
       await scan(fixture, { writeBaselinePath: base });
-      const keys = (
-        JSON.parse(await readFile(base, "utf8")) as { keys: string[] }
-      ).keys;
+      const keys = (JSON.parse(await readFile(base, "utf8")) as { keys: string[] }).keys;
       expect(keys).toHaveLength(2);
       expect(keys[0]).toBe(keys[1]);
 
@@ -282,9 +271,7 @@ describe("scan --write-baseline / --baseline", () => {
         writeBaselinePath: next,
       });
       expect(result.code).toBe(1);
-      const keys = (
-        JSON.parse(await readFile(next, "utf8")) as { keys: string[] }
-      ).keys;
+      const keys = (JSON.parse(await readFile(next, "utf8")) as { keys: string[] }).keys;
       expect(keys).toHaveLength(3);
       expect((await scan(fixture, { baselinePath: next })).code).toBe(0);
     },
@@ -299,9 +286,7 @@ describe("scan --write-baseline / --baseline", () => {
       const revealed = join(fixture.root, "revealed.json");
       await scan(fixture, { writeBaselinePath: masked });
       await scan(fixture, { writeBaselinePath: revealed, reveal: true });
-      expect(await readFile(revealed, "utf8")).toBe(
-        await readFile(masked, "utf8"),
-      );
+      expect(await readFile(revealed, "utf8")).toBe(await readFile(masked, "utf8"));
       const result = await scan(fixture, {
         baselinePath: masked,
         reveal: true,

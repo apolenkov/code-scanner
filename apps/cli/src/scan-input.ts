@@ -5,11 +5,7 @@
 import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 
-import type {
-  CustomDetectorSpec,
-  ResolvedScanConfig,
-  ScanFileConfig,
-} from "@codescan/core";
+import type { CustomDetectorSpec, ResolvedScanConfig, ScanFileConfig } from "@codescan/core";
 import {
   CONFIG_FILE_NAME,
   ConfigFileError,
@@ -17,10 +13,7 @@ import {
   internalDomainsFromEnv,
   readConfigFile,
 } from "@codescan/core";
-import {
-  PI_DOMAIN_HINT_MAX_DOMAINS,
-  selectPiDomains,
-} from "@codescan/detectors";
+import { PI_DOMAIN_HINT_MAX_DOMAINS, selectPiDomains } from "@codescan/detectors";
 import { defaultHistoryPath } from "@codescan/history";
 
 import type { ScanArgs } from "./args.js";
@@ -57,9 +50,7 @@ export interface ResolvedInput {
 export type PinCheck = "same" | "changed" | { readonly unconfirmed: string };
 
 const resolveConfigPath = (args: ScanArgs, targetDir: string): string =>
-  args.configPath === undefined
-    ? resolve(targetDir, CONFIG_FILE_NAME)
-    : resolve(args.configPath);
+  args.configPath === undefined ? resolve(targetDir, CONFIG_FILE_NAME) : resolve(args.configPath);
 
 const readLines = async (path: string): Promise<readonly string[]> =>
   (await readFile(path, "utf8"))
@@ -78,9 +69,7 @@ const resolveCacheDir = (
   deps?: ResolveInputDeps,
 ): string => {
   if (trusted?.cache?.dir === undefined) {
-    const root =
-      deps?.dataDir ??
-      dirname(io.env.CODESCAN_HISTORY_PATH ?? defaultHistoryPath());
+    const root = deps?.dataDir ?? dirname(io.env.CODESCAN_HISTORY_PATH ?? defaultHistoryPath());
     return join(root, "cache");
   }
   return resolve(configDir, trusted.cache.dir);
@@ -120,9 +109,7 @@ const readScanConfigFile = async (
     return { file, ok: true };
   } catch (error) {
     const detail =
-      error instanceof ConfigFileError
-        ? `${error.key} ${error.message}`
-        : String(error);
+      error instanceof ConfigFileError ? `${error.key} ${error.message}` : String(error);
     io.err(`config error: ${detail}\n`);
     return { file: undefined, ok: false };
   }
@@ -136,11 +123,7 @@ const loadInternalDomains = async (
   const domainsFileEntries =
     config.domainsFile === undefined ? [] : await readLines(config.domainsFile);
   return [
-    ...new Set([
-      ...INTERNAL_DOMAIN_SEED,
-      ...domainsFileEntries,
-      ...internalDomainsFromEnv(env),
-    ]),
+    ...new Set([...INTERNAL_DOMAIN_SEED, ...domainsFileEntries, ...internalDomainsFromEnv(env)]),
   ];
 };
 
@@ -179,8 +162,7 @@ const finishInput = async (
     cacheDir: resolveCacheDir(configDir, trusted, io, deps),
   };
   const internalDomains = await loadInternalDomains(config, io.env);
-  const roster =
-    config.namesFile === undefined ? [] : await readLines(config.namesFile);
+  const roster = config.namesFile === undefined ? [] : await readLines(config.namesFile);
   return {
     config,
     customSpecs: config.customDetectors,

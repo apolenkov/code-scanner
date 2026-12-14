@@ -53,15 +53,9 @@ const readStreamCapped = async (
   const chunks: Uint8Array[] = [];
   let total = 0;
   for (;;) {
-    const { done, value } = await abortable(
-      reader.read(),
-      options.signal,
-      options.abortError,
-    );
+    const { done, value } = await abortable(reader.read(), options.signal, options.abortError);
     if (done) {
-      return Buffer.concat(chunks.map((chunk) => Buffer.from(chunk))).toString(
-        "utf8",
-      );
+      return Buffer.concat(chunks.map((chunk) => Buffer.from(chunk))).toString("utf8");
     }
     total += value.byteLength;
     if (total > options.maxBytes) {
@@ -81,11 +75,7 @@ export const readCappedBody = async (
   options: CappedBodyOptions,
 ): Promise<string> => {
   if (response.body === null) {
-    const text = await abortable(
-      response.text(),
-      options.signal,
-      options.abortError,
-    );
+    const text = await abortable(response.text(), options.signal, options.abortError);
     if (Buffer.byteLength(text, "utf8") > options.maxBytes) {
       throw options.overflowError();
     }

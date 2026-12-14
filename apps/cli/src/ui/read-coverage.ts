@@ -37,8 +37,7 @@ const coverageAfterStatus = (
  * skipped streams were skipped on their own. */
 export const neverRead = (row: HistoryFileRow): boolean =>
   row.verdict === "error" &&
-  (row.errorCode === "file-stat-failed" ||
-    row.errorCode === "file-read-failed") &&
+  (row.errorCode === "file-stat-failed" || row.errorCode === "file-read-failed") &&
   ![...row.streams.values()].includes("error");
 
 /** Such a file stores "skipped" per stream; coverage and gates count it as
@@ -46,8 +45,7 @@ export const neverRead = (row: HistoryFileRow): boolean =>
 export const statusForCoverage = (
   row: HistoryFileRow,
   status: GroupStreamStatus,
-): GroupStreamStatus =>
-  status === "skipped" && neverRead(row) ? "error" : status;
+): GroupStreamStatus => (status === "skipped" && neverRead(row) ? "error" : status);
 
 export const coverageFromFiles = (
   files: readonly HistoryFileRow[],
@@ -55,10 +53,7 @@ export const coverageFromFiles = (
   const tally = new Map<string, ApiStreamCoverage>();
   for (const row of files) {
     for (const [stream, status] of row.streams) {
-      tally.set(
-        stream,
-        coverageAfterStatus(tally.get(stream), statusForCoverage(row, status)),
-      );
+      tally.set(stream, coverageAfterStatus(tally.get(stream), statusForCoverage(row, status)));
     }
   }
   // Null prototype: a custom detector id can be `__proto__`, and a plain

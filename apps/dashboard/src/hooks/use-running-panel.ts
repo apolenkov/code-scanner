@@ -5,24 +5,14 @@
 import { useEffect, useMemo, useRef } from "react";
 
 import type { DashboardApi } from "../api/dashboard-api.js";
-import type {
-  ApiFileRow,
-  ApiScanDetail,
-  DoneDto,
-  ProgressDto,
-  StopReason,
-} from "../api/types.js";
+import type { ApiFileRow, ApiScanDetail, DoneDto, ProgressDto, StopReason } from "../api/types.js";
 import { progressWords, useLiveText } from "../components/live-region.js";
 import { useJobBaseline } from "../hooks/use-job-baseline.js";
 import { useNow } from "../hooks/use-now.js";
 import type { OpenStream } from "../hooks/use-scan-progress.js";
 import { useScanProgress } from "../hooks/use-scan-progress.js";
 import type { StopRequest } from "../hooks/use-stop-request.js";
-import {
-  scanSinceAt,
-  summarizeTools,
-  type ToolsSummary,
-} from "../model/tools-summary.js";
+import { scanSinceAt, summarizeTools, type ToolsSummary } from "../model/tools-summary.js";
 
 type LiveProgress = ProgressDto;
 
@@ -52,15 +42,11 @@ const hasPendingJob = (
   pendingJobId: number | undefined,
   scan: ApiScanDetail,
   progress: ProgressDto | null,
-): boolean =>
-  pendingJobId !== undefined && scan.activeJob === null && progress === null;
+): boolean => pendingJobId !== undefined && scan.activeJob === null && progress === null;
 
 /** Fires `onTerminal` once the stream reports a terminal status — latest
  * callback via ref so the effect doesn't resubscribe on each render. */
-const useOnTerminal = (
-  terminal: DoneDto | null,
-  onTerminal: (() => void) | undefined,
-): void => {
+const useOnTerminal = (terminal: DoneDto | null, onTerminal: (() => void) | undefined): void => {
   const onTerminalRef = useRef(onTerminal);
   useEffect(() => {
     onTerminalRef.current = onTerminal;
@@ -110,8 +96,7 @@ const usePanelSummary = (
     () =>
       summarizeTools({
         perStream: derived.perStream,
-        checkedByAll:
-          derived.live === null ? scan.checkedByAll : derived.live.checkedByAll,
+        checkedByAll: derived.live === null ? scan.checkedByAll : derived.live.checkedByAll,
         gates: derived.live?.gates ?? scan.gates,
         selected: scan.request?.streams ?? scan.streams,
         now,
@@ -133,9 +118,7 @@ const usePanelSummary = (
 const laneAlerts = (summary: ToolsSummary): string => {
   const flagged = summary.lanes.filter(
     (lane) =>
-      lane.status === "failed" ||
-      lane.status === "stalled" ||
-      lane.status === "done-with-errors",
+      lane.status === "failed" || lane.status === "stalled" || lane.status === "done-with-errors",
   );
   return flagged.map((lane) => `, ${lane.stream} ${lane.word}`).join("");
 };
@@ -161,9 +144,7 @@ export const usePanelModel = (props: PanelModelProps) => {
   const jobSinceAt = useJobBaseline(scan, props.pendingJobId, now);
   const status =
     feed.terminal?.status ??
-    (scan.activeJob !== null || props.pendingJobId !== undefined
-      ? "running"
-      : scan.status);
+    (scan.activeJob !== null || props.pendingJobId !== undefined ? "running" : scan.status);
   const { summary, sinceAt } = usePanelSummary(
     scan,
     derived,
@@ -208,15 +189,8 @@ const useRunningPanel = ({
   useOnTerminal(feed.terminal, onTerminal);
   return {
     feed,
-    derived: panelDerived(
-      scan,
-      feed.progress,
-      feed.terminal,
-      stopRequest.sent,
-      pendingJobId,
-    ),
+    derived: panelDerived(scan, feed.progress, feed.terminal, stopRequest.sent, pendingJobId),
     onStop: () => stopRequest.stop("panel"),
-    stopError:
-      stopRequest.errorSource === "panel" ? stopRequest.error : undefined,
+    stopError: stopRequest.errorSource === "panel" ? stopRequest.error : undefined,
   };
 };

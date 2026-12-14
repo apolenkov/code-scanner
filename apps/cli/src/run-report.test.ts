@@ -27,8 +27,7 @@ const reportControl = vi.hoisted<{ payload: unknown }>(() => ({
 }));
 
 vi.mock("@codescan/core", async () => {
-  const actual =
-    await vi.importActual<typeof import("@codescan/core")>("@codescan/core");
+  const actual = await vi.importActual<typeof import("@codescan/core")>("@codescan/core");
   return {
     ...actual,
     runScan: (config: unknown) => {
@@ -39,10 +38,7 @@ vi.mock("@codescan/core", async () => {
 });
 
 vi.mock("@codescan/report", async () => {
-  const actual =
-    await vi.importActual<typeof import("@codescan/report")>(
-      "@codescan/report",
-    );
+  const actual = await vi.importActual<typeof import("@codescan/report")>("@codescan/report");
   return {
     ...actual,
     writeReport: (...args: Parameters<typeof actual.writeReport>) => {
@@ -63,14 +59,10 @@ afterEach(async () => {
   scanControl.config = undefined;
   scanControl.outcome = undefined;
   reportControl.payload = undefined;
-  await Promise.all(
-    roots.splice(0).map((root) => rm(root, { recursive: true, force: true })),
-  );
+  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
-const configOf = (
-  streams: readonly string[] = ["pi", "laya"],
-): ResolvedScanConfig => ({
+const configOf = (streams: readonly string[] = ["pi", "laya"]): ResolvedScanConfig => ({
   streams,
   maxFileBytes: 1024,
   concurrency: { files: 1, agw: 1, pi: 1, oss: 1 },
@@ -231,15 +223,12 @@ describe("executeScan report bridge", () => {
   ])(
     "uses independent noun forms with findings=$findingCount and files=$fileCount",
     async ({ findingCount, fileCount, expected }) => {
-      const findings: Finding[] = Array.from(
-        { length: findingCount },
-        (_, index) => ({
-          ...reviewFinding,
-          id: `finding-${index + 1}`,
-          detectors: ["oss"],
-          piReviews: [],
-        }),
-      );
+      const findings: Finding[] = Array.from({ length: findingCount }, (_, index) => ({
+        ...reviewFinding,
+        id: `finding-${index + 1}`,
+        detectors: ["oss"],
+        piReviews: [],
+      }));
       const coverage = {
         agw: { checked: 0, skipped: 0, errors: 0 },
         pi: { checked: 0, skipped: 0, errors: 0 },
@@ -271,9 +260,7 @@ describe("executeScan report bridge", () => {
       };
       const { root, lines } = await run(configOf(["oss"]), outcome);
 
-      expect(lines.join("")).toBe(
-        `scan completed: ${expected} (14ms) → ${join(root, "report")}\n`,
-      );
+      expect(lines.join("")).toBe(`scan completed: ${expected} (14ms) → ${join(root, "report")}\n`);
     },
   );
 
@@ -378,10 +365,7 @@ describe("executeScan report bridge", () => {
       ],
     };
     const { root, finishes } = await run(configOf(), outcome);
-    const findings = await jsonAt<{ piCoverage: PiCoverageSummary }>(
-      root,
-      "findings.json",
-    );
+    const findings = await jsonAt<{ piCoverage: PiCoverageSummary }>(root, "findings.json");
 
     expect(findings.piCoverage).toEqual(piCoverage);
     expect(finishes[0]?.status).toBe("completed");
@@ -456,10 +440,7 @@ describe("completed scan progress", () => {
     "uses the total group count for $done/$total with TTY=$isTty",
     ({ isTty, done, total, expected }) => {
       const output: string[] = [];
-      const printer = createProgressPrinter(
-        (chunk) => output.push(chunk),
-        isTty,
-      );
+      const printer = createProgressPrinter((chunk) => output.push(chunk), isTty);
 
       printer.onProgress({
         ...outcomeOf().progress,

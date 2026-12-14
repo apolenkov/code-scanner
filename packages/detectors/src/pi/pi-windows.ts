@@ -7,11 +7,7 @@
 import type { ScanDiagnostic } from "@codescan/core";
 
 import { PI_DIAGNOSTICS } from "./pi.constants.js";
-import {
-  countDigits,
-  estimateFromCounts,
-  estimateTokens,
-} from "./pi-batch-pack.js";
+import { countDigits, estimateFromCounts, estimateTokens } from "./pi-batch-pack.js";
 
 /** Informational note on a windowed file's result — the count is the
  * scanner's own number, never provider or file text. */
@@ -32,10 +28,7 @@ export interface PiWindow {
  * when the next line would push its estimate over the target. A line that
  * alone exceeds the target becomes a window of its own — lines are never
  * cut. A file within the target is a single window starting at line 1. */
-export const splitIntoWindows = (
-  text: string,
-  targetTokens: number,
-): readonly PiWindow[] => {
+export const splitIntoWindows = (text: string, targetTokens: number): readonly PiWindow[] => {
   if (estimateTokens(text) <= targetTokens) {
     return [{ startLine: 1, text }];
   }
@@ -43,8 +36,12 @@ export const splitIntoWindows = (
   const windows: PiWindow[] = [];
   // Counts mirror estimateTokens incrementally, so packing a 10k-line file
   // does not re-scan a growing window for every line.
-  let open: { start: number; chars: number; digits: number; lines: string[] } =
-    { start: 1, chars: 0, digits: 0, lines: [] };
+  let open: { start: number; chars: number; digits: number; lines: string[] } = {
+    start: 1,
+    chars: 0,
+    digits: 0,
+    lines: [],
+  };
   const close = (): void => {
     windows.push({ startLine: open.start, text: open.lines.join("\n") });
   };

@@ -16,9 +16,7 @@ import { createOssDetector } from "./oss.detector.js";
 const tmpRoots: string[] = [];
 
 afterEach(() => {
-  tmpRoots
-    .splice(0)
-    .forEach((dir) => rmSync(dir, { recursive: true, force: true }));
+  tmpRoots.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true }));
 });
 
 const makeTmp = (): string => {
@@ -59,9 +57,7 @@ const crashingPool: FioPool = {
   close: () => Promise.resolve(),
 };
 
-const scanOne = async (
-  overrides: Partial<OssDetectorOptions>,
-): Promise<DetectorResult> => {
+const scanOne = async (overrides: Partial<OssDetectorOptions>): Promise<DetectorResult> => {
   const repoRoot = makeTmp();
   writeFileSync(join(repoRoot, "a.ts"), "tracked fixture\n");
   const detector = createOssDetector({

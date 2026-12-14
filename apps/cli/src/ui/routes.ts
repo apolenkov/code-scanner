@@ -12,11 +12,7 @@ import { listScans, scanDetail, streamOptions } from "./read-routes.js";
 import type { RunManager } from "./run-operations.js";
 import { sendUiJson } from "./security.js";
 import type { StreamChecker } from "./stream-check.js";
-import {
-  dispatchScanSubRoute,
-  dispatchStreamRoute,
-  startScan,
-} from "./write-routes.js";
+import { dispatchScanSubRoute, dispatchStreamRoute, startScan } from "./write-routes.js";
 
 const HTTP_OK = 200;
 const HTTP_GET = "GET";
@@ -46,11 +42,7 @@ export interface UiRouteContext {
   readonly streamCheck?: StreamChecker;
 }
 
-export type UiProgressHandler = (
-  ctx: UiRouteContext,
-  res: ServerResponse,
-  scanId: string,
-) => void;
+export type UiProgressHandler = (ctx: UiRouteContext, res: ServerResponse, scanId: string) => void;
 
 const decodeSegment = (segment: string): string => {
   const decoded = ((): string => {
@@ -129,10 +121,7 @@ const dispatchScanRoutes = (
   scanId: string,
   subroute: string | undefined,
 ): Promise<void> => {
-  if (
-    segments.length === API_SCAN_SUBROUTE_SEGMENTS &&
-    subroute !== undefined
-  ) {
+  if (segments.length === API_SCAN_SUBROUTE_SEGMENTS && subroute !== undefined) {
     return dispatchScanSubRoute(progress, ctx, req, res, url, scanId, subroute);
   }
   return dispatchStreamRoute(ctx, req, res, segments).then((handled) => {
@@ -161,11 +150,7 @@ const dispatchHeadRoutes = async (
   ) {
     return true;
   }
-  if (
-    segments.length === API_SCAN_SEGMENTS &&
-    resource === "scans" &&
-    scanId !== undefined
-  ) {
+  if (segments.length === API_SCAN_SEGMENTS && resource === "scans" && scanId !== undefined) {
     assertGet(req);
     scanDetail(ctx, res, scanId);
     return true;
@@ -182,24 +167,13 @@ const dispatchApi = async (
 ): Promise<void> => {
   const segments = apiSegments(url);
   const [, resource, scanId, subroute] = segments;
-  if (
-    await dispatchHeadRoutes(ctx, req, res, url, segments, resource, scanId)
-  ) {
+  if (await dispatchHeadRoutes(ctx, req, res, url, segments, resource, scanId)) {
     return;
   }
   if (resource !== "scans" || scanId === undefined) {
     throw new UiApiError("not-found", "not found");
   }
-  await dispatchScanRoutes(
-    progress,
-    ctx,
-    req,
-    res,
-    url,
-    segments,
-    scanId,
-    subroute,
-  );
+  await dispatchScanRoutes(progress, ctx, req, res, url, segments, scanId, subroute);
 };
 
 const dispatchCollectionResource = async (

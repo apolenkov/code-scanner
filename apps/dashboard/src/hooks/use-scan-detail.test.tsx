@@ -3,11 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { DashboardApi } from "../api/dashboard-api.js";
 import type { UrlState } from "../model/url-state.js";
-import {
-  makeApiFile,
-  makeDefaultUrlState,
-  makeScanDetail,
-} from "../test-utils/fixtures.js";
+import { makeApiFile, makeDefaultUrlState, makeScanDetail } from "../test-utils/fixtures.js";
 import { useScanDetail } from "./use-scan-detail.js";
 
 const makeApi = () =>
@@ -15,21 +11,11 @@ const makeApi = () =>
     scan: vi
       .fn<DashboardApi["scan"]>()
       .mockResolvedValue(makeScanDetail({ id: "s1", status: "running" })),
-    findings: vi
-      .fn<DashboardApi["findings"]>()
-      .mockResolvedValue({ items: [], total: 0 }),
-    files: vi
-      .fn<DashboardApi["files"]>()
-      .mockResolvedValue({ items: [], total: 0 }),
-    planned: vi
-      .fn<DashboardApi["planned"]>()
-      .mockResolvedValue({ paths: [], truncated: false }),
-    streams: vi
-      .fn<DashboardApi["streams"]>()
-      .mockResolvedValue({ options: [] }),
-    stopScan: vi
-      .fn<DashboardApi["stopScan"]>()
-      .mockRejectedValue(new Error("stop refused")),
+    findings: vi.fn<DashboardApi["findings"]>().mockResolvedValue({ items: [], total: 0 }),
+    files: vi.fn<DashboardApi["files"]>().mockResolvedValue({ items: [], total: 0 }),
+    planned: vi.fn<DashboardApi["planned"]>().mockResolvedValue({ paths: [], truncated: false }),
+    streams: vi.fn<DashboardApi["streams"]>().mockResolvedValue({ options: [] }),
+    stopScan: vi.fn<DashboardApi["stopScan"]>().mockRejectedValue(new Error("stop refused")),
   }) as unknown as DashboardApi;
 
 describe("useScanDetail add dialog", () => {
@@ -42,9 +28,7 @@ describe("useScanDetail add dialog", () => {
     const { result, rerender } = renderHook(() =>
       useScanDetail({ api, scanId: "s1", url, setUrl }),
     );
-    await waitFor(() =>
-      expect(result.current.scanResource.loading).toBe(false),
-    );
+    await waitFor(() => expect(result.current.scanResource.loading).toBe(false));
     expect(result.current.addDialogOpen).toBe(false);
 
     act(() => {
@@ -76,9 +60,7 @@ describe("useScanDetail stop", () => {
         }),
       { reactStrictMode: true },
     );
-    await waitFor(() =>
-      expect(result.current.scanResource.loading).toBe(false),
-    );
+    await waitFor(() => expect(result.current.scanResource.loading).toBe(false));
     act(() => {
       result.current.stopRequest.stop("header");
     });
@@ -110,9 +92,7 @@ describe("useScanDetail stop", () => {
         setUrl: vi.fn(),
       }),
     );
-    await waitFor(() =>
-      expect(result.current.scanResource.loading).toBe(false),
-    );
+    await waitFor(() => expect(result.current.scanResource.loading).toBe(false));
     act(() => {
       result.current.stopRequest.stop("header");
       result.current.markJobStarted(43);
@@ -140,25 +120,18 @@ describe("useScanDetail stop", () => {
         setUrl: vi.fn(),
       }),
     );
-    await waitFor(() =>
-      expect(result.current.scanResource.loading).toBe(false),
-    );
+    await waitFor(() => expect(result.current.scanResource.loading).toBe(false));
     act(() => {
       result.current.stopRequest.stop("header");
     });
-    await waitFor(() =>
-      expect(result.current.stopRequest.error?.message).toBe("stop refused"),
-    );
+    await waitFor(() => expect(result.current.stopRequest.error?.message).toBe("stop refused"));
     expect(result.current.stopRequest.errorSource).toBe("header");
   });
 });
 
 describe("useScanDetail export", () => {
   it("clears the previous artefact path when a new export starts", async () => {
-    const second =
-      Promise.withResolvers<
-        Awaited<ReturnType<DashboardApi["exportReport"]>>
-      >();
+    const second = Promise.withResolvers<Awaited<ReturnType<DashboardApi["exportReport"]>>>();
     const exportReport = vi
       .fn<DashboardApi["exportReport"]>()
       .mockResolvedValueOnce({ outDir: "/out/first" } as Awaited<
@@ -256,13 +229,9 @@ describe("useScanDetail live catalog", () => {
   it("publishes slow catalog responses while live ticks continue", async () => {
     vi.useFakeTimers();
     const api = makeApi();
-    const first =
-      Promise.withResolvers<Awaited<ReturnType<DashboardApi["files"]>>>();
-    const second =
-      Promise.withResolvers<Awaited<ReturnType<DashboardApi["files"]>>>();
-    vi.mocked(api.files)
-      .mockReturnValueOnce(first.promise)
-      .mockReturnValue(second.promise);
+    const first = Promise.withResolvers<Awaited<ReturnType<DashboardApi["files"]>>>();
+    const second = Promise.withResolvers<Awaited<ReturnType<DashboardApi["files"]>>>();
+    vi.mocked(api.files).mockReturnValueOnce(first.promise).mockReturnValue(second.promise);
     const { result } = renderHook(() =>
       useScanDetail({
         api,
@@ -285,9 +254,9 @@ describe("useScanDetail live catalog", () => {
       await vi.advanceTimersByTimeAsync(1000);
     });
     expect(result.current.catalogResource.loading).toBe(false);
-    expect(
-      result.current.catalogResource.data?.fileRows.map((row) => row.path),
-    ).toEqual(["src/first.ts"]);
+    expect(result.current.catalogResource.data?.fileRows.map((row) => row.path)).toEqual([
+      "src/first.ts",
+    ]);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5000);
     });
@@ -298,16 +267,14 @@ describe("useScanDetail live catalog", () => {
       });
       await vi.advanceTimersByTimeAsync(1000);
     });
-    expect(
-      result.current.catalogResource.data?.fileRows.map((row) => row.path),
-    ).toEqual(["src/second.ts"]);
+    expect(result.current.catalogResource.data?.fileRows.map((row) => row.path)).toEqual([
+      "src/second.ts",
+    ]);
   });
   it("stops polling once the scan settles", async () => {
     vi.useFakeTimers();
     const api = makeApi();
-    vi.mocked(api.scan).mockResolvedValue(
-      makeScanDetail({ id: "s1", status: "completed" }),
-    );
+    vi.mocked(api.scan).mockResolvedValue(makeScanDetail({ id: "s1", status: "completed" }));
     renderHook(() =>
       useScanDetail({
         api,
@@ -329,8 +296,7 @@ describe("useScanDetail live catalog", () => {
   it("runs a trailing refetch when the terminal refresh lands mid-request", async () => {
     vi.useFakeTimers();
     const api = makeApi();
-    const gate =
-      Promise.withResolvers<Awaited<ReturnType<DashboardApi["files"]>>>();
+    const gate = Promise.withResolvers<Awaited<ReturnType<DashboardApi["files"]>>>();
     vi.mocked(api.files)
       .mockReturnValueOnce(gate.promise)
       .mockResolvedValue({
@@ -364,9 +330,9 @@ describe("useScanDetail live catalog", () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(vi.mocked(api.files).mock.calls).toHaveLength(2);
-    expect(
-      result.current.catalogResource.data?.fileRows.map((row) => row.path),
-    ).toEqual(["src/final.ts"]);
+    expect(result.current.catalogResource.data?.fileRows.map((row) => row.path)).toEqual([
+      "src/final.ts",
+    ]);
   });
 
   it("reads the planned scope once per scan", async () => {
@@ -383,9 +349,7 @@ describe("useScanDetail live catalog", () => {
         setUrl: vi.fn(),
       }),
     );
-    await waitFor(() =>
-      expect(result.current.plannedPaths).toEqual(["src/a.ts"]),
-    );
+    await waitFor(() => expect(result.current.plannedPaths).toEqual(["src/a.ts"]));
     expect(result.current.plannedTruncated).toBe(false);
     expect(vi.mocked(api.planned).mock.calls).toHaveLength(1);
   });
@@ -401,9 +365,7 @@ describe("useScanDetail live catalog", () => {
         setUrl: vi.fn(),
       }),
     );
-    await waitFor(() =>
-      expect(result.current.catalogResource.loading).toBe(false),
-    );
+    await waitFor(() => expect(result.current.catalogResource.loading).toBe(false));
     expect(result.current.plannedPaths).toBeUndefined();
     expect(result.current.plannedTruncated).toBe(false);
   });

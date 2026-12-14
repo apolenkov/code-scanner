@@ -38,22 +38,14 @@ const WHOLE = { offset: 0, startLine: 1 } as const;
 /** Members holding occurrences of an entity AGW did not replace
  * everywhere, when those occurrences span more than one member: which
  * member the finding belongs to is then a guess. */
-const ambiguousMembers = (
-  request: PackedRequest,
-  completed: AgwCompleted,
-): readonly number[] => {
+const ambiguousMembers = (request: PackedRequest, completed: AgwCompleted): readonly number[] => {
   const touched = new Set<number>();
   for (const entity of completed.entities) {
-    const spans = ambiguousSpans(request.text, completed.anonymizedText, [
-      entity,
-    ]);
+    const spans = ambiguousSpans(request.text, completed.anonymizedText, [entity]);
     const members = new Set(
       request.members
         .filter((member) =>
-          spans.some(
-            ({ offset, length }) =>
-              member.start < offset + length && offset < member.end,
-          ),
+          spans.some(({ offset, length }) => member.start < offset + length && offset < member.end),
         )
         .map((member) => member.index),
     );
@@ -77,17 +69,10 @@ const memberResults = (
   | undefined => {
   const split = splitPackedEntities(
     request,
-    recoverPositions(
-      request.text,
-      completed.anonymizedText,
-      completed.entities,
-    ),
+    recoverPositions(request.text, completed.anonymizedText, completed.entities),
   );
   if (split === undefined) return undefined;
-  const rescan = new Set([
-    ...split.rescan,
-    ...ambiguousMembers(request, completed),
-  ]);
+  const rescan = new Set([...split.rescan, ...ambiguousMembers(request, completed)]);
   const answered = new Map<number, DetectorResult>();
   for (const { index } of request.members) {
     if (rescan.has(index)) continue;
@@ -104,10 +89,7 @@ const memberResults = (
 
 /** The code of a packed-request failure that must not be retried per
  * file; undefined when the members should be rescanned individually. */
-const systemicCode = (
-  error: unknown,
-  signal: AbortSignal,
-): string | undefined => {
+const systemicCode = (error: unknown, signal: AbortSignal): string | undefined => {
   const code = error instanceof AgwError ? error.code : AGW_ERR.internal;
   return signal.aborted || SYSTEMIC.has(code) ? code : undefined;
 };
@@ -134,11 +116,7 @@ const scanPack = async (
   const results = new Map<number, DetectorResult>();
   const all = request.members.map(({ index }) => index);
   try {
-    const placed = memberResults(
-      request,
-      inputs,
-      await ports.submit(request.text, signal),
-    );
+    const placed = memberResults(request, inputs, await ports.submit(request.text, signal));
     if (placed !== undefined) {
       for (const [index, result] of placed.answered) results.set(index, result);
       await scanEach(placed.rescan, inputs, ports, results);
@@ -147,9 +125,7 @@ const scanPack = async (
   } catch (error) {
     const code = systemicCode(error, signal);
     if (code !== undefined) {
-      return new Map(
-        all.map((index) => [index, { status: "error", code } as const]),
-      );
+      return new Map(all.map((index) => [index, { status: "error", code } as const]));
     }
   }
   // Only the members without a result: the packed request may already
@@ -172,9 +148,7 @@ const scanAlone = async (
 ): Promise<ReadonlyMap<number, DetectorResult>> => {
   const index = request.members[0]?.index ?? 0;
   const input = inputs[index];
-  return input === undefined
-    ? new Map()
-    : new Map([[index, await ports.scanFile(input)]]);
+  return input === undefined ? new Map() : new Map([[index, await ports.scanFile(input)]]);
 };
 
 /** One result per input, in input order. */
@@ -199,7 +173,6 @@ export const scanBatch = async (
     for (const [index, result] of packed) results.set(index, result);
   }
   return inputs.map(
-    (_, index) =>
-      results.get(index) ?? { status: "error", code: AGW_ERR.internal },
+    (_, index) => results.get(index) ?? { status: "error", code: AGW_ERR.internal },
   );
 };

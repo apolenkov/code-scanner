@@ -15,15 +15,8 @@ import { evaluateWithAgw, validateAgwBaseUrl } from "./agw.client.js";
 describe("evaluateWithAgw: full cycle", () => {
   it("submit→poll→mapping returns entities with type", async () => {
     const calls: RecordedCall[] = [];
-    const fetchImpl = scriptedFetch(
-      [SUBMIT_OK, POLL_COMPLETED, MAPPING_OK],
-      calls,
-    );
-    const result = await evaluateWithAgw(
-      "Привет Иван Петров",
-      config(),
-      fetchImpl,
-    );
+    const fetchImpl = scriptedFetch([SUBMIT_OK, POLL_COMPLETED, MAPPING_OK], calls);
+    const result = await evaluateWithAgw("Привет Иван Петров", config(), fetchImpl);
     expect(result.entities).toHaveLength(2);
     expect(result.entities[0]).toEqual({
       original: "Иван Петров",
@@ -91,22 +84,15 @@ describe("evaluateWithAgw: errors", () => {
   it("submit non-202 → agw-submit-http", async () => {
     const calls: RecordedCall[] = [];
     const fetchImpl = scriptedFetch([step(404, {})], calls);
-    await expect(
-      evaluateWithAgw("t", config(), fetchImpl),
-    ).rejects.toMatchObject({
+    await expect(evaluateWithAgw("t", config(), fetchImpl)).rejects.toMatchObject({
       code: "agw-submit-http",
     });
   });
 
   it("poll FAILED → agw-poll-failed", async () => {
     const calls: RecordedCall[] = [];
-    const fetchImpl = scriptedFetch(
-      [SUBMIT_OK, step(200, { status: "FAILED" })],
-      calls,
-    );
-    await expect(
-      evaluateWithAgw("t", config(), fetchImpl),
-    ).rejects.toMatchObject({
+    const fetchImpl = scriptedFetch([SUBMIT_OK, step(200, { status: "FAILED" })], calls);
+    await expect(evaluateWithAgw("t", config(), fetchImpl)).rejects.toMatchObject({
       code: "agw-poll-failed",
     });
   });
@@ -114,24 +100,17 @@ describe("evaluateWithAgw: errors", () => {
   it("poll-exhausted on endless CREATED", async () => {
     const calls: RecordedCall[] = [];
     const fetchImpl = scriptedFetch(
-      [
-        SUBMIT_OK,
-        step(200, { status: "CREATED" }),
-        step(200, { status: "CREATED" }),
-      ],
+      [SUBMIT_OK, step(200, { status: "CREATED" }), step(200, { status: "CREATED" })],
       calls,
     );
-    await expect(
-      evaluateWithAgw("t", config({ maxPolls: 2 }), fetchImpl),
-    ).rejects.toMatchObject({ code: "agw-poll-exhausted" });
+    await expect(evaluateWithAgw("t", config({ maxPolls: 2 }), fetchImpl)).rejects.toMatchObject({
+      code: "agw-poll-exhausted",
+    });
   });
 
   it("429 → retry with backoff, then success", async () => {
     const calls: RecordedCall[] = [];
-    const fetchImpl = scriptedFetch(
-      [step(429, {}), SUBMIT_OK, POLL_COMPLETED, MAPPING_OK],
-      calls,
-    );
+    const fetchImpl = scriptedFetch([step(429, {}), SUBMIT_OK, POLL_COMPLETED, MAPPING_OK], calls);
     const result = await evaluateWithAgw("t", config(), fetchImpl);
     expect(result.status).toBe("COMPLETED");
     expect(calls.length).toBeGreaterThanOrEqual(4);
@@ -143,9 +122,7 @@ describe("evaluateWithAgw: errors", () => {
       [step(500, {}), step(502, {}), step(503, {}), step(500, {})],
       calls,
     );
-    await expect(
-      evaluateWithAgw("t", config(), fetchImpl),
-    ).rejects.toMatchObject({
+    await expect(evaluateWithAgw("t", config(), fetchImpl)).rejects.toMatchObject({
       code: "agw-server-error",
     });
     expect(calls).toHaveLength(4);
@@ -163,9 +140,7 @@ describe("evaluateWithAgw: errors", () => {
       if (next === undefined) {
         return Promise.reject(new Error("script exhausted"));
       }
-      return Promise.resolve(
-        new Response(JSON.stringify(next.body), { status: next.status }),
-      );
+      return Promise.resolve(new Response(JSON.stringify(next.body), { status: next.status }));
     };
     const result = await evaluateWithAgw("t", config(), fetchImpl);
     expect(result.status).toBe("COMPLETED");
@@ -178,34 +153,24 @@ describe("evaluateWithAgw: errors", () => {
       calls.push({ url: urlOf(url), init: init ?? {} });
       return Promise.reject(new TypeError("connect ECONNRESET"));
     };
-    await expect(
-      evaluateWithAgw("t", config(), fetchImpl),
-    ).rejects.toMatchObject({ code: "agw-fetch-failed" });
+    await expect(evaluateWithAgw("t", config(), fetchImpl)).rejects.toMatchObject({
+      code: "agw-fetch-failed",
+    });
     expect(calls).toHaveLength(4);
   });
 
   it("unknown poll status → agw-poll-unknown-status", async () => {
     const calls: RecordedCall[] = [];
-    const fetchImpl = scriptedFetch(
-      [SUBMIT_OK, step(200, { status: "WEIRD" })],
-      calls,
-    );
-    await expect(
-      evaluateWithAgw("t", config(), fetchImpl),
-    ).rejects.toMatchObject({
+    const fetchImpl = scriptedFetch([SUBMIT_OK, step(200, { status: "WEIRD" })], calls);
+    await expect(evaluateWithAgw("t", config(), fetchImpl)).rejects.toMatchObject({
       code: "agw-poll-unknown-status",
     });
   });
 
   it("mapping non-200 → agw-mapping-http", async () => {
     const calls: RecordedCall[] = [];
-    const fetchImpl = scriptedFetch(
-      [SUBMIT_OK, POLL_COMPLETED, step(404, {})],
-      calls,
-    );
-    await expect(
-      evaluateWithAgw("t", config(), fetchImpl),
-    ).rejects.toMatchObject({
+    const fetchImpl = scriptedFetch([SUBMIT_OK, POLL_COMPLETED, step(404, {})], calls);
+    await expect(evaluateWithAgw("t", config(), fetchImpl)).rejects.toMatchObject({
       code: "agw-mapping-http",
     });
   });
@@ -221,10 +186,7 @@ describe("evaluateWithAgw: errors", () => {
         },
       ],
     });
-    const fetchImpl = scriptedFetch(
-      [SUBMIT_OK, POLL_COMPLETED, hugeMapping],
-      calls,
-    );
+    const fetchImpl = scriptedFetch([SUBMIT_OK, POLL_COMPLETED, hugeMapping], calls);
     await expect(
       evaluateWithAgw("t", config({ maxResponseBytes: 1024 }), fetchImpl),
     ).rejects.toMatchObject({ code: "agw-response-overflow" });
@@ -246,31 +208,22 @@ describe("evaluateWithAgw: errors", () => {
     "https://agw.example.invalid/v1?x=1",
     "https://agw.example.invalid/v1#frag",
     "not a url",
-  ])(
-    "unusable baseUrl %j → agw-invalid-base-url without network",
-    async (baseUrl) => {
-      const calls: RecordedCall[] = [];
-      await expect(
-        evaluateWithAgw("t", config({ baseUrl }), scriptedFetch([], calls)),
-      ).rejects.toMatchObject({ code: "agw-invalid-base-url" });
-      expect(calls).toHaveLength(0);
-    },
-  );
+  ])("unusable baseUrl %j → agw-invalid-base-url without network", async (baseUrl) => {
+    const calls: RecordedCall[] = [];
+    await expect(
+      evaluateWithAgw("t", config({ baseUrl }), scriptedFetch([], calls)),
+    ).rejects.toMatchObject({ code: "agw-invalid-base-url" });
+    expect(calls).toHaveLength(0);
+  });
 
   it("validateAgwBaseUrl accepts https and loopback http only", () => {
     expect(validateAgwBaseUrl("https://agw.example.invalid/v1/")).toBe(
       "https://agw.example.invalid/v1",
     );
-    expect(validateAgwBaseUrl("http://127.0.0.1:8080/v1")).toBe(
-      "http://127.0.0.1:8080/v1",
-    );
+    expect(validateAgwBaseUrl("http://127.0.0.1:8080/v1")).toBe("http://127.0.0.1:8080/v1");
     expect(validateAgwBaseUrl(undefined)).toBeUndefined();
-    expect(
-      validateAgwBaseUrl("https://agw.example.invalid/v1#"),
-    ).toBeUndefined();
-    expect(
-      validateAgwBaseUrl("https://agw.example.invalid/v1?"),
-    ).toBeUndefined();
+    expect(validateAgwBaseUrl("https://agw.example.invalid/v1#")).toBeUndefined();
+    expect(validateAgwBaseUrl("https://agw.example.invalid/v1?")).toBeUndefined();
   });
 
   it("caller abort mid-body unwinds a hung read → agw-deadline", async () => {
@@ -280,9 +233,7 @@ describe("evaluateWithAgw: errors", () => {
       pull(streamController) {
         pulls.count += 1;
         if (pulls.count === 1) {
-          streamController.enqueue(
-            new TextEncoder().encode('{"status":"CREATED"'),
-          );
+          streamController.enqueue(new TextEncoder().encode('{"status":"CREATED"'));
           return;
         }
         // First chunk consumed; the tail hangs — only the caller's

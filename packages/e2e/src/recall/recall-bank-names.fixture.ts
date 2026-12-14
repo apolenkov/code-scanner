@@ -75,20 +75,7 @@ export const MALE_PATRONYMICS = PATRONYMICS.slice(0, 10);
 export const YO_SURNAMES = ["Фёдоров", "Семёнов", "Королёв", "Соловьёв"];
 export const FEMALE_SURNAMES = SURNAMES.slice(22);
 export const FEMALE_NAMES = FIRST_NAMES.slice(12);
-export const LATIN_NAMES = [
-  "Ivan",
-  "Maria",
-  "Sergey",
-  "Anna",
-  "Dmitry",
-  "Elena",
-];
-export const LATIN_SURNAMES = [
-  "Petrov",
-  "Smirnova",
-  "Ivanov",
-  "Kuznetsova",
-  "Popov",
-];
+export const LATIN_NAMES = ["Ivan", "Maria", "Sergey", "Anna", "Dmitry", "Elena"];
+export const LATIN_SURNAMES = ["Petrov", "Smirnova", "Ivanov", "Kuznetsova", "Popov"];
 
 export const initial = (word: string): string => `${word.charAt(0)}.`;

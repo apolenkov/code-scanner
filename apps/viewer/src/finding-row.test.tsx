@@ -32,15 +32,9 @@ describe("FindingRow", () => {
     if (kind === undefined || stream === undefined) {
       throw new Error("finding row cells missing");
     }
-    expect(
-      kind.compareDocumentPosition(location) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      location.compareDocumentPosition(mask) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      mask.compareDocumentPosition(stream) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(kind.compareDocumentPosition(location) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(location.compareDocumentPosition(mask) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(mask.compareDocumentPosition(stream) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(location.tagName).toBe("STRONG");
     expect(screen.getAllByText("low").length).toBeGreaterThan(0);
   });

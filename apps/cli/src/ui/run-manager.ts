@@ -14,11 +14,7 @@ import {
 } from "./gate-ops.js";
 import { assertScanTarget } from "./preflight.js";
 import type { RunManager } from "./run-operations.js";
-import type {
-  AddStreamDeps,
-  LocalJob,
-  UiRunManagerOptions,
-} from "./run-operations.js";
+import type { AddStreamDeps, LocalJob, UiRunManagerOptions } from "./run-operations.js";
 import {
   createLocalJob,
   createUiExportOperation,
@@ -42,10 +38,7 @@ const SHUTTING_DOWN_MESSAGE = "the run manager is shutting down";
 const centralError = (error: unknown): UiApiError =>
   error instanceof CentralHistoryError && error.reason === "busy"
     ? new UiApiError("scan-already-running", "another scan is already running")
-    : new UiApiError(
-        MANAGER_UNAVAILABLE,
-        "central scan history is unavailable",
-      );
+    : new UiApiError(MANAGER_UNAVAILABLE, "central scan history is unavailable");
 
 interface ManagerDeps {
   readonly lifecycle: { closed: boolean };
@@ -74,11 +67,7 @@ interface ManagerDeps {
 
 const createOpenRun =
   (historyPath: string | undefined) =>
-  (
-    controller: AbortController,
-    scanId?: string,
-    queueTicketId?: string,
-  ): CentralRun => {
+  (controller: AbortController, scanId?: string, queueTicketId?: string): CentralRun => {
     try {
       return openCentralRun(controller, {
         ...(historyPath === undefined ? {} : { historyPath }),
@@ -98,11 +87,7 @@ const createStart =
     assertServing(deps.lifecycle);
     hooks?.beforeAcquire();
     const job = createLocalJob(deps.now);
-    const central = deps.openRun(
-      job.controller,
-      request.resumeFrom,
-      hooks?.ticketId,
-    );
+    const central = deps.openRun(job.controller, request.resumeFrom, hooks?.ticketId);
     job.ownerToken = central.owner;
     deps.jobs.set(central.scanId, job);
     hooks?.acquired(() => job.controller.abort());
@@ -140,8 +125,7 @@ const assertServing = (lifecycle: ManagerDeps["lifecycle"]): void => {
 const createProgress =
   (deps: ManagerDeps): RunManager["progress"] =>
   (scanId) =>
-    deps.jobs.get(scanId)?.progress ??
-    historyProgress(deps.store, scanId, deps.now, deps.staleMs);
+    deps.jobs.get(scanId)?.progress ?? historyProgress(deps.store, scanId, deps.now, deps.staleMs);
 
 const createSubscribe =
   (deps: ManagerDeps): RunManager["subscribe"] =>
@@ -245,9 +229,7 @@ export interface UiRunManager extends RunManager {
 
 /** Live dashboard operations. SQLite lock/run state handles jobs owned by
  * another `code-scanner ui` process; the local map adds precise progress. */
-export const createUiRunManager = (
-  options: UiRunManagerOptions,
-): UiRunManager => {
+export const createUiRunManager = (options: UiRunManagerOptions): UiRunManager => {
   const env = { ...(options.env ?? process.env) };
   const jobs = new Map<string, LocalJob>();
   const deps = createManagerDeps(options, env, jobs);

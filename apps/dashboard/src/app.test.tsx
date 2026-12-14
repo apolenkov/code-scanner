@@ -13,16 +13,12 @@ import {
 
 const makeApi = () =>
   ({
-    health: vi
-      .fn<DashboardApi["health"]>()
-      .mockResolvedValue({ ok: true, context: true }),
+    health: vi.fn<DashboardApi["health"]>().mockResolvedValue({ ok: true, context: true }),
     listScans: vi.fn<DashboardApi["listScans"]>().mockResolvedValue({
       scans: [makeScanSummary({ id: "s1" })],
       total: 1,
     }),
-    scan: vi
-      .fn<DashboardApi["scan"]>()
-      .mockResolvedValue(makeScanDetail({ id: "s1" })),
+    scan: vi.fn<DashboardApi["scan"]>().mockResolvedValue(makeScanDetail({ id: "s1" })),
     findings: vi
       .fn<DashboardApi["findings"]>()
       .mockResolvedValue({ items: [makeFinding()], total: 1 }),
@@ -31,9 +27,7 @@ const makeApi = () =>
       total: 1,
     }),
     planned: vi.fn<DashboardApi["planned"]>().mockResolvedValue(null),
-    streams: vi
-      .fn<DashboardApi["streams"]>()
-      .mockResolvedValue({ options: [] }),
+    streams: vi.fn<DashboardApi["streams"]>().mockResolvedValue({ options: [] }),
     drift: vi.fn<DashboardApi["drift"]>(),
     createScan: vi.fn<DashboardApi["createScan"]>(),
     addStream: vi.fn<DashboardApi["addStream"]>(),
@@ -77,9 +71,7 @@ describe("App", () => {
   it("restores a scan detail from a deep link", async () => {
     window.history.replaceState({}, "", "/?scan=s1&group=file");
     render(<App api={makeApi()} />);
-    expect(
-      await screen.findByRole("button", { name: "src/a.ts" }),
-    ).toBeDefined();
+    expect(await screen.findByRole("button", { name: "src/a.ts" })).toBeDefined();
   });
 
   it("resumes an interrupted scan from the detail view into the form", async () => {
@@ -109,9 +101,7 @@ describe("App", () => {
 
   it("lets the header wrap instead of overflowing a 375 px screen", () => {
     render(<App api={makeApi()} />);
-    expect(screen.getByRole("banner").classList.contains("flex-wrap")).toBe(
-      true,
-    );
+    expect(screen.getByRole("banner").classList.contains("flex-wrap")).toBe(true);
   });
 
   it("has a skip link, banner outside main, and a per-view title", async () => {
@@ -175,14 +165,11 @@ describe("App main nav", () => {
     vi.mocked(api.listScans).mockResolvedValue({ scans: [], total: 0 });
     render(<App api={api} />);
     fireEvent.click(
-      within(screen.getByRole("navigation", { name: "Main" })).getByRole(
-        "link",
-        { name: "Projects" },
-      ),
+      within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", {
+        name: "Projects",
+      }),
     );
-    expect(
-      await screen.findByRole("heading", { name: "Projects" }),
-    ).toBeDefined();
+    expect(await screen.findByRole("heading", { name: "Projects" })).toBeDefined();
     expect(document.title).toBe("Projects · code-scanner");
   });
 

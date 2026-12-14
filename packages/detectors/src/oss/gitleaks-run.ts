@@ -15,11 +15,7 @@ import type { ScanDiagnostic } from "@codescan/core";
 import { safeChildEnv } from "@codescan/core";
 
 import type { DepthSkip, ErrSkip } from "./gitleaks-depth.js";
-import {
-  parseDepthSkipped,
-  parseErrSkipped,
-  stripAnsi,
-} from "./gitleaks-depth.js";
+import { parseDepthSkipped, parseErrSkipped, stripAnsi } from "./gitleaks-depth.js";
 import type { OssExecFileFn } from "./gitleaks-exec.js";
 import { DEFAULT_TIMEOUT_MS, GITLEAKS_BIN } from "./gitleaks-exec.js";
 
@@ -37,10 +33,8 @@ const ARCHIVE_TIMEOUT_MS = 60_000;
  * gitleaks works on up to 40 files at once (its detect semgroup, no flag to
  * lower it), each with at most one live copy of up to the limit: the disk peak
  * is up to 40 x the limit, not a couple of copies. */
-const ERR_REASON =
-  "a nested archive could not be unpacked (size limit or read error)";
-const COPY_FAILED_REASON =
-  "a nested archive exceeded the unpack size limit; it was not scanned";
+const ERR_REASON = "a nested archive could not be unpacked (size limit or read error)";
+const COPY_FAILED_REASON = "a nested archive exceeded the unpack size limit; it was not scanned";
 /** `ulimit -f` counts 512-byte blocks in dash, busybox ash and bash in POSIX
  * mode (as `sh`), 1024-byte ones in bash 3.2 (macOS `sh`): the same number is
  * 96..192 MiB, above the 64 MiB report limit in both, which the same process
@@ -110,28 +104,17 @@ const failureOf = (error: unknown, viaShell: boolean): Attempt => {
   } | null;
   const code = fields?.code;
   // execFile also sets `killed` when it kills the child over maxBuffer.
-  const kind =
-    code === MAXBUFFER_CODE
-      ? "output"
-      : fields?.killed === true
-        ? "timeout"
-        : "other";
+  const kind = code === MAXBUFFER_CODE ? "output" : fields?.killed === true ? "timeout" : "other";
   return {
     ok: false,
     // Through sh, ENOENT can only be sh itself (a missing gitleaks is exit
     // 127 there): an ordinary failure of the archive run, not "no gitleaks".
-    code:
-      code === "ENOENT" && !viaShell
-        ? "oss-gitleaks-spawn"
-        : "oss-gitleaks-exit",
+    code: code === "ENOENT" && !viaShell ? "oss-gitleaks-spawn" : "oss-gitleaks-exit",
     kind,
   };
 };
 
-const gitleaksArgs = (
-  run: GitleaksInvocation,
-  archiveDepth: number,
-): string[] => [
+const gitleaksArgs = (run: GitleaksInvocation, archiveDepth: number): string[] => [
   "dir",
   ".",
   "--config",
@@ -152,10 +135,7 @@ const gitleaksArgs = (
  * arguments are positional parameters, never parsed): `exec` keeps the pid,
  * so a timeout's SIGKILL reaches gitleaks itself. `&&`: if the limit cannot
  * be set the run fails and falls back instead of running unlimited. */
-const command = (
-  run: GitleaksInvocation,
-  archiveDepth: number,
-): readonly [string, string[]] => {
+const command = (run: GitleaksInvocation, archiveDepth: number): readonly [string, string[]] => {
   const binary = run.binaryPath ?? GITLEAKS_BIN;
   const args = gitleaksArgs(run, archiveDepth);
   if (archiveDepth === 0) return [binary, args];
@@ -163,10 +143,7 @@ const command = (
   if (!Number.isSafeInteger(blocks) || blocks <= 0) {
     throw new RangeError("archive file size limit must be a positive integer");
   }
-  return [
-    SHELL,
-    ["-c", `ulimit -f ${String(blocks)} && exec "$@"`, "sh", binary, ...args],
-  ];
+  return [SHELL, ["-c", `ulimit -f ${String(blocks)} && exec "$@"`, "sh", binary, ...args]];
 };
 
 const attempt = async (
@@ -200,9 +177,7 @@ const logNotes = (
   depth: DepthSkip | undefined,
   err: ErrSkip | undefined,
 ): readonly ScanDiagnostic[] => [
-  ...(err === undefined
-    ? []
-    : incomplete(err.copyFailed ? COPY_FAILED_REASON : ERR_REASON)),
+  ...(err === undefined ? [] : incomplete(err.copyFailed ? COPY_FAILED_REASON : ERR_REASON)),
   ...(depth === undefined
     ? []
     : incomplete(`archive deeper than ${String(ARCHIVE_DEPTH)} not scanned`)),
@@ -215,10 +190,7 @@ const resetWorkspace = (run: GitleaksInvocation): void => {
   mkdirSync(run.unpackPath, { mode: UNPACK_DIR_MODE });
 };
 
-const fallbackReason = (
-  kind: "timeout" | "output" | "other",
-  archiveTimeoutMs: number,
-): string => {
+const fallbackReason = (kind: "timeout" | "output" | "other", archiveTimeoutMs: number): string => {
   const seconds = String(Math.round(archiveTimeoutMs / MS_PER_SECOND));
   return kind === "timeout"
     ? `archive scan exceeded ${seconds} s; archives were not opened`
@@ -240,9 +212,7 @@ const withNotes = (log: string): GitleaksRunOutcome => {
   };
 };
 
-export const runGitleaks = async (
-  run: GitleaksInvocation,
-): Promise<GitleaksRunOutcome> => {
+export const runGitleaks = async (run: GitleaksInvocation): Promise<GitleaksRunOutcome> => {
   const plainTimeout = run.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   if (run.archives === false) {
     const only = await attempt(run, 0, plainTimeout);

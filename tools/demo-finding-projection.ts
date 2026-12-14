@@ -6,11 +6,7 @@ import {
 } from "@codescan/core";
 
 import type { JsonRecord } from "./demo-report-common.js";
-import {
-  reportRecord,
-  reportRecords,
-  reportString,
-} from "./demo-report-common.js";
+import { reportRecord, reportRecords, reportString } from "./demo-report-common.js";
 
 const projectSpan = (value: unknown) => {
   const raw = reportRecord(value);
@@ -69,8 +65,6 @@ export const projectFindingEvidence = (finding: JsonRecord) => {
   const span = projectSpan(finding.span);
   return {
     ...(span === undefined ? {} : { span }),
-    ...(finding.piReviews === undefined
-      ? {}
-      : { piReviews: projectReviews(finding.piReviews) }),
+    ...(finding.piReviews === undefined ? {} : { piReviews: projectReviews(finding.piReviews) }),
   };
 };

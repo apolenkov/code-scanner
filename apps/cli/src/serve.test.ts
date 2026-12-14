@@ -90,8 +90,7 @@ const VIEWER_CSP =
   "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'";
 
 // The real single-file viewer build this server ships inside reports.
-const BUILT_VIEWER = new URL("../../viewer/dist/index.html", import.meta.url)
-  .pathname;
+const BUILT_VIEWER = new URL("../../viewer/dist/index.html", import.meta.url).pathname;
 
 describe("serveReport", () => {
   it("GET / returns index.html as text/html (spec scenario)", async () => {
@@ -115,9 +114,7 @@ describe("serveReport", () => {
     const { url } = await setup();
     expect((await fetch(`${url}nope.json`)).status).toBe(404);
     expect((await fetch(`${url}../package.json`)).status).not.toBe(200);
-    expect(
-      (await fetch(`${url}%2e%2e%2f%2e%2e%2fetc%2fpasswd`)).status,
-    ).not.toBe(200);
+    expect((await fetch(`${url}%2e%2e%2f%2e%2e%2fetc%2fpasswd`)).status).not.toBe(200);
   });
 
   it("viewer responses carry nosniff + the viewer CSP over HTML, JSON and HEAD", async () => {

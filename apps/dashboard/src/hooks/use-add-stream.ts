@@ -3,12 +3,7 @@ import { useCallback, useEffect, useReducer, useRef } from "react";
 
 import type { DashboardApi } from "../api/dashboard-api.js";
 import { ApiError } from "../api/http-api.js";
-import type {
-  AddStreamRequest,
-  ApiScanDetail,
-  DriftInfo,
-  StreamOption,
-} from "../api/types.js";
+import type { AddStreamRequest, ApiScanDetail, DriftInfo, StreamOption } from "../api/types.js";
 import { hasDrift } from "../model/scan-request.js";
 
 /** Add-stream flow (brief §2/§6.1): pick a missing stream → see the
@@ -240,10 +235,7 @@ export const useAddStream = ({
   useAutoPick(options, initialStream, pick);
 
   const confirm = (pending: ConfirmStep): Promise<void> =>
-    confirmStream(
-      { api, scanId: scan.id, dispatch, onStarted, onClose },
-      pending,
-    );
+    confirmStream({ api, scanId: scan.id, dispatch, onStarted, onClose }, pending);
   const reset = (): void => dispatch({ type: "reset" });
   return { state, confirmRef, pick, confirm, reset };
 };

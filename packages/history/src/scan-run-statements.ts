@@ -50,9 +50,7 @@ export interface FinishScanOpts {
 }
 
 /** Every prepared statement createScanRuns' methods close over. */
-export type ScanRunStatements = Readonly<
-  ReturnType<typeof prepareScanRunStatements>
->;
+export type ScanRunStatements = Readonly<ReturnType<typeof prepareScanRunStatements>>;
 
 const prepareRunRows = (db: DatabaseSync) => ({
   insertRun: db.prepare(
@@ -172,9 +170,7 @@ const prepareScanRows = (db: DatabaseSync) => ({
   ),
   streamsOfScan: db.prepare("SELECT streams_json FROM scans WHERE id = ?"),
   setStreams: db.prepare("UPDATE scans SET streams_json = ? WHERE id = ?"),
-  setStreamState: db.prepare(
-    "UPDATE scans SET stream_state_json = ? WHERE id = ?",
-  ),
+  setStreamState: db.prepare("UPDATE scans SET stream_state_json = ? WHERE id = ?"),
   setSummary: db.prepare("UPDATE scans SET summary_json = ? WHERE id = ?"),
   finishScanStmt: db.prepare(
     "UPDATE scans SET status = ?, finished_at = ?, summary_json = ? WHERE id = ?",

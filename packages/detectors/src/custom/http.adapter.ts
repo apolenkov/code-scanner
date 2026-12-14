@@ -60,10 +60,7 @@ const isOptionalOffset = (value: unknown): value is number | undefined =>
   value === undefined || (typeof value === "number" && Number.isInteger(value));
 
 const toEntity = (value: unknown): CustomHttpEntity | undefined => {
-  if (
-    !isRecord(value) ||
-    !Object.keys(value).every((key) => ENTITY_KEYS.has(key))
-  ) {
+  if (!isRecord(value) || !Object.keys(value).every((key) => ENTITY_KEYS.has(key))) {
     return undefined;
   }
   const { type, original, start, end } = value;
@@ -89,10 +86,7 @@ const toEntity = (value: unknown): CustomHttpEntity | undefined => {
  * is counted for the custom-entity-invalid diagnostic, not fatal. */
 const parseCustomHttpBody = (body: unknown): CustomHttpResult => {
   if (!isRecord(body) || !Array.isArray(body.entities)) {
-    throw new CustomError(
-      CUSTOM_ERR.responseMalformed,
-      "response is not {entities:[...]}",
-    );
+    throw new CustomError(CUSTOM_ERR.responseMalformed, "response is not {entities:[...]}");
   }
   const list: readonly unknown[] = body.entities;
   const entities = list.flatMap((entry): CustomHttpEntity[] => {
@@ -111,8 +105,7 @@ const abortable = <T>(pending: Promise<T>, signal: AbortSignal): Promise<T> => {
     return Promise.reject(new CustomError(CUSTOM_ERR.timeout, "aborted"));
   }
   return new Promise<T>((resolve, reject) => {
-    const onAbort = (): void =>
-      reject(new CustomError(CUSTOM_ERR.timeout, "aborted"));
+    const onAbort = (): void => reject(new CustomError(CUSTOM_ERR.timeout, "aborted"));
     signal.addEventListener("abort", onAbort, { once: true });
     pending.then(
       (value) => {
@@ -121,11 +114,7 @@ const abortable = <T>(pending: Promise<T>, signal: AbortSignal): Promise<T> => {
       },
       () => {
         signal.removeEventListener("abort", onAbort);
-        reject(
-          new CustomError(
-            signal.aborted ? CUSTOM_ERR.timeout : CUSTOM_ERR.httpFailed,
-          ),
-        );
+        reject(new CustomError(signal.aborted ? CUSTOM_ERR.timeout : CUSTOM_ERR.httpFailed));
       },
     );
   });
@@ -155,13 +144,7 @@ interface PostRequest {
   readonly signal: AbortSignal;
 }
 
-const postOnce = ({
-  options,
-  path,
-  text,
-  fetchImpl,
-  signal,
-}: PostRequest): Promise<Response> => {
+const postOnce = ({ options, path, text, fetchImpl, signal }: PostRequest): Promise<Response> => {
   // `abortable` rejects immediately on an already-aborted signal without
   // attaching a handler; a fetch that already rejected would then surface as
   // an unhandled rejection and terminate Node.
@@ -180,10 +163,7 @@ const postOnce = ({
 };
 
 /** POST {path, text} with bounded 429/5xx retries inside the deadline. */
-const postWithRetry = async (
-  request: PostRequest,
-  maxRetries: number,
-): Promise<Response> => {
+const postWithRetry = async (request: PostRequest, maxRetries: number): Promise<Response> => {
   const attempts = Math.max(0, Math.floor(maxRetries)) + 1;
   for (const [retry] of Array.from({ length: attempts }).entries()) {
     const response = await postOnce(request);
@@ -193,10 +173,7 @@ const postWithRetry = async (
     // Release every rejected response, including the final attempt.
     await response.body?.cancel().catch(() => undefined);
     if (retry === attempts - 1 || !isRetryable(response.status)) {
-      throw new CustomError(
-        CUSTOM_ERR.httpFailed,
-        `endpoint answered ${response.status}`,
-      );
+      throw new CustomError(CUSTOM_ERR.httpFailed, `endpoint answered ${response.status}`);
     }
     await sleep(RETRY_BASE_MS * 2 ** retry, request.signal);
   }
@@ -239,8 +216,7 @@ export const runCustomHttp = async (
   deadline.unref();
   const linkOuter = (): void => controller.abort();
   signal?.addEventListener("abort", linkOuter, { once: true });
-  const maxResponseBytes =
-    options.maxResponseBytes ?? CUSTOM_HTTP_MAX_RESPONSE_BYTES;
+  const maxResponseBytes = options.maxResponseBytes ?? CUSTOM_HTTP_MAX_RESPONSE_BYTES;
   try {
     const response = await postWithRetry(
       { options, path, text, fetchImpl, signal: controller.signal },

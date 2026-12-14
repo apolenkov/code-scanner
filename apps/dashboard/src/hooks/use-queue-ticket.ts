@@ -23,8 +23,7 @@ const LOST_TICKET: QueueTicket = {
   state: "failed",
   error: {
     code: "not-found",
-    message:
-      "This queued scan is gone — the dashboard restarted. Start it again.",
+    message: "This queued scan is gone — the dashboard restarted. Start it again.",
   },
 };
 

@@ -1,10 +1,4 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { DashboardApi } from "../api/dashboard-api.js";
@@ -44,9 +38,7 @@ const queueApi = (
     queue.mockResolvedValueOnce(first);
   }
   queue.mockResolvedValue(rest);
-  const cancelQueued = vi
-    .fn<DashboardApi["cancelQueued"]>()
-    .mockResolvedValue(undefined);
+  const cancelQueued = vi.fn<DashboardApi["cancelQueued"]>().mockResolvedValue(undefined);
   return {
     api: { queue, cancelQueued } as unknown as DashboardApi,
     queue,
@@ -64,8 +56,7 @@ const renderSection = (api: DashboardApi) => {
   return { setUrl };
 };
 
-const section = async (): Promise<HTMLElement> =>
-  screen.findByRole("region", { name: "Queue" });
+const section = async (): Promise<HTMLElement> => screen.findByRole("region", { name: "Queue" });
 
 describe("QueueSection", () => {
   it("links the active scan and lists waiting tickets with positions", async () => {

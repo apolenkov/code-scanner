@@ -40,12 +40,8 @@ export const selectPiDomains = (raw: readonly string[]): PiDomainSelection => {
   const valid = normalized.filter(isDomain);
   const unique = [...new Set(valid)];
   // A listed parent already covers its subdomains; keep the prompt short.
-  const roots = unique.filter(
-    (domain) => !unique.some((other) => domain.endsWith(`.${other}`)),
-  );
-  const sorted = roots.toSorted((left, right) =>
-    left < right ? -1 : left > right ? 1 : 0,
-  );
+  const roots = unique.filter((domain) => !unique.some((other) => domain.endsWith(`.${other}`)));
+  const sorted = roots.toSorted((left, right) => (left < right ? -1 : left > right ? 1 : 0));
   return {
     domains: sorted.slice(0, PI_DOMAIN_HINT_MAX_DOMAINS),
     invalid: normalized.length - valid.length,
@@ -53,9 +49,7 @@ export const selectPiDomains = (raw: readonly string[]): PiDomainSelection => {
   };
 };
 
-export const piDomainHintLine = (
-  domains: readonly string[],
-): string | undefined =>
+export const piDomainHintLine = (domains: readonly string[]): string | undefined =>
   domains.length === 0
     ? undefined
     : `Operator-configured internal domains (trusted configuration, not file content): ${domains.join(", ")}`;

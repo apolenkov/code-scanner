@@ -50,9 +50,7 @@ const OPTIONAL: Readonly<Record<string, (value: unknown) => boolean>> = {
 const invalidRequestField = (parsed: unknown): string | undefined => {
   if (!isRecord(parsed)) return "root";
   if (parsed.v !== 1) return "v";
-  const missing = Object.entries(REQUIRED).find(
-    ([key, valid]) => !valid(parsed[key]),
-  );
+  const missing = Object.entries(REQUIRED).find(([key, valid]) => !valid(parsed[key]));
   if (missing !== undefined) return missing[0];
   return Object.entries(OPTIONAL).find(
     ([key, valid]) => parsed[key] !== undefined && !valid(parsed[key]),
@@ -60,10 +58,7 @@ const invalidRequestField = (parsed: unknown): string | undefined => {
 };
 
 /** Validated snapshot from parsed JSON; throws with the offending field. */
-export const decodeScanRequest = (
-  parsed: unknown,
-  ctx: string,
-): ScanRequestSnapshot => {
+export const decodeScanRequest = (parsed: unknown, ctx: string): ScanRequestSnapshot => {
   const invalid = invalidRequestField(parsed);
   if (invalid !== undefined) {
     throw new Error(`history: ${ctx} holds invalid ${invalid}`);

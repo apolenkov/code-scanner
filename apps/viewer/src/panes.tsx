@@ -4,27 +4,13 @@ import { useState } from "react";
 
 import { ReportCatalogSummary } from "./catalog-summary.js";
 import type { SelectSpec } from "./filters.js";
-import {
-  FilterBar,
-  FilterSelect,
-  FindingSortSelect,
-  selectField,
-} from "./filters.js";
+import { FilterBar, FilterSelect, FindingSortSelect, selectField } from "./filters.js";
 import { excerptModeOf } from "./finding-details.js";
-import {
-  findingCountLabel,
-  findingKindLabel,
-  streamTag,
-} from "./finding-labels.js";
+import { findingCountLabel, findingKindLabel, streamTag } from "./finding-labels.js";
 import { FindingsTable } from "./findings-table.js";
 import { GROUP_VALUES, GroupBySelect } from "./group-by.js";
 import { readHash, useHashState } from "./hash-state.js";
-import type {
-  FindingFilter,
-  FindingSortBy,
-  GroupBy,
-  ReportData,
-} from "./model.js";
+import type { FindingFilter, FindingSortBy, GroupBy, ReportData } from "./model.js";
 import {
   ALL_FINDINGS,
   countShownFindings,
@@ -135,27 +121,14 @@ const groupsOf = (
 ) =>
   groupBy === "file"
     ? groupFiles(report.files, report.findings, filter, sortBy)
-    : groupFindings(
-        filterFindings(report.findings, filter, report.files, sortBy),
-        groupBy,
-        sortBy,
-      );
+    : groupFindings(filterFindings(report.findings, filter, report.files, sortBy), groupBy, sortBy);
 
 const directoriesOf = (report: Report, groupBy: GroupBy): readonly string[] =>
   groupBy === "file"
     ? fileDirectories(report.files)
-    : distinct(
-        report.findings.flatMap((finding) => finding.paths.map(directoryOf)),
-      );
+    : distinct(report.findings.flatMap((finding) => finding.paths.map(directoryOf)));
 
-const FILTER_KEYS = [
-  "kind",
-  "detector",
-  "severity",
-  "directory",
-  "verdict",
-  "q",
-] as const;
+const FILTER_KEYS = ["kind", "detector", "severity", "directory", "verdict", "q"] as const;
 
 const SORT_VALUES: readonly FindingSortBy[] = ["severity", "file", "source"];
 
@@ -169,19 +142,15 @@ const initialFilter = (): FindingFilter => {
   return {
     ...ALL_FINDINGS,
     ...Object.fromEntries(
-      FILTER_KEYS.map((key): [string, string] => [
-        key,
-        filterValue(hash[key]),
-      ]).filter(([, value]) => value !== ""),
+      FILTER_KEYS.map((key): [string, string] => [key, filterValue(hash[key])]).filter(
+        ([, value]) => value !== "",
+      ),
     ),
   };
 };
 
-const initialChoice = <T extends string>(
-  key: string,
-  allowed: readonly T[],
-  fallback: T,
-): T => allowed.find((value) => value === readHash()[key]) ?? fallback;
+const initialChoice = <T extends string>(key: string, allowed: readonly T[], fallback: T): T =>
+  allowed.find((value) => value === readHash()[key]) ?? fallback;
 
 const useFindingsView = () => {
   const [filter, setFilter] = useState<FindingFilter>(initialFilter);
@@ -200,8 +169,7 @@ const useFindingsView = () => {
 };
 
 export const FindingsPane = ({ report }: { readonly report: Report }) => {
-  const { filter, setFilter, groupBy, setGroupBy, sortBy, setSortBy } =
-    useFindingsView();
+  const { filter, setFilter, groupBy, setGroupBy, sortBy, setSortBy } = useFindingsView();
   const groups = groupsOf(report, filter, groupBy, sortBy);
   const directories = directoriesOf(report, groupBy);
   const filtered = FILTER_KEYS.some((key) => filter[key] !== null);

@@ -38,11 +38,7 @@ export const ScanDetailView = ({
     return <PendingScan />;
   }
   if (detail.scanResource.error !== undefined || scan === undefined) {
-    return (
-      <PendingScan
-        error={detail.scanResource.error?.message ?? "scan not found"}
-      />
-    );
+    return <PendingScan error={detail.scanResource.error?.message ?? "scan not found"} />;
   }
   return (
     <ScanDetailBody

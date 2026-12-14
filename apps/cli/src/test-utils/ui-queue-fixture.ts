@@ -34,9 +34,7 @@ const createRepo = async (root: string): Promise<string> => {
   return realpath(repo);
 };
 
-export const queueFixture = async (
-  options: Pick<UiRunManagerOptions, "preflightDeps"> = {},
-) => {
+export const queueFixture = async (options: Pick<UiRunManagerOptions, "preflightDeps"> = {}) => {
   const root = await mkdtemp(join(tmpdir(), "codescan-queue-"));
   const repo = await createRepo(root);
   const historyPath = join(root, "history.db");
@@ -66,8 +64,7 @@ export const queueFixture = async (
           version: "oss@test",
           scan: ({ signal }) =>
             new Promise((resolve) => {
-              const finish = () =>
-                resolve({ status: "ok" as const, findings: [] });
+              const finish = () => resolve({ status: "ok" as const, findings: [] });
               waiting.push(finish);
               if (signal.aborted) finish();
               else signal.addEventListener("abort", finish, { once: true });
@@ -96,11 +93,7 @@ export const queueFixture = async (
   };
 };
 
-export const queueRequest = async (
-  url: string,
-  path: string,
-  body?: unknown,
-) => {
+export const queueRequest = async (url: string, path: string, body?: unknown) => {
   const response = await fetch(
     `${url}${path}`,
     body === undefined

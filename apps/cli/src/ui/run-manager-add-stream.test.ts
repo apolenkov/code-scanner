@@ -18,14 +18,10 @@ import {
 import { createUiRunManager } from "./run-manager.js";
 
 vi.mock("../viewer-template.js", async () =>
-  (
-    await import("../test-utils/ui-run-manager-mocks.fixture.js")
-  ).viewerTemplateMock(),
+  (await import("../test-utils/ui-run-manager-mocks.fixture.js")).viewerTemplateMock(),
 );
 vi.mock("./streams.js", async (importOriginal) =>
-  (await import("../test-utils/ui-run-manager-mocks.fixture.js")).streamsMock(
-    importOriginal,
-  ),
+  (await import("../test-utils/ui-run-manager-mocks.fixture.js")).streamsMock(importOriginal),
 );
 
 describe("createUiRunManager foreign active-job progress", () => {
@@ -68,10 +64,7 @@ describe("createUiRunManager foreign active-job progress", () => {
   it(
     "recomputes path-dependent OSS when a resumed file joins another SHA group",
     async () => {
-      const { root, historyPath, repo, store } = await createRepo([
-        "a.ts",
-        "b.ts",
-      ]);
+      const { root, historyPath, repo, store } = await createRepo(["a.ts", "b.ts"]);
       const firstContent = "const shared = true;\n";
       await writeFile(join(repo, "a.ts"), firstContent);
       await writeFile(join(repo, "b.ts"), "const separate = true;\n");
@@ -147,9 +140,7 @@ describe("createUiRunManager foreign active-job progress", () => {
               finding.paths.includes("b.ts"),
           ),
       ).toBe(true);
-      expect(store.files(id).every((file) => file.verdict === "flagged")).toBe(
-        true,
-      );
+      expect(store.files(id).every((file) => file.verdict === "flagged")).toBe(true);
 
       await manager.start({
         targetDir: repo,
@@ -221,9 +212,9 @@ describe("createUiRunManager foreign active-job progress", () => {
         piReason: "file-excluded",
       });
       expect(binary?.streams.get("pi")).toBe("skipped");
-      expect(
-        store.scanRuns(id).find((run) => run.streamKey === "pi")?.status,
-      ).toBe("stopped-manual");
+      expect(store.scanRuns(id).find((run) => run.streamKey === "pi")?.status).toBe(
+        "stopped-manual",
+      );
       await manager.shutdown();
     },
     REAL_SCAN_TIMEOUT_MS,
@@ -266,10 +257,7 @@ describe("createUiRunManager foreign active-job progress", () => {
     });
 
     const { id } = await manager.start({ targetDir: repo, streams: ["oss"] });
-    await vi.waitFor(
-      () => expect(store.getScan(id)?.status).toBe("completed"),
-      { timeout: 5000 },
-    );
+    await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"), { timeout: 5000 });
 
     // The pre-default binary's pi add-stream was interrupted mid-run.
     await manager.addStream(id, { detectorId: "pi" });
@@ -278,9 +266,7 @@ describe("createUiRunManager foreign active-job progress", () => {
     await vi.waitFor(() => expect(store.lockState(id)).toBeUndefined(), {
       timeout: 5000,
     });
-    const interrupted = store
-      .scanRuns(id)
-      .find((run) => run.streamKey === "pi");
+    const interrupted = store.scanRuns(id).find((run) => run.streamKey === "pi");
     expect(interrupted?.detectorFp).toBe("pi@test-v1");
     expect(interrupted?.status).not.toBe("completed");
 
@@ -288,12 +274,8 @@ describe("createUiRunManager foreign active-job progress", () => {
     // opt-out hint a resume refusal carries — not a bare fingerprint
     // mismatch.
     piSuffix.value = "+batch";
-    await expect(manager.addStream(id, { detectorId: "pi" })).rejects.toThrow(
-      /--no-pi-batch/,
-    );
-    await expect(manager.addStream(id, { detectorId: "pi" })).rejects.toThrow(
-      /new scan/,
-    );
+    await expect(manager.addStream(id, { detectorId: "pi" })).rejects.toThrow(/--no-pi-batch/);
+    await expect(manager.addStream(id, { detectorId: "pi" })).rejects.toThrow(/new scan/);
     expect(store.scanRuns(id)).toHaveLength(2);
   });
 
@@ -322,9 +304,7 @@ describe("createUiRunManager foreign active-job progress", () => {
         piReason: "file-excluded",
       };
       const expectExcludedRows = (id: string): void => {
-        expect(
-          store.files(id).filter(({ path }) => path !== "source.ts"),
-        ).toEqual([
+        expect(store.files(id).filter(({ path }) => path !== "source.ts")).toEqual([
           expect.objectContaining({
             path: "blob.bin",
             skipReason: "binary",
@@ -339,29 +319,21 @@ describe("createUiRunManager foreign active-job progress", () => {
       };
 
       const { id } = await manager.start({ targetDir: repo, streams: ["pi"] });
-      await vi.waitFor(
-        () => expect(store.getScan(id)?.status).toBe("completed"),
-        { timeout: REAL_SCAN_TIMEOUT_MS },
-      );
+      await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"), {
+        timeout: REAL_SCAN_TIMEOUT_MS,
+      });
       expectExcludedRows(id);
-      const exportedBefore = await manager.exportReport(
-        id,
-        join(root, "export-before"),
-      );
+      const exportedBefore = await manager.exportReport(id, join(root, "export-before"));
       expect(exportedBefore.files).toContain("summary.json");
 
       // A stream added without Pi re-reads the target; the stored Pi
       // state of the excluded rows survives (spec dashboard-history-coverage).
       await manager.addStream(id, { detectorId: "agw" });
-      await vi.waitFor(
-        () => expect(store.scanRuns(id)[1]?.status).toBe("completed"),
-        { timeout: REAL_SCAN_TIMEOUT_MS },
-      );
+      await vi.waitFor(() => expect(store.scanRuns(id)[1]?.status).toBe("completed"), {
+        timeout: REAL_SCAN_TIMEOUT_MS,
+      });
       expectExcludedRows(id);
-      const exportedAfter = await manager.exportReport(
-        id,
-        join(root, "export-after"),
-      );
+      const exportedAfter = await manager.exportReport(id, join(root, "export-after"));
       expect(exportedAfter.files).toContain("summary.json");
     },
     REAL_SCAN_TIMEOUT_MS,

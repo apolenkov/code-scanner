@@ -13,19 +13,9 @@ import { streamLimit } from "./scan-pipeline.js";
 import type { ProgressTracker } from "./scan-progress.js";
 import { retryErrorGroups } from "./scan-retry.js";
 import type { GroupCommit } from "./scan-retry-runner.js";
-import {
-  createRetryRunner,
-  emitIfFresh,
-  scanOneGroup,
-} from "./scan-retry-runner.js";
+import { createRetryRunner, emitIfFresh, scanOneGroup } from "./scan-retry-runner.js";
 import type { StopController } from "./scan-stop-controller.js";
-import type {
-  DedupeGroup,
-  GroupScan,
-  ScanConfig,
-  ScanDeps,
-  SemMap,
-} from "./scan-types.js";
+import type { DedupeGroup, GroupScan, ScanConfig, ScanDeps, SemMap } from "./scan-types.js";
 import type { Semaphore } from "./semaphore.js";
 import { createSemaphore } from "./semaphore.js";
 
@@ -62,9 +52,7 @@ const piEligibleSet = (
   groups: readonly DedupeGroup[],
   piMaxFiles: number | undefined,
 ): ReadonlySet<string> =>
-  new Set(
-    groups.slice(0, piMaxFiles ?? groups.length).map((g) => g.canonical.path),
-  );
+  new Set(groups.slice(0, piMaxFiles ?? groups.length).map((g) => g.canonical.path));
 
 /** Groups per flush batch — progress survives a killed run this often. */
 const FLUSH_BATCH = 100;
@@ -119,10 +107,8 @@ const ADMISSION_FACTOR = 2;
 const admissionCapacity = (scope: DispatchScope): number =>
   Math.max(
     1,
-    scope.enabled.reduce(
-      (sum, d) => sum + streamLimit(scope.config.concurrency, d),
-      0,
-    ) * ADMISSION_FACTOR,
+    scope.enabled.reduce((sum, d) => sum + streamLimit(scope.config.concurrency, d), 0) *
+      ADMISSION_FACTOR,
   );
 
 const settleGroups = async (
@@ -142,9 +128,7 @@ const settleGroups = async (
   }
   if (flushFailed) throw new Error("cache-flush-failed");
   return results.flatMap((result) =>
-    result.status === "fulfilled" && result.value !== undefined
-      ? [result.value]
-      : [],
+    result.status === "fulfilled" && result.value !== undefined ? [result.value] : [],
   );
 };
 
@@ -161,22 +145,10 @@ interface UnitDispatch {
   readonly scanResults: Settled[];
 }
 
-const dispatchUnit = (
-  indices: readonly number[],
-  ctx: UnitDispatch,
-): Promise<void> => {
+const dispatchUnit = (indices: readonly number[], ctx: UnitDispatch): Promise<void> => {
   const members = indices.flatMap((index) => ctx.groups[index] ?? []);
   return ctx.admission
-    .run(() =>
-      runUnit(
-        members,
-        ctx.batchStreams,
-        ctx.piEligible,
-        ctx.scope,
-        ctx.run,
-        ctx.filesSem,
-      ),
-    )
+    .run(() => runUnit(members, ctx.batchStreams, ctx.piEligible, ctx.scope, ctx.run, ctx.filesSem))
     .then((settled) => {
       for (const [position, index] of indices.entries()) {
         const result = settled[position];
@@ -209,8 +181,7 @@ const dispatchSetup = (
     persist,
     filesSem,
   };
-  const run: RunMember = (group, prescanned) =>
-    scanOneGroup(group, scope, commit, prescanned);
+  const run: RunMember = (group, prescanned) => scanOneGroup(group, scope, commit, prescanned);
   const scanResults: Settled[] = [];
   const ctx: UnitDispatch = {
     groups,
@@ -236,8 +207,8 @@ export const runGroups = async (
   const persist = options.persistCompleted !== false;
   const setup = dispatchSetup(groups, scope, persist);
   await Promise.all(
-    planUnits(groups, setup.ctx.batchStreams, setup.ctx.piEligible, scope).map(
-      (indices) => dispatchUnit(indices, setup.ctx),
+    planUnits(groups, setup.ctx.batchStreams, setup.ctx.piEligible, scope).map((indices) =>
+      dispatchUnit(indices, setup.ctx),
     ),
   );
   const scans = await settleGroups(setup.ctx.scanResults, setup.flush, scope);

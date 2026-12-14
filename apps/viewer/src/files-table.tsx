@@ -70,11 +70,7 @@ const FileRow = ({
   </tr>
 );
 
-const FileTableHead = ({
-  showPiStatus,
-}: {
-  readonly showPiStatus: boolean;
-}) => (
+const FileTableHead = ({ showPiStatus }: { readonly showPiStatus: boolean }) => (
   <thead className="max-sm:sr-only">
     <tr className="border-b border-zinc-800 text-left text-xs text-zinc-300">
       <th scope="col" className="px-4 py-2 font-medium">
@@ -100,10 +96,7 @@ const FileTableHead = ({
 
 const EmptyRow = ({ columns }: { readonly columns: number }) => (
   <tr>
-    <td
-      colSpan={columns}
-      className="px-4 py-8 text-center text-xs text-zinc-300"
-    >
+    <td colSpan={columns} className="px-4 py-8 text-center text-xs text-zinc-300">
       no files match the filter
     </td>
   </tr>

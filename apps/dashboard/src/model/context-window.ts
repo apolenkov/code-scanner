@@ -19,11 +19,8 @@ const ELLIPSIS = "…";
 
 const LENGTH_SUFFIX_PATTERN = / \[(\d+)\]$/;
 
-const startsWith = (
-  text: readonly string[],
-  at: number,
-  edge: readonly string[],
-): boolean => edge.every((point, offset) => text[at + offset] === point);
+const startsWith = (text: readonly string[], at: number, edge: readonly string[]): boolean =>
+  edge.every((point, offset) => text[at + offset] === point);
 
 /** Parse `HH…TT [N]` (one or two edge points each side) into edges plus
  * length; anything else — including the edge-less `… [N]` — is unusable. */
@@ -77,11 +74,7 @@ const collectStarts = (
  * ambiguity, so a crowded line never hides its extra candidates. */
 const allMaskWindows = (excerpt: string, line: string): MaskWindow[] => {
   const mask = parseMask(excerpt);
-  if (
-    mask === null ||
-    !Number.isSafeInteger(mask.length) ||
-    mask.length === 0
-  ) {
+  if (mask === null || !Number.isSafeInteger(mask.length) || mask.length === 0) {
     return [];
   }
   const text = Array.from(line);
@@ -98,10 +91,7 @@ const allMaskWindows = (excerpt: string, line: string): MaskWindow[] => {
 
 /** Code-point offsets of the unique N-point window with the mask's
  * head and tail, or null when there is none or more than one. */
-export const findMaskWindow = (
-  excerpt: string,
-  line: string,
-): MaskWindow | null => {
+export const findMaskWindow = (excerpt: string, line: string): MaskWindow | null => {
   const [only, second] = allMaskWindows(excerpt, line);
   if (only === undefined || second !== undefined) {
     return null;
@@ -126,11 +116,7 @@ const SHORT_VALUE_LIMIT = 8;
       return null;
     }
     const mask = parseMask(excerpt);
-    if (
-      mask === null ||
-      !Number.isSafeInteger(mask.length) ||
-      mask.length <= SHORT_VALUE_LIMIT
-    ) {
+    if (mask === null || !Number.isSafeInteger(mask.length) || mask.length <= SHORT_VALUE_LIMIT) {
       return null;
     }
     const inSpan = response.lines.filter(

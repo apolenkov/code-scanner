@@ -76,10 +76,7 @@ describe("resolveScanConfig precedence (CLI flag > config file > default)", () =
   });
 
   it("lets a specific CLI flag beat the global --concurrency scale", () => {
-    const resolved = resolveScanConfig(
-      { concurrency: 16, piConcurrency: 3 },
-      undefined,
-    );
+    const resolved = resolveScanConfig({ concurrency: 16, piConcurrency: 3 }, undefined);
     expect(resolved.concurrency.pi).toBe(3);
     expect(resolved.concurrency.agw).toBe(16);
   });
@@ -87,18 +84,14 @@ describe("resolveScanConfig precedence (CLI flag > config file > default)", () =
   it("resolves streams CLI > file > default", () => {
     const file: ScanFileConfig = { streams: ["oss"] };
     expect(resolveScanConfig({}, file).streams).toEqual(["oss"]);
-    expect(resolveScanConfig({ streams: ["agw"] }, file).streams).toEqual([
-      "agw",
-    ]);
+    expect(resolveScanConfig({ streams: ["agw"] }, file).streams).toEqual(["agw"]);
   });
 
   it("--no-cache beats a file cache.enabled=true", () => {
     const file: ScanFileConfig = { cache: { enabled: true } };
     expect(resolveScanConfig({ noCache: true }, file).cacheEnabled).toBe(false);
     expect(resolveScanConfig({}, file).cacheEnabled).toBe(true);
-    expect(
-      resolveScanConfig({}, { cache: { enabled: false } }).cacheEnabled,
-    ).toBe(false);
+    expect(resolveScanConfig({}, { cache: { enabled: false } }).cacheEnabled).toBe(false);
   });
 
   it("resolves out/domainsFile/namesFile/piMaxFiles with the same precedence", () => {
@@ -124,13 +117,9 @@ describe("resolveScanConfig precedence (CLI flag > config file > default)", () =
     expect(resolveScanConfig({}, {})).not.toHaveProperty("maskEdge");
     expect(resolveScanConfig({}, { maskEdge: 1 }).maskEdge).toBe(1);
     expect(resolveScanConfig({ maskEdge: 0 }, {}).maskEdge).toBe(0);
-    expect(resolveScanConfig({ maskEdge: 0 }, { maskEdge: 1 }).maskEdge).toBe(
-      0,
-    );
+    expect(resolveScanConfig({ maskEdge: 0 }, { maskEdge: 1 }).maskEdge).toBe(0);
     // A flag of 2 beats a narrower file: the flag is the CLI tier.
-    expect(resolveScanConfig({ maskEdge: 2 }, { maskEdge: 0 }).maskEdge).toBe(
-      2,
-    );
+    expect(resolveScanConfig({ maskEdge: 2 }, { maskEdge: 0 }).maskEdge).toBe(2);
   });
 
   it("resolves piThinking from the file only; absent stays absent", () => {
@@ -152,13 +141,9 @@ describe("resolveScanConfig precedence (CLI flag > config file > default)", () =
     expect(resolveScanConfig({}, {}).piBatch).toBe(true);
     // Explicit opt-out beats every other tier; explicit opt-in beats a
     // file-set opt-out.
-    expect(
-      resolveScanConfig({ piBatch: false }, { piBatch: true }).piBatch,
-    ).toBe(false);
+    expect(resolveScanConfig({ piBatch: false }, { piBatch: true }).piBatch).toBe(false);
     expect(resolveScanConfig({}, { piBatch: false }).piBatch).toBe(false);
-    expect(
-      resolveScanConfig({ piBatch: true }, { piBatch: false }).piBatch,
-    ).toBe(true);
+    expect(resolveScanConfig({ piBatch: true }, { piBatch: false }).piBatch).toBe(true);
   });
 
   it("carries fioTaskTimeoutMs from the config file (no CLI flag)", () => {
@@ -253,12 +238,8 @@ describe("streamConfigHash", () => {
     // Absent and the explicit full set (any order/duplicates) are the
     // same effective input → same fingerprint.
     expect(streamConfigHash({ ...base, ossTools: OSS_TOOLS })).toBe(a);
-    expect(streamConfigHash({ ...base, ossTools: ["fio", "gitleaks"] })).toBe(
-      a,
-    );
-    expect(
-      streamConfigHash({ ...base, ossTools: ["gitleaks", "fio", "fio"] }),
-    ).toBe(a);
+    expect(streamConfigHash({ ...base, ossTools: ["fio", "gitleaks"] })).toBe(a);
+    expect(streamConfigHash({ ...base, ossTools: ["gitleaks", "fio", "fio"] })).toBe(a);
     // A subset or an empty selection is a different input.
     expect(streamConfigHash({ ...base, ossTools: ["fio"] })).not.toBe(a);
     expect(streamConfigHash({ ...base, ossTools: ["gitleaks"] })).not.toBe(a);
@@ -300,9 +281,7 @@ describe("streamConfigHash", () => {
     expect(
       streamConfigHash({
         ...base,
-        customSpecs: [
-          { ...customSpec, endpoint: "https://extcheck.example/v2" },
-        ],
+        customSpecs: [{ ...customSpec, endpoint: "https://extcheck.example/v2" }],
       }),
     ).not.toBe(withSpec);
     // Spec order and record key order canonicalize away.
@@ -313,9 +292,7 @@ describe("streamConfigHash", () => {
       args: ["--json"],
       timeoutMs: 5000,
     };
-    expect(
-      streamConfigHash({ ...base, customSpecs: [commandSpec, customSpec] }),
-    ).toBe(
+    expect(streamConfigHash({ ...base, customSpecs: [commandSpec, customSpec] })).toBe(
       streamConfigHash({ ...base, customSpecs: [customSpec, commandSpec] }),
     );
     const reordered: CustomDetectorSpec = {

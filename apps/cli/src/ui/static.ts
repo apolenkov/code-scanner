@@ -37,8 +37,7 @@ const MIME_TYPES: Readonly<Record<string, string>> = {
 };
 const MIME_DEFAULT = "application/octet-stream";
 const INDEX_HTML = "index.html";
-const BUNDLE_MISSING =
-  "dashboard bundle not found — build @codescan/dashboard first";
+const BUNDLE_MISSING = "dashboard bundle not found — build @codescan/dashboard first";
 
 // Canonical root per bundle dir — canonicalized once, not per request.
 // Only successes are memoized: a bundle built while the server runs is
@@ -80,11 +79,9 @@ const HTTP = {
  * @testOnly
  */
 export const uiStaticDirCandidates = (moduleUrl: string): readonly string[] =>
-  [
-    "../../dashboard/dist",
-    "../../../dashboard",
-    "../../../../../dashboard/dist",
-  ].map((relative) => fileURLToPath(new URL(relative, moduleUrl)));
+  ["../../dashboard/dist", "../../../dashboard", "../../../../../dashboard/dist"].map((relative) =>
+    fileURLToPath(new URL(relative, moduleUrl)),
+  );
 
 /** First existing bundle dir; undefined when the dashboard was never built. */
 export const resolveUiStaticDir = (moduleUrl: string): string | undefined =>
@@ -100,9 +97,7 @@ const resolveInside = (root: string, urlPath: string): string | undefined => {
   }
   const rel = decoded === "/" ? INDEX_HTML : decoded.replace(/^\/+/, "");
   const abs = resolve(root, rel);
-  return abs === resolve(root) || abs.startsWith(resolve(root) + sep)
-    ? abs
-    : undefined;
+  return abs === resolve(root) || abs.startsWith(resolve(root) + sep) ? abs : undefined;
 };
 
 const resolveSafely = (root: string, urlPath: string): string | undefined => {
@@ -226,10 +221,5 @@ export const serveUiStatic = async (
   // percent-encoded dot ("/app%2Ejs" looks extensionless but resolves
   // to the missing "/app.js"). Decoding cannot throw here —
   // resolveSafely just decoded this same string.
-  await sendMissingOrIndex(
-    req,
-    res,
-    canonicalRoot,
-    decodeURIComponent(pathname),
-  );
+  await sendMissingOrIndex(req, res, canonicalRoot, decodeURIComponent(pathname));
 };

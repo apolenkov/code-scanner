@@ -5,14 +5,7 @@
 // link swapped in after the lstat is still refused, with O_NONBLOCK so a
 // swapped-in FIFO fails ENXIO instead of blocking forever.
 
-import {
-  chmodSync,
-  closeSync,
-  constants,
-  lstatSync,
-  mkdirSync,
-  openSync,
-} from "node:fs";
+import { chmodSync, closeSync, constants, lstatSync, mkdirSync, openSync } from "node:fs";
 import { dirname } from "node:path";
 
 const DB_DIR_MODE = 0o700;
@@ -35,13 +28,8 @@ const requireRegularFile = (label: string, path: string): void => {
 export const validateHistoryPath = (dbPath: string): void => {
   const dir = dirname(dbPath);
   const dirStat = lstatSync(dir, { throwIfNoEntry: false });
-  if (
-    dirStat !== undefined &&
-    (dirStat.isSymbolicLink() || !dirStat.isDirectory())
-  ) {
-    throw new Error(
-      `history: unsafe database directory ${JSON.stringify(dir)}`,
-    );
+  if (dirStat !== undefined && (dirStat.isSymbolicLink() || !dirStat.isDirectory())) {
+    throw new Error(`history: unsafe database directory ${JSON.stringify(dir)}`);
   }
   requireRegularFile("database file", dbPath);
   for (const suffix of SIDECAR_SUFFIXES) {

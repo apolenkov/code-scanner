@@ -17,37 +17,26 @@ export type DriftState = Readonly<{
 
 export const driftState = (
   resumeId: string | null,
-  data:
-    { readonly scanId: string; readonly drift: DriftInfo } | null | undefined,
+  data: { readonly scanId: string; readonly drift: DriftInfo } | null | undefined,
   acknowledgment: DriftAcknowledgment | null,
   path: string | null,
   resumeTarget: string | undefined,
 ): DriftState => ({
   ready: resumeId === null || data?.scanId === resumeId,
   drifted:
-    data === null ||
-    data === undefined ||
-    resumeId === null ||
-    resumeTarget === undefined
+    data === null || data === undefined || resumeId === null || resumeTarget === undefined
       ? false
-      : Object.is(data.scanId, resumeId) &&
-        path === resumeTarget &&
-        hasDrift(data.drift),
+      : Object.is(data.scanId, resumeId) && path === resumeTarget && hasDrift(data.drift),
   acknowledged:
-    resumeId !== null &&
-    acknowledgment?.resume === resumeId &&
-    acknowledgment.path === path,
+    resumeId !== null && acknowledgment?.resume === resumeId && acknowledgment.path === path,
 });
 
 /** Drift acknowledgment checkbox state, keyed to the resume id + path. */
 export const useDriftAcknowledgment = (url: UrlState) => {
-  const [acknowledgment, setAcknowledgment] =
-    useState<DriftAcknowledgment | null>(null);
+  const [acknowledgment, setAcknowledgment] = useState<DriftAcknowledgment | null>(null);
   const setDriftAcknowledged = (checked: boolean): void =>
     setAcknowledgment(
-      checked && url.resume !== null
-        ? { resume: url.resume, path: url.path }
-        : null,
+      checked && url.resume !== null ? { resume: url.resume, path: url.path } : null,
     );
   return { acknowledgment, setDriftAcknowledged };
 };

@@ -18,8 +18,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   return { ...real, open: vi.fn(real.open), writeFile: vi.fn(real.writeFile) };
 });
 
-const realFs =
-  await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+const realFs = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
 const realOpen = realFs.open;
 const realWriteFile = realFs.writeFile;
 
@@ -86,9 +85,9 @@ describe("cache flush dirty-batch detachment", () => {
     expect(existsSync(join(dir, `${key(1)}.json`))).toBe(true);
     await store.flush();
     expect(existsSync(join(dir, `${key(2)}.json`))).toBe(true);
-    const persisted = JSON.parse(
-      readFileSync(join(dir, `${key(2)}.json`), "utf8"),
-    ) as { findings: unknown[] };
+    const persisted = JSON.parse(readFileSync(join(dir, `${key(2)}.json`), "utf8")) as {
+      findings: unknown[];
+    };
     expect(persisted.findings).toHaveLength(1);
   });
 

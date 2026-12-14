@@ -47,9 +47,7 @@ const normalizeEntry = (raw: string): string | undefined => {
 
 /** Parses a `no_proxy`-style comma-separated value into domain suffixes
  * (deduped). Only domain-shaped entries survive normalization. */
-export const domainsFromNoProxy = (
-  value: string | undefined,
-): readonly string[] => {
+export const domainsFromNoProxy = (value: string | undefined): readonly string[] => {
   if (value === undefined) {
     return [];
   }
@@ -68,8 +66,5 @@ export const internalDomainsFromEnv = (env: {
   readonly NO_PROXY?: string;
   readonly no_proxy?: string;
 }): readonly string[] => [
-  ...new Set([
-    ...domainsFromNoProxy(env.NO_PROXY),
-    ...domainsFromNoProxy(env.no_proxy),
-  ]),
+  ...new Set([...domainsFromNoProxy(env.NO_PROXY), ...domainsFromNoProxy(env.no_proxy)]),
 ];

@@ -42,11 +42,7 @@ export const valueOf = (spec: CaseSpec, rng: Rng): string =>
 export const fillerLine = (fmt: FormatSpec, rng: Rng): string =>
   fmt.assign(rng.pick(FILLER_KEYS), rng.pick(FILLER_VALUES));
 
-export const renderCase = (
-  fmt: FormatSpec,
-  spec: CaseSpec,
-  value: string,
-): RenderedCase => {
+export const renderCase = (fmt: FormatSpec, spec: CaseSpec, value: string): RenderedCase => {
   if (spec.mode === "block") {
     const { before, after, indent } = fmt.block(spec.key ?? "material");
     const body = value.split("\n").map((line) => `${indent}${line}`);
@@ -66,22 +62,13 @@ export const renderCase = (
 };
 
 /** One 10k+ character line: padding in front of the payload line. */
-export const longLine = (
-  fmt: FormatSpec,
-  payload: string,
-  format: FileSpec["format"],
-): string =>
+export const longLine = (fmt: FormatSpec, payload: string, format: FileSpec["format"]): string =>
   format === "ts"
     ? `export const padding = "${"x".repeat(LONG_LINE_CHARS)}"; ${payload}`
     : `${LOREM.repeat(Math.ceil(LONG_LINE_CHARS / LOREM.length))}${fmt.comment(payload)}`;
 
 /** Appends filler lines until the text is at least `target` bytes long. */
-export const fillToBytes = (
-  lines: string[],
-  fmt: FormatSpec,
-  rng: Rng,
-  target: number,
-): void => {
+export const fillToBytes = (lines: string[], fmt: FormatSpec, rng: Rng, target: number): void => {
   let size = lines.reduce((sum, line) => sum + line.length + 1, 0);
   while (size < target) {
     const line = fillerLine(fmt, rng);
@@ -90,17 +77,12 @@ export const fillToBytes = (
   }
 };
 
-export const encodeLines = (
-  lines: readonly string[],
-  encoding: FileSpec["encoding"],
-): Buffer => {
+export const encodeLines = (lines: readonly string[], encoding: FileSpec["encoding"]): Buffer => {
   if (encoding === "utf8-bom-crlf") {
     return Buffer.from(`${BOM}${lines.join("\r\n")}\r\n`, "utf8");
   }
   const text = `${lines.join("\n")}\n`;
-  return encoding === "cp1251"
-    ? iconv.encode(text, "cp1251")
-    : Buffer.from(text, "utf8");
+  return encoding === "cp1251" ? iconv.encode(text, "cp1251") : Buffer.from(text, "utf8");
 };
 
 /** Noise without LF/CR so the whole binary file stays on line 1. */

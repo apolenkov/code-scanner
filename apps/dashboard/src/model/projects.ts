@@ -34,14 +34,10 @@ const collectByDir = (
   return byDir;
 };
 
-export const groupByProject = (
-  scans: readonly ApiScanSummary[],
-): readonly ProjectGroup[] => {
+export const groupByProject = (scans: readonly ApiScanSummary[]): readonly ProjectGroup[] => {
   const groups: ProjectGroup[] = [];
   for (const [targetDir, list] of collectByDir(scans)) {
-    const ordered = [...list].sort(
-      (left, right) => right.startedAt - left.startedAt,
-    );
+    const ordered = [...list].sort((left, right) => right.startedAt - left.startedAt);
     const latest = ordered[0];
     if (latest === undefined) {
       continue;
@@ -52,19 +48,14 @@ export const groupByProject = (
       repoName: latest.repoName,
       scans: ordered,
       latest,
-      delta:
-        previous === undefined
-          ? null
-          : latest.counts.findings - previous.counts.findings,
+      delta: previous === undefined ? null : latest.counts.findings - previous.counts.findings,
       spark: ordered
         .slice(0, SPARK_LIMIT)
         .map((entry) => entry.counts.findings)
         .reverse(),
     });
   }
-  return groups.sort(
-    (left, right) => right.latest.startedAt - left.latest.startedAt,
-  );
+  return groups.sort((left, right) => right.latest.startedAt - left.latest.startedAt);
 };
 
 /** Glyph plus words for a findings delta (colour stays redundant). */

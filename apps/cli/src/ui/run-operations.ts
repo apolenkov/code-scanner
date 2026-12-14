@@ -1,16 +1,8 @@
 import { dirname } from "node:path";
 
-import type {
-  DetectorId,
-  DiscoveredEntry,
-  worktreeStatus,
-} from "@codescan/core";
+import type { DetectorId, DiscoveredEntry, worktreeStatus } from "@codescan/core";
 import { listTrackedFiles } from "@codescan/core";
-import type {
-  HistoryStore,
-  ScanRecord,
-  ScanRunRecord,
-} from "@codescan/history";
+import type { HistoryStore, ScanRecord, ScanRunRecord } from "@codescan/history";
 import { DEFAULT_LOCK_STALE_MS, defaultHistoryPath } from "@codescan/history";
 
 import type { PreflightDeps } from "../preflight.js";
@@ -59,17 +51,12 @@ export interface UiRunManagerOptions {
   readonly buildDetectors?: (input: DetectorsInput) => BuiltDetectors;
   /** Shared by new, resumed and added-stream jobs. */
   readonly inputDeps?: Omit<UiInputDeps, "dataDir">;
-  readonly readTrackedManifest?: (
-    scanId: string,
-  ) => readonly TrackedManifestEntry[] | undefined;
+  readonly readTrackedManifest?: (scanId: string) => readonly TrackedManifestEntry[] | undefined;
   readonly recordTrackedManifest?: (
     scanId: string,
     entries: readonly TrackedManifestEntry[],
   ) => void;
-  readonly recordTrackedHashes?: (
-    scanId: string,
-    entries: readonly TrackedManifestHash[],
-  ) => void;
+  readonly recordTrackedHashes?: (scanId: string, entries: readonly TrackedManifestHash[]) => void;
 }
 
 export const trackedEntriesForScan = async (
@@ -92,11 +79,7 @@ export const trackedEntriesForScan = async (
   return manifestEntriesForTarget(targetDir, manifest);
 };
 
-export const uiRunError = (
-  code: string,
-  message: string,
-  reason?: string,
-): UiApiError =>
+export const uiRunError = (code: string, message: string, reason?: string): UiApiError =>
   new UiApiError(code, message, reason === undefined ? undefined : { reason });
 
 /** Standard busy-slot refusal shared by stream-job entry points. */
@@ -157,8 +140,7 @@ export const managerScalars = (
     preflight: createUiPreflightDeps(env, options.preflightDeps),
     build: options.buildDetectors ?? buildDetectors,
     retryAttempts:
-      options.retryAttempts ??
-      parseRetryAttempts(env.CODE_SCANNER_RETRY_ATTEMPTS, warn),
+      options.retryAttempts ?? parseRetryAttempts(env.CODE_SCANNER_RETRY_ATTEMPTS, warn),
   };
 };
 
@@ -186,28 +168,18 @@ export interface RunManager {
   ) => Promise<{ readonly jobId: number }>;
   /** Gate control: re-runs every skipped stream, one job at
    * a time; returns the first job id. */
-  readonly finishSkipped: (
-    scanId: string,
-  ) => Promise<{ readonly jobId: number }>;
+  readonly finishSkipped: (scanId: string) => Promise<{ readonly jobId: number }>;
   /** Configured post-pass retry budget (CODE_SCANNER_RETRY_ATTEMPTS).
    * Absent on managers that predate the field. */
   readonly retryMaxAttempts?: number;
   /** Live retry rounds per stream (1-based); absent without a live job. */
-  readonly retryAttempts?: (
-    scanId: string,
-  ) => ReadonlyMap<string, number> | undefined;
-  readonly exportReport: (
-    scanId: string,
-    outDir?: string,
-  ) => Promise<UiExportResult>;
+  readonly retryAttempts?: (scanId: string) => ReadonlyMap<string, number> | undefined;
+  readonly exportReport: (scanId: string, outDir?: string) => Promise<UiExportResult>;
   /** Live snapshot of the active job on a scan (stream-run counts —
    * a terminal scan with a live job still reports progress). */
   readonly progress: (scanId: string) => ProgressDto | undefined;
   /** Live events of the active job; returns the unsubscribe function. */
-  readonly subscribe: (
-    scanId: string,
-    listener: (event: UiProgressEvent) => void,
-  ) => () => void;
+  readonly subscribe: (scanId: string, listener: (event: UiProgressEvent) => void) => () => void;
 }
 
 export interface PreparedAddStream {
@@ -226,9 +198,7 @@ export interface PendingBuilds {
   added: BuiltDetectors | undefined;
 }
 
-export const closeBuiltDetectors = async (
-  detector: BuiltDetectors | undefined,
-): Promise<void> => {
+export const closeBuiltDetectors = async (detector: BuiltDetectors | undefined): Promise<void> => {
   if (detector === undefined) return;
   try {
     await detector.close();
@@ -251,9 +221,6 @@ export const createUiStopOperation =
     });
 
 export const createUiExportOperation =
-  (
-    store: HistoryStore,
-    historyPath: string | undefined,
-  ): RunManager["exportReport"] =>
+  (store: HistoryStore, historyPath: string | undefined): RunManager["exportReport"] =>
   (scanId, outDir) =>
     exportManagerReport(store, historyPath, scanId, outDir);

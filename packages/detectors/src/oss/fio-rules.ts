@@ -152,9 +152,7 @@ export const candidateKey = (words: readonly string[]): string | undefined => {
     return undefined;
   }
   const nameInitial =
-    full.length > 1 && initials.length === 0
-      ? (full[0] ?? "").slice(0, SINGLE_CHAR)
-      : "";
+    full.length > 1 && initials.length === 0 ? (full[0] ?? "").slice(0, SINGLE_CHAR) : "";
   const merged = (initials + nameInitial).split("").sort(compareChars).join("");
   return `${surname}|${merged}`;
 };
@@ -167,9 +165,7 @@ export const candidateKey = (words: readonly string[]): string | undefined => {
  * on. Entries of ≥2 words emit both edge-word surname readings —
  * "Surname Name…" and "Name Surname" orders both occur in rosters. */
 export const rosterKeysOf = (entry: string): readonly string[] => {
-  const words = (entry.match(WORD_PATTERN) ?? []).map((word) =>
-    word.toLowerCase(),
-  );
+  const words = (entry.match(WORD_PATTERN) ?? []).map((word) => word.toLowerCase());
   const first = words[0];
   const second = words[1];
   if (first === undefined || second === undefined) {
@@ -183,10 +179,7 @@ export const rosterKeysOf = (entry: string): readonly string[] => {
   const keys: string[] = [];
   // An initial can never be a match's surname — only full words serve.
   if (first.length >= MIN_FULL_WORD_LENGTH) {
-    keys.push(
-      `${first}|${initials}`,
-      `${first}|${second.slice(0, SINGLE_CHAR)}`,
-    );
+    keys.push(`${first}|${initials}`, `${first}|${second.slice(0, SINGLE_CHAR)}`);
   }
   if (second.length >= MIN_FULL_WORD_LENGTH) {
     keys.push(`${second}|${first.slice(0, SINGLE_CHAR)}`);
@@ -215,8 +208,7 @@ const toMatch = (
     return null;
   }
   const candidate = candidateKey(words);
-  const rostered =
-    candidate !== undefined && (rosterKeys?.has(candidate) ?? false);
+  const rostered = candidate !== undefined && (rosterKeys?.has(candidate) ?? false);
   seen.add(span);
   return {
     excerpt,
@@ -231,10 +223,7 @@ const toMatch = (
  * (spec: regex-only → low, roster → high). Dedup on (start,end) —
  * patterns must not produce the same finding twice.
  */
-export const scanTextForNames = (
-  text: string,
-  options: ScanOptions = {},
-): readonly FioMatch[] => {
+export const scanTextForNames = (text: string, options: ScanOptions = {}): readonly FioMatch[] => {
   const lineStarts = lineStartOffsets(text);
   const seen = new Set<string>();
   const matches: FioMatch[] = [];

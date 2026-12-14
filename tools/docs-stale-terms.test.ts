@@ -11,16 +11,13 @@ const terms = parseTerms(String.raw`# c
 
 describe("findStale", () => {
   it("flags a removed term in a paragraph without an ADR", () => {
-    expect(findStale({ "a.md": "ok\n\nПоток laya считает.\n" }, terms)).toEqual(
-      [String.raw`a.md:3  \blaya\b`],
-    );
+    expect(findStale({ "a.md": "ok\n\nПоток laya считает.\n" }, terms)).toEqual([
+      String.raw`a.md:3  \blaya\b`,
+    ]);
   });
   it("allows the term next to an ADR reference and ignores identifiers", () => {
     expect(
-      findStale(
-        { "a.md": "Поток laya удалён, ADR 0009.\n\nlaya_assessments\n" },
-        terms,
-      ),
+      findStale({ "a.md": "Поток laya удалён, ADR 0009.\n\nlaya_assessments\n" }, terms),
     ).toEqual([]);
   });
 });
@@ -50,9 +47,7 @@ describe("main", () => {
     write("docs/a.md", "More text.\n");
     write("docs/skip.txt", "laya\n");
     expect(main(root)).toBe(0);
-    expect(messages(vi.mocked(console.log))).toEqual([
-      "docs-stale-terms: ok (2 files)",
-    ]);
+    expect(messages(vi.mocked(console.log))).toEqual(["docs-stale-terms: ok (2 files)"]);
   });
 
   it("also scans docs/en when it exists", () => {

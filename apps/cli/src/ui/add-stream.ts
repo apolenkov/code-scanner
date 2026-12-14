@@ -4,10 +4,7 @@ import type { ScanRecord } from "@codescan/history";
 import { HistoryOwnershipError } from "@codescan/history";
 
 import type { CentralRun } from "../central/history.js";
-import {
-  launchAddedStream,
-  type StreamLaunchOptions,
-} from "./add-stream-launch.js";
+import { launchAddedStream, type StreamLaunchOptions } from "./add-stream-launch.js";
 import {
   type AddStreamMode,
   assertStreamRequest,
@@ -31,10 +28,7 @@ import {
   manifestEntriesForTarget,
   throwBusy,
 } from "./run-operations.js";
-import {
-  completedResultsForAdd,
-  completedResultsForRetry,
-} from "./stream-retry.js";
+import { completedResultsForAdd, completedResultsForRetry } from "./stream-retry.js";
 import { resolveUiInput } from "./streams.js";
 
 interface UiAddStreamOperationOptions extends AddStreamDeps {
@@ -63,9 +57,7 @@ const resolveAddInput = (
 const driftAck = (
   request: Pick<AddStreamRequest, "acknowledgeDrift">,
 ): Pick<AddStreamRequest, "acknowledgeDrift"> =>
-  request.acknowledgeDrift === undefined
-    ? {}
-    : { acknowledgeDrift: request.acknowledgeDrift };
+  request.acknowledgeDrift === undefined ? {} : { acknowledgeDrift: request.acknowledgeDrift };
 
 const prepareAddStream = async (
   dependencies: UiAddStreamOperationOptions,
@@ -77,23 +69,14 @@ const prepareAddStream = async (
   const store = options.store;
   const scan = requireStoredScan(store, scanId, mode);
   const savedRequest = requireSavedRequest(scan);
-  const manifest = readTrackedManifestForScan(
-    scanId,
-    store,
-    options.readTrackedManifest,
-  );
+  const manifest = readTrackedManifestForScan(scanId, store, options.readTrackedManifest);
   const runs = store.scanRuns(scanId);
   assertStreamRequest(store, scanId, scan, runs, request, mode);
   const input = await resolveAddInput(dependencies, scan, savedRequest);
   const targetDir = await realpath(input.targetDir);
   const entries = manifestEntriesForTarget(targetDir, manifest);
   const storedPaths = entries.map((entry) => entry.path);
-  const drift = await checkDrift(
-    scan,
-    targetDir,
-    storedPaths,
-    driftAck(request),
-  );
+  const drift = await checkDrift(scan, targetDir, storedPaths, driftAck(request));
   const saved = new Set(storedPaths);
   return {
     scan,
@@ -107,10 +90,7 @@ const prepareAddStream = async (
   };
 };
 
-const openAddJob = (
-  dependencies: UiAddStreamOperationOptions,
-  scanId: string,
-) => {
+const openAddJob = (dependencies: UiAddStreamOperationOptions, scanId: string) => {
   const job = createLocalJob(dependencies.now);
   const central = dependencies.openRun(job.controller, scanId);
   job.ownerToken = central.owner;
@@ -153,11 +133,7 @@ const launchOptionsFor = (
   if (mode === "add") {
     return {
       tools: request.ossTools,
-      completedFor: completedResultsForAdd(
-        store,
-        prepared.scan.id,
-        prepared.runs,
-      ),
+      completedFor: completedResultsForAdd(store, prepared.scan.id, prepared.runs),
       silent: false,
     };
   }
@@ -220,16 +196,7 @@ export const runStreamJob = async (
   };
   const state = { transferred: false };
   try {
-    return await prepareAndLaunch(
-      dependencies,
-      scanId,
-      request,
-      central,
-      job,
-      built,
-      state,
-      mode,
-    );
+    return await prepareAndLaunch(dependencies, scanId, request, central, job, built, state, mode);
   } finally {
     await closeBuiltDetectors(built.base);
     await closeBuiltDetectors(built.added);

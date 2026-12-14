@@ -33,9 +33,7 @@ interface LoadedPaneProps {
 /** Row-cap notice: percent is off, the tree shows what it has. */
 const LimitNote = ({ truncated }: { readonly truncated?: boolean }) =>
   truncated === true ? (
-    <p className="py-1 font-mono text-xs text-ink-2">
-      tree limited to 20 000 files
-    </p>
+    <p className="py-1 font-mono text-xs text-ink-2">tree limited to 20 000 files</p>
   ) : null;
 
 /** Legend plus toolbar above the loaded tree. */

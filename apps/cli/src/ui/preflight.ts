@@ -11,11 +11,7 @@ import type { ExecProbe, PreflightDeps, PreflightInput } from "../preflight.js";
 import { runPreflight } from "../preflight.js";
 import type { ResolvedInput } from "../scan-input.js";
 import { stripTerminalControl } from "../terminal-safe.js";
-import {
-  execProbe,
-  httpProbeOnce,
-  PROBE_FAILED_DETAIL,
-} from "../tool-probe.js";
+import { execProbe, httpProbeOnce, PROBE_FAILED_DETAIL } from "../tool-probe.js";
 import { UiApiError } from "./api.js";
 
 const PRECHECK_FAILURE = "required scan prerequisites are not available";
@@ -33,16 +29,10 @@ export const assertScanTarget = async (targetDir: string): Promise<void> => {
     // Only a missing path is "missing": a permissions or I/O failure must
     // not be reported as the user's typo.
     if (code === "ENOENT" || code === "ENOTDIR") return undefined;
-    throw targetError(
-      "target-unreadable",
-      `cannot inspect ${targetDir}: ${code ?? String(error)}`,
-    );
+    throw targetError("target-unreadable", `cannot inspect ${targetDir}: ${code ?? String(error)}`);
   });
   if (info === undefined) {
-    throw targetError(
-      "target-missing",
-      "the target directory does not exist — check the path",
-    );
+    throw targetError("target-missing", "the target directory does not exist — check the path");
   }
   if (!info.isDirectory()) {
     throw targetError(
@@ -82,9 +72,7 @@ export const withFixedProbeDetail = (deps: PreflightDeps): PreflightDeps => ({
   ...deps,
   exec: async (cmd, args, cwd) => {
     const probe = await deps.exec(cmd, args, cwd);
-    return hasRawDetail(probe)
-      ? { ...probe, detail: PROBE_FAILED_DETAIL }
-      : probe;
+    return hasRawDetail(probe) ? { ...probe, detail: PROBE_FAILED_DETAIL } : probe;
   },
 });
 
@@ -97,24 +85,17 @@ const warnIssues = (
 
 /** The operator's terminal keeps the raw diagnostics; the issues returned to
  * the API get the fixed phrase in place of every raw probe detail. */
-const scrubForApi = (
-  issues: readonly string[],
-  rawDetails: readonly string[],
-): string[] =>
+const scrubForApi = (issues: readonly string[], rawDetails: readonly string[]): string[] =>
   issues.map((issue) =>
     rawDetails.reduce(
-      (text, raw) =>
-        raw === "" ? text : text.replaceAll(raw, PROBE_FAILED_DETAIL),
+      (text, raw) => (raw === "" ? text : text.replaceAll(raw, PROBE_FAILED_DETAIL)),
       issue,
     ),
   );
 
 /** Collects the raw detail of every failed probe so the API copy of the
  * issues can be scrubbed without hiding it from the terminal. */
-const recordRawDetails = (
-  deps: PreflightDeps,
-  sink: string[],
-): PreflightDeps => ({
+const recordRawDetails = (deps: PreflightDeps, sink: string[]): PreflightDeps => ({
   ...deps,
   exec: async (cmd, args, cwd) => {
     const probe = await deps.exec(cmd, args, cwd);
@@ -150,9 +131,7 @@ const preflightInputFor = (
   internalDomainCount: input.internalDomains.length,
   agwBaseUrl: env[AGW_BASE_URL_ENV],
   piProfileDir: piProfileDir(),
-  ...(input.config.piProvider === undefined
-    ? {}
-    : { piProvider: input.config.piProvider }),
+  ...(input.config.piProvider === undefined ? {} : { piProvider: input.config.piProvider }),
 });
 
 export const checkUiPreflight = async (

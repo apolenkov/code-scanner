@@ -98,10 +98,7 @@ describe("demo finding projection", () => {
         },
       ],
     ].map((piReviews) => ({ piReviews })),
-  )(
-    "omits malformed reviews without copying raw context: $piReviews",
-    ({ piReviews }) => {
-      expect(summarizeFinding({ piReviews })?.piReviews).toEqual([]);
-    },
-  );
+  )("omits malformed reviews without copying raw context: $piReviews", ({ piReviews }) => {
+    expect(summarizeFinding({ piReviews })?.piReviews).toEqual([]);
+  });
 });

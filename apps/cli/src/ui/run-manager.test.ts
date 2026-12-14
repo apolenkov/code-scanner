@@ -21,14 +21,10 @@ import { createUiDriftProbe, createUiRunManager } from "./run-manager.js";
 import type { TrackedManifestEntry } from "./run-operations.js";
 
 vi.mock("../viewer-template.js", async () =>
-  (
-    await import("../test-utils/ui-run-manager-mocks.fixture.js")
-  ).viewerTemplateMock(),
+  (await import("../test-utils/ui-run-manager-mocks.fixture.js")).viewerTemplateMock(),
 );
 vi.mock("./streams.js", async (importOriginal) =>
-  (await import("../test-utils/ui-run-manager-mocks.fixture.js")).streamsMock(
-    importOriginal,
-  ),
+  (await import("../test-utils/ui-run-manager-mocks.fixture.js")).streamsMock(importOriginal),
 );
 
 const openLegacyJudgedScan = (
@@ -77,15 +73,10 @@ describe("createUiRunManager foreign active-job progress", () => {
     const store = openHistory(":memory:");
     store.openScan(openedScan("export-scope"));
     const manager = createUiRunManager({ store, env: env() });
-    for (const outDir of [
-      "relative/out",
-      "/repo",
-      "/repo/report",
-      "/repo/..",
-    ]) {
-      await expect(
-        manager.exportReport("export-scope", outDir),
-      ).rejects.toMatchObject({ code: "invalid-request" });
+    for (const outDir of ["relative/out", "/repo", "/repo/report", "/repo/.."]) {
+      await expect(manager.exportReport("export-scope", outDir)).rejects.toMatchObject({
+        code: "invalid-request",
+      });
     }
     store.close();
   });
@@ -98,13 +89,11 @@ describe("createUiRunManager foreign active-job progress", () => {
     const owner = store.acquireRun("scan-remote", "foreign-owner", 45_000);
     expect(owner).toBe("foreign-owner");
     if (owner === undefined) throw new Error("expected the run lease");
-    const runId = store.openStreamRun(
-      "scan-remote",
-      "pi",
-      "pi@1",
-      "stream-fp",
-      { owner, startedAt: 3000, doneAtStart: 4 },
-    );
+    const runId = store.openStreamRun("scan-remote", "pi", "pi@1", "stream-fp", {
+      owner,
+      startedAt: 3000,
+      doneAtStart: 4,
+    });
     store.updateProgress("scan-remote", 5, 10, owner);
 
     const manager = createUiRunManager({ store });
@@ -157,11 +146,7 @@ describe("createUiRunManager foreign active-job progress", () => {
     await vi.advanceTimersByTimeAsync(25);
     unsubscribe();
 
-    expect(events.map(({ type }) => type)).toEqual([
-      "progress",
-      "progress",
-      "done",
-    ]);
+    expect(events.map(({ type }) => type)).toEqual(["progress", "progress", "done"]);
     expect(events[0]?.data).toMatchObject({ done: 5, total: 10 });
     expect(events[1]?.data).toMatchObject({ done: 6, total: 10 });
     expect(events[2]?.data).toMatchObject({ status: "stopped-deadline" });
@@ -174,8 +159,7 @@ describe("createUiRunManager foreign active-job progress", () => {
     async () => {
       const { root, historyPath, repo, store } = await createRepo();
       const manifest = manifestHarness();
-      const pathsAtDispatch: (readonly TrackedManifestEntry[] | undefined)[] =
-        [];
+      const pathsAtDispatch: (readonly TrackedManifestEntry[] | undefined)[] = [];
       const manager = createUiRunManager({
         store,
         historyPath,
@@ -190,10 +174,9 @@ describe("createUiRunManager foreign active-job progress", () => {
 
       const { id } = await manager.start({ targetDir: repo, streams: ["agw"] });
 
-      await vi.waitFor(
-        () => expect(store.getScan(id)?.status).toBe("completed"),
-        { timeout: REAL_SCAN_TIMEOUT_MS },
-      );
+      await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"), {
+        timeout: REAL_SCAN_TIMEOUT_MS,
+      });
       const summary = store.getScan(id)?.summary;
       expect(summary).toMatchObject({
         pi: {
@@ -204,43 +187,25 @@ describe("createUiRunManager foreign active-job progress", () => {
           piCallMs: 0,
         },
       });
-      if (
-        summary === null ||
-        typeof summary !== "object" ||
-        !("timings" in summary)
-      ) {
+      if (summary === null || typeof summary !== "object" || !("timings" in summary)) {
         throw new Error("expected Pi report timings in scan history");
       }
       const timings = summary.timings;
-      if (
-        timings === null ||
-        typeof timings !== "object" ||
-        !("totalWallMs" in timings)
-      ) {
+      if (timings === null || typeof timings !== "object" || !("totalWallMs" in timings)) {
         throw new Error("expected Pi report timings in scan history");
       }
       expect(typeof timings.totalWallMs).toBe("number");
       expect(store.files(id).map((file) => file.path)).toEqual(["source.ts"]);
-      expect(JSON.stringify(store.getScan(id)?.request)).not.toContain(
-        "sentinel-",
-      );
+      expect(JSON.stringify(store.getScan(id)?.request)).not.toContain("sentinel-");
       expect(store.lockState(id)).toBeUndefined();
-      expect(manifest.entries.get(id)).toEqual([
-        { path: "source.ts", mode: 0o10_0644 },
-      ]);
-      expect(pathsAtDispatch).toEqual([
-        [{ path: "source.ts", mode: 0o10_0644 }],
-      ]);
+      expect(manifest.entries.get(id)).toEqual([{ path: "source.ts", mode: 0o10_0644 }]);
+      expect(pathsAtDispatch).toEqual([[{ path: "source.ts", mode: 0o10_0644 }]]);
       const recordedHashes = manifest.recordTrackedHashes.mock.calls[0]?.[1];
       expect(recordedHashes).toHaveLength(1);
       expect(recordedHashes?.[0]?.path).toBe("source.ts");
       expect(typeof recordedHashes?.[0]?.sha256).toBe("string");
       const exported = await manager.exportReport(id);
-      expect(
-        exported.outDir.startsWith(
-          `${await realpath(root)}/code-scanner-report-`,
-        ),
-      ).toBe(true);
+      expect(exported.outDir.startsWith(`${await realpath(root)}/code-scanner-report-`)).toBe(true);
       expect(exported.files).toContain("findings.json");
       expect(exported.files).toContain("summary.json");
     },
@@ -266,10 +231,7 @@ describe("createUiRunManager foreign active-job progress", () => {
       streams: ["oss"],
       ossTools: ["fio"],
     });
-    await vi.waitFor(
-      () => expect(store.getScan(id)?.status).toBe("completed"),
-      { timeout: 5000 },
-    );
+    await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"), { timeout: 5000 });
     expect(selected).toEqual([["fio"]]);
   });
 
@@ -286,12 +248,9 @@ describe("createUiRunManager foreign active-job progress", () => {
     });
 
     const { id } = await manager.start({ targetDir: repo, streams: ["agw"] });
-    await vi.waitFor(
-      () => expect(store.getScan(id)?.status).toBe("completed"),
-      {
-        timeout: 5000,
-      },
-    );
+    await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"), {
+      timeout: 5000,
+    });
 
     expect(manifest.entries.get(id)).toEqual([]);
     expect(manifest.readTrackedManifest(id)).toEqual([]);
@@ -338,9 +297,7 @@ describe("dashboard drift probe", () => {
   afterEach(async () => {
     for (const store of resources.stores.splice(0)) store.close();
     await Promise.all(
-      resources.roots
-        .splice(0)
-        .map((root) => rm(root, { recursive: true, force: true })),
+      resources.roots.splice(0).map((root) => rm(root, { recursive: true, force: true })),
     );
   });
 
@@ -354,12 +311,9 @@ describe("dashboard drift probe", () => {
       buildDetectors: builder(),
     });
     const { id } = await manager.start({ targetDir: repo, streams: ["agw"] });
-    await vi.waitFor(
-      () => expect(store.getScan(id)?.status).toBe("completed"),
-      {
-        timeout: 5000,
-      },
-    );
+    await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"), {
+      timeout: 5000,
+    });
     await writeFile(join(repo, "source.ts"), "const changed = true;\n");
     await writeFile(join(repo, "added.ts"), "const added = true;\n");
     execFileSync(GIT_COMMAND, ["add", "added.ts"], { cwd: repo });
@@ -419,12 +373,9 @@ describe("dashboard drift probe", () => {
       }),
     });
     const { id } = await manager.start({ targetDir: repo, streams: ["agw"] });
-    await vi.waitFor(
-      () => expect(store.getScan(id)?.status).toBe("completed"),
-      {
-        timeout: 5000,
-      },
-    );
+    await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"), {
+      timeout: 5000,
+    });
     receivedText.length = 0;
     await rm(join(repo, "nested"), { recursive: true, force: true });
     await symlink(outside, join(repo, "nested"), "dir");
@@ -433,10 +384,9 @@ describe("dashboard drift probe", () => {
       detectorId: "pi",
       acknowledgeDrift: true,
     });
-    await vi.waitFor(
-      () => expect(store.scanRuns(id)[1]?.status).toBe("completed"),
-      { timeout: 5000 },
-    );
+    await vi.waitFor(() => expect(store.scanRuns(id)[1]?.status).toBe("completed"), {
+      timeout: 5000,
+    });
 
     expect(receivedText).not.toContain(externalContent);
   });
@@ -452,19 +402,15 @@ describe("dashboard drift probe", () => {
       ...manifestHarness(),
     });
     const { id } = await manager.start({ targetDir: repo, streams: ["agw"] });
-    await vi.waitFor(
-      () => expect(store.getScan(id)?.status).toBe("completed"),
-      { timeout: 5000 },
-    );
+    await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"), { timeout: 5000 });
 
     const outcomes = await Promise.allSettled([
       manager.addStream(id, { detectorId: "pi" }),
       manager.addStream(id, { detectorId: "pi" }),
     ]);
-    await vi.waitFor(
-      () => expect(store.scanRuns(id)[1]?.status).toBe("completed"),
-      { timeout: 5000 },
-    );
+    await vi.waitFor(() => expect(store.scanRuns(id)[1]?.status).toBe("completed"), {
+      timeout: 5000,
+    });
 
     expect(outcomes.filter((o) => o.status === "fulfilled")).toHaveLength(1);
     const rejected = outcomes.filter((o) => o.status === "rejected");

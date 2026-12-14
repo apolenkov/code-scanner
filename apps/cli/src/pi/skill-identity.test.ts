@@ -27,8 +27,6 @@ describe("skillBoundFingerprint", () => {
     const bound = skillBoundFingerprint(longest, ["x"]);
     expect(bound.length).toBeLessThanOrEqual(128);
     expect(bound).toMatch(/^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$/);
-    expect(skillBoundFingerprint(`${longest.slice(0, 126)}c`, ["x"])).not.toBe(
-      bound,
-    );
+    expect(skillBoundFingerprint(`${longest.slice(0, 126)}c`, ["x"])).not.toBe(bound);
   });
 });

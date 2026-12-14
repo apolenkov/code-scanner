@@ -15,12 +15,7 @@ const treeOf = (
 
 describe("flattenVisible", () => {
   it("lists root children with level, setsize and posinset", () => {
-    const rows = flattenVisible(
-      treeOf([row("b.ts"), row("a.ts")]),
-      new Set(),
-      "all",
-      "",
-    );
+    const rows = flattenVisible(treeOf([row("b.ts"), row("a.ts")]), new Set(), "all", "");
     expect(rows.map((item) => item.node.name)).toEqual(["a.ts", "b.ts"]);
     expect(rows[0]).toMatchObject({ level: 1, setsize: 2, posinset: 1 });
     expect(rows[1]).toMatchObject({ level: 1, setsize: 2, posinset: 2 });
@@ -31,18 +26,12 @@ describe("flattenVisible", () => {
     const closed = flattenVisible(root, new Set(), "all", "");
     expect(closed.map((item) => item.node.path)).toEqual(["src", "top.ts"]);
     const open = flattenVisible(root, new Set(["src"]), "all", "");
-    expect(open.map((item) => item.node.path)).toEqual([
-      "src",
-      "src/a.ts",
-      "top.ts",
-    ]);
+    expect(open.map((item) => item.node.path)).toEqual(["src", "src/a.ts", "top.ts"]);
     expect(open[1]).toMatchObject({ level: 2, setsize: 1, posinset: 1 });
   });
 
   it("caps children at 200 with a show-next row", () => {
-    const files = Array.from({ length: 450 }, (_, index) =>
-      row(`dir/f${index}.ts`),
-    );
+    const files = Array.from({ length: 450 }, (_, index) => row(`dir/f${index}.ts`));
     const root = treeOf(files);
     const rows = flattenVisible(root, new Set(["dir"]), "all", "");
     // dir row + 200 file rows + the "show next" row.
@@ -57,9 +46,7 @@ describe("flattenVisible", () => {
   });
 
   it("reveals the next chunk through the shown override", () => {
-    const files = Array.from({ length: 250 }, (_, index) =>
-      row(`dir/f${index}.ts`),
-    );
+    const files = Array.from({ length: 250 }, (_, index) => row(`dir/f${index}.ts`));
     const root = treeOf(files);
     const rows = flattenVisible(root, new Set(["dir"]), "all", "", {
       dir: 200,
@@ -117,9 +104,7 @@ describe("flattenVisible", () => {
       ),
     );
     const names = (tool: "agw" | "pi" | "gitleaks" | null) =>
-      flattenVisible(root, new Set(), "failed-tool", "", {}, tool).map(
-        (item) => item.node.name,
-      );
+      flattenVisible(root, new Set(), "failed-tool", "", {}, tool).map((item) => item.node.name);
     expect(names(null).sort()).toEqual(["agw-bad.ts", "pi-bad.ts"]);
     expect(names("agw")).toEqual(["agw-bad.ts"]);
     expect(names("pi")).toEqual(["pi-bad.ts"]);
@@ -127,32 +112,17 @@ describe("flattenVisible", () => {
   });
 
   it("keeps matching ancestors for filtered files", () => {
-    const root = treeOf([
-      row("src/deep/bad.ts", "error"),
-      row("src/ok.ts", "clean"),
-    ]);
+    const root = treeOf([row("src/deep/bad.ts", "error"), row("src/ok.ts", "clean")]);
     const closed = flattenVisible(root, new Set(), "errors", "");
     expect(closed.map((item) => item.node.path)).toEqual(["src"]);
-    const open = flattenVisible(
-      root,
-      new Set(["src", "src/deep"]),
-      "errors",
-      "",
-    );
-    expect(open.map((item) => item.node.path)).toEqual([
-      "src",
-      "src/deep",
-      "src/deep/bad.ts",
-    ]);
+    const open = flattenVisible(root, new Set(["src", "src/deep"]), "errors", "");
+    expect(open.map((item) => item.node.path)).toEqual(["src", "src/deep", "src/deep/bad.ts"]);
   });
 
   it("matches the query case-insensitively and auto-expands", () => {
     const root = treeOf([row("src/CliRunner.ts"), row("src/other.ts")]);
     const rows = flattenVisible(root, new Set(), "all", "ClIr");
-    expect(rows.map((item) => item.node.path)).toEqual([
-      "src",
-      "src/CliRunner.ts",
-    ]);
+    expect(rows.map((item) => item.node.path)).toEqual(["src", "src/CliRunner.ts"]);
   });
 
   it("ignores unselected oss subtools in the failed-tool filter", () => {
@@ -169,9 +139,9 @@ describe("flattenVisible", () => {
       ),
     );
     const names = (tool: "gitleaks" | "fio") =>
-      flattenVisible(root, new Set(), "failed-tool", "", {}, tool, [
-        "gitleaks",
-      ]).map((item) => item.node.name);
+      flattenVisible(root, new Set(), "failed-tool", "", {}, tool, ["gitleaks"]).map(
+        (item) => item.node.name,
+      );
     expect(names("gitleaks")).toEqual(["oss-bad.ts"]);
     expect(names("fio")).toEqual([]);
   });

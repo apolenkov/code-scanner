@@ -4,10 +4,7 @@ import type { Finding } from "../domain/finding.js";
 import { buildPiReportData, buildVerdicts } from "./scan-aggregation.js";
 import type { DedupeGroup, GroupScan, ScanConfig } from "./scan-types.js";
 
-const group = (
-  path: string,
-  skippedReason?: DedupeGroup["skippedReason"],
-): DedupeGroup => {
+const group = (path: string, skippedReason?: DedupeGroup["skippedReason"]): DedupeGroup => {
   const canonical = {
     path,
     absPath: `/repo/${path}`,

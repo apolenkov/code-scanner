@@ -12,12 +12,8 @@ import { ScanDetailView } from "./scan-detail-view.js";
 
 const makeApi = () =>
   ({
-    health: vi
-      .fn<DashboardApi["health"]>()
-      .mockResolvedValue({ ok: true, context: true }),
-    scan: vi
-      .fn<DashboardApi["scan"]>()
-      .mockResolvedValue(makeScanDetail({ id: "s1" })),
+    health: vi.fn<DashboardApi["health"]>().mockResolvedValue({ ok: true, context: true }),
+    scan: vi.fn<DashboardApi["scan"]>().mockResolvedValue(makeScanDetail({ id: "s1" })),
     findings: vi.fn<DashboardApi["findings"]>().mockResolvedValue({
       items: [makeFinding({ paths: ["src/a.ts"] })],
       total: 1,
@@ -27,9 +23,7 @@ const makeApi = () =>
       total: 1,
     }),
     planned: vi.fn<DashboardApi["planned"]>().mockResolvedValue(null),
-    streams: vi
-      .fn<DashboardApi["streams"]>()
-      .mockResolvedValue({ options: [] }),
+    streams: vi.fn<DashboardApi["streams"]>().mockResolvedValue({ options: [] }),
     drift: vi.fn<DashboardApi["drift"]>().mockResolvedValue({
       headThen: null,
       headNow: null,

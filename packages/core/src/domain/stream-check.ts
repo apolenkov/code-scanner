@@ -22,8 +22,7 @@ export const AGW_AUTH_WHY = "access may have been removed or the key expired";
 export const AGW_AUTH_REJECTED_REASON = `Anonymization gateway ${AGW_AUTH_WHAT} — ${AGW_AUTH_WHY}`;
 
 /** AGW host unreachable: network, VPN or timeout. */
-export const AGW_UNREACHABLE_REASON =
-  "Could not reach the anonymization gateway";
+export const AGW_UNREACHABLE_REASON = "Could not reach the anonymization gateway";
 
 /** No AGW key configured in the server environment. */
 export const AGW_NO_KEY_REASON = "No anonymization gateway key is set";

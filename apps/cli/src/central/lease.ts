@@ -24,9 +24,7 @@ const describeCause = (cause: unknown): string | undefined => {
       ? cause.code
       : undefined;
   const full =
-    code === undefined || line?.includes(code) === true
-      ? (line ?? "")
-      : `${code}: ${line ?? ""}`;
+    code === undefined || line?.includes(code) === true ? (line ?? "") : `${code}: ${line ?? ""}`;
   return full.slice(0, MAX_DETAIL) || undefined;
 };
 
@@ -80,12 +78,7 @@ export const acquireCentralLease = (
     try {
       return queueTicketId === undefined
         ? store.acquireRun(scanId, owner, DEFAULT_LOCK_STALE_MS)
-        : store.scanQueue.acquire(
-            queueTicketId,
-            scanId,
-            owner,
-            DEFAULT_LOCK_STALE_MS,
-          );
+        : store.scanQueue.acquire(queueTicketId, scanId, owner, DEFAULT_LOCK_STALE_MS);
     } catch (error) {
       try {
         store.close();
@@ -106,12 +99,7 @@ export const acquireCentralLease = (
 };
 
 const createPulse =
-  (
-    state: CentralRunState,
-    store: HistoryStore,
-    owner: string,
-    controller: AbortController,
-  ) =>
+  (state: CentralRunState, store: HistoryStore, owner: string, controller: AbortController) =>
   (): void => {
     if (state.failure || state.closed) return;
     try {

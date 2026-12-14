@@ -13,10 +13,7 @@ const renderTicket = (
   api: DashboardApi,
   ticketId: string | null,
   onStarted: (scanId: string) => void = () => undefined,
-) =>
-  renderHook(() =>
-    useQueueTicket({ api, ticketId, onStarted, pollIntervalMs: POLL_MS }),
-  );
+) => renderHook(() => useQueueTicket({ api, ticketId, onStarted, pollIntervalMs: POLL_MS }));
 
 const tick = async (ms: number): Promise<void> => {
   await act(async () => {
@@ -79,12 +76,10 @@ describe("useQueueTicket", () => {
   });
 
   it("delivers failed and cancelled states for the caller", async () => {
-    const queueTicket = vi
-      .fn<DashboardApi["queueTicket"]>()
-      .mockResolvedValueOnce({
-        state: "failed",
-        error: { code: "target-gone", message: "gone" },
-      } satisfies QueueTicket);
+    const queueTicket = vi.fn<DashboardApi["queueTicket"]>().mockResolvedValueOnce({
+      state: "failed",
+      error: { code: "target-gone", message: "gone" },
+    } satisfies QueueTicket);
     const api = { queueTicket } as unknown as DashboardApi;
     const { result } = renderTicket(api, "t1");
     await tick(0);
@@ -112,9 +107,7 @@ describe("useQueueTicket", () => {
   });
 
   it("clears its timer on unmount without further requests", async () => {
-    const queueTicket = vi
-      .fn<DashboardApi["queueTicket"]>()
-      .mockResolvedValue(queued);
+    const queueTicket = vi.fn<DashboardApi["queueTicket"]>().mockResolvedValue(queued);
     const api = { queueTicket } as unknown as DashboardApi;
     const { unmount } = renderTicket(api, "t1");
     await tick(0);

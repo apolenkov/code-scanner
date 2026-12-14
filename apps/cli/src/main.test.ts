@@ -37,8 +37,7 @@ const freePort = (): Promise<number> =>
     probe.once("error", rejectPort);
     probe.listen(0, "127.0.0.1", () => {
       const address = probe.address();
-      const port =
-        typeof address === "object" && address !== null ? address.port : 0;
+      const port = typeof address === "object" && address !== null ? address.port : 0;
       probe.close(() => resolvePort(port));
     });
   });
@@ -52,9 +51,9 @@ describe("main: exit codes", () => {
 
   it("--version prints the package version and exits 0", async () => {
     const io = ioOf();
-    const pkg = JSON.parse(
-      await readFile(new URL("../package.json", import.meta.url), "utf8"),
-    ) as { version: string };
+    const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as {
+      version: string;
+    };
     expect(await main(["--version"], io)).toBe(0);
     expect(io.stdout.join("")).toBe(`${pkg.version}\n`);
   });
@@ -88,10 +87,7 @@ describe("main: exit codes", () => {
 
   it("infra failure (unreadable --names-file) → concise stderr + exit 2, no stack", async () => {
     const io = ioOf();
-    const code = await main(
-      ["scan", "/tmp", "--names-file", "/nonexistent-roster-xyz.txt"],
-      io,
-    );
+    const code = await main(["scan", "/tmp", "--names-file", "/nonexistent-roster-xyz.txt"], io);
     expect(code).toBe(2);
     const stderr = io.stderr.join("");
     expect(stderr).toContain("ENOENT");
@@ -135,19 +131,13 @@ describe("main: ui command", () => {
     const configPath = join(tmp, "operator.json");
     try {
       execFileSync("/usr/bin/git", ["init", "--quiet", tmp]);
-      await writeFile(
-        configPath,
-        JSON.stringify({ pi: { providerId: "fixture" } }),
-      );
+      await writeFile(configPath, JSON.stringify({ pi: { providerId: "fixture" } }));
       const io = ioOf({
         PATH: "/usr/bin:/bin",
         CODESCAN_HISTORY_PATH: join(tmp, "history.db"),
       });
       expect(
-        await main(
-          ["ui", "--port", String(port), "--config", configPath, "--no-auth"],
-          io,
-        ),
+        await main(["ui", "--port", String(port), "--config", configPath, "--no-auth"], io),
       ).toBe(0);
       const response = await fetch(`${url}/api/scans?config=browser.json`, {
         method: "POST",
@@ -174,12 +164,9 @@ describe("main: ui command", () => {
 
   it("ui on an occupied port → concise ui error + exit 2", async () => {
     const blocker = createServer();
-    await new Promise<void>((resolveListen) =>
-      blocker.listen(0, "127.0.0.1", resolveListen),
-    );
+    await new Promise<void>((resolveListen) => blocker.listen(0, "127.0.0.1", resolveListen));
     const address = blocker.address();
-    const port =
-      typeof address === "object" && address !== null ? address.port : 0;
+    const port = typeof address === "object" && address !== null ? address.port : 0;
     const tmp = await mkdtemp(join(tmpdir(), "codescan-ui-main-"));
     try {
       const io = ioOf({ CODESCAN_HISTORY_PATH: join(tmp, "history.db") });
@@ -197,9 +184,7 @@ describe("main: ui command", () => {
     const tmp = await mkdtemp(join(tmpdir(), "codescan-ui-main-"));
     try {
       const io = ioOf({ CODESCAN_HISTORY_PATH: join(tmp, "history.db") });
-      expect(await main(["ui", "--port", String(port), "--no-auth"], io)).toBe(
-        0,
-      );
+      expect(await main(["ui", "--port", String(port), "--no-auth"], io)).toBe(0);
       const url = `http://127.0.0.1:${String(port)}/api/health`;
       expect((await fetch(url)).status).toBe(200);
       process.emit("SIGINT");
@@ -216,9 +201,7 @@ describe("main: ui command", () => {
     const tmp = await mkdtemp(join(tmpdir(), "codescan-ui-main-"));
     try {
       const io = ioOf({ CODESCAN_HISTORY_PATH: join(tmp, "history.db") });
-      expect(await main(["ui", "--port", String(port), "--no-auth"], io)).toBe(
-        0,
-      );
+      expect(await main(["ui", "--port", String(port), "--no-auth"], io)).toBe(0);
       const url = `http://127.0.0.1:${String(port)}/api/health`;
       expect((await fetch(url)).status).toBe(200);
       process.emit("SIGHUP");
@@ -236,16 +219,12 @@ describe("main: ui command", () => {
     const liveDir = await mkdtemp(join(tmpdir(), "codescan-live-"));
     markLiveTempDir(liveDir);
     const exits: { code: number | undefined; dirExisted: boolean }[] = [];
-    const exit = vi.spyOn(process, "exit").mockImplementation(((
-      code?: number,
-    ) => {
+    const exit = vi.spyOn(process, "exit").mockImplementation(((code?: number) => {
       exits.push({ code, dirExisted: existsSync(liveDir) });
     }) as typeof process.exit);
     try {
       const io = ioOf({ CODESCAN_HISTORY_PATH: join(tmp, "history.db") });
-      expect(await main(["ui", "--port", String(port), "--no-auth"], io)).toBe(
-        0,
-      );
+      expect(await main(["ui", "--port", String(port), "--no-auth"], io)).toBe(0);
       process.emit("SIGINT");
       // The first signal shuts down gracefully: no exit, dir still there.
       expect(exits).toEqual([]);
@@ -309,9 +288,9 @@ describe("main: ui command", () => {
       const code = await main(["ui", "--port", String(port), "--no-auth"], io);
       expect(code).toBe(0);
       expect(io.stdout.join("")).not.toContain("token=");
-      const health = await fetch(
-        `http://127.0.0.1:${String(port)}/api/health`,
-      ).then((res) => res.json() as Promise<{ ok: boolean }>);
+      const health = await fetch(`http://127.0.0.1:${String(port)}/api/health`).then(
+        (res) => res.json() as Promise<{ ok: boolean }>,
+      );
       expect(health.ok).toBe(true);
     } finally {
       await rm(tmp, { recursive: true, force: true });

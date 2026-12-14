@@ -18,10 +18,7 @@ const sources = [
   "packages/detectors/src/oss/oss.detector.ts",
 ] as const;
 
-const rulesOf = async (
-  text: string,
-  source: string,
-): Promise<readonly string[]> => {
+const rulesOf = async (text: string, source: string): Promise<readonly string[]> => {
   const [result] = await eslint.lintText(text, { filePath: source });
   return (result?.messages ?? []).flatMap((message) =>
     message.ruleId === null ? [] : [message.ruleId],

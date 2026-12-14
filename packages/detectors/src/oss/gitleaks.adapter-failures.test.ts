@@ -1,10 +1,4 @@
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  utimesSync,
-  writeFileSync,
-} from "node:fs";
+import { chmodSync, existsSync, mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
@@ -23,14 +17,10 @@ import { runGitleaksScan } from "./gitleaks.adapter.js";
 import type { ExecFileOptions } from "./gitleaks-exec.js";
 
 vi.mock("node:fs", async (importOriginal) =>
-  (await import("./gitleaks.adapter.fs-mock.fixture.js")).mockNodeFs(
-    importOriginal,
-  ),
+  (await import("./gitleaks.adapter.fs-mock.fixture.js")).mockNodeFs(importOriginal),
 );
 vi.mock("node:fs/promises", async (importOriginal) =>
-  (await import("./gitleaks.adapter.fs-mock.fixture.js")).mockNodeFsPromises(
-    importOriginal,
-  ),
+  (await import("./gitleaks.adapter.fs-mock.fixture.js")).mockNodeFsPromises(importOriginal),
 );
 registerCleanup();
 
@@ -58,9 +48,7 @@ describe("runGitleaksScan", () => {
           tmpDir: tmp,
         });
         expect(result.ok).toBe(true);
-        expect(result.diagnostics?.map((note) => note.code)).toEqual([
-          "oss-gitleaks-cleanup",
-        ]);
+        expect(result.diagnostics?.map((note) => note.code)).toEqual(["oss-gitleaks-cleanup"]);
         expect(existsSync(locked)).toBe(true);
       } finally {
         chmodSync(locked, 0o700);
@@ -115,27 +103,24 @@ describe("runGitleaksScan", () => {
     }
   });
 
-  it.skipIf(process.getuid?.() === 0)(
-    "staging copy failure → oss-gitleaks-staging",
-    async () => {
-      const repo = makeTmp();
-      writeRepoFile(repo, "locked/f.txt", "x\n");
-      // Unreadable directory → lstat of the tracked file throws EACCES.
-      chmodSync(join(repo, "locked"), 0o000);
-      try {
-        const result = await runGitleaksScan({
-          repoRoot: repo,
-          configToml: "",
-          trackedPaths: new Set(["locked/f.txt"]),
-          exec: fakeExecWriting([]),
-          tmpDir: makeTmp(),
-        });
-        expect(result).toEqual({ ok: false, code: "oss-gitleaks-staging" });
-      } finally {
-        chmodSync(join(repo, "locked"), 0o700);
-      }
-    },
-  );
+  it.skipIf(process.getuid?.() === 0)("staging copy failure → oss-gitleaks-staging", async () => {
+    const repo = makeTmp();
+    writeRepoFile(repo, "locked/f.txt", "x\n");
+    // Unreadable directory → lstat of the tracked file throws EACCES.
+    chmodSync(join(repo, "locked"), 0o000);
+    try {
+      const result = await runGitleaksScan({
+        repoRoot: repo,
+        configToml: "",
+        trackedPaths: new Set(["locked/f.txt"]),
+        exec: fakeExecWriting([]),
+        tmpDir: makeTmp(),
+      });
+      expect(result).toEqual({ ok: false, code: "oss-gitleaks-staging" });
+    } finally {
+      chmodSync(join(repo, "locked"), 0o700);
+    }
+  });
 
   it("cleanup failure keeps the primary error code + a trace diagnostic", async () => {
     const repo = makeTmp();
@@ -153,9 +138,7 @@ describe("runGitleaksScan", () => {
       expect(result.ok).toBe(false);
       if (!result.ok) {
         expect(result.code).toBe("oss-gitleaks-exit");
-        expect(result.diagnostics?.map((d) => d.code)).toEqual([
-          "oss-gitleaks-cleanup",
-        ]);
+        expect(result.diagnostics?.map((d) => d.code)).toEqual(["oss-gitleaks-cleanup"]);
       }
     } finally {
       fsMock.rmFail = false;
@@ -184,9 +167,7 @@ describe("runGitleaksScan", () => {
       expect(result.ok).toBe(true);
       if (result.ok) {
         expect(result.byFile.get("docs/doc.md")).toHaveLength(1);
-        expect(result.diagnostics?.map((d) => d.code)).toEqual([
-          "oss-gitleaks-cleanup",
-        ]);
+        expect(result.diagnostics?.map((d) => d.code)).toEqual(["oss-gitleaks-cleanup"]);
       }
     } finally {
       fsMock.rmFail = false;
@@ -216,9 +197,7 @@ describe("runGitleaksScan", () => {
       expect(result.ok).toBe(true);
       if (result.ok) {
         expect([...result.byFile.keys()]).toEqual(["docs/doc.md"]);
-        expect(result.diagnostics?.map((d) => d.code)).toEqual([
-          "oss-gitleaks-stage-collision",
-        ]);
+        expect(result.diagnostics?.map((d) => d.code)).toEqual(["oss-gitleaks-stage-collision"]);
       }
     } finally {
       fsMock.collideLeaf = "";

@@ -117,9 +117,7 @@ const aborted = (signal: AbortSignal): Promise<void> =>
   });
 
 const stubBuilders =
-  (
-    controls: Readonly<Record<string, StubControl>>,
-  ): ((input: DetectorsInput) => BuiltDetectors) =>
+  (controls: Readonly<Record<string, StubControl>>): ((input: DetectorsInput) => BuiltDetectors) =>
   (input) => ({
     detectors: input.streams.map((id) => ({
       id,
@@ -131,10 +129,7 @@ const stubBuilders =
           control.failPaths.delete(call.item.path);
           return Promise.resolve(errorResult);
         }
-        if (
-          control?.holdPaths.has(call.item.path) === true &&
-          !control.released
-        ) {
+        if (control?.holdPaths.has(call.item.path) === true && !control.released) {
           const fail = control.failHeld;
           return Promise.race([
             control.gate.then(() => (fail ? errorResult : okResult)),
@@ -226,14 +221,8 @@ const waitFor = async (what: string, check: () => boolean): Promise<void> => {
   }
 };
 
-const waitForTerminal = async (
-  store: Harness["store"],
-  scanId: string,
-): Promise<void> =>
-  waitFor(
-    `scan ${scanId} terminal`,
-    () => store.getScan(scanId)?.finishedAt !== undefined,
-  );
+const waitForTerminal = async (store: Harness["store"], scanId: string): Promise<void> =>
+  waitFor(`scan ${scanId} terminal`, () => store.getScan(scanId)?.finishedAt !== undefined);
 
 const waitForStreamRun = async (
   store: Harness["store"],
@@ -244,10 +233,7 @@ const waitForStreamRun = async (
     store
       .scanRuns(scanId)
       .some(
-        (run) =>
-          run.kind === "stream" &&
-          run.streamKey === streamKey &&
-          run.status !== "running",
+        (run) => run.kind === "stream" && run.streamKey === streamKey && run.status !== "running",
       ),
   );
 
@@ -280,16 +266,12 @@ describe("gate control", () => {
       expect(store.getScan(id)?.status).toBe("completed");
       expect(store.getScan(id)?.streamState).toEqual({ skipped: ["agw"] });
       expect(agwKeys(store, id)).toEqual([]);
-      expect(
-        [...store.completedKeys(id)].some((key) => key.endsWith("|oss")),
-      ).toBe(true);
+      expect([...store.completedKeys(id)].some((key) => key.endsWith("|oss"))).toBe(true);
       for (const file of store.files(id)) {
         expect(file.streams.get("agw")).toBe("skipped");
         expect(file.streams.get("oss")).toBe("checked");
       }
-      const detail = (await (
-        await get(port, `/api/scans/${id}`)
-      ).json()) as ApiScanDetail;
+      const detail = (await (await get(port, `/api/scans/${id}`)).json()) as ApiScanDetail;
       expect(detail.gates?.agw?.state).toBe("awaiting-finish");
       expect(detail.gates?.oss?.state).toBe("ok");
     },
@@ -310,10 +292,7 @@ describe("gate control", () => {
       expect(started.status).toBe(201);
       const { id } = (await started.json()) as { id: string };
       await waitFor("agw held on b.ts", () => slow.calls.includes("b.ts"));
-      await waitFor(
-        "a.ts landed",
-        () => store.consolidatedFiles(id).length > 0,
-      );
+      await waitFor("a.ts landed", () => store.consolidatedFiles(id).length > 0);
       const skipped = await post(port, `/api/scans/${id}/streams/agw/skip`, {});
       expect(skipped.status).toBe(200);
       expect(await skipped.json()).toEqual({ skipped: "agw" });
@@ -378,9 +357,7 @@ describe("gate control", () => {
       expect(store.getScan(id)?.status).toBe("completed");
       const keysBefore = new Set(store.completedKeys(id));
       expect(agwKeys(store, id)).toHaveLength(1);
-      const detail = (await (
-        await get(port, `/api/scans/${id}`)
-      ).json()) as ApiScanDetail;
+      const detail = (await (await get(port, `/api/scans/${id}`)).json()) as ApiScanDetail;
       expect(detail.gates?.agw?.state).toBe("errors");
       const retry = await post(port, `/api/scans/${id}/streams/agw/retry`, {});
       expect(retry.status).toBe(202);
@@ -391,13 +368,9 @@ describe("gate control", () => {
       const grown = [...keysAfter].filter((key) => !keysBefore.has(key));
       expect(grown.length).toBeGreaterThan(0);
       expect(grown.every((key) => key.endsWith("|agw"))).toBe(true);
-      const retried = (await (
-        await get(port, `/api/scans/${id}`)
-      ).json()) as ApiScanDetail;
+      const retried = (await (await get(port, `/api/scans/${id}`)).json()) as ApiScanDetail;
       expect(retried.gates?.agw?.state).toBe("ok");
-      expect(
-        store.files(id).every((file) => file.streams.get("agw") === "checked"),
-      ).toBe(true);
+      expect(store.files(id).every((file) => file.streams.get("agw") === "checked")).toBe(true);
     },
     SCAN_TIMEOUT_MS,
   );
@@ -424,15 +397,11 @@ describe("gate control", () => {
       const { id } = (await started.json()) as { id: string };
       await waitFor("agw held", () => slowA.calls.length >= 2);
       expect(
-        await post(port, `/api/scans/${id}/streams/agw/skip`, {}).then(
-          (res) => res.status,
-        ),
+        await post(port, `/api/scans/${id}/streams/agw/skip`, {}).then((res) => res.status),
       ).toBe(200);
       await waitFor("oss held", () => slowB.calls.length >= 2);
       expect(
-        await post(port, `/api/scans/${id}/streams/oss/skip`, {}).then(
-          (res) => res.status,
-        ),
+        await post(port, `/api/scans/${id}/streams/oss/skip`, {}).then((res) => res.status),
       ).toBe(200);
       slowA.released = true;
       slowB.released = true;
@@ -446,10 +415,7 @@ describe("gate control", () => {
       expect(finished.status).toBe(202);
       await waitForStreamRun(store, id, "agw");
       await waitForStreamRun(store, id, "oss");
-      await waitFor(
-        "flags cleared",
-        () => store.getScan(id)?.streamState === undefined,
-      );
+      await waitFor("flags cleared", () => store.getScan(id)?.streamState === undefined);
       for (const file of store.files(id)) {
         expect(file.streams.get("agw")).toBe("checked");
         expect(file.streams.get("oss")).toBe("checked");
@@ -471,49 +437,23 @@ describe("gate control", () => {
       });
       const { id } = (await started.json()) as { id: string };
       await waitForTerminal(store, id);
-      const skipDone = await post(
-        port,
-        `/api/scans/${id}/streams/oss/skip`,
-        {},
-      );
+      const skipDone = await post(port, `/api/scans/${id}/streams/oss/skip`, {});
       expect(skipDone.status).toBe(409);
-      expect(skipDone.headers.get("content-type")).toContain(
-        "application/json",
-      );
-      const skipUnknown = await post(
-        port,
-        `/api/scans/${id}/streams/nope/skip`,
-        {},
-      );
+      expect(skipDone.headers.get("content-type")).toContain("application/json");
+      const skipUnknown = await post(port, `/api/scans/${id}/streams/nope/skip`, {});
       expect(skipUnknown.status).toBe(422);
-      const retryUnknown = await post(
-        port,
-        `/api/scans/${id}/streams/nope/retry`,
-        {},
-      );
+      const retryUnknown = await post(port, `/api/scans/${id}/streams/nope/retry`, {});
       expect(retryUnknown.status).toBe(422);
-      const retryClean = await post(
-        port,
-        `/api/scans/${id}/streams/oss/retry`,
-        {},
-      );
+      const retryClean = await post(port, `/api/scans/${id}/streams/oss/retry`, {});
       expect(retryClean.status).toBe(422);
-      const malformed = await post(
-        port,
-        `/api/scans/${id}/streams/%2F/retry`,
-        {},
-      );
+      const malformed = await post(port, `/api/scans/${id}/streams/%2F/retry`, {});
       expect(malformed.status).toBe(422);
       const second = await post(port, "/api/scans", {
         targetDir: repo,
         streams: ["oss"],
       });
       const running = (await second.json()) as { id: string };
-      const retryBusy = await post(
-        port,
-        `/api/scans/${running.id}/streams/oss/retry`,
-        {},
-      );
+      const retryBusy = await post(port, `/api/scans/${running.id}/streams/oss/retry`, {});
       expect(retryBusy.status).toBe(409);
       const foreign = await post(
         port,
@@ -540,14 +480,10 @@ describe("gate control", () => {
       });
       const { id } = (await started.json()) as { id: string };
       await waitFor("agw held", () => slow.calls.includes("b.ts"));
-      await waitFor(
-        "files landed",
-        () => store.consolidatedFiles(id).length > 0,
-      );
-      const progress = await fetch(
-        `http://127.0.0.1:${String(port)}/api/scans/${id}/progress`,
-        { headers: { "x-codescan-token": TOKEN } },
-      );
+      await waitFor("files landed", () => store.consolidatedFiles(id).length > 0);
+      const progress = await fetch(`http://127.0.0.1:${String(port)}/api/scans/${id}/progress`, {
+        headers: { "x-codescan-token": TOKEN },
+      });
       const reader = progress.body?.getReader();
       if (reader === undefined) throw new Error("no SSE body");
       const decoder = new TextDecoder();
@@ -563,9 +499,7 @@ describe("gate control", () => {
       await reader.cancel();
       const line = text.split("\n").find((entry) => entry.startsWith("data: "));
       expect(line).toBeDefined();
-      const data = JSON.parse(
-        String(line).slice("data: ".length),
-      ) as ProgressDto;
+      const data = JSON.parse(String(line).slice("data: ".length)) as ProgressDto;
       expect(data.gates?.agw?.state).toBe("running");
       slow.released = true;
       slow.release();

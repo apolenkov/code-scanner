@@ -12,9 +12,8 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   return { ...real, chmod: vi.fn(real.chmod) };
 });
 
-const realChmod = (
-  await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises")
-).chmod;
+const realChmod = (await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises"))
+  .chmod;
 
 const dirs: string[] = [];
 
@@ -23,8 +22,7 @@ afterEach(() => {
   while (dirs.length > 0) rmSync(dirs.pop() ?? "", { recursive: true });
 });
 
-const errno = (code: string): NodeJS.ErrnoException =>
-  Object.assign(new Error(code), { code });
+const errno = (code: string): NodeJS.ErrnoException => Object.assign(new Error(code), { code });
 
 const cacheDir = (): string => {
   const root = mkdtempSync(join(tmpdir(), "codescan-cache-disk-"));
@@ -45,20 +43,17 @@ describe("ensureCacheDir", () => {
     },
   );
 
-  it.each(["EPERM", "EACCES"])(
-    "tells the operator when chmod fails with %s",
-    async (code) => {
-      const dir = cacheDir();
-      const warn = vi.fn();
-      vi.mocked(chmod).mockRejectedValueOnce(errno(code));
+  it.each(["EPERM", "EACCES"])("tells the operator when chmod fails with %s", async (code) => {
+    const dir = cacheDir();
+    const warn = vi.fn();
+    vi.mocked(chmod).mockRejectedValueOnce(errno(code));
 
-      await ensureCacheDir(dir, warn);
+    await ensureCacheDir(dir, warn);
 
-      expect(warn).toHaveBeenCalledOnce();
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining(dir));
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining(code));
-    },
-  );
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(dir));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(code));
+  });
 
   it("stays quiet when chmod succeeds", async () => {
     const warn = vi.fn();

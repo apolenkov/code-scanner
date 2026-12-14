@@ -15,9 +15,7 @@ const fakeRes = (): ServerResponse => {
   Object.assign(res, { writes: [] as string[] });
   (res as unknown as { writeHead: () => void }).writeHead = () => undefined;
   (res as unknown as { end: () => void }).end = () => undefined;
-  (res as unknown as { write: (chunk: string) => boolean }).write = (
-    chunk: string,
-  ) => {
+  (res as unknown as { write: (chunk: string) => boolean }).write = (chunk: string) => {
     (res as unknown as { writes: string[] }).writes.push(chunk);
     return true;
   };

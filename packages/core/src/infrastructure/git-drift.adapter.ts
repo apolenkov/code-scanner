@@ -29,10 +29,7 @@ const STATUS_ARGS = [
   "--ignore-submodules=all",
 ] as const;
 /** Status args with the target's filter drivers blanked (see noFilterArgs). */
-const statusArgs = async (
-  exec: ExecFileFn,
-  repoRoot: string,
-): Promise<string[]> => [
+const statusArgs = async (exec: ExecFileFn, repoRoot: string): Promise<string[]> => [
   ...(await noFilterArgs(exec, repoRoot, STATUS_INVOCATION)),
   ...STATUS_ARGS,
 ];
@@ -60,12 +57,9 @@ export const gitHeadSha = async (
   repoRoot: string,
   exec: ExecFileFn = nodeExecFile,
 ): Promise<string | undefined> => {
-  const output = await runGit(
-    exec,
-    repoRoot,
-    HEAD_SHA_ARGS,
-    HEAD_SHA_INVOCATION,
-  ).catch(() => undefined);
+  const output = await runGit(exec, repoRoot, HEAD_SHA_ARGS, HEAD_SHA_INVOCATION).catch(
+    () => undefined,
+  );
   const sha = output?.stdout.trim() ?? "";
   return HEAD_SHA_PATTERN.test(sha) ? sha : undefined;
 };
@@ -110,33 +104,19 @@ const parseStatusOutput = (stdout: string): StatusClasses => {
     const worktreeCode = xy?.[1] ?? " ";
     if (indexCode === "D" || worktreeCode === "D") {
       deleted.add(path ?? "");
-    } else if (
-      MODIFIED_STATUS_CODES.has(indexCode) ||
-      MODIFIED_STATUS_CODES.has(worktreeCode)
-    ) {
+    } else if (MODIFIED_STATUS_CODES.has(indexCode) || MODIFIED_STATUS_CODES.has(worktreeCode)) {
       changed.add(path ?? "");
     }
-    if (
-      SECOND_FIELD_STATUS_CODES.has(indexCode) ||
-      SECOND_FIELD_STATUS_CODES.has(worktreeCode)
-    ) {
+    if (SECOND_FIELD_STATUS_CODES.has(indexCode) || SECOND_FIELD_STATUS_CODES.has(worktreeCode)) {
       records.next();
     }
   }
   return { deleted, changed };
 };
 
-const targetStatus = async (
-  exec: ExecFileFn,
-  targetDir: string,
-): Promise<StatusClasses> => {
+const targetStatus = async (exec: ExecFileFn, targetDir: string): Promise<StatusClasses> => {
   const [status, prefixOutput] = await Promise.all([
-    runGit(
-      exec,
-      targetDir,
-      await statusArgs(exec, targetDir),
-      STATUS_INVOCATION,
-    ),
+    runGit(exec, targetDir, await statusArgs(exec, targetDir), STATUS_INVOCATION),
     runGit(exec, targetDir, ["rev-parse", "--show-prefix"], {
       label: "git rev-parse --show-prefix",
       failureCode: "git-rev-parse-failed",
@@ -146,9 +126,7 @@ const targetStatus = async (
   const prefix = prefixOutput.stdout.replace(/\n$/, "");
   const relativePaths = (paths: ReadonlySet<string>): ReadonlySet<string> =>
     new Set(
-      [...paths]
-        .filter((path) => path.startsWith(prefix))
-        .map((path) => path.slice(prefix.length)),
+      [...paths].filter((path) => path.startsWith(prefix)).map((path) => path.slice(prefix.length)),
     );
   const parsed = parseStatusOutput(status.stdout);
   return {
@@ -167,30 +145,19 @@ export const worktreeStatus = async (
   storedPaths: readonly string[],
   exec: ExecFileFn = nodeExecFile,
 ): Promise<WorktreeStatus> => {
-  const indexOutput = await runGit(
-    exec,
-    repoRoot,
-    INDEX_PATHS_ARGS,
-    LS_FILES_INVOCATION,
-  );
+  const indexOutput = await runGit(exec, repoRoot, INDEX_PATHS_ARGS, LS_FILES_INVOCATION);
   const { deleted, changed } = await targetStatus(exec, repoRoot);
   const indexPaths = new Set(
-    indexOutput.stdout
-      .split(RECORD_SEPARATOR)
-      .filter((path) => path.length > 0),
+    indexOutput.stdout.split(RECORD_SEPARATOR).filter((path) => path.length > 0),
   );
   const stored = new Set(storedPaths);
-  const filesAdded = [...indexPaths]
-    .filter((path) => !stored.has(path))
-    .sort(compareStrings);
+  const filesAdded = [...indexPaths].filter((path) => !stored.has(path)).sort(compareStrings);
   const filesRemoved = [
     ...new Set([
       ...[...stored].filter((path) => !indexPaths.has(path)),
       ...[...deleted].filter((path) => stored.has(path)),
     ]),
   ].sort(compareStrings);
-  const filesModified = [...changed]
-    .filter((path) => stored.has(path))
-    .sort(compareStrings);
+  const filesModified = [...changed].filter((path) => stored.has(path)).sort(compareStrings);
   return { filesAdded, filesRemoved, filesModified };
 };

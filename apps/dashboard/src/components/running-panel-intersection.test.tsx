@@ -42,9 +42,7 @@ describe("RunningPanel checked-by-all caption", () => {
         }}
       />,
     );
-    expect(
-      screen.getByText(/checked by all 0 \(unique files\)/u),
-    ).toBeDefined();
+    expect(screen.getByText(/checked by all 0 \(unique files\)/u)).toBeDefined();
     await waitFor(() => expect(handlers).toBeDefined());
     const progress = {
       done: 1,
@@ -55,9 +53,7 @@ describe("RunningPanel checked-by-all caption", () => {
       checkedByAll: 1,
     };
     act(() => handlers?.onProgress(progress));
-    expect(
-      screen.getByText(/checked by all 1 \(unique files\)/u),
-    ).toBeDefined();
+    expect(screen.getByText(/checked by all 1 \(unique files\)/u)).toBeDefined();
     const legacy = {
       done: progress.done,
       total: progress.total,

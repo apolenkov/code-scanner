@@ -12,12 +12,9 @@ const ok = { wallMs: 4000, sampledMaxRssMb: 300, filesPerSec: 1200 };
 describe("checkBudget", () => {
   it("returns no violations inside the budget, limits included", () => {
     expect(checkBudget(ok, budget)).toEqual([]);
-    expect(
-      checkBudget(
-        { wallMs: 10_000, sampledMaxRssMb: 800, filesPerSec: 350 },
-        budget,
-      ),
-    ).toEqual([]);
+    expect(checkBudget({ wallMs: 10_000, sampledMaxRssMb: 800, filesPerSec: 350 }, budget)).toEqual(
+      [],
+    );
   });
 
   it.each([

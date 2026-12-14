@@ -38,9 +38,7 @@ describe("recordGroup", () => {
         streams: new Map([["oss", "checked"]]),
       },
     ]);
-    expect(store.completedKeys("scan-1")).toEqual(
-      new Set([`${"a".repeat(64)}|oss`]),
-    );
+    expect(store.completedKeys("scan-1")).toEqual(new Set([`${"a".repeat(64)}|oss`]));
   });
 
   it("persists per-path Pi state and Pi reviews, and no Laya assessment", () => {
@@ -84,9 +82,7 @@ describe("recordGroup", () => {
     expect(store.findings("scan-1")).toEqual([sourceFinding]);
     const raw = new DatabaseSync(dbPath);
     try {
-      expect(
-        raw.prepare("SELECT COUNT(*) AS n FROM laya_assessments").get()?.n,
-      ).toBe(0);
+      expect(raw.prepare("SELECT COUNT(*) AS n FROM laya_assessments").get()?.n).toBe(0);
     } finally {
       raw.close();
     }
@@ -95,22 +91,14 @@ describe("recordGroup", () => {
       inputFp: "cfg-1",
     });
     expect(pi.get(`${sha256}|pi`)?.piReviews).toEqual([PI_REVIEW]);
-    expect(readFileSync(dbPath).toString("utf8")).not.toContain(
-      "UNMASKED_SOURCE_CONTEXT",
-    );
+    expect(readFileSync(dbPath).toString("utf8")).not.toContain("UNMASKED_SOURCE_CONTEXT");
   });
 
   it("unions engine provenance across repeated writes of a stable finding", () => {
     const store = openStore(dbPathIn(tempDir()));
     store.openScan(scanInput());
-    store.recordGroup(
-      "scan-1",
-      completedGroup({ findings: [finding({ engines: ["fio"] })] }),
-    );
-    store.recordGroup(
-      "scan-1",
-      completedGroup({ findings: [finding({ engines: ["gitleaks"] })] }),
-    );
+    store.recordGroup("scan-1", completedGroup({ findings: [finding({ engines: ["fio"] })] }));
+    store.recordGroup("scan-1", completedGroup({ findings: [finding({ engines: ["gitleaks"] })] }));
     store.recordGroup("scan-1", completedGroup({ findings: [finding()] }));
 
     expect(store.findings("scan-1")[0]?.engines).toEqual(["fio", "gitleaks"]);
@@ -145,9 +133,7 @@ describe("recordGroup", () => {
       }),
     );
     const reopened = openStore(dbPath);
-    expect(reopened.consolidatedFindings("scan-1")).toEqual([
-      { ...original, paths },
-    ]);
+    expect(reopened.consolidatedFindings("scan-1")).toEqual([{ ...original, paths }]);
     const files = reopened.consolidatedFiles("scan-1");
     for (const path of paths) {
       expect(files.find((file) => file.path === path)).toMatchObject({
@@ -410,10 +396,7 @@ describe("recordGroup", () => {
     const store = openStore(dbPathIn(tempDir()));
     store.openScan(scanInput());
     // Night one: the only stream was gated/skipped — skipped row, no key.
-    store.recordGroup(
-      "scan-1",
-      completedGroup({ perStream: [["pi", "skipped"]], resumeKeys: [] }),
-    );
+    store.recordGroup("scan-1", completedGroup({ perStream: [["pi", "skipped"]], resumeKeys: [] }));
     expect(store.files("scan-1")).toEqual([
       expect.objectContaining({
         verdict: "skipped",

@@ -15,17 +15,12 @@ type SkipDeps = Pick<ScanDeps, "signal" | "streamSkip">;
 export const isStreamSkipped = (deps: SkipDeps, id: DetectorId): boolean =>
   deps.streamSkip?.isSkipped(id) === true;
 
-const streamSignal = (
-  deps: SkipDeps,
-  id: DetectorId,
-): AbortSignal | undefined => deps.streamSkip?.signalFor?.(id);
+const streamSignal = (deps: SkipDeps, id: DetectorId): AbortSignal | undefined =>
+  deps.streamSkip?.signalFor?.(id);
 
 /** The signal one stream's detector call observes: the run signal
  * combined with the stream's own skip signal when present. */
-export const signalForStream = (
-  deps: SkipDeps,
-  id: DetectorId,
-): AbortSignal => {
+export const signalForStream = (deps: SkipDeps, id: DetectorId): AbortSignal => {
   const run = deps.signal;
   const stream = streamSignal(deps, id);
   if (run === undefined) return stream ?? new AbortController().signal;
@@ -55,8 +50,6 @@ export const batchSafely = (
   };
   return batching
     .scanBatch(items.map((item) => ({ item, signal })))
-    .then((results) =>
-      results.length === items.length ? results : items.map(() => failed),
-    )
+    .then((results) => (results.length === items.length ? results : items.map(() => failed)))
     .catch(() => items.map(() => failed));
 };

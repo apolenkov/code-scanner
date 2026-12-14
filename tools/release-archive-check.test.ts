@@ -27,11 +27,7 @@ const stampedGzip = (tar: Buffer): Buffer => {
   const header = Buffer.from(neutral.subarray(0, 10));
   header.writeUInt32LE(COMMIT_TIME, 4);
   header.writeUInt8(header.readUInt8(3) | 0x08, 3);
-  return Buffer.concat([
-    header,
-    Buffer.from("archive.tar\0"),
-    neutral.subarray(10),
-  ]);
+  return Buffer.concat([header, Buffer.from("archive.tar\0"), neutral.subarray(10)]);
 };
 
 describe("forbiddenEntries", () => {
@@ -74,26 +70,18 @@ describe("checkTarHeaders", () => {
     [{ uname: "builder" }, /uname is builder/],
     [{ gname: "staff" }, /gname is staff/],
   ] as const)("rejects %o in a header", (overrides, expected) => {
-    expect(
-      checkTarHeaders(tarArchive([tarHeader(overrides)])).join("\n"),
-    ).toMatch(expected);
+    expect(checkTarHeaders(tarArchive([tarHeader(overrides)])).join("\n")).toMatch(expected);
   });
 
   it("rejects a pax extended header with an xattr record", () => {
     const body = paxRecord("SCHILY.xattr.user.test", "1");
-    const archive = archiveWithBody(
-      tarHeader({ typeflag: "x", size: body.length }),
-      body,
-    );
+    const archive = archiveWithBody(tarHeader({ typeflag: "x", size: body.length }), body);
     expect(checkTarHeaders(archive).join("\n")).toMatch(/xattr/);
   });
 
   it("rejects pax records that change the owner", () => {
     const body = paxRecord("uid", "1000");
-    const archive = archiveWithBody(
-      tarHeader({ typeflag: "x", size: body.length }),
-      body,
-    );
+    const archive = archiveWithBody(tarHeader({ typeflag: "x", size: body.length }), body);
     expect(checkTarHeaders(archive).join("\n")).toMatch(/pax record uid/);
   });
 
@@ -111,9 +99,7 @@ describe("checkTarHeaders", () => {
       tarHeader({ typeflag: "x", size: body.length, mtime: COMMIT_TIME }),
       body,
     );
-    expect(checkTarHeaders(archive).join("\n")).toMatch(
-      new RegExp(`pax record ${key}`),
-    );
+    expect(checkTarHeaders(archive).join("\n")).toMatch(new RegExp(`pax record ${key}`));
   });
 
   it("rejects a pax mtime that differs from the first entry", () => {
@@ -145,9 +131,7 @@ describe("checkTarHeaders", () => {
 
   it("rejects a gzip header with a build time or a file name", () => {
     const problems = checkTarHeaders(
-      stampedGzip(
-        Buffer.concat([tarHeader({ mtime: COMMIT_TIME }), Buffer.alloc(1024)]),
-      ),
+      stampedGzip(Buffer.concat([tarHeader({ mtime: COMMIT_TIME }), Buffer.alloc(1024)])),
     ).join("\n");
     expect(problems).toMatch(/gzip header holds a time/);
     expect(problems).toMatch(/gzip header has a file name/);

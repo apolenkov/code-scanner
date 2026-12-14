@@ -37,10 +37,8 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true });
 });
 
-const reply = (
-  body: Record<string, unknown>,
-  headers: Record<string, string> = {},
-): Response => new Response(JSON.stringify(body), { status: 200, headers });
+const reply = (body: Record<string, unknown>, headers: Record<string, string> = {}): Response =>
+  new Response(JSON.stringify(body), { status: 200, headers });
 
 const GOOD_BODY = { model: "m/one", system_fingerprint: "vllm-1+tp4-abc" };
 const GOOD_HEADERS = { "x-litellm-model-id": "dep0123" };
@@ -54,8 +52,7 @@ describe("probeEndpointPin", () => {
         profileDir: profile(),
         provider: TEST_PI_PROVIDER,
         env: ENV,
-        fetchImpl: () =>
-          Promise.resolve(reply({ ...GOOD_BODY, model }, GOOD_HEADERS)),
+        fetchImpl: () => Promise.resolve(reply({ ...GOOD_BODY, model }, GOOD_HEADERS)),
       });
       expect(pin.ok).toBe(false);
       expect(reasonOf(pin)).toContain("model");
@@ -64,9 +61,7 @@ describe("probeEndpointPin", () => {
   );
 
   it("pins model id and fingerprint+route after two agreeing probes", async () => {
-    const fetchImpl = vi.fn(() =>
-      Promise.resolve(reply(GOOD_BODY, GOOD_HEADERS)),
-    );
+    const fetchImpl = vi.fn(() => Promise.resolve(reply(GOOD_BODY, GOOD_HEADERS)));
     const pin = await probeEndpointPin({
       profileDir: profile(),
       provider: TEST_PI_PROVIDER,
@@ -79,10 +74,7 @@ describe("probeEndpointPin", () => {
       routeFingerprint: "vllm-1+tp4-abc+dep0123",
     });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
-    const [url, init] = fetchImpl.mock.calls[0] as unknown as [
-      string,
-      RequestInit,
-    ];
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://llm.example.invalid/v1/chat/completions");
     expect(init.redirect).toBe("error");
     expect(JSON.parse(init.body as string)).toMatchObject({
@@ -93,10 +85,7 @@ describe("probeEndpointPin", () => {
   });
 
   it("fails closed when the two probes disagree (load-balanced pool)", async () => {
-    const route = vi
-      .fn<() => string>()
-      .mockReturnValueOnce("dep1")
-      .mockReturnValue("dep2");
+    const route = vi.fn<() => string>().mockReturnValueOnce("dep1").mockReturnValue("dep2");
     const fetchImpl = vi.fn(() =>
       Promise.resolve(reply(GOOD_BODY, { "x-litellm-model-id": route() })),
     );
@@ -113,11 +102,7 @@ describe("probeEndpointPin", () => {
   it("fails closed without a system fingerprint or route header", async () => {
     for (const [body, headers, word] of [
       [{ model: "m/one" }, GOOD_HEADERS, "system_fingerprint"],
-      [
-        { ...GOOD_BODY, system_fingerprint: null },
-        GOOD_HEADERS,
-        "system_fingerprint",
-      ],
+      [{ ...GOOD_BODY, system_fingerprint: null }, GOOD_HEADERS, "system_fingerprint"],
       [GOOD_BODY, {}, "x-litellm-model-id"],
     ] as const) {
       const pin = await probeEndpointPin({
@@ -135,9 +120,7 @@ describe("probeEndpointPin", () => {
     const fetchImpl = vi
       .fn<() => Promise<Response>>()
       .mockRejectedValueOnce(new Error("timeout"))
-      .mockImplementation(() =>
-        Promise.resolve(reply(GOOD_BODY, GOOD_HEADERS)),
-      );
+      .mockImplementation(() => Promise.resolve(reply(GOOD_BODY, GOOD_HEADERS)));
     const pin = await probeEndpointPin({
       profileDir: profile(),
       provider: TEST_PI_PROVIDER,
@@ -179,12 +162,7 @@ describe("probeEndpointPin", () => {
       provider: TEST_PI_PROVIDER,
       env: ENV,
       fetchImpl: () =>
-        Promise.resolve(
-          reply(
-            { ...GOOD_BODY, padding: "x".repeat(1024 * 1024) },
-            GOOD_HEADERS,
-          ),
-        ),
+        Promise.resolve(reply({ ...GOOD_BODY, padding: "x".repeat(1024 * 1024) }, GOOD_HEADERS)),
     });
     expect(pin.ok).toBe(false);
     const reason = reasonOf(pin);
@@ -214,20 +192,12 @@ describe("probeEndpointPin", () => {
       env: ENV,
       fetchImpl: () =>
         Promise.resolve(
-          reply(
-            { model: "latest", system_fingerprint: "fp secret value" },
-            GOOD_HEADERS,
-          ),
+          reply({ model: "latest", system_fingerprint: "fp secret value" }, GOOD_HEADERS),
         ),
     });
     expect(pin.ok).toBe(false);
     const reason = reasonOf(pin);
-    for (const leaked of [
-      "test-key",
-      "llm.example",
-      "secret value",
-      "latest",
-    ]) {
+    for (const leaked of ["test-key", "llm.example", "secret value", "latest"]) {
       expect(reason).not.toContain(leaked);
     }
   });

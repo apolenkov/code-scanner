@@ -72,9 +72,7 @@ describe("createStreamChecker", () => {
     expect(text).not.toContain("SECRET-STDERR");
     expect(text).not.toContain("/home/developer");
     expect(options.find((o) => o.id === "pi")?.preflight?.ok).toBe(false);
-    expect(
-      options.find((o) => o.id === "oss")?.toolPreflight?.gitleaks?.ok,
-    ).toBe(false);
+    expect(options.find((o) => o.id === "oss")?.toolPreflight?.gitleaks?.ok).toBe(false);
   });
 
   it("keeps fio available when gitleaks is missing", async () => {
@@ -269,16 +267,11 @@ describe("createStreamChecker", () => {
         ...depsOf({}),
         agwPing: () => {
           pings += 1;
-          return new Promise((resolve) =>
-            setTimeout(() => resolve("ok" as const), 20),
-          );
+          return new Promise((resolve) => setTimeout(() => resolve("ok" as const), 20));
         },
       },
     );
-    const [first, second] = await Promise.all([
-      checker.check(),
-      checker.check(),
-    ]);
+    const [first, second] = await Promise.all([checker.check(), checker.check()]);
     expect(pings).toBe(1);
     expect(second).toBe(first);
   });

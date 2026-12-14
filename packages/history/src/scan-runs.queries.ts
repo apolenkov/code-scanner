@@ -10,10 +10,7 @@ import { findingFromRow } from "./history-finding-rows.js";
 import { resumeKeyFromRow } from "./history-rows.js";
 import { scanRunFromRow } from "./history-run-rows.js";
 import type { ScanRunRecord } from "./history-store.js";
-import type {
-  RunFingerprint,
-  StoredResultFingerprint,
-} from "./history-store.js";
+import type { RunFingerprint, StoredResultFingerprint } from "./history-store.js";
 import type { ScanRunsCtx } from "./scan-runs.impl.js";
 
 /** Resume keys of one stream, fenced by the scan's request/detector
@@ -122,15 +119,10 @@ const storedResultForKey = (
   fp: StoredResultFingerprint,
 ): StoredDetectorResult | undefined => {
   const parts = parseContentResumeKey(key);
-  if (
-    parts?.streamKey !== streamKey ||
-    ambiguousResult(ctx, scanId, key, streamKey, fp)
-  ) {
+  if (parts?.streamKey !== streamKey || ambiguousResult(ctx, scanId, key, streamKey, fp)) {
     return undefined;
   }
-  const findings = ctx.stmts.findingsForGroupSha
-    .all(scanId, parts.sha256)
-    .map(findingFromRow);
+  const findings = ctx.stmts.findingsForGroupSha.all(scanId, parts.sha256).map(findingFromRow);
   if (unattributedSubsetFinding(findings, ossTools)) {
     // The row cannot be assigned to this subset safely. Returning a
     // clean [] would convert missing provenance into proof of no finding.
@@ -145,13 +137,9 @@ const storedResultFromFindings = (
   findings: readonly Finding[],
 ): StoredDetectorResult => {
   const piReviews =
-    streamKey === "pi"
-      ? findings.flatMap((finding) => finding.piReviews ?? [])
-      : undefined;
+    streamKey === "pi" ? findings.flatMap((finding) => finding.piReviews ?? []) : undefined;
   return {
-    findings: findings.filter((finding) =>
-      coversStream(finding, streamKey, ossTools),
-    ),
+    findings: findings.filter((finding) => coversStream(finding, streamKey, ossTools)),
     ...(piReviews === undefined ? {} : { piReviews }),
   };
 };
@@ -176,14 +164,7 @@ const storedResults = (
   const results = new Map<string, StoredDetectorResult>();
   for (const row of keyRows) {
     const key = resumeKeyFromRow(row);
-    const result = storedResultForKey(
-      ctx,
-      scanId,
-      key,
-      streamKey,
-      ossTools,
-      fp,
-    );
+    const result = storedResultForKey(ctx, scanId, key, streamKey, ossTools, fp);
     if (result !== undefined) {
       results.set(key, result);
     }
@@ -203,6 +184,5 @@ export const scanRunsQueryApi = (ctx: ScanRunsCtx) => ({
     scanId: string,
     streamKey: string,
     fp: StoredResultFingerprint,
-  ): ReadonlyMap<string, StoredDetectorResult> =>
-    storedResults(ctx, scanId, streamKey, fp),
+  ): ReadonlyMap<string, StoredDetectorResult> => storedResults(ctx, scanId, streamKey, fp),
 });

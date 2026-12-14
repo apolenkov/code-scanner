@@ -1,9 +1,5 @@
 import { StreamTag } from "./engine-coverage.js";
-import {
-  detectorStreamLabel,
-  findingEngineLabel,
-  findingKindLabel,
-} from "./finding-labels.js";
+import { detectorStreamLabel, findingEngineLabel, findingKindLabel } from "./finding-labels.js";
 import type { ViewerFinding } from "./model.js";
 import { piReviewReasonLabel } from "./pi-reason.js";
 
@@ -20,8 +16,7 @@ export const excerptModeOf = (
         readonly reveal?: boolean;
       }
     | undefined,
-): ExcerptMode =>
-  summary?.excerptMode ?? (summary?.reveal === true ? "revealed" : "masked");
+): ExcerptMode => summary?.excerptMode ?? (summary?.reveal === true ? "revealed" : "masked");
 
 const findingSpanLabel = (finding: ViewerFinding): string => {
   if (finding.span === undefined) {
@@ -60,9 +55,7 @@ const DetailRow = ({
 }) => (
   <>
     <dt className="text-zinc-400">{label}</dt>
-    <dd className={mono ? "flex flex-wrap gap-x-2 font-mono" : undefined}>
-      {children}
-    </dd>
+    <dd className={mono ? "flex flex-wrap gap-x-2 font-mono" : undefined}>{children}</dd>
   </>
 );
 
@@ -81,8 +74,7 @@ const SourceList = <T extends string>({
     <span className="flex flex-wrap gap-x-2">
       {items.map((item) => (
         <span key={item}>
-          {tagged && <StreamTag stream={item} />} {itemLabel(item)}{" "}
-          <code>({item})</code>
+          {tagged && <StreamTag stream={item} />} {itemLabel(item)} <code>({item})</code>
         </span>
       ))}
     </span>
@@ -94,10 +86,7 @@ const PiReviews = ({ finding }: { readonly finding: ViewerFinding }) =>
       <h3 className="text-xs font-medium text-zinc-200">Pi Reviews</h3>
       <ul className="mt-1 space-y-2">
         {finding.piReviews.map((review) => (
-          <li
-            key={`${review.findingId}:${review.sourceId}`}
-            className="text-xs text-zinc-300"
-          >
+          <li key={`${review.findingId}:${review.sourceId}`} className="text-xs text-zinc-300">
             <p>
               {review.verdict} · {detectorStreamLabel(review.sourceDetector)}{" "}
               <code>{review.sourceId}</code>
@@ -123,9 +112,7 @@ const PiReviews = ({ finding }: { readonly finding: ViewerFinding }) =>
   );
 
 const DetailGrid = ({ finding }: { readonly finding: ViewerFinding }) => {
-  const streams = [...finding.detectors].sort((left, right) =>
-    left.localeCompare(right, "en"),
-  );
+  const streams = [...finding.detectors].sort((left, right) => left.localeCompare(right, "en"));
   const engines = [...(finding.engines ?? [])].sort((left, right) =>
     left.localeCompare(right, "en"),
   );
@@ -176,9 +163,7 @@ export const FindingDetails = ({
       </summary>
       <DetailGrid finding={finding} />
       <PiReviews finding={finding} />
-      <p className="mt-2 max-w-prose text-zinc-300">
-        {guidance(finding, excerptMode)}
-      </p>
+      <p className="mt-2 max-w-prose text-zinc-300">{guidance(finding, excerptMode)}</p>
     </details>
   );
 };

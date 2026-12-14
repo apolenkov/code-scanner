@@ -11,9 +11,7 @@ const prefixes = (path: string): readonly string[] => {
 };
 
 /** Planned file counts keyed by folder path ("" counts the whole scan). */
-export const countPlannedByFolder = (
-  paths: readonly string[],
-): ReadonlyMap<string, number> => {
+export const countPlannedByFolder = (paths: readonly string[]): ReadonlyMap<string, number> => {
   const counts = new Map<string, number>();
   counts.set("", paths.length);
   for (const path of paths) {

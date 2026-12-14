@@ -45,10 +45,7 @@ export const createRepo = async (
   const repo = join(root, "repo");
   await mkdir(repo);
   for (const file of files) {
-    await writeFile(
-      join(repo, file),
-      file === "source.ts" ? "const safe = true;\n" : "",
-    );
+    await writeFile(join(repo, file), file === "source.ts" ? "const safe = true;\n" : "");
   }
   execFileSync(GIT_COMMAND, ["init", "--quiet"], { cwd: repo });
   execFileSync(GIT_COMMAND, ["config", "user.email", "test@example.invalid"], {
@@ -58,13 +55,9 @@ export const createRepo = async (
   if (files.length > 0) {
     execFileSync(GIT_COMMAND, ["add", ...files], { cwd: repo });
   }
-  execFileSync(
-    GIT_COMMAND,
-    ["commit", "--quiet", "--allow-empty", "-m", "fixture"],
-    {
-      cwd: repo,
-    },
-  );
+  execFileSync(GIT_COMMAND, ["commit", "--quiet", "--allow-empty", "-m", "fixture"], {
+    cwd: repo,
+  });
   await writeFile(
     join(repo, "code-scanner.config.json"),
     JSON.stringify({ cache: { dir: join(root, "cache") } }),
@@ -113,10 +106,8 @@ export const manifestHarness = () => {
   return {
     entries,
     readTrackedManifest: (scanId: string) => entries.get(scanId),
-    recordTrackedManifest: (
-      scanId: string,
-      tracked: readonly TrackedManifestEntry[],
-    ) => entries.set(scanId, tracked),
+    recordTrackedManifest: (scanId: string, tracked: readonly TrackedManifestEntry[]) =>
+      entries.set(scanId, tracked),
     recordTrackedHashes: vi.fn(
       (_scanId: string, _hashes: readonly ManifestHashEntry[]) => undefined,
     ),
@@ -132,8 +123,6 @@ export const cleanupRuns = async () => {
   vi.useRealTimers();
   for (const store of resources.stores.splice(0)) store.close();
   await Promise.all(
-    resources.roots
-      .splice(0)
-      .map((root) => rm(root, { recursive: true, force: true })),
+    resources.roots.splice(0).map((root) => rm(root, { recursive: true, force: true })),
   );
 };

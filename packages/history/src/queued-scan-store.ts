@@ -1,7 +1,6 @@
 import type { QueuedScanRequest } from "./queued-scan-request.js";
 
-export type QueueFailureCode =
-  "deadline-past" | "queue-request-invalid" | "preflight-failed";
+export type QueueFailureCode = "deadline-past" | "queue-request-invalid" | "preflight-failed";
 export interface QueuedScanRecord {
   readonly ticketId: string;
   readonly enqueuedAt: number;
@@ -25,11 +24,7 @@ export interface ScanQueueStore {
     owner: string,
     staleMs: number,
   ) => string | undefined;
-  readonly recover: (
-    ticketId: string,
-    staleMs: number,
-    failure?: QueueFailureCode,
-  ) => boolean;
+  readonly recover: (ticketId: string, staleMs: number, failure?: QueueFailureCode) => boolean;
   readonly fail: (
     ticketId: string,
     code: QueueFailureCode,

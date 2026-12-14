@@ -127,8 +127,7 @@ describe("GET /api/scans/:id/context over a real git repository", () => {
     expect(first).toContain("\t");
     expect([...first]).toHaveLength([...(tricky.split("\n")[0] ?? "")].length);
     for (const code of [
-      0x20_2e, 0x20_2c, 0x20_0b, 1, 0x06_1c, 0x20_60, 0x20_63, 0xff_f9, 0xff_fa,
-      0xff_fb,
+      0x20_2e, 0x20_2c, 0x20_0b, 1, 0x06_1c, 0x20_60, 0x20_63, 0xff_f9, 0xff_fa, 0xff_fb,
     ]) {
       expect(first).not.toContain(String.fromCharCode(code));
     }
@@ -247,14 +246,11 @@ describe("GET /api/scans/:id/context over a real git repository", () => {
     const store = seedStore({ repo, files: { "note.md": tenLines() } });
     const { port } = await serve(store);
 
-    const res = await fetch(
-      `http://127.0.0.1:${String(port)}/api/scans/scan-1/context`,
-      {
-        method: "POST",
-        headers: { ...AUTH_HEADERS, "content-type": "application/json" },
-        body: JSON.stringify({}),
-      },
-    );
+    const res = await fetch(`http://127.0.0.1:${String(port)}/api/scans/scan-1/context`, {
+      method: "POST",
+      headers: { ...AUTH_HEADERS, "content-type": "application/json" },
+      body: JSON.stringify({}),
+    });
     expect(res.status).toBe(405);
     expect(await errorCode(res)).toBe("method-not-allowed");
   });

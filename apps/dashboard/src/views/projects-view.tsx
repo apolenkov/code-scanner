@@ -26,10 +26,7 @@ const Sparkline = ({ values }: { readonly values: readonly number[] }) => {
   const max = Math.max(...values, 1);
   const points = values
     .map((value, index) => {
-      const x =
-        values.length === 1
-          ? SPARK_WIDTH / 2
-          : (index / (values.length - 1)) * SPARK_WIDTH;
+      const x = values.length === 1 ? SPARK_WIDTH / 2 : (index / (values.length - 1)) * SPARK_WIDTH;
       const y = SPARK_HEIGHT - 1 - (value / max) * (SPARK_HEIGHT - 2);
       return `${x.toFixed(1)},${y.toFixed(1)}`;
     })
@@ -42,12 +39,7 @@ const Sparkline = ({ values }: { readonly values: readonly number[] }) => {
       aria-label={`findings over the last ${values.length} scans: ${values.join(", ")}`}
       className="text-ink-2"
     >
-      <polyline
-        points={points}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.5}
-      />
+      <polyline points={points} fill="none" stroke="currentColor" strokeWidth={1.5} />
     </svg>
   );
 };
@@ -135,12 +127,7 @@ const ProjectCard = ({
 const useAllScans = (api: DashboardApi) => {
   const pages = useScanPages(api, null);
   useEffect(() => {
-    if (
-      pages.hasMore &&
-      !pages.loading &&
-      !pages.loadingMore &&
-      pages.error === undefined
-    ) {
+    if (pages.hasMore && !pages.loading && !pages.loadingMore && pages.error === undefined) {
       pages.loadMore();
     }
   }, [pages]);
@@ -181,9 +168,7 @@ const ProjectsHeader = ({
   <div className="flex flex-wrap items-baseline gap-x-4 border-b border-rule pb-2">
     <h1 className="text-[15px] text-ink">Projects</h1>
     {total > 0 && (
-      <span className="font-mono text-xs text-ink-2">
-        {pluralize(projects, "project")}
-      </span>
+      <span className="font-mono text-xs text-ink-2">{pluralize(projects, "project")}</span>
     )}
   </div>
 );
@@ -199,21 +184,14 @@ export const ProjectsView = ({
   const queue = useQueue(api);
   const groups = groupByProject(pages.scans);
   const busy = (queue.snapshot?.active ?? null) !== null;
-  const queuedDirs = new Set(
-    queue.snapshot?.items.map((item) => item.targetDir) ?? [],
-  );
+  const queuedDirs = new Set(queue.snapshot?.items.map((item) => item.targetDir) ?? []);
   return (
     <section aria-label="projects" className="py-3">
       <ProjectsHeader total={pages.total} projects={groups.length} />
       <QueueSection queue={queue} setUrl={setUrl} />
       {pages.loading && <p className="py-8 text-sm text-ink-2">loading…</p>}
       {pages.error !== undefined && pages.scans.length === 0 ? null : (
-        <ProjectGrid
-          groups={groups}
-          busy={busy}
-          queuedDirs={queuedDirs}
-          setUrl={setUrl}
-        />
+        <ProjectGrid groups={groups} busy={busy} queuedDirs={queuedDirs} setUrl={setUrl} />
       )}
       <PagingError pages={pages} />
       {!pages.loading && groups.length === 0 && pages.error === undefined && (

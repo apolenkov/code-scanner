@@ -20,18 +20,9 @@ import {
 
 import { piReviewsFromRow } from "./pi-review-rows.js";
 import type { Row } from "./row-codecs.js";
-import {
-  asString,
-  asStringList,
-  column,
-  oneOf,
-  parseJson,
-} from "./row-codecs.js";
+import { asString, asStringList, column, oneOf, parseJson } from "./row-codecs.js";
 
-const parseSpan = (
-  raw: SQLOutputValue,
-  ctx: string,
-): FindingSpan | undefined => {
+const parseSpan = (raw: SQLOutputValue, ctx: string): FindingSpan | undefined => {
   if (raw === null) return undefined;
   const parsed = parseJson(asString(raw, ctx), ctx);
   if (!isFindingSpan(parsed)) {
@@ -40,11 +31,7 @@ const parseSpan = (
   return parsed;
 };
 
-const jsonStringList = (
-  row: Row,
-  name: string,
-  ctx: string,
-): readonly string[] | undefined => {
+const jsonStringList = (row: Row, name: string, ctx: string): readonly string[] | undefined => {
   const raw = column(row, name);
   if (raw === null) return undefined;
   const listCtx = `${ctx}.${name}`;
@@ -67,9 +54,7 @@ const detectorIdsFromRow = (row: Row, ctx: string): DetectorId[] =>
     `${ctx}.detector_ids_json`,
   ).map((id) => {
     if (!isDetectorId(id)) {
-      throw new TypeError(
-        `history: ${ctx}.detector_ids_json has an invalid id`,
-      );
+      throw new TypeError(`history: ${ctx}.detector_ids_json has an invalid id`);
     }
     return id;
   });
@@ -90,16 +75,8 @@ export const findingFromRow = (row: Row): Finding => {
   const piReviews = piReviewsFromRow(row, `${ctx}.pi_reviews_json`);
   return {
     id: asString(column(row, "finding_id"), ctx),
-    kind: oneOf(
-      asString(column(row, "kind"), ctx),
-      FINDING_KINDS,
-      `${ctx}.kind`,
-    ),
-    severity: oneOf(
-      asString(column(row, "severity"), ctx),
-      SEVERITIES,
-      `${ctx}.severity`,
-    ),
+    kind: oneOf(asString(column(row, "kind"), ctx), FINDING_KINDS, `${ctx}.kind`),
+    severity: oneOf(asString(column(row, "severity"), ctx), SEVERITIES, `${ctx}.severity`),
     detectors: detectorIdsFromRow(row, ctx),
     ...(engines === undefined ? {} : { engines }),
     ...(ruleIds.length === 1 ? { ruleId: ruleIds[0] } : {}),
@@ -109,11 +86,7 @@ export const findingFromRow = (row: Row): Finding => {
     ),
     excerpt: asString(column(row, "excerpt_masked"), ctx),
     ...(span === undefined ? {} : { span }),
-    confidence: oneOf(
-      asString(column(row, "confidence"), ctx),
-      CONFIDENCES,
-      `${ctx}.confidence`,
-    ),
+    confidence: oneOf(asString(column(row, "confidence"), ctx), CONFIDENCES, `${ctx}.confidence`),
     detectorVersion: detectorVersionFromRow(row, ctx),
     ...(piReviews === undefined ? {} : { piReviews }),
   };

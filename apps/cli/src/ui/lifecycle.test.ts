@@ -11,13 +11,7 @@
 // this suite.
 
 import { execFileSync } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -31,8 +25,7 @@ import { createUiRunManager } from "./run-manager.js";
 import { createUiServer } from "./server.js";
 
 vi.mock("../viewer-template.js", () => ({
-  loadHtmlTemplate: () =>
-    Promise.resolve("<html><body>__REPORT_JSON__</body></html>"),
+  loadHtmlTemplate: () => Promise.resolve("<html><body>__REPORT_JSON__</body></html>"),
 }));
 
 const TOKEN = "lifecycle-test-token";
@@ -81,10 +74,7 @@ const makeRepo = (root: string): string => {
   const repo = join(root, "repo");
   mkdirSync(repo, { recursive: true });
   git(repo, ["init", "-q"]);
-  writeFileSync(
-    join(repo, "note.md"),
-    "Документ подготовил Смирнов С. С. для ревью\n",
-  );
+  writeFileSync(join(repo, "note.md"), "Документ подготовил Смирнов С. С. для ревью\n");
   writeFileSync(join(repo, "clean.ts"), "export const answer = 42;\n");
   git(repo, ["add", "."]);
   git(repo, [
@@ -125,10 +115,7 @@ const get = (port: number, path: string): Promise<Response> =>
 
 /** The job runs detached after the 201 — poll the real store until the
  * central writer marks the scan terminal (finishedAt stamped). */
-const waitForTerminal = async (
-  store: ReturnType<typeof openHistory>,
-  scanId: string,
-) => {
+const waitForTerminal = async (store: ReturnType<typeof openHistory>, scanId: string) => {
   const deadlineAt = Date.now() + SCAN_TIMEOUT_MS;
   for (;;) {
     const scan = store.getScan(scanId);
@@ -263,9 +250,7 @@ describe("authorized POST /api/scans — full lifecycle", () => {
       const exportedFindings = JSON.parse(
         await readFile(join(outDir, "findings.json"), "utf8"),
       ) as { findings: readonly { kind: string }[] };
-      expect(
-        exportedFindings.findings.some((row) => row.kind === "person-name"),
-      ).toBe(true);
+      expect(exportedFindings.findings.some((row) => row.kind === "person-name")).toBe(true);
     },
     SCAN_TIMEOUT_MS + 30_000,
   );
@@ -303,11 +288,7 @@ describe("resume and add-stream of scans from removed features", () => {
       body: () => ({ detectorId: "pi" }),
     },
   ];
-  it.each(
-    legacyScans.flatMap((scan) =>
-      routes.map((route) => ({ ...scan, ...route })),
-    ),
-  )(
+  it.each(legacyScans.flatMap((scan) => routes.map((route) => ({ ...scan, ...route }))))(
     "$route answers 422 $code for a saved $name scan, not the generic preflight error",
     async ({ streams, piMode, code, path, body: requestBody }) => {
       const root = makeRoot();

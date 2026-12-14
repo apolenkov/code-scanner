@@ -14,12 +14,7 @@ describe("nodeExec", () => {
 
   it("kills a timed-out or aborted gitleaks with SIGKILL", async () => {
     execFileMock.mockImplementation(
-      (
-        _file: string,
-        _args: readonly string[],
-        _options: unknown,
-        callback: Callback,
-      ) => {
+      (_file: string, _args: readonly string[], _options: unknown, callback: Callback) => {
         callback(null, { stdout: "", stderr: "" });
       },
     );

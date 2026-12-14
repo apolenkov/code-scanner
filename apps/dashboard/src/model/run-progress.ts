@@ -30,5 +30,4 @@ export const settledOverall = (
 export const settledForStream = (
   coverage: StreamCoverage | undefined,
   totalFiles: number,
-): number =>
-  coverage === undefined ? 0 : clampSettled(settledOf(coverage), totalFiles);
+): number => (coverage === undefined ? 0 : clampSettled(settledOf(coverage), totalFiles));

@@ -1,13 +1,5 @@
 import { randomUUID } from "node:crypto";
-import {
-  chmod,
-  lstat,
-  mkdir,
-  mkdtemp,
-  readdir,
-  rename,
-  rm,
-} from "node:fs/promises";
+import { chmod, lstat, mkdir, mkdtemp, readdir, rename, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 
@@ -34,11 +26,7 @@ const pathExists = async (path: string): Promise<boolean> => {
     await lstat(path);
     return true;
   } catch (error) {
-    if (
-      typeof error === "object" &&
-      error !== null &&
-      Reflect.get(error, "code") === "ENOENT"
-    )
+    if (typeof error === "object" && error !== null && Reflect.get(error, "code") === "ENOENT")
       return false;
     throw error;
   }
@@ -50,12 +38,7 @@ const stageExport = async (
   scratchDir: string,
   historyPath: string | undefined,
 ): Promise<void> => {
-  const portablePath = await createPortableHistory(
-    scanId,
-    stagingDir,
-    scratchDir,
-    historyPath,
-  );
+  const portablePath = await createPortableHistory(scanId, stagingDir, scratchDir, historyPath);
   const payload = readPortablePayload(portablePath, scanId);
   persistPortableSummary(portablePath, scanId, payload.summary);
   await finalizePortableHistory(portablePath);
@@ -81,17 +64,12 @@ export const exportReport = async (
   const finalDir = resolve(outDir);
   await mkdir(dirname(finalDir), { recursive: true, mode: DIRECTORY_MODE });
   if (await pathExists(finalDir)) {
-    throw new ReportExportError(
-      "export-destination-exists",
-      "export: destination already exists",
-    );
+    throw new ReportExportError("export-destination-exists", "export: destination already exists");
   }
   const scratchDir = await mkdtemp(join(tmpdir(), "code-scanner-export-"));
   try {
     await chmod(scratchDir, DIRECTORY_MODE);
-    const stagingDir = await mkdtemp(
-      join(dirname(finalDir), `.${basename(finalDir)}-`),
-    );
+    const stagingDir = await mkdtemp(join(dirname(finalDir), `.${basename(finalDir)}-`));
     try {
       await chmod(stagingDir, DIRECTORY_MODE);
       await stageExport(scanId, stagingDir, scratchDir, options.historyPath);
@@ -117,10 +95,7 @@ const MANAGER_REPORT_FILES = [
 
 /** Same boundary as the CLI scan: an explicit destination must be absolute
  * and must not be, or sit inside, the scanned target (canonical paths). */
-const assertExportOutsideTarget = async (
-  outDir: string,
-  targetDir: string,
-): Promise<void> => {
+const assertExportOutsideTarget = async (outDir: string, targetDir: string): Promise<void> => {
   if (!isAbsolute(outDir)) {
     throw new UiApiError("invalid-request", "outDir must be an absolute path");
   }
@@ -129,10 +104,7 @@ const assertExportOutsideTarget = async (
     canonicalizeReportPath(targetDir),
   ]);
   if (dirsOverlap(destination, target)) {
-    throw new UiApiError(
-      "invalid-request",
-      "report directory must be outside the scan target",
-    );
+    throw new UiApiError("invalid-request", "report directory must be outside the scan target");
   }
 };
 
@@ -149,8 +121,7 @@ export const exportManagerReport = async (
     throw new UiApiError("not-found", "scan not found");
   }
   const destination =
-    outDir ??
-    join(dirname(scan.targetDir), `code-scanner-report-${randomUUID()}`);
+    outDir ?? join(dirname(scan.targetDir), `code-scanner-report-${randomUUID()}`);
   if (outDir !== undefined) {
     await assertExportOutsideTarget(outDir, scan.targetDir);
   }

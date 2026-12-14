@@ -14,9 +14,7 @@ describe("defaultStreamOptions", () => {
   it("returns the static catalog", () => {
     const options = defaultStreamOptions();
 
-    expect(options.every((option) => option.preflight === undefined)).toBe(
-      true,
-    );
+    expect(options.every((option) => option.preflight === undefined)).toBe(true);
   });
 });
 
@@ -62,10 +60,7 @@ describe("resolveUiInput", () => {
     };
     try {
       const configPath = join(target, "operator.json");
-      await writeFile(
-        configPath,
-        JSON.stringify({ pi: TEST_PI_PROVIDER, piBatch: false }),
-      );
+      await writeFile(configPath, JSON.stringify({ pi: TEST_PI_PROVIDER, piBatch: false }));
       const input = await resolveUiInput(
         target,
         ["pi"],
@@ -76,9 +71,7 @@ describe("resolveUiInput", () => {
       );
       expect(input.config.piBatch).toBe(true);
 
-      const built = buildDetectors(
-        detectorInput(input, ["pi"], new Set(["a.ts"]), env),
-      );
+      const built = buildDetectors(detectorInput(input, ["pi"], new Set(["a.ts"]), env));
       try {
         expect(built.detectors).toHaveLength(1);
         expect(built.detectors[0]?.version).toMatch(/\+batch$/);

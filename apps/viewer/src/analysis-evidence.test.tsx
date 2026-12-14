@@ -78,12 +78,7 @@ describe("analysis evidence", () => {
           piCoverage={piCoverage}
           piProvenance={piProvenance}
         />
-        <FileDrawer
-          file={file}
-          findings={[finding]}
-          excerptMode="masked"
-          onClose={vi.fn()}
-        />
+        <FileDrawer file={file} findings={[finding]} excerptMode="masked" onClose={vi.fn()} />
       </>,
     );
 
@@ -149,14 +144,7 @@ describe("analysis evidence", () => {
       piReason: "token=synthetic-secret",
     } as unknown as ViewerFile;
 
-    render(
-      <FileDrawer
-        file={file}
-        findings={[]}
-        excerptMode="masked"
-        onClose={vi.fn()}
-      />,
-    );
+    render(<FileDrawer file={file} findings={[]} excerptMode="masked" onClose={vi.fn()} />);
 
     expect(screen.getByText("Unknown Pi reason")).toBeDefined();
     expect(screen.queryByText("token=synthetic-secret")).toBeNull();
@@ -223,31 +211,25 @@ describe("pin status summary", () => {
 });
 
 describe("legacy triage threshold", () => {
-  it.each([
-    undefined,
-    null,
-    "0.3",
-    {},
-    Number.NaN,
-    Number.POSITIVE_INFINITY,
-    -0.1,
-    1.1,
-  ])("keeps the summary readable for an invalid threshold: %s", (threshold) => {
-    const coverage = {
-      mode: "triage",
-      eligible: 1,
-      selected: 1,
-      checked: 1,
-      notSelected: 0,
-      errors: 0,
-      technicalSkipped: 0,
-      calls: 1,
-      threshold,
-    } as unknown as PiCoverageSummary;
-    render(<CatalogSummary files={[]} findings={[]} piCoverage={coverage} />);
-    expect(screen.getByText("Triage threshold: unknown")).toBeDefined();
-    expect(screen.getByText("Checked: 1")).toBeDefined();
-  });
+  it.each([undefined, null, "0.3", {}, Number.NaN, Number.POSITIVE_INFINITY, -0.1, 1.1])(
+    "keeps the summary readable for an invalid threshold: %s",
+    (threshold) => {
+      const coverage = {
+        mode: "triage",
+        eligible: 1,
+        selected: 1,
+        checked: 1,
+        notSelected: 0,
+        errors: 0,
+        technicalSkipped: 0,
+        calls: 1,
+        threshold,
+      } as unknown as PiCoverageSummary;
+      render(<CatalogSummary files={[]} findings={[]} piCoverage={coverage} />);
+      expect(screen.getByText("Triage threshold: unknown")).toBeDefined();
+      expect(screen.getByText("Checked: 1")).toBeDefined();
+    },
+  );
   it.each([0, 0.3, 1])("formats a valid threshold: %s", (threshold) => {
     const coverage: PiCoverageSummary = {
       mode: "triage",
@@ -261,8 +243,6 @@ describe("legacy triage threshold", () => {
       threshold,
     };
     render(<CatalogSummary files={[]} findings={[]} piCoverage={coverage} />);
-    expect(
-      screen.getByText(`Triage threshold: ${threshold.toFixed(2)}`),
-    ).toBeDefined();
+    expect(screen.getByText(`Triage threshold: ${threshold.toFixed(2)}`)).toBeDefined();
   });
 });

@@ -42,10 +42,7 @@ const EXPLANATIONS: Readonly<Record<string, FindingExplanation>> = {
 };
 
 /** Human explanation for a finding kind, with a detector fallback. */
-export const explainKind = (
-  kind: string,
-  detector = "the scanner",
-): FindingExplanation =>
+export const explainKind = (kind: string, detector = "the scanner"): FindingExplanation =>
   EXPLANATIONS[kind] ?? {
     why: `Reported by ${detector}; open the line to verify.`,
     fix: "Open the line to verify; mask or remove it before sharing.",

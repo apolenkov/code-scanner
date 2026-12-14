@@ -47,11 +47,7 @@ interface TreeToolbarProps {
 
 type ToolbarActions = Pick<
   TreeToolbarProps,
-  | "openCount"
-  | "folderCount"
-  | "onCollapseAll"
-  | "onRequestExpandAll"
-  | "onExpandProblems"
+  "openCount" | "folderCount" | "onCollapseAll" | "onRequestExpandAll" | "onExpandProblems"
 >;
 
 /** Collapse/expand/problems buttons plus the open-folders counter. */
@@ -66,11 +62,7 @@ const ToolbarActions = ({
     <button type="button" onClick={onCollapseAll} className={buttonClasses}>
       Collapse all
     </button>
-    <button
-      type="button"
-      onClick={onRequestExpandAll}
-      className={buttonClasses}
-    >
+    <button type="button" onClick={onRequestExpandAll} className={buttonClasses}>
       Expand all
     </button>
     <button type="button" onClick={onExpandProblems} className={buttonClasses}>
@@ -97,18 +89,10 @@ const ExpandConfirm = ({
   confirmExpand ? (
     <p className="flex flex-wrap items-center gap-2 text-xs text-ink">
       <span>Expand {folderCount} folders? This mounts every row at once.</span>
-      <button
-        type="button"
-        onClick={onConfirmExpandAll}
-        className={buttonClasses}
-      >
+      <button type="button" onClick={onConfirmExpandAll} className={buttonClasses}>
         Expand
       </button>
-      <button
-        type="button"
-        onClick={onCancelExpandAll}
-        className={buttonClasses}
-      >
+      <button type="button" onClick={onCancelExpandAll} className={buttonClasses}>
         Cancel
       </button>
     </p>
@@ -168,9 +152,7 @@ const FilterGroup = ({
     ))}
     {filter === "failed-tool" && onFailedToolChange !== undefined && (
       <FailedToolPicker
-        {...(failedTool === undefined || failedTool === null
-          ? {}
-          : { failedTool })}
+        {...(failedTool === undefined || failedTool === null ? {} : { failedTool })}
         onFailedToolChange={onFailedToolChange}
       />
     )}

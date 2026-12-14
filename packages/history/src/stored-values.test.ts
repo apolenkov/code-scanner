@@ -9,11 +9,7 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { HistoryStore } from "./index.js";
-import {
-  decodeScanSummary,
-  HISTORY_SCHEMA_VERSION,
-  openHistory,
-} from "./index.js";
+import { decodeScanSummary, HISTORY_SCHEMA_VERSION, openHistory } from "./index.js";
 import { STORED_SCAN_ID, STORED_STATEMENTS } from "./stored-values.fixture.js";
 
 const dirs: string[] = [];
@@ -21,8 +17,7 @@ const stores: HistoryStore[] = [];
 
 afterEach(() => {
   for (const store of stores.splice(0)) store.close();
-  for (const dir of dirs.splice(0))
-    rmSync(dir, { recursive: true, force: true });
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
 const openSeeded = (): { store: HistoryStore; dbPath: string } => {
@@ -112,10 +107,7 @@ describe("stored triage + laya history", () => {
       // writer could never have produced.
       expect(files).not.toHaveLength(0);
       for (const file of files) {
-        const streams = JSON.parse(String(file.streams_json)) as Record<
-          string,
-          unknown
-        >;
+        const streams = JSON.parse(String(file.streams_json)) as Record<string, unknown>;
         for (const [stream, status] of Object.entries(streams)) {
           if (status !== "checked") continue;
           expect(keys.has(`${String(file.sha256)}|${stream}`)).toBe(true);
@@ -130,9 +122,7 @@ describe("stored triage + laya history", () => {
     const { dbPath } = openSeeded();
     const db = new DatabaseSync(dbPath);
     try {
-      expect(
-        db.prepare("SELECT COUNT(*) AS n FROM laya_assessments").get()?.n,
-      ).toBe(1);
+      expect(db.prepare("SELECT COUNT(*) AS n FROM laya_assessments").get()?.n).toBe(1);
     } finally {
       db.close();
     }

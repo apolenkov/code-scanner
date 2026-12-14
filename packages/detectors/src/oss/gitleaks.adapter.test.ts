@@ -1,10 +1,4 @@
-import {
-  existsSync,
-  readFileSync,
-  realpathSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
@@ -23,14 +17,10 @@ import { runGitleaksScan } from "./gitleaks.adapter.js";
 import type { GitleaksReportEntry } from "./gitleaks-report.js";
 
 vi.mock("node:fs", async (importOriginal) =>
-  (await import("./gitleaks.adapter.fs-mock.fixture.js")).mockNodeFs(
-    importOriginal,
-  ),
+  (await import("./gitleaks.adapter.fs-mock.fixture.js")).mockNodeFs(importOriginal),
 );
 vi.mock("node:fs/promises", async (importOriginal) =>
-  (await import("./gitleaks.adapter.fs-mock.fixture.js")).mockNodeFsPromises(
-    importOriginal,
-  ),
+  (await import("./gitleaks.adapter.fs-mock.fixture.js")).mockNodeFsPromises(importOriginal),
 );
 /** cp1251 bytes for ASCII plus Russian letters — no iconv in this
  * package: А..я are contiguous from 0xC0, Ё/ё sit at 0xA8/0xB8. */
@@ -51,8 +41,7 @@ const cp1251 = (text: string): Buffer =>
     }),
   );
 
-const MARKER_TEXT =
-  "-- synthetic package\n-- header\n-- Для служебного пользования\nv := 1;\n";
+const MARKER_TEXT = "-- synthetic package\n-- header\n-- Для служебного пользования\nv := 1;\n";
 const MARKER_ENTRY: GitleaksReportEntry = {
   RuleID: "corp-confidentiality-marker",
   File: "sql/pkg.pkb",
@@ -259,14 +248,10 @@ describe("runGitleaksScan", () => {
       repoRoot: repo,
       configToml: "",
       trackedPaths: tracked,
-      exec: fakeExecWriting([
-        { RuleID: "aws-key", File: "docs/doc.md", StartLine: 1 },
-      ]),
+      exec: fakeExecWriting([{ RuleID: "aws-key", File: "docs/doc.md", StartLine: 1 }]),
       tmpDir: makeTmp(),
     });
-    expect(result.ok && result.byFile.get("docs/doc.md")?.[0]?.kind).toBe(
-      "credential-secret",
-    );
+    expect(result.ok && result.byFile.get("docs/doc.md")?.[0]?.kind).toBe("credential-secret");
   });
 
   it("corp-confidentiality-marker → confidentiality-marker", async () => {
@@ -286,9 +271,7 @@ describe("runGitleaksScan", () => {
       ]),
       tmpDir: makeTmp(),
     });
-    expect(result.ok && result.byFile.get("docs/doc.md")?.[0]?.kind).toBe(
-      "confidentiality-marker",
-    );
+    expect(result.ok && result.byFile.get("docs/doc.md")?.[0]?.kind).toBe("confidentiality-marker");
   });
 
   it("preserves only allowlisted corporate rule IDs", async () => {
@@ -314,14 +297,9 @@ describe("runGitleaksScan", () => {
       tmpDir: makeTmp(),
     });
 
-    expect(
-      result.ok &&
-        result.byFile.get("docs/doc.md")?.map((finding) => finding.ruleId),
-    ).toEqual([
-      "corp-internal-domain",
-      "corp-confidentiality-marker",
-      undefined,
-    ]);
+    expect(result.ok && result.byFile.get("docs/doc.md")?.map((finding) => finding.ruleId)).toEqual(
+      ["corp-internal-domain", "corp-confidentiality-marker", undefined],
+    );
   });
 
   it("binary ENOENT → oss-gitleaks-spawn", async () => {

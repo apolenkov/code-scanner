@@ -6,10 +6,7 @@ import { useState } from "react";
 
 import type { DashboardApi } from "../api/dashboard-api.js";
 
-export type GateApi = Pick<
-  DashboardApi,
-  "skipStream" | "retryStream" | "finishSkipped"
->;
+export type GateApi = Pick<DashboardApi, "skipStream" | "retryStream" | "finishSkipped">;
 
 export type GateRowMode = "idle" | "retrying" | "skipping";
 

@@ -8,12 +8,7 @@ const LOOPBACK = new Set(["127.0.0.1", "::1", "[::1]", "localhost"]);
 const originalFetch = globalThis.fetch.bind(globalThis);
 
 const hostOf = (input: Parameters<typeof fetch>[0]): string => {
-  const raw =
-    typeof input === "string"
-      ? input
-      : input instanceof URL
-        ? input.href
-        : input.url;
+  const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
   return URL.parse(raw)?.hostname ?? "";
 };
 

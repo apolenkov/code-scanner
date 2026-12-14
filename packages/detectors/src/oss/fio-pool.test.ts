@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createFioPool } from "./fio-pool.js";
-import {
-  FIO_PATTERNS,
-  FIO_STOPLIST,
-  rosterKeysOf,
-  scanTextForNames,
-} from "./fio-rules.js";
+import { FIO_PATTERNS, FIO_STOPLIST, rosterKeysOf, scanTextForNames } from "./fio-rules.js";
 
 const POOL_DATA = {
   patterns: FIO_PATTERNS,
@@ -34,10 +29,7 @@ describe("createFioPool", () => {
   it("the queue handles more tasks than workers", async () => {
     const pool = createFioPool(1, POOL_DATA);
     try {
-      const texts = Array.from(
-        { length: 5 },
-        (_, index) => `Файл ${index}: Сидоров С. С.`,
-      );
+      const texts = Array.from({ length: 5 }, (_, index) => `Файл ${index}: Сидоров С. С.`);
       const results = await Promise.all(texts.map((text) => pool.scan(text)));
       expect(results).toHaveLength(5);
       results.forEach((matches) => {
@@ -59,9 +51,7 @@ describe("createFioPool", () => {
     try {
       const controller = new AbortController();
       controller.abort();
-      await expect(
-        pool.scan("Иван Смирнов", controller.signal),
-      ).rejects.toThrow();
+      await expect(pool.scan("Иван Смирнов", controller.signal)).rejects.toThrow();
     } finally {
       await pool.close();
     }
@@ -72,9 +62,7 @@ describe("createFioPool", () => {
     try {
       const controller = new AbortController();
       controller.abort();
-      await expect(
-        pool.scan("Иван Смирнов", controller.signal),
-      ).rejects.toThrow();
+      await expect(pool.scan("Иван Смирнов", controller.signal)).rejects.toThrow();
       // A cancelled task must not poison the pool — the next dispatch runs.
       const matches = await pool.scan("Сидоров С. С.");
       expect(matches.map((m) => m.excerpt)).toContain("Сидоров С. С.");

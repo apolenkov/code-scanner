@@ -17,10 +17,7 @@ const RESERVED_CORES = 1;
 
 /** Default pool size: min(cores-1, 4) — spec "Concurrency". */
 export const defaultWorkerCount = (): number =>
-  Math.max(
-    1,
-    Math.min(availableParallelism() - RESERVED_CORES, DEFAULT_MAX_WORKERS),
-  );
+  Math.max(1, Math.min(availableParallelism() - RESERVED_CORES, DEFAULT_MAX_WORKERS));
 
 export interface FioPoolData {
   readonly patterns: readonly RegexSpec[];
@@ -32,10 +29,7 @@ export interface FioPool {
   /** Enqueue a text scan; resolves to the worker's matches. An abort
    * signal cancels a queued task and terminates a running one (Tinypool
    * removes the worker and rejects with AbortError). */
-  readonly scan: (
-    text: string,
-    signal?: AbortSignal,
-  ) => Promise<readonly FioMatch[]>;
+  readonly scan: (text: string, signal?: AbortSignal) => Promise<readonly FioMatch[]>;
   readonly close: () => Promise<void>;
 }
 
@@ -46,16 +40,9 @@ export interface FioPool {
  */
 /** `scan` is promise-typed: invoking run() through a resolved promise turns
  * a synchronous throw into a rejection instead of escaping the contract. */
-const runOne = (
-  pool: Tinypool,
-  text: string,
-  signal?: AbortSignal,
-): Promise<readonly FioMatch[]> =>
+const runOne = (pool: Tinypool, text: string, signal?: AbortSignal): Promise<readonly FioMatch[]> =>
   Promise.resolve().then(
-    () =>
-      pool.run({ text }, { signal: signal ?? null }) as Promise<
-        readonly FioMatch[]
-      >,
+    () => pool.run({ text }, { signal: signal ?? null }) as Promise<readonly FioMatch[]>,
   );
 
 export const createFioPool = (size: number, data: FioPoolData): FioPool => {
@@ -79,9 +66,7 @@ export const createFioPool = (size: number, data: FioPoolData): FioPool => {
   let closed = false;
   return {
     scan: (text, signal) =>
-      closed
-        ? Promise.reject(new Error("fio pool is closed"))
-        : runOne(pool, text, signal),
+      closed ? Promise.reject(new Error("fio pool is closed")) : runOne(pool, text, signal),
     close: async () => {
       closed = true;
       await pool.destroy();

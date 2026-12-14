@@ -5,16 +5,8 @@
  * keep the operator's place. */
 
 import type { GateDto, ProgressDto, ScanStatus } from "../api/types.js";
-import {
-  type GateActions,
-  type GateApi,
-  useGateActions,
-} from "../hooks/use-gate-actions.js";
-import {
-  finishSkippedLabel,
-  hasPendingGateWork,
-  orderGateStreams,
-} from "../model/gate-lanes.js";
+import { type GateActions, type GateApi, useGateActions } from "../hooks/use-gate-actions.js";
+import { finishSkippedLabel, hasPendingGateWork, orderGateStreams } from "../model/gate-lanes.js";
 import { stalledStreams } from "../model/stall.js";
 import { FinishBlock, GateRow } from "./gate-row.js";
 
@@ -40,14 +32,7 @@ interface GateListProps {
   readonly interrupted: boolean;
 }
 
-const GateList = ({
-  names,
-  gates,
-  status,
-  stalled,
-  actions,
-  interrupted,
-}: GateListProps) => (
+const GateList = ({ names, gates, status, stalled, actions, interrupted }: GateListProps) => (
   <ul aria-label="gate states" className="mt-1 space-y-2">
     {names.map((stream) => {
       const gate = gates[stream];
@@ -72,8 +57,7 @@ const GateList = ({
 const namesOf = (
   gates: Readonly<Record<string, GateDto>> | undefined,
   selected: readonly string[],
-): readonly string[] =>
-  gates === undefined ? [] : orderGateStreams(gates, selected);
+): readonly string[] => (gates === undefined ? [] : orderGateStreams(gates, selected));
 
 const activeNamesOf = (
   gates: Readonly<Record<string, GateDto>>,

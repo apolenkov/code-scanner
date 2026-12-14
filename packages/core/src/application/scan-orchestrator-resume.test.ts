@@ -21,9 +21,7 @@ describe("runScan progress, stop and resume", () => {
       ["b.ts", { text: "b" }],
       ["c.ts", { text: "c" }],
     ]);
-    const oss = detectorStub("oss", () =>
-      okResult([rawFinding("internal-domain", 1, "oss@test")]),
-    );
+    const oss = detectorStub("oss", () => okResult([rawFinding("internal-domain", 1, "oss@test")]));
     const completed: GroupCompleted[] = [];
     const out = await runScan(
       { ...BASE_CONFIG, streams: ["oss"] },
@@ -39,16 +37,10 @@ describe("runScan progress, stop and resume", () => {
     expect(out.coverage.oss).toEqual({ checked: 3, skipped: 0, errors: 0 });
     // A stored empty result is confirmed-clean evidence for a.ts.
     expect(out.files.find((f) => f.path === "a.ts")?.verdict).toBe("clean");
-    expect(out.findings.flatMap((f) => f.paths).sort()).toEqual([
-      "b.ts",
-      "c.ts",
-    ]);
+    expect(out.findings.flatMap((f) => f.paths).sort()).toEqual(["b.ts", "c.ts"]);
     // Nothing new to persist for the resumed group → no completion event.
     expect(completed.map((g) => g.paths[0]).sort()).toEqual(["b.ts", "c.ts"]);
-    expect(completed.flatMap((g) => g.resumeKeys).sort()).toEqual([
-      "b.ts|oss",
-      "c.ts|oss",
-    ]);
+    expect(completed.flatMap((g) => g.resumeKeys).sort()).toEqual(["b.ts|oss", "c.ts|oss"]);
   });
 
   it("onGroupCompleted carries the dedupe group, its findings and resume keys", async () => {
@@ -56,9 +48,7 @@ describe("runScan progress, stop and resume", () => {
       ["a/x.ts", { text: "same", sha: "dupsha" }],
       ["b/y.ts", { text: "same", sha: "dupsha" }],
     ]);
-    const oss = detectorStub("oss", () =>
-      okResult([rawFinding("internal-domain", 1, "oss@test")]),
-    );
+    const oss = detectorStub("oss", () => okResult([rawFinding("internal-domain", 1, "oss@test")]));
     const agw = detectorStub("agw", () => ({
       status: "error",
       code: "agw-http-failed",
@@ -75,9 +65,7 @@ describe("runScan progress, stop and resume", () => {
     const group = completed[0];
     expect(group?.sha256).toBe("dupsha");
     expect(group?.paths).toEqual(["a/x.ts", "b/y.ts"]);
-    expect(group?.scan.findings.map((f) => f.paths)).toEqual([
-      ["a/x.ts", "b/y.ts"],
-    ]);
+    expect(group?.scan.findings.map((f) => f.paths)).toEqual([["a/x.ts", "b/y.ts"]]);
     // An errored stream is not final: it is retried on resume.
     expect(group?.resumeKeys).toEqual(["dupsha|oss"]);
     expect(group?.scan.perStream.get("agw")).toBe("error");
@@ -140,10 +128,7 @@ describe("runScan progress, stop and resume", () => {
     expect(bothObservedBeforeRelease).toBe(true);
     expect(secondIsScanning).toBe(true);
     expect(out.status).toBe("completed");
-    expect(completed.map((group) => group.paths[0]).sort()).toEqual([
-      "a.ts",
-      "b.ts",
-    ]);
+    expect(completed.map((group) => group.paths[0]).sort()).toEqual(["a.ts", "b.ts"]);
     expect(completed).toHaveLength(2);
   });
 
@@ -207,14 +192,10 @@ describe("runScan progress, stop and resume", () => {
       detectorStub("oss", (input) =>
         okResult([
           rawFinding("internal-domain", 1, "oss@test"),
-          ...(input.item.path < "d"
-            ? [rawFinding("credential-secret", 7, "oss@test")]
-            : []),
+          ...(input.item.path < "d" ? [rawFinding("credential-secret", 7, "oss@test")] : []),
         ]),
       ),
-      detectorStub("agw", () =>
-        okResult([rawFinding("internal-domain", 1, "agw@test")]),
-      ),
+      detectorStub("agw", () => okResult([rawFinding("internal-domain", 1, "agw@test")])),
     ];
     const config: ScanConfig = {
       ...BASE_CONFIG,
@@ -248,9 +229,7 @@ describe("runScan progress, stop and resume", () => {
     expect(
       firstRunEvents
         .filter((group) =>
-          [...group.scan.perStream.values()].every(
-            (status) => status === "skipped",
-          ),
+          [...group.scan.perStream.values()].every((status) => status === "skipped"),
         )
         .every((group) => group.resumeKeys.length === 0),
     ).toBe(true);

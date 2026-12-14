@@ -13,9 +13,7 @@ const gitleaksBin = resolveGitleaksBinary();
 
 const roots: string[] = [];
 afterEach(() => {
-  roots
-    .splice(0)
-    .forEach((dir) => rmSync(dir, { recursive: true, force: true }));
+  roots.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true }));
 });
 
 const makeTmp = (): string => {
@@ -33,29 +31,22 @@ const write = (root: string, path: string, content: string): void => {
 const KEY_A = 'aws_key = "AKIAIOSFODNN7EXAMPL3"\n';
 const KEY_B = 'aws_key = "AKIAIOSFODNN7EXAMPL4" # gitleaks:allow\n';
 
-describe.runIf(gitleaksBin !== undefined)(
-  "gitleaks suppression by the scanned repo",
-  () => {
-    it("ignores a tracked .gitleaksignore and inline gitleaks:allow", async () => {
-      const repo = makeTmp();
-      write(repo, "a.cfg", KEY_A);
-      write(repo, "b.cfg", KEY_B);
-      // Every fingerprint spelling gitleaks could accept for a.cfg.
-      write(
-        repo,
-        ".gitleaksignore",
-        "a.cfg:aws-access-token:1\nrepo/a.cfg:aws-access-token:1\n",
-      );
-      const result = await runGitleaksScan({
-        repoRoot: repo,
-        ...(gitleaksBin === undefined ? {} : { binaryPath: gitleaksBin.path }),
-        configToml: "[extend]\nuseDefault = true\n",
-        trackedPaths: new Set(["a.cfg", "b.cfg", ".gitleaksignore"]),
-        tmpDir: makeTmp(),
-      });
-      expect(result.ok).toBe(true);
-      if (!result.ok) return;
-      expect([...result.byFile.keys()].toSorted()).toEqual(["a.cfg", "b.cfg"]);
-    }, 60_000);
-  },
-);
+describe.runIf(gitleaksBin !== undefined)("gitleaks suppression by the scanned repo", () => {
+  it("ignores a tracked .gitleaksignore and inline gitleaks:allow", async () => {
+    const repo = makeTmp();
+    write(repo, "a.cfg", KEY_A);
+    write(repo, "b.cfg", KEY_B);
+    // Every fingerprint spelling gitleaks could accept for a.cfg.
+    write(repo, ".gitleaksignore", "a.cfg:aws-access-token:1\nrepo/a.cfg:aws-access-token:1\n");
+    const result = await runGitleaksScan({
+      repoRoot: repo,
+      ...(gitleaksBin === undefined ? {} : { binaryPath: gitleaksBin.path }),
+      configToml: "[extend]\nuseDefault = true\n",
+      trackedPaths: new Set(["a.cfg", "b.cfg", ".gitleaksignore"]),
+      tmpDir: makeTmp(),
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect([...result.byFile.keys()].toSorted()).toEqual(["a.cfg", "b.cfg"]);
+  }, 60_000);
+});

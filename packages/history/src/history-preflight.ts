@@ -3,11 +3,7 @@
 import { lstatSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
-import {
-  HISTORY_SCHEMA_VERSION,
-  readSchemaVersion,
-  unsupportedSchema,
-} from "./history-schema.js";
+import { HISTORY_SCHEMA_VERSION, readSchemaVersion, unsupportedSchema } from "./history-schema.js";
 
 export type HistoryOpenPlan = "fresh" | "current";
 
@@ -34,9 +30,7 @@ const planFor = (db: DatabaseSync): HistoryOpenPlan => {
   if (version === HISTORY_SCHEMA_VERSION) return "current";
   if (version !== 0) throw unsupportedSchema(version);
   if (!hasNoTables(db)) {
-    throw new Error(
-      "history: unversioned database is not empty; no changes made",
-    );
+    throw new Error("history: unversioned database is not empty; no changes made");
   }
   return "fresh";
 };

@@ -36,21 +36,13 @@ interface Cut {
 }
 
 /** Cut right after the last "\n" in (floor, limit]; -1 when there is none. */
-const cutAfterLastNewline = (
-  text: string,
-  floor: number,
-  limit: number,
-): number => {
+const cutAfterLastNewline = (text: string, floor: number, limit: number): number => {
   const newline = text.lastIndexOf("\n", limit - 1);
   return newline >= floor ? newline + 1 : -1;
 };
 
 /** First line start in [from, before); -1 when there is none. */
-const firstLineStartIn = (
-  text: string,
-  from: number,
-  before: number,
-): number => {
+const firstLineStartIn = (text: string, from: number, before: number): number => {
   if (from <= 0) {
     return 0;
   }
@@ -61,12 +53,7 @@ const firstLineStartIn = (
 /** End of the chunk starting at `start`: after the last line end past the
  * previous chunk, else — an over-limit line — a surrogate-safe cut at the
  * window edge. */
-const chunkEnd = (
-  text: string,
-  start: number,
-  previousEnd: number,
-  chunkChars: number,
-): Cut => {
+const chunkEnd = (text: string, start: number, previousEnd: number, chunkChars: number): Cut => {
   const windowEnd = start + chunkChars;
   if (windowEnd >= text.length) {
     return { end: text.length, midLine: false };
@@ -97,12 +84,7 @@ const planChunk = (
 /** Next chunk start: after a line end — the first line start within the
  * overlap; inside a line — exactly the overlap back, surrogate-safe.
  * Without progress past `start` the next chunk starts at the cut. */
-const nextStart = (
-  text: string,
-  start: number,
-  cut: Cut,
-  overlapChars: number,
-): number => {
+const nextStart = (text: string, start: number, cut: Cut, overlapChars: number): number => {
   const candidate = cut.midLine
     ? safeStart(text, cut.end - overlapChars, start)
     : firstLineStartIn(text, cut.end - overlapChars, cut.end);

@@ -13,20 +13,16 @@ describe("stripTerminalControl", () => {
     expect(stripTerminalControl(`${ESC}[?25lhidden`)).toBe("hidden");
     // Single-byte C1 CSI form — the sequence starts at 0x9B itself, no
     // ESC and no [.
-    expect(stripTerminalControl(`${String.fromCharCode(0x9b)}31mc1`)).toBe(
-      "c1",
-    );
+    expect(stripTerminalControl(`${String.fromCharCode(0x9b)}31mc1`)).toBe("c1");
   });
 
   it("strips OSC payloads — clipboard writes and hyperlinks", () => {
     // OSC 52 clipboard write, BEL-terminated.
     expect(stripTerminalControl(`${ESC}]52;c;AAAA${BEL}`)).toBe("");
     // OSC 8 hyperlink, ST-terminated: only the link text survives.
-    expect(
-      stripTerminalControl(
-        `${ESC}]8;;https://evil.example${ST}click${ESC}]8;;${ST}`,
-      ),
-    ).toBe("click");
+    expect(stripTerminalControl(`${ESC}]8;;https://evil.example${ST}click${ESC}]8;;${ST}`)).toBe(
+      "click",
+    );
     // Unterminated OSC runs to the end of the chunk — its tail is a
     // payload fragment, not printable text.
     expect(stripTerminalControl(`safe${ESC}]0;title-change`)).toBe("safe");
@@ -53,23 +49,15 @@ describe("stripTerminalControl", () => {
       "real statusscan: 0 findings",
     );
     expect(stripTerminalControl("log\b\b\b\berased")).toBe("logerased");
-    expect(
-      stripTerminalControl(`a${String.fromCharCode(0x0b)}b\fc${BEL}`),
-    ).toBe("abc");
+    expect(stripTerminalControl(`a${String.fromCharCode(0x0b)}b\fc${BEL}`)).toBe("abc");
     expect(stripTerminalControl(`trailing${ESC}`)).toBe("trailing");
   });
 
   it("keeps newline, tab and ordinary Unicode intact", () => {
-    expect(stripTerminalControl("line one\nline two\n")).toBe(
-      "line one\nline two\n",
-    );
+    expect(stripTerminalControl("line one\nline two\n")).toBe("line one\nline two\n");
     expect(stripTerminalControl("col\tsep")).toBe("col\tsep");
-    expect(stripTerminalControl("Ив**ов — привет, мир")).toBe(
-      "Ив**ов — привет, мир",
-    );
-    expect(stripTerminalControl("emoji 🛡️ and CJK 秘密")).toBe(
-      "emoji 🛡️ and CJK 秘密",
-    );
+    expect(stripTerminalControl("Ив**ов — привет, мир")).toBe("Ив**ов — привет, мир");
+    expect(stripTerminalControl("emoji 🛡️ and CJK 秘密")).toBe("emoji 🛡️ and CJK 秘密");
     expect(stripTerminalControl("µß ﬁle.ts")).toBe("µß ﬁle.ts");
   });
 });

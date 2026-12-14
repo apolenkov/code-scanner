@@ -20,9 +20,7 @@ export const liveEta = (
   now: number,
   hide: boolean,
 ): number | null =>
-  feed.terminal === null && !hide
-    ? estimateEta(feed.etaSamples, total, now)
-    : null;
+  feed.terminal === null && !hide ? estimateEta(feed.etaSamples, total, now) : null;
 
 /** ETA as plain text — the single live region below announces progress. */
 const EtaLine = ({ remaining }: { readonly remaining: number | null }) =>
@@ -33,12 +31,9 @@ const EtaLine = ({ remaining }: { readonly remaining: number | null }) =>
 /** Settled-files caption under the scale: the honest denominator. */
 const SettledLine = ({ summary }: { readonly summary: ToolsSummary }) => (
   <p className="mt-1 font-mono text-xs tabular-nums text-ink-2">
-    settled {formatCount(summary.settled)} of {formatCount(summary.total)} ·
-    checked by all{" "}
-    {summary.checkedByAll === undefined
-      ? "unavailable"
-      : formatCount(summary.checkedByAll)}{" "}
-    (unique files)
+    settled {formatCount(summary.settled)} of {formatCount(summary.total)} · checked by all{" "}
+    {summary.checkedByAll === undefined ? "unavailable" : formatCount(summary.checkedByAll)} (unique
+    files)
   </p>
 );
 
@@ -66,9 +61,7 @@ const ScanScale = ({
     startedAt={scan.startedAt}
     status={status}
     now={new Date(liveAt)}
-    {...(scan.request?.deadlineAt === undefined
-      ? {}
-      : { deadlineAt: scan.request.deadlineAt })}
+    {...(scan.request?.deadlineAt === undefined ? {} : { deadlineAt: scan.request.deadlineAt })}
     {...(stopReason === undefined ? {} : { stopReason })}
     {...(stoppedAt === undefined ? {} : { stoppedAt })}
   />
@@ -80,12 +73,7 @@ const PendingJobNote = ({
 }: {
   readonly show: boolean;
   readonly pendingJobId: number | undefined;
-}) =>
-  show ? (
-    <p className="text-xs text-ink-2">
-      starting add-stream job {pendingJobId}…
-    </p>
-  ) : null;
+}) => (show ? <p className="text-xs text-ink-2">starting add-stream job {pendingJobId}…</p> : null);
 
 /** Scale, ETA and pending-job note above the summary row. */
 export const ScaleBlock = ({

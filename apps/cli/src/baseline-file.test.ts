@@ -1,23 +1,11 @@
 import { execFileSync } from "node:child_process";
-import {
-  mkdtemp,
-  readdir,
-  readFile,
-  rm,
-  stat,
-  symlink,
-  writeFile,
-} from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import {
-  BaselineFileError,
-  readBaselineFile,
-  writeBaselineFile,
-} from "./baseline-file.js";
+import { BaselineFileError, readBaselineFile, writeBaselineFile } from "./baseline-file.js";
 
 const KEY_A = "a".repeat(64);
 const KEY_B = "b".repeat(64);
@@ -83,9 +71,7 @@ describe("writeBaselineFile", () => {
 
   it("reports a missing directory without the keys", async () => {
     const dir = await tempDir();
-    const error = await rejection(
-      writeBaselineFile(join(dir, "no", "base.json"), [KEY_A]),
-    );
+    const error = await rejection(writeBaselineFile(join(dir, "no", "base.json"), [KEY_A]));
     expect(error.message).not.toContain(KEY_A);
   });
 });
@@ -105,10 +91,7 @@ describe("readBaselineFile", () => {
   it("counts a key that repeats and accepts a file without repeats", async () => {
     const dir = await tempDir();
     const repeated = join(dir, "repeated.json");
-    await writeFile(
-      repeated,
-      JSON.stringify({ version: 2, keys: [KEY_A, KEY_B, KEY_A, KEY_A] }),
-    );
+    await writeFile(repeated, JSON.stringify({ version: 2, keys: [KEY_A, KEY_B, KEY_A, KEY_A] }));
     expect(await readBaselineFile(repeated)).toEqual(
       new Map([
         [KEY_A, 3],
@@ -148,15 +131,10 @@ describe("readBaselineFile", () => {
 
   it("tells how to migrate a version 1 (unkeyed sha256) file, without its content", async () => {
     const path = join(await tempDir(), "v1.json");
-    await writeFile(
-      path,
-      JSON.stringify({ version: 1, keys: [KEY_A, MARKER] }),
-    );
+    await writeFile(path, JSON.stringify({ version: 1, keys: [KEY_A, MARKER] }));
     const error = await rejection(readBaselineFile(path));
     expect(error.message).toContain("is version 1 (unkeyed sha256)");
-    expect(error.message).toContain(
-      "run once with --write-baseline only (without --baseline)",
-    );
+    expect(error.message).toContain("run once with --write-baseline only (without --baseline)");
     expect(error.message).not.toContain(MARKER);
   });
 
@@ -166,23 +144,14 @@ describe("readBaselineFile", () => {
     ["no keys", JSON.stringify({ version: 2 })],
     ["an unknown version", JSON.stringify({ version: 3, keys: [] })],
     ["keys not an array", JSON.stringify({ version: 2, keys: MARKER })],
-    [
-      "a key that is not 64 hex",
-      JSON.stringify({ version: 2, keys: [MARKER] }),
-    ],
-    [
-      "an uppercase key",
-      JSON.stringify({ version: 2, keys: ["A".repeat(64)] }),
-    ],
+    ["a key that is not 64 hex", JSON.stringify({ version: 2, keys: [MARKER] })],
+    ["an uppercase key", JSON.stringify({ version: 2, keys: ["A".repeat(64)] })],
     ["a non-string key", JSON.stringify({ version: 2, keys: [7, MARKER] })],
     ["an extra field", JSON.stringify({ version: 2, keys: [], note: MARKER })],
-  ])(
-    "rejects %s with a message that carries no file content",
-    async (_, text) => {
-      const path = join(await tempDir(), "bad.json");
-      await writeFile(path, text);
-      const error = await rejection(readBaselineFile(path));
-      expect(error.message).not.toContain(MARKER);
-    },
-  );
+  ])("rejects %s with a message that carries no file content", async (_, text) => {
+    const path = join(await tempDir(), "bad.json");
+    await writeFile(path, text);
+    const error = await rejection(readBaselineFile(path));
+    expect(error.message).not.toContain(MARKER);
+  });
 });

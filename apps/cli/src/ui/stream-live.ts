@@ -2,12 +2,7 @@
 // "live checks"): one minimal authed AGW call through the existing client.
 // No new HTTP client, no copied auth logic, no secrets in reasons.
 
-import {
-  AGW_BASE_URL_ENV,
-  AGW_ERR,
-  AgwError,
-  evaluateWithAgw,
-} from "@codescan/detectors";
+import { AGW_BASE_URL_ENV, AGW_ERR, AgwError, evaluateWithAgw } from "@codescan/detectors";
 
 /** Outcome of the minimal AGW ping (text "ping"). */
 export type AgwPingResult = "ok" | "auth" | "unreachable";

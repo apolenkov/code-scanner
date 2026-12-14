@@ -24,15 +24,8 @@ export const cacheKey = (
   configHash: string,
   paths?: readonly string[],
 ): string => {
-  const parts = [
-    "code-scanner/finding-normalization/v2",
-    sha256,
-    detectorVersion,
-    configHash,
-  ];
-  return sha256Hex(
-    JSON.stringify(paths === undefined ? parts : [...parts, paths]),
-  );
+  const parts = ["code-scanner/finding-normalization/v2", sha256, detectorVersion, configHash];
+  return sha256Hex(JSON.stringify(paths === undefined ? parts : [...parts, paths]));
 };
 
 /** Key for a detector result on a group: paths join the key only when the

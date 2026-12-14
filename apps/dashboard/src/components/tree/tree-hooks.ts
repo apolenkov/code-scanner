@@ -1,13 +1,7 @@
 /** Pane-private hooks: memoized tree model, row activation, roving
  * focus, element registry and keyboard wiring. */
 
-import {
-  useCallback,
-  useDeferredValue,
-  useEffect,
-  useMemo,
-  useRef,
-} from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef } from "react";
 
 import { useTreeKeyboard } from "../../hooks/use-tree-keyboard.js";
 import type { TreeState } from "../../hooks/use-tree-state.js";
@@ -15,11 +9,7 @@ import { useTreeState } from "../../hooks/use-tree-state.js";
 import { buildFileTree, toTreeEntries } from "../../model/file-tree.js";
 import { countPlannedByFolder } from "../../model/folder-progress.js";
 import type { VisibleRow } from "../../model/tree-visible.js";
-import {
-  type FailedTool,
-  flattenVisible,
-  type TreeFilter,
-} from "../../model/tree-visible.js";
+import { type FailedTool, flattenVisible, type TreeFilter } from "../../model/tree-visible.js";
 import { rowKey } from "./tree-keys.js";
 import { useSelectedSync } from "./tree-selected-sync.js";
 
@@ -39,8 +29,7 @@ export const useVisibleRows = (
   ossTools?: readonly string[],
 ) => {
   const rows = useMemo(
-    () =>
-      flattenVisible(root, open, filter, query, shown, failedTool, ossTools),
+    () => flattenVisible(root, open, filter, query, shown, failedTool, ossTools),
     [root, open, filter, query, shown, failedTool, ossTools],
   );
   return useDeferredValue(rows);
@@ -122,10 +111,7 @@ export const useTreeModel = (
   readonly root: ReturnType<typeof buildFileTree>;
   readonly state: TreeState;
 } => {
-  const entries = useMemo(
-    () => toTreeEntries(files, findings),
-    [files, findings],
-  );
+  const entries = useMemo(() => toTreeEntries(files, findings), [files, findings]);
   const root = useMemo(() => buildFileTree(entries), [entries]);
   const state = useTreeState({ scanId, root });
   return { root, state };
@@ -174,16 +160,13 @@ const useRovingFocus = (state: TreeState) => {
 
 const useRegisteredRefs = () => {
   const refs = useRef(new Map<string, HTMLDivElement>());
-  const registerRef = useCallback(
-    (key: string, element: HTMLDivElement | null): void => {
-      if (element === null) {
-        refs.current.delete(key);
-      } else {
-        refs.current.set(key, element);
-      }
-    },
-    [],
-  );
+  const registerRef = useCallback((key: string, element: HTMLDivElement | null): void => {
+    if (element === null) {
+      refs.current.delete(key);
+    } else {
+      refs.current.set(key, element);
+    }
+  }, []);
   const focusElement = useCallback((key: string): void => {
     refs.current.get(key)?.focus();
   }, []);
@@ -205,13 +188,7 @@ interface BodyKeyboard {
 }
 
 /** Keyboard wiring plus external selection following. */
-const useBodyKeyboard = ({
-  state,
-  rows,
-  activeKey,
-  onSelect,
-  focusElement,
-}: BodyKeyboard) => {
+const useBodyKeyboard = ({ state, rows, activeKey, onSelect, focusElement }: BodyKeyboard) => {
   const setFocused = state.setFocused;
   const keyboard = useTreeKeyboard({
     rows,

@@ -67,30 +67,25 @@ const PresetBar = ({ form }: { readonly form: ScanForm }) => {
  * truth, and an unknown verdict keeps the last-scan warning. */
 const showAgwFallback = (form: ScanForm): boolean => {
   if (form.agwAuthFailure === undefined) return false;
-  const state = form.streamOptions.data?.options.find(
-    (option) => option.id === "agw",
-  )?.preflight?.state;
+  const state = form.streamOptions.data?.options.find((option) => option.id === "agw")?.preflight
+    ?.state;
   return state === undefined || state === "unknown";
 };
 
 const StreamNotes = ({ form }: { readonly form: ScanForm }) => (
   <>
     {form.deselected.length > 0 && (
-      <p className="text-xs text-ink-2">
-        deselected: unavailable — {form.deselected.join(", ")}
-      </p>
+      <p className="text-xs text-ink-2">deselected: unavailable — {form.deselected.join(", ")}</p>
     )}
     {showAgwFallback(form) && form.agwAuthFailure !== undefined && (
       <p role="note" className="text-xs text-sev-medium">
         Anonymization gateway rejected the credentials in scan #
         {form.agwAuthFailure.scanId.slice(0, SHORT_ID_LENGTH)} (
-        {new Date(form.agwAuthFailure.at).toLocaleDateString()}) — it stays off
-        until you turn it on.
+        {new Date(form.agwAuthFailure.at).toLocaleDateString()}) — it stays off until you turn it
+        on.
       </p>
     )}
-    {form.submitNote !== undefined && (
-      <p className="text-xs text-ink-2">{form.submitNote}</p>
-    )}
+    {form.submitNote !== undefined && <p className="text-xs text-ink-2">{form.submitNote}</p>}
   </>
 );
 

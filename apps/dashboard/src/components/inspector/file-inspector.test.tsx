@@ -21,14 +21,13 @@ const findingAt = (id: string, line: number): ViewerFinding => ({
 });
 
 const apiWithLines = () => {
-  const context = vi.fn(
-    (_scan: string, _path: string, line: number): Promise<ContextResponse> =>
-      Promise.resolve({
-        hit: { start: line, end: line },
-        hitLine: line,
-        fileSha: "a".repeat(64),
-        lines: [{ n: line, text: `line text ${line}`, truncated: false }],
-      }),
+  const context = vi.fn((_scan: string, _path: string, line: number): Promise<ContextResponse> =>
+    Promise.resolve({
+      hit: { start: line, end: line },
+      hitLine: line,
+      fileSha: "a".repeat(64),
+      lines: [{ n: line, text: `line text ${line}`, truncated: false }],
+    }),
   );
   return { api: { context } as unknown as DashboardApi, context };
 };
@@ -54,9 +53,7 @@ describe("FileInspector", () => {
         selectedStreams={["agw", "pi", "oss"]}
       />,
     );
-    expect(
-      screen.getByLabelText("Anonymization gateway: couldn't check"),
-    ).toBeDefined();
+    expect(screen.getByLabelText("Anonymization gateway: couldn't check")).toBeDefined();
     expect(screen.getByLabelText("Pi: waiting")).toBeDefined();
     expect(screen.getByText(/What it means:/)).toBeDefined();
     expect(screen.getByText(/may have been removed/)).toBeDefined();
@@ -123,9 +120,7 @@ describe("FileInspector findings keys", () => {
         onCopied={noop}
       />,
     );
-    const cards = [
-      ...container.querySelectorAll<HTMLDetailsElement>("[data-finding-card]"),
-    ];
+    const cards = [...container.querySelectorAll<HTMLDetailsElement>("[data-finding-card]")];
     expect(cards).toHaveLength(4);
     expect(cards[0]?.open).toBe(true);
     expect(cards.slice(1).every((card) => !card.open)).toBe(true);
@@ -139,9 +134,7 @@ describe("FileInspector findings keys", () => {
         onCopied={noop}
       />,
     );
-    const cards = [
-      ...container.querySelectorAll<HTMLDetailsElement>("[data-finding-card]"),
-    ];
+    const cards = [...container.querySelectorAll<HTMLDetailsElement>("[data-finding-card]")];
     expect(cards.every((card) => card.open)).toBe(true);
   });
 
@@ -181,9 +174,7 @@ describe("FileInspector findings keys", () => {
         headSha="a1b2c3d"
       />,
     );
-    const cards = [
-      ...container.querySelectorAll<HTMLDetailsElement>("[data-finding-card]"),
-    ];
+    const cards = [...container.querySelectorAll<HTMLDetailsElement>("[data-finding-card]")];
     expect(cards[1]?.open).toBe(false);
     const [, second] = summaries(container);
     second?.focus();
@@ -213,9 +204,7 @@ describe("FileInspector findings keys", () => {
     fireEvent.keyDown(first ?? document.body, { key: "c", ctrlKey: true });
     expect(context).not.toHaveBeenCalled();
     fireEvent.keyDown(first ?? document.body, { key: "c" });
-    await waitFor(() =>
-      expect(screen.getByText(/may contain a live secret/)).toBeDefined(),
-    );
+    await waitFor(() => expect(screen.getByText(/may contain a live secret/)).toBeDefined());
     expect(context).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Show line" }));
     await waitFor(() => expect(context).toHaveBeenCalledTimes(1));
@@ -242,9 +231,7 @@ describe("FileInspector findings keys", () => {
       key: "Escape",
     });
     await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Show in context" }),
-      ).toBeDefined(),
+      expect(screen.getByRole("button", { name: "Show in context" })).toBeDefined(),
     );
     expect(screen.queryByText("line text 10")).toBeNull();
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -271,9 +258,7 @@ describe("FileInspector findings keys", () => {
     const hide = screen.getByRole("button", { name: "Hide context" });
     fireEvent.keyDown(hide, { key: "Escape" });
     await waitFor(() => expect(screen.queryByText("line text 10")).toBeNull());
-    expect(document.activeElement).toBe(
-      screen.getByRole("button", { name: "Show in context" }),
-    );
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Show in context" }));
     expect(container.querySelector("[data-finding-card]")).toBeDefined();
   });
 });

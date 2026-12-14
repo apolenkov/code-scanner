@@ -78,10 +78,7 @@ export interface DashboardApi {
   readonly streams: (fresh?: boolean) => Promise<StreamOptions>;
   readonly listScans: (query: ScanListQuery) => Promise<ScanListPage>;
   readonly scan: (id: string) => Promise<ApiScanDetail>;
-  readonly findings: (
-    id: string,
-    query: FindingsQuery,
-  ) => Promise<FindingsPage>;
+  readonly findings: (id: string, query: FindingsQuery) => Promise<FindingsPage>;
   readonly files: (id: string, query: FilesQuery) => Promise<FilesPage>;
   /** Planned scope for per-folder progress; null when the server
    * predates the endpoint (404) — never an error in the UI. */
@@ -95,9 +92,7 @@ export interface DashboardApi {
     line: number,
     radius?: number,
   ) => Promise<ContextResponse>;
-  readonly createScan: (
-    request: CreateScanRequest,
-  ) => Promise<CreateScanResult>;
+  readonly createScan: (request: CreateScanRequest) => Promise<CreateScanResult>;
   /** Directory listing inside the home root for the folder browser. */
   readonly fs: (path?: string, hidden?: boolean) => Promise<FsListing>;
   /** Queue snapshot: waiting tickets plus the active scan, if any. */
@@ -106,10 +101,7 @@ export interface DashboardApi {
   readonly queueTicket: (ticketId: string) => Promise<QueueTicket>;
   /** Cancel a waiting ticket; rejects with `not-queued` once started. */
   readonly cancelQueued: (ticketId: string) => Promise<void>;
-  readonly addStream: (
-    id: string,
-    request: AddStreamRequest,
-  ) => Promise<StreamJob>;
+  readonly addStream: (id: string, request: AddStreamRequest) => Promise<StreamJob>;
   /** Interrupts one stream of a running scan; the rest run on. */
   readonly skipStream: (id: string, stream: string) => Promise<SkipAck>;
   /** Re-runs one stream's tails; also clears its skipped flag (Skip's Undo). */

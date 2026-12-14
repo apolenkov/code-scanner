@@ -30,17 +30,11 @@ const reportOf = (...files: readonly string[]): string => {
   return reportPath;
 };
 
-const keysOf = (byFile: ReadonlyMap<string, unknown>): string[] => [
-  ...byFile.keys(),
-];
+const keysOf = (byFile: ReadonlyMap<string, unknown>): string[] => [...byFile.keys()];
 
 describe("parseReport — archive entries", () => {
   it("attributes a finding inside an archive to the archive file", () => {
-    const byFile = parseReport(
-      reportOf("repo/a.zip!inner/secret.txt"),
-      root,
-      new Set(["a.zip"]),
-    );
+    const byFile = parseReport(reportOf("repo/a.zip!inner/secret.txt"), root, new Set(["a.zip"]));
     expect(keysOf(byFile)).toEqual(["a.zip"]);
     expect(byFile.get("a.zip")?.[0]).toMatchObject({
       startLine: 2,
@@ -65,9 +59,7 @@ describe("parseReport — archive entries", () => {
       new Set(["release.zip", "release.zip!backup.zip"]),
     );
     expect(keysOf(byFile)).toEqual(["release.zip"]);
-    expect(byFile.get("release.zip")?.[0]?.archiveMember).toBe(
-      "backup.zip!secret.txt",
-    );
+    expect(byFile.get("release.zip")?.[0]?.archiveMember).toBe("backup.zip!secret.txt");
   });
 
   it("maps the staged name back to the tracked path", () => {
@@ -79,9 +71,7 @@ describe("parseReport — archive entries", () => {
       new Map([["docs/x.docx.zip", "docs/x.docx"]]),
     );
     expect(keysOf(byFile)).toEqual(["docs/x.docx"]);
-    expect(byFile.get("docs/x.docx")?.[0]?.archiveMember).toBe(
-      "word/document.xml",
-    );
+    expect(byFile.get("docs/x.docx")?.[0]?.archiveMember).toBe("word/document.xml");
   });
 
   it("maps a renamed file without an archive tail", () => {
@@ -107,11 +97,7 @@ describe("parseReport — archive entries", () => {
   });
 
   it("prefers the exact staged path over a shorter cut", () => {
-    const byFile = parseReport(
-      reportOf("repo/a!b.zip"),
-      root,
-      new Set(["a", "a!b.zip"]),
-    );
+    const byFile = parseReport(reportOf("repo/a!b.zip"), root, new Set(["a", "a!b.zip"]));
     expect(keysOf(byFile)).toEqual(["a!b.zip"]);
   });
 
@@ -134,9 +120,7 @@ describe("parseReport — archive entries", () => {
     );
     expect(byFile.get("a.7z")).toHaveLength(2);
     expect(byFile.get("a.7z")?.[0]?.archiveMember).toBe("/abs/path/inner.txt");
-    expect(byFile.get("a.7z")?.[1]?.archiveMember?.length).toBeLessThanOrEqual(
-      256,
-    );
+    expect(byFile.get("a.7z")?.[1]?.archiveMember?.length).toBeLessThanOrEqual(256);
   });
 
   it("drops a finding whose prefix is not a staged file", () => {
@@ -174,11 +158,7 @@ describe("parseReport — archive entries", () => {
 
   it("still finds a staged archive whose own name holds more bangs than any fixed cut", () => {
     const name = `${"a!".repeat(20)}b.zip`;
-    const byFile = parseReport(
-      reportOf(`repo/${name}!mid.zip!deep/p`),
-      root,
-      new Set([name]),
-    );
+    const byFile = parseReport(reportOf(`repo/${name}!mid.zip!deep/p`), root, new Set([name]));
     expect(keysOf(byFile)).toEqual([name]);
     expect(byFile.get(name)?.[0]?.archiveMember).toBe("mid.zip!deep/p");
   });
@@ -186,9 +166,7 @@ describe("parseReport — archive entries", () => {
 
 describe("reportedCutLimit", () => {
   it("takes a very long staged set", () => {
-    const staged = new Set(
-      Array.from({ length: 200_000 }, (_, index) => `f${String(index)}.br`),
-    );
+    const staged = new Set(Array.from({ length: 200_000 }, (_, index) => `f${String(index)}.br`));
     staged.add("a!b!c.zip");
 
     expect(reportedCutLimit(staged, "/scan")).toBe(3);

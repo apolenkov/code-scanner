@@ -1,9 +1,5 @@
 import type { ApiFileRow } from "../api/types.js";
-import {
-  errorStreamOf,
-  type ErrorWords,
-  errorWordsFor,
-} from "./error-words.js";
+import { errorStreamOf, type ErrorWords, errorWordsFor } from "./error-words.js";
 
 /** One Problem-spots group: a (stream, code) pair with its files.
  * A file carries a single `errorCode` — with two failed streams the
@@ -27,12 +23,7 @@ const SCOPE_ORDER: Readonly<Record<ErrorWords["scope"], number>> = {
 const streamLabel = (stream: string): string =>
   stream === "agw" ? "Anonymization gateway" : stream === "pi" ? "Pi" : stream;
 
-const headlineOf = (
-  stream: string,
-  words: ErrorWords,
-  files: number,
-  total: number,
-): string =>
+const headlineOf = (stream: string, words: ErrorWords, files: number, total: number): string =>
   `${streamLabel(stream)} ${words.what} — ${files} of ${total} ${total === 1 ? "file" : "files"}`;
 
 /** Group error rows by (stream, code), setup first, then by count. */

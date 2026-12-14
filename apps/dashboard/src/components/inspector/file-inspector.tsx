@@ -68,14 +68,13 @@ const FolderSummary = ({
   <div className="py-2 text-xs text-ink-2">
     <h3 className="font-mono text-xs text-ink">{folder.path}</h3>
     <p className="mt-1">
-      ▲{folder.bySeverity.high} ◆{folder.bySeverity.medium} ○
-      {folder.bySeverity.low} · {folder.files} files
+      ▲{folder.bySeverity.high} ◆{folder.bySeverity.medium} ○{folder.bySeverity.low} ·{" "}
+      {folder.files} files
     </p>
     <ul className="mt-1 space-y-0.5 font-mono">
       {topFiles(folder).map((file) => (
         <li key={file.path}>
-          {file.path} · {file.findings}{" "}
-          {file.findings === 1 ? "finding" : "findings"}
+          {file.path} · {file.findings} {file.findings === 1 ? "finding" : "findings"}
         </li>
       ))}
     </ul>
@@ -92,9 +91,7 @@ const FolderSummary = ({
 );
 
 const byLine = (findings: readonly ViewerFinding[]): readonly ViewerFinding[] =>
-  [...findings].sort(
-    (left, right) => (left.span?.startLine ?? 0) - (right.span?.startLine ?? 0),
-  );
+  [...findings].sort((left, right) => (left.span?.startLine ?? 0) - (right.span?.startLine ?? 0));
 
 const contextDepsOf = (
   props: FileInspectorContext,
@@ -143,8 +140,7 @@ const InspectorFindings = ({
 }) =>
   findings.length === 0 ? (
     <p className="py-4 text-xs text-ink-2">
-      No findings for this file. The streams checked it and found nothing to
-      report.
+      No findings for this file. The streams checked it and found nothing to report.
     </p>
   ) : (
     <FindingsList>
@@ -208,9 +204,7 @@ export const FileInspector = ({
   const session = useMemo(() => new Map<string, ContextResponse>(), []);
   if (path === null) {
     return (
-      <p className="py-8 text-sm text-ink-2">
-        Select a file in the tree to inspect its findings.
-      </p>
+      <p className="py-8 text-sm text-ink-2">Select a file in the tree to inspect its findings.</p>
     );
   }
   if (folder !== undefined && folder !== null && row === undefined) {

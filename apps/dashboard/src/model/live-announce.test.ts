@@ -7,30 +7,15 @@ const THROTTLE_MS = 10_000;
 
 describe("nextAnnouncement", () => {
   it("announces the first message immediately", () => {
-    const next = nextAnnouncement(
-      { text: "", at: 0 },
-      "10 of 100 files, running",
-      1000,
-      false,
-    );
+    const next = nextAnnouncement({ text: "", at: 0 }, "10 of 100 files, running", 1000, false);
     expect(next.text).toBe("10 of 100 files, running");
   });
 
   it("throttles routine updates to one per 10 seconds", () => {
     const first = { text: "10 of 100 files, running", at: 1000 };
-    const held = nextAnnouncement(
-      first,
-      "11 of 100 files, running",
-      2000,
-      false,
-    );
+    const held = nextAnnouncement(first, "11 of 100 files, running", 2000, false);
     expect(held).toBe(first);
-    const flushed = nextAnnouncement(
-      first,
-      "11 of 100 files, running",
-      1000 + THROTTLE_MS,
-      false,
-    );
+    const flushed = nextAnnouncement(first, "11 of 100 files, running", 1000 + THROTTLE_MS, false);
     expect(flushed.text).toBe("11 of 100 files, running");
   });
 

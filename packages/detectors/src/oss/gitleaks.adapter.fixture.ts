@@ -56,8 +56,6 @@ export const fakeExecWriting =
 export const tracked = new Set(["src/tracked.ts", "docs/doc.md"]);
 export const registerCleanup = (): void => {
   afterEach(() => {
-    tmpRoots
-      .splice(0)
-      .forEach((dir) => rmSync(dir, { recursive: true, force: true }));
+    tmpRoots.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true }));
   });
 };

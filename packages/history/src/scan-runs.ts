@@ -9,11 +9,7 @@
 
 import type { DatabaseSync } from "node:sqlite";
 
-import type {
-  OpenScanInput,
-  ScanRecord,
-  ScanRequestSnapshot,
-} from "./history-store.js";
+import type { OpenScanInput, ScanRecord, ScanRequestSnapshot } from "./history-store.js";
 import type { RunLock } from "./run-lock.js";
 import { prepareScanRunStatements } from "./scan-run-statements.js";
 import { lifecycleApi } from "./scan-runs.impl.js";

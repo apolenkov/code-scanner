@@ -1,12 +1,4 @@
-import {
-  access,
-  lstat,
-  mkdir,
-  mkdtemp,
-  readdir,
-  rm,
-  symlink,
-} from "node:fs/promises";
+import { access, lstat, mkdir, mkdtemp, readdir, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 
@@ -19,11 +11,7 @@ const PRIVATE_DIRECTORY_MODE = 0o700;
 const PERMISSION_BITS = 0o777;
 
 afterEach(async () => {
-  await Promise.all(
-    ownedRoots
-      .splice(0)
-      .map((path) => rm(path, { recursive: true, force: true })),
-  );
+  await Promise.all(ownedRoots.splice(0).map((path) => rm(path, { recursive: true, force: true })));
 });
 
 const tempRoot = async (): Promise<string> => {
@@ -38,9 +26,7 @@ describe("createDemoRunDir", () => {
     const runRoot = join(root, "examples", ".demo-work");
 
     await expect(
-      createDemoRunDir(runRoot, () =>
-        Promise.reject(new Error("required dependency is missing")),
-      ),
+      createDemoRunDir(runRoot, () => Promise.reject(new Error("required dependency is missing"))),
     ).rejects.toThrow("required dependency is missing");
     await expect(access(runRoot)).rejects.toMatchObject({ code: "ENOENT" });
   });
@@ -57,19 +43,11 @@ describe("createDemoRunDir", () => {
 
     expect(first).not.toBe(second);
     expect(await readdir(runRoot)).toEqual(
-      expect.arrayContaining([
-        "previous-run",
-        basename(first),
-        basename(second),
-      ]),
+      expect.arrayContaining(["previous-run", basename(first), basename(second)]),
     );
     await expect(access(previous)).resolves.toBeUndefined();
-    expect((await lstat(runRoot)).mode & PERMISSION_BITS).toBe(
-      PRIVATE_DIRECTORY_MODE,
-    );
-    expect((await lstat(first)).mode & PERMISSION_BITS).toBe(
-      PRIVATE_DIRECTORY_MODE,
-    );
+    expect((await lstat(runRoot)).mode & PERMISSION_BITS).toBe(PRIVATE_DIRECTORY_MODE);
+    expect((await lstat(first)).mode & PERMISSION_BITS).toBe(PRIVATE_DIRECTORY_MODE);
   });
 
   it("does not write through a symlinked output root", async () => {
@@ -80,9 +58,9 @@ describe("createDemoRunDir", () => {
     await mkdir(join(root, "examples"));
     await symlink(target, runRoot, "dir");
 
-    await expect(
-      createDemoRunDir(runRoot, () => Promise.resolve()),
-    ).rejects.toThrow("demo output root must be a real directory");
+    await expect(createDemoRunDir(runRoot, () => Promise.resolve())).rejects.toThrow(
+      "demo output root must be a real directory",
+    );
     expect(await readdir(target)).toEqual([]);
   });
 });

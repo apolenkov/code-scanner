@@ -4,11 +4,7 @@ import { countPlannedByFolder, folderPercent } from "./folder-progress.js";
 
 describe("countPlannedByFolder", () => {
   it("counts planned files under every ancestor folder", () => {
-    const counts = countPlannedByFolder([
-      "apps/cli/a.ts",
-      "apps/cli/b.ts",
-      "docs/c.md",
-    ]);
+    const counts = countPlannedByFolder(["apps/cli/a.ts", "apps/cli/b.ts", "docs/c.md"]);
     expect(counts.get("apps/cli")).toBe(2);
     expect(counts.get("apps")).toBe(2);
     expect(counts.get("docs")).toBe(1);

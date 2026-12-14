@@ -20,17 +20,10 @@ it("unites the gitleaks findings of every path of a group", () => {
     ["b", [found("first", 1), found("first", 1)]],
     ["c", [found("first", 1), found("second", 2)]],
   ]);
-  const merged = mergeFindings(
-    { ok: true, byFile },
-    NO_NAMES,
-    ["a", "b", "c"],
-    "v",
-  );
-  expect(merged.map(({ excerpt, span }) => [excerpt, span?.startLine])).toEqual(
-    [
-      ["first", 1],
-      ["first", 1],
-      ["second", 2],
-    ],
-  );
+  const merged = mergeFindings({ ok: true, byFile }, NO_NAMES, ["a", "b", "c"], "v");
+  expect(merged.map(({ excerpt, span }) => [excerpt, span?.startLine])).toEqual([
+    ["first", 1],
+    ["first", 1],
+    ["second", 2],
+  ]);
 });

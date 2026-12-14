@@ -26,10 +26,7 @@ const fileItem = (path: string, text: string) => ({
   text,
 });
 
-const depsFor = (
-  paths: readonly string[],
-  detectors: readonly Detector[],
-): ScanDeps => ({
+const depsFor = (paths: readonly string[], detectors: readonly Detector[]): ScanDeps => ({
   detectors,
   discovery: {
     list: () =>
@@ -88,10 +85,7 @@ describe("Pi selection in the two-phase dispatch", () => {
     const pi = detectorStub("pi", clean);
     const outcome = await runScan(BASE_CONFIG, depsFor(["a.ts", "b.ts"], [pi]));
     expect(pi.calls).toEqual(["a.ts", "b.ts"]);
-    expect(outcome.files.map(({ piStatus }) => piStatus)).toEqual([
-      "checked",
-      "checked",
-    ]);
+    expect(outcome.files.map(({ piStatus }) => piStatus)).toEqual(["checked", "checked"]);
     expect(outcome.piCoverage).toMatchObject({ notSelected: 0 });
   });
 

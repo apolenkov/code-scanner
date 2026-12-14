@@ -42,10 +42,7 @@ export const GIT_BIN = "git";
  * spawns a real repository; mocked-exec describes keep the default. */
 export const REAL_GIT_TIMEOUT_MS = 30_000;
 
-export const fixtureGit = async (
-  cwd: string,
-  args: readonly string[],
-): Promise<string> => {
+export const fixtureGit = async (cwd: string, args: readonly string[]): Promise<string> => {
   const { stdout } = await execFileAsync(GIT_BIN, [...args], {
     cwd,
     env: FIXTURE_GIT_ENV,
@@ -63,9 +60,7 @@ export const tempDir = (): string => {
 };
 
 /** init + commit the given files; returns the repo root. */
-export const makeRepo = async (
-  files: Readonly<Record<string, string>>,
-): Promise<string> => {
+export const makeRepo = async (files: Readonly<Record<string, string>>): Promise<string> => {
   const dir = tempDir();
   await fixtureGit(dir, ["init", "--quiet", "-b", "main"]);
   for (const [path, text] of Object.entries(files)) {
@@ -78,11 +73,7 @@ export const makeRepo = async (
   return dir;
 };
 
-export const writeRepoFile = (
-  dir: string,
-  path: string,
-  text: string,
-): void => {
+export const writeRepoFile = (dir: string, path: string, text: string): void => {
   writeFileSync(join(dir, path), text, "utf8");
 };
 export const registerCleanup = (): void => {

@@ -53,13 +53,9 @@ describe("parseReport properties", () => {
       fc.string(),
       fc.jsonValue().map((value) => JSON.stringify(value)),
       fc.array(fc.jsonValue()).map((value) => JSON.stringify(value)),
-      fc
-        .array(fc.dictionary(fc.string(), fc.jsonValue()))
-        .map((value) => JSON.stringify(value)),
+      fc.array(fc.dictionary(fc.string(), fc.jsonValue())).map((value) => JSON.stringify(value)),
     );
-    expect(() =>
-      fc.assert(fc.property(raw, parsesOrRejectsCleanly), RUN),
-    ).not.toThrow();
+    expect(() => fc.assert(fc.property(raw, parsesOrRejectsCleanly), RUN)).not.toThrow();
   });
 
   it("returns only tracked non-empty paths with spans taken from the report", () => {
@@ -75,13 +71,9 @@ describe("parseReport properties", () => {
             }
           }
           const expected = entries.filter(
-            (entry) =>
-              entry.File === "repo/a.ts" || entry.File === "repo/dir/b.ts",
+            (entry) => entry.File === "repo/a.ts" || entry.File === "repo/dir/b.ts",
           ).length;
-          const total = [...byFile.values()].reduce(
-            (sum, list) => sum + list.length,
-            0,
-          );
+          const total = [...byFile.values()].reduce((sum, list) => sum + list.length, 0);
           return total === expected;
         }),
         RUN,
@@ -92,32 +84,26 @@ describe("parseReport properties", () => {
   it("defaults EndLine to StartLine and preserves an ordered span", () => {
     expect(() =>
       fc.assert(
-        fc.property(
-          fc.integer({ min: 1, max: 1000 }),
-          fc.nat({ max: 50 }),
-          (start, extent) => {
-            const withEnd = parse(
-              JSON.stringify([
-                {
-                  RuleID: "r",
-                  File: "repo/a.ts",
-                  StartLine: start,
-                  EndLine: start + extent,
-                },
-              ]),
-            ).get("a.ts");
-            const withoutEnd = parse(
-              JSON.stringify([
-                { RuleID: "r", File: "repo/a.ts", StartLine: start },
-              ]),
-            ).get("a.ts");
-            return (
-              withEnd?.[0]?.startLine === start &&
-              withEnd[0].endLine === start + extent &&
-              withoutEnd?.[0]?.endLine === start
-            );
-          },
-        ),
+        fc.property(fc.integer({ min: 1, max: 1000 }), fc.nat({ max: 50 }), (start, extent) => {
+          const withEnd = parse(
+            JSON.stringify([
+              {
+                RuleID: "r",
+                File: "repo/a.ts",
+                StartLine: start,
+                EndLine: start + extent,
+              },
+            ]),
+          ).get("a.ts");
+          const withoutEnd = parse(
+            JSON.stringify([{ RuleID: "r", File: "repo/a.ts", StartLine: start }]),
+          ).get("a.ts");
+          return (
+            withEnd?.[0]?.startLine === start &&
+            withEnd[0].endLine === start + extent &&
+            withoutEnd?.[0]?.endLine === start
+          );
+        }),
         RUN,
       ),
     ).not.toThrow();

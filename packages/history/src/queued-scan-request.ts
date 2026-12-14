@@ -15,18 +15,13 @@ export interface QueuedScanRequest {
 const validStrings = (value: unknown): value is readonly string[] =>
   Array.isArray(value) &&
   value.length > 0 &&
-  value.every(
-    (item: unknown) =>
-      typeof item === "string" && /^[A-Za-z0-9_-]+$/.test(item),
-  );
+  value.every((item: unknown) => typeof item === "string" && /^[A-Za-z0-9_-]+$/.test(item));
 
 /** The queue never serializes config, environment, URLs or detector payloads. */
 const optionalBoolean = (value: unknown): value is boolean | undefined =>
   value === undefined || typeof value === "boolean";
 
-export const queuedRequestOf = (
-  value: unknown,
-): QueuedScanRequest | undefined => {
+export const queuedRequestOf = (value: unknown): QueuedScanRequest | undefined => {
   if (
     !isRecord(value) ||
     typeof value.targetDir !== "string" ||
@@ -40,9 +35,7 @@ export const queuedRequestOf = (
         !Number.isFinite(Date.parse(value.deadlineAt)))) ||
     (value.ossTools !== undefined &&
       (!validStrings(value.ossTools) ||
-        !value.ossTools.every((tool) =>
-          OSS_TOOLS.includes(tool as OssTool),
-        ))) ||
+        !value.ossTools.every((tool) => OSS_TOOLS.includes(tool as OssTool)))) ||
     !optionalBoolean(value.reveal) ||
     !optionalBoolean(value.acknowledgeDrift) ||
     value.resumeFrom !== undefined
@@ -51,26 +44,18 @@ export const queuedRequestOf = (
   return {
     targetDir: value.targetDir,
     streams: value.streams,
-    ...(value.ossTools === undefined
-      ? {}
-      : { ossTools: value.ossTools as readonly OssTool[] }),
+    ...(value.ossTools === undefined ? {} : { ossTools: value.ossTools as readonly OssTool[] }),
     ...(value.deadlineAt === undefined ? {} : { deadlineAt: value.deadlineAt }),
     ...(value.reveal === undefined ? {} : { reveal: value.reveal }),
-    ...(value.acknowledgeDrift === undefined
-      ? {}
-      : { acknowledgeDrift: value.acknowledgeDrift }),
+    ...(value.acknowledgeDrift === undefined ? {} : { acknowledgeDrift: value.acknowledgeDrift }),
   };
 };
 
-export const decodeQueuedRequest = (
-  raw: unknown,
-): QueuedScanRequest | undefined => {
+export const decodeQueuedRequest = (raw: unknown): QueuedScanRequest | undefined => {
   if (typeof raw !== "string") return undefined;
   try {
     const parsed: unknown = JSON.parse(raw);
-    return isRecord(parsed) && parsed.v === 1
-      ? queuedRequestOf(parsed)
-      : undefined;
+    return isRecord(parsed) && parsed.v === 1 ? queuedRequestOf(parsed) : undefined;
   } catch {
     return undefined;
   }

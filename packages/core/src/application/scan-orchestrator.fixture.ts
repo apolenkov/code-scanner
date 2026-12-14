@@ -62,9 +62,7 @@ export const detectorStub = (
   };
 };
 
-export const okResult = (
-  findings: readonly RawFindingInput[],
-): DetectorResult => ({
+export const okResult = (findings: readonly RawFindingInput[]): DetectorResult => ({
   status: "ok",
   findings,
 });
@@ -81,10 +79,8 @@ export const depsFor = (
   fileSource: {
     read: (e) => {
       const f = files.get(e.path);
-      if (f === undefined)
-        return Promise.resolve({ ok: false, reason: "untracked" } as const);
-      if (e.mode === 0o12_0000)
-        return Promise.resolve({ ok: false, reason: "symlink" } as const);
+      if (f === undefined) return Promise.resolve({ ok: false, reason: "untracked" } as const);
+      if (e.mode === 0o12_0000) return Promise.resolve({ ok: false, reason: "symlink" } as const);
       return Promise.resolve({
         ok: true,
         item: fileItem(e.path, f.text, f.sha ?? e.path),

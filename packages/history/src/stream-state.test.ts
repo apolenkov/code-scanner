@@ -84,12 +84,9 @@ describe("stream state", () => {
 describe("stream state codec", () => {
   it("decodes NULL as absent and ignores unknown keys", () => {
     expect(decodeStreamState(null, "scans")).toBeUndefined();
-    expect(
-      decodeStreamState(
-        JSON.stringify({ skipped: ["pi"], future: [1] }),
-        "scans",
-      ),
-    ).toEqual({ skipped: ["pi"] });
+    expect(decodeStreamState(JSON.stringify({ skipped: ["pi"], future: [1] }), "scans")).toEqual({
+      skipped: ["pi"],
+    });
   });
 
   it("rejects malformed values", () => {
@@ -106,8 +103,6 @@ describe("stream state codec", () => {
 
   it("encodes empty as NULL", () => {
     expect(encodeStreamState({ skipped: [] })).toBeNull();
-    expect(encodeStreamState({ skipped: ["pi", "pi"] })).toBe(
-      JSON.stringify({ skipped: ["pi"] }),
-    );
+    expect(encodeStreamState({ skipped: ["pi", "pi"] })).toBe(JSON.stringify({ skipped: ["pi"] }));
   });
 });

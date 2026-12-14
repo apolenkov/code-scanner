@@ -7,8 +7,7 @@ import { SeverityCounts } from "./scan-facts.js";
 const streamErrorTotal = (
   perStream: ApiScanDetail["coverage"],
   pick: "errors" | "skipped",
-): number =>
-  Object.values(perStream).reduce((sum, coverage) => sum + coverage[pick], 0);
+): number => Object.values(perStream).reduce((sum, coverage) => sum + coverage[pick], 0);
 
 export const RunSummary = ({
   counts,

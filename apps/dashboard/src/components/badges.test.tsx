@@ -13,9 +13,7 @@ describe("StatusBadge", () => {
   });
 
   it("calls a running scan with a dead lease interrupted", () => {
-    const { rerender } = render(
-      <StatusBadge status="running" interrupted={true} />,
-    );
+    const { rerender } = render(<StatusBadge status="running" interrupted={true} />);
     expect(screen.getByText("interrupted")).toBeDefined();
     rerender(<StatusBadge status="running" />);
     expect(screen.getByText("running")).toBeDefined();

@@ -36,10 +36,7 @@ describe("parseReport", () => {
     // A path-based stat then read lets the file be swapped in between.
     expect(vi.mocked(fs.openSync)).toHaveBeenCalledTimes(1);
     expect(vi.mocked(fs.statSync)).not.toHaveBeenCalledWith(reportPath);
-    expect(vi.mocked(fs.readFileSync)).not.toHaveBeenCalledWith(
-      reportPath,
-      expect.anything(),
-    );
+    expect(vi.mocked(fs.readFileSync)).not.toHaveBeenCalledWith(reportPath, expect.anything());
   });
 
   it("rejects a report over the size limit before reading it", () => {
@@ -61,17 +58,10 @@ describe("parseReport", () => {
       StartLine: 1,
       Match: "synthetic",
     });
-    writeFileSync(
-      reportPath,
-      JSON.stringify([entry("repo/Dir/a.txt"), entry("repo/Dir/b.txt")]),
-    );
+    writeFileSync(reportPath, JSON.stringify([entry("repo/Dir/a.txt"), entry("repo/Dir/b.txt")]));
     mkdirSync(join(root, "repo"), { recursive: true });
 
-    const byFile = parseReport(
-      reportPath,
-      root,
-      new Set(["Dir/a.txt", "dir/b.txt"]),
-    );
+    const byFile = parseReport(reportPath, root, new Set(["Dir/a.txt", "dir/b.txt"]));
 
     expect([...byFile.keys()].sort()).toEqual(["Dir/a.txt", "dir/b.txt"]);
   });

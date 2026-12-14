@@ -23,11 +23,7 @@ describe("toTreeEntries", () => {
   it("counts severity per path from catalog findings", () => {
     const entries = toTreeEntries(
       [file({ path: "src/a.ts", verdict: "flagged" })],
-      [
-        finding(["src/a.ts"], "high"),
-        finding(["src/a.ts"], "high"),
-        finding(["src/a.ts"], "low"),
-      ],
+      [finding(["src/a.ts"], "high"), finding(["src/a.ts"], "high"), finding(["src/a.ts"], "low")],
     );
     expect(entries).toEqual([
       {
@@ -44,10 +40,7 @@ describe("toTreeEntries", () => {
 
   it("attributes a multi-path finding to every named path", () => {
     const entries = toTreeEntries(
-      [
-        file({ path: "a.ts", verdict: "flagged" }),
-        file({ path: "b.ts", verdict: "clean" }),
-      ],
+      [file({ path: "a.ts", verdict: "flagged" }), file({ path: "b.ts", verdict: "clean" })],
       [finding(["a.ts", "b.ts"], "medium")],
     );
     expect(entries[0]?.severity).toEqual({ high: 0, medium: 1, low: 0 });
@@ -136,9 +129,7 @@ describe("buildFileTree", () => {
   });
 
   it("compresses single-folder chains into one a/b/c node", () => {
-    const root = buildFileTree(
-      toTreeEntries([file({ path: "apps/cli/src/a.ts" })], []),
-    );
+    const root = buildFileTree(toTreeEntries([file({ path: "apps/cli/src/a.ts" })], []));
     expect(root.children.map((node) => node.name)).toEqual(["apps/cli/src"]);
     const chain = root.children[0];
     expect(chain?.path).toBe("apps/cli/src");
@@ -148,11 +139,7 @@ describe("buildFileTree", () => {
   it("stops compression at branches and files", () => {
     const root = buildFileTree(
       toTreeEntries(
-        [
-          file({ path: "a/b/one.ts" }),
-          file({ path: "a/b/two.ts" }),
-          file({ path: "a/single.ts" }),
-        ],
+        [file({ path: "a/b/one.ts" }), file({ path: "a/b/two.ts" }), file({ path: "a/single.ts" })],
         [],
       ),
     );
@@ -160,10 +147,7 @@ describe("buildFileTree", () => {
     // holds two files so it survives as well.
     expect(root.children.map((node) => node.name)).toEqual(["a"]);
     const a = root.children[0];
-    expect(a?.children.map((node) => node.name).sort()).toEqual([
-      "b",
-      "single.ts",
-    ]);
+    expect(a?.children.map((node) => node.name).sort()).toEqual(["b", "single.ts"]);
   });
 
   it("sorts problems first (error, high, medium, low) then clean, skipped, name", () => {
@@ -199,10 +183,7 @@ describe("buildFileTree", () => {
   it("marks an untouched heuristic on clean and skipped leaves", () => {
     const root = buildFileTree(
       toTreeEntries(
-        [
-          file({ path: "ok.ts", verdict: "clean" }),
-          file({ path: "out.ts", verdict: "skipped" }),
-        ],
+        [file({ path: "ok.ts", verdict: "clean" }), file({ path: "out.ts", verdict: "skipped" })],
         [],
       ),
     );

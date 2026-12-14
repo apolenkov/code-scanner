@@ -86,10 +86,7 @@ describe("matchFindings", () => {
 
   it("requires the same path and expands paths[] to every duplicate path", () => {
     const labels = [label("a", "one.env", 3, 3), label("b", "two.env", 3, 3)];
-    expect(matchedIds(labels, [found(["one.env", "two.env"], 3, 3)])).toEqual([
-      "a",
-      "b",
-    ]);
+    expect(matchedIds(labels, [found(["one.env", "two.env"], 3, 3)])).toEqual(["a", "b"]);
     expect(matchedIds(labels, [found(["other.env"], 3, 3)])).toEqual([]);
   });
 
@@ -103,10 +100,7 @@ describe("matchFindings", () => {
   });
 
   it("is one-to-one: one finding covers one label, the rest are missed", () => {
-    const labels = [
-      label("first", "a.ts", 1, 5),
-      label("second", "a.ts", 5, 9),
-    ];
+    const labels = [label("first", "a.ts", 1, 5), label("second", "a.ts", 5, 9)];
     const result = matchFindings(labels, [found(["a.ts"], 5, 5)], "kind");
     expect(result.pairs.map((pair) => pair.label.caseId)).toEqual(["first"]);
     expect(result.missed.map((row) => row.caseId)).toEqual(["second"]);
@@ -116,10 +110,7 @@ describe("matchFindings", () => {
     const labels = [label("late", "b.ts", 8, 8), label("early", "a.ts", 2, 2)];
     const findings = [found(["b.ts"], 8, 8), found(["a.ts"], 2, 2)];
     const result = matchFindings([...labels].reverse(), findings, "kind");
-    expect(result.pairs.map((pair) => pair.label.caseId)).toEqual([
-      "early",
-      "late",
-    ]);
+    expect(result.pairs.map((pair) => pair.label.caseId)).toEqual(["early", "late"]);
   });
 
   it("takes the earliest finding for a label and reports the overlap as a duplicate", () => {
@@ -138,9 +129,10 @@ describe("matchFindings", () => {
       [found(["a.ts"], 1, 1), found(["a.ts"], 20, 20), found(["z.ts"], 1, 1)],
       "kind",
     );
-    expect(
-      result.falsePositives.map(({ observation }) => observation.path).sort(),
-    ).toEqual(["a.ts", "z.ts"]);
+    expect(result.falsePositives.map(({ observation }) => observation.path).sort()).toEqual([
+      "a.ts",
+      "z.ts",
+    ]);
   });
 
   it("reports findings without a span apart from matches and false positives", () => {
@@ -161,9 +153,7 @@ describe("matchFindings", () => {
   });
 
   it("attributes a false positive on a hard-negative to that label", () => {
-    const labels = [
-      label("neg", "a.ts", 3, 3, { truth: "hard-neg", expectedBy: [] }),
-    ];
+    const labels = [label("neg", "a.ts", 3, 3, { truth: "hard-neg", expectedBy: [] })];
     const result = matchFindings(labels, [found(["a.ts"], 3, 3)], "kind");
     expect(result.pairs).toEqual([]);
     expect(result.missed).toEqual([]);
@@ -203,8 +193,7 @@ describe("ObservedFinding", () => {
       detectorVersion: "test",
     };
     expect(
-      matchFindings([label("l", "a.ts", 1, 1)], [asObserved(sample)], "kind")
-        .pairs,
+      matchFindings([label("l", "a.ts", 1, 1)], [asObserved(sample)], "kind").pairs,
     ).toHaveLength(1);
   });
 });

@@ -7,12 +7,7 @@ import { FileToolChips } from "./tool-chips.js";
 import { CompositionBar } from "./tree-composition-bar.js";
 import { FolderProgress } from "./tree-folder-progress.js";
 import { rowKey } from "./tree-keys.js";
-import {
-  type Glyph,
-  glyphFor,
-  splitHighlight,
-  TREE_GLYPHS,
-} from "./tree-labels.js";
+import { type Glyph, glyphFor, splitHighlight, TREE_GLYPHS } from "./tree-labels.js";
 import { MoreRow } from "./tree-more-row.js";
 
 /** One indent step in px; rows indent per tree level. */
@@ -27,20 +22,10 @@ const indentStyle = (level: number): { readonly paddingLeft: string } => ({
   paddingLeft: `${(level - 1) * INDENT_PX}px`,
 });
 
-const HighlightedName = ({
-  name,
-  query,
-}: {
-  readonly name: string;
-  readonly query: string;
-}) => (
+const HighlightedName = ({ name, query }: { readonly name: string; readonly query: string }) => (
   <>
     {splitHighlight(name, query).map((run) =>
-      run.hit ? (
-        <mark key={run.start}>{run.text}</mark>
-      ) : (
-        <span key={run.start}>{run.text}</span>
-      ),
+      run.hit ? <mark key={run.start}>{run.text}</mark> : <span key={run.start}>{run.text}</span>,
     )}
   </>
 );
@@ -58,11 +43,7 @@ const Badges = ({ node }: { readonly node: FileTreeNode }) => (
     {badge(TREE_GLYPHS.high, node.bySeverity.high, "high")}
     {badge(TREE_GLYPHS.medium, node.bySeverity.medium, "medium")}
     {badge(TREE_GLYPHS.low, node.bySeverity.low, "low")}
-    {badge(
-      TREE_GLYPHS.error,
-      node.errors,
-      node.errors === 1 ? "error" : "errors",
-    )}
+    {badge(TREE_GLYPHS.error, node.errors, node.errors === 1 ? "error" : "errors")}
   </span>
 );
 
@@ -112,13 +93,9 @@ const RowName = ({
   readonly scanning: boolean;
   readonly planned: number | undefined;
 }) => (
-  <span
-    className={`truncate ${node.worst === "clean" ? "text-ink-2" : "text-ink"}`}
-  >
+  <span className={`truncate ${node.worst === "clean" ? "text-ink-2" : "text-ink"}`}>
     <HighlightedName name={node.name} query={query} />
-    {!node.isFile && (
-      <FolderProgress node={node} planned={planned} scanning={scanning} />
-    )}
+    {!node.isFile && <FolderProgress node={node} planned={planned} scanning={scanning} />}
   </span>
 );
 

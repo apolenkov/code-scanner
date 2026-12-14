@@ -58,14 +58,7 @@ describe("subscribeToForeignRun", () => {
       getScan: () => (present ? runningScan : undefined),
     });
     const listener = vi.fn();
-    const unsubscribe = subscribeToForeignRun(
-      store,
-      "s1",
-      () => 0,
-      45_000,
-      1000,
-      listener,
-    );
+    const unsubscribe = subscribeToForeignRun(store, "s1", () => 0, 45_000, 1000, listener);
 
     present = false;
     vi.advanceTimersByTime(1000);
@@ -148,10 +141,7 @@ describe("historyProgress snapshot", () => {
     expect(historyProgress(store, "s1", () => 3000, 45_000)).toMatchObject({
       files: 26,
     });
-    const base = scanProgressDto(
-      { progressDone: 1, progressTotal: 2, progress: undefined },
-      0,
-    );
+    const base = scanProgressDto({ progressDone: 1, progressTotal: 2, progress: undefined }, 0);
     expect(base).not.toHaveProperty("files");
   });
 
@@ -178,14 +168,7 @@ describe("historyProgress snapshot", () => {
     };
     const store = fakeStore({ getScan: () => progress });
     const listener = vi.fn<(event: UiProgressEvent) => void>();
-    const unsubscribe = subscribeToForeignRun(
-      store,
-      "s1",
-      () => 0,
-      45_000,
-      1000,
-      listener,
-    );
+    const unsubscribe = subscribeToForeignRun(store, "s1", () => 0, 45_000, 1000, listener);
     progress = {
       ...runningScan,
       progress: {

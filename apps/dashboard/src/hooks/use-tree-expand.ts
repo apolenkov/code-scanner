@@ -2,12 +2,7 @@
  * `useTreeState` needs to reveal a selected path. Split from
  * use-tree-state.ts for the lint budget. */
 
-import {
-  type Dispatch,
-  type SetStateAction,
-  useCallback,
-  useState,
-} from "react";
+import { type Dispatch, type SetStateAction, useCallback, useState } from "react";
 
 import type { FileTreeNode } from "../model/file-tree.js";
 import { CHILD_LIMIT } from "../model/tree-visible.js";

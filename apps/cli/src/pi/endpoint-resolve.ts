@@ -4,16 +4,8 @@
 // special case. Anything short of two agreeing probes leaves the run unpinned,
 // with one line saying why (no value, key or address in it).
 
-import type {
-  CacheStore,
-  DeferredCacheStore,
-  PiFileConfig,
-} from "@codescan/core";
-import {
-  createDeferredCacheStore,
-  piPinsOf,
-  piProviderOf,
-} from "@codescan/core";
+import type { CacheStore, DeferredCacheStore, PiFileConfig } from "@codescan/core";
+import { createDeferredCacheStore, piPinsOf, piProviderOf } from "@codescan/core";
 import { piProfileDir, probeEndpointPin } from "@codescan/detectors";
 
 import type { Io } from "../io.js";
@@ -64,9 +56,7 @@ export const resolveEndpointPin = async (
 ): Promise<ResolvedInput> => {
   const pi = input.config.pi;
   if (!isEndpointPin(pi)) {
-    return piPinsOf(pi) === undefined
-      ? input
-      : { ...input, piPinSource: "config" };
+    return piPinsOf(pi) === undefined ? input : { ...input, piPinSource: "config" };
   }
   const provider = piProviderOf(input.config.piProvider);
   // Without the provider fields preflight names them; nothing to probe yet.

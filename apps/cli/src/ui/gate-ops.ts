@@ -7,10 +7,7 @@ import type { DetectorId } from "@codescan/core";
 import type { HistoryStore, ScanRecord } from "@codescan/history";
 import { HistoryOwnershipError } from "@codescan/history";
 
-import {
-  runStreamJob,
-  type UiAddStreamOperationOptions,
-} from "./add-stream.js";
+import { runStreamJob, type UiAddStreamOperationOptions } from "./add-stream.js";
 import { UiApiError } from "./api.js";
 import type { AddStreamRequest } from "./dto.js";
 import { hasStreamTails } from "./resume.js";
@@ -33,8 +30,7 @@ export const createUiStreamRetryOperation = (
     request: AddStreamRequest,
   ) => Promise<{ readonly jobId: number; readonly done: Promise<void> }>;
 } => ({
-  retryOne: (scanId, request) =>
-    runStreamJob(dependencies, scanId, request, "retry"),
+  retryOne: (scanId, request) => runStreamJob(dependencies, scanId, request, "retry"),
 });
 
 interface GateOpsDeps {
@@ -44,10 +40,7 @@ interface GateOpsDeps {
   readonly retry: GateOps;
 }
 
-export const requireScan = (
-  store: Pick<HistoryStore, "getScan">,
-  scanId: string,
-): ScanRecord => {
+export const requireScan = (store: Pick<HistoryStore, "getScan">, scanId: string): ScanRecord => {
   const record = store.getScan(scanId);
   if (record === undefined) {
     throw new UiApiError("not-found", "scan not found");
@@ -79,10 +72,7 @@ export const createSkipStream =
     Promise.resolve().then(() => {
       const record = requireScan(deps.store, scanId);
       if (!record.streams.includes(stream)) {
-        throw new UiApiError(
-          "invalid-request",
-          `stream "${stream}" is not part of this scan`,
-        );
+        throw new UiApiError("invalid-request", `stream "${stream}" is not part of this scan`);
       }
       const job = deps.jobs.get(scanId);
       if (job === undefined) {
@@ -90,23 +80,13 @@ export const createSkipStream =
       }
       const skipped = record.streamState?.skipped ?? [];
       if (skipped.includes(stream)) {
-        throw uiRunError(
-          "stream-not-skippable",
-          `stream "${stream}" is already skipped`,
-        );
+        throw uiRunError("stream-not-skippable", `stream "${stream}" is already skipped`);
       }
       if (!hasStreamTails(deps.store, scanId, stream)) {
-        throw uiRunError(
-          "stream-not-skippable",
-          `stream "${stream}" already finished`,
-        );
+        throw uiRunError("stream-not-skippable", `stream "${stream}" already finished`);
       }
       try {
-        deps.store.setStreamSkipped(
-          scanId,
-          [...skipped, stream],
-          job.ownerToken,
-        );
+        deps.store.setStreamSkipped(scanId, [...skipped, stream], job.ownerToken);
       } catch (error) {
         ownershipError(error);
       }
@@ -148,10 +128,7 @@ export const createFinishSkipped =
     const first = firstSkipped(skipped);
     const rest = skipped.slice(1);
     if (deps.jobs.has(scanId)) {
-      throw new UiApiError(
-        "scan-already-running",
-        "another scan is already running",
-      );
+      throw new UiApiError("scan-already-running", "another scan is already running");
     }
     const launched = await deps.retry.retryOne(scanId, {
       detectorId: first,
@@ -181,9 +158,7 @@ const continueSkipped = async (
   ) {
     return;
   }
-  const launched = await deps.retry
-    .retryOne(scanId, { detectorId: stream })
-    .catch(() => undefined);
+  const launched = await deps.retry.retryOne(scanId, { detectorId: stream }).catch(() => undefined);
   if (launched === undefined) return;
   return continueSkipped(deps, scanId, tail, launched.done);
 };

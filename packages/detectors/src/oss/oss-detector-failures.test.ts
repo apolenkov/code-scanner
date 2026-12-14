@@ -24,9 +24,7 @@ const finding = {
   excerpt: "secret",
 } as unknown as RawFindingInput;
 
-const findingsOf = (
-  values: readonly RawFindingInput[],
-): ReturnType<typeof mergeFindings> =>
+const findingsOf = (values: readonly RawFindingInput[]): ReturnType<typeof mergeFindings> =>
   values as unknown as ReturnType<typeof mergeFindings>;
 
 const runMock = vi.mocked(runGitleaksScan);
@@ -83,9 +81,7 @@ describe("createOssDetector failure results", () => {
       if (archive.status !== "error") return;
       expect(archive.code).toBe("oss-gitleaks-incomplete");
       expect(archive.findings).toEqual([finding]);
-      expect(archive.diagnostics?.map((entry) => entry.code)).toContain(
-        "oss-gitleaks-incomplete",
-      );
+      expect(archive.diagnostics?.map((entry) => entry.code)).toContain("oss-gitleaks-incomplete");
       expect(plain.status).toBe("ok");
     },
   );

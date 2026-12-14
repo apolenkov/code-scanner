@@ -25,11 +25,7 @@ const assertReceivable = (scan: ScanRecord, mode: AddStreamMode): void => {
     throwBusy();
   }
   if (scan.reveal) {
-    throw uiRunError(
-      "reveal-scan",
-      "reveal scans cannot receive more streams",
-      "reveal-scan",
-    );
+    throw uiRunError("reveal-scan", "reveal scans cannot receive more streams", "reveal-scan");
   }
   if (mode === "retry" && scan.status === "failed") return;
   if (
@@ -37,11 +33,7 @@ const assertReceivable = (scan: ScanRecord, mode: AddStreamMode): void => {
     scan.status !== "stopped-manual" &&
     scan.status !== "stopped-deadline"
   ) {
-    throw uiRunError(
-      INVALID_REQUEST,
-      "this scan cannot receive another stream",
-      "scan-incomplete",
-    );
+    throw uiRunError(INVALID_REQUEST, "this scan cannot receive another stream", "scan-incomplete");
   }
 };
 
@@ -54,11 +46,7 @@ export const requireStoredScan = (
   if (scan === undefined) throw uiRunError("not-found", "scan not found");
   assertReceivable(scan, mode);
   if (scan.request === undefined) {
-    throw uiRunError(
-      RESUME_MISMATCH,
-      SAVED_INPUTS_UNAVAILABLE,
-      "request-unavailable",
-    );
+    throw uiRunError(RESUME_MISMATCH, SAVED_INPUTS_UNAVAILABLE, "request-unavailable");
   }
   if (scan.request.judge === "jev") {
     throw uiRunError(
@@ -71,16 +59,10 @@ export const requireStoredScan = (
   return scan;
 };
 
-export const requireSavedRequest = (
-  scan: ScanRecord,
-): NonNullable<ScanRecord["request"]> => {
+export const requireSavedRequest = (scan: ScanRecord): NonNullable<ScanRecord["request"]> => {
   const savedRequest = scan.request;
   if (savedRequest === undefined) {
-    throw uiRunError(
-      RESUME_MISMATCH,
-      SAVED_INPUTS_UNAVAILABLE,
-      "request-unavailable",
-    );
+    throw uiRunError(RESUME_MISMATCH, SAVED_INPUTS_UNAVAILABLE, "request-unavailable");
   }
   return savedRequest;
 };
@@ -98,25 +80,15 @@ export const assertStreamRequest = (
   }
   if (mode === "add") {
     if (coveredByScan(scan, runs, request.detectorId, request.ossTools)) {
-      throw uiRunError(
-        "stream-present",
-        "the selected stream is already covered",
-      );
+      throw uiRunError("stream-present", "the selected stream is already covered");
     }
     return;
   }
   if (!coveredByScan(scan, runs, request.detectorId)) {
-    throw uiRunError(
-      INVALID_REQUEST,
-      "the selected stream is not part of this scan",
-    );
+    throw uiRunError(INVALID_REQUEST, "the selected stream is not part of this scan");
   }
-  const skipped =
-    scan.streamState?.skipped.includes(request.detectorId) ?? false;
+  const skipped = scan.streamState?.skipped.includes(request.detectorId) ?? false;
   if (!skipped && !hasStreamTails(store, scanId, request.detectorId)) {
-    throw uiRunError(
-      INVALID_REQUEST,
-      "the selected stream has no unfinished groups to retry",
-    );
+    throw uiRunError(INVALID_REQUEST, "the selected stream has no unfinished groups to retry");
   }
 };

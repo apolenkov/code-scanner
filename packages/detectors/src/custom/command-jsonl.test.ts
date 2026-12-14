@@ -25,20 +25,14 @@ describe("parseCustomJsonl", () => {
   });
 
   it("skips blank lines", () => {
-    const parsed = parseCustomJsonl(
-      `\n  \n${line({ kind: "agw-entity", excerpt: "x" })}\n\n`,
-    );
+    const parsed = parseCustomJsonl(`\n  \n${line({ kind: "agw-entity", excerpt: "x" })}\n\n`);
     expect(parsed.findings).toHaveLength(1);
     expect(parsed.invalidLines).toBe(0);
   });
 
   it("counts non-JSON lines as invalid without dropping valid ones", () => {
     const parsed = parseCustomJsonl(
-      [
-        "not json at all",
-        line({ kind: "person-name", excerpt: "Иван" }),
-        "{broken",
-      ].join("\n"),
+      ["not json at all", line({ kind: "person-name", excerpt: "Иван" }), "{broken"].join("\n"),
     );
     expect(parsed.findings).toHaveLength(1);
     expect(parsed.invalidLines).toBe(2);
@@ -65,17 +59,13 @@ describe("parseCustomJsonl", () => {
   });
 
   it("rejects lines with unknown keys (strict wire schema)", () => {
-    const parsed = parseCustomJsonl(
-      line({ kind: "person-name", excerpt: "x", rationale: "why" }),
-    );
+    const parsed = parseCustomJsonl(line({ kind: "person-name", excerpt: "x", rationale: "why" }));
     expect(parsed.findings).toHaveLength(0);
     expect(parsed.invalidLines).toBe(1);
   });
 
   it("rejects non-object JSON lines", () => {
-    const parsed = parseCustomJsonl(
-      ['"str"', "42", "[1,2]", "null"].join("\n"),
-    );
+    const parsed = parseCustomJsonl(['"str"', "42", "[1,2]", "null"].join("\n"));
     expect(parsed.findings).toHaveLength(0);
     expect(parsed.invalidLines).toBe(4);
   });
@@ -85,9 +75,7 @@ describe("parseCustomJsonl excerpt validation", () => {
   it("rejects a whitespace-only excerpt as an invalid line", () => {
     // " " passes a length check but carries no evidence the verifier could
     // match against the file text.
-    const parsed = parseCustomJsonl(
-      line({ kind: "person-name", excerpt: " ".repeat(3) }),
-    );
+    const parsed = parseCustomJsonl(line({ kind: "person-name", excerpt: " ".repeat(3) }));
     expect(parsed.findings).toEqual([]);
     expect(parsed.invalidLines).toBe(1);
   });

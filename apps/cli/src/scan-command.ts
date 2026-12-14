@@ -6,11 +6,7 @@
 
 import { access } from "node:fs/promises";
 
-import {
-  AGW_BASE_URL_ENV,
-  piProfileDir,
-  removeLiveTempDirsSync,
-} from "@codescan/detectors";
+import { AGW_BASE_URL_ENV, piProfileDir, removeLiveTempDirsSync } from "@codescan/detectors";
 import { defaultHistoryPath } from "@codescan/history";
 
 import type { ScanArgs } from "./args.js";
@@ -28,11 +24,7 @@ import {
 import { EXTERNAL_DISABLED_LINE, hasExternalCheck } from "./external-checks.js";
 import type { Io } from "./io.js";
 import { piPinSourceNote, resolveEndpointPin } from "./pi/endpoint-resolve.js";
-import {
-  fullScanDir,
-  readFullScanMark,
-  staleFullScanNote,
-} from "./pi/full-scan-mark.js";
+import { fullScanDir, readFullScanMark, staleFullScanNote } from "./pi/full-scan-mark.js";
 import type { HttpProbe } from "./preflight.js";
 import { runPreflight } from "./preflight.js";
 import { piPreflightFields } from "./preflight-pi.js";
@@ -52,10 +44,7 @@ const probeDelay = (): Promise<void> =>
 
 /** Health probes flap with the network — a single dropped probe must not
  * fail preflight, so the GET repeats within a small fixed budget. */
-const httpProbe = async (
-  url: string,
-  attemptsLeft = PROBE_ATTEMPTS,
-): Promise<HttpProbe> => {
+const httpProbe = async (url: string, attemptsLeft = PROBE_ATTEMPTS): Promise<HttpProbe> => {
   const probe = await httpProbeOnce(url);
   if (probe.ok || attemptsLeft === 1) {
     return probe;
@@ -80,22 +69,13 @@ const existsProbe = async (path: string): Promise<boolean> =>
 
 /** Insurance line for endpoint pins (ADR 0023): the cache may still serve
  * verdicts from a deployment nobody re-checked. */
-const printStaleFullScan = async (
-  input: ResolvedInput,
-  io: Io,
-): Promise<void> => {
+const printStaleFullScan = async (input: ResolvedInput, io: Io): Promise<void> => {
   if (input.piPinSource !== "endpoint") return;
-  const stale = staleFullScanNote(
-    Date.now(),
-    await readFullScanMark(fullScanDir(io.env)),
-  );
+  const stale = staleFullScanNote(Date.now(), await readFullScanMark(fullScanDir(io.env)));
   if (stale !== undefined) io.out(`${stale}\n`);
 };
 
-const printPreflight = async (
-  input: ResolvedInput,
-  io: Io,
-): Promise<number> => {
+const printPreflight = async (input: ResolvedInput, io: Io): Promise<number> => {
   const preflight = await runPreflight(
     {
       targetDir: input.targetDir,
@@ -129,8 +109,7 @@ const printPreflight = async (
   return preflight.issues.length === 0 ? EXIT_CLEAN : EXIT_ERROR;
 };
 
-type PreparedScan =
-  { readonly exitCode: number } | { readonly input: ResolvedInput };
+type PreparedScan = { readonly exitCode: number } | { readonly input: ResolvedInput };
 
 const prepareScan = async (
   args: ScanArgs,
@@ -235,21 +214,13 @@ const openCentral = (
       historyPath: env.CODESCAN_HISTORY_PATH,
     });
   } catch (error) {
-    io.err(
-      centralFailureMessage(
-        error,
-        env.CODESCAN_HISTORY_PATH ?? defaultHistoryPath(),
-      ),
-    );
+    io.err(centralFailureMessage(error, env.CODESCAN_HISTORY_PATH ?? defaultHistoryPath()));
     return undefined;
   }
 };
 
 /** Runs `code-scanner scan`: returns the process exit code. */
-export const runScanCommand = async (
-  args: ScanArgs,
-  io: Io,
-): Promise<number> => {
+export const runScanCommand = async (args: ScanArgs, io: Io): Promise<number> => {
   const envSnapshot = { ...io.env };
   const scanIo = { ...io, env: envSnapshot };
   // Key and file first: a rejected baseline must not open the history or
@@ -265,17 +236,9 @@ export const runScanCommand = async (
   }
   const stopSignals = installStopSignals(controller);
   try {
-    const code = await runResolvedScan(
-      args,
-      scanIo,
-      controller,
-      central,
-      baseline,
-    );
+    const code = await runResolvedScan(args, scanIo, controller, central, baseline);
     const signal = stopSignals.stopped();
-    return signal === undefined || code === EXIT_ERROR
-      ? code
-      : STOP_SIGNAL_EXIT[signal];
+    return signal === undefined || code === EXIT_ERROR ? code : STOP_SIGNAL_EXIT[signal];
   } finally {
     stopSignals.uninstall();
     closeCentralRun(central, io);

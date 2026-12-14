@@ -65,11 +65,9 @@ const scanSummary = (outcome: ScanOutcome) => {
     counts: {
       files: outcome.files.length,
       findings: outcome.findings.length,
-      flagged: outcome.files.filter((file) => file.verdict === "flagged")
-        .length,
+      flagged: outcome.files.filter((file) => file.verdict === "flagged").length,
       clean: outcome.files.filter((file) => file.verdict === "clean").length,
-      skipped: outcome.files.filter((file) => file.verdict === "skipped")
-        .length,
+      skipped: outcome.files.filter((file) => file.verdict === "skipped").length,
       errors: outcome.files.filter((file) => file.verdict === "error").length,
     },
   };
@@ -92,19 +90,13 @@ interface UiJobState {
   closed: boolean;
 }
 
-const closeBuilt = async (
-  state: UiJobState,
-  built: BuiltDetectors,
-): Promise<void> => {
+const closeBuilt = async (state: UiJobState, built: BuiltDetectors): Promise<void> => {
   if (state.closed) return;
   state.closed = true;
   await built.close();
 };
 
-const finishUiJob = async (
-  input: UiJobExecution,
-  state: UiJobState,
-): Promise<void> => {
+const finishUiJob = async (input: UiJobExecution, state: UiJobState): Promise<void> => {
   try {
     await closeBuilt(state, input.built);
   } catch {

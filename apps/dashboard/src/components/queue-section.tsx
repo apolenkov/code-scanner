@@ -12,14 +12,8 @@ import type { UrlState } from "../model/url-state.js";
 
 /** A modified or non-primary click belongs to the browser (new tab, new
  * window): only a plain left click becomes an in-app navigation. */
-const isBrowserNavigation = (
-  event: React.MouseEvent<HTMLAnchorElement>,
-): boolean =>
-  event.button !== 0 ||
-  event.metaKey ||
-  event.ctrlKey ||
-  event.shiftKey ||
-  event.altKey;
+const isBrowserNavigation = (event: React.MouseEvent<HTMLAnchorElement>): boolean =>
+  event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 
 export const useQueue = (api: DashboardApi) => {
   const snapshot = useResource(useCallback(() => api.queue(), [api]));
@@ -35,9 +29,7 @@ export const useQueue = (api: DashboardApi) => {
       await api.cancelQueued(ticketId);
       snapshot.reload();
     } catch (error) {
-      setCancelError(
-        error instanceof Error ? error.message : "Could not cancel the scan",
-      );
+      setCancelError(error instanceof Error ? error.message : "Could not cancel the scan");
     } finally {
       setCancelling(null);
     }
@@ -121,9 +113,7 @@ const QueueContent = ({
   }
   return (
     <div className="mt-1 space-y-1">
-      {snapshot.active !== null && (
-        <ActiveRow active={snapshot.active} setUrl={setUrl} />
-      )}
+      {snapshot.active !== null && <ActiveRow active={snapshot.active} setUrl={setUrl} />}
       {queue.cancelError !== null && (
         <p role="alert" className="text-xs text-sev-high">
           {queue.cancelError}
@@ -134,11 +124,7 @@ const QueueContent = ({
   );
 };
 
-const TicketList = ({
-  queue,
-}: {
-  readonly queue: ReturnType<typeof useQueue>;
-}) => {
+const TicketList = ({ queue }: { readonly queue: ReturnType<typeof useQueue> }) => {
   const snapshot = queue.snapshot;
   if (snapshot === undefined || snapshot.items.length === 0) {
     return <p className="py-1 text-xs text-ink-2">Nothing queued</p>;

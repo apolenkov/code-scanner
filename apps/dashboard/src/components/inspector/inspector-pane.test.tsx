@@ -121,21 +121,15 @@ describe("InspectorPane", () => {
       contextAvailable: true,
       headSha: "a1b2c3d",
     } as const;
-    const { rerender } = render(
-      <InspectorPane {...props} selected="src/a.ts" />,
-    );
+    const { rerender } = render(<InspectorPane {...props} selected="src/a.ts" />);
     fireEvent.click(screen.getByRole("button", { name: "Show in context" }));
     fireEvent.click(screen.getByRole("button", { name: "Show line" }));
-    await waitFor(() =>
-      expect(screen.getByText("secret line twelve")).toBeDefined(),
-    );
+    await waitFor(() => expect(screen.getByText("secret line twelve")).toBeDefined());
     expect(context).toHaveBeenCalledWith("s1", "src/a.ts", 12);
 
     rerender(<InspectorPane {...props} selected="src/b.ts" />);
     expect(screen.queryByText("secret line twelve")).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "Show in context" }),
-    ).toBeDefined();
+    expect(screen.getByRole("button", { name: "Show in context" })).toBeDefined();
     expect(context).toHaveBeenCalledTimes(1);
     // High severity asks again under the new file.
     fireEvent.click(screen.getByRole("button", { name: "Show in context" }));

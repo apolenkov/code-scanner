@@ -1,11 +1,4 @@
-import {
-  mkdir,
-  mkdtemp,
-  realpath,
-  rm,
-  symlink,
-  writeFile,
-} from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -77,29 +70,19 @@ describe("dashboard folder browser", () => {
   it("skips a self-referential symlink instead of failing the listing", async () => {
     await mkdir(join(home, "plain"));
     await symlink("loop", join(home, "loop"));
-    expect((await list()).entries.map((entry) => entry.name)).toEqual([
-      "plain",
-    ]);
+    expect((await list()).entries.map((entry) => entry.name)).toEqual(["plain"]);
   });
 
   it("shows hidden directories only on request and never exposes secret directory aliases", async () => {
-    for (const name of [
-      "visible",
-      ".notes",
-      ".ssh",
-      ".gnupg",
-      ".aws",
-      ".code-scanner",
-    ]) {
+    for (const name of ["visible", ".notes", ".ssh", ".gnupg", ".aws", ".code-scanner"]) {
       await mkdir(join(home, name));
     }
     await symlink(join(home, ".ssh"), join(home, "secret-alias"));
-    expect((await list()).entries.map((entry) => entry.name)).toEqual([
+    expect((await list()).entries.map((entry) => entry.name)).toEqual(["visible"]);
+    expect((await list(query(undefined, "1"))).entries.map((entry) => entry.name)).toEqual([
+      ".notes",
       "visible",
     ]);
-    expect(
-      (await list(query(undefined, "1"))).entries.map((entry) => entry.name),
-    ).toEqual([".notes", "visible"]);
   });
 
   it("answers identically for present and missing paths behind an external symlink", async () => {
@@ -138,9 +121,7 @@ describe("dashboard folder browser", () => {
     await mkdir(join(base, "outside"));
     await mkdir(join(home, "plain"));
     await symlink(join(base, "outside"), join(home, "escape"));
-    expect((await list()).entries.map((entry) => entry.name)).toEqual([
-      "plain",
-    ]);
+    expect((await list()).entries.map((entry) => entry.name)).toEqual(["plain"]);
     await expect(list(query(join(home, "escape")))).rejects.toMatchObject({
       code: "outside-home",
       status: 403,
@@ -175,15 +156,12 @@ describe("dashboard folder browser", () => {
     }
   });
 
-  it.each(["relative", "", "/bad\0path"])(
-    "rejects invalid path %j",
-    async (path) => {
-      await expect(list(query(path))).rejects.toMatchObject({
-        code: "invalid-request",
-        status: 422,
-      });
-    },
-  );
+  it.each(["relative", "", "/bad\0path"])("rejects invalid path %j", async (path) => {
+    await expect(list(query(path))).rejects.toMatchObject({
+      code: "invalid-request",
+      status: 422,
+    });
+  });
 
   it("distinguishes a missing path from a regular file without exposing filesystem errors", async () => {
     await writeFile(join(home, "file.txt"), "data");
@@ -233,9 +211,7 @@ describe("dashboard folder browser", () => {
     await symlink(base, join(home, "zz-escape"));
     const skipped = await list();
     expect(skipped.entries).toHaveLength(2000);
-    expect(skipped.entries.some((entry) => entry.name === "zz-escape")).toBe(
-      false,
-    );
+    expect(skipped.entries.some((entry) => entry.name === "zz-escape")).toBe(false);
     expect(skipped.truncated).toBe(true);
   });
 });

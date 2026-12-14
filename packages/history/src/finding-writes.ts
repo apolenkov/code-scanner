@@ -16,18 +16,14 @@ const OSS_SUBSET_ENGINES: Readonly<Record<string, string>> = {
 };
 
 const ruleIdsJsonFor = (ruleId: string | undefined): string | null =>
-  ruleId !== undefined && isFindingRuleId(ruleId)
-    ? JSON.stringify([ruleId])
-    : null;
+  ruleId !== undefined && isFindingRuleId(ruleId) ? JSON.stringify([ruleId]) : null;
 
 /** Streams this emission brought to clean-or-flagged completion on this
  * content version — the head-matched `<sha>|<streamKey>` resume keys. */
 const checkedStreamKeys = (group: GroupCompleted): readonly string[] =>
   group.resumeKeys
     .map(parseContentResumeKey)
-    .flatMap((parts) =>
-      parts?.sha256 === group.sha256 ? [parts.streamKey] : [],
-    );
+    .flatMap((parts) => (parts?.sha256 === group.sha256 ? [parts.streamKey] : []));
 
 /** Supersedes earlier rows of every stream this emission completed;
  * findings it re-emits are revived by the insert's conflict branch.
@@ -62,10 +58,7 @@ const runStreamKey = (
   ctx: { readonly stmts: FileWriteStatements },
   runId: number | undefined,
 ): string | null => {
-  const key =
-    runId === undefined
-      ? undefined
-      : ctx.stmts.runStreamKey.get(runId)?.detector_id;
+  const key = runId === undefined ? undefined : ctx.stmts.runStreamKey.get(runId)?.detector_id;
   return typeof key === "string" ? key : null;
 };
 

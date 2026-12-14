@@ -17,13 +17,10 @@ export const openStore = (): ReturnType<typeof openHistory> => {
 
 export const cleanupFixtures = () => {
   for (const store of stores.splice(0)) store.close();
-  for (const root of roots.splice(0))
-    rmSync(root, { recursive: true, force: true });
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 };
 
-export const requestSnapshot = (
-  over: Partial<ScanRequestSnapshot> = {},
-): ScanRequestSnapshot => ({
+export const requestSnapshot = (over: Partial<ScanRequestSnapshot> = {}): ScanRequestSnapshot => ({
   v: 1,
   streams: ["agw"],
   judge: "off",
@@ -53,10 +50,7 @@ export const openScanWith = (
   });
 };
 
-export const detailOf = (
-  store: ReturnType<typeof openHistory>,
-  scanId: string,
-) => {
+export const detailOf = (store: ReturnType<typeof openHistory>, scanId: string) => {
   const record = store.getScan(scanId);
   if (record === undefined) throw new Error("expected scan row");
   return buildScanDetail(uiReadStoreFrom(store), undefined, record);

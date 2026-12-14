@@ -15,13 +15,8 @@ export type KeyDigest = (message: string) => string;
 const SEPARATOR = "\0";
 
 /** One key per path of the duplicate group: digest(kind NUL path NUL excerpt). */
-export const baselineKeysOf = (
-  finding: KeyedFinding,
-  digest: KeyDigest,
-): readonly string[] =>
-  finding.paths.map((path) =>
-    digest([finding.kind, path, finding.excerpt].join(SEPARATOR)),
-  );
+export const baselineKeysOf = (finding: KeyedFinding, digest: KeyDigest): readonly string[] =>
+  finding.paths.map((path) => digest([finding.kind, path, finding.excerpt].join(SEPARATOR)));
 
 /** Unspent accepted occurrences. A class on purpose: copying the map per
  * spend would be quadratic in the findings of a run. */
@@ -36,10 +31,7 @@ class Ledger {
   take(keys: readonly string[]): boolean {
     const need = new Map<string, number>();
     for (const key of keys) need.set(key, (need.get(key) ?? 0) + 1);
-    if (
-      need.size === 0 ||
-      ![...need].every(([key, count]) => (this.left.get(key) ?? 0) >= count)
-    ) {
+    if (need.size === 0 || ![...need].every(([key, count]) => (this.left.get(key) ?? 0) >= count)) {
       return false;
     }
     for (const [key, count] of need) {

@@ -94,9 +94,7 @@ const binaryGroup = (): GroupCompleted => {
 };
 
 const piStatuses = (store: HistoryStore) =>
-  Object.fromEntries(
-    store.files("scan-1").map((row) => [row.path, row.streams.get("pi")]),
-  );
+  Object.fromEntries(store.files("scan-1").map((row) => [row.path, row.streams.get("pi")]));
 
 describe("a pi stream added to an oss scan", () => {
   it("records the files pi never receives while the run is open", () => {

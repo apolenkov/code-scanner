@@ -152,9 +152,7 @@ describe("useScanProgress", () => {
       old.onError?.();
     });
     expect(result.current.progress?.done).toBe(2);
-    expect(result.current.phases.map((phase) => phase.name)).toEqual([
-      "new scan",
-    ]);
+    expect(result.current.phases.map((phase) => phase.name)).toEqual(["new scan"]);
     expect(result.current.terminal).toBeNull();
     expect(result.current.mode).toBe("sse");
   });
@@ -222,9 +220,7 @@ describe("useScanProgress", () => {
 
   it("stops polling on a terminal scan status", async () => {
     const { factory, streams } = makeStreamFactory();
-    const api = makeApi(
-      makeScanDetail({ status: "completed", progress: { done: 9, total: 9 } }),
-    );
+    const api = makeApi(makeScanDetail({ status: "completed", progress: { done: 9, total: 9 } }));
     const { result } = renderHook(() =>
       useScanProgress("s1", {
         api,
@@ -292,9 +288,7 @@ describe("useScanProgress", () => {
           },
         }),
       )
-      .mockResolvedValueOnce(
-        makeScanDetail({ status: "stopped-deadline", activeJob: null }),
-      );
+      .mockResolvedValueOnce(makeScanDetail({ status: "stopped-deadline", activeJob: null }));
     const { result } = renderHook(() =>
       useScanProgress("s1", {
         api,
@@ -364,9 +358,7 @@ describe("useScanProgress over EventSource", () => {
       this.closed = true;
     }
     emit(type: string, data: unknown) {
-      this.listeners.get(type)?.(
-        new MessageEvent(type, { data: JSON.stringify(data) }),
-      );
+      this.listeners.get(type)?.(new MessageEvent(type, { data: JSON.stringify(data) }));
     }
   }
 

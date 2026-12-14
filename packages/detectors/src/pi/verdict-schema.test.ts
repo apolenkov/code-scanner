@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  parseModelJson,
-  parsePiVerdict,
-  verifyVerdictFindings,
-} from "./verdict-schema.js";
+import { parseModelJson, parsePiVerdict, verifyVerdictFindings } from "./verdict-schema.js";
 
 const VALID = JSON.stringify({
   findings: [
@@ -41,9 +37,7 @@ describe("parsePiVerdict", () => {
     "accepts %s in the full-mode baseline schema",
     (kind) => {
       const response = JSON.stringify({
-        findings: [
-          { kind, line: 1, excerpt: "sensitive", rationale: "verified" },
-        ],
+        findings: [{ kind, line: 1, excerpt: "sensitive", rationale: "verified" }],
       });
       expect(parsePiVerdict(response)?.findings[0]?.kind).toBe(kind);
     },
@@ -57,25 +51,19 @@ describe("parsePiVerdict", () => {
     [
       "invalid kind",
       {
-        findings: [
-          { kind: "agw-entity", line: 1, excerpt: "x", rationale: "r" },
-        ],
+        findings: [{ kind: "agw-entity", line: 1, excerpt: "x", rationale: "r" }],
       },
     ],
     [
       "line = 0",
       {
-        findings: [
-          { kind: "person-name", line: 0, excerpt: "x", rationale: "r" },
-        ],
+        findings: [{ kind: "person-name", line: 0, excerpt: "x", rationale: "r" }],
       },
     ],
     [
       "empty excerpt",
       {
-        findings: [
-          { kind: "person-name", line: 1, excerpt: "", rationale: "r" },
-        ],
+        findings: [{ kind: "person-name", line: 1, excerpt: "", rationale: "r" }],
       },
     ],
     [
@@ -92,10 +80,7 @@ describe("parsePiVerdict", () => {
         ],
       },
     ],
-    [
-      "missing rationale",
-      { findings: [{ kind: "person-name", line: 1, excerpt: "x" }] },
-    ],
+    ["missing rationale", { findings: [{ kind: "person-name", line: 1, excerpt: "x" }] }],
   ])("reject: %s", (_label, input) => {
     const text = typeof input === "string" ? input : JSON.stringify(input);
     expect(parsePiVerdict(text)).toBeUndefined();
@@ -103,8 +88,7 @@ describe("parsePiVerdict", () => {
 });
 
 describe("verifyVerdictFindings", () => {
-  const source =
-    "line one\napi.northwind.example here\nline three\nИван Петров\n";
+  const source = "line one\napi.northwind.example here\nline three\nИван Петров\n";
 
   const finding = (line: number, excerpt: string) => ({
     kind: "internal-domain" as const,
@@ -133,27 +117,21 @@ describe("verifyVerdictFindings", () => {
   });
 
   it("excerpt absent → dropped", () => {
-    const { verified, dropped } = verifyVerdictFindings(
-      [finding(1, "not in file")],
-      source,
-    );
+    const { verified, dropped } = verifyVerdictFindings([finding(1, "not in file")], source);
     expect(verified).toHaveLength(0);
     expect(dropped).toBe(1);
   });
 });
 
 describe("parseModelJson", () => {
-  const rawTab =
-    '{"findings":[{"kind":"person-name","line":1,"excerpt":"a\tb","rationale":"r"}]}';
+  const rawTab = '{"findings":[{"kind":"person-name","line":1,"excerpt":"a\tb","rationale":"r"}]}';
 
   it("accepts a raw tab inside a string literal (plain JSON.parse rejects it)", () => {
     expect(() => {
       JSON.parse(rawTab);
     }).toThrow();
     expect(parseModelJson(rawTab)).toEqual({
-      findings: [
-        { kind: "person-name", line: 1, excerpt: "a\tb", rationale: "r" },
-      ],
+      findings: [{ kind: "person-name", line: 1, excerpt: "a\tb", rationale: "r" }],
     });
   });
 
@@ -175,9 +153,7 @@ describe("parseModelJson", () => {
       '{\n  "findings": [\n    {\n      "kind": "person-name",\n      "line": 1,\n' +
       '      "excerpt": "a\tb",\n      "rationale": "r"\n    }\n  ]\n}';
     expect(parseModelJson(text)).toEqual({
-      findings: [
-        { kind: "person-name", line: 1, excerpt: "a\tb", rationale: "r" },
-      ],
+      findings: [{ kind: "person-name", line: 1, excerpt: "a\tb", rationale: "r" }],
     });
   });
 

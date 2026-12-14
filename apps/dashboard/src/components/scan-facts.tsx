@@ -8,11 +8,7 @@ import { formatCount, pluralize } from "../model/format.js";
 
 const SEVERITIES = ["high", "medium", "low"] as const;
 
-export const EngineTags = ({
-  streams,
-}: {
-  readonly streams: readonly string[];
-}) => (
+export const EngineTags = ({ streams }: { readonly streams: readonly string[] }) => (
   <span className="inline-flex flex-wrap items-center gap-1">
     {streams.map((stream) => (
       <StreamTag key={stream} stream={stream} />
@@ -37,9 +33,7 @@ export const SeverityCounts = ({ counts }: { readonly counts: ScanCounts }) => {
   return (
     <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
       {buckets.length === 0 ? (
-        <span className="text-ink">
-          {pluralize(counts.findings, "finding")}
-        </span>
+        <span className="text-ink">{pluralize(counts.findings, "finding")}</span>
       ) : (
         buckets.map(({ severity, count }) => (
           <span key={severity} className="inline-flex items-center gap-1">

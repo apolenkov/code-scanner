@@ -35,11 +35,7 @@ const RETRIABLE_CODES: ReadonlySet<string> = new Set([
 const isRetriable = (code: string | undefined): boolean =>
   code !== undefined && RETRIABLE_CODES.has(code);
 
-const mayRetry = (
-  code: string | undefined,
-  attempt: number,
-  signal: AbortSignal,
-): boolean =>
+const mayRetry = (code: string | undefined, attempt: number, signal: AbortSignal): boolean =>
   isRetriable(code) && attempt < PI_VERDICT_MAX_ATTEMPTS && !signal.aborted;
 
 const addUsage = (

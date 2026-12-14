@@ -49,9 +49,7 @@ export const createCustomDetector = (
     return {
       id: config.id,
       version,
-      ...(config.concurrency === undefined
-        ? {}
-        : { concurrency: config.concurrency }),
+      ...(config.concurrency === undefined ? {} : { concurrency: config.concurrency }),
       scan: (input) =>
         scanCommand(input, config, {
           childEnv,
@@ -65,9 +63,7 @@ export const createCustomDetector = (
   return {
     id: config.id,
     version,
-    ...(config.concurrency === undefined
-      ? {}
-      : { concurrency: config.concurrency }),
+    ...(config.concurrency === undefined ? {} : { concurrency: config.concurrency }),
     scan: (input) => scanHttp(input, config, headers, version, deps.fetchImpl),
   };
 };

@@ -90,9 +90,7 @@ export const extractJsonCandidate = (text: string): string | undefined => {
   }
   const open = trimmed.indexOf(BRACE_OPEN);
   const close = trimmed.lastIndexOf(BRACE_CLOSE);
-  return open !== -1 && close > open
-    ? trimmed.slice(open, close + 1)
-    : undefined;
+  return open !== -1 && close > open ? trimmed.slice(open, close + 1) : undefined;
 };
 
 const STRING_LITERAL = /"(?:[^"\\]|\\.)*"/gsu;
@@ -105,9 +103,7 @@ const LITERAL_TOKEN = /\\.|./gsu;
 const escapeControlsInStrings = (text: string): string =>
   text.replaceAll(STRING_LITERAL, (literal) =>
     (literal.match(LITERAL_TOKEN) ?? [])
-      .map((token) =>
-        token < " " ? JSON.stringify(token).slice(1, -1) : token,
-      )
+      .map((token) => (token < " " ? JSON.stringify(token).slice(1, -1) : token))
       .join(""),
   );
 
@@ -154,11 +150,7 @@ export const parsePiVerdict = (text: string): PiVerdict | undefined => {
 /** Line tolerance: models drift by ±1 near boundaries. */
 const LINE_TOLERANCE = 1;
 
-const excerptOnLine = (
-  excerpt: string,
-  lines: readonly string[],
-  line: number,
-): boolean => {
+const excerptOnLine = (excerpt: string, lines: readonly string[], line: number): boolean => {
   const probe = lines[line - 1];
   return probe?.includes(excerpt) ?? false;
 };
@@ -179,9 +171,7 @@ const locateExcerpt = (
  * the real position. Returns verified findings and the number dropped;
  * dropped findings are recorded via file-level diagnostics.
  */
-export const verifyQuotedFindings = <
-  T extends { line: number; excerpt: string },
->(
+export const verifyQuotedFindings = <T extends { line: number; excerpt: string }>(
   verdict: readonly T[],
   sourceText: string,
 ): {

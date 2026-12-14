@@ -5,11 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { CustomSpawnFn } from "./command.adapter.js";
 import { createCustomDetector } from "./custom.detector.js";
 import type { CustomCommandConfig, CustomHttpConfig } from "./custom-config.js";
-import {
-  CUSTOM_ADAPTER_VERSION,
-  customDetectorVersion,
-  requiredEnvVars,
-} from "./custom-config.js";
+import { CUSTOM_ADAPTER_VERSION, customDetectorVersion, requiredEnvVars } from "./custom-config.js";
 
 // The strict `customDetectors` schema is validated upstream by core's
 // parseCustomDetectors (config-file.adapter.test.ts covers rejection
@@ -48,9 +44,7 @@ describe("requiredEnvVars", () => {
 describe("customDetectorVersion", () => {
   it("embeds adapter version, id and a config hash", () => {
     const version = customDetectorVersion(httpConfig);
-    expect(version.startsWith(`${CUSTOM_ADAPTER_VERSION}:extcheck:`)).toBe(
-      true,
-    );
+    expect(version.startsWith(`${CUSTOM_ADAPTER_VERSION}:extcheck:`)).toBe(true);
   });
 
   it("hashes material in code-unit key order, not the host collation", () => {
@@ -84,20 +78,18 @@ describe("customDetectorVersion", () => {
       headersEnv: { "X-Api-Key": "EXTCHECK_API_KEY" },
       id: "extcheck",
     };
-    expect(customDetectorVersion(httpConfig)).toBe(
-      customDetectorVersion(reordered),
-    );
+    expect(customDetectorVersion(httpConfig)).toBe(customDetectorVersion(reordered));
   });
 });
 
 describe("createCustomDetector — env resolution", () => {
   it("throws custom-missing-env naming the env var and detector id", () => {
-    expect(() =>
-      createCustomDetector(httpConfig, { envImpl: {}, cwd: "/cfg" }),
-    ).toThrow(/EXTCHECK_API_KEY/);
-    expect(() =>
-      createCustomDetector(httpConfig, { envImpl: {}, cwd: "/cfg" }),
-    ).toThrow(/extcheck/);
+    expect(() => createCustomDetector(httpConfig, { envImpl: {}, cwd: "/cfg" })).toThrow(
+      /EXTCHECK_API_KEY/,
+    );
+    expect(() => createCustomDetector(httpConfig, { envImpl: {}, cwd: "/cfg" })).toThrow(
+      /extcheck/,
+    );
   });
 
   it("constructs when the referenced env vars exist", () => {

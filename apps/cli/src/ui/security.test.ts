@@ -15,19 +15,14 @@ interface FakeRequest {
 const gate = (req: FakeRequest, token?: string) =>
   gateUiRequest(req, { port: PORT, ...(token === undefined ? {} : { token }) });
 
-const gateWith = (
-  req: FakeRequest,
-  options: { token: string; session: UiSession },
-) =>
+const gateWith = (req: FakeRequest, options: { token: string; session: UiSession }) =>
   gateUiRequest(req, {
     port: PORT,
     token: options.token,
     session: options.session,
   });
 
-const okGet = (
-  headers: Readonly<Record<string, string>> = {},
-): FakeRequest => ({
+const okGet = (headers: Readonly<Record<string, string>> = {}): FakeRequest => ({
   method: "GET",
   url: "/",
   headers: { host: `127.0.0.1:${PORT}`, ...headers },
@@ -111,10 +106,7 @@ describe("gateUiRequest — methods", () => {
 });
 
 describe("gateUiRequest — probing read", () => {
-  const streams = (
-    query: string,
-    headers: Readonly<Record<string, string>> = {},
-  ): FakeRequest => ({
+  const streams = (query: string, headers: Readonly<Record<string, string>> = {}): FakeRequest => ({
     method: "GET",
     url: `/api/streams${query}`,
     headers: { host: `127.0.0.1:${PORT}`, ...headers },
@@ -126,9 +118,7 @@ describe("gateUiRequest — probing read", () => {
   });
 
   it("allows check=1 with the header and the static catalog without it", () => {
-    expect(
-      gate(streams("?check=1&fresh=1", { "x-codescan-request": "1" })),
-    ).toBeUndefined();
+    expect(gate(streams("?check=1&fresh=1", { "x-codescan-request": "1" }))).toBeUndefined();
     expect(gate(streams(""))).toBeUndefined();
   });
 });
@@ -204,12 +194,8 @@ describe("gateUiRequest — UI token", () => {
 
   it("accepts the token via header, bearer or ?token= (EventSource cannot set headers)", () => {
     expect(gate(okGet({ "x-codescan-token": TOKEN }), TOKEN)).toBeUndefined();
-    expect(
-      gate(okGet({ authorization: `Bearer ${TOKEN}` }), TOKEN),
-    ).toBeUndefined();
-    expect(
-      gate({ ...okGet(), url: `/?token=${TOKEN}` }, TOKEN),
-    ).toBeUndefined();
+    expect(gate(okGet({ authorization: `Bearer ${TOKEN}` }), TOKEN)).toBeUndefined();
+    expect(gate({ ...okGet(), url: `/?token=${TOKEN}` }, TOKEN)).toBeUndefined();
   });
 
   it("applies the token check to mutations too", () => {
@@ -243,14 +229,9 @@ describe("gateUiRequest — session cookie", () => {
   const sessionCookie = { cookie: `codescan-ui-${PORT}=${session.secret}` };
 
   it("accepts the per-server session cookie on any path", () => {
+    expect(gateWith(okGet(sessionCookie), { token: TOKEN, session })).toBeUndefined();
     expect(
-      gateWith(okGet(sessionCookie), { token: TOKEN, session }),
-    ).toBeUndefined();
-    expect(
-      gateWith(
-        { ...okGet(sessionCookie), url: "/api/health" },
-        { token: TOKEN, session },
-      ),
+      gateWith({ ...okGet(sessionCookie), url: "/api/health" }, { token: TOKEN, session }),
     ).toBeUndefined();
   });
 
@@ -261,9 +242,7 @@ describe("gateUiRequest — session cookie", () => {
       `xcodescan-ui-${PORT}=${session.secret}`,
       `codescan-ui-${PORT}=${mint().secret}`,
     ]) {
-      expect(
-        gateWith(okGet({ cookie }), { token: TOKEN, session }),
-      ).toMatchObject({ status: 403 });
+      expect(gateWith(okGet({ cookie }), { token: TOKEN, session })).toMatchObject({ status: 403 });
     }
   });
 
@@ -278,13 +257,10 @@ describe("gateUiRequest — session cookie", () => {
 
   it("picks the cookie out of a multi-cookie header", () => {
     expect(
-      gateWith(
-        okGet({ cookie: `a=1; codescan-ui-${PORT}=${session.secret}; b=2` }),
-        {
-          token: TOKEN,
-          session,
-        },
-      ),
+      gateWith(okGet({ cookie: `a=1; codescan-ui-${PORT}=${session.secret}; b=2` }), {
+        token: TOKEN,
+        session,
+      }),
     ).toBeUndefined();
   });
 
@@ -296,10 +272,7 @@ describe("gateUiRequest — session cookie", () => {
       }),
     ).toMatchObject({ status: 403 });
     expect(
-      gateWith(
-        { ...okGet(sessionCookie), url: "/?token=wrong" },
-        { token: TOKEN, session },
-      ),
+      gateWith({ ...okGet(sessionCookie), url: "/?token=wrong" }, { token: TOKEN, session }),
     ).toMatchObject({ status: 403 });
   });
 

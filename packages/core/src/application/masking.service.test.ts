@@ -41,9 +41,7 @@ describe("maskSecret", () => {
 
 describe("maskExcerpt", () => {
   it("returns the raw value when reveal is on", () => {
-    expect(maskExcerpt("super-secret-token-value", true)).toBe(
-      "super-secret-token-value",
-    );
+    expect(maskExcerpt("super-secret-token-value", true)).toBe("super-secret-token-value");
   });
 
   it("masks the value when reveal is off", () => {
@@ -78,9 +76,7 @@ describe("mask edge width", () => {
   it("hides every value of up to 8 characters entirely at any width", () => {
     for (const edge of WIDTHS) {
       for (const length of [0, 1, 2, 4, 5, 8]) {
-        expect(maskSecret("x".repeat(length), edge), `${edge}/${length}`).toBe(
-          "…",
-        );
+        expect(maskSecret("x".repeat(length), edge), `${edge}/${length}`).toBe("…");
       }
     }
   });
@@ -106,9 +102,7 @@ describe("mask edge width", () => {
 
   it("never reveals more at a narrower width", () => {
     const edges = (masked: string): string => masked.split(" [")[0] ?? "";
-    expect(edges(maskSecret(secret, 1)).length).toBeLessThan(
-      edges(maskSecret(secret, 2)).length,
-    );
+    expect(edges(maskSecret(secret, 1)).length).toBeLessThan(edges(maskSecret(secret, 2)).length);
     expect(edges(maskSecret(secret, 0))).toBe("…");
   });
 
@@ -121,18 +115,7 @@ describe("mask edge width", () => {
 
   it("isMaskEdge accepts exactly 0, 1 and 2", () => {
     for (const value of [0, 1, 2]) expect(isMaskEdge(value)).toBe(true);
-    for (const value of [
-      -1,
-      3,
-      0.5,
-      1.5,
-      "1",
-      "",
-      null,
-      undefined,
-      true,
-      NaN,
-    ]) {
+    for (const value of [-1, 3, 0.5, 1.5, "1", "", null, undefined, true, NaN]) {
       expect(isMaskEdge(value), String(value)).toBe(false);
     }
   });

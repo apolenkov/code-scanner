@@ -49,9 +49,7 @@ export const completedGroup = (
   };
 };
 
-export const scanInput = (
-  over: Partial<OpenScanInput> = {},
-): OpenScanInput => ({
+export const scanInput = (over: Partial<OpenScanInput> = {}): OpenScanInput => ({
   id: "scan-1",
   targetDir: "/repos/erp-monolith",
   streams: ["agw"],

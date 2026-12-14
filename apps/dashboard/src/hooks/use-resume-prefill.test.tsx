@@ -25,10 +25,7 @@ describe("useResumePrefill", () => {
 
     // The option list is only needed for the OSS-tools default: a failed or
     // never-settling request must not swallow the path/streams prefill.
-    expect(setUrl).toHaveBeenCalledWith(
-      { path: "/repo", streams: ["oss"] },
-      "replace",
-    );
+    expect(setUrl).toHaveBeenCalledWith({ path: "/repo", streams: ["oss"] }, "replace");
     expect(setOssTools).not.toHaveBeenCalled();
   });
 });

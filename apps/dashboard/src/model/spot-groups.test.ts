@@ -13,10 +13,7 @@ const row = (path: string, stream: string, code: string): ApiFileRow => ({
 
 describe("groupSpots", () => {
   it("collapses one stream plus one code into a single group", () => {
-    const files = [
-      row("a.ts", "agw", "agw-auth"),
-      row("b.ts", "agw", "agw-auth"),
-    ];
+    const files = [row("a.ts", "agw", "agw-auth"), row("b.ts", "agw", "agw-auth")];
     const groups = groupSpots(files, 26);
     expect(groups).toHaveLength(1);
     expect(groups[0]?.files).toHaveLength(2);
@@ -25,10 +22,7 @@ describe("groupSpots", () => {
   });
 
   it("orders setup scope before transient", () => {
-    const files = [
-      row("a.ts", "agw", "agw-fetch-failed"),
-      row("b.ts", "agw", "agw-auth"),
-    ];
+    const files = [row("a.ts", "agw", "agw-fetch-failed"), row("b.ts", "agw", "agw-auth")];
     const groups = groupSpots(files, 2);
     expect(groups[0]?.code).toBe("agw-auth");
   });

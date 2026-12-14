@@ -6,8 +6,7 @@ import type { PositionedEntity } from "./agw-position.js";
 /** Mirrors the production separator on purpose: a change must fail here. */
 const AGW_PACK_SEPARATOR = "\n\n---\n\n";
 
-const entries = (texts: readonly string[]) =>
-  texts.map((text, index) => ({ index, text }));
+const entries = (texts: readonly string[]) => texts.map((text, index) => ({ index, text }));
 
 const positioned = (
   original: string,
@@ -23,9 +22,7 @@ const positioned = (
 describe("packTexts", () => {
   it("joins members with the separator and records exact offsets", () => {
     const [request] = packTexts(entries(["ab", "cde", ""]), 100);
-    expect(request?.text).toBe(
-      `ab${AGW_PACK_SEPARATOR}cde${AGW_PACK_SEPARATOR}`,
-    );
+    expect(request?.text).toBe(`ab${AGW_PACK_SEPARATOR}cde${AGW_PACK_SEPARATOR}`);
     expect(request?.members).toEqual([
       { index: 0, start: 0, end: 2 },
       { index: 1, start: 2 + AGW_PACK_SEPARATOR.length, end: 5 + 7 },
@@ -70,9 +67,7 @@ describe("splitPackedEntities", () => {
   it("marks only the members touched by an entity spanning the separator", () => {
     if (request === undefined) throw new Error("no request");
     const start = (first?.end ?? 0) - 2;
-    const split = splitPackedEntities(request, [
-      positioned("an---Pe", start, 2 + sep + 2),
-    ]);
+    const split = splitPackedEntities(request, [positioned("an---Pe", start, 2 + sep + 2)]);
     expect([...(split?.rescan ?? [])].toSorted()).toEqual([0, 1]);
     expect(split?.byMember.get(0)).toEqual([]);
     expect(split?.byMember.get(2)).toEqual([]);
@@ -80,25 +75,19 @@ describe("splitPackedEntities", () => {
 
   it("drops an entity lying inside the separator", () => {
     if (request === undefined) throw new Error("no request");
-    const split = splitPackedEntities(request, [
-      positioned("---", (first?.end ?? 0) + 2, 3),
-    ]);
+    const split = splitPackedEntities(request, [positioned("---", (first?.end ?? 0) + 2, 3)]);
     expect(split?.rescan.size).toBe(0);
     expect([...(split?.byMember.values() ?? [])].flat()).toEqual([]);
   });
 
   it("marks a member cut by the separator edge", () => {
     if (request === undefined) throw new Error("no request");
-    const split = splitPackedEntities(request, [
-      positioned("n\n\n", (first?.end ?? 0) - 1, 3),
-    ]);
+    const split = splitPackedEntities(request, [positioned("n\n\n", (first?.end ?? 0) - 1, 3)]);
     expect([...(split?.rescan ?? [])]).toEqual([0]);
   });
 
   it("returns undefined for an unpositioned entity", () => {
     if (request === undefined) throw new Error("no request");
-    expect(
-      splitPackedEntities(request, [positioned("X", undefined)]),
-    ).toBeUndefined();
+    expect(splitPackedEntities(request, [positioned("X", undefined)])).toBeUndefined();
   });
 });

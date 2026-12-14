@@ -126,9 +126,7 @@ describe("parsePiJsonl", () => {
     ],
   ])("rejects an unsafe total across assistant steps", (first, expected) => {
     expect(
-      parsePiJsonl(
-        [messageEnd("first", "error", first), messageEnd("final")].join("\n"),
-      )?.usage,
+      parsePiJsonl([messageEnd("first", "error", first), messageEnd("final")].join("\n"))?.usage,
     ).toEqual(expected);
   });
 
@@ -228,10 +226,7 @@ describe("parsePiJsonl", () => {
   });
 
   it("no message_end → undefined", () => {
-    const stdout = [
-      event({ type: "message_update" }),
-      event({ type: "agent_settled" }),
-    ].join("\n");
+    const stdout = [event({ type: "message_update" }), event({ type: "agent_settled" })].join("\n");
     expect(parsePiJsonl(stdout)).toBeUndefined();
   });
 
@@ -249,22 +244,22 @@ describe("parsePiJsonl", () => {
     ["fractional", 1.5],
     ["above MAX_SAFE_INTEGER", Number.MAX_SAFE_INTEGER + 2],
   ])("does not count a %s usage counter", (_name, bad) => {
-    const message = parsePiJsonl(
-      messageEnd("x", "stop", { input: bad, output: 7 }),
-    );
+    const message = parsePiJsonl(messageEnd("x", "stop", { input: bad, output: 7 }));
     expect(message?.usage).toEqual({ input: 0, output: 7 });
   });
 
   it("defaults a missing input counter to 0", () => {
-    expect(parsePiJsonl(messageEnd("x", "stop", { output: 7 }))?.usage).toEqual(
-      { input: 0, output: 7 },
-    );
+    expect(parsePiJsonl(messageEnd("x", "stop", { output: 7 }))?.usage).toEqual({
+      input: 0,
+      output: 7,
+    });
   });
 
   it("keeps zero and integer counters", () => {
-    expect(
-      parsePiJsonl(messageEnd("x", "stop", { input: 0, output: 42 }))?.usage,
-    ).toEqual({ input: 0, output: 42 });
+    expect(parsePiJsonl(messageEnd("x", "stop", { input: 0, output: 42 }))?.usage).toEqual({
+      input: 0,
+      output: 42,
+    });
   });
 
   it("keeps the provider's errorMessage only when it is a string", () => {
@@ -282,11 +277,7 @@ describe("parsePiJsonl", () => {
     expect(parsePiJsonl(withError("400: context too long"))?.errorMessage).toBe(
       "400: context too long",
     );
-    expect(parsePiJsonl(withError({ code: 400 }))).not.toHaveProperty(
-      "errorMessage",
-    );
-    expect(parsePiJsonl(messageEnd("x", "error"))).not.toHaveProperty(
-      "errorMessage",
-    );
+    expect(parsePiJsonl(withError({ code: 400 }))).not.toHaveProperty("errorMessage");
+    expect(parsePiJsonl(messageEnd("x", "error"))).not.toHaveProperty("errorMessage");
   });
 });

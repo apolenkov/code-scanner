@@ -8,9 +8,7 @@ import { useEffect } from "react";
 type HashState = Readonly<Record<string, string>>;
 
 export const readHash = (): HashState =>
-  Object.fromEntries(
-    new URLSearchParams(window.location.hash.replace(/^#/, "")).entries(),
-  );
+  Object.fromEntries(new URLSearchParams(window.location.hash.replace(/^#/, "")).entries());
 
 /** Merge `patch` into the hash; an empty value removes the key. */
 const writeHash = (patch: HashState): void => {

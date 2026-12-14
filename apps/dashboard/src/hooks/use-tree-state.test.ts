@@ -5,10 +5,7 @@ import { buildFileTree, toTreeEntries } from "../model/file-tree.js";
 import { flattenVisible } from "../model/tree-visible.js";
 import { useTreeState } from "./use-tree-state.js";
 
-const rootOf = (
-  paths: readonly string[],
-  verdicts: Record<string, string> = {},
-) =>
+const rootOf = (paths: readonly string[], verdicts: Record<string, string> = {}) =>
   buildFileTree(
     toTreeEntries(
       paths.map((path) => ({ path, verdict: verdicts[path] ?? "clean" })),
@@ -16,8 +13,7 @@ const rootOf = (
     ),
   );
 
-const BASIC = () =>
-  rootOf(["src/bad.ts", "src/ok.ts", "top.ts"], { "src/bad.ts": "error" });
+const BASIC = () => rootOf(["src/bad.ts", "src/ok.ts", "top.ts"], { "src/bad.ts": "error" });
 
 afterEach(() => {
   window.localStorage.clear();
@@ -26,9 +22,7 @@ afterEach(() => {
 
 describe("useTreeState", () => {
   it("opens problem ancestors by default", () => {
-    const { result } = renderHook(() =>
-      useTreeState({ scanId: "s-default", root: BASIC() }),
-    );
+    const { result } = renderHook(() => useTreeState({ scanId: "s-default", root: BASIC() }));
     expect(result.current.open.has("src")).toBe(true);
     expect(result.current.openCount).toBe(1);
     expect(result.current.folderCount).toBe(1);
@@ -48,22 +42,20 @@ describe("useTreeState", () => {
     });
     expect(result.current.open.has("src")).toBe(true);
     rerender({ root: BASIC() });
-    expect(
-      JSON.parse(window.localStorage.getItem("cs.tree.s-toggle") ?? "{}"),
-    ).toEqual({ open: ["src"] });
+    expect(JSON.parse(window.localStorage.getItem("cs.tree.s-toggle") ?? "{}")).toEqual({
+      open: ["src"],
+    });
   });
 
   it("caps the persisted set at 500 entries", () => {
     const paths = Array.from({ length: 600 }, (_, index) => `d${index}/f.ts`);
-    const { result } = renderHook(() =>
-      useTreeState({ scanId: "s-cap", root: rootOf(paths) }),
-    );
+    const { result } = renderHook(() => useTreeState({ scanId: "s-cap", root: rootOf(paths) }));
     act(() => {
       result.current.confirmExpandAll();
     });
-    const stored = JSON.parse(
-      window.localStorage.getItem("cs.tree.s-cap") ?? "{}",
-    ) as { open: string[] };
+    const stored = JSON.parse(window.localStorage.getItem("cs.tree.s-cap") ?? "{}") as {
+      open: string[];
+    };
     expect(stored.open.length).toBeLessThanOrEqual(500);
   });
 
@@ -74,9 +66,7 @@ describe("useTreeState", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("denied");
     });
-    const { result } = renderHook(() =>
-      useTreeState({ scanId: "s-broken", root: BASIC() }),
-    );
+    const { result } = renderHook(() => useTreeState({ scanId: "s-broken", root: BASIC() }));
     expect(result.current.open.has("src")).toBe(true);
     expect(() =>
       act(() => {
@@ -87,9 +77,7 @@ describe("useTreeState", () => {
   });
 
   it("collapses everything and re-expands problems", () => {
-    const { result } = renderHook(() =>
-      useTreeState({ scanId: "s-collapse", root: BASIC() }),
-    );
+    const { result } = renderHook(() => useTreeState({ scanId: "s-collapse", root: BASIC() }));
     act(() => {
       result.current.collapseAll();
     });
@@ -102,9 +90,7 @@ describe("useTreeState", () => {
 
   it("asks for inline confirmation past 500 folders", () => {
     const paths = Array.from({ length: 600 }, (_, index) => `d${index}/f.ts`);
-    const { result } = renderHook(() =>
-      useTreeState({ scanId: "s-confirm", root: rootOf(paths) }),
-    );
+    const { result } = renderHook(() => useTreeState({ scanId: "s-confirm", root: rootOf(paths) }));
     act(() => {
       result.current.requestExpandAll();
     });
@@ -118,9 +104,7 @@ describe("useTreeState", () => {
   });
 
   it("expands small trees without confirmation", () => {
-    const { result } = renderHook(() =>
-      useTreeState({ scanId: "s-small", root: BASIC() }),
-    );
+    const { result } = renderHook(() => useTreeState({ scanId: "s-small", root: BASIC() }));
     act(() => {
       result.current.collapseAll();
     });
@@ -132,9 +116,7 @@ describe("useTreeState", () => {
   });
 
   it("reveals the next 200 children per folder", () => {
-    const { result } = renderHook(() =>
-      useTreeState({ scanId: "s-more", root: BASIC() }),
-    );
+    const { result } = renderHook(() => useTreeState({ scanId: "s-more", root: BASIC() }));
     expect(result.current.shown).toEqual({});
     act(() => {
       result.current.showMore("src");
@@ -143,9 +125,7 @@ describe("useTreeState", () => {
   });
 
   it("holds the filter and the focused path", () => {
-    const { result } = renderHook(() =>
-      useTreeState({ scanId: "s-filter", root: BASIC() }),
-    );
+    const { result } = renderHook(() => useTreeState({ scanId: "s-filter", root: BASIC() }));
     expect(result.current.filter).toBe("all");
     act(() => {
       result.current.setFilter("errors");
@@ -167,14 +147,10 @@ describe("useTreeState", () => {
   });
 
   it("does not persist the untouched default, so a later load still seeds problems", () => {
-    const first = renderHook(() =>
-      useTreeState({ scanId: "s-untouched", root: rootOf([]) }),
-    );
+    const first = renderHook(() => useTreeState({ scanId: "s-untouched", root: rootOf([]) }));
     expect(window.localStorage.getItem("cs.tree.s-untouched")).toBeNull();
     first.unmount();
-    const second = renderHook(() =>
-      useTreeState({ scanId: "s-untouched", root: BASIC() }),
-    );
+    const second = renderHook(() => useTreeState({ scanId: "s-untouched", root: BASIC() }));
     expect(second.result.current.open.has("src")).toBe(true);
   });
 
@@ -196,20 +172,12 @@ describe("useTreeState", () => {
       (_, index) => `data/f${String(index).padStart(3, "0")}.ts`,
     );
     const root = rootOf(paths);
-    const { result } = renderHook(() =>
-      useTreeState({ scanId: "s-paged-reveal", root }),
-    );
+    const { result } = renderHook(() => useTreeState({ scanId: "s-paged-reveal", root }));
     act(() => {
       result.current.expandAncestors("data/f200.ts");
     });
     expect(result.current.open.has("data")).toBe(true);
-    const rows = flattenVisible(
-      root,
-      result.current.open,
-      "all",
-      "",
-      result.current.shown,
-    );
+    const rows = flattenVisible(root, result.current.open, "all", "", result.current.shown);
     expect(rows.some((row) => row.node.path === "data/f200.ts")).toBe(true);
   });
 

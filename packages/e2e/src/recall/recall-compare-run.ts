@@ -10,10 +10,7 @@ import { join } from "node:path";
 import { performance } from "node:perf_hooks";
 import { promisify } from "node:util";
 
-import {
-  parseGitleaksReport,
-  parseTrufflehogReport,
-} from "./recall-compare-parse.js";
+import { parseGitleaksReport, parseTrufflehogReport } from "./recall-compare-parse.js";
 import type { ObservedFinding } from "./recall-match.js";
 
 const execFileAsync = promisify(execFile);
@@ -38,10 +35,7 @@ export interface ToolVersions {
   readonly trufflehog: string;
 }
 
-const versionOf = async (
-  bin: string,
-  args: readonly string[],
-): Promise<string> => {
+const versionOf = async (bin: string, args: readonly string[]): Promise<string> => {
   try {
     const { stdout, stderr } = await execFileAsync(bin, [...args], {
       timeout: TIMEOUT_MS,
@@ -62,9 +56,7 @@ export const toolVersions = async (): Promise<ToolVersions> => ({
   trufflehog: await versionOf("trufflehog", ["--version"]),
 });
 
-const timed = async <T>(
-  work: () => Promise<T>,
-): Promise<{ value: T; seconds: number }> => {
+const timed = async <T>(work: () => Promise<T>): Promise<{ value: T; seconds: number }> => {
   const started = performance.now();
   const value = await work();
   return {
@@ -95,9 +87,7 @@ export const runGitleaks = async (
         "json",
         "--report-path",
         reportPath,
-        ...(archiveDepth > 0
-          ? ["--max-archive-depth", String(archiveDepth)]
-          : []),
+        ...(archiveDepth > 0 ? ["--max-archive-depth", String(archiveDepth)] : []),
       ],
       { cwd: repoDir, timeout: TIMEOUT_MS, maxBuffer: MAX_OUTPUT_BYTES },
     ),
@@ -105,11 +95,7 @@ export const runGitleaks = async (
   return {
     label,
     seconds,
-    findings: parseGitleaksReport(
-      await readFile(reportPath, "utf8"),
-      repoDir,
-      "gitleaks",
-    ),
+    findings: parseGitleaksReport(await readFile(reportPath, "utf8"), repoDir, "gitleaks"),
   };
 };
 

@@ -36,9 +36,7 @@ export const scriptedFetch =
     if (next === undefined) {
       return Promise.reject(new Error("script exhausted"));
     }
-    return Promise.resolve(
-      new Response(JSON.stringify(next.body), { status: next.status }),
-    );
+    return Promise.resolve(new Response(JSON.stringify(next.body), { status: next.status }));
   };
 
 export const SUBMIT_OK = step(202, {

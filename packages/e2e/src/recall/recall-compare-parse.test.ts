@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  parseGitleaksReport,
-  parseTrufflehogReport,
-} from "./recall-compare-parse.js";
+import { parseGitleaksReport, parseTrufflehogReport } from "./recall-compare-parse.js";
 
 const ROOT = "/work/corpus/repo";
 
@@ -17,11 +14,7 @@ describe("parseGitleaksReport", () => {
 
   it("maps a row to a credential finding with the line span", () => {
     expect(
-      parseGitleaksReport(
-        JSON.stringify([row("config/app.json", 7, 9)]),
-        ROOT,
-        "gitleaks",
-      ),
+      parseGitleaksReport(JSON.stringify([row("config/app.json", 7, 9)]), ROOT, "gitleaks"),
     ).toEqual([
       {
         kind: "credential-secret",
@@ -38,9 +31,11 @@ describe("parseGitleaksReport", () => {
       row("./c.env", 2, 2),
       row(String.raw`d\e.env`, 3, 3),
     ]);
-    expect(
-      parseGitleaksReport(report, ROOT, "gitleaks").flatMap((f) => f.paths),
-    ).toEqual(["a/b.env", "c.env", "d/e.env"]);
+    expect(parseGitleaksReport(report, ROOT, "gitleaks").flatMap((f) => f.paths)).toEqual([
+      "a/b.env",
+      "c.env",
+      "d/e.env",
+    ]);
   });
 
   it("counts a file inside an archive for the archive itself", () => {
@@ -53,9 +48,7 @@ describe("parseGitleaksReport", () => {
       row("zip!target", 2, 2),
       row(String.raw`blobs\pack.zip!inner\notes.txt`, 3, 3),
     ]);
-    expect(
-      parseGitleaksReport(report, ROOT, "gitleaks").flatMap((f) => f.paths),
-    ).toEqual([
+    expect(parseGitleaksReport(report, ROOT, "gitleaks").flatMap((f) => f.paths)).toEqual([
       "blobs/bundle.zip",
       "blobs/report.DOCX",
       "blobs/bundle.tar.zst",
@@ -67,13 +60,9 @@ describe("parseGitleaksReport", () => {
   });
 
   it("strips a Windows-style scanned root", () => {
-    const report = JSON.stringify([
-      row(String.raw`C:\work\repo\a.zip!b.txt`, 1, 1),
-    ]);
+    const report = JSON.stringify([row(String.raw`C:\work\repo\a.zip!b.txt`, 1, 1)]);
     expect(
-      parseGitleaksReport(report, String.raw`C:\work\repo`, "gitleaks").flatMap(
-        (f) => f.paths,
-      ),
+      parseGitleaksReport(report, String.raw`C:\work\repo`, "gitleaks").flatMap((f) => f.paths),
     ).toEqual(["a.zip"]);
   });
 
@@ -91,25 +80,17 @@ describe("parseGitleaksReport", () => {
   });
 
   it("widens an end line that is before the start line", () => {
-    const [finding] = parseGitleaksReport(
-      JSON.stringify([row("x.env", 5, 2)]),
-      ROOT,
-      "gitleaks",
-    );
+    const [finding] = parseGitleaksReport(JSON.stringify([row("x.env", 5, 2)]), ROOT, "gitleaks");
     expect(finding?.span).toEqual({ startLine: 5, endLine: 5 });
   });
 
   it("treats an empty report file as no leaks and rejects a non-array", () => {
     expect(parseGitleaksReport("", ROOT, "gitleaks")).toEqual([]);
-    expect(() => parseGitleaksReport("{}", ROOT, "gitleaks")).toThrow(
-      "not an array",
-    );
+    expect(() => parseGitleaksReport("{}", ROOT, "gitleaks")).toThrow("not an array");
   });
 
   it("skips rows without a file name", () => {
-    expect(
-      parseGitleaksReport(JSON.stringify([{ RuleID: "x" }, 3]), ROOT, "g"),
-    ).toEqual([]);
+    expect(parseGitleaksReport(JSON.stringify([{ RuleID: "x" }, 3]), ROOT, "g")).toEqual([]);
   });
 });
 
@@ -121,9 +102,7 @@ describe("parseTrufflehogReport", () => {
     });
 
   it("reads the file and line of filesystem rows", () => {
-    expect(
-      parseTrufflehogReport(hit("ci/pipeline.yaml", 9), ROOT, "trufflehog"),
-    ).toEqual([
+    expect(parseTrufflehogReport(hit("ci/pipeline.yaml", 9), ROOT, "trufflehog")).toEqual([
       {
         kind: "credential-secret",
         paths: ["ci/pipeline.yaml"],
@@ -141,17 +120,13 @@ describe("parseTrufflehogReport", () => {
       hit("a.env", 1),
       "",
     ].join("\n");
-    expect(
-      parseTrufflehogReport(report, ROOT, "trufflehog").flatMap((f) => f.paths),
-    ).toEqual(["a.env"]);
+    expect(parseTrufflehogReport(report, ROOT, "trufflehog").flatMap((f) => f.paths)).toEqual([
+      "a.env",
+    ]);
   });
 
   it("keeps a row without a line, without a span", () => {
-    const [finding] = parseTrufflehogReport(
-      hit(`${ROOT}/z.env`),
-      ROOT,
-      "trufflehog",
-    );
+    const [finding] = parseTrufflehogReport(hit(`${ROOT}/z.env`), ROOT, "trufflehog");
     expect(finding).toEqual({
       kind: "credential-secret",
       paths: ["z.env"],

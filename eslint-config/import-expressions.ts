@@ -7,8 +7,7 @@ import { TEST_CONTOUR_IGNORES } from "./test-contour.ts";
 export const importExpressionRestrictions = [
   {
     selector: "ImportExpression",
-    message:
-      "Use static import declarations checked by module-import-boundaries, never import().",
+    message: "Use static import declarations checked by module-import-boundaries, never import().",
   },
   {
     selector: "TSImportType",
@@ -26,8 +25,7 @@ export const cliImportFormRestrictions = [
       "Use static import type declarations for relative CLI imports so module-import-boundaries can check them.",
   },
   {
-    selector:
-      'TSImportEqualsDeclaration[moduleReference.type="TSExternalModuleReference"]',
+    selector: 'TSImportEqualsDeclaration[moduleReference.type="TSExternalModuleReference"]',
     message:
       "Use static import declarations, not import = require(), so module-import-boundaries can check them.",
   },

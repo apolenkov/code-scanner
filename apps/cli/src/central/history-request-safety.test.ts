@@ -2,12 +2,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type {
-  CustomDetectorSpec,
-  Detector,
-  ResolvedScanConfig,
-  ScanDeps,
-} from "@codescan/core";
+import type { CustomDetectorSpec, Detector, ResolvedScanConfig, ScanDeps } from "@codescan/core";
 import { runScan } from "@codescan/core";
 import { openHistory } from "@codescan/history";
 import { describe, expect, it } from "vitest";
@@ -65,10 +60,7 @@ describe("central and report histories", () => {
     const root = await mkdtemp(join(tmpdir(), "codescan-central-history-"));
     const centralPath = join(root, "central.db");
     const reportDir = join(root, "report");
-    const central = beginCentralRun(
-      openHistory(centralPath),
-      new AbortController(),
-    );
+    const central = beginCentralRun(openHistory(centralPath), new AbortController());
     const config: ResolvedScanConfig = {
       streams: ["oss"],
       maxFileBytes: 1_048_576,
@@ -139,9 +131,7 @@ describe("central and report histories", () => {
       for (const path of [centralPath, join(reportDir, "findings.db")]) {
         const sqlite = await readFile(path);
         const wal = await readFile(`${path}-wal`).catch(() => Buffer.alloc(0));
-        expect(
-          Buffer.concat([sqlite, wal]).includes(Buffer.from(SENTINEL)),
-        ).toBe(false);
+        expect(Buffer.concat([sqlite, wal]).includes(Buffer.from(SENTINEL))).toBe(false);
       }
     } finally {
       await rm(root, { recursive: true, force: true });
@@ -150,9 +140,7 @@ describe("central and report histories", () => {
 
   it("hashes only active environment values into the safe request fingerprint", () => {
     const initial = fingerprint(activeEnv);
-    expect(initial.request.detectors).toContain(
-      `oss@0.1.0+gl:${GITLEAKS_DIGEST}`,
-    );
+    expect(initial.request.detectors).toContain(`oss@0.1.0+gl:${GITLEAKS_DIGEST}`);
     const serialized = JSON.stringify(initial.request);
     for (const value of Object.values(activeEnv)) {
       expect(serialized).not.toContain(value);
@@ -172,9 +160,9 @@ describe("central and report histories", () => {
 
     for (const [name, value] of Object.entries(activeEnv)) {
       if (name === "TYPESAFE_API_KEY") continue;
-      expect(
-        fingerprint({ ...activeEnv, [name]: `${value}-rotated` }).configHash,
-      ).not.toBe(initial.configHash);
+      expect(fingerprint({ ...activeEnv, [name]: `${value}-rotated` }).configHash).not.toBe(
+        initial.configHash,
+      );
     }
     expect(
       fingerprint({
@@ -182,9 +170,9 @@ describe("central and report histories", () => {
         TYPESAFE_API_KEY: "unused-judge-rotation",
       }).configHash,
     ).toBe(initial.configHash);
-    expect(
-      fingerprint({ ...activeEnv, UNUSED_SECRET: "unused-value" }).configHash,
-    ).toBe(initial.configHash);
+    expect(fingerprint({ ...activeEnv, UNUSED_SECRET: "unused-value" }).configHash).toBe(
+      initial.configHash,
+    );
 
     const agwOnly: ResolvedInput = {
       ...fingerprintResolved,
@@ -217,9 +205,9 @@ describe("central and report histories", () => {
     const withoutAgwKey = Object.fromEntries(
       Object.entries(activeEnv).filter(([name]) => name !== "AGW_API_KEY"),
     );
-    expect(
-      fingerprint({ ...withoutAgwKey, AGW_API_KEY: "" }).configHash,
-    ).not.toBe(fingerprint(withoutAgwKey).configHash);
+    expect(fingerprint({ ...withoutAgwKey, AGW_API_KEY: "" }).configHash).not.toBe(
+      fingerprint(withoutAgwKey).configHash,
+    );
 
     const changedSpec: CustomDetectorSpec = {
       ...customHttpSpec,
@@ -292,9 +280,7 @@ describe("central and report histories", () => {
     );
     expect(identified.configHash).not.toBe(current.configHash);
     expect(identified.request.piReviewProvenance).toEqual(piReviewProvenance);
-    expect(JSON.stringify(identified.request)).not.toContain(
-      activeEnv.TEST_PI_API_KEY,
-    );
+    expect(JSON.stringify(identified.request)).not.toContain(activeEnv.TEST_PI_API_KEY);
   });
 
   it("uses the request fingerprint as the detector cache-key input", async () => {

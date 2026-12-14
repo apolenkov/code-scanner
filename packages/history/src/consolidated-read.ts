@@ -77,8 +77,7 @@ export const createConsolidatedRead = (db: DatabaseSync) => {
       }),
     consolidatedFiles: (scanId: string): readonly ConsolidatedFileRow[] =>
       filesWithFindings.all(scanId).map(consolidatedFileFromRow),
-    staleFindingsCount: (scanId: string): number =>
-      Number(staleCount.get(scanId)?.n ?? 0),
+    staleFindingsCount: (scanId: string): number => Number(staleCount.get(scanId)?.n ?? 0),
     judgments: (scanId: string): ReadonlyMap<string, JudgmentRecord> =>
       new Map(judgmentRows.all(scanId).map(judgmentFromRow)),
   };

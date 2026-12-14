@@ -23,12 +23,7 @@ import { isRecord, requestWithRetry, sleep } from "./agw-transport.js";
  * until the operator points it at a service). */
 export const AGW_BASE_URL_ENV = "AGW_BASE_URL";
 
-const LOOPBACK_HOSTS: ReadonlySet<string> = new Set([
-  "127.0.0.1",
-  "::1",
-  "[::1]",
-  "localhost",
-]);
+const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(["127.0.0.1", "::1", "[::1]", "localhost"]);
 
 /** Normalized base URL (one trailing slash trimmed) or undefined when the
  * value is unusable: https required outside loopback, no userinfo, query
@@ -45,8 +40,7 @@ export const validateAgwBaseUrl = (raw: unknown): string | undefined => {
   if (parsed.username !== "" || parsed.password !== "") return undefined;
   if (parsed.search !== "" || parsed.hash !== "") return undefined;
   const loopback = LOOPBACK_HOSTS.has(parsed.hostname);
-  const schemeOk =
-    parsed.protocol === "https:" || (loopback && parsed.protocol === "http:");
+  const schemeOk = parsed.protocol === "https:" || (loopback && parsed.protocol === "http:");
   return schemeOk ? trimmed : undefined;
 };
 

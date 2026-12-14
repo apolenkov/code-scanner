@@ -32,20 +32,16 @@ const HOUR_MS = MINUTES_PER_HOUR * MINUTE_MS;
 
 export const formatClock = (at: number): string => CLOCK.format(new Date(at));
 
-export const formatClockSec = (at: number): string =>
-  CLOCK_SEC.format(new Date(at));
+export const formatClockSec = (at: number): string => CLOCK_SEC.format(new Date(at));
 
 export const formatShortCommit = (head: string | undefined): string | null =>
   head === undefined || head === "" ? null : head.slice(0, SHORT_COMMIT_LENGTH);
 
-export const formatDayTime = (at: number): string =>
-  DAY_TIME.format(new Date(at));
+export const formatDayTime = (at: number): string => DAY_TIME.format(new Date(at));
 
 export const formatPercent = (done: number, total: number): string =>
   // NaN never compares <= 0, so a non-finite total would print "NaN%".
-  !Number.isFinite(total) || total <= 0
-    ? "—"
-    : `${Math.round((done / total) * PERCENT_BASE)}%`;
+  !Number.isFinite(total) || total <= 0 ? "—" : `${Math.round((done / total) * PERCENT_BASE)}%`;
 
 /** Locale-grouped thousands. */
 export const formatCount = (n: number): string => COUNT.format(n);

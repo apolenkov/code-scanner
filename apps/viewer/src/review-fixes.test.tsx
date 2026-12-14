@@ -1,11 +1,4 @@
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  within,
-} from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { App } from "./app.js";
@@ -48,9 +41,7 @@ describe("viewer review fixes", () => {
   it("has an h1 with the repo name, a verdict headline and a skip link", () => {
     window.__SCAN_REPORT__ = report;
     render(<App />);
-    expect(
-      screen.getByRole("heading", { level: 1, name: "my-repo" }),
-    ).toBeDefined();
+    expect(screen.getByRole("heading", { level: 1, name: "my-repo" })).toBeDefined();
     expect(screen.getByText(/1 of 2 files flagged/)).toBeDefined();
     expect(screen.getByRole("link", { name: "Skip to Results" })).toBeDefined();
   });
@@ -73,9 +64,7 @@ describe("viewer review fixes", () => {
     expect(document.activeElement).toBe(screen.getByRole("main"));
     cleanup();
     render(<App />);
-    expect(
-      screen.getByRole("tab", { name: "Files" }).getAttribute("aria-selected"),
-    ).toBe("true");
+    expect(screen.getByRole("tab", { name: "Files" }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("round-trips a selected directory longer than 128 characters", () => {
@@ -119,8 +108,7 @@ describe("viewer review fixes", () => {
     cleanup();
     render(<App />);
     const search = screen.getByRole("searchbox", { name: "Search" });
-    if (!(search instanceof HTMLInputElement))
-      throw new TypeError("expected a search input");
+    if (!(search instanceof HTMLInputElement)) throw new TypeError("expected a search input");
     expect(search.value).toBe("ab…yz");
     expect(screen.getByText("ab…yz")).toBeDefined();
   });
@@ -143,9 +131,7 @@ describe("viewer review fixes", () => {
     render(<App />);
     const list = screen.getByRole("list", { name: "Coverage by engine" });
     expect(within(list).getByText(/1 checked/)).toBeDefined();
-    expect(
-      within(list).getByText(/skipped 1 \(Skip reasons not recorded\)/),
-    ).toBeDefined();
+    expect(within(list).getByText(/skipped 1 \(Skip reasons not recorded\)/)).toBeDefined();
     expect(list.textContent).not.toContain("binary 1");
     expect(within(list).getAllByRole("listitem")).toHaveLength(1);
     expect(list.textContent).not.toContain("not selected");
@@ -154,9 +140,7 @@ describe("viewer review fixes", () => {
 
   it("renders no engine list when the scan named no engines", () => {
     render(<EngineCoverage coverage={undefined} files={[]} />);
-    expect(
-      screen.queryByRole("list", { name: "Coverage by engine" }),
-    ).toBeNull();
+    expect(screen.queryByRole("list", { name: "Coverage by engine" })).toBeNull();
   });
 
   it("lists a selected engine next to the one with coverage, and skips the rest", () => {

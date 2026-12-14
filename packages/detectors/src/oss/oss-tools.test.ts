@@ -25,9 +25,7 @@ import { resolveOssTools } from "./oss-tools.js";
 const tmpRoots: string[] = [];
 
 afterEach(() => {
-  tmpRoots
-    .splice(0)
-    .forEach((dir) => rmSync(dir, { recursive: true, force: true }));
+  tmpRoots.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true }));
 });
 
 const makeTmp = (): string => {
@@ -47,8 +45,7 @@ const makeFakeBinDir = (bytes = FAKE_GITLEAKS): string => {
   return dir;
 };
 
-const sha256Of = (text: string): string =>
-  createHash("sha256").update(text).digest("hex");
+const sha256Of = (text: string): string => createHash("sha256").update(text).digest("hex");
 
 const item = (path: string, text: string): FileItem => ({
   path,
@@ -153,9 +150,7 @@ describe("tools selection", () => {
     expect(detector.scansSkipped).toBe(false);
     expect(detector.dependsOnPaths).toBe(false);
     if (result.status !== "ok") throw new Error("expected ok");
-    expect(result.findings.map((finding) => finding.kind)).toEqual([
-      "person-name",
-    ]);
+    expect(result.findings.map((finding) => finding.kind)).toEqual(["person-name"]);
     expect(deps.stat).not.toHaveBeenCalled();
     expect(deps.access).not.toHaveBeenCalled();
     expect(deps.realpath).not.toHaveBeenCalled();
@@ -175,9 +170,7 @@ describe("tools selection", () => {
       binaryDeps: { pathEnv: binDir },
       exec,
     });
-    const result = await detector.scan(
-      input(item("a.ts", "Иван Смирнов написал")),
-    );
+    const result = await detector.scan(input(item("a.ts", "Иван Смирнов написал")));
     await detector.close();
     expect(detector.scansSkipped).toBe(true);
     expect(detector.dependsOnPaths).toBe(true);
@@ -201,15 +194,11 @@ describe("tools selection", () => {
     const kinds = result.findings.map((finding) => finding.kind);
     expect(kinds).toContain("internal-domain");
     expect(kinds).toContain("person-name");
-    expect(detector.version).toBe(
-      `${OSS_DETECTOR_VERSION}+gl:${sha256Of(FAKE_GITLEAKS)}`,
-    );
+    expect(detector.version).toBe(`${OSS_DETECTOR_VERSION}+gl:${sha256Of(FAKE_GITLEAKS)}`);
   });
 
   it("an empty tools array throws at construction", () => {
-    expect(() => createOssDetector({ ...baseOptions(), tools: [] })).toThrow(
-      /empty/,
-    );
+    expect(() => createOssDetector({ ...baseOptions(), tools: [] })).toThrow(/empty/);
   });
 });
 
@@ -221,9 +210,7 @@ describe("gitleaks binary identity → detector.version", () => {
       exec: execWithReport([]),
     });
     await detector.close();
-    expect(detector.version).toBe(
-      `${OSS_DETECTOR_VERSION}+gl:${sha256Of(FAKE_GITLEAKS)}`,
-    );
+    expect(detector.version).toBe(`${OSS_DETECTOR_VERSION}+gl:${sha256Of(FAKE_GITLEAKS)}`);
   });
 
   it("same bytes under a different path give the same version", async () => {
@@ -342,8 +329,6 @@ describe("gitleaks binary identity → detector.version", () => {
     const result = await detector.scan(input(item("a.ts", "")));
     await detector.close();
     if (result.status !== "ok") throw new Error("expected ok");
-    expect(result.findings.map((finding) => finding.kind)).toEqual([
-      "internal-domain",
-    ]);
+    expect(result.findings.map((finding) => finding.kind)).toEqual(["internal-domain"]);
   });
 });

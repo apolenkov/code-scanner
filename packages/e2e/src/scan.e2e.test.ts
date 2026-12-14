@@ -13,11 +13,7 @@ import AjvModule from "ajv-draft-04";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { buildCorpus } from "./build-corpus.js";
-import {
-  type CorpusScanRun,
-  runCorpusScan,
-  writeScanReport,
-} from "./e2e-harness.js";
+import { type CorpusScanRun, runCorpusScan, writeScanReport } from "./e2e-harness.js";
 import { removeTempDir } from "./temp-dir.js";
 
 /* ── Planted values — duplicated from build-corpus.ts on purpose: the
@@ -76,9 +72,7 @@ const TRACKED_PATHS = [
   "vendor/legacy-sub",
 ] as const;
 
-const GOLDEN_FINDINGS = fileURLToPath(
-  new URL("./golden/findings.json", import.meta.url),
-);
+const GOLDEN_FINDINGS = fileURLToPath(new URL("./golden/findings.json", import.meta.url));
 
 /* Official OASIS SARIF 2.1.0 JSON Schema, errata 01 OS (draft-04), vendored
  * byte-exact so the check never touches the network.
@@ -99,8 +93,7 @@ const Ajv = AjvModule as unknown as typeof AjvModule.default;
 
 // A fresh instance per compile: ajv 8 rejects re-adding the schema $id.
 const sarifSchemaValidator = {
-  compile: (schema: object) =>
-    new Ajv({ allErrors: true, strict: false }).compile(schema),
+  compile: (schema: object) => new Ajv({ allErrors: true, strict: false }).compile(schema),
 };
 
 const tmpDirs: string[] = [];
@@ -113,21 +106,13 @@ const makeTmpDir = async (prefix: string): Promise<string> => {
 const readArtifact = (dir: string, name: string): Promise<string> =>
   readFile(join(dir, name), "utf8");
 
-const verdictAt = (
-  files: readonly FileVerdict[],
-  path: string,
-): FileVerdict | undefined => files.find((file) => file.path === path);
+const verdictAt = (files: readonly FileVerdict[], path: string): FileVerdict | undefined =>
+  files.find((file) => file.path === path);
 
-const findingsAt = (
-  findings: readonly Finding[],
-  path: string,
-): readonly Finding[] =>
+const findingsAt = (findings: readonly Finding[], path: string): readonly Finding[] =>
   findings.filter((finding) => finding.paths.includes(path));
 
-const kindsAt = (
-  findings: readonly Finding[],
-  path: string,
-): readonly Finding["kind"][] =>
+const kindsAt = (findings: readonly Finding[], path: string): readonly Finding["kind"][] =>
   findingsAt(findings, path).map((finding) => finding.kind);
 
 let corpusDir: string;
@@ -168,10 +153,7 @@ afterAll(async () => {
 
 describe("corpus fixture", () => {
   it("plants the boundary name astride the AGW char-limit seam", async () => {
-    const text = await readFile(
-      join(corpusDir, "data/chunk-names.txt"),
-      "utf8",
-    );
+    const text = await readFile(join(corpusDir, "data/chunk-names.txt"), "utf8");
     const start = text.indexOf(BOUNDARY_NAME);
     expect(start).toBeGreaterThanOrEqual(0);
     expect(start).toBeLessThan(CHUNK_CHARS);
@@ -194,19 +176,10 @@ describe("scan", () => {
   it("flags every planted bookmark with the right kind", () => {
     const findings = maskedRun.outcome.findings;
     expect(findings).toHaveLength(7);
-    expect(kindsAt(findings, "docs/employees.txt")).toEqual([
-      "person-name",
-      "person-name",
-    ]);
-    expect(kindsAt(findings, "src/internal-config.ts")).toEqual([
-      "internal-domain",
-    ]);
-    expect(kindsAt(findings, "src/leaked-token.ts")).toEqual([
-      "credential-secret",
-    ]);
-    expect(kindsAt(findings, "docs/confidential.txt")).toEqual([
-      "confidentiality-marker",
-    ]);
+    expect(kindsAt(findings, "docs/employees.txt")).toEqual(["person-name", "person-name"]);
+    expect(kindsAt(findings, "src/internal-config.ts")).toEqual(["internal-domain"]);
+    expect(kindsAt(findings, "src/leaked-token.ts")).toEqual(["credential-secret"]);
+    expect(kindsAt(findings, "docs/confidential.txt")).toEqual(["confidentiality-marker"]);
     expect(kindsAt(findings, "data/chunk-names.txt")).toEqual(["person-name"]);
     expect(kindsAt(findings, "legacy/notes.txt")).toEqual(["person-name"]);
   });
@@ -282,10 +255,7 @@ describe("scan", () => {
     ]);
     for (const group of pseudo) {
       expect(group.resumeKeys).toEqual([]);
-      expect([...group.scan.perStream.values()]).toEqual([
-        "skipped",
-        "skipped",
-      ]);
+      expect([...group.scan.perStream.values()]).toEqual(["skipped", "skipped"]);
     }
   });
 });
@@ -324,14 +294,10 @@ describe("report artifacts", () => {
       return text;
     };
     for (const name of REPORT_FILES) {
-      const [a, b] = await Promise.all([
-        readArtifact(outA, name),
-        readArtifact(outB, name),
-      ]);
-      expect(
-        withoutTimings(name, b),
-        `artifact ${name} differs between runs`,
-      ).toBe(withoutTimings(name, a));
+      const [a, b] = await Promise.all([readArtifact(outA, name), readArtifact(outB, name)]);
+      expect(withoutTimings(name, b), `artifact ${name} differs between runs`).toBe(
+        withoutTimings(name, a),
+      );
     }
     expect(maskedRunB.outcome.findings).toEqual(maskedRun.outcome.findings);
   });
@@ -340,9 +306,7 @@ describe("report artifacts", () => {
     for (const name of REPORT_FILES) {
       const text = await readArtifact(outA, name);
       for (const value of ALL_PLANTED_VALUES) {
-        expect(text, `${name} leaked planted value ${value}`).not.toContain(
-          value,
-        );
+        expect(text, `${name} leaked planted value ${value}`).not.toContain(value);
       }
       expect(text).not.toContain("secret.env");
     }
@@ -382,9 +346,7 @@ describe("report artifacts", () => {
     for (const name of REPORT_FILES) {
       const text = await readArtifact(outZero, name);
       for (const value of ALL_PLANTED_VALUES) {
-        expect(text, `${name} leaked planted value ${value}`).not.toContain(
-          value,
-        );
+        expect(text, `${name} leaked planted value ${value}`).not.toContain(value);
       }
       // Not even the two edge characters of the planted secret.
       expect(text, name).not.toContain("e2…aa");
@@ -394,11 +356,7 @@ describe("report artifacts", () => {
   it("re-masks a --reveal run at edge 0 in the artifacts that may leave", async () => {
     const json = await readArtifact(outRevealZero, "findings.json");
     expect(json).toContain(PLANTED_TOKEN);
-    for (const name of [
-      "remediation-plan.md",
-      "fix-request.md",
-      "findings.sarif",
-    ] as const) {
+    for (const name of ["remediation-plan.md", "fix-request.md", "findings.sarif"] as const) {
       const text = await readArtifact(outRevealZero, name);
       expect(text, name).not.toContain(PLANTED_TOKEN);
       expect(text, name).not.toContain(PLANTED_DOMAIN);
@@ -408,23 +366,18 @@ describe("report artifacts", () => {
   });
 
   it("decodes the cp1251 file — Cyrillic name found verbatim", () => {
-    const excerpts = findingsAt(
-      revealRun.outcome.findings,
-      "legacy/notes.txt",
-    ).map((finding) => finding.excerpt);
+    const excerpts = findingsAt(revealRun.outcome.findings, "legacy/notes.txt").map(
+      (finding) => finding.excerpt,
+    );
     expect(excerpts).toEqual([CP1251_NAME]);
-    expect(
-      verdictAt(maskedRun.outcome.files, "legacy/notes.txt"),
-    ).toMatchObject({ verdict: "flagged" });
+    expect(verdictAt(maskedRun.outcome.files, "legacy/notes.txt")).toMatchObject({
+      verdict: "flagged",
+    });
   });
 
   it("emits findings.sarif that validates against the official OASIS SARIF 2.1.0 schema", async () => {
-    const schema = JSON.parse(
-      await readFile(SARIF_SCHEMA_PATH, "utf8"),
-    ) as object;
-    const sarif = JSON.parse(
-      await readArtifact(outA, "findings.sarif"),
-    ) as unknown;
+    const schema = JSON.parse(await readFile(SARIF_SCHEMA_PATH, "utf8")) as object;
+    const sarif = JSON.parse(await readArtifact(outA, "findings.sarif")) as unknown;
     const validate = sarifSchemaValidator.compile(schema);
     const ok = validate(sarif);
     expect(validate.errors).toBeNull();
@@ -432,9 +385,7 @@ describe("report artifacts", () => {
   });
 
   it("rejects a corrupted SARIF document — the schema check is load-bearing", async () => {
-    const schema = JSON.parse(
-      await readFile(SARIF_SCHEMA_PATH, "utf8"),
-    ) as object;
+    const schema = JSON.parse(await readFile(SARIF_SCHEMA_PATH, "utf8")) as object;
     const sarif = JSON.parse(await readArtifact(outA, "findings.sarif")) as {
       version: string;
       runs: readonly unknown[];

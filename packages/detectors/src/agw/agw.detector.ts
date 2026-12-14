@@ -3,12 +3,7 @@
 // signal is mapping entries (not summary/scores). Errors —
 // DetectorResult.error with a typed code, scan() never throws.
 
-import type {
-  Detector,
-  DetectorInput,
-  DetectorResult,
-  RawFindingInput,
-} from "@codescan/core";
+import type { Detector, DetectorInput, DetectorResult, RawFindingInput } from "@codescan/core";
 
 import type { AgwConfig, AgwFetch } from "./agw.client.js";
 import { evaluateWithAgw } from "./agw.client.js";
@@ -21,11 +16,7 @@ import {
   chunkText,
   lineStartOffsets,
 } from "./agw-chunking.js";
-import {
-  AGW_DETECTOR_VERSION,
-  EMPTY_FILE_RESULT,
-  toFindings,
-} from "./agw-findings.js";
+import { AGW_DETECTOR_VERSION, EMPTY_FILE_RESULT, toFindings } from "./agw-findings.js";
 import { recoverPositions } from "./agw-position.js";
 
 const DEFAULT_DEADLINE_MS = 60_000;
@@ -68,12 +59,7 @@ const scanChunk = async (
   lineStarts: readonly number[],
   signal: AbortSignal,
 ): Promise<readonly RawFindingInput[]> => {
-  const completed = await evaluateWithAgw(
-    chunk.text,
-    config,
-    fetchImpl,
-    signal,
-  );
+  const completed = await evaluateWithAgw(chunk.text, config, fetchImpl, signal);
   return toFindings(
     recoverPositions(chunk.text, completed.anonymizedText, completed.entities),
     chunk,
@@ -102,15 +88,7 @@ const scanFile = async (
     );
     const lineStarts = lineStartOffsets(input.item.text);
     for (const chunk of chunks) {
-      findings.push(
-        ...(await scanChunk(
-          chunk,
-          config,
-          fetchImpl,
-          lineStarts,
-          input.signal,
-        )),
-      );
+      findings.push(...(await scanChunk(chunk, config, fetchImpl, lineStarts, input.signal)));
     }
     return { status: "ok", findings };
   } catch (error) {
@@ -145,8 +123,7 @@ export const createAgwDetector = (options: AgwDetectorOptions): Detector => {
       scanBatch: (inputs) =>
         scanBatch(inputs, {
           scanFile: scan,
-          submit: (text, signal) =>
-            evaluateWithAgw(text, config, fetchImpl, signal),
+          submit: (text, signal) => evaluateWithAgw(text, config, fetchImpl, signal),
           chunkChars,
         }),
     },

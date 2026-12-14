@@ -10,12 +10,7 @@ import { useScanForm } from "../hooks/use-scan-form.js";
 import type { NavMode } from "../hooks/use-url-state.js";
 import type { UrlState } from "../model/url-state.js";
 import { BrowserDialog } from "./new-scan-browser-dialog.js";
-import {
-  FormHeader,
-  ResumeDriftNotice,
-  RevealOption,
-  SubmitButton,
-} from "./new-scan-parts.js";
+import { FormHeader, ResumeDriftNotice, RevealOption, SubmitButton } from "./new-scan-parts.js";
 import { StreamPicker } from "./new-scan-stream-picker.js";
 
 type ScanForm = ReturnType<typeof useScanForm>;
@@ -44,8 +39,7 @@ const SubmitError = ({
       <p className="text-sm text-sev-high">{form.error.message}</p>
       {(form.error.issues?.length ?? 0) > 0 && (
         <ul className="list-disc pl-5 text-xs text-ink-2">
-          {form.error.issues?.map((issue) => <li key={issue}>{issue}</li>) ??
-            null}
+          {form.error.issues?.map((issue) => <li key={issue}>{issue}</li>) ?? null}
         </ul>
       )}
       <p className="text-xs text-ink-2">Checks run again on Start</p>
@@ -61,18 +55,10 @@ interface ScanFormBodyProps {
   readonly onBrowse: () => void;
 }
 
-const FormActions = ({
-  api,
-  form,
-  url,
-  setUrl,
-}: Omit<ScanFormBodyProps, "onBrowse">) => (
+const FormActions = ({ api, form, url, setUrl }: Omit<ScanFormBodyProps, "onBrowse">) => (
   <>
     {url.resume !== null && form.drift.drifted && (
-      <ResumeDriftNotice
-        checked={form.drift.acknowledged}
-        onChange={form.setDriftAcknowledged}
-      />
+      <ResumeDriftNotice checked={form.drift.acknowledged} onChange={form.setDriftAcknowledged} />
     )}
     <RevealOption checked={form.reveal} onChange={form.setReveal} />
     <SubmitError api={api} form={form} setUrl={setUrl} />
@@ -80,12 +66,7 @@ const FormActions = ({
   </>
 );
 
-const TargetField = ({
-  form,
-  url,
-  setUrl,
-  onBrowse,
-}: Omit<ScanFormBodyProps, "api">) => (
+const TargetField = ({ form, url, setUrl, onBrowse }: Omit<ScanFormBodyProps, "api">) => (
   <TargetPicker
     error={form.error}
     path={url.path}
@@ -98,13 +79,7 @@ const TargetField = ({
   />
 );
 
-const ScanFormBody = ({
-  api,
-  form,
-  url,
-  setUrl,
-  onBrowse,
-}: ScanFormBodyProps) => (
+const ScanFormBody = ({ api, form, url, setUrl, onBrowse }: ScanFormBodyProps) => (
   <form
     className="space-y-5 py-4"
     noValidate
@@ -114,11 +89,7 @@ const ScanFormBody = ({
     }}
   >
     <TargetField form={form} url={url} setUrl={setUrl} onBrowse={onBrowse} />
-    <StreamPicker
-      form={form}
-      value={form.selection}
-      onChange={form.updateSelection}
-    />
+    <StreamPicker form={form} value={form.selection} onChange={form.updateSelection} />
     <PinHint streams={form.selection.streams} />
     <DeadlinePicker
       value={url.deadline}
@@ -153,15 +124,7 @@ const ScanArea = ({ api, form, url, setUrl, onBrowse }: ScanFormBodyProps) => {
       </>
     );
   }
-  return (
-    <ScanFormBody
-      api={api}
-      form={form}
-      url={url}
-      setUrl={setUrl}
-      onBrowse={onBrowse}
-    />
-  );
+  return <ScanFormBody api={api} form={form} url={url} setUrl={setUrl} onBrowse={onBrowse} />;
 };
 
 const FormNotices = ({ form }: { readonly form: ScanForm }) => (

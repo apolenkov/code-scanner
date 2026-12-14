@@ -88,9 +88,10 @@ describe("read API", () => {
     expect(doc.scans[0]?.id).toBe("scan-2");
     expect(res.body).not.toContain('"items"');
     expect(res.body).not.toContain('"nextOffset"');
-    const second = JSON.parse(
-      (await raw(port, { path: "/api/scans?limit=1&offset=1" })).body,
-    ) as { scans: { id: string }[]; total: number };
+    const second = JSON.parse((await raw(port, { path: "/api/scans?limit=1&offset=1" })).body) as {
+      scans: { id: string }[];
+      total: number;
+    };
     expect(second.scans.map(({ id }) => id)).toEqual(["scan-1"]);
     expect(second.total).toBe(2);
   });
@@ -132,32 +133,27 @@ describe("read API", () => {
     const list = JSON.parse((await raw(port, { path: "/api/scans" })).body) as {
       scans: { id: string; interrupted?: boolean }[];
     };
-    expect(list.scans.find((s) => s.id === "scan-dead")?.interrupted).toBe(
-      true,
-    );
-    expect(list.scans.find((s) => s.id === "scan-done")).not.toHaveProperty(
-      "interrupted",
-    );
-    const detail = JSON.parse(
-      (await raw(port, { path: "/api/scans/scan-dead" })).body,
-    ) as { interrupted?: boolean };
+    expect(list.scans.find((s) => s.id === "scan-dead")?.interrupted).toBe(true);
+    expect(list.scans.find((s) => s.id === "scan-done")).not.toHaveProperty("interrupted");
+    const detail = JSON.parse((await raw(port, { path: "/api/scans/scan-dead" })).body) as {
+      interrupted?: boolean;
+    };
     expect(detail.interrupted).toBe(true);
   });
 
   it("GET /api/scans?repo= filters by repo substring", async () => {
     const { port } = await serve({ store: uiReadStoreFrom(seeded()) });
-    const doc = JSON.parse(
-      (await raw(port, { path: "/api/scans?repo=bill" })).body,
-    ) as { scans: { id: string }[]; total: number };
+    const doc = JSON.parse((await raw(port, { path: "/api/scans?repo=bill" })).body) as {
+      scans: { id: string }[];
+      total: number;
+    };
     expect(doc.total).toBe(1);
     expect(doc.scans[0]?.id).toBe("scan-2");
   });
 
   it("GET /api/scans/:id → detail; unknown id → 404 error envelope", async () => {
     const { port } = await serve({ store: uiReadStoreFrom(seeded()) });
-    const detail = JSON.parse(
-      (await raw(port, { path: "/api/scans/scan-1" })).body,
-    ) as {
+    const detail = JSON.parse((await raw(port, { path: "/api/scans/scan-1" })).body) as {
       id: string;
       repoName: string;
       coverage: Record<string, { checked: number }>;
@@ -257,9 +253,7 @@ describe("read API", () => {
         "stopped-deadline",
         {
           usage: { piTokens: { input: 3, output: 4 }, piCalls: 2 },
-          diagnostics: [
-            { path: "/SENSITIVE/path", message: "SENSITIVE_SUMMARY" },
-          ],
+          diagnostics: [{ path: "/SENSITIVE/path", message: "SENSITIVE_SUMMARY" }],
           privateSummaryField: "SENSITIVE_EXTRA",
         },
         finishedAt,
@@ -325,9 +319,7 @@ describe("read API", () => {
       ["scan", "stopped-deadline"],
       ["stream", "completed"],
     ]);
-    expect(detail.addedStreams).toEqual([
-      { detectorId: "oss", at: finishedAt + 1000 },
-    ]);
+    expect(detail.addedStreams).toEqual([{ detectorId: "oss", at: finishedAt + 1000 }]);
     expect(detail.activeJob).toBeNull();
     expect(detail.staleFindings).toBe(0);
     expect(response.body).not.toContain("SENSITIVE_");
@@ -346,17 +338,16 @@ describe("read API", () => {
       "flagged",
       "skipped",
     ]);
-    expect(
-      filePage.items.every((file) => typeof file.sha256 === "string"),
-    ).toBe(true);
+    expect(filePage.items.every((file) => typeof file.sha256 === "string")).toBe(true);
     expect(filePage.items.every((file) => !("findingIds" in file))).toBe(true);
   });
 
   it("GET findings/files apply filters and page over stored rows", async () => {
     const { port } = await serve({ store: uiReadStoreFrom(seeded()) });
-    const all = JSON.parse(
-      (await raw(port, { path: "/api/scans/scan-1/findings" })).body,
-    ) as { items: Finding[]; total: number };
+    const all = JSON.parse((await raw(port, { path: "/api/scans/scan-1/findings" })).body) as {
+      items: Finding[];
+      total: number;
+    };
     expect(all.total).toBe(1);
     const byKind = JSON.parse(
       (
@@ -383,16 +374,10 @@ describe("read API", () => {
 
   it("bad query params → 422 invalid-request", async () => {
     const { port } = await serve({ store: uiReadStoreFrom(seeded()) });
-    expect((await raw(port, { path: "/api/scans?limit=abc" })).status).toBe(
-      422,
-    );
+    expect((await raw(port, { path: "/api/scans?limit=abc" })).status).toBe(422);
     expect((await raw(port, { path: "/api/scans?limit=0" })).status).toBe(422);
-    expect((await raw(port, { path: "/api/scans?offset=-1" })).status).toBe(
-      422,
-    );
-    expect(
-      (await raw(port, { path: "/api/scans?limit=1&offset=0" })).status,
-    ).toBe(200);
+    expect((await raw(port, { path: "/api/scans?offset=-1" })).status).toBe(422);
+    expect((await raw(port, { path: "/api/scans?limit=1&offset=0" })).status).toBe(200);
     const res = await raw(port, { path: "/api/scans?status=bogus" });
     expect(res.status).toBe(422);
     expect(errorCode(res)).toBe("invalid-request");
@@ -420,22 +405,17 @@ describe("read API", () => {
 
   it("GET /api/streams returns the default catalog", async () => {
     const { port } = await serve();
-    const doc = JSON.parse(
-      (await raw(port, { path: "/api/streams" })).body,
-    ) as { options: { id: string; kind: string; tools?: string[] }[] };
+    const doc = JSON.parse((await raw(port, { path: "/api/streams" })).body) as {
+      options: { id: string; kind: string; tools?: string[] }[];
+    };
     expect(doc.options.map((o) => o.id)).toEqual(["agw", "pi", "oss"]);
-    expect(doc.options.find((o) => o.id === "oss")?.tools).toEqual([
-      "gitleaks",
-      "fio",
-    ]);
+    expect(doc.options.find((o) => o.id === "oss")?.tools).toEqual(["gitleaks", "fio"]);
   });
 
   it("drift endpoint: 503 without probe, DriftInfo with one, 422 not-a-repo", async () => {
     const store = uiReadStoreFrom(seeded());
     const noProbe = await serve({ store });
-    expect(
-      (await raw(noProbe.port, { path: "/api/scans/scan-1/drift" })).status,
-    ).toBe(503);
+    expect((await raw(noProbe.port, { path: "/api/scans/scan-1/drift" })).status).toBe(503);
 
     const drift: DriftInfo = {
       headThen: "a91c3f",
@@ -454,8 +434,7 @@ describe("read API", () => {
 
     const notRepo = await serve({
       store: uiReadStoreFrom(seeded()),
-      driftProbe: () =>
-        Promise.reject(new UiApiError("not-a-repo", "not a git repository")),
+      driftProbe: () => Promise.reject(new UiApiError("not-a-repo", "not a git repository")),
     });
     const denied = await raw(notRepo.port, { path: "/api/scans/scan-1/drift" });
     expect(denied.status).toBe(422);

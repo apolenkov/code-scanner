@@ -17,9 +17,7 @@ const moveFileFocus = (target: HTMLElement, delta: number): void => {
   if (table === null) {
     return;
   }
-  const buttons = [
-    ...table.querySelectorAll<HTMLElement>(FILE_BUTTON_SELECTOR),
-  ];
+  const buttons = [...table.querySelectorAll<HTMLElement>(FILE_BUTTON_SELECTOR)];
   const next = buttons[buttons.indexOf(target) + delta];
   next?.focus();
 };
@@ -30,10 +28,7 @@ const fileTableKeyDown =
   (setUrl: (patch: Partial<UrlState>, mode: NavMode) => void) =>
   (event: KeyboardEvent<HTMLButtonElement>): void => {
     const target = event.target;
-    if (
-      !(target instanceof HTMLElement) ||
-      !target.hasAttribute("data-file-button")
-    ) {
+    if (!(target instanceof HTMLElement) || !target.hasAttribute("data-file-button")) {
       return;
     }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -79,9 +74,7 @@ export const FileGroupHeader = ({
         {file.path}
       </button>
       <VerdictBadge verdict={file.verdict} />
-      {file.piStatus !== undefined && (
-        <VerdictBadge verdict={piStatusLabel(file.piStatus)} />
-      )}
+      {file.piStatus !== undefined && <VerdictBadge verdict={piStatusLabel(file.piStatus)} />}
       <span className="shrink-0 whitespace-nowrap font-mono text-xs text-ink-2">
         {pluralize(group.items.length, "finding")}
       </span>

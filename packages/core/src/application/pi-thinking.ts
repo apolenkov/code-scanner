@@ -20,5 +20,4 @@ export const DEFAULT_PI_THINKING: PiThinkingLevel = "low";
 
 const LEVELS: ReadonlySet<unknown> = new Set(PI_THINKING_LEVELS);
 
-export const isPiThinkingLevel = (value: unknown): value is PiThinkingLevel =>
-  LEVELS.has(value);
+export const isPiThinkingLevel = (value: unknown): value is PiThinkingLevel => LEVELS.has(value);

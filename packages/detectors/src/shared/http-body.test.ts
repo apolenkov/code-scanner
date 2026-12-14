@@ -9,8 +9,7 @@ class AbortFailure extends Error {}
 describe("readCappedBody abort handling", () => {
   it("observes a rejected reader when cancellation precedes body reading", async () => {
     const body = new ReadableStream<Uint8Array>({
-      start: (controller) =>
-        controller.error(new Error("aborted response body")),
+      start: (controller) => controller.error(new Error("aborted response body")),
     });
     await expect(
       readCappedBody(new Response(body), {

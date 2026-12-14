@@ -26,18 +26,9 @@ import { preflightHistoryDatabase } from "./history-preflight.js";
 import { fileFromRow, resumeKeyFromRow } from "./history-rows.js";
 import { scanFromRow } from "./history-run-rows.js";
 import { createHistorySchema } from "./history-schema.js";
-import type {
-  HistoryStore,
-  ListScansQuery,
-  OpenScanInput,
-  ScanRecord,
-} from "./history-store.js";
+import type { HistoryStore, ListScansQuery, OpenScanInput, ScanRecord } from "./history-store.js";
 import { createManifestStore } from "./manifest-store.js";
-import {
-  pinHistoryFile,
-  repinSidecars,
-  validateHistoryPath,
-} from "./pin-history.js";
+import { pinHistoryFile, repinSidecars, validateHistoryPath } from "./pin-history.js";
 import { createQueuedScans } from "./queued-scans.js";
 import type { RunLock } from "./run-lock.js";
 import { createRunLock } from "./run-lock.js";
@@ -52,8 +43,7 @@ const MEMORY_DB = ":memory:";
 const BUSY_TIMEOUT_MS = 5000;
 
 /** Default central history location (spec dashboard-history). */
-export const defaultHistoryPath = (): string =>
-  join(homedir(), HISTORY_DIR_NAME, HISTORY_DB_NAME);
+export const defaultHistoryPath = (): string => join(homedir(), HISTORY_DIR_NAME, HISTORY_DB_NAME);
 
 const SCANS_COLUMNS =
   "id, target_dir, head_sha, started_at, finished_at, status, " +
@@ -71,11 +61,7 @@ export interface OpenHistoryOptions {
  * dashboard reader ignore a running scan's writes (live progress); on
  * ":memory:" it is a no-op. Sidecars re-pinned: a leftover from a dirty
  * close keeps its old mode until touched. */
-const configureDb = (
-  db: DatabaseSync,
-  dbPath: string,
-  plan: HistoryOpenPlan,
-): void => {
+const configureDb = (db: DatabaseSync, dbPath: string, plan: HistoryOpenPlan): void => {
   try {
     db.exec("PRAGMA foreign_keys = ON");
     db.exec("PRAGMA journal_mode = WAL");
@@ -95,15 +81,11 @@ const prepareScanRowStatements = (db: DatabaseSync) => ({
     `INSERT INTO scans (${SCANS_COLUMNS}) VALUES (?, ?, ?, ?, NULL, 'running', ?, ?, ?, 0, ?, NULL, ?, NULL, NULL)`,
   ),
   scanById: db.prepare(`SELECT ${SCANS_COLUMNS} FROM scans WHERE id = ?`),
-  listAll: db.prepare(
-    `SELECT ${SCANS_COLUMNS} FROM scans ${NEWEST_FIRST} LIMIT ? OFFSET ?`,
-  ),
+  listAll: db.prepare(`SELECT ${SCANS_COLUMNS} FROM scans ${NEWEST_FIRST} LIMIT ? OFFSET ?`),
   listByDir: db.prepare(
     `SELECT ${SCANS_COLUMNS} FROM scans WHERE target_dir = ? ${NEWEST_FIRST} LIMIT ? OFFSET ?`,
   ),
-  rebase: db.prepare(
-    "UPDATE scans SET config_hash = ?, request_json = ? WHERE id = ?",
-  ),
+  rebase: db.prepare("UPDATE scans SET config_hash = ?, request_json = ? WHERE id = ?"),
   doneKeys: db.prepare("SELECT resume_key FROM groups_done WHERE scan_id = ?"),
   findingRows: db.prepare(
     `SELECT finding_id, kind, severity, detector_ids_json, paths_json,
@@ -128,10 +110,7 @@ const requireScan = (stmts: ScanRowStatements, scanId: string): ScanRecord => {
   return scanFromRow(row);
 };
 
-const insertScanRow = (
-  stmts: ScanRowStatements,
-  input: OpenScanInput,
-): void => {
+const insertScanRow = (stmts: ScanRowStatements, input: OpenScanInput): void => {
   const request = input.request;
   stmts.insertScan.run(
     input.id,
@@ -146,10 +125,7 @@ const insertScanRow = (
   );
 };
 
-const listScans = (
-  stmts: ScanRowStatements,
-  query: ListScansQuery,
-): readonly ScanRecord[] =>
+const listScans = (stmts: ScanRowStatements, query: ListScansQuery): readonly ScanRecord[] =>
   (query.targetDir === undefined
     ? stmts.listAll.all(query.limit, query.offset)
     : stmts.listByDir.all(query.targetDir, query.limit, query.offset)
@@ -175,11 +151,9 @@ const scanRowsApi = (db: DatabaseSync, stmts: ScanRowStatements) => ({
     const row = stmts.scanById.get(scanId);
     return row === undefined ? undefined : scanFromRow(row);
   },
-  findings: (scanId: string) =>
-    stmts.findingRows.all(scanId).map(findingFromRow),
+  findings: (scanId: string) => stmts.findingRows.all(scanId).map(findingFromRow),
   files: (scanId: string) => stmts.fileRows.all(scanId).map(fileFromRow),
-  completedKeys: (scanId: string) =>
-    new Set(stmts.doneKeys.all(scanId).map(resumeKeyFromRow)),
+  completedKeys: (scanId: string) => new Set(stmts.doneKeys.all(scanId).map(resumeKeyFromRow)),
   schemaVersion: () => {
     const row = db.prepare("PRAGMA user_version").get();
     return Number(row?.user_version);
@@ -222,17 +196,13 @@ const insertQueuedScanRow = (
  * directory is pinned 0700 and the file 0600 before SQLite opens it for
  * writing; ":memory:" skips all of it — the test/short-lived contour where no
  * file exists. */
-export const openHistory = (
-  dbPath: string,
-  options: OpenHistoryOptions = {},
-): HistoryStore => {
+export const openHistory = (dbPath: string, options: OpenHistoryOptions = {}): HistoryStore => {
   if (dbPath !== MEMORY_DB) {
     // Reject unsafe objects before the read-only probe; a refused database
     // keeps its permissions.
     validateHistoryPath(dbPath);
   }
-  const plan =
-    dbPath === MEMORY_DB ? "fresh" : preflightHistoryDatabase(dbPath);
+  const plan = dbPath === MEMORY_DB ? "fresh" : preflightHistoryDatabase(dbPath);
   if (dbPath !== MEMORY_DB) pinHistoryFile(dbPath);
   const db = new DatabaseSync(dbPath);
   configureDb(db, dbPath, plan);

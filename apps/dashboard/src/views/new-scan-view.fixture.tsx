@@ -31,18 +31,12 @@ export const makeApi = () =>
     streams: vi.fn<DashboardApi["streams"]>().mockResolvedValue({
       options: OPTIONS,
     }),
-    listScans: vi
-      .fn<DashboardApi["listScans"]>()
-      .mockResolvedValue({ scans: [], total: 0 }),
-    createScan: vi
-      .fn<DashboardApi["createScan"]>()
-      .mockResolvedValue({ id: "s-new" }),
+    listScans: vi.fn<DashboardApi["listScans"]>().mockResolvedValue({ scans: [], total: 0 }),
+    createScan: vi.fn<DashboardApi["createScan"]>().mockResolvedValue({ id: "s-new" }),
     queueTicket: vi
       .fn<DashboardApi["queueTicket"]>()
       .mockResolvedValue({ state: "queued", position: 1 }),
-    cancelQueued: vi
-      .fn<DashboardApi["cancelQueued"]>()
-      .mockResolvedValue(undefined),
+    cancelQueued: vi.fn<DashboardApi["cancelQueued"]>().mockResolvedValue(undefined),
     queue: vi.fn<DashboardApi["queue"]>().mockResolvedValue({
       items: [],
       active: null,
@@ -63,10 +57,7 @@ export const makeApi = () =>
   }) as unknown as DashboardApi;
 
 /** Real UrlState behind the view so controlled inputs can round-trip. */
-export const renderNewScan = (
-  api: DashboardApi,
-  initial: Partial<UrlState> = {},
-) => {
+export const renderNewScan = (api: DashboardApi, initial: Partial<UrlState> = {}) => {
   const navigation: NavMode[] = [];
   const Harness = () => {
     const [url, setUrlState] = useState<UrlState>({
@@ -94,10 +85,7 @@ export const renderNewScan = (
 
 /** Type a target path, then wait for the stream-options probe so a slow
  * runner never clicks Start scan mid-reload. */
-export const fillPath = async (
-  api: DashboardApi,
-  value: string,
-): Promise<void> => {
+export const fillPath = async (api: DashboardApi, value: string): Promise<void> => {
   fireEvent.change(screen.getByLabelText(/target directory/i), {
     target: { value },
   });

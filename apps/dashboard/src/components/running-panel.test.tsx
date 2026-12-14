@@ -310,9 +310,7 @@ describe("RunningPanel stalled streams", () => {
     act(() => {
       vi.advanceTimersByTime(150_000);
     });
-    expect(
-      screen.getByText(/no result for 2 min/).getAttribute("role"),
-    ).toBeNull();
+    expect(screen.getByText(/no result for 2 min/).getAttribute("role")).toBeNull();
   });
 
   it("flags a stalled stream while other streams keep sending events", async () => {
@@ -367,11 +365,9 @@ describe("RunningPanel stalled streams", () => {
     expect(screen.getByText("agw · stalled")).toBeDefined();
     expect(screen.getByText("oss · running")).toBeDefined();
     expect(screen.getByText(/no result for 2 min/)).toBeDefined();
-    expect(
-      screen
-        .getAllByText(/stalled/)
-        .every((node) => node.getAttribute("role") === null),
-    ).toBe(true);
+    expect(screen.getAllByText(/stalled/).every((node) => node.getAttribute("role") === null)).toBe(
+      true,
+    );
   });
 
   it("leaves streams without an activity entry unmarked", async () => {
@@ -420,9 +416,7 @@ describe("RunningPanel stalled streams", () => {
     expect(screen.queryByText(/pi · stalled/)).toBeNull();
     // The only live region is the shared one — lane notes stay plain text.
     expect(screen.getAllByRole("status")).toHaveLength(1);
-    expect(
-      screen.getByText(/no result for 3 min/).closest('[role="status"]'),
-    ).toBeNull();
+    expect(screen.getByText(/no result for 3 min/).closest('[role="status"]')).toBeNull();
   });
 
   it("marks nothing once the scan is no longer running", async () => {
@@ -522,18 +516,13 @@ describe("RunningPanel stop", () => {
   it("backs out of the confirmation without stopping", async () => {
     renderPanel();
     fireEvent.click(await screen.findByRole("button", { name: "Stop scan" }));
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Keep running" }),
-    );
-    expect(
-      await screen.findByRole("button", { name: "Stop scan" }),
-    ).toBeDefined();
+    fireEvent.click(await screen.findByRole("button", { name: "Keep running" }));
+    expect(await screen.findByRole("button", { name: "Stop scan" })).toBeDefined();
   });
 
   it("announces external notes through the single live region", async () => {
     const api = makeApi();
-    const openStream = (_scanId: string, _next: StreamHandlers) => () =>
-      undefined;
+    const openStream = (_scanId: string, _next: StreamHandlers) => () => undefined;
     render(
       <RunningPanel
         scan={makeScanDetail({
@@ -556,9 +545,7 @@ describe("RunningPanel stop", () => {
     expect(regions).toHaveLength(1);
     // External notes flush on the next 1 s ticker pass: allow the
     // interval plus full-suite load instead of racing the 1 s default.
-    expect(
-      await screen.findByText("Copied", {}, { timeout: 5000 }),
-    ).toBeDefined();
+    expect(await screen.findByText("Copied", {}, { timeout: 5000 })).toBeDefined();
     expect(screen.getAllByRole("status")).toHaveLength(1);
   });
 });

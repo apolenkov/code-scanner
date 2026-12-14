@@ -24,14 +24,10 @@ import {
 import { exportReport } from "./export.js";
 
 vi.mock("@codescan/report", async (importOriginal) =>
-  (await import("../test-utils/ui-export-mocks.fixture.js")).reportMock(
-    importOriginal,
-  ),
+  (await import("../test-utils/ui-export-mocks.fixture.js")).reportMock(importOriginal),
 );
 vi.mock("../viewer-template.js", async () =>
-  (
-    await import("../test-utils/ui-export-mocks.fixture.js")
-  ).viewerTemplateMock(),
+  (await import("../test-utils/ui-export-mocks.fixture.js")).viewerTemplateMock(),
 );
 
 /** The removed Laya stream no longer writes assessments; history written
@@ -48,12 +44,7 @@ const seedLegacyLayaAssessment = (
       `INSERT INTO laya_assessments
          (scan_id, group_sha256, paths_json, assessment_json)
        VALUES (?, ?, ?, ?)`,
-    ).run(
-      scanId,
-      sha256,
-      JSON.stringify(paths),
-      JSON.stringify(layaAssessment),
-    );
+    ).run(scanId, sha256, JSON.stringify(paths), JSON.stringify(layaAssessment));
   } finally {
     db.close();
   }
@@ -181,28 +172,17 @@ const seedPiScan = (
       usage: {
         piTokens: { input: 7, output: 3 },
         piCalls: 1,
-        ...(metadata.piAttempts === undefined
-          ? {}
-          : { piAttempts: metadata.piAttempts }),
+        ...(metadata.piAttempts === undefined ? {} : { piAttempts: metadata.piAttempts }),
       },
       pi: { piCoverage, layaAssessments: [], piProvenance },
       timings: { totalWallMs: 30, layaCallMs: 0, piCallMs: 3 },
     },
   });
-  recordGroup(
-    store,
-    scanId,
-    `finding-${scanId}`,
-    `${scanId}.ts`,
-    "masked",
-    "agw",
-    undefined,
-    {
-      piStatus: "checked",
-      piReason: "agw-oss-finding",
-      piSelectionReason: "agw-oss-finding",
-    },
-  );
+  recordGroup(store, scanId, `finding-${scanId}`, `${scanId}.ts`, "masked", "agw", undefined, {
+    piStatus: "checked",
+    piReason: "agw-oss-finding",
+    piSelectionReason: "agw-oss-finding",
+  });
 };
 
 afterEach(cleanupFixtures);
@@ -218,9 +198,9 @@ describe("exportReport", () => {
       piCalls: 1,
       piAttempts: 3,
     };
-    expect(
-      JSON.parse(await readFile(join(outDir, "summary.json"), "utf8")),
-    ).toMatchObject({ usage });
+    expect(JSON.parse(await readFile(join(outDir, "summary.json"), "utf8"))).toMatchObject({
+      usage,
+    });
     const portable = historyAt(join(outDir, "findings.db"));
     expect(portable.getScan("attempts")?.summary).toMatchObject({ usage });
   });
@@ -233,9 +213,7 @@ describe("exportReport", () => {
     const timings = { totalWallMs: 12, layaCallMs: 4, piCallMs: 3 };
     const pi = {
       piCoverage,
-      layaAssessments: [
-        { sha256, paths: [`${scanId}.ts`], assessment: layaAssessment },
-      ],
+      layaAssessments: [{ sha256, paths: [`${scanId}.ts`], assessment: layaAssessment }],
       piProvenance,
     };
     recordScan(store, {
@@ -270,9 +248,7 @@ describe("exportReport", () => {
 
     const outDir = join(root, "pi-export");
     await exportReport(scanId, outDir);
-    const findingsDocument = JSON.parse(
-      await readFile(join(outDir, "findings.json"), "utf8"),
-    ) as {
+    const findingsDocument = JSON.parse(await readFile(join(outDir, "findings.json"), "utf8")) as {
       findings: readonly Finding[];
       files: readonly {
         piStatus?: string;
@@ -282,9 +258,7 @@ describe("exportReport", () => {
       piCoverage: PiCoverageSummary;
       piProvenance: PiReviewProvenance | null;
     };
-    const summary = JSON.parse(
-      await readFile(join(outDir, "summary.json"), "utf8"),
-    ) as {
+    const summary = JSON.parse(await readFile(join(outDir, "summary.json"), "utf8")) as {
       timings: { totalWallMs: number; piCallMs: number };
       piCoverage: PiCoverageSummary;
       piProvenance: PiReviewProvenance | null;
@@ -327,9 +301,9 @@ describe("exportReport", () => {
       },
     });
 
-    await expect(
-      exportReport("missing-pi", join(root, "missing-pi-export")),
-    ).rejects.toMatchObject({ code: "export-metadata-invalid" });
+    await expect(exportReport("missing-pi", join(root, "missing-pi-export"))).rejects.toMatchObject(
+      { code: "export-metadata-invalid" },
+    );
   });
 
   it("rejects Pi coverage that disagrees with persisted per-file statuses", async () => {
@@ -375,9 +349,9 @@ describe("exportReport", () => {
 
     const outDir = join(root, "excluded-export");
     await exportReport("excluded", outDir);
-    const summary = JSON.parse(
-      await readFile(join(outDir, "summary.json"), "utf8"),
-    ) as { piCoverage: PiCoverageSummary };
+    const summary = JSON.parse(await readFile(join(outDir, "summary.json"), "utf8")) as {
+      piCoverage: PiCoverageSummary;
+    };
 
     expect(summary.piCoverage).toEqual(piCoverage);
   });
@@ -404,9 +378,9 @@ describe("exportReport", () => {
     seedPiScan(store, "legacy");
     seed(store, "legacy");
 
-    await expect(
-      exportReport("legacy", join(root, "legacy-export")),
-    ).rejects.toMatchObject({ code: "export-metadata-invalid" });
+    await expect(exportReport("legacy", join(root, "legacy-export"))).rejects.toMatchObject({
+      code: "export-metadata-invalid",
+    });
   });
 
   it("rejects persisted Pi provenance carrying unexpected keys", async () => {
@@ -439,9 +413,9 @@ describe("exportReport", () => {
       { piStatus: "checked", piReason: "agw-oss-finding" },
     );
 
-    await expect(
-      exportReport("wide-provenance", join(root, "wide-export")),
-    ).rejects.toMatchObject({ code: "export-metadata-invalid" });
+    await expect(exportReport("wide-provenance", join(root, "wide-export"))).rejects.toMatchObject({
+      code: "export-metadata-invalid",
+    });
   });
 
   it("fills only the zero Pi block for a disabled historical scan and drops the legacy Laya data", async () => {
@@ -471,9 +445,7 @@ describe("exportReport", () => {
 
     const outDir = join(root, "disabled-export");
     await exportReport("disabled", outDir);
-    const findingsDocument = JSON.parse(
-      await readFile(join(outDir, "findings.json"), "utf8"),
-    ) as {
+    const findingsDocument = JSON.parse(await readFile(join(outDir, "findings.json"), "utf8")) as {
       piCoverage: PiCoverageSummary;
       piProvenance: PiReviewProvenance | null;
     };

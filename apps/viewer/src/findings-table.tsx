@@ -57,12 +57,7 @@ const TableShell = ({
   readonly showId: boolean;
   readonly children: React.ReactNode;
 }) => (
-  <div
-    role="region"
-    aria-label={regionLabel}
-    tabIndex={0}
-    className="overflow-x-auto"
-  >
+  <div role="region" aria-label={regionLabel} tabIndex={0} className="overflow-x-auto">
     <div className="sm:min-w-[760px]">
       <table className="w-full border-collapse text-sm max-sm:block">
         <caption className="sr-only">{CAPTIONS[excerptMode]}</caption>
@@ -75,15 +70,10 @@ const TableShell = ({
 
 const BASE_COLUMN_COUNT = 4;
 
-const columnCount = (showId: boolean): number =>
-  BASE_COLUMN_COUNT + (showId ? 1 : 0);
+const columnCount = (showId: boolean): number => BASE_COLUMN_COUNT + (showId ? 1 : 0);
 
-const isEmptyTable = (
-  groups: readonly FindingGroup[],
-  grouped: boolean,
-): boolean =>
-  groups.length === 0 ||
-  (!grouped && groups.every((group) => group.items.length === 0));
+const isEmptyTable = (groups: readonly FindingGroup[], grouped: boolean): boolean =>
+  groups.length === 0 || (!grouped && groups.every((group) => group.items.length === 0));
 
 interface FindingsTableProps {
   readonly groups: readonly FindingGroup[];
@@ -152,11 +142,7 @@ export const FindingsTable = ({
   const columns = columnCount(showId);
   const empty = isEmptyTable(groups, grouped);
   return (
-    <TableShell
-      regionLabel={regionLabel}
-      excerptMode={excerptMode}
-      showId={showId}
-    >
+    <TableShell regionLabel={regionLabel} excerptMode={excerptMode} showId={showId}>
       <GroupBodies
         groups={groups}
         grouped={grouped}

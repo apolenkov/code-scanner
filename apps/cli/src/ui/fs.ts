@@ -47,12 +47,10 @@ const resolveEntry = async (
       // An entry that already points outside is hidden, not an error:
       // only the requested path itself answers 403. A replacement that
       // lands after this check still fails the whole listing below.
-      if (error instanceof UiApiError && error.code === "outside-home")
-        return undefined;
+      if (error instanceof UiApiError && error.code === "outside-home") return undefined;
       throw error;
     }
-    if (isSecretPath(home, path) || !(await stat(path)).isDirectory())
-      return undefined;
+    if (isSecretPath(home, path) || !(await stat(path)).isDirectory()) return undefined;
     const isGit = await isGitDirectory(path);
     // Reject a persistent replacement of this entry or any ancestor after
     // its boundary check, including redirects into forbidden directories.
@@ -62,8 +60,7 @@ const resolveEntry = async (
     // Entries may disappear during enumeration; a dangling link is not a
     // directory, and a symlink loop cannot be canonicalized either.
     const code = fsCode(error);
-    if (code === "ENOENT" || code === "ENOTDIR" || code === "ELOOP")
-      return undefined;
+    if (code === "ENOENT" || code === "ENOTDIR" || code === "ELOOP") return undefined;
     throw error;
   }
 };
@@ -99,18 +96,10 @@ const readEntries = async (
   return { entries, ...(truncated ? { truncated: true } : {}) };
 };
 
-export const listUiDirectories = async (
-  url: URL,
-  homeDir: () => string,
-): Promise<ApiFsListing> => {
+export const listUiDirectories = async (url: URL, homeDir: () => string): Promise<ApiFsListing> => {
   const hidden = showHidden(url);
   const root = homeDir();
-  const { home, path } = await resolveFsDirectory(
-    root,
-    url.searchParams.get("path") ?? root,
-  );
-  const listing = await fsDirectoryOperation(() =>
-    readEntries(home, path, hidden),
-  );
+  const { home, path } = await resolveFsDirectory(root, url.searchParams.get("path") ?? root);
+  const listing = await fsDirectoryOperation(() => readEntries(home, path, hidden));
   return { path, parent: path === home ? null : dirname(path), ...listing };
 };

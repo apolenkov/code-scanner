@@ -1,41 +1,31 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  domainsFromNoProxy,
-  internalDomainsFromEnv,
-} from "./env-domains.adapter.js";
+import { domainsFromNoProxy, internalDomainsFromEnv } from "./env-domains.adapter.js";
 
 describe("domainsFromNoProxy", () => {
   it("keeps domain suffixes, drops IP:port and localhost (spec scenario)", () => {
-    expect(
-      domainsFromNoProxy("localhost,.corp.northwind.example,192.0.2.17:8080"),
-    ).toEqual(["corp.northwind.example"]);
+    expect(domainsFromNoProxy("localhost,.corp.northwind.example,192.0.2.17:8080")).toEqual([
+      "corp.northwind.example",
+    ]);
   });
 
   it("normalizes '*.', '.' prefixes and drops the port", () => {
     expect(
-      domainsFromNoProxy(
-        "*.contoso.example,.fabrikam.example,internal.northwind.example:443",
-      ),
-    ).toEqual([
-      "contoso.example",
-      "fabrikam.example",
-      "internal.northwind.example",
-    ]);
+      domainsFromNoProxy("*.contoso.example,.fabrikam.example,internal.northwind.example:443"),
+    ).toEqual(["contoso.example", "fabrikam.example", "internal.northwind.example"]);
   });
 
   it("drops bare wildcard, IPs, localhost and single-label hostnames", () => {
-    expect(
-      domainsFromNoProxy(
-        "*,localhost,127.0.0.1,192.0.2.17,[::1],intranet,no-dot",
-      ),
-    ).toEqual([]);
+    expect(domainsFromNoProxy("*,localhost,127.0.0.1,192.0.2.17,[::1],intranet,no-dot")).toEqual(
+      [],
+    );
   });
 
   it("lowercases, trims and dedupes entries", () => {
-    expect(
-      domainsFromNoProxy(" CORP.Example.com , corp.example.com,.example.com "),
-    ).toEqual(["corp.example.com", "example.com"]);
+    expect(domainsFromNoProxy(" CORP.Example.com , corp.example.com,.example.com ")).toEqual([
+      "corp.example.com",
+      "example.com",
+    ]);
   });
 
   it("tolerates empty and undefined input", () => {
@@ -45,9 +35,7 @@ describe("domainsFromNoProxy", () => {
   });
 
   it("drops entries with non-domain characters", () => {
-    expect(
-      domainsFromNoProxy("foo_bar.com,ok-domain.ru,with space.com"),
-    ).toEqual(["ok-domain.ru"]);
+    expect(domainsFromNoProxy("foo_bar.com,ok-domain.ru,with space.com")).toEqual(["ok-domain.ru"]);
   });
 });
 

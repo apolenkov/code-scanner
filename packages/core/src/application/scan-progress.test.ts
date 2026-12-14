@@ -2,11 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { OSS_TOOLS } from "../domain/finding-kind.js";
 import { sumCoverage } from "./scan-aggregation.js";
-import {
-  createProgressTracker,
-  resumeKey,
-  streamKeyOf,
-} from "./scan-progress.js";
+import { createProgressTracker, resumeKey, streamKeyOf } from "./scan-progress.js";
 import { newResumeKeys } from "./scan-resume-keys.js";
 import { createStopController, statusOf } from "./scan-stop-controller.js";
 import type { DedupeGroup, GroupScan } from "./scan-types.js";
@@ -31,10 +27,7 @@ const group = (path: string, sha256 = path): DedupeGroup => ({
   paths: [path],
 });
 
-const groupScan = (
-  g: DedupeGroup,
-  perStream: GroupScan["perStream"],
-): GroupScan => ({
+const groupScan = (g: DedupeGroup, perStream: GroupScan["perStream"]): GroupScan => ({
   group: g,
   findings: [],
   errorCode: undefined,
@@ -147,22 +140,11 @@ describe("newResumeKeys", () => {
       ]),
     );
     // Historical form: no ossTools → bare 'oss'.
-    expect(newResumeKeys(scan, undefined, undefined, pinnedPi)).toEqual([
-      "abc|oss",
-      "abc|pi",
-    ]);
-    expect(newResumeKeys(scan, undefined, ["fio"], pinnedPi)).toEqual([
-      "abc|oss:fio",
-      "abc|pi",
-    ]);
+    expect(newResumeKeys(scan, undefined, undefined, pinnedPi)).toEqual(["abc|oss", "abc|pi"]);
+    expect(newResumeKeys(scan, undefined, ["fio"], pinnedPi)).toEqual(["abc|oss:fio", "abc|pi"]);
     // The resumed filter sees the keyed form.
     expect(
-      newResumeKeys(
-        scan,
-        new Map([["abc|oss:fio", { findings: [] }]]),
-        ["fio"],
-        pinnedPi,
-      ),
+      newResumeKeys(scan, new Map([["abc|oss:fio", { findings: [] }]]), ["fio"], pinnedPi),
     ).toEqual(["abc|pi"]);
   });
 });
@@ -451,9 +433,7 @@ describe("progress tracker done accounting", () => {
     const tracker = createProgressTracker(["oss"], undefined);
     expect(tracker.begin(2, 1)).not.toHaveProperty("files");
     expect(tracker.begin(2, 1, 26)).toMatchObject({ total: 2, files: 26 });
-    const snap = tracker.complete(
-      groupScan(group("a.ts"), new Map([["oss", "checked"]])),
-    );
+    const snap = tracker.complete(groupScan(group("a.ts"), new Map([["oss", "checked"]])));
     expect(snap.files).toBe(26);
   });
 

@@ -10,8 +10,7 @@ export type AgwBaseUrlCheck =
 
 export const checkAgwBaseUrl = (raw: string | undefined): AgwBaseUrlCheck => {
   const baseUrl = validateAgwBaseUrl(raw);
-  if (baseUrl !== undefined)
-    return { ok: true, healthUrl: `${baseUrl}/health` };
+  if (baseUrl !== undefined) return { ok: true, healthUrl: `${baseUrl}/health` };
   const issue =
     (raw ?? "").trim() === ""
       ? `preflight: stream "agw" requires ${AGW_BASE_URL_ENV} — export ${AGW_BASE_URL_ENV}=...`

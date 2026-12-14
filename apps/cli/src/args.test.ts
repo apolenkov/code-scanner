@@ -62,9 +62,7 @@ describe("parseCliArgs — scan", () => {
   });
 
   it("parses --baseline and --write-baseline beside the flag overrides", () => {
-    expect(
-      scan([".", "--baseline", "b.json", "--write-baseline=w.json"]),
-    ).toEqual({
+    expect(scan([".", "--baseline", "b.json", "--write-baseline=w.json"])).toEqual({
       command: "scan",
       target: ".",
       flags: {},
@@ -98,9 +96,7 @@ describe("parseCliArgs — scan", () => {
     expect(scan(["."])).not.toHaveProperty("flags.failOnSkip");
     expect(USAGE).toContain("--fail-on-skip");
     expect(() => parseCliArgs(["ui", "--fail-on-skip"])).toThrow(ArgsError);
-    expect(() => parseCliArgs(["serve", "r", "--fail-on-skip"])).toThrow(
-      ArgsError,
-    );
+    expect(() => parseCliArgs(["serve", "r", "--fail-on-skip"])).toThrow(ArgsError);
   });
 
   it("defaults: only target, no flag keys present", () => {
@@ -160,12 +156,8 @@ describe("parseCliArgs — scan", () => {
   });
 
   it("rejects non-integer --max-file-bytes naming the flag", () => {
-    expect(() => scan([".", "--max-file-bytes", "abc"])).toThrow(
-      /--max-file-bytes/,
-    );
-    expect(() => scan([".", "--max-file-bytes", "-5"])).toThrow(
-      /--max-file-bytes/,
-    );
+    expect(() => scan([".", "--max-file-bytes", "abc"])).toThrow(/--max-file-bytes/);
+    expect(() => scan([".", "--max-file-bytes", "-5"])).toThrow(/--max-file-bytes/);
   });
 
   it("parses --mask-edge 0, 1 and 2", () => {
@@ -181,9 +173,7 @@ describe("parseCliArgs — scan", () => {
     for (const bad of ["3", "-1", "1.5", "abc", "", "01x", "1e0", "10"]) {
       expect(() => scan([".", "--mask-edge", bad]), bad).toThrow(/--mask-edge/);
     }
-    expect(() => scan([".", "--mask-edge", "3"])).toThrow(
-      /--mask-edge must be in 0\.\.2, got 3/,
-    );
+    expect(() => scan([".", "--mask-edge", "3"])).toThrow(/--mask-edge must be in 0\.\.2, got 3/);
     expect(() => scan([".", "--mask-edge"])).toThrow(/mask-edge/);
   });
 
@@ -193,23 +183,16 @@ describe("parseCliArgs — scan", () => {
 
   it("rejects concurrency outside 1..128 naming the flag", () => {
     expect(() => scan([".", "--concurrency", "0"])).toThrow(/--concurrency/);
-    expect(() => scan([".", "--pi-concurrency", "129"])).toThrow(
-      /--pi-concurrency/,
-    );
+    expect(() => scan([".", "--pi-concurrency", "129"])).toThrow(/--pi-concurrency/);
   });
 
   it.each([
     ["--pi-mode", "triage"],
     ["--pi-mode", "full"],
     ["--pi-triage-threshold", "0.3"],
-  ])(
-    "rejects the removed %s flag with a pointer to ADR 0009",
-    (flag, value) => {
-      expect(() => scan([".", flag, value])).toThrow(
-        `${flag} was removed (ADR 0009)`,
-      );
-    },
-  );
+  ])("rejects the removed %s flag with a pointer to ADR 0009", (flag, value) => {
+    expect(() => scan([".", flag, value])).toThrow(`${flag} was removed (ADR 0009)`);
+  });
 
   it("rejects the deferred --judge option", () => {
     expect(() => scan([".", "--judge", "jev"])).toThrow(/judge/);
@@ -238,9 +221,7 @@ describe("parseCliArgs — serve", () => {
   });
 
   it("rejects unknown flags and bad ports", () => {
-    expect(() => parseCliArgs(["serve", "r", "--streams", "agw"])).toThrow(
-      ArgsError,
-    );
+    expect(() => parseCliArgs(["serve", "r", "--streams", "agw"])).toThrow(ArgsError);
     expect(() => parseCliArgs(["serve", "r", "--port", "x"])).toThrow(/--port/);
     expect(() => parseCliArgs(["serve", "r", "--port", "65536"])).toThrow(
       /--port must be in 1\.\.65535, got 65536/,
@@ -254,34 +235,30 @@ describe("parseCliArgs — serve", () => {
 describe("parseCliArgs — numeric flags", () => {
   it("accepts only plain decimal digits", () => {
     for (const bad of ["0x10", "1e2", "10.0", " 10", "10 "]) {
-      expect(() =>
-        parseCliArgs(["scan", "r", "--max-file-bytes", bad]),
-      ).toThrow(/positive integer/);
+      expect(() => parseCliArgs(["scan", "r", "--max-file-bytes", bad])).toThrow(
+        /positive integer/,
+      );
       expect(() => parseCliArgs(["scan", "r", "--concurrency", bad])).toThrow(
         /--concurrency must be in 1\.\.128/,
       );
     }
-    expect(parseCliArgs(["scan", "r", "--max-file-bytes", "10"])).toMatchObject(
-      { flags: { maxFileBytes: 10 } },
-    );
+    expect(parseCliArgs(["scan", "r", "--max-file-bytes", "10"])).toMatchObject({
+      flags: { maxFileBytes: 10 },
+    });
   });
 });
 
 describe("parseCliArgs — ui", () => {
   it("accepts the same config path syntax as scan, only for the dashboard", () => {
     for (const command of [["scan", "."], ["ui"]]) {
-      expect(
-        parseCliArgs([...command, "--config=operator.json"]),
-      ).toMatchObject({
+      expect(parseCliArgs([...command, "--config=operator.json"])).toMatchObject({
         configPath: "operator.json",
       });
-      expect(() => parseCliArgs([...command, "--config", " "])).toThrow(
-        /must not be empty/,
-      );
+      expect(() => parseCliArgs([...command, "--config", " "])).toThrow(/must not be empty/);
     }
-    expect(() =>
-      parseCliArgs(["serve", "report", "--config", "operator.json"]),
-    ).toThrow(/--config/);
+    expect(() => parseCliArgs(["serve", "report", "--config", "operator.json"])).toThrow(
+      /--config/,
+    );
   });
 
   it("parses bare ui with the default port", () => {
@@ -354,9 +331,9 @@ describe("CLI_VERSION", () => {
   it("matches the package version", async () => {
     // The literal is copied from package.json: a release that bumps one
     // without the other would report the wrong --version.
-    const pkg = JSON.parse(
-      await readFile(new URL("../package.json", import.meta.url), "utf8"),
-    ) as { version: string };
+    const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as {
+      version: string;
+    };
     expect(CLI_VERSION).toBe(pkg.version);
   });
 });

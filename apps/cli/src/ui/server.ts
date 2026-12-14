@@ -72,10 +72,7 @@ const sendError = (res: ServerResponse, error: unknown): void => {
 };
 
 const tooLargeError = (): UiApiError =>
-  new UiApiError(
-    "payload-too-large",
-    `request body exceeds ${String(BODY_LIMIT_BYTES)} bytes`,
-  );
+  new UiApiError("payload-too-large", `request body exceeds ${String(BODY_LIMIT_BYTES)} bytes`);
 
 const resolveJsonBody = (
   chunks: readonly Buffer[],
@@ -90,9 +87,7 @@ const resolveJsonBody = (
   try {
     resolveBody(JSON.parse(raw));
   } catch {
-    rejectBody(
-      new UiApiError("invalid-json", "request body is not valid JSON"),
-    );
+    rejectBody(new UiApiError("invalid-json", "request body is not valid JSON"));
   }
 };
 
@@ -158,12 +153,7 @@ const handleRequest = async (
     await serveUiStatic(req, res, staticDir);
     return;
   }
-  sendUiError(
-    res,
-    HTTP_METHOD_NOT_ALLOWED,
-    "method-not-allowed",
-    "method not allowed",
-  );
+  sendUiError(res, HTTP_METHOD_NOT_ALLOWED, "method-not-allowed", "method not allowed");
 };
 
 type UiGateOptions = Parameters<typeof gateUiRequest>[1];
@@ -219,24 +209,15 @@ const toRouteContext = (options: UiServerOptions): UiRouteContext => ({
   store: options.store,
   // The context endpoint serves file lines: closed without a token.
   contextEnabled: options.token !== undefined && options.token !== "",
-  ...(options.readContextBlob === undefined
-    ? {}
-    : { readContextBlob: options.readContextBlob }),
-  ...(options.runManager === undefined
-    ? {}
-    : { runManager: options.runManager }),
-  ...(options.driftProbe === undefined
-    ? {}
-    : { driftProbe: options.driftProbe }),
+  ...(options.readContextBlob === undefined ? {} : { readContextBlob: options.readContextBlob }),
+  ...(options.runManager === undefined ? {} : { runManager: options.runManager }),
+  ...(options.driftProbe === undefined ? {} : { driftProbe: options.driftProbe }),
   readJsonBody,
   now: options.now ?? Date.now,
   homeDir: options.homeDir ?? homedir,
   streamCheck:
     options.streamCheck ??
-    createStreamChecker(
-      options.env ?? process.env,
-      options.preflightDeps ?? {},
-    ),
+    createStreamChecker(options.env ?? process.env, options.preflightDeps ?? {}),
 });
 
 const listen = (server: Server, port: number): Promise<void> =>
@@ -244,9 +225,7 @@ const listen = (server: Server, port: number): Promise<void> =>
     server.once("error", (error: NodeJS.ErrnoException) => {
       rejectListen(
         error.code === "EADDRINUSE"
-          ? new Error(
-              `port ${String(port)} is already in use — pick another with --port`,
-            )
+          ? new Error(`port ${String(port)} is already in use — pick another with --port`)
           : error,
       );
     });
@@ -268,22 +247,14 @@ const closeServer = (server: Server): Promise<void> =>
     server.closeAllConnections();
   });
 
-export const createUiServer = async (
-  options: UiServerOptions,
-): Promise<UiServerHandle> => {
+export const createUiServer = async (options: UiServerOptions): Promise<UiServerHandle> => {
   let port = options.port ?? DEFAULT_UI_PORT;
   // Token-mode browser handoff: one random session secret per server
   // instance (memory only — a restart invalidates every issued cookie).
   const session = createUiSession(options.token);
   const ctx = toRouteContext(options);
   const server = createServer((req, res) => {
-    handleGatedRequest(
-      ctx,
-      options.staticDir,
-      gateOptions(port, options.token, session),
-      req,
-      res,
-    );
+    handleGatedRequest(ctx, options.staticDir, gateOptions(port, options.token, session), req, res);
   });
   await listen(server, port);
   const bound = server.address() as AddressInfo;

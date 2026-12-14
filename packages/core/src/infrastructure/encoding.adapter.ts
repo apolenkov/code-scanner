@@ -45,9 +45,7 @@ const CONTROL_CODE_MAX = 0x20;
 
 const isControlCharacter = (char: string): boolean => {
   const code = char.codePointAt(0) ?? 0;
-  return (
-    code < CONTROL_CODE_MAX && char !== "\t" && char !== "\n" && char !== "\r"
-  );
+  return code < CONTROL_CODE_MAX && char !== "\t" && char !== "\n" && char !== "\r";
 };
 
 /** UTF-16 content read as UTF-8 has no NULs to sniff (Cyrillic high byte
@@ -56,10 +54,7 @@ const isControlCharacter = (char: string): boolean => {
 const looksLikeGarbledUnicode = (text: string): boolean => {
   const sample = [...text.slice(0, SNIFF_WINDOW_KIB)];
   if (sample.length === 0) return false;
-  return (
-    sample.filter(isControlCharacter).length / sample.length >
-    CONTROL_RATIO_LIMIT
-  );
+  return sample.filter(isControlCharacter).length / sample.length > CONTROL_RATIO_LIMIT;
 };
 
 /** Sniffs binary and decodes text: strict UTF-8 → cp1251 → encoding. */
@@ -69,9 +64,7 @@ export const decodeFile = (buf: Buffer): DecodeResult => {
   }
   try {
     const text = UTF8_STRICT_DECODER.decode(buf);
-    return looksLikeGarbledUnicode(text)
-      ? { ok: false, reason: "encoding" }
-      : { ok: true, text };
+    return looksLikeGarbledUnicode(text) ? { ok: false, reason: "encoding" } : { ok: true, text };
   } catch {
     // Invalid UTF-8 — try cp1251 below.
   }

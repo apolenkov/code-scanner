@@ -34,10 +34,7 @@ const fakeAgw = (
   }[],
 ): { fetchImpl: typeof fetch; calls: string[] } => {
   const calls: string[] = [];
-  const fetchImpl = ((
-    url: Parameters<typeof fetch>[0] | URL,
-    init?: RequestInit,
-  ) => {
+  const fetchImpl = ((url: Parameters<typeof fetch>[0] | URL, init?: RequestInit) => {
     const u = urlOf(url);
     calls.push(u);
     if (init?.method === "POST") {
@@ -97,10 +94,7 @@ const namesAgw = (
       placeholder: `{{PERSON:${String(index + 1)}}}`,
       type: "PERSON",
     }));
-  const fetchImpl = ((
-    url: Parameters<typeof fetch>[0] | URL,
-    init?: RequestInit,
-  ) => {
+  const fetchImpl = ((url: Parameters<typeof fetch>[0] | URL, init?: RequestInit) => {
     if (init?.method === "POST") {
       if (typeof init.body !== "string") {
         throw new TypeError("AGW submit body must be JSON text");
@@ -116,9 +110,7 @@ const namesAgw = (
       );
     }
     if (urlOf(url).includes("/mapping")) {
-      return Promise.resolve(
-        jsonResponse(200, { text: entities(current), file: null }),
-      );
+      return Promise.resolve(jsonResponse(200, { text: entities(current), file: null }));
     }
     return Promise.resolve(
       jsonResponse(200, {
@@ -148,9 +140,7 @@ describe("createAgwDetector", () => {
       ],
     );
     const detector = createAgwDetector({ ...baseOptions, fetchImpl });
-    const result = await detector.scan(
-      input(item("a.ts", "Автор Иван Петров\n")),
-    );
+    const result = await detector.scan(input(item("a.ts", "Автор Иван Петров\n")));
     expect(result.status).toBe("ok");
     if (result.status !== "ok") return;
     const finding = result.findings[0];
@@ -206,10 +196,7 @@ describe("createAgwDetector", () => {
     const original = "Jane Doe";
     const submittedTexts: string[] = [];
     let currentText = "";
-    const fetchImpl = ((
-      url: Parameters<typeof fetch>[0] | URL,
-      init?: RequestInit,
-    ) => {
+    const fetchImpl = ((url: Parameters<typeof fetch>[0] | URL, init?: RequestInit) => {
       const urlText = urlOf(url);
       if (init?.method === "POST") {
         if (typeof init.body !== "string") {
@@ -263,9 +250,7 @@ describe("createAgwDetector", () => {
     );
 
     if (result.status !== "ok") throw new Error("expected AGW result");
-    expect(
-      submittedTexts.filter((text) => text.includes(original)),
-    ).toHaveLength(2);
+    expect(submittedTexts.filter((text) => text.includes(original))).toHaveLength(2);
     expect(result.findings).toHaveLength(2);
     const fused = fuseFindings(
       result.findings.map((finding) =>
@@ -354,10 +339,7 @@ describe("createAgwDetector", () => {
   it("a later chunk failure keeps earlier findings", async () => {
     const { fetchImpl: inner } = namesAgw(["Jane Doe"], 10_000);
     let submits = 0;
-    const fetchImpl = ((
-      url: Parameters<typeof fetch>[0] | URL,
-      init?: RequestInit,
-    ) => {
+    const fetchImpl = ((url: Parameters<typeof fetch>[0] | URL, init?: RequestInit) => {
       if (init?.method === "POST") {
         submits += 1;
         if (submits > 1) return Promise.resolve(jsonResponse(400, {}));
@@ -371,22 +353,17 @@ describe("createAgwDetector", () => {
       overlapChars: 4,
     });
 
-    const result = await detector.scan(
-      input(item("a.ts", `Jane Doe\n${"x".repeat(100)}`)),
-    );
+    const result = await detector.scan(input(item("a.ts", `Jane Doe\n${"x".repeat(100)}`)));
 
     expect(submits).toBe(2);
     expect(result.status).toBe("error");
     if (result.status !== "error") return;
     expect(result.code).toBe("agw-submit-rejected");
-    expect(result.findings?.map((finding) => finding.excerpt)).toContain(
-      "Jane Doe",
-    );
+    expect(result.findings?.map((finding) => finding.excerpt)).toContain("Jane Doe");
   });
 
   it("AGW error → DetectorResult.error with a code", async () => {
-    const fetchImpl = (() =>
-      Promise.resolve(jsonResponse(500, {}))) as typeof fetch;
+    const fetchImpl = (() => Promise.resolve(jsonResponse(500, {}))) as typeof fetch;
     const detector = createAgwDetector({ ...baseOptions, fetchImpl });
     const result = await detector.scan(input(item("a.ts", "x")));
     expect(result.status).toBe("error");
@@ -422,10 +399,7 @@ describe("createAgwDetector", () => {
   it("a scan stop aborts in-flight HTTP — the deadline code maps it", async () => {
     const controller = new AbortController();
     // The fetch hangs forever; only the abort unwinds the request.
-    const fetchImpl = ((
-      _url: Parameters<typeof fetch>[0] | URL,
-      init?: RequestInit,
-    ) =>
+    const fetchImpl = ((_url: Parameters<typeof fetch>[0] | URL, init?: RequestInit) =>
       new Promise<Response>((_resolve, reject) => {
         init?.signal?.addEventListener("abort", () =>
           reject(new DOMException("aborted", "AbortError")),

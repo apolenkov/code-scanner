@@ -8,9 +8,7 @@ import type { DiscoveredEntry } from "./git-discovery.adapter.js";
 
 export const MAX_FILE_BYTES = 1024;
 
-export const entry = (
-  overrides: Partial<DiscoveredEntry> = {},
-): DiscoveredEntry => ({
+export const entry = (overrides: Partial<DiscoveredEntry> = {}): DiscoveredEntry => ({
   path: "src/a.ts",
   absPath: "/repo/src/a.ts",
   mode: 0o10_0644,
@@ -34,11 +32,7 @@ export const withTempRepo = async (
 
 /** mkfifo(1) for FIFO substitution cases — resolved from PATH plus the
  * usual system locations; supported POSIX hosts always ship it. */
-const MKFIFO = [
-  ...(process.env.PATH?.split(delimiter) ?? []),
-  "/usr/bin",
-  "/bin",
-]
+const MKFIFO = [...(process.env.PATH?.split(delimiter) ?? []), "/usr/bin", "/bin"]
   .map((directory) => join(directory, "mkfifo"))
   .find((candidate) => {
     try {

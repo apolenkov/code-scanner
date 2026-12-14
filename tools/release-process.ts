@@ -19,18 +19,10 @@ import { gzipSync } from "node:zlib";
 
 import { RELEASE_TAR_FLAGS } from "./release-archive-check.ts";
 
-export const run = (
-  file: string,
-  args: string[],
-  cwd: string,
-  env: NodeJS.ProcessEnv,
-) => spawnSync(file, args, { cwd, env, encoding: "utf8" });
+export const run = (file: string, args: string[], cwd: string, env: NodeJS.ProcessEnv) =>
+  spawnSync(file, args, { cwd, env, encoding: "utf8" });
 
-export const must = (
-  result: ReturnType<typeof run>,
-  expected: number,
-  what: string,
-): string => {
+export const must = (result: ReturnType<typeof run>, expected: number, what: string): string => {
   if (result.status !== expected) {
     throw new Error(
       `${what}: exit ${String(result.status)} (expected ${String(expected)})\n${result.stdout}${result.stderr}`,
@@ -79,8 +71,7 @@ const MS_PER_SECOND = 1000;
 export const stampTree = (path: string, seconds: number): void => {
   const stat = lstatSync(path);
   if (stat.isDirectory()) {
-    for (const entry of readdirSync(path))
-      stampTree(join(path, entry), seconds);
+    for (const entry of readdirSync(path)) stampTree(join(path, entry), seconds);
   }
   const time = new Date(seconds * MS_PER_SECOND);
   if (stat.isSymbolicLink()) lutimesSync(path, time, time);
@@ -88,11 +79,7 @@ export const stampTree = (path: string, seconds: number): void => {
 };
 
 /** Writes an uncompressed tar of `name` from `outDir`, then gzips it neutrally. */
-export const writeArchive = (
-  outDir: string,
-  name: string,
-  archive: string,
-): void => {
+export const writeArchive = (outDir: string, name: string, archive: string): void => {
   const tarDir = mkdtempSync(join(tmpdir(), "code-scanner-tar-"));
   const tarFile = join(tarDir, `${name}.tar`);
   try {

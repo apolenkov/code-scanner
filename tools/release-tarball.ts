@@ -9,31 +9,13 @@
 // When HEAD carries a tag, it must equal v<version>.
 import { execFileSync } from "node:child_process";
 import { hash } from "node:crypto";
-import {
-  chmodSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import {
-  checkTarHeaders,
-  forbiddenEntries,
-  homePathEntries,
-} from "./release-archive-check.ts";
-import {
-  commitTime,
-  must,
-  run,
-  stampTree,
-  tagAtHead,
-  writeArchive,
-} from "./release-process.ts";
+import { checkTarHeaders, forbiddenEntries, homePathEntries } from "./release-archive-check.ts";
+import { commitTime, must, run, stampTree, tagAtHead, writeArchive } from "./release-process.ts";
 
 const CLI_ENTRY = "dist/apps/cli/src/cli.js";
 const EXECUTABLE = 0o755;
@@ -41,8 +23,7 @@ const EXECUTABLE = 0o755;
 const DEPLOY_FLAGS = ["--prod", "--config.package-import-method=clone-or-copy"];
 /** Output directory, relative to the repository root. */
 export const RELEASE_DIR = "dist/release";
-export const releaseName = (version: string): string =>
-  `code-scanner-${version}`;
+export const releaseName = (version: string): string => `code-scanner-${version}`;
 
 export interface VersionInputs {
   /** version of the root package.json */
@@ -102,10 +83,7 @@ const stage = (repo: string, root: string, version: string): string => {
 
   // `dependencies` hold file:// URLs of the build machine; node does not read them.
   const manifest = join(root, "package.json");
-  const parsed = JSON.parse(readFileSync(manifest, "utf8")) as Record<
-    string,
-    unknown
-  >;
+  const parsed = JSON.parse(readFileSync(manifest, "utf8")) as Record<string, unknown>;
   writeFileSync(
     manifest,
     `${JSON.stringify(Object.fromEntries(Object.entries(parsed).filter(([key]) => key !== "dependencies")), undefined, 2)}\n`,
@@ -113,10 +91,7 @@ const stage = (repo: string, root: string, version: string): string => {
 
   mkdirSync(join(root, "bin"));
   const wrapper = join(root, "bin/code-scanner");
-  writeFileSync(
-    wrapper,
-    `#!/bin/sh\nexec node "$(dirname "$0")/../${CLI_ENTRY}" "$@"\n`,
-  );
+  writeFileSync(wrapper, `#!/bin/sh\nexec node "$(dirname "$0")/../${CLI_ENTRY}" "$@"\n`);
   chmodSync(wrapper, EXECUTABLE);
   writeFileSync(join(root, "VERSION"), `${version}\n`);
   return wrapper;
@@ -165,19 +140,10 @@ const makeFixture = (tmp: string, env: NodeJS.ProcessEnv): string => {
   // Assembled at runtime so this file itself carries no secret-shaped literal.
   const token = ["ghp", "aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bD1fH3jL5"].join("_");
   writeFileSync(join(fixture, "token.txt"), `token = "${token}"\n`);
-  const ident = [
-    "-c",
-    "user.name=release",
-    "-c",
-    "user.email=r@example.invalid",
-  ];
+  const ident = ["-c", "user.name=release", "-c", "user.email=r@example.invalid"];
   must(run("git", ["init", "-q"], fixture, env), 0, "git init");
   must(run("git", ["add", "."], fixture, env), 0, "git add");
-  must(
-    run("git", [...ident, "commit", "-qm", "fixture"], fixture, env),
-    0,
-    "git commit",
-  );
+  must(run("git", [...ident, "commit", "-qm", "fixture"], fixture, env), 0, "git commit");
   return fixture;
 };
 
@@ -191,41 +157,23 @@ const smoke = (tmp: string, name: string): void => {
   const fixture = makeFixture(tmp, env);
   const cli = join(tmp, name, "bin/code-scanner");
   const expected = readFileSync(join(tmp, name, "VERSION"), "utf8").trim();
-  const version = must(
-    run(cli, ["--version"], tmp, env),
-    0,
-    "--version",
-  ).trim();
-  if (version !== expected)
-    throw new Error(`--version is ${version}, VERSION is ${expected}`);
+  const version = must(run(cli, ["--version"], tmp, env), 0, "--version").trim();
+  if (version !== expected) throw new Error(`--version is ${version}, VERSION is ${expected}`);
   const scan = must(
-    run(
-      cli,
-      ["scan", fixture, "--streams", "oss", "--out", join(tmp, "report")],
-      tmp,
-      env,
-    ),
+    run(cli, ["scan", fixture, "--streams", "oss", "--out", join(tmp, "report")], tmp, env),
     1,
     "scan of the synthetic fixture (exit 1 = finding)",
   );
-  if (!scan.includes("1 finding"))
-    throw new Error(`scan did not report the finding:\n${scan}`);
-  console.log(
-    `release-tarball: verified ${name} (--version ${version}, scan found 1 finding)`,
-  );
+  if (!scan.includes("1 finding")) throw new Error(`scan did not report the finding:\n${scan}`);
+  console.log(`release-tarball: verified ${name} (--version ${version}, scan found 1 finding)`);
 };
 
 /** Checks the archive contents, then runs it from a temp dir outside the repository. */
 export const verify = (archive: string): void => {
-  const listing = must(
-    run("tar", ["tzf", resolve(archive)], tmpdir(), process.env),
-    0,
-    "tar tzf",
-  );
+  const listing = must(run("tar", ["tzf", resolve(archive)], tmpdir(), process.env), 0, "tar tzf");
   const entries = listing.split("\n").filter((line) => line !== "");
   const bad = forbiddenEntries(entries);
-  if (bad.length > 0)
-    throw new Error(`forbidden paths in the archive:\n${bad.join("\n")}`);
+  if (bad.length > 0) throw new Error(`forbidden paths in the archive:\n${bad.join("\n")}`);
   const home = homePathEntries(entries);
   if (home.length > 0)
     throw new Error(
@@ -233,19 +181,13 @@ export const verify = (archive: string): void => {
     );
   const headerErrors = checkTarHeaders(readFileSync(archive));
   if (headerErrors.length > 0)
-    throw new Error(
-      `unsafe tar headers in the archive:\n${headerErrors.join("\n")}`,
-    );
+    throw new Error(`unsafe tar headers in the archive:\n${headerErrors.join("\n")}`);
   const name = entries[0]?.split("/")[0];
   if (name === undefined) throw new Error("the archive is empty");
 
   const tmp = mkdtempSync(join(tmpdir(), "code-scanner-verify-"));
   try {
-    must(
-      run("tar", ["xzf", resolve(archive), "-C", tmp], tmp, process.env),
-      0,
-      "tar xzf",
-    );
+    must(run("tar", ["xzf", resolve(archive), "-C", tmp], tmp, process.env), 0, "tar xzf");
     smoke(tmp, name);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
@@ -260,15 +202,11 @@ export const cli = (argv: readonly string[], repo: string = REPO): number => {
     } else if (argv.length === 0) {
       main(repo);
     } else {
-      throw new Error(
-        "usage: release-tarball.ts | release-tarball.ts verify <archive>",
-      );
+      throw new Error("usage: release-tarball.ts | release-tarball.ts verify <archive>");
     }
     return 0;
   } catch (error) {
-    console.error(
-      `release-tarball: ${error instanceof Error ? error.message : String(error)}`,
-    );
+    console.error(`release-tarball: ${error instanceof Error ? error.message : String(error)}`);
     return 1;
   }
 };

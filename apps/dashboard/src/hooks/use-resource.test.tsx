@@ -4,16 +4,13 @@ import { describe, expect, it } from "vitest";
 import { useResource } from "./use-resource.js";
 
 const renderResource = (initial: () => Promise<string>) =>
-  renderHook(
-    ({ load }: { readonly load: () => Promise<string> }) => useResource(load),
-    { initialProps: { load: initial } },
-  );
+  renderHook(({ load }: { readonly load: () => Promise<string> }) => useResource(load), {
+    initialProps: { load: initial },
+  });
 
 describe("useResource", () => {
   it("hides the settled value while a different resource loads", async () => {
-    const { result, rerender } = renderResource(() =>
-      Promise.resolve("old-data"),
-    );
+    const { result, rerender } = renderResource(() => Promise.resolve("old-data"));
     await waitFor(() => expect(result.current.data).toBe("old-data"));
 
     const pending = Promise.withResolvers<string>();

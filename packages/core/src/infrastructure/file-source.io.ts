@@ -52,8 +52,7 @@ export interface FileSourceDeps {
 const isMissing = (error: FileSourceError): boolean =>
   error.syscall === "ENOENT" || error.syscall === "ENOTDIR";
 
-const isSymlinkError = (error: FileSourceError): boolean =>
-  error.syscall === "ELOOP";
+const isSymlinkError = (error: FileSourceError): boolean => error.syscall === "ELOOP";
 
 type Attempt<T> =
   | { readonly ok: true; readonly value: T }
@@ -66,10 +65,7 @@ const syscallOf = (error: unknown): string | undefined =>
     ? (error as { code: string }).code
     : undefined;
 
-const attempt = async <T>(
-  fn: () => Promise<T>,
-  code: FileSourceErrorCode,
-): Promise<Attempt<T>> => {
+const attempt = async <T>(fn: () => Promise<T>, code: FileSourceErrorCode): Promise<Attempt<T>> => {
   try {
     return { ok: true, value: await fn() };
   } catch (error) {
@@ -98,9 +94,7 @@ const accessFailure = (error: FileSourceError): ReadBufferFailure =>
       ? { ok: false, reason: "symlink" }
       : { ok: false, error };
 
-const secureUnavailable = (
-  code: FileSourceErrorCode = FILE_STAT_FAILED,
-): ReadBufferFailure => ({
+const secureUnavailable = (code: FileSourceErrorCode = FILE_STAT_FAILED): ReadBufferFailure => ({
   ok: false,
   error: {
     code,
@@ -139,10 +133,7 @@ const readOpenedContent = async (
   if (statOutcome.value.size > maxFileBytes) {
     return { ok: false, reason: "size" };
   }
-  const readOutcome = await attempt(
-    () => readCapped(handle, maxFileBytes + 1),
-    FILE_READ_FAILED,
-  );
+  const readOutcome = await attempt(() => readCapped(handle, maxFileBytes + 1), FILE_READ_FAILED);
   if (!readOutcome.ok) {
     return accessFailure(readOutcome.error);
   }
@@ -158,9 +149,7 @@ const readOpenedFile = async (
 ): Promise<ReadBufferResult> => {
   const result = await readOpenedContent(handle, maxFileBytes, pinned);
   const closeOutcome = await attempt(() => handle.close(), FILE_READ_FAILED);
-  return !closeOutcome.ok && result.ok
-    ? accessFailure(closeOutcome.error)
-    : result;
+  return !closeOutcome.ok && result.ok ? accessFailure(closeOutcome.error) : result;
 };
 
 /** Canonical path.relative containment — the resolved path must be strictly
@@ -168,12 +157,7 @@ const readOpenedFile = async (
  * the lexical and the realpath checks. */
 const isWithinRoot = (root: string, path: string): boolean => {
   const rel = relative(root, path);
-  return (
-    rel !== "" &&
-    rel !== ".." &&
-    !rel.startsWith(`..${sep}`) &&
-    !isAbsolute(rel)
-  );
+  return rel !== "" && rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 };
 
 interface RootedFilePath {
@@ -186,14 +170,10 @@ type RootedFilePathOutcome = RootedFilePath | ReadBufferFailure;
 
 /** repo-relative path of the entry, checked lexically: absPath must resolve
  * strictly inside rootDir and agree with resolve(rootDir, entry.path). */
-const repoRelativePath = (
-  entry: DiscoveredEntry,
-  rootDir: string,
-): string | undefined => {
+const repoRelativePath = (entry: DiscoveredEntry, rootDir: string): string | undefined => {
   const resolvedRoot = resolve(rootDir);
   const absPath = resolve(entry.absPath);
-  return isWithinRoot(resolvedRoot, absPath) &&
-    resolve(resolvedRoot, entry.path) === absPath
+  return isWithinRoot(resolvedRoot, absPath) && resolve(resolvedRoot, entry.path) === absPath
     ? relative(resolvedRoot, absPath)
     : undefined;
 };
@@ -207,27 +187,19 @@ const pinLeafStat = async (
   rootPath: string,
   relativePath: string,
   deps: FileSourceDeps,
-): Promise<
-  { readonly ok: true; readonly pinned: FileSourceStat } | ReadBufferFailure
-> => {
+): Promise<{ readonly ok: true; readonly pinned: FileSourceStat } | ReadBufferFailure> => {
   const segments = relativePath.split(sep);
   const componentPaths = segments.map((_, index) =>
     resolve(rootPath, ...segments.slice(0, index + 1)),
   );
   for (const [index, componentPath] of componentPaths.entries()) {
-    const outcome = await attempt(
-      () => deps.lstat(componentPath),
-      FILE_STAT_FAILED,
-    );
+    const outcome = await attempt(() => deps.lstat(componentPath), FILE_STAT_FAILED);
     if (!outcome.ok) {
       return accessFailure(outcome.error);
     }
     const stat = outcome.value;
     const leaf = index === segments.length - 1;
-    if (
-      stat.isSymbolicLink() ||
-      (leaf ? !stat.isFile() : !stat.isDirectory())
-    ) {
+    if (stat.isSymbolicLink() || (leaf ? !stat.isFile() : !stat.isDirectory())) {
       return { ok: false, reason: "symlink" };
     }
     if (leaf) {
@@ -248,10 +220,7 @@ const resolveRootedFilePath = async (
   if (relativePath === undefined) {
     return { ok: false, reason: "symlink" };
   }
-  const rootOutcome = await attempt(
-    () => deps.realpath(resolve(rootDirValue)),
-    FILE_STAT_FAILED,
-  );
+  const rootOutcome = await attempt(() => deps.realpath(resolve(rootDirValue)), FILE_STAT_FAILED);
   if (!rootOutcome.ok) {
     return accessFailure(rootOutcome.error);
   }
@@ -267,10 +236,7 @@ const resolveRootedFilePath = async (
 
   // Canonical containment of the resolved leaf: a symlinked component that
   // raced in after the walk still cannot escape the root undetected.
-  const fileOutcome = await attempt(
-    () => deps.realpath(absRealPath),
-    FILE_STAT_FAILED,
-  );
+  const fileOutcome = await attempt(() => deps.realpath(absRealPath), FILE_STAT_FAILED);
   if (!fileOutcome.ok) {
     return accessFailure(fileOutcome.error);
   }
@@ -320,5 +286,4 @@ export const readBuffer = async (
   entry: DiscoveredEntry,
   opts: ReadFileItemOptions,
   deps: FileSourceDeps,
-): Promise<ReadBufferResult> =>
-  readBufferWithinRoot(entry, opts, opts.rootDir, deps);
+): Promise<ReadBufferResult> => readBufferWithinRoot(entry, opts, opts.rootDir, deps);

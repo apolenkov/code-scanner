@@ -19,17 +19,13 @@ const ALL_OSS_TOOLS: ReadonlySet<OssTool> = new Set(["gitleaks", "fio"]);
  * detector configured to run nothing (or a typo'd tool) must fail at
  * construction, not silently skip a stream.
  */
-export const resolveOssTools = (
-  tools: readonly OssTool[] | undefined,
-): ReadonlySet<OssTool> => {
+export const resolveOssTools = (tools: readonly OssTool[] | undefined): ReadonlySet<OssTool> => {
   if (tools === undefined) {
     return new Set(ALL_OSS_TOOLS);
   }
   const selected = new Set(tools);
   if (selected.size === 0) {
-    throw new Error(
-      "oss detector: tools is empty — pass a subset or omit for both",
-    );
+    throw new Error("oss detector: tools is empty — pass a subset or omit for both");
   }
   for (const tool of selected) {
     if (!ALL_OSS_TOOLS.has(tool)) {

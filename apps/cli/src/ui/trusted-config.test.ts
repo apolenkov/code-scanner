@@ -36,31 +36,22 @@ it("uses the operator configuration to extend a stored Pi scan in a new manager"
       targetDir: fixture.repo,
       streams: ["pi"],
     });
-    await vi.waitFor(() =>
-      expect(fixture.store.getScan(id)?.status).toBe("completed"),
-    );
+    await vi.waitFor(() => expect(fixture.store.getScan(id)?.status).toBe("completed"));
     await first.shutdown();
     await next.start({
       targetDir: fixture.repo,
       streams: ["pi"],
       resumeFrom: id,
     });
-    await vi.waitFor(() =>
-      expect(fixture.store.scanRuns(id)[1]?.status).toBe("completed"),
-    );
-    await writeFile(
-      configPath,
-      JSON.stringify({ pi: TEST_PI_PROVIDER, maxFileBytes: 100 }),
-    );
-    await expect(
-      next.addStream(id, { detectorId: "oss" }),
-    ).rejects.toMatchObject({ code: "resume-mismatch" });
+    await vi.waitFor(() => expect(fixture.store.scanRuns(id)[1]?.status).toBe("completed"));
+    await writeFile(configPath, JSON.stringify({ pi: TEST_PI_PROVIDER, maxFileBytes: 100 }));
+    await expect(next.addStream(id, { detectorId: "oss" })).rejects.toMatchObject({
+      code: "resume-mismatch",
+    });
     expect(fixture.store.scanRuns(id)).toHaveLength(2);
     await writeFile(configPath, JSON.stringify({ pi: TEST_PI_PROVIDER }));
     await next.addStream(id, { detectorId: "oss", ossTools: ["fio"] });
-    await vi.waitFor(() =>
-      expect(fixture.store.scanRuns(id)[2]?.status).toBe("completed"),
-    );
+    await vi.waitFor(() => expect(fixture.store.scanRuns(id)[2]?.status).toBe("completed"));
   } finally {
     await first.shutdown();
     await next.shutdown();
@@ -79,9 +70,7 @@ it("names missing fields and ignores a repository-local provider", async () => {
       fixture.manager.start({ targetDir: fixture.repo, streams: ["pi"] }),
     ).rejects.toMatchObject({
       details: {
-        issues: [
-          expect.stringContaining("missing: providerId, apiKeyEnv, modelId"),
-        ],
+        issues: [expect.stringContaining("missing: providerId, apiKeyEnv, modelId")],
       },
     });
   } finally {
@@ -113,13 +102,13 @@ it("checks the Pi key against all configured custom detectors", async () => {
         ],
       }),
     );
-    await expect(
-      manager.start({ targetDir: fixture.repo, streams: ["pi"] }),
-    ).rejects.toMatchObject({
-      details: {
-        issues: [expect.stringContaining("belongs to another stream")],
+    await expect(manager.start({ targetDir: fixture.repo, streams: ["pi"] })).rejects.toMatchObject(
+      {
+        details: {
+          issues: [expect.stringContaining("belongs to another stream")],
+        },
       },
-    });
+    );
   } finally {
     await manager.shutdown();
     await fixture.close();

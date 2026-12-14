@@ -28,5 +28,4 @@ const stringifyOrNull = (value: unknown): string => {
   return json ?? "null";
 };
 
-export const stableStringify = (value: unknown): string =>
-  `${stringifyOrNull(sortValue(value))}\n`;
+export const stableStringify = (value: unknown): string => `${stringifyOrNull(sortValue(value))}\n`;

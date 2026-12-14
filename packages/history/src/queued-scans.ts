@@ -2,11 +2,7 @@ import type { DatabaseSync, SQLOutputValue } from "node:sqlite";
 
 import { HistoryOwnershipError } from "./history-types.js";
 import { decodeQueuedRequest, queuedRequestOf } from "./queued-scan-request.js";
-import type {
-  QueuedScanRecord,
-  QueueFailureCode,
-  ScanQueueStore,
-} from "./queued-scan-store.js";
+import type { QueuedScanRecord, QueueFailureCode, ScanQueueStore } from "./queued-scan-store.js";
 import { ScanQueueError } from "./queued-scan-store.js";
 import type { RunLock } from "./run-lock.js";
 import { inWriteTransaction } from "./run-lock.js";
@@ -19,15 +15,12 @@ const recordOf = (row: Record<string, SQLOutputValue>): QueuedScanRecord => ({
   state: row.state as QueuedScanRecord["state"],
   request: decodeQueuedRequest(row.request_json),
   scanId: row.scan_id === null ? undefined : String(row.scan_id),
-  errorCode:
-    row.error_code === null ? undefined : (row.error_code as QueueFailureCode),
+  errorCode: row.error_code === null ? undefined : (row.error_code as QueueFailureCode),
 });
 const queueStatements = (db: DatabaseSync) => ({
   byId: db.prepare("SELECT * FROM queued_scans WHERE ticket_id = ?"),
   byScan: db.prepare("SELECT * FROM queued_scans WHERE scan_id = ?"),
-  pending: db.prepare(
-    "SELECT * FROM queued_scans WHERE state = 'queued' ORDER BY sequence",
-  ),
+  pending: db.prepare("SELECT * FROM queued_scans WHERE state = 'queued' ORDER BY sequence"),
   terminal: db.prepare(
     "UPDATE queued_scans SET state = ?, request_json = NULL, error_code = ? WHERE ticket_id = ? AND state = 'queued'",
   ),
@@ -60,23 +53,15 @@ class SqliteScanQueue implements ScanQueueStore {
     return this.stmts.pending.all().map(recordOf);
   }
   private hasScan(ticket: QueuedScanRecord): boolean {
-    return (
-      ticket.scanId !== undefined &&
-      this.stmts.scan.get(ticket.scanId) !== undefined
-    );
+    return ticket.scanId !== undefined && this.stmts.scan.get(ticket.scanId) !== undefined;
   }
   private live(ticket: QueuedScanRecord, staleMs: number): boolean {
     return (
-      ticket.scanId !== undefined &&
-      this.lock.lockState(ticket.scanId, staleMs)?.live === true
+      ticket.scanId !== undefined && this.lock.lockState(ticket.scanId, staleMs)?.live === true
     );
   }
   /** Runs only under the write lock: scan existence outranks expired input. */
-  private recoverLocked(
-    id: string,
-    staleMs: number,
-    failure?: QueueFailureCode,
-  ): boolean {
+  private recoverLocked(id: string, staleMs: number, failure?: QueueFailureCode): boolean {
     const ticket = this.get(id);
     if (ticket?.state !== "queued") return false;
     if (this.hasScan(ticket)) {
@@ -98,19 +83,10 @@ class SqliteScanQueue implements ScanQueueStore {
   enqueue(input: Parameters<ScanQueueStore["enqueue"]>[0]): QueuedScanRecord {
     return inWriteTransaction(this.db, () => {
       const request = queuedRequestOf(input.request);
-      if (
-        request === undefined ||
-        !Number.isSafeInteger(input.enqueuedAt) ||
-        input.enqueuedAt < 0
-      )
+      if (request === undefined || !Number.isSafeInteger(input.enqueuedAt) || input.enqueuedAt < 0)
         throw new ScanQueueError("queue-request-invalid");
-      if (this.pending().length >= QUEUE_LIMIT)
-        throw new ScanQueueError("queue-full");
-      this.stmts.insert.run(
-        input.ticketId,
-        input.enqueuedAt,
-        JSON.stringify({ v: 1, ...request }),
-      );
+      if (this.pending().length >= QUEUE_LIMIT) throw new ScanQueueError("queue-full");
+      this.stmts.insert.run(input.ticketId, input.enqueuedAt, JSON.stringify({ v: 1, ...request }));
       this.stmts.prune.run(HISTORY_BOUND);
       const ticket = this.get(input.ticketId);
       if (ticket === undefined) throw new Error("history: queue insert failed");
@@ -118,16 +94,9 @@ class SqliteScanQueue implements ScanQueueStore {
     });
   }
   recover(id: string, staleMs: number, failure?: QueueFailureCode): boolean {
-    return inWriteTransaction(this.db, () =>
-      this.recoverLocked(id, staleMs, failure),
-    );
+    return inWriteTransaction(this.db, () => this.recoverLocked(id, staleMs, failure));
   }
-  acquire(
-    id: string,
-    scanId: string,
-    owner: string,
-    staleMs: number,
-  ): string | undefined {
+  acquire(id: string, scanId: string, owner: string, staleMs: number): string | undefined {
     return inWriteTransaction(this.db, () => {
       this.recoverLocked(id, staleMs);
       const ticket = this.get(id);
@@ -151,23 +120,16 @@ class SqliteScanQueue implements ScanQueueStore {
         return false;
       }
       this.stmts.terminal.run("cancelled", null, id);
-      if (ticket.scanId !== undefined)
-        this.lock.requestStop(ticket.scanId, staleMs);
+      if (ticket.scanId !== undefined) this.lock.requestStop(ticket.scanId, staleMs);
       return true;
     });
   }
-  fail(
-    id: string,
-    code: QueueFailureCode,
-    staleMs: number,
-    owner?: string,
-  ): boolean {
+  fail(id: string, code: QueueFailureCode, staleMs: number, owner?: string): boolean {
     return inWriteTransaction(this.db, () => {
       const ticket = this.get(id);
       if (ticket?.state !== "queued") return false;
       if (owner === undefined) return this.recoverLocked(id, staleMs, code);
-      if (ticket.scanId === undefined || !this.lock.owns(owner, ticket.scanId))
-        return false;
+      if (ticket.scanId === undefined || !this.lock.owns(owner, ticket.scanId)) return false;
       this.stmts.terminal.run("failed", code, id);
       return true;
     });

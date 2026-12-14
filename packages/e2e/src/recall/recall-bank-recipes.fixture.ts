@@ -41,18 +41,15 @@ export const fioInitialsSurname: Recipe = (r) =>
   `${initial(r.pick(MALE_NAMES))} ${initial(r.pick(MALE_PATRONYMICS))} ${r.pick(MALE_SURNAMES)}`;
 export const fioHyphen: Recipe = (r) =>
   `${r.pick(FEMALE_SURNAMES)}-${r.pick(FEMALE_SURNAMES)} ${r.pick(FEMALE_NAMES)}`;
-export const fioYo: Recipe = (r) =>
-  `${r.pick(YO_SURNAMES)} ${r.pick(MALE_NAMES)}`;
-export const fioLatin: Recipe = (r) =>
-  `${r.pick(LATIN_NAMES)} ${r.pick(LATIN_SURNAMES)}`;
+export const fioYo: Recipe = (r) => `${r.pick(YO_SURNAMES)} ${r.pick(MALE_NAMES)}`;
+export const fioLatin: Recipe = (r) => `${r.pick(LATIN_NAMES)} ${r.pick(LATIN_SURNAMES)}`;
 
 /* ── Credential recipes ── */
 
 const joinParts = (...parts: readonly string[]): string => parts.join("");
 
 export const akia: Recipe = (r) => joinParts("AKIA", r.str(ALPHA_B32, 16));
-export const akiaExample: Recipe = (r) =>
-  joinParts("AKIA", r.str(ALPHA_B32, 9), "EXAMPLE");
+export const akiaExample: Recipe = (r) => joinParts("AKIA", r.str(ALPHA_B32, 9), "EXAMPLE");
 export const githubClassic: Recipe = (r) => {
   const body = r.str(ALPHA_B62, 30);
   const real = githubTokenCrc(body);
@@ -64,8 +61,7 @@ export const githubClassic: Recipe = (r) => {
 };
 export const githubFine: Recipe = (r) =>
   joinParts("github", "_pat_", r.str(ALPHA_B62, 22), "_", r.str(ALPHA_B62, 59));
-export const gitlabPat: Recipe = (r) =>
-  joinParts("glpat", "-", r.str(ALPHA_B62, 20));
+export const gitlabPat: Recipe = (r) => joinParts("glpat", "-", r.str(ALPHA_B62, 20));
 export const slackBot: Recipe = (r) =>
   joinParts(
     "xox",
@@ -76,8 +72,7 @@ export const slackBot: Recipe = (r) =>
     "-",
     r.str(ALPHA_B62, 24),
   );
-const b64url = (text: string): string =>
-  Buffer.from(text, "utf8").toString("base64url");
+const b64url = (text: string): string => Buffer.from(text, "utf8").toString("base64url");
 export const jwt: Recipe = (r) =>
   [
     b64url(JSON.stringify({ alg: "HS256", typ: "JWT" })),
@@ -95,9 +90,7 @@ const PEM_LINE_WIDTH = 64;
 export const pem: Recipe = (r) =>
   [
     ["-----BEGIN", "RSA", "PRIVATE", "KEY-----"].join(" "),
-    ...Array.from({ length: PEM_BODY_LINES }, () =>
-      r.str(ALPHA_PEM, PEM_LINE_WIDTH),
-    ),
+    ...Array.from({ length: PEM_BODY_LINES }, () => r.str(ALPHA_PEM, PEM_LINE_WIDTH)),
     ["-----END", "RSA", "PRIVATE", "KEY-----"].join(" "),
   ].join("\n");
 export const connString: Recipe = (r) =>
@@ -108,8 +101,7 @@ export const apiKeyValue: Recipe = (r) => r.str(ALPHA_B62, 40);
 export const base64Secret: Recipe = (r) =>
   Buffer.from(`db_pass=${r.str(ALPHA_B62, 14)}`, "utf8").toString("base64");
 const WEAK_WORDS = ["Winter", "Summer", "Spring", "Autumn"];
-export const lowEntropyPassword: Recipe = (r) =>
-  `${r.pick(WEAK_WORDS)}${2020 + r.int(7)}!`;
+export const lowEntropyPassword: Recipe = (r) => `${r.pick(WEAK_WORDS)}${2020 + r.int(7)}!`;
 
 /* ── Hard-negative recipes ── */
 
@@ -119,30 +111,23 @@ export const placeholderText = (): string => "YOUR_API_KEY";
 export const changeMe = (): string => "changeme";
 export const sha256Hex: Recipe = (r) => r.str(ALPHA_HEX, 64);
 export const gitSha: Recipe = (r) => r.str(ALPHA_HEX, 40);
-export const uuid: Recipe = (r) =>
-  [8, 4, 4, 4, 12].map((n) => r.str(ALPHA_HEX, n)).join("-");
-export const testCard = (): string =>
-  ["4111", "1111", "1111", "1111"].join(" ");
+export const uuid: Recipe = (r) => [8, 4, 4, 4, 12].map((n) => r.str(ALPHA_HEX, n)).join("-");
+export const testCard = (): string => ["4111", "1111", "1111", "1111"].join(" ");
 
 /* ── Domain recipes (hosts come from CORPUS_DOMAINS or reserved examples) ── */
 
 const SUBS = ["svc", "api", "gw", "portal", "wiki", "build", "vault"];
 const sub = (r: Rng): string => r.pick(SUBS);
-export const domainUrl: Recipe = (r) =>
-  `https://${sub(r)}.${DOMAIN_A}/api/v${1 + r.int(3)}`;
-export const domainHostPort: Recipe = (r) =>
-  `${sub(r)}.${DOMAIN_B}:${5000 + r.int(4000)}`;
+export const domainUrl: Recipe = (r) => `https://${sub(r)}.${DOMAIN_A}/api/v${1 + r.int(3)}`;
+export const domainHostPort: Recipe = (r) => `${sub(r)}.${DOMAIN_B}:${5000 + r.int(4000)}`;
 export const domainDeep: Recipe = (r) => `${sub(r)}.${sub(r)}.${DOMAIN_A}`;
 export const domainEmail: Recipe = (r) =>
   `${r.pick(["ops", "svc", "admin"])}${r.str(ALPHA_DIGITS, 3)}@${DOMAIN_B}`;
 export const domainUpper: Recipe = (r) =>
   `HTTPS://${sub(r).toUpperCase()}.${DOMAIN_A.toUpperCase()}/HOME`;
-export const domainTest: Recipe = (r) =>
-  `${sub(r)}.${DOMAIN_C}:${8000 + r.int(1000)}`;
-export const domainTestUrl: Recipe = (r) =>
-  `http://${sub(r)}.${DOMAIN_C}/health`;
-export const domainBoundary: Recipe = (r) =>
-  `${r.pick(["not", "my", "x"])}${DOMAIN_A}`;
+export const domainTest: Recipe = (r) => `${sub(r)}.${DOMAIN_C}:${8000 + r.int(1000)}`;
+export const domainTestUrl: Recipe = (r) => `http://${sub(r)}.${DOMAIN_C}/health`;
+export const domainBoundary: Recipe = (r) => `${r.pick(["not", "my", "x"])}${DOMAIN_A}`;
 export const domainPublic: Recipe = (r) =>
   r.pick(["https://www.example.com/docs", "https://docs.example.org/guide"]);
 

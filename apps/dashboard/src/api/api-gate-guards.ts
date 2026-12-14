@@ -29,9 +29,7 @@ const isGateDto = (value: unknown): value is GateDto =>
   opt(value.maxAttempts, isNumber) &&
   opt(value.lastError, isString);
 
-const isGatesMap = (
-  value: unknown,
-): value is Readonly<Record<string, GateDto>> =>
+const isGatesMap = (value: unknown): value is Readonly<Record<string, GateDto>> =>
   isRecord(value) && Object.values(value).every(isGateDto);
 
 /** Optional `gates` on detail and progress: absent on older servers. */

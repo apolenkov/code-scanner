@@ -42,10 +42,7 @@ const holdsPackInvariants = (
 const SCALE_LIMIT = 300;
 const scaleTexts = Array.from({ length: 500 }, (_, index) => ({
   index,
-  text:
-    index % 7 === 0
-      ? "😀".repeat(3 + (index % 11))
-      : "x".repeat(1 + (index % 40)),
+  text: index % 7 === 0 ? "😀".repeat(3 + (index % 11)) : "x".repeat(1 + (index % 40)),
 }));
 
 describe("packTexts properties", () => {
@@ -73,18 +70,13 @@ describe("splitPackedEntities properties", () => {
           fc.nat(),
           (input, pickMember, a, b) => {
             const [request] = packTexts(input, Number.MAX_SAFE_INTEGER);
-            const members = (request?.members ?? []).filter(
-              (member) => member.end > member.start,
-            );
+            const members = (request?.members ?? []).filter((member) => member.end > member.start);
             const member = members[pickMember % members.length];
             if (request === undefined || member === undefined) return false;
             const length = member.end - member.start;
             const from = a % length;
             const to = from + 1 + (b % (length - from));
-            const original = request.text.slice(
-              member.start + from,
-              member.start + to,
-            );
+            const original = request.text.slice(member.start + from, member.start + to);
             const entity: PositionedEntity = {
               entity: { original, placeholder: "{{P:1}}", type: "PERSON" },
               offset: member.start + from,
@@ -97,10 +89,7 @@ describe("splitPackedEntities properties", () => {
             return (
               split?.rescan.size === 0 &&
               rebased?.offset !== undefined &&
-              memberText.slice(
-                rebased.offset,
-                rebased.offset + rebased.length,
-              ) === original
+              memberText.slice(rebased.offset, rebased.offset + rebased.length) === original
             );
           },
         ),

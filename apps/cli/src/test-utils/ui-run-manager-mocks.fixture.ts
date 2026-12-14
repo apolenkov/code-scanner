@@ -7,9 +7,7 @@ export const viewerTemplateMock = () => ({
 });
 
 // These manager tests share a synthetic, already-resolved provider.
-export const streamsMock = async (
-  importOriginal: <M = unknown>() => Promise<M>,
-) => {
+export const streamsMock = async (importOriginal: <M = unknown>() => Promise<M>) => {
   const mod = await importOriginal<typeof import("../ui/streams.js")>();
   return {
     ...mod,

@@ -283,9 +283,9 @@ describe("recordReadVerdicts", () => {
 
   it("throws on an unknown scan id", () => {
     const store = openStore(dbPathIn(tempDir()));
-    expect(() =>
-      store.recordReadVerdicts("ghost", [readSkipped("x.ts", "symlink")]),
-    ).toThrow(/unknown scan/);
+    expect(() => store.recordReadVerdicts("ghost", [readSkipped("x.ts", "symlink")])).toThrow(
+      /unknown scan/,
+    );
   });
 });
 
@@ -294,10 +294,7 @@ describe("stored-findings probe", () => {
     const probeRuns = countProbeRuns();
     const store = openStore(dbPathIn(tempDir()));
     store.openScan(scanInput());
-    store.recordGroup(
-      "scan-1",
-      completedGroup({ paths: ["clean.ts"], sha256: "b".repeat(64) }),
-    );
+    store.recordGroup("scan-1", completedGroup({ paths: ["clean.ts"], sha256: "b".repeat(64) }));
     store.recordGroup(
       "scan-1",
       completedGroup({
@@ -351,8 +348,6 @@ describe("stored-findings probe", () => {
     );
 
     expect(probeRuns()).toBe(1);
-    expect(store.files("scan-1")).toEqual([
-      expect.objectContaining({ verdict: "clean" }),
-    ]);
+    expect(store.files("scan-1")).toEqual([expect.objectContaining({ verdict: "clean" })]);
   });
 });

@@ -82,9 +82,7 @@ describe("filterFiles", () => {
   });
 
   it("returns everything for the empty filter", () => {
-    expect(
-      filterFiles(files, { flagged: null, directory: null, verdict: null }),
-    ).toHaveLength(4);
+    expect(filterFiles(files, { flagged: null, directory: null, verdict: null })).toHaveLength(4);
   });
 });
 
@@ -97,25 +95,19 @@ describe("filterFindings", () => {
 
   it("filters by kind", () => {
     expect(
-      filterFindings(findings, { ...ALL_FINDINGS, kind: "person-name" }).map(
-        (f) => f.id,
-      ),
+      filterFindings(findings, { ...ALL_FINDINGS, kind: "person-name" }).map((f) => f.id),
     ).toEqual(["f1"]);
   });
 
   it("filters by detector membership (fused finding counts)", () => {
-    expect(
-      filterFindings(findings, { ...ALL_FINDINGS, detector: "oss" }).map(
-        (f) => f.id,
-      ),
-    ).toEqual(["f2", "f3"]);
+    expect(filterFindings(findings, { ...ALL_FINDINGS, detector: "oss" }).map((f) => f.id)).toEqual(
+      ["f2", "f3"],
+    );
   });
 
   it("filters by any-path directory", () => {
     expect(
-      filterFindings(findings, { ...ALL_FINDINGS, directory: "docs" }).map(
-        (f) => f.id,
-      ),
+      filterFindings(findings, { ...ALL_FINDINGS, directory: "docs" }).map((f) => f.id),
     ).toEqual(["f2"]);
   });
 
@@ -142,9 +134,10 @@ describe("filterFindings", () => {
         engines: ["fio"] as const,
       },
     ];
-    expect(
-      filterFindings(sameStream, ALL_FINDINGS).map(({ id }) => id),
-    ).toEqual(["fio", "gitleaks"]);
+    expect(filterFindings(sameStream, ALL_FINDINGS).map(({ id }) => id)).toEqual([
+      "fio",
+      "gitleaks",
+    ]);
   });
 
   it("sorts findings by a selected key with deterministic tie-breakers", () => {
@@ -154,11 +147,7 @@ describe("filterFindings", () => {
       finding("z-oss", "person-name", ["z.ts"], ["oss"], "low"),
     ];
 
-    expect(sortFindings(unsorted, "file").map(({ id }) => id)).toEqual([
-      "z-agw",
-      "a-oss",
-      "z-oss",
-    ]);
+    expect(sortFindings(unsorted, "file").map(({ id }) => id)).toEqual(["z-agw", "a-oss", "z-oss"]);
     expect(sortFindings(unsorted, "source").map(({ id }) => id)).toEqual([
       "z-agw",
       "a-oss",
@@ -194,54 +183,32 @@ describe("filterFindings verdict and query", () => {
   ];
 
   it("filters findings by the verdict of their attributed files", () => {
-    const flagged = filterFindings(
-      findings,
-      { ...ALL_FINDINGS, verdict: "flagged" },
-      files,
-    );
+    const flagged = filterFindings(findings, { ...ALL_FINDINGS, verdict: "flagged" }, files);
     expect(flagged.map((f) => f.id)).toEqual(["f1"]);
-    const clean = filterFindings(
-      findings,
-      { ...ALL_FINDINGS, verdict: "clean" },
-      files,
-    );
+    const clean = filterFindings(findings, { ...ALL_FINDINGS, verdict: "clean" }, files);
     expect(clean.map((f) => f.id)).toEqual(["f2"]);
   });
 
   it("matches the query against path, kind and excerpt, case-insensitive", () => {
-    expect(
-      filterFindings(findings, { ...ALL_FINDINGS, q: "PERSON" }).map(
-        (f) => f.id,
-      ),
-    ).toEqual(["f1"]);
-    expect(
-      filterFindings(findings, { ...ALL_FINDINGS, q: "b.md" }).map((f) => f.id),
-    ).toEqual(["f2"]);
-    expect(
-      filterFindings(findings, { ...ALL_FINDINGS, q: "YZ" }).map((f) => f.id),
-    ).toEqual(["f2"]);
+    expect(filterFindings(findings, { ...ALL_FINDINGS, q: "PERSON" }).map((f) => f.id)).toEqual([
+      "f1",
+    ]);
+    expect(filterFindings(findings, { ...ALL_FINDINGS, q: "b.md" }).map((f) => f.id)).toEqual([
+      "f2",
+    ]);
+    expect(filterFindings(findings, { ...ALL_FINDINGS, q: "YZ" }).map((f) => f.id)).toEqual(["f2"]);
   });
 
   it("treats an empty or blank query as no query", () => {
-    expect(filterFindings(findings, { ...ALL_FINDINGS, q: "" })).toHaveLength(
-      2,
-    );
-    expect(
-      filterFindings(findings, { ...ALL_FINDINGS, q: " ".repeat(3) }),
-    ).toHaveLength(2);
+    expect(filterFindings(findings, { ...ALL_FINDINGS, q: "" })).toHaveLength(2);
+    expect(filterFindings(findings, { ...ALL_FINDINGS, q: " ".repeat(3) })).toHaveLength(2);
   });
 });
 
 describe("groupFiles", () => {
   const findings = [
     finding("f1", "person-name", ["src/a.ts"], ["agw"], "low", "Iv…ov [11]"),
-    finding(
-      "f2",
-      "credential-secret",
-      ["docs/b.md", "src/a.ts"],
-      ["oss"],
-      "high",
-    ),
+    finding("f2", "credential-secret", ["docs/b.md", "src/a.ts"], ["oss"], "high"),
   ];
   const files = [
     file("src/a.ts", "flagged", ["f1", "f2"]),
@@ -285,11 +252,7 @@ describe("groupFiles", () => {
   });
 
   it("attributes findings by id even when the file path is absent from finding.paths", () => {
-    const groups = groupFiles(
-      [file("src/z.ts", "flagged", ["f1"])],
-      findings,
-      ALL_FINDINGS,
-    );
+    const groups = groupFiles([file("src/z.ts", "flagged", ["f1"])], findings, ALL_FINDINGS);
     expect(groups[0]?.items.map((f) => f.id)).toEqual(["f1"]);
   });
 
@@ -358,10 +321,7 @@ describe("groupFindings", () => {
 
   it("groups by kind sorted by key", () => {
     const groups = groupFindings(findings, "kind");
-    expect(groups.map((g) => g.key)).toEqual([
-      "internal-domain",
-      "person-name",
-    ]);
+    expect(groups.map((g) => g.key)).toEqual(["internal-domain", "person-name"]);
     expect(groups[1]?.items.map((f) => f.id)).toEqual(["f1", "f2"]);
   });
 
@@ -377,9 +337,7 @@ describe("misc helpers", () => {
   });
 
   it("fileDirectories covers root files as '.'", () => {
-    expect(
-      fileDirectories([file("a.ts", "clean"), file("d/b.ts", "clean")]),
-    ).toEqual([".", "d"]);
+    expect(fileDirectories([file("a.ts", "clean"), file("d/b.ts", "clean")])).toEqual([".", "d"]);
   });
 
   it("findingsForFile resolves findingIds", () => {

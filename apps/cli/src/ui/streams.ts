@@ -18,13 +18,10 @@ export const scanConfig = (
   input: ResolvedInput,
   fingerprint: RequestFingerprint,
   ossTools?: readonly OssTool[],
-): ScanConfig =>
-  scanConfigOf(input.targetDir, input.config, fingerprint.configHash, ossTools);
+): ScanConfig => scanConfigOf(input.targetDir, input.config, fingerprint.configHash, ossTools);
 
 const configurationError = (messages: readonly string[]): UiApiError => {
-  const unknown = messages.some((message) =>
-    message.includes(UNKNOWN_STREAMS_MESSAGE),
-  );
+  const unknown = messages.some((message) => message.includes(UNKNOWN_STREAMS_MESSAGE));
   return new UiApiError(
     unknown ? UNKNOWN_STREAM : PREFLIGHT_FAILED,
     unknown
@@ -52,9 +49,7 @@ export const resolveUiInput = async (
     {
       command: "scan",
       target,
-      ...(deps?.configPath === undefined
-        ? {}
-        : { configPath: deps.configPath }),
+      ...(deps?.configPath === undefined ? {} : { configPath: deps.configPath }),
       flags: {
         piBatch: true,
         streams,
@@ -84,17 +79,11 @@ export const deadlineFor = (
 ): ScanDeadline | undefined => {
   if (deadlineAt === undefined) return undefined;
   if (!isIsoInstant(deadlineAt)) {
-    throw new UiApiError(
-      "invalid-request",
-      "deadlineAt must be an ISO timestamp",
-    );
+    throw new UiApiError("invalid-request", "deadlineAt must be an ISO timestamp");
   }
   const at = Date.parse(deadlineAt);
   if (!Number.isFinite(at)) {
-    throw new UiApiError(
-      "invalid-request",
-      "deadlineAt must be an ISO timestamp",
-    );
+    throw new UiApiError("invalid-request", "deadlineAt must be an ISO timestamp");
   }
   if (at <= now()) {
     throw new UiApiError("deadline-past", "the requested deadline has passed");

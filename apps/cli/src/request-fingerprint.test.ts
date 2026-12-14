@@ -51,11 +51,7 @@ describe("request fingerprint — pi batch identity", () => {
     const base = buildRequestFingerprint(resolved(), piDetector("pi@0.7.0:m"), {
       env,
     });
-    const batched = buildRequestFingerprint(
-      resolved(),
-      piDetector("pi@0.7.0:m+batch"),
-      { env },
-    );
+    const batched = buildRequestFingerprint(resolved(), piDetector("pi@0.7.0:m+batch"), { env });
     expect(base.request.detectors).toEqual(["pi@0.7.0:m"]);
     expect(batched.request.detectors).toEqual(["pi@0.7.0:m+batch"]);
     expect(batched.configHash).not.toBe(base.configHash);
@@ -67,9 +63,9 @@ describe("request fingerprint — pi batch identity", () => {
       ...base,
       config: { ...base.config, allowCheckErrors: true },
     };
-    expect(
-      buildRequestFingerprint(allowed, piDetector("pi@0.7.0:m"), { env }),
-    ).toEqual(buildRequestFingerprint(base, piDetector("pi@0.7.0:m"), { env }));
+    expect(buildRequestFingerprint(allowed, piDetector("pi@0.7.0:m"), { env })).toEqual(
+      buildRequestFingerprint(base, piDetector("pi@0.7.0:m"), { env }),
+    );
   });
 
   it("batch limits shift configHash only while the mode is on", () => {
@@ -84,9 +80,7 @@ describe("request fingerprint — pi batch identity", () => {
     expect(fingerprint({ piBatch: true, piBatchMaxFiles: 64 })).not.toBe(
       fingerprint({ piBatch: true, piBatchMaxFiles: 5 }),
     );
-    expect(
-      fingerprint({ piBatch: true, piBatchMaxInputTokens: 9000 }),
-    ).not.toBe(on);
+    expect(fingerprint({ piBatch: true, piBatchMaxInputTokens: 9000 })).not.toBe(on);
     // Limits without the mode are inert: the hash stays as it was.
     expect(fingerprint({ piBatchMaxFiles: 64 })).toBe(fingerprint({}));
   });

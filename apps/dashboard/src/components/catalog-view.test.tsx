@@ -4,11 +4,7 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { UrlState } from "../model/url-state.js";
-import {
-  makeDefaultUrlState,
-  makeFile,
-  makeFinding,
-} from "../test-utils/fixtures.js";
+import { makeDefaultUrlState, makeFile, makeFinding } from "../test-utils/fixtures.js";
 import { CatalogView } from "./catalog-view.js";
 
 vi.mock("@codescan/viewer", async (importActual) => {
@@ -34,9 +30,7 @@ const files = [
 const renderCatalog = (state: Partial<UrlState> = {}) => {
   const setUrl = vi.fn();
   const url: UrlState = { ...makeDefaultUrlState(), ...state };
-  render(
-    <CatalogView findings={findings} files={files} url={url} setUrl={setUrl} />,
-  );
+  render(<CatalogView findings={findings} files={files} url={url} setUrl={setUrl} />);
   return { setUrl, url };
 };
 
@@ -46,31 +40,22 @@ afterEach(() => vi.restoreAllMocks());
 describe("CatalogView shortcut safeguards", () => {
   it("shows the complete shortcut map and persists disabling character shortcuts", () => {
     const { setUrl } = renderCatalog({ file: "src/hr/payroll.ts" });
-    expect(
-      screen.getByText("Keyboard Shortcuts", { selector: "summary" }),
-    ).toBeDefined();
+    expect(screen.getByText("Keyboard Shortcuts", { selector: "summary" })).toBeDefined();
     for (const key of ["/", "g n", "g f", "g k", "g d", "g s", "g i"]) {
       expect(screen.getByText(key, { selector: "kbd" })).toBeDefined();
     }
-    fireEvent.click(
-      screen.getByRole("checkbox", { name: "Enable Character Shortcuts" }),
-    );
+    fireEvent.click(screen.getByRole("checkbox", { name: "Enable Character Shortcuts" }));
     fireEvent.keyDown(document.body, { key: "/" });
     fireEvent.keyDown(document.body, { key: "g" });
     fireEvent.keyDown(document.body, { key: "f" });
     expect(setUrl).not.toHaveBeenCalled();
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(setUrl).toHaveBeenCalledWith({ file: null }, "replace");
-    expect(
-      window.localStorage.getItem("codescan:catalog-character-shortcuts"),
-    ).toBe("false");
+    expect(window.localStorage.getItem("codescan:catalog-character-shortcuts")).toBe("false");
   });
 
   it("restores disabled shortcuts and clears an unfinished prefix on disable", () => {
-    window.localStorage.setItem(
-      "codescan:catalog-character-shortcuts",
-      "false",
-    );
+    window.localStorage.setItem("codescan:catalog-character-shortcuts", "false");
     const { setUrl } = renderCatalog();
     const toggle = screen.getByRole<HTMLInputElement>("checkbox", {
       name: "Enable Character Shortcuts",
@@ -92,27 +77,23 @@ describe("CatalogView shortcut safeguards", () => {
       throw new Error("storage blocked");
     });
     const { setUrl } = renderCatalog();
-    fireEvent.click(
-      screen.getByRole("checkbox", { name: "Enable Character Shortcuts" }),
-    );
+    fireEvent.click(screen.getByRole("checkbox", { name: "Enable Character Shortcuts" }));
     fireEvent.keyDown(document.body, { key: "g" });
     fireEvent.keyDown(document.body, { key: "f" });
     expect(setUrl).not.toHaveBeenCalled();
   });
 
-  it.each([
-    { ctrlKey: true },
-    { metaKey: true },
-    { altKey: true },
-    { isComposing: true },
-  ])("ignores modified or composing shortcuts: %j", (modifier) => {
-    const { setUrl } = renderCatalog();
-    fireEvent.keyDown(document.body, { key: "g", ...modifier });
-    fireEvent.keyDown(document.body, { key: "f" });
-    fireEvent.keyDown(document.body, { key: "/", ...modifier });
-    expect(setUrl).not.toHaveBeenCalled();
-    expect(document.activeElement).not.toBe(screen.getByRole("searchbox"));
-  });
+  it.each([{ ctrlKey: true }, { metaKey: true }, { altKey: true }, { isComposing: true }])(
+    "ignores modified or composing shortcuts: %j",
+    (modifier) => {
+      const { setUrl } = renderCatalog();
+      fireEvent.keyDown(document.body, { key: "g", ...modifier });
+      fireEvent.keyDown(document.body, { key: "f" });
+      fireEvent.keyDown(document.body, { key: "/", ...modifier });
+      expect(setUrl).not.toHaveBeenCalled();
+      expect(document.activeElement).not.toBe(screen.getByRole("searchbox"));
+    },
+  );
 
   it("ignores editable descendants and dialog focus", () => {
     const { setUrl } = renderCatalog();
@@ -124,10 +105,7 @@ describe("CatalogView shortcut safeguards", () => {
     dialog.setAttribute("role", "dialog");
     dialog.innerHTML = "<button>dialog action</button>";
     document.body.append(dialog);
-    for (const target of [
-      editable.firstElementChild,
-      dialog.firstElementChild,
-    ]) {
+    for (const target of [editable.firstElementChild, dialog.firstElementChild]) {
       if (target === null) throw new Error("missing test target");
       fireEvent.keyDown(target, { key: "g" });
       fireEvent.keyDown(target, { key: "f" });
@@ -167,9 +145,7 @@ describe("CatalogView shortcut safeguards", () => {
     render(<Host />);
     fireEvent.click(screen.getByRole("button", { name: "src/hr/roster.csv" }));
     // The inspector owns `?file=` now: the row stays pressed, no drawer.
-    expect(
-      screen.getByRole("button", { name: "src/hr/roster.csv" }),
-    ).toBeDefined();
+    expect(screen.getByRole("button", { name: "src/hr/roster.csv" })).toBeDefined();
     expect(screen.queryByRole("complementary")).toBeNull();
   });
 });
@@ -221,12 +197,9 @@ describe("CatalogView keyboard", () => {
 describe("CatalogView filtering", () => {
   it("persists the selected finding sort in the URL state", () => {
     const { setUrl } = renderCatalog();
-    fireEvent.change(
-      screen.getByRole("combobox", { name: "Sort Findings By" }),
-      {
-        target: { value: "source" },
-      },
-    );
+    fireEvent.change(screen.getByRole("combobox", { name: "Sort Findings By" }), {
+      target: { value: "source" },
+    });
     expect(setUrl).toHaveBeenCalledWith({ sort: "source" }, "push");
   });
 
@@ -258,14 +231,11 @@ describe("CatalogView filtering", () => {
     expect(within(summary).getByText("Files Processed")).toBeDefined();
     expect(within(summary).getByText("Incomplete Checks")).toBeDefined();
     expect(
-      within(screen.getByRole("combobox", { name: "Kind" })).getByRole(
-        "option",
-        { name: "Person name" },
-      ),
+      within(screen.getByRole("combobox", { name: "Kind" })).getByRole("option", {
+        name: "Person name",
+      }),
     ).toBeDefined();
-    expect(
-      screen.getByRole("columnheader", { name: "Masked Excerpt" }),
-    ).toBeDefined();
+    expect(screen.getByRole("columnheader", { name: "Masked Excerpt" })).toBeDefined();
   });
 
   it("counts skipped and failed stream checks", () => {
@@ -307,19 +277,14 @@ describe("CatalogView filtering", () => {
     expect(within(table).getAllByText("Not stored").length).toBeGreaterThan(0);
     // Details moved to the inspector: the row offers to open it instead.
     expect(
-      within(table).getAllByRole("button", { name: "Open in inspector" })
-        .length,
+      within(table).getAllByRole("button", { name: "Open in inspector" }).length,
     ).toBeGreaterThan(0);
-    expect(
-      within(table).queryByText("Details", { selector: "summary" }),
-    ).toBeNull();
+    expect(within(table).queryByText("Details", { selector: "summary" })).toBeNull();
   });
 
   it("groups by file with verdict headers when group=file", () => {
     renderCatalog({ group: "file" });
-    expect(screen.getAllByText("flagged", { selector: "span" })).toHaveLength(
-      2,
-    );
+    expect(screen.getAllByText("flagged", { selector: "span" })).toHaveLength(2);
   });
 
   it("does not recompute grouping while the inputs stay the same", () => {
@@ -328,22 +293,10 @@ describe("CatalogView filtering", () => {
     const setUrl = vi.fn();
     const url = makeDefaultUrlState();
     const { rerender } = render(
-      <CatalogView
-        findings={findings}
-        files={files}
-        url={url}
-        setUrl={setUrl}
-      />,
+      <CatalogView findings={findings} files={files} url={url} setUrl={setUrl} />,
     );
     const afterMount = spy.mock.calls.length;
-    rerender(
-      <CatalogView
-        findings={findings}
-        files={files}
-        url={url}
-        setUrl={setUrl}
-      />,
-    );
+    rerender(<CatalogView findings={findings} files={files} url={url} setUrl={setUrl} />);
     expect(spy.mock.calls).toHaveLength(afterMount);
     rerender(
       <CatalogView
@@ -360,9 +313,7 @@ describe("CatalogView filtering", () => {
 describe("CatalogView filtered state", () => {
   it("shows the result count and no Clear Filters button when unfiltered", () => {
     renderCatalog();
-    expect(screen.getByText(/of \d+ findings? shown/).textContent).toBe(
-      "2 of 2 findings shown",
-    );
+    expect(screen.getByText(/of \d+ findings? shown/).textContent).toBe("2 of 2 findings shown");
     expect(screen.queryByRole("button", { name: "Clear Filters" })).toBeNull();
   });
 
@@ -382,16 +333,12 @@ describe("CatalogView filtered state", () => {
         setUrl={vi.fn()}
       />,
     );
-    expect(screen.getByText(/of \d+ findings? shown/).textContent).toBe(
-      "1 of 1 finding shown",
-    );
+    expect(screen.getByText(/of \d+ findings? shown/).textContent).toBe("1 of 1 finding shown");
   });
 
   it("shows a count and Clear Filters that resets the filter fields", () => {
     const { setUrl } = renderCatalog({ q: "no-such-synthetic-text" });
-    expect(screen.getByText(/of \d+ findings? shown/).textContent).toBe(
-      "0 of 2 findings shown",
-    );
+    expect(screen.getByText(/of \d+ findings? shown/).textContent).toBe("0 of 2 findings shown");
     fireEvent.click(screen.getByRole("button", { name: "Clear Filters" }));
     expect(setUrl).toHaveBeenCalledWith(
       { kind: null, detector: null, severity: null, verdict: null, q: null },

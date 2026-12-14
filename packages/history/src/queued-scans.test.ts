@@ -51,8 +51,7 @@ const scanInput = (id: string): OpenScanInput => ({
 });
 afterEach(() => {
   for (const store of stores.splice(0)) store.close();
-  for (const root of roots.splice(0))
-    rmSync(root, { recursive: true, force: true });
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
 describe("persistent scan queue", () => {
@@ -84,13 +83,9 @@ describe("persistent scan queue", () => {
     });
     const db = new DatabaseSync(f.path, { readOnly: true });
     try {
-      const raw = db
-        .prepare("SELECT request_json FROM queued_scans")
-        .get()?.request_json;
+      const raw = db.prepare("SELECT request_json FROM queued_scans").get()?.request_json;
       expect(JSON.parse(String(raw))).toEqual({ v: 1, ...request });
-      expect(String(raw)).not.toMatch(
-        /synthetic-token|synthetic-value|example.invalid/,
-      );
+      expect(String(raw)).not.toMatch(/synthetic-token|synthetic-value|example.invalid/);
     } finally {
       db.close();
     }
@@ -112,8 +107,7 @@ describe("persistent scan queue", () => {
     const f = fixture();
     const a = f.open();
     const b = f.open();
-    for (let i = 0; i < 20; i++)
-      enqueue(i % 2 === 0 ? a : b, `ticket-${String(i)}`);
+    for (let i = 0; i < 20; i++) enqueue(i % 2 === 0 ? a : b, `ticket-${String(i)}`);
     expect(() => enqueue(b, "overflow")).toThrow("queue-full");
     expect(b.scanQueue.pending().map((row) => row.ticketId)).toEqual(
       Array.from({ length: 20 }, (_, i) => `ticket-${String(i)}`),
@@ -131,24 +125,14 @@ describe("persistent scan queue", () => {
     const b = f.open();
     enqueue(a);
     enqueue(a, "ticket-2");
-    expect(
-      b.scanQueue.acquire("ticket-2", "ticket-2", "b", 45_000),
-    ).toBeUndefined();
+    expect(b.scanQueue.acquire("ticket-2", "ticket-2", "b", 45_000)).toBeUndefined();
     expect(a.scanQueue.acquire("ticket-1", "ticket-1", "a", 45_000)).toBe("a");
-    expect(
-      b.scanQueue.acquire("ticket-1", "ticket-1", "b", 45_000),
-    ).toBeUndefined();
-    expect(b.scanQueue.recover("ticket-1", 45_000, "deadline-past")).toBe(
-      false,
-    );
+    expect(b.scanQueue.acquire("ticket-1", "ticket-1", "b", 45_000)).toBeUndefined();
+    expect(b.scanQueue.recover("ticket-1", 45_000, "deadline-past")).toBe(false);
     f.clock.value += 45_001;
     expect(b.scanQueue.acquire("ticket-1", "ticket-1", "b", 45_000)).toBe("b");
-    expect(a.scanQueue.fail("ticket-1", "preflight-failed", 45_000, "a")).toBe(
-      false,
-    );
-    expect(b.scanQueue.fail("ticket-1", "preflight-failed", 45_000, "b")).toBe(
-      true,
-    );
+    expect(a.scanQueue.fail("ticket-1", "preflight-failed", 45_000, "a")).toBe(false);
+    expect(b.scanQueue.fail("ticket-1", "preflight-failed", 45_000, "b")).toBe(true);
     expect(a.scanQueue.get("ticket-1")?.state).toBe("failed");
   });
 
@@ -158,9 +142,10 @@ describe("persistent scan queue", () => {
     enqueue(store);
     enqueue(store, "next");
     const db = new DatabaseSync(f.path);
-    db.prepare(
-      "UPDATE queued_scans SET request_json = ? WHERE ticket_id = ?",
-    ).run("{synthetic-secret", "ticket-1");
+    db.prepare("UPDATE queued_scans SET request_json = ? WHERE ticket_id = ?").run(
+      "{synthetic-secret",
+      "ticket-1",
+    );
     db.close();
     expect(store.scanQueue.recover("ticket-1", 45_000)).toBe(true);
     expect(store.scanQueue.get("ticket-1")).toMatchObject({
@@ -168,9 +153,7 @@ describe("persistent scan queue", () => {
       errorCode: "queue-request-invalid",
       request: undefined,
     });
-    expect(store.scanQueue.pending().map((row) => row.ticketId)).toEqual([
-      "next",
-    ]);
+    expect(store.scanQueue.pending().map((row) => row.ticketId)).toEqual(["next"]);
   });
 
   it("commits scan creation and started together, and cancellation prevents creation", () => {
@@ -181,9 +164,7 @@ describe("persistent scan queue", () => {
     a.scanQueue.acquire("ticket-1", "ticket-1", "a", 45_000);
     expect(b.scanQueue.cancel("ticket-1", 45_000)).toBe(true);
     expect(a.pulseRun("a").stopRequested).toBe(true);
-    expect(() => a.openScan(scanInput("ticket-1"), "a")).toThrow(
-      "ownership lost",
-    );
+    expect(() => a.openScan(scanInput("ticket-1"), "a")).toThrow("ownership lost");
     expect(a.getScan("ticket-1")).toBeUndefined();
     a.releaseRun("a");
     enqueue(a, "next");
@@ -195,9 +176,7 @@ describe("persistent scan queue", () => {
       request: undefined,
     });
     expect(b.scanQueue.cancel("next", 45_000)).toBe(false);
-    expect(a.scanQueue.fail("next", "preflight-failed", 45_000, "a2")).toBe(
-      false,
-    );
+    expect(a.scanQueue.fail("next", "preflight-failed", 45_000, "a2")).toBe(false);
     a.finishScan("next", "failed", undefined, 100_001, { owner: "a2" });
     expect(b.scanQueue.get("next")?.state).toBe("started");
     expect(b.getScan("next")?.status).toBe("failed");
@@ -222,17 +201,13 @@ describe("persistent scan queue", () => {
     );
     db.close();
     f.clock.value += 45_001;
-    expect(a.scanQueue.recover("ticket-1", 45_000, "preflight-failed")).toBe(
-      true,
-    );
+    expect(a.scanQueue.recover("ticket-1", 45_000, "preflight-failed")).toBe(true);
     expect(a.scanQueue.get("ticket-1")).toMatchObject({
       state: "started",
       scanId: "ticket-1",
       request: undefined,
     });
-    expect(
-      a.scanQueue.acquire("ticket-1", "ticket-1", "b", 45_000),
-    ).toBeUndefined();
+    expect(a.scanQueue.acquire("ticket-1", "ticket-1", "b", 45_000)).toBeUndefined();
     expect(a.listScans({ limit: 10, offset: 0 })).toHaveLength(1);
   });
 
@@ -259,9 +234,7 @@ describe("persistent scan queue", () => {
       enqueue(a, "old-receipt");
       b.scanQueue.cancel("old-receipt", 45_000);
       enqueue(a);
-      expect(a.scanQueue.acquire("ticket-1", "ticket-1", "a", 45_000)).toBe(
-        "a",
-      );
+      expect(a.scanQueue.acquire("ticket-1", "ticket-1", "a", 45_000)).toBe("a");
       expect(b.scanQueue.cancel("ticket-1", 45_000)).toBe(true);
       f.clock.value += elapsed;
       for (let i = 0; i < 105; i++) {
@@ -269,18 +242,14 @@ describe("persistent scan queue", () => {
         enqueue(b, id);
         b.scanQueue.cancel(id, 45_000);
       }
-      expect(() => a.openScan(scanInput("ticket-1"), "a")).toThrow(
-        "ownership lost",
-      );
+      expect(() => a.openScan(scanInput("ticket-1"), "a")).toThrow("ownership lost");
       expect(a.getScan("ticket-1")).toBeUndefined();
       expect(a.scanRuns("ticket-1")).toHaveLength(0);
       expect(b.scanQueue.get("ticket-1")?.state).toBe("cancelled");
       expect(b.scanQueue.get("old-receipt")).toBeUndefined();
       const db = new DatabaseSync(f.path, { readOnly: true });
       try {
-        expect(
-          db.prepare("SELECT COUNT(*) AS n FROM queued_scans").get()?.n,
-        ).toBe(100);
+        expect(db.prepare("SELECT COUNT(*) AS n FROM queued_scans").get()?.n).toBe(100);
       } finally {
         db.close();
       }
@@ -296,13 +265,9 @@ describe("persistent scan queue", () => {
     a.acquireRun("scan", "owner", 45_000);
     a.openScan(scanInput("scan"), "owner");
     expect(a.recordCachePermissionsWarning("scan", "owner")).toBe(true);
-    a.finishScan(
-      "scan",
-      "completed",
-      { durationMs: 123, counts: { files: 10 } },
-      100_001,
-      { owner: "owner" },
-    );
+    a.finishScan("scan", "completed", { durationMs: 123, counts: { files: 10 } }, 100_001, {
+      owner: "owner",
+    });
     a.resumeScan("scan", { owner: "owner" });
     expect(a.getScan("scan")?.summary).toEqual({
       cachePermissionsWarning: true,

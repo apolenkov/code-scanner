@@ -3,11 +3,7 @@ import { useState } from "react";
 import type { CreateScanResult, DashboardApi } from "../api/dashboard-api.js";
 import { isQueuedScan } from "../api/dashboard-api.js";
 import { ApiError } from "../api/http-api.js";
-import type {
-  CreateScanRequest,
-  QueueTicket,
-  StreamOption,
-} from "../api/types.js";
+import type { CreateScanRequest, QueueTicket, StreamOption } from "../api/types.js";
 import type { FormError } from "../model/form-error.js";
 import {
   availableOssTools,
@@ -53,22 +49,13 @@ interface ScanSubmitDeps {
   readonly options?: readonly StreamOption[];
 }
 
-const formFor = ({
-  url,
-  ossTools,
-  reveal,
-  drift,
-  driftError,
-  options,
-}: ScanSubmitDeps) => ({
+const formFor = ({ url, ossTools, reveal, drift, driftError, options }: ScanSubmitDeps) => ({
   url,
   ossTools:
     options === undefined
       ? ossTools
       : ossTools.filter((tool) =>
-          availableOssTools(
-            options.find((option) => option.id === "oss"),
-          ).includes(tool),
+          availableOssTools(options.find((option) => option.id === "oss")).includes(tool),
         ),
   reveal,
   driftReady: drift.ready && driftError === undefined,
@@ -87,10 +74,7 @@ type CancelOutcome =
 /** Cancel one ticket: a ticket that started between the last poll and the
  * cancel reports `not-queued` — the poll delivers its scan id shortly, so
  * the card simply stays. */
-const cancelTicket = async (
-  api: DashboardApi,
-  ticketId: string,
-): Promise<CancelOutcome> => {
+const cancelTicket = async (api: DashboardApi, ticketId: string): Promise<CancelOutcome> => {
   try {
     await api.cancelQueued(ticketId);
     return { name: "cancelled" };
@@ -163,10 +147,7 @@ const startedTicket =
   };
 
 const polledTicket =
-  (
-    setQueued: (queued: QueuedState | null) => void,
-    onFailed: (message: string) => void,
-  ) =>
+  (setQueued: (queued: QueuedState | null) => void, onFailed: (message: string) => void) =>
   (state: QueueTicket): void => {
     if (state.state === "failed") {
       setQueued(null);
@@ -188,13 +169,7 @@ const queuedTicket = (
       } satisfies QueuedTicket);
 
 /** Queued-ticket state: live position, terminal states, cancel. */
-const useQueueFlow = ({
-  api,
-  setUrl,
-  offerUndo,
-  onFailed,
-  onAsyncError,
-}: QueueFlowDeps) => {
+const useQueueFlow = ({ api, setUrl, offerUndo, onFailed, onAsyncError }: QueueFlowDeps) => {
   const [queued, setQueued] = useState<QueuedState | null>(null);
   const setters: QueueSetters = { setQueued, setUrl };
   const { ticket } = useQueueTicket({
@@ -203,10 +178,8 @@ const useQueueFlow = ({
     onStarted: startedTicket(setters),
     onTicket: polledTicket(setQueued, onFailed),
   });
-  const adopt = (
-    result: CreateScanResult | null,
-    request: CreateScanRequest,
-  ): void => adoptResult(result, request, setters);
+  const adopt = (result: CreateScanResult | null, request: CreateScanRequest): void =>
+    adoptResult(result, request, setters);
   const cancel = async (): Promise<void> => {
     if (queued === null) {
       return;
@@ -248,8 +221,7 @@ export const useScanSubmit = (deps: ScanSubmitDeps) => {
   const { api, setUrl } = deps;
   const { busy, error, setError, post } = useScanPost(api);
   const { undoAvailable, offerUndo, takeUndo } = useUndoOffer();
-  const fail = (message: string, field: FormError["field"]): void =>
-    setError({ message, field });
+  const fail = (message: string, field: FormError["field"]): void => setError({ message, field });
   const flow = useQueueFlow({
     api,
     setUrl,
@@ -257,8 +229,7 @@ export const useScanSubmit = (deps: ScanSubmitDeps) => {
     onFailed: (message) => fail(message, null),
     onAsyncError: (message) => fail(message, null),
   });
-  const submit = (): Promise<void> =>
-    submitForm(deps, post, flow.adoptResult, fail);
+  const submit = (): Promise<void> => submitForm(deps, post, flow.adoptResult, fail);
   const undo = (): void => {
     if (busy) {
       return;

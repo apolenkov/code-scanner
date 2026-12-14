@@ -24,8 +24,7 @@ interface ExecResult {
 
 const execOf = (
   first: () => Promise<ExecResult>,
-  second: () => Promise<ExecResult> = () =>
-    Promise.resolve({ stdout: "", stderr: "" }),
+  second: () => Promise<ExecResult> = () => Promise.resolve({ stdout: "", stderr: "" }),
 ): OssExecFileFn => {
   let calls = 0;
   const exec = () => {
@@ -35,10 +34,7 @@ const execOf = (
   return exec;
 };
 
-const invocationOf = (
-  exec: OssExecFileFn,
-  workspace: ReturnType<typeof makeWorkspace>,
-) => ({
+const invocationOf = (exec: OssExecFileFn, workspace: ReturnType<typeof makeWorkspace>) => ({
   exec,
   scanRoot: workspace.dir,
   configPath: join(workspace.dir, "config.toml"),
@@ -57,9 +53,7 @@ afterEach(() => {
 describe("runGitleaks archives", () => {
   it("reports a successful fallback run", async () => {
     const workspace = makeWorkspace();
-    const exec = execOf(() =>
-      Promise.reject({ code: "ETIMEDOUT", killed: true }),
-    );
+    const exec = execOf(() => Promise.reject({ code: "ETIMEDOUT", killed: true }));
 
     const outcome = await runGitleaks(invocationOf(exec, workspace));
 
@@ -75,8 +69,7 @@ describe("runGitleaks archives", () => {
     const exec = execOf(() =>
       Promise.resolve({
         stdout: "",
-        stderr:
-          "7:48AM ERR could not copy archive file path=repo/x.tar.gz!big.zip",
+        stderr: "7:48AM ERR could not copy archive file path=repo/x.tar.gz!big.zip",
       }),
     );
 

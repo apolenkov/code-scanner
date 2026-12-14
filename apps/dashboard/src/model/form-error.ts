@@ -23,9 +23,7 @@ const issuesOf = (details: unknown): readonly string[] | undefined => {
   return isStringList(issues) ? issues : undefined;
 };
 
-export const serverErrorIssues = (
-  error: unknown,
-): readonly string[] | undefined =>
+export const serverErrorIssues = (error: unknown): readonly string[] | undefined =>
   error instanceof ApiError ? issuesOf(error.details) : undefined;
 
 export const serverErrorField = (error: unknown): FormError["field"] =>

@@ -39,9 +39,7 @@ describe("recordGroup", () => {
       }),
     );
 
-    expect(store.files("scan-1")).toEqual([
-      expect.objectContaining({ verdict: "flagged" }),
-    ]);
+    expect(store.files("scan-1")).toEqual([expect.objectContaining({ verdict: "flagged" })]);
     expect(store.completedKeys("scan-1")).toEqual(
       new Set([`${"a".repeat(64)}|oss`, `${"a".repeat(64)}|pi`]),
     );
@@ -71,9 +69,7 @@ describe("recordGroup", () => {
       }),
     );
 
-    expect(store.files("scan-1")).toEqual([
-      expect.objectContaining({ verdict: "flagged" }),
-    ]);
+    expect(store.files("scan-1")).toEqual([expect.objectContaining({ verdict: "flagged" })]);
     expect(store.findings("scan-1")).toHaveLength(1);
   });
 
@@ -170,9 +166,7 @@ describe("recordGroup", () => {
       }),
     );
 
-    expect(store.files("scan-1")).toEqual([
-      expect.objectContaining({ verdict: "error" }),
-    ]);
+    expect(store.files("scan-1")).toEqual([expect.objectContaining({ verdict: "error" })]);
     expect(store.findings("scan-1")).toHaveLength(1);
   });
 
@@ -203,9 +197,7 @@ describe("recordGroup", () => {
         detectorFp: "oss@1",
       }),
     ).toEqual(new Set());
-    expect(store.files("scan-1")).toEqual([
-      expect.objectContaining({ verdict: "error" }),
-    ]);
+    expect(store.files("scan-1")).toEqual([expect.objectContaining({ verdict: "error" })]);
     store.finishScanRun(firstRun, { status: "failed" });
 
     // Another stream's finding on the same bytes must survive the recheck.
@@ -244,17 +236,13 @@ describe("recordGroup", () => {
         detectorFp: "oss@1",
       }),
     ).toEqual(new Set([key]));
-    expect(store.consolidatedFindings("scan-1").map((f) => f.id)).toEqual([
-      "other-stream-finding",
-    ]);
+    expect(store.consolidatedFindings("scan-1").map((f) => f.id)).toEqual(["other-stream-finding"]);
     expect(
       store
         .findings("scan-1")
         .map((f) => f.id)
         .sort(),
     ).toEqual(["other-stream-finding", "partial-finding"]);
-    expect(store.consolidatedFiles("scan-1")[0]?.findingIds).toEqual([
-      "other-stream-finding",
-    ]);
+    expect(store.consolidatedFiles("scan-1")[0]?.findingIds).toEqual(["other-stream-finding"]);
   });
 });

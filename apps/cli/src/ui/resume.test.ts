@@ -66,9 +66,7 @@ const scan = (overrides: Partial<ScanRecord> = {}): ScanRecord => ({
   ...overrides,
 });
 
-const fingerprint = (
-  overrides: Partial<RequestFingerprint> = {},
-): RequestFingerprint => ({
+const fingerprint = (overrides: Partial<RequestFingerprint> = {}): RequestFingerprint => ({
   configHash: "config-fp",
   detectors: ["oss@0.1.0", "agw@1.0.0"],
   request,
@@ -97,8 +95,7 @@ const storeOf = (
     streamKey: string,
     fingerprint: { inputFp: string; detectorFp?: string },
   ) => ReadonlyMap<string, StoredDetectorResult>,
-): HistoryStore =>
-  ({ storedResultsForStream: read }) as unknown as HistoryStore;
+): HistoryStore => ({ storedResultsForStream: read }) as unknown as HistoryStore;
 
 const withProvider = (input: ResolvedInput): ResolvedInput => ({
   ...input,
@@ -112,9 +109,9 @@ describe("dashboard resume fingerprints", () => {
       detectors: [`${OSS_DETECTOR_VERSION}+gl:current`, "agw@1.0.0"],
     });
 
-    expect(() =>
-      storedResultsForScan(scan(), current, storeOf(readKeys)),
-    ).toThrow(expect.objectContaining({ details: { reason: "detectors" } }));
+    expect(() => storedResultsForScan(scan(), current, storeOf(readKeys))).toThrow(
+      expect.objectContaining({ details: { reason: "detectors" } }),
+    );
     expect(readKeys).not.toHaveBeenCalled();
   });
 
@@ -128,9 +125,7 @@ describe("dashboard resume fingerprints", () => {
     expect(() => assertResumeFingerprint(judgedScan, fingerprint())).toThrow(
       expect.objectContaining({ code: "judge-deferred" }),
     );
-    expect(() => assertResumeFingerprint(judgedScan, fingerprint())).toThrow(
-      /cannot be resumed/i,
-    );
+    expect(() => assertResumeFingerprint(judgedScan, fingerprint())).toThrow(/cannot be resumed/i);
   });
 
   it("rejects reveal, legacy, config, and detector mismatches before reading keys", () => {
@@ -139,16 +134,12 @@ describe("dashboard resume fingerprints", () => {
       [scan({ reveal: true }), fingerprint(), "reveal-scan"],
       [scan({ request: undefined }), fingerprint(), "request-unavailable"],
       [scan(), fingerprint({ configHash: "changed" }), "config-hash"],
-      [
-        scan(),
-        fingerprint({ detectors: ["agw@2.0.0", "oss@0.1.0"] }),
-        "detectors",
-      ],
+      [scan(), fingerprint({ detectors: ["agw@2.0.0", "oss@0.1.0"] }), "detectors"],
     ];
     for (const [stored, current, reason] of cases) {
-      expect(() =>
-        storedResultsForScan(stored, current, storeOf(readKeys)),
-      ).toThrow(expect.objectContaining({ details: { reason } }));
+      expect(() => storedResultsForScan(stored, current, storeOf(readKeys))).toThrow(
+        expect.objectContaining({ details: { reason } }),
+      );
     }
     expect(readKeys).not.toHaveBeenCalled();
   });
@@ -168,16 +159,11 @@ describe("dashboard resume fingerprints", () => {
     const store = storeOf(read);
 
     expect(incompatibleResume(piScan, changed)).toBe(true);
-    expect(
-      incompatibleResume(piScan, fingerprint({ request: piRequest })),
-    ).toBe(false);
+    expect(incompatibleResume(piScan, fingerprint({ request: piRequest }))).toBe(false);
     // A hash change the snapshots do not explain (older epoch, changed
     // inputs) is still rejected, not recomputed.
     expect(
-      incompatibleResume(
-        piScan,
-        fingerprint({ configHash: "epoch-drift", request: piRequest }),
-      ),
+      incompatibleResume(piScan, fingerprint({ configHash: "epoch-drift", request: piRequest })),
     ).toBe(false);
     expect(() =>
       storedResultsForScan(
@@ -232,9 +218,7 @@ describe("dashboard resume fingerprints", () => {
     expect(refusalMessage).toContain("--no-pi-batch");
     expect(refusalMessage).toContain("new scan");
     expect(refusalMessage).not.toContain("continue");
-    expect(() => storedResultsForScan(old, batched, storeOf(read))).toThrow(
-      /--no-pi-batch/,
-    );
+    expect(() => storedResultsForScan(old, batched, storeOf(read))).toThrow(/--no-pi-batch/);
     expect(read).not.toHaveBeenCalled();
 
     // The explicit opt-out identity still resumes the stored scan.
@@ -269,10 +253,7 @@ describe("dashboard resume fingerprints", () => {
         { command: "scan", target: root, flags: { piBatch: false } },
         io,
       );
-      const current = await resolveInput(
-        { command: "scan", target: root, flags: {} },
-        io,
-      );
+      const current = await resolveInput({ command: "scan", target: root, flags: {} }, io);
       if (typeof legacy === "number" || typeof current === "number") {
         throw new TypeError("expected a resolved input");
       }
@@ -301,12 +282,8 @@ describe("dashboard resume fingerprints", () => {
           configHash: legacyFp.configHash,
           request: legacyFp.request,
         });
-        expect(assertResumeFingerprint(oldScan, legacyFp)).toBe(
-          oldScan.request,
-        );
-        expect(() => assertResumeFingerprint(oldScan, defaultFp)).toThrow(
-          /--no-pi-batch/,
-        );
+        expect(assertResumeFingerprint(oldScan, legacyFp)).toBe(oldScan.request);
+        expect(() => assertResumeFingerprint(oldScan, defaultFp)).toThrow(/--no-pi-batch/);
       } finally {
         await builtLegacy.close();
         await builtDefault.close();
@@ -320,9 +297,9 @@ describe("dashboard resume fingerprints", () => {
     const readKeys = vi.fn(() => new Map());
     const triage = scan({ request: { ...request, piMode: "triage" } });
 
-    expect(() =>
-      storedResultsForScan(triage, fingerprint(), storeOf(readKeys)),
-    ).toThrow(expect.objectContaining({ code: "triage-removed" }));
+    expect(() => storedResultsForScan(triage, fingerprint(), storeOf(readKeys))).toThrow(
+      expect.objectContaining({ code: "triage-removed" }),
+    );
     expect(readKeys).not.toHaveBeenCalled();
   });
 
@@ -332,9 +309,9 @@ describe("dashboard resume fingerprints", () => {
       request: { ...request, streams: ["agw", "laya"], piMode: "full" },
     });
 
-    expect(() =>
-      storedResultsForScan(withLaya, fingerprint(), storeOf(readKeys)),
-    ).toThrow(expect.objectContaining({ code: "laya-removed" }));
+    expect(() => storedResultsForScan(withLaya, fingerprint(), storeOf(readKeys))).toThrow(
+      expect.objectContaining({ code: "laya-removed" }),
+    );
     expect(readKeys).not.toHaveBeenCalled();
   });
 
@@ -350,9 +327,7 @@ describe("dashboard resume fingerprints", () => {
   });
 
   it("keeps rejecting requests without a Pi snapshot and unusable scans", () => {
-    expect(incompatibleResume(scan(), fingerprint({ configHash: "x" }))).toBe(
-      false,
-    );
+    expect(incompatibleResume(scan(), fingerprint({ configHash: "x" }))).toBe(false);
     expect(() =>
       incompatibleResume(
         scan({ reveal: true, request: { ...request, piMode: "full" } }),
@@ -364,19 +339,13 @@ describe("dashboard resume fingerprints", () => {
   it("reads only original request stream keys, preserving OSS subsets", () => {
     const key = streamKeyOf("oss", ["fio"]);
     const readKeys = vi.fn(
-      (_scanId: string, streamKey: string) =>
-        new Map([[`done:${streamKey}`, { findings: [] }]]),
+      (_scanId: string, streamKey: string) => new Map([[`done:${streamKey}`, { findings: [] }]]),
     );
 
-    expect(
-      new Set(
-        storedResultsForScan(scan(), fingerprint(), storeOf(readKeys)).keys(),
-      ),
-    ).toEqual(new Set(["done:agw", `done:${key}`]));
-    expect(readKeys.mock.calls.map(([, streamKey]) => streamKey)).toEqual([
-      "agw",
-      key,
-    ]);
+    expect(new Set(storedResultsForScan(scan(), fingerprint(), storeOf(readKeys)).keys())).toEqual(
+      new Set(["done:agw", `done:${key}`]),
+    );
+    expect(readKeys.mock.calls.map(([, streamKey]) => streamKey)).toEqual(["agw", key]);
   });
 
   it("fences stored results with the current fingerprint of each detector", () => {
@@ -445,11 +414,7 @@ describe("dashboard resume fingerprints", () => {
       );
       const detectorId = requested.startsWith("oss") ? "oss" : requested;
       const tools: readonly OssTool[] | undefined =
-        requested === "oss:fio"
-          ? ["fio"]
-          : requested === "oss:gitleaks"
-            ? ["gitleaks"]
-            : undefined;
+        requested === "oss:fio" ? ["fio"] : requested === "oss:gitleaks" ? ["gitleaks"] : undefined;
 
       expect(coveredByScan(stored, runs, detectorId, tools)).toBe(covered);
     },
@@ -515,12 +480,7 @@ describe("dashboard resume fingerprints", () => {
     };
 
     expect(() =>
-      storedResultsForStreamRetry(
-        [streamRun()],
-        "oss:gitleaks",
-        fingerprint,
-        readResults,
-      ),
+      storedResultsForStreamRetry([streamRun()], "oss:gitleaks", fingerprint, readResults),
     ).toThrow(expect.objectContaining({ code: "inputs-drift" }));
     expect(readResults).not.toHaveBeenCalled();
 

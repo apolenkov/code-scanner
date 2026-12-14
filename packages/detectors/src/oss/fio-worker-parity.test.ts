@@ -1,12 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 
 import { createFioPool } from "./fio-pool.js";
-import {
-  FIO_PATTERNS,
-  FIO_STOPLIST,
-  rosterKeysOf,
-  scanTextForNames,
-} from "./fio-rules.js";
+import { FIO_PATTERNS, FIO_STOPLIST, rosterKeysOf, scanTextForNames } from "./fio-rules.js";
 
 // fio.worker.ts keeps its own copy of the fio-rules.ts loop (the worker file
 // must be self-contained). Every case runs the same text through the worker

@@ -29,14 +29,10 @@ export { collectGroupScan } from "./group-scan.js";
 // path of the dedupe group, so the two agree by construction — but a
 // paths[0]-keyed lookup historically dropped the finding when orders
 // diverged (file reported clean).
-const canonicalByPathOf = (
-  scans: readonly GroupScan[],
-): ReadonlyMap<string, string> =>
+const canonicalByPathOf = (scans: readonly GroupScan[]): ReadonlyMap<string, string> =>
   new Map(
     scans.flatMap((scan) =>
-      scan.group.paths.map(
-        (path) => [path, scan.group.canonical.path] as const,
-      ),
+      scan.group.paths.map((path) => [path, scan.group.canonical.path] as const),
     ),
   );
 
@@ -62,9 +58,7 @@ const idsByCanonicalOf = (
 const piStateOf = (scan: GroupScan) => ({
   ...(scan.piStatus === undefined ? {} : { piStatus: scan.piStatus }),
   ...(scan.piReason === undefined ? {} : { piReason: scan.piReason }),
-  ...(scan.piSelectionReason === undefined
-    ? {}
-    : { piSelectionReason: scan.piSelectionReason }),
+  ...(scan.piSelectionReason === undefined ? {} : { piSelectionReason: scan.piSelectionReason }),
 });
 
 // The skip reason a non-errored, non-flagged group reports. A
@@ -126,9 +120,7 @@ export const buildVerdicts = (
   const groupVerdicts = scans.flatMap((scan) =>
     scan.group.paths.map((path) => pathVerdict(scan, path, idsByCanonical)),
   );
-  return [...groupVerdicts, ...skipped].sort((a, b) =>
-    compareStrings(a.path, b.path),
-  );
+  return [...groupVerdicts, ...skipped].sort((a, b) => compareStrings(a.path, b.path));
 };
 
 interface CoverageCounter {
@@ -143,11 +135,7 @@ const zeroCoverage = (): CoverageCounter => ({
   errors: 0,
 });
 
-const bumpCoverage = (
-  counter: CoverageCounter,
-  status: StreamStatus,
-  files: number,
-): void => {
+const bumpCoverage = (counter: CoverageCounter, status: StreamStatus, files: number): void => {
   if (status === "checked") {
     counter.checked += files;
   } else if (status === "error") {
@@ -162,9 +150,7 @@ export const sumCoverage = (
   streams: readonly DetectorId[],
   preDetection: readonly FileVerdict[],
 ): Record<DetectorId, StreamCoverage> => {
-  const counters = new Map<DetectorId, CoverageCounter>(
-    streams.map((id) => [id, zeroCoverage()]),
-  );
+  const counters = new Map<DetectorId, CoverageCounter>(streams.map((id) => [id, zeroCoverage()]));
   for (const scan of scans) {
     for (const id of streams) {
       const counter = counters.get(id);
@@ -172,19 +158,13 @@ export const sumCoverage = (
       if (counter !== undefined && status !== undefined) {
         // Coverage counts files (StreamCoverage), not dedupe groups —
         // one group stands for every path sharing its content.
-        bumpCoverage(
-          counter,
-          reportedStatus(scan.group, status),
-          scan.group.paths.length,
-        );
+        bumpCoverage(counter, reportedStatus(scan.group, status), scan.group.paths.length);
       }
     }
   }
   // Files cut before detection are skipped for every stream, except a read
   // failure: it is a check error, not a skip (spec finding-model).
-  const preDetectionErrors = preDetection.filter(
-    (file) => file.verdict === "error",
-  ).length;
+  const preDetectionErrors = preDetection.filter((file) => file.verdict === "error").length;
   const preDetectionSkipped = preDetection.length - preDetectionErrors;
   for (const id of streams) {
     const counter = counters.get(id);
@@ -198,9 +178,7 @@ export const sumCoverage = (
 
 /** Only the `pi` stream's reported usage feeds the summary — other
  * streams' tokens are theirs to report on their own channel. */
-export const sumUsage = (
-  scans: readonly GroupScan[],
-): ScanOutcome["usage"] => ({
+export const sumUsage = (scans: readonly GroupScan[]): ScanOutcome["usage"] => ({
   piTokens: scans.reduce(
     (acc, s) => {
       const pi = s.usageByDetector.get("pi");
@@ -212,24 +190,15 @@ export const sumUsage = (
     { input: 0, output: 0 },
   ),
   piCalls: scans.filter((s) => s.piCalled).length,
-  piAttempts: scans.reduce(
-    (sum, s) => sum + (s.usageByDetector.get("pi")?.attempts ?? 0),
-    0,
-  ),
+  piAttempts: scans.reduce((sum, s) => sum + (s.usageByDetector.get("pi")?.attempts ?? 0), 0),
 });
 
 const pathCount = (scan: GroupScan): number => scan.group.paths.length;
 
-const countPaths = (
-  scans: readonly GroupScan[],
-  predicate: (scan: GroupScan) => boolean,
-): number =>
+const countPaths = (scans: readonly GroupScan[], predicate: (scan: GroupScan) => boolean): number =>
   scans.filter(predicate).reduce((sum, scan) => sum + pathCount(scan), 0);
 
-const piCoverageOf = (
-  scans: readonly GroupScan[],
-  config: ScanConfig,
-): PiCoverageSummary => {
+const piCoverageOf = (scans: readonly GroupScan[], config: ScanConfig): PiCoverageSummary => {
   const piEnabled = config.streams.includes("pi");
   // Pseudo-groups carry a Pi state (technical-skip/file-excluded) but sit
   // outside the selection domain: eligible = selected + notSelected and
@@ -238,10 +207,7 @@ const piCoverageOf = (
   // `notSelected` counts paths with the stored state `not-selected`; this
   // build never produces it.
   const eligible = (predicate: (scan: GroupScan) => boolean): number =>
-    countPaths(
-      scans,
-      (scan) => scan.group.skippedReason === undefined && predicate(scan),
-    );
+    countPaths(scans, (scan) => scan.group.skippedReason === undefined && predicate(scan));
   const counts: PiCoverageCounts = {
     eligible: piEnabled ? eligible(() => true) : 0,
     selected: eligible((scan) => scan.piSelectionReason !== undefined),

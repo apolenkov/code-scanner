@@ -1,11 +1,4 @@
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -32,22 +25,17 @@ describe("copyPiAssets", () => {
     mkdirSync(sourcePiDir, { recursive: true });
     writeFileSync(join(packageRoot, "pi-profile/settings.json"), "{}\n");
     writeFileSync(join(sourcePiDir, "code-secret-scan.md"), "scan skill\n");
-    writeFileSync(
-      join(sourcePiDir, "code-secret-scan-batch.md"),
-      "batch skill\n",
-    );
+    writeFileSync(join(sourcePiDir, "code-secret-scan-batch.md"), "batch skill\n");
 
     copyPiAssets(packageRoot, outputRoot);
 
     const runtimePiDir = join(outputRoot, "src/pi");
     const scanSkill = join(runtimePiDir, "code-secret-scan.md");
     expect(readFileSync(scanSkill, "utf8")).toBe("scan skill\n");
-    expect(
-      readFileSync(join(runtimePiDir, "code-secret-scan-batch.md"), "utf8"),
-    ).toBe("batch skill\n");
+    expect(readFileSync(join(runtimePiDir, "code-secret-scan-batch.md"), "utf8")).toBe(
+      "batch skill\n",
+    );
     expect(existsSync(join(runtimePiDir, "corp-secret-triage.md"))).toBe(false);
-    expect(
-      readFileSync(join(outputRoot, "pi-profile/settings.json"), "utf8"),
-    ).toBe("{}\n");
+    expect(readFileSync(join(outputRoot, "pi-profile/settings.json"), "utf8")).toBe("{}\n");
   });
 });

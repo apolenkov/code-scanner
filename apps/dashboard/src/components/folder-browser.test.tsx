@@ -72,9 +72,7 @@ describe("FolderBrowser", () => {
     expect(home.getAttribute("aria-current")).toBe("page");
     const option = screen.getByRole("option", { name: /erp/ });
     expect(option.textContent).toContain("⎇");
-    expect(
-      screen.getByRole("option", { name: "notes" }).textContent,
-    ).not.toContain("⎇");
+    expect(screen.getByRole("option", { name: "notes" }).textContent).not.toContain("⎇");
   });
 
   it("drills into a folder on Enter and climbs back on Backspace", async () => {
@@ -153,9 +151,7 @@ describe("FolderBrowser", () => {
       const { fs, api } = makeApi();
       fs.mockRejectedValue(new Error("listing unavailable"));
       const { onSelect, onClose } = renderBrowser(api, { initialPath });
-      expect((await screen.findByRole("alert")).textContent).toContain(
-        "listing unavailable",
-      );
+      expect((await screen.findByRole("alert")).textContent).toContain("listing unavailable");
       expect(screen.queryByLabelText("loading folders")).toBeNull();
       const select = screen.getByRole("button", { name: "Select folder" });
       expect(select.hasAttribute("disabled")).toBe(true);
@@ -173,9 +169,7 @@ describe("FolderBrowser", () => {
   it("keeps empty folders keyboard navigable back to their parent", async () => {
     const { fs, api } = makeApi();
     fs.mockImplementation((path) =>
-      Promise.resolve(
-        path === `${HOME}/erp` ? { ...erpListing, entries: [] } : homeListing,
-      ),
+      Promise.resolve(path === `${HOME}/erp` ? { ...erpListing, entries: [] } : homeListing),
     );
     renderBrowser(api);
     const first = await screen.findByRole("option", { name: /erp/ });
@@ -198,9 +192,7 @@ describe("FolderBrowser", () => {
     first.focus();
     fireEvent.keyDown(first, { key: "Enter" });
     await screen.findByRole("alert");
-    expect(document.activeElement).toBe(
-      screen.getByRole("button", { name: "Cancel" }),
-    );
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel" }));
     fireEvent.keyDown(document.activeElement ?? document.body, {
       key: "Escape",
     });
@@ -259,9 +251,7 @@ describe("FolderBrowser", () => {
       .mockResolvedValue({ path: HOME, parent: null, entries: [] });
     const api = { fs } as unknown as DashboardApi;
     renderBrowser(api);
-    expect(
-      await screen.findByText("Showing the first 2000 folders"),
-    ).toBeDefined();
+    expect(await screen.findByText("Showing the first 2000 folders")).toBeDefined();
     fireEvent.click(screen.getByRole("option", { name: /erp/ }));
     expect(await screen.findByText("No subfolders")).toBeDefined();
   });

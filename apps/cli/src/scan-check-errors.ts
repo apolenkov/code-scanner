@@ -2,19 +2,12 @@
 // or, under --fail-on-skip, skipped (spec cli-contract "exit codes"):
 // counts and error codes only, never a path or file content.
 
-import {
-  compareStrings,
-  type FileVerdict,
-  type ScanOutcome,
-} from "@codescan/core";
+import { compareStrings, type FileVerdict, type ScanOutcome } from "@codescan/core";
 
 import type { Io } from "./io.js";
 
 /** Writes one warning when any file has verdict `error`; silent otherwise. */
-export const warnCheckErrors = (
-  files: readonly FileVerdict[],
-  io: Io,
-): void => {
+export const warnCheckErrors = (files: readonly FileVerdict[], io: Io): void => {
   const counts = new Map<string, number>();
   for (const file of files) {
     if (file.verdict !== "error") continue;
@@ -26,9 +19,7 @@ export const warnCheckErrors = (
     .sort(([left], [right]) => compareStrings(left, right))
     .map(([code, count]) => `${code}: ${count}`)
     .join(", ");
-  io.err(
-    `warning: ${total} ${total === 1 ? "file" : "files"} could not be checked (${codes})\n`,
-  );
+  io.err(`warning: ${total} ${total === 1 ? "file" : "files"} could not be checked (${codes})\n`);
 };
 
 /** Writes one warning under --fail-on-skip when a stream skipped a file and

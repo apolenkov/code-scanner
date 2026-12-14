@@ -54,10 +54,7 @@ interface InspectorPaneProps {
   readonly headSha?: string;
 }
 
-const findingsFor = (
-  findings: readonly ViewerFinding[],
-  path: string,
-): readonly ViewerFinding[] =>
+const findingsFor = (findings: readonly ViewerFinding[], path: string): readonly ViewerFinding[] =>
   findings.filter((finding) => finding.paths.includes(path));
 
 const contextPropsOf = ({
@@ -94,9 +91,7 @@ const InspectorBody = ({
 }: Omit<InspectorPaneProps, "onClose">) => {
   if (selected === null) {
     return (
-      <p className="py-8 text-sm text-ink-2">
-        Select a file in the tree to inspect its findings.
-      </p>
+      <p className="py-8 text-sm text-ink-2">Select a file in the tree to inspect its findings.</p>
     );
   }
   const row = rows.find((candidate) => candidate.path === selected);

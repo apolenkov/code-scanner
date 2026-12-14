@@ -14,8 +14,7 @@ import type { Io } from "./io.js";
 import { main } from "./main.js";
 
 vi.mock("./viewer-template.js", () => ({
-  loadHtmlTemplate: () =>
-    Promise.resolve("<!doctype html><script>__REPORT_JSON__</script>"),
+  loadHtmlTemplate: () => Promise.resolve("<!doctype html><script>__REPORT_JSON__</script>"),
 }));
 
 const hasGitleaks = ((): boolean => {
@@ -29,8 +28,7 @@ const hasGitleaks = ((): boolean => {
 })();
 
 /** One text per test: the suite shares one cache, next to the history. */
-const keyLine = (tail: string): string =>
-  `aws_access_key_id = "${["AKIA", tail].join("")}"\n`;
+const keyLine = (tail: string): string => `aws_access_key_id = "${["AKIA", tail].join("")}"\n`;
 
 const roots: string[] = [];
 let dataDir = "";
@@ -79,9 +77,9 @@ const scan = async (
   };
   const code = await main(["scan", repo, "--out", out], io);
   if (code === 2) throw new Error(errors.join(""));
-  const report = JSON.parse(
-    await readFile(join(out, "findings.json"), "utf8"),
-  ) as { readonly findings: readonly { readonly paths: string[] }[] };
+  const report = JSON.parse(await readFile(join(out, "findings.json"), "utf8")) as {
+    readonly findings: readonly { readonly paths: string[] }[];
+  };
   return { code, paths: report.findings.map((finding) => finding.paths) };
 };
 

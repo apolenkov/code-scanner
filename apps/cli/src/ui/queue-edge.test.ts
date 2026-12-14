@@ -56,9 +56,10 @@ describe("UI scan queue edge cases", { timeout: 30_000 }, () => {
     expect(scanId(first)).not.toHaveLength(0);
     const secondId = ticketId(second);
     const thirdId = ticketId(third);
-    expect(
-      f.manager.queue.snapshot().items.map((item) => item.ticketId),
-    ).toEqual([secondId, thirdId]);
+    expect(f.manager.queue.snapshot().items.map((item) => item.ticketId)).toEqual([
+      secondId,
+      thirdId,
+    ]);
     await vi.waitFor(() => expect(f.waiting).toHaveLength(1), {
       timeout: 30_000,
     });
@@ -89,9 +90,9 @@ describe("UI scan queue edge cases", { timeout: 30_000 }, () => {
       ossTools: ["fio"] as const,
     };
     const first = scanId(await f.manager.queue.submit(request));
-    await expect(
-      f.manager.queue.submit({ ...request, resumeFrom: first }),
-    ).rejects.toMatchObject({ code: "scan-already-running" });
+    await expect(f.manager.queue.submit({ ...request, resumeFrom: first })).rejects.toMatchObject({
+      code: "scan-already-running",
+    });
     await expect(
       f.manager.addStream(first, { detectorId: "oss", ossTools: ["gitleaks"] }),
     ).rejects.toMatchObject({ code: "scan-already-running" });
@@ -123,8 +124,7 @@ describe("UI scan queue edge cases", { timeout: 30_000 }, () => {
         expect(f.manager.queue.ticket(id)).toMatchObject({ state: "started" }),
       );
       const status = f.manager.queue.ticket(id);
-      if (status.state !== "started")
-        throw new Error("expected a started ticket");
+      if (status.state !== "started") throw new Error("expected a started ticket");
       expect(f.store.getScan(status.scanId)?.targetDir).toBe(f.repo);
     } finally {
       gate.release();

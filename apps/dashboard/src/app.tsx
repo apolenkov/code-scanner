@@ -19,14 +19,9 @@ const THEME_ORDER = ["system", "light", "dark"] as const;
 
 /** One cycle button: system → light → dark. The label names the current
  * choice so the state is visible without opening anything. */
-const ThemeCycle = ({
-  theme,
-}: {
-  readonly theme: ReturnType<typeof useTheme>;
-}) => {
+const ThemeCycle = ({ theme }: { readonly theme: ReturnType<typeof useTheme> }) => {
   const next =
-    THEME_ORDER[(THEME_ORDER.indexOf(theme.choice) + 1) % THEME_ORDER.length] ??
-    "system";
+    THEME_ORDER[(THEME_ORDER.indexOf(theme.choice) + 1) % THEME_ORDER.length] ?? "system";
   return (
     <button
       type="button"
@@ -35,11 +30,7 @@ const ThemeCycle = ({
       onClick={() => theme.setChoice(next)}
       className="min-h-8 rounded-[2px] border border-transparent px-2.5 text-xs text-ink-2 hover:bg-surface"
     >
-      {theme.choice === "system"
-        ? "☾ Theme"
-        : theme.choice === "light"
-          ? "☀ Theme"
-          : "☾ Theme"}
+      {theme.choice === "system" ? "☾ Theme" : theme.choice === "light" ? "☀ Theme" : "☾ Theme"}
     </button>
   );
 };
@@ -47,11 +38,7 @@ const ThemeCycle = ({
 /** A modified or non-primary click belongs to the browser (new tab, new
  * window): only a plain left click becomes an in-app navigation. */
 const isBrowserNavigation = (event: MouseEvent<HTMLAnchorElement>): boolean =>
-  event.button !== 0 ||
-  event.metaKey ||
-  event.ctrlKey ||
-  event.shiftKey ||
-  event.altKey;
+  event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 
 const NavLink = ({
   href,
@@ -91,8 +78,7 @@ const MainNav = ({
     mode: NavMode,
   ) => (event: MouseEvent<HTMLAnchorElement>) => void;
 }) => {
-  const on = (view: UrlState["view"]): boolean =>
-    state.scan === null && state.view === view;
+  const on = (view: UrlState["view"]): boolean => state.scan === null && state.view === view;
   const links = [
     { href: "?view=projects", view: "projects", label: "Projects" },
     { href: "/", view: "history", label: "History" },
@@ -147,10 +133,7 @@ const Header = ({
       </a>
       <MainNav state={state} navigate={navigate} />
       <span className="ml-auto inline-flex items-center gap-1">
-        <SlotChip
-          api={api}
-          openScan={(scanId) => navigate({ scan: scanId }, "push")}
-        />
+        <SlotChip api={api} openScan={(scanId) => navigate({ scan: scanId }, "push")} />
         <ThemeCycle theme={theme} />
       </span>
     </header>
@@ -167,13 +150,7 @@ const ViewBody = ({
   readonly setUrl: (patch: Partial<UrlState>, mode: NavMode) => void;
 }) =>
   state.scan !== null ? (
-    <ScanDetailView
-      key={state.scan}
-      api={api}
-      scanId={state.scan}
-      url={state}
-      setUrl={setUrl}
-    />
+    <ScanDetailView key={state.scan} api={api} scanId={state.scan} url={state} setUrl={setUrl} />
   ) : state.view === "new" ? (
     <NewScanView api={api} url={state} setUrl={setUrl} />
   ) : state.view === "projects" ? (

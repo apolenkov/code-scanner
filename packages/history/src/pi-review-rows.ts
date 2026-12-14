@@ -22,10 +22,7 @@ const REVIEW_KEYS = new Set([
 ]);
 const SAFE_SOURCE_ID = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$/;
 
-const hasExactKeys = (
-  record: Record<string, unknown>,
-  expected: ReadonlySet<string>,
-): boolean =>
+const hasExactKeys = (record: Record<string, unknown>, expected: ReadonlySet<string>): boolean =>
   Object.keys(record).length === expected.size &&
   Object.keys(record).every((key) => expected.has(key));
 
@@ -48,10 +45,7 @@ const piReviewFromJson = (value: unknown): value is PiFindingReview => {
   );
 };
 
-export const piReviewsFromRow = (
-  row: Row,
-  ctx: string,
-): readonly PiFindingReview[] | undefined => {
+export const piReviewsFromRow = (row: Row, ctx: string): readonly PiFindingReview[] | undefined => {
   const raw = column(row, "pi_reviews_json");
   if (raw === null) return undefined;
   const parsed = parseJson(asString(raw, ctx), ctx);

@@ -6,11 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { materializeDemoFixture } from "../../../../tools/demo-fixture.js";
 import type { TextChunk } from "./agw-chunking.js";
-import {
-  AGW_CHUNK_CHARS,
-  AGW_CHUNK_OVERLAP_CHARS,
-  chunkText,
-} from "./agw-chunking.js";
+import { AGW_CHUNK_CHARS, AGW_CHUNK_OVERLAP_CHARS, chunkText } from "./agw-chunking.js";
 
 /** Chunks as [start, end) offset pairs — the shape the cases below pin. */
 const spans = (chunks: readonly TextChunk[]): readonly number[][] =>
@@ -21,17 +17,12 @@ const SHORT_LINES = Array.from(
   { length: 30 },
   (_, index) => `pre-line-${String(index).padStart(3, "0")} ${"p".repeat(80)}`,
 ).join("\n");
-const TAIL_LINES = ["post-0", "post-1", "post-2", "post-3", "post-4"].join(
-  "\n",
-);
-const withProbeLine = (line: string): string =>
-  `${SHORT_LINES}\n${line}\n${TAIL_LINES}`;
+const TAIL_LINES = ["post-0", "post-1", "post-2", "post-3", "post-4"].join("\n");
+const withProbeLine = (line: string): string => `${SHORT_LINES}\n${line}\n${TAIL_LINES}`;
 
 describe("chunkText", () => {
   it("small text — one chunk", () => {
-    expect(chunkText("hello")).toEqual([
-      { text: "hello", offset: 0, startLine: 1 },
-    ]);
+    expect(chunkText("hello")).toEqual([{ text: "hello", offset: 0, startLine: 1 }]);
   });
 
   it("exactly on the boundary — one chunk", () => {
@@ -53,9 +44,7 @@ describe("chunkText", () => {
     const [first, second] = chunks;
     expect(first).toBeDefined();
     expect(second).toBeDefined();
-    expect(second?.offset ?? 0).toBeLessThan(
-      (first?.offset ?? 0) + (first?.text.length ?? 0),
-    );
+    expect(second?.offset ?? 0).toBeLessThan((first?.offset ?? 0) + (first?.text.length ?? 0));
   });
 
   it("an entity on a chunk boundary is fully visible (in the overlap)", () => {
@@ -106,9 +95,7 @@ describe("chunkText: lines against the limit", () => {
   it("keeps a pair whole when an overlap start lands on its low half", () => {
     // The emoji occupies units 8 975–8 976; the second segment would start
     // at 10 000 − 1 024 = 8 976, the pair's low half.
-    const chunks = chunkText(
-      `${"x".repeat(8975)}\u{1F600}${"y".repeat(10_000)}`,
-    );
+    const chunks = chunkText(`${"x".repeat(8975)}\u{1F600}${"y".repeat(10_000)}`);
     expect(chunks[1]?.offset).toBe(8975);
     expect(chunks.every((chunk) => chunk.text.isWellFormed())).toBe(true);
   });
@@ -126,10 +113,7 @@ describe("chunkText: lines against the limit", () => {
     const root = await mkdtemp(join(tmpdir(), "codescan-agw-chunks-"));
     try {
       await materializeDemoFixture(root);
-      const text = await readFile(
-        join(root, "notes/long-mixed-notes.md"),
-        "utf8",
-      );
+      const text = await readFile(join(root, "notes/long-mixed-notes.md"), "utf8");
       expect(spans(chunkText(text))).toEqual([
         [0, 9990],
         [9952, 10_353],
@@ -147,9 +131,9 @@ describe("chunkText: lines against the limit", () => {
   it("rejects degenerate options instead of resending a covered chunk", () => {
     // limit 10, overlap 9: the second segment starts at 1 and its cut at 11
     // splits the pair at 10–11, falling back to 10 — no progress.
-    expect(() =>
-      chunkText(`${"x".repeat(10)}\u{1F600}${"x".repeat(10)}`, 10, 9),
-    ).toThrow(RangeError);
+    expect(() => chunkText(`${"x".repeat(10)}\u{1F600}${"x".repeat(10)}`, 10, 9)).toThrow(
+      RangeError,
+    );
   });
 
   it("fits a tail of exactly the limit into the last chunk", () => {
@@ -168,8 +152,7 @@ describe("chunkText: lines against the limit", () => {
 // overlap, plain ASCII, Cyrillic, emoji and stray CR characters. ──
 
 const LINE_LENGTHS = [
-  0, 1, 93, 1023, 1024, 1025, 3000, 8975, 8976, 9000, 9500, 9999, 10_000,
-  10_001, 12_000, 25_000,
+  0, 1, 93, 1023, 1024, 1025, 3000, 8975, 8976, 9000, 9500, 9999, 10_000, 10_001, 12_000, 25_000,
 ] as const;
 const ALPHABETS: readonly (readonly string[])[] = [
   ["a"],
@@ -181,21 +164,17 @@ const SEAM_ENTITY_LENGTHS = [2, 500, 1000] as const;
 
 /** A line of `codePoints` characters cycling through `alphabet`. */
 const buildLine = (codePoints: number, alphabet: readonly string[]): string =>
-  Array.from(
-    { length: codePoints },
-    (_, index) => alphabet[index % alphabet.length] ?? "a",
-  ).join("");
+  Array.from({ length: codePoints }, (_, index) => alphabet[index % alphabet.length] ?? "a").join(
+    "",
+  );
 
-const generatedTexts: readonly string[] = Array.from(
-  { length: 120 },
-  (_, textIndex) =>
-    Array.from({ length: 1 + (textIndex % 6) }, (_, lineIndex) =>
-      buildLine(
-        LINE_LENGTHS[(textIndex * 7 + lineIndex * 5) % LINE_LENGTHS.length] ??
-          0,
-        ALPHABETS[(textIndex + lineIndex) % ALPHABETS.length] ?? ["a"],
-      ),
-    ).join("\n"),
+const generatedTexts: readonly string[] = Array.from({ length: 120 }, (_, textIndex) =>
+  Array.from({ length: 1 + (textIndex % 6) }, (_, lineIndex) =>
+    buildLine(
+      LINE_LENGTHS[(textIndex * 7 + lineIndex * 5) % LINE_LENGTHS.length] ?? 0,
+      ALPHABETS[(textIndex + lineIndex) % ALPHABETS.length] ?? ["a"],
+    ),
+  ).join("\n"),
 );
 
 /** [start, end) of every line, "\n" excluded. */
@@ -205,17 +184,10 @@ const lineSpans = (text: string): readonly (readonly [number, number])[] =>
     return [...acc, [start, start + line.length] as const];
   }, []);
 
-const lineOf = (text: string, offset: number): number =>
-  text.slice(0, offset).split("\n").length;
+const lineOf = (text: string, offset: number): number => text.slice(0, offset).split("\n").length;
 
-const insideSomeChunk = (
-  chunks: readonly TextChunk[],
-  start: number,
-  end: number,
-): boolean =>
-  chunks.some(
-    (chunk) => chunk.offset <= start && end <= chunk.offset + chunk.text.length,
-  );
+const insideSomeChunk = (chunks: readonly TextChunk[], start: number, end: number): boolean =>
+  chunks.some((chunk) => chunk.offset <= start && end <= chunk.offset + chunk.text.length);
 
 const chunkViolations = (
   text: string,
@@ -225,15 +197,13 @@ const chunkViolations = (
   chunks.flatMap((chunk, index) => {
     const end = chunk.offset + chunk.text.length;
     const previous = chunks[index - 1];
-    const previousEnd =
-      previous === undefined ? 0 : previous.offset + previous.text.length;
+    const previousEnd = previous === undefined ? 0 : previous.offset + previous.text.length;
     return [
       chunk.text.length > limit ? "longer than the limit" : "",
       chunk.text === text.slice(chunk.offset, end) ? "" : "text/offset drift",
       chunk.text.isWellFormed() ? "" : "splits a surrogate pair",
       chunk.startLine === lineOf(text, chunk.offset) ? "" : "wrong startLine",
-      previous !== undefined &&
-      (chunk.offset <= previous.offset || end <= previousEnd)
+      previous !== undefined && (chunk.offset <= previous.offset || end <= previousEnd)
         ? "does not advance past its predecessor"
         : "",
       chunk.offset > previousEnd ? "leaves a gap" : "",
@@ -242,10 +212,7 @@ const chunkViolations = (
       .map((problem) => `chunk ${String(index)}: ${problem}`);
   });
 
-const coverageViolations = (
-  text: string,
-  chunks: readonly TextChunk[],
-): readonly string[] => {
+const coverageViolations = (text: string, chunks: readonly TextChunk[]): readonly string[] => {
   const last = chunks.at(-1);
   return last !== undefined && last.offset + last.text.length === text.length
     ? []
@@ -258,10 +225,7 @@ const lineViolations = (
   limit: number,
 ): readonly string[] =>
   lineSpans(text)
-    .filter(
-      ([start, end]) =>
-        end - start <= limit && !insideSomeChunk(chunks, start, end),
-    )
+    .filter(([start, end]) => end - start <= limit && !insideSomeChunk(chunks, start, end))
     .map(([start]) => `line at ${String(start)} fits the limit but is split`);
 
 const seamViolations = (
@@ -271,9 +235,7 @@ const seamViolations = (
 ): readonly string[] =>
   chunks.slice(0, -1).flatMap((chunk) => {
     const seam = chunk.offset + chunk.text.length;
-    return SEAM_ENTITY_LENGTHS.filter(
-      (length) => length <= overlapChars,
-    ).flatMap((length) =>
+    return SEAM_ENTITY_LENGTHS.filter((length) => length <= overlapChars).flatMap((length) =>
       [seam - 1, seam - Math.floor(length / 2), seam - length + 1]
         .filter(
           (start) =>
@@ -305,10 +267,7 @@ describe("chunkText: invariants on generated texts", () => {
           ...coverageViolations(text, chunks),
           ...lineViolations(text, chunks, limit),
           ...seamViolations(text, chunks, overlap),
-        ].map(
-          (problem) =>
-            `limit ${String(limit)}: text ${String(textIndex)}: ${problem}`,
-        );
+        ].map((problem) => `limit ${String(limit)}: text ${String(textIndex)}: ${problem}`);
       }),
     );
     expect(violations).toEqual([]);

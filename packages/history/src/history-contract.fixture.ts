@@ -24,8 +24,7 @@ export const tempDir = (): string => {
 export const dbPathIn = (dir: string): string => join(dir, "history.db");
 
 export const openStore = (dbPath: string, now?: () => number): HistoryStore => {
-  const store =
-    now === undefined ? openHistory(dbPath) : openHistory(dbPath, { now });
+  const store = now === undefined ? openHistory(dbPath) : openHistory(dbPath, { now });
   stores.push(store);
   return store;
 };
@@ -48,10 +47,7 @@ interface GroupSpec {
   readonly sha256?: string;
   readonly skippedReason?: "size" | "binary";
   readonly findings?: readonly Finding[];
-  readonly perStream?: readonly (readonly [
-    DetectorId,
-    "checked" | "skipped" | "error",
-  ])[];
+  readonly perStream?: readonly (readonly [DetectorId, "checked" | "skipped" | "error"])[];
   readonly errorCode?: string;
   readonly resumeKeys?: readonly string[];
 }
@@ -80,9 +76,7 @@ export const completedGroup = (spec: GroupSpec = {}): GroupCompleted => {
           sizeBytes: 10,
         })),
         paths,
-        ...(spec.skippedReason === undefined
-          ? {}
-          : { skippedReason: spec.skippedReason }),
+        ...(spec.skippedReason === undefined ? {} : { skippedReason: spec.skippedReason }),
       },
       findings: spec.findings ?? [],
       errorCode: spec.errorCode,
@@ -95,9 +89,7 @@ export const completedGroup = (spec: GroupSpec = {}): GroupCompleted => {
   };
 };
 
-export const request = (
-  over: Partial<ScanRequestSnapshot> = {},
-): ScanRequestSnapshot => ({
+export const request = (over: Partial<ScanRequestSnapshot> = {}): ScanRequestSnapshot => ({
   v: 1,
   streams: ["oss", "pi"],
   judge: "off",
@@ -111,9 +103,7 @@ export const request = (
   ...over,
 });
 
-export const scanInput = (
-  over: Partial<Parameters<HistoryStore["openScan"]>[0]> = {},
-) => ({
+export const scanInput = (over: Partial<Parameters<HistoryStore["openScan"]>[0]> = {}) => ({
   id: "scan-1",
   targetDir: "/repo",
   streams: ["oss", "pi"] as DetectorId[],

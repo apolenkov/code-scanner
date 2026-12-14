@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  isArchiveName,
-  planTargets,
-  stagedName,
-} from "./gitleaks-stage-names.js";
+import { isArchiveName, planTargets, stagedName } from "./gitleaks-stage-names.js";
 
 const MIB = 1024 * 1024;
 
@@ -24,28 +20,14 @@ describe("stagedName", () => {
     expect(stagedName(tracked, 10)).toBe(staged);
   });
 
-  it.each(["bin", "pdb", "gltf", "svg"])(
-    "stages a small .%s under a text name",
-    (extension) => {
-      expect(stagedName(`blobs/x.${extension}`, MIB)).toBe(
-        `blobs/x.${extension}.codescan.txt`,
-      );
-    },
-  );
+  it.each(["bin", "pdb", "gltf", "svg"])("stages a small .%s under a text name", (extension) => {
+    expect(stagedName(`blobs/x.${extension}`, MIB)).toBe(`blobs/x.${extension}.codescan.txt`);
+  });
 
   it("keeps a .bin over 1 MiB, images, fonts and plain names as they are", () => {
     expect(stagedName("blobs/x.bin", MIB + 1)).toBe("blobs/x.bin");
     // .dll: every real one starts with an `MZ` signature that gitleaks skips.
-    for (const path of [
-      "a.png",
-      "a.woff",
-      "a.ttf",
-      "a.pdf",
-      "a.exe",
-      "a.dll",
-      "a.apk",
-      "a.ts",
-    ]) {
+    for (const path of ["a.png", "a.woff", "a.ttf", "a.pdf", "a.exe", "a.dll", "a.apk", "a.ts"]) {
       expect(stagedName(path, 1)).toBe(path);
     }
     expect(stagedName("noext", 1)).toBe("noext");
@@ -104,31 +86,22 @@ describe("stagedName", () => {
     ["Package-Lock.json", "Package-Lock.json.codescan.txt"],
     ["GRADLEW.BAT", "GRADLEW.BAT.codescan.txt"],
     ["X.GEM", "X.GEM.codescan.txt"],
-  ])(
-    "stages the gitleaks-skipped name %s as %s in any case and directory",
-    (tracked, staged) => {
-      expect(stagedName(tracked, 10)).toBe(staged);
-    },
-  );
+  ])("stages the gitleaks-skipped name %s as %s in any case and directory", (tracked, staged) => {
+    expect(stagedName(tracked, 10)).toBe(staged);
+  });
 
   it.each([
     ["a/verification-metadata.xml", "a/verification-metadata.codescan.xml"],
     ["verification-metadata.xml.bak", "verification-metadata.codescan.xml.bak"],
-    [
-      "verification-metadata.xml/inner.txt",
-      "verification-metadata.codescan.xml/inner.txt",
-    ],
+    ["verification-metadata.xml/inner.txt", "verification-metadata.codescan.xml/inner.txt"],
     ["Database.refactorlog", "Database.codescan.refactorlog"],
     ["DatabaseXrefactorlog", "Database.codescanXrefactorlog"],
     ["db/Database.refactorlog", "db/Database.codescan.refactorlog"],
     ["database.refactorlog", "database.codescan.refactorlog"],
     ["VERIFICATION-METADATA.XML", "VERIFICATION-METADATA.codescan.XML"],
-  ])(
-    "puts .codescan inside the anywhere-in-path name %s: %s",
-    (tracked, staged) => {
-      expect(stagedName(tracked, 10)).toBe(staged);
-    },
-  );
+  ])("puts .codescan inside the anywhere-in-path name %s: %s", (tracked, staged) => {
+    expect(stagedName(tracked, 10)).toBe(staged);
+  });
 
   it("stages yarn.lock by name up to 1 MiB", () => {
     expect(stagedName("yarn.lock", MIB)).toBe("yarn.lock.codescan.txt");

@@ -1,11 +1,4 @@
-import {
-  lstatSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-} from "node:fs";
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -34,16 +27,13 @@ const databaseWith = (sql: string): string => {
 };
 
 afterEach(() => {
-  for (const dir of dirs.splice(0))
-    rmSync(dir, { recursive: true, force: true });
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
 describe("history preflight", () => {
   it("plans a missing or an empty unstamped database as fresh", () => {
     expect(preflightHistoryDatabase(tempDbPath())).toBe("fresh");
-    expect(
-      preflightHistoryDatabase(databaseWith("PRAGMA user_version = 0")),
-    ).toBe("fresh");
+    expect(preflightHistoryDatabase(databaseWith("PRAGMA user_version = 0"))).toBe("fresh");
   });
 
   it("plans the current version as current", () => {
@@ -51,17 +41,14 @@ describe("history preflight", () => {
     expect(preflightHistoryDatabase(dbPath)).toBe("current");
   });
 
-  it.each([-1, 6, 11, 13, 99])(
-    "refuses version %d without rewriting the file",
-    (version) => {
-      const dbPath = databaseWith(`PRAGMA user_version = ${version}`);
-      const before = readFileSync(dbPath);
-      expect(() => preflightHistoryDatabase(dbPath)).toThrow(
-        `history: schema v${version} is unsupported; no changes made`,
-      );
-      expect(readFileSync(dbPath)).toEqual(before);
-    },
-  );
+  it.each([-1, 6, 11, 13, 99])("refuses version %d without rewriting the file", (version) => {
+    const dbPath = databaseWith(`PRAGMA user_version = ${version}`);
+    const before = readFileSync(dbPath);
+    expect(() => preflightHistoryDatabase(dbPath)).toThrow(
+      `history: schema v${version} is unsupported; no changes made`,
+    );
+    expect(readFileSync(dbPath)).toEqual(before);
+  });
 
   it("refuses a symlink at the db path without touching its target", () => {
     const target = databaseWith("PRAGMA user_version = 12");

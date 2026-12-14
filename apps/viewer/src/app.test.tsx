@@ -1,10 +1,4 @@
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  within,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { App } from "./app.js";
@@ -61,10 +55,9 @@ describe("App", () => {
       };
       render(<App />);
       expect(
-        within(screen.getByRole("combobox", { name: "Source" })).getByRole(
-          "option",
-          { name: stream },
-        ),
+        within(screen.getByRole("combobox", { name: "Source" })).getByRole("option", {
+          name: stream,
+        }),
       ).toBeDefined();
       expect(screen.getByText("Iv…ov [11]")).toBeDefined();
       const details = screen.getAllByText("Details", {
@@ -74,9 +67,7 @@ describe("App", () => {
       const panel = details.closest("details");
       if (panel === null) throw new Error("expected a details panel");
       fireEvent.click(details);
-      expect(
-        within(panel).getByText(`Custom stream (${stream})`),
-      ).toBeDefined();
+      expect(within(panel).getByText(`Custom stream (${stream})`)).toBeDefined();
     },
   );
   it("opens a legacy v2 report with triage coverage and classifier findings, without Laya surfaces", () => {
@@ -124,9 +115,7 @@ describe("App", () => {
           piReason: "laya-threshold",
         },
       ],
-      layaAssessments: [
-        { sha256: "a".repeat(64), paths: ["src/a.ts"], assessment },
-      ],
+      layaAssessments: [{ sha256: "a".repeat(64), paths: ["src/a.ts"], assessment }],
       piCoverage: {
         mode: "triage",
         threshold: 0.3,
@@ -153,19 +142,14 @@ describe("App", () => {
     expect(screen.getByText("/repo", { exact: false })).toBeDefined();
     expect(screen.getByText("Iv…ov [11]")).toBeDefined();
     expect(screen.getByText("ab…yz [40]")).toBeDefined();
-    expect(
-      within(screen.getByRole("table")).getAllByText("Anonymization gateway"),
-    ).toHaveLength(2);
-    expect(within(screen.getByRole("table")).getAllByText("OSS")).toHaveLength(
-      4,
-    );
+    expect(within(screen.getByRole("table")).getAllByText("Anonymization gateway")).toHaveLength(2);
+    expect(within(screen.getByRole("table")).getAllByText("OSS")).toHaveLength(4);
     expect(screen.getByText("Files Processed")).toBeDefined();
     expect(screen.getByText("Incomplete Checks")).toBeDefined();
     expect(
-      within(screen.getByRole("combobox", { name: "Kind" })).getByRole(
-        "option",
-        { name: "Person name" },
-      ),
+      within(screen.getByRole("combobox", { name: "Kind" })).getByRole("option", {
+        name: "Person name",
+      }),
     ).toBeDefined();
   });
 
@@ -173,9 +157,7 @@ describe("App", () => {
     window.__SCAN_REPORT__ = report;
     render(<App />);
     fireEvent.click(screen.getByRole("tab", { name: "Files" }));
-    expect(screen.getAllByText("flagged", { selector: "span" })).toHaveLength(
-      2,
-    );
+    expect(screen.getAllByText("flagged", { selector: "span" })).toHaveLength(2);
     expect(screen.getByText("clean", { selector: "span" })).toBeDefined();
     expect(screen.getByText("src/c.ts")).toBeDefined();
   });
@@ -190,16 +172,12 @@ describe("App", () => {
     render(<App />);
 
     const header = screen.getByRole("banner");
-    expect(within(header).getByRole("heading", { level: 1 }).textContent).toBe(
-      name,
-    );
+    expect(within(header).getByRole("heading", { level: 1 }).textContent).toBe(name);
     expect(within(header).getByText(target).textContent).toBe(target);
     expect(header.classList.contains("wrap-anywhere")).toBe(true);
 
     fireEvent.click(screen.getByRole("tab", { name: "Files" }));
-    expect(
-      screen.getByRole("tab", { name: "Files" }).getAttribute("aria-selected"),
-    ).toBe("true");
+    expect(screen.getByRole("tab", { name: "Files" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByText("src/c.ts")).toBeDefined();
   });
 
@@ -215,16 +193,11 @@ describe("App", () => {
       target: { value: "none" },
     });
     const table = screen.getByRole("table");
-    expect(within(table).getAllByRole("row")[1]?.textContent).toContain(
-      "z/payroll.ts",
-    );
-    fireEvent.change(
-      screen.getByRole("combobox", { name: "Sort Findings By" }),
-      { target: { value: "file" } },
-    );
-    expect(within(table).getAllByRole("row")[1]?.textContent).toContain(
-      "a/secret.txt",
-    );
+    expect(within(table).getAllByRole("row")[1]?.textContent).toContain("z/payroll.ts");
+    fireEvent.change(screen.getByRole("combobox", { name: "Sort Findings By" }), {
+      target: { value: "file" },
+    });
+    expect(within(table).getAllByRole("row")[1]?.textContent).toContain("a/secret.txt");
   });
 
   it("groups findings by kind with headers", () => {
@@ -246,9 +219,7 @@ describe("App", () => {
       summary: { ...report.summary, target: "" },
     };
     render(<App />);
-    expect(
-      screen.getByRole("heading", { name: "Scan Report", level: 1 }),
-    ).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Scan Report", level: 1 })).toBeDefined();
   });
 
   it("groups by file and keeps clean files visible", () => {
@@ -314,9 +285,7 @@ describe("App", () => {
       }),
     ).toBeDefined();
     expect(within(drawer).getByText("complete matched value")).toBeDefined();
-    fireEvent.click(
-      within(drawer).getByText("Details", { selector: "summary" }),
-    );
+    fireEvent.click(within(drawer).getByText("Details", { selector: "summary" }));
     expect(within(drawer).getByText(/This report used --reveal/)).toBeDefined();
   });
 
@@ -337,9 +306,7 @@ describe("App", () => {
       }),
     ).toBeDefined();
     expect(screen.getAllByText("Not stored")).toHaveLength(2);
-    const mainDetails = screen
-      .getAllByText("Details", { selector: "summary" })
-      .at(0);
+    const mainDetails = screen.getAllByText("Details", { selector: "summary" }).at(0);
     if (mainDetails === undefined) {
       throw new Error("expected finding details in the main table");
     }
@@ -349,9 +316,7 @@ describe("App", () => {
       throw new Error("expected main table details panel");
     }
     expect(
-      within(mainDetailsPanel).getByText(
-        /does not store excerpts in local history/,
-      ),
+      within(mainDetailsPanel).getByText(/does not store excerpts in local history/),
     ).toBeDefined();
 
     fireEvent.click(screen.getByRole("tab", { name: "Files" }));
@@ -365,9 +330,7 @@ describe("App", () => {
       }),
     ).toBeDefined();
     expect(within(drawer).getByText("Not stored")).toBeDefined();
-    fireEvent.click(
-      within(drawer).getByText("Details", { selector: "summary" }),
-    );
+    fireEvent.click(within(drawer).getByText("Details", { selector: "summary" }));
     const drawerDetailsPanel = within(drawer)
       .getByText("Details", { selector: "summary" })
       .closest("details");
@@ -375,9 +338,7 @@ describe("App", () => {
       throw new Error("expected file drawer details panel");
     }
     expect(
-      within(drawerDetailsPanel).getByText(
-        /does not store excerpts in local history/,
-      ),
+      within(drawerDetailsPanel).getByText(/does not store excerpts in local history/),
     ).toBeDefined();
   });
 
@@ -427,10 +388,9 @@ describe("App", () => {
       };
       render(<App />);
       expect(
-        within(screen.getByRole("banner")).getByText(
-          `${headline} · ${findingLabel}`,
-          { exact: false },
-        ),
+        within(screen.getByRole("banner")).getByText(`${headline} · ${findingLabel}`, {
+          exact: false,
+        }),
       ).toBeDefined();
       expect(screen.getByRole("status").textContent).toBe(statusLabel);
     },

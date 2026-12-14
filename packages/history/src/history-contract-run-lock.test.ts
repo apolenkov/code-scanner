@@ -127,16 +127,12 @@ describe("run_lock ownership", () => {
     const streamRunId = store.openStreamRun("scan-1", "agw", "agw@1", "cfg-1");
     store.acquireRun("scan-1", "owner-a", STALE);
 
-    expect(() => store.openScan(scanInput({ id: "scan-2" }))).toThrow(
-      HistoryOwnershipError,
-    );
+    expect(() => store.openScan(scanInput({ id: "scan-2" }))).toThrow(HistoryOwnershipError);
     expect(() => store.resumeScan("scan-1")).toThrow(HistoryOwnershipError);
     expect(() => store.openStreamRun("scan-1", "pi", "pi@1", "cfg-1")).toThrow(
       HistoryOwnershipError,
     );
-    expect(() => store.recordGroup("scan-1", completedGroup())).toThrow(
-      HistoryOwnershipError,
-    );
+    expect(() => store.recordGroup("scan-1", completedGroup())).toThrow(HistoryOwnershipError);
     expect(() =>
       store.recordReadVerdicts("scan-1", [
         { path: "x.ts", verdict: "skipped", reason: "symlink", findingIds: [] },
@@ -145,13 +141,9 @@ describe("run_lock ownership", () => {
     expect(() => store.mergeStreamSkipped("scan-1", "agw", ["x.ts"])).toThrow(
       HistoryOwnershipError,
     );
-    expect(store.finishScanRun(streamRunId, { status: "completed" })).toBe(
-      false,
-    );
+    expect(store.finishScanRun(streamRunId, { status: "completed" })).toBe(false);
     expect(store.updateProgress("scan-1", 1, 3)).toBe(false);
-    expect(store.finishScan("scan-1", "completed", undefined, 2000)).toBe(
-      false,
-    );
+    expect(store.finishScan("scan-1", "completed", undefined, 2000)).toBe(false);
     expect(store.getScan("scan-1")?.progressDone).toBe(0);
   });
 
@@ -166,18 +158,14 @@ describe("run_lock ownership", () => {
       { path: "x.ts", verdict: "skipped", reason: "symlink", findingIds: [] },
     ];
     for (const scanId of ["scan-1", "ghost-scan"]) {
-      expect(() => store.recordGroup(scanId, completedGroup())).toThrow(
+      expect(() => store.recordGroup(scanId, completedGroup())).toThrow(HistoryOwnershipError);
+      expect(() => store.recordGroup(scanId, completedGroup(), { owner: "owner-b" })).toThrow(
         HistoryOwnershipError,
       );
-      expect(() =>
-        store.recordGroup(scanId, completedGroup(), { owner: "owner-b" }),
-      ).toThrow(HistoryOwnershipError);
-      expect(() => store.recordReadVerdicts(scanId, batch)).toThrow(
+      expect(() => store.recordReadVerdicts(scanId, batch)).toThrow(HistoryOwnershipError);
+      expect(() => store.recordReadVerdicts(scanId, batch, { owner: "owner-b" })).toThrow(
         HistoryOwnershipError,
       );
-      expect(() =>
-        store.recordReadVerdicts(scanId, batch, { owner: "owner-b" }),
-      ).toThrow(HistoryOwnershipError);
       expect(() => store.mergeStreamSkipped(scanId, "agw", ["x.ts"])).toThrow(
         HistoryOwnershipError,
       );
@@ -187,13 +175,9 @@ describe("run_lock ownership", () => {
   it("mergeStreamSkipped requires an existing scan", () => {
     const store = openStore(dbPathIn(tempDir()));
     // A ghost scan matched zero rows and succeeded silently.
-    expect(() => store.mergeStreamSkipped("ghost", "agw", ["x.ts"])).toThrow(
-      /unknown scan/,
-    );
+    expect(() => store.mergeStreamSkipped("ghost", "agw", ["x.ts"])).toThrow(/unknown scan/);
     store.openScan(scanInput());
-    expect(() =>
-      store.mergeStreamSkipped("scan-1", "agw", ["x.ts"]),
-    ).not.toThrow();
+    expect(() => store.mergeStreamSkipped("scan-1", "agw", ["x.ts"])).not.toThrow();
   });
 
   it("reads stored judgment hashes without changing base findings", () => {
@@ -237,12 +221,10 @@ describe("run_lock ownership", () => {
         confidence: "low",
       },
     ]);
-    expect(
-      store.consolidatedFindings("scan-1").map((base) => base.confidence),
-    ).toEqual(bases.map((base) => base.confidence));
-    expect([...store.judgments("scan-1").values()][0]?.inputHash).toBe(
-      "finding-input-hash-0",
+    expect(store.consolidatedFindings("scan-1").map((base) => base.confidence)).toEqual(
+      bases.map((base) => base.confidence),
     );
+    expect([...store.judgments("scan-1").values()][0]?.inputHash).toBe("finding-input-hash-0");
   });
 
   it("records group keys only against the matching active scan run", () => {
@@ -252,33 +234,20 @@ describe("run_lock ownership", () => {
     const runId = store.openScan(scanInput(), owner);
     const group = completedGroup({ resumeKeys: ["h|oss"] });
 
-    expect(() => store.recordGroup("scan-1", group, { owner })).toThrow(
-      /runId/,
-    );
-    expect(() =>
-      store.recordGroup("scan-1", group, { owner, runId: runId + 1 }),
-    ).toThrow(/runId/);
-    expect(
-      store.completedKeysForStream("scan-1", "oss", { inputFp: "cfg-1" }),
-    ).toEqual(new Set());
+    expect(() => store.recordGroup("scan-1", group, { owner })).toThrow(/runId/);
+    expect(() => store.recordGroup("scan-1", group, { owner, runId: runId + 1 })).toThrow(/runId/);
+    expect(store.completedKeysForStream("scan-1", "oss", { inputFp: "cfg-1" })).toEqual(new Set());
 
     store.recordGroup("scan-1", group, { owner, runId });
-    expect(
-      store.completedKeysForStream("scan-1", "oss", { inputFp: "cfg-1" }),
-    ).toEqual(new Set(["h|oss"]));
+    expect(store.completedKeysForStream("scan-1", "oss", { inputFp: "cfg-1" })).toEqual(
+      new Set(["h|oss"]),
+    );
 
-    const streamRunId = store.openStreamRun(
-      "scan-1",
-      "oss:fio",
-      "fio@2",
-      "inputs-2",
-      { owner },
-    );
-    store.recordGroup(
-      "scan-1",
-      completedGroup({ resumeKeys: ["h2|oss:fio"] }),
-      { owner, runId: streamRunId },
-    );
+    const streamRunId = store.openStreamRun("scan-1", "oss:fio", "fio@2", "inputs-2", { owner });
+    store.recordGroup("scan-1", completedGroup({ resumeKeys: ["h2|oss:fio"] }), {
+      owner,
+      runId: streamRunId,
+    });
     expect(
       store.completedKeysForStream("scan-1", "oss:fio", {
         inputFp: "inputs-2",
@@ -351,14 +320,7 @@ describe("run_lock ownership", () => {
     `;
     const child = spawn(
       process.execPath,
-      [
-        "--import",
-        "tsx",
-        "--conditions=source",
-        "--input-type=module",
-        "-e",
-        source,
-      ],
+      ["--import", "tsx", "--conditions=source", "--input-type=module", "-e", source],
       {
         cwd: REPO_ROOT,
         env: { ...process.env, CODESCAN_HISTORY_DB: dbPath },
@@ -369,13 +331,9 @@ describe("run_lock ownership", () => {
 
     try {
       expect(String((await once(lines, "line"))[0])).toBe("ready");
-      expect(
-        store.acquireRun("scan-cross", "owner-parent", 10_000),
-      ).toBeUndefined();
+      expect(store.acquireRun("scan-cross", "owner-parent", 10_000)).toBeUndefined();
       time.now += 20_000;
-      expect(store.acquireRun("scan-cross", "owner-parent", 10_000)).toBe(
-        "owner-parent",
-      );
+      expect(store.acquireRun("scan-cross", "owner-parent", 10_000)).toBe("owner-parent");
       child.stdin.write("attempt\n");
       expect(JSON.parse(String((await once(lines, "line"))[0]))).toEqual({
         write: "HistoryOwnershipError",

@@ -80,12 +80,7 @@ const DetailMaster = (props: CatalogSectionProps) => (
 const DetailCatalogSection = (props: CatalogSectionProps) => (
   <>
     <DetailMaster {...props} />
-    <CatalogBlock
-      scan={props.scan}
-      detail={props.detail}
-      url={props.url}
-      setUrl={props.setUrl}
-    />
+    <CatalogBlock scan={props.scan} detail={props.detail} url={props.url} setUrl={props.setUrl} />
   </>
 );
 
@@ -155,10 +150,8 @@ const ScanTail = ({
   </>
 );
 
-const topSpotHeadline = (
-  scan: ApiScanDetail,
-  files: readonly ApiFileRow[],
-): string | undefined => groupSpots(files, scan.counts.files)[0]?.headline;
+const topSpotHeadline = (scan: ApiScanDetail, files: readonly ApiFileRow[]): string | undefined =>
+  groupSpots(files, scan.counts.files)[0]?.headline;
 
 /** Header plus the live, catalog and tail sections. */
 const BodyHead = ({
@@ -242,12 +235,7 @@ export const ScanDetailBody = (props: ScanDetailBodyProps) => {
   const primaryError = topSpotHeadline(scan, fileRows);
   return (
     <section aria-label="scan detail" className="py-2">
-      <BodyHead
-        scan={scan}
-        detail={detail}
-        setUrl={setUrl}
-        primaryError={primaryError}
-      />
+      <BodyHead scan={scan} detail={detail} setUrl={setUrl} primaryError={primaryError} />
       <BodySections
         body={{
           api,

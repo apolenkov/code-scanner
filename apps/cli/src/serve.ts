@@ -19,11 +19,7 @@ import { extname, resolve, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
 
 import { openContainedFile, orUndefined } from "./contained-file.js";
-import {
-  createUiSession,
-  gateUiRequest,
-  sendUiSessionBootstrap,
-} from "./ui/security.js";
+import { createUiSession, gateUiRequest, sendUiSessionBootstrap } from "./ui/security.js";
 
 export const DEFAULT_SERVE_PORT = 8080;
 const LOOPBACK = "127.0.0.1";
@@ -176,9 +172,7 @@ const requestListener =
     const options = {
       port: gateState.port,
       ...(gateState.token === undefined ? {} : { token: gateState.token }),
-      ...(gateState.session === undefined
-        ? {}
-        : { session: gateState.session }),
+      ...(gateState.session === undefined ? {} : { session: gateState.session }),
     };
     const denied = gateUiRequest(req, options);
     if (denied !== undefined) {
@@ -246,8 +240,7 @@ export const serveReport = async (
   const server: Server = createServer(requestListener(root, gateState));
   await listenLoopback(server, port);
   const address = server.address();
-  const boundPort =
-    typeof address === "object" && address !== null ? address.port : port;
+  const boundPort = typeof address === "object" && address !== null ? address.port : port;
   // Port 0 resolves to the real bound port only now; no request could
   // have been handled before listen() succeeded, so this lands first.
   gateState.port = boundPort;
@@ -256,9 +249,7 @@ export const serveReport = async (
     port: boundPort,
     close: () =>
       new Promise<void>((resolveClose, rejectClose) => {
-        server.close((error) =>
-          error === undefined ? resolveClose() : rejectClose(error),
-        );
+        server.close((error) => (error === undefined ? resolveClose() : rejectClose(error)));
         // Idle keep-alive sockets keep server.close() waiting forever.
         server.closeAllConnections();
       }),

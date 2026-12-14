@@ -12,15 +12,12 @@ const page = (ids: readonly string[], total: number): ScanListPage => ({
 });
 
 const renderPages = (api: DashboardApi, repo: string) =>
-  renderHook(
-    ({ repoFilter }: { readonly repoFilter: string }) =>
-      useScanPages(api, repoFilter),
-    { initialProps: { repoFilter: repo } },
-  );
+  renderHook(({ repoFilter }: { readonly repoFilter: string }) => useScanPages(api, repoFilter), {
+    initialProps: { repoFilter: repo },
+  });
 
-const scanIds = (result: {
-  current: { scans: readonly { id: string }[] };
-}): readonly string[] => result.current.scans.map((scan) => scan.id);
+const scanIds = (result: { current: { scans: readonly { id: string }[] } }): readonly string[] =>
+  result.current.scans.map((scan) => scan.id);
 
 describe("useScanPages", () => {
   it("appends subsequent pages to the loaded history", async () => {

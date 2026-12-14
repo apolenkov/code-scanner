@@ -19,12 +19,6 @@ const fencedSetStreamSkipped = (
 };
 
 export const streamStateApi = (ctx: ScanRunsCtx) => ({
-  setStreamSkipped: (
-    scanId: string,
-    skipped: readonly string[],
-    owner?: string,
-  ): void =>
-    inWriteTransaction(ctx.db, () =>
-      fencedSetStreamSkipped(ctx, scanId, skipped, owner),
-    ),
+  setStreamSkipped: (scanId: string, skipped: readonly string[], owner?: string): void =>
+    inWriteTransaction(ctx.db, () => fencedSetStreamSkipped(ctx, scanId, skipped, owner)),
 });

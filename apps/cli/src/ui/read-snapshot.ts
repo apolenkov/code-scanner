@@ -2,12 +2,7 @@
 // re-validated against the token shapes the write path enforced, so
 // malformed historical values never reach the API DTOs.
 
-import type {
-  DetectorId,
-  PiCoverageSummary,
-  PiReviewProvenance,
-  ScanUsage,
-} from "@codescan/core";
+import type { DetectorId, PiCoverageSummary, PiReviewProvenance, ScanUsage } from "@codescan/core";
 import { isRecord } from "@codescan/core";
 import type { ScanRequestSnapshot } from "@codescan/history";
 import { decodeScanSummary } from "@codescan/history";
@@ -32,10 +27,7 @@ export const isSafeDetectorId = (value: unknown): value is DetectorId =>
 
 const safeStrings = (values: unknown, pattern: RegExp): readonly string[] =>
   Array.isArray(values)
-    ? values.filter(
-        (value): value is string =>
-          typeof value === "string" && pattern.test(value),
-      )
+    ? values.filter((value): value is string => typeof value === "string" && pattern.test(value))
     : [];
 
 export const requestFromSnapshot = (
@@ -49,14 +41,10 @@ export const requestFromSnapshot = (
     safeStrings(snapshot?.ossTools, safeId).includes(tool),
   );
   const judge = snapshot?.judge;
-  const deadlineAt = isIsoInstant(snapshot?.deadlineAt)
-    ? snapshot.deadlineAt
-    : undefined;
+  const deadlineAt = isIsoInstant(snapshot?.deadlineAt) ? snapshot.deadlineAt : undefined;
   const detectors = safeStrings(snapshot?.detectors, safeDetectorVersion);
   return {
-    streams: safeStrings(snapshot?.streams, safeStreamId).filter(
-      isSafeDetectorId,
-    ),
+    streams: safeStrings(snapshot?.streams, safeStreamId).filter(isSafeDetectorId),
     ...(ossTools.length === 0 ? {} : { ossTools }),
     ...(judge === "jev" || judge === "off" ? { judge } : {}),
     ...(deadlineAt === undefined ? {} : { deadlineAt }),
@@ -79,9 +67,7 @@ export const piEvidenceFromSummary = (
   const pi = decoded.pi;
   return {
     ...(pi?.piCoverage === undefined ? {} : { piCoverage: pi.piCoverage }),
-    ...(pi?.piProvenance === undefined
-      ? {}
-      : { piProvenance: pi.piProvenance }),
+    ...(pi?.piProvenance === undefined ? {} : { piProvenance: pi.piProvenance }),
   };
 };
 

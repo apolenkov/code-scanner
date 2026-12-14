@@ -24,9 +24,7 @@ const requestFor = (repo: string) => ({
   ossTools: ["fio"] as const,
 });
 const queuedId = (
-  result: Awaited<
-    ReturnType<ReturnType<typeof createUiRunManager>["queue"]["submit"]>
-  >,
+  result: Awaited<ReturnType<ReturnType<typeof createUiRunManager>["queue"]["submit"]>>,
 ) => {
   if (!("ticketId" in result)) throw new Error("expected pending ticket");
   return result.ticketId;
@@ -58,13 +56,9 @@ describe("persistent UI queue", { timeout: 30_000 }, () => {
         pollIntervalMs: 25,
         start: (_request, hooks) => {
           if (hooks === undefined) throw new Error("expected queue context");
-          if (terminal === "cancelled")
-            f.store.scanQueue.cancel(hooks.ticketId, 45_000);
-          else
-            f.store.scanQueue.recover(hooks.ticketId, 45_000, "deadline-past");
-          return Promise.reject(
-            new UiApiError("scan-already-running", "claim was lost"),
-          );
+          if (terminal === "cancelled") f.store.scanQueue.cancel(hooks.ticketId, 45_000);
+          else f.store.scanQueue.recover(hooks.ticketId, 45_000, "deadline-past");
+          return Promise.reject(new UiApiError("scan-already-running", "claim was lost"));
         },
       });
       try {
@@ -134,11 +128,7 @@ describe("persistent UI queue", { timeout: 30_000 }, () => {
         child.on("close", (code) => {
           clearTimeout(timeout);
           if (code !== 0)
-            reject(
-              new Error(
-                `claim process failed (exit ${String(code)}): ${errors}`,
-              ),
-            );
+            reject(new Error(`claim process failed (exit ${String(code)}): ${errors}`));
           else resolve(output === "true");
         });
       });
@@ -174,9 +164,7 @@ describe("persistent UI queue", { timeout: 30_000 }, () => {
           state: "started",
         }),
       );
-      expect(restored.store.listScans({ limit: 10, offset: 0 })).toHaveLength(
-        2,
-      );
+      expect(restored.store.listScans({ limit: 10, offset: 0 })).toHaveLength(2);
     } finally {
       foreign.close();
     }
@@ -194,9 +182,7 @@ describe("persistent UI queue", { timeout: 30_000 }, () => {
       await vi.waitFor(() =>
         expect(f.manager.queue.ticket(id)).toMatchObject({ state: "started" }),
       );
-      expect(other.manager.queue.ticket(id)).toEqual(
-        f.manager.queue.ticket(id),
-      );
+      expect(other.manager.queue.ticket(id)).toEqual(f.manager.queue.ticket(id));
       expect(f.store.listScans({ limit: 10, offset: 0 })).toHaveLength(1);
       await vi.waitFor(() => expect(f.waiting).toHaveLength(1));
       f.waiting[0]?.();
@@ -249,9 +235,7 @@ describe("persistent UI queue", { timeout: 30_000 }, () => {
           deadlineAt: new Date(Date.now() - 1).toISOString(),
         }),
       );
-      const missing = queuedId(
-        await f.manager.queue.submit(requestFor(join(f.root, "missing"))),
-      );
+      const missing = queuedId(await f.manager.queue.submit(requestFor(join(f.root, "missing"))));
       const valid = queuedId(await f.manager.queue.submit(requestFor(f.repo)));
       await f.manager.shutdown();
       const restored = reopen(f);

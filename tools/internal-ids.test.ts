@@ -39,9 +39,7 @@ const findTraces = (path: string, text: string): string[] =>
           const hit = pattern.exec(line);
           return hit === null
             ? []
-            : [
-                `${path}:${index + 1}  ${kind} "${hit[0]}": ${around(line, hit.index)}`,
-              ];
+            : [`${path}:${index + 1}  ${kind} "${hit[0]}": ${around(line, hit.index)}`];
         }),
       )
     : [];
@@ -54,43 +52,29 @@ const tracked = (): readonly string[] =>
 
 describe("public text without internal codes", () => {
   it("flags a reference to a plan that is not in the repository", () => {
-    expect(
-      findTraces("a.ts", "// Static surface (plan C6): serves"),
-    ).toHaveLength(2);
-    expect(
-      findTraces("a.ts", '// contract (plan §"API surface")'),
-    ).toHaveLength(1);
+    expect(findTraces("a.ts", "// Static surface (plan C6): serves")).toHaveLength(2);
+    expect(findTraces("a.ts", '// contract (plan §"API surface")')).toHaveLength(1);
     expect(findTraces("a.ts", "// audit plan: validation")).toHaveLength(1);
     expect(findTraces("a.ts", '// Plan §"API surface"')).toHaveLength(1);
     expect(findTraces("a.ts", "// resume (plan: StreamKey)")).toHaveLength(1);
   });
 
   it("names the found word even far from the start of a long line", () => {
-    const [found] = findTraces(
-      "docs/usage.md",
-      `${"слово ".repeat(60)}C8 и MR`,
-    );
+    const [found] = findTraces("docs/usage.md", `${"слово ".repeat(60)}C8 и MR`);
     expect(found).toContain('stage code "C8"');
     expect(found).toContain("C8 и MR");
   });
 
   it("covers the readme files of apps and packages", () => {
-    expect(
-      findTraces("packages/detectors/readme.md", "plan C6 и этап C8"),
-    ).toHaveLength(2);
+    expect(findTraces("packages/detectors/readme.md", "plan C6 и этап C8")).toHaveLength(2);
   });
 
-  it.each(["C2", "C8", "C19", "P1", "P9", "T13"])(
-    "flags the stage code %s as a word",
-    (code) => {
-      expect(findTraces("docs/usage.md", `The ${code} stage`)).toHaveLength(1);
-    },
-  );
+  it.each(["C2", "C8", "C19", "P1", "P9", "T13"])("flags the stage code %s as a word", (code) => {
+    expect(findTraces("docs/usage.md", `The ${code} stage`)).toHaveLength(1);
+  });
 
   it("flags MR in prose", () => {
-    expect(
-      findTraces("CONTRIBUTING.md", "Open a separate MR per group"),
-    ).toHaveLength(1);
+    expect(findTraces("CONTRIBUTING.md", "Open a separate MR per group")).toHaveLength(1);
   });
 
   it("leaves control codes, percentiles, timestamps and longer words alone", () => {

@@ -8,8 +8,7 @@ import { afterEach, vi } from "vitest";
 
 import type { buildSummary } from "./summary.js";
 
-const actualFs =
-  await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+const actualFs = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
 export const realWriteFile = actualFs.writeFile;
 export const realRename = actualFs.rename;
 
@@ -48,9 +47,7 @@ export const makeFinding = (
     { path, detector: "oss", reveal },
   );
 
-export const makeSummary = (
-  pi: PiReportData = PI_DISABLED,
-): ReturnType<typeof buildSummary> => ({
+export const makeSummary = (pi: PiReportData = PI_DISABLED): ReturnType<typeof buildSummary> => ({
   target: "/repo",
   generatedAt: "2026-09-22T00:00:00Z",
   exitReason: "completed",
@@ -98,8 +95,6 @@ export const registerCleanup = (): void => {
   afterEach(async () => {
     vi.mocked(writeFile).mockImplementation(realWriteFile);
     vi.mocked(rename).mockImplementation(realRename);
-    await Promise.all(
-      dirs.splice(0).map((d) => rm(d, { recursive: true, force: true })),
-    );
+    await Promise.all(dirs.splice(0).map((d) => rm(d, { recursive: true, force: true })));
   });
 };

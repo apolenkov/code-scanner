@@ -1,11 +1,4 @@
-import {
-  existsSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -41,9 +34,7 @@ describe("DIAGRAM_SOURCES", () => {
       encoding: "utf8",
     })
       .filter((file) => file.endsWith(".md"))
-      .filter((file) =>
-        readFileSync(join(docs, file), "utf8").includes("```mermaid"),
-      )
+      .filter((file) => readFileSync(join(docs, file), "utf8").includes("```mermaid"))
       .map((file) => `docs/${file}`);
     expect(withDiagrams.toSorted()).toEqual([...DIAGRAM_SOURCES].toSorted());
   });
@@ -53,9 +44,7 @@ describe("missingBrowserMessage", () => {
   it("names the searched path, the install command and the override variable", () => {
     const message = missingBrowserMessage(BROWSER, undefined);
     expect(message).toContain(BROWSER);
-    expect(message).toContain(
-      "pnpm exec puppeteer browsers install chrome-headless-shell",
-    );
+    expect(message).toContain("pnpm exec puppeteer browsers install chrome-headless-shell");
     expect(message).toContain("PUPPETEER_EXECUTABLE_PATH");
   });
 });
@@ -74,9 +63,7 @@ describe("missingBrowserMessage with a bad PUPPETEER_EXECUTABLE_PATH", () => {
   });
 
   it("ignores an empty override", () => {
-    expect(missingBrowserMessage(BROWSER, "")).toBe(
-      missingBrowserMessage(BROWSER, undefined),
-    );
+    expect(missingBrowserMessage(BROWSER, "")).toBe(missingBrowserMessage(BROWSER, undefined));
   });
 });
 
@@ -128,18 +115,14 @@ describe("main", () => {
     const d = deps(false, render);
     await expect(main([], d)).resolves.toBe(1);
     expect(render).not.toHaveBeenCalled();
-    expect(d.error).toHaveBeenCalledWith(
-      missingBrowserMessage(BROWSER, undefined),
-    );
+    expect(d.error).toHaveBeenCalledWith(missingBrowserMessage(BROWSER, undefined));
   });
 
   it("passes the override to the message", async () => {
     const render = vi.fn(() => Promise.resolve());
     const d = deps(false, render, "/bad/chrome");
     await expect(main(["--check"], d)).resolves.toBe(1);
-    expect(d.error).toHaveBeenCalledWith(
-      missingBrowserMessage(BROWSER, "/bad/chrome"),
-    );
+    expect(d.error).toHaveBeenCalledWith(missingBrowserMessage(BROWSER, "/bad/chrome"));
   });
 
   it("only checks the browser with --check", async () => {

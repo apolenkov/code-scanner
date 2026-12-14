@@ -15,10 +15,7 @@ import { ambiguityNote, parseReport } from "./gitleaks-report.js";
 import { runGitleaks } from "./gitleaks-run.js";
 import { runExtras } from "./gitleaks-run-extras.js";
 import type { ScanPaths } from "./gitleaks-stage.adapter.js";
-import {
-  stageScanDir,
-  stageTrackedGitleaksFiles,
-} from "./gitleaks-stage.adapter.js";
+import { stageScanDir, stageTrackedGitleaksFiles } from "./gitleaks-stage.adapter.js";
 import { isArchiveName } from "./gitleaks-stage-names.js";
 import {
   cleanupDiagnostics,
@@ -138,10 +135,7 @@ type PreparedScan =
 
 /** Everything up to the exec call: staging dir, tracked-file copy,
  * corp-TOML write — each failure is its typed staging code. */
-const prepareScan = async (
-  dir: string,
-  options: GitleaksRunOptions,
-): Promise<PreparedScan> => {
+const prepareScan = async (dir: string, options: GitleaksRunOptions): Promise<PreparedScan> => {
   const staged = stageScanDir(dir, options.repoRoot);
   if (!staged.ok) {
     return { ok: false, code: staged.code };
@@ -162,10 +156,7 @@ const prepareScan = async (
     // an aborted signal into skipped, so the truthful code is staging.
     return { ok: false, code: ERR_STAGING };
   }
-  const configError = writeCorpToml(
-    staged.paths.configPath,
-    options.configToml,
-  );
+  const configError = writeCorpToml(staged.paths.configPath, options.configToml);
   if (configError !== undefined) {
     return { ok: false, code: configError };
   }
@@ -200,22 +191,14 @@ const scanInDir = async (
   if (!run.ok) {
     return { ok: false, code: run.code };
   }
-  const report = readReport(
-    prepared.reportPath,
-    prepared.scanRoot,
-    prepared.stagedNames,
-  );
-  return report.ok
-    ? { ...report, ...runExtras(report, run, prepared, stagedPaths) }
-    : report;
+  const report = readReport(prepared.reportPath, prepared.scanRoot, prepared.stagedNames);
+  return report.ok ? { ...report, ...runExtras(report, run, prepared, stagedPaths) } : report;
 };
 
 const makeTempDir = (tmpDir: string | undefined): string | undefined => {
   try {
     // The PID tells a concurrent sweeper in another process this dir is alive.
-    return mkdtempSync(
-      join(tmpDir ?? tmpdir(), `${TEMP_PREFIX}${String(process.pid)}-`),
-    );
+    return mkdtempSync(join(tmpDir ?? tmpdir(), `${TEMP_PREFIX}${String(process.pid)}-`));
   } catch {
     // mkdtemp itself is staging: ENOSPC/EPERM/ENOTDIR on TMPDIR.
     return undefined;
@@ -240,9 +223,7 @@ const removeTempDir = (dir: string): boolean => {
  * it travels as an oss-gitleaks-cleanup diagnostic on whatever result the
  * scan itself produced.
  */
-export const runGitleaksScan = async (
-  options: GitleaksRunOptions,
-): Promise<GitleaksRunResult> => {
+export const runGitleaksScan = async (options: GitleaksRunOptions): Promise<GitleaksRunResult> => {
   const exec = options.exec ?? nodeExec;
   // Before our own dir exists: clears plaintext left by killed earlier runs.
   const staleFailed = sweepStaleTempDirs(options.tmpDir ?? tmpdir());
@@ -254,14 +235,12 @@ export const runGitleaksScan = async (
   // Every stage is individually guarded; the catch is a structural net so
   // a future unguarded path still yields a typed result — and removal
   // below is unconditional, so plaintext never outlives the call.
-  const result = await scanInDir(dir, exec, options).catch(
-    (): GitleaksRunResult => ({ ok: false, code: ERR_EXIT }),
-  );
+  const result = await scanInDir(dir, exec, options).catch((): GitleaksRunResult => ({
+    ok: false,
+    code: ERR_EXIT,
+  }));
   const removed = removeTempDir(dir);
   unmarkLiveTempDir(dir);
-  const notes = [
-    ...(result.diagnostics ?? []),
-    ...cleanupDiagnostics(removed, staleFailed),
-  ];
+  const notes = [...(result.diagnostics ?? []), ...cleanupDiagnostics(removed, staleFailed)];
   return notes.length === 0 ? result : { ...result, diagnostics: notes };
 };

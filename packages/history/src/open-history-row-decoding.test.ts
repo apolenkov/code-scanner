@@ -27,9 +27,7 @@ describe("strict row decoding", () => {
     stores.splice(stores.indexOf(store), 1);
 
     const raw = new DatabaseSync(dbPath);
-    raw
-      .prepare(`UPDATE files SET streams_json = '{"oss;drop":"checked"}'`)
-      .run();
+    raw.prepare(`UPDATE files SET streams_json = '{"oss;drop":"checked"}'`).run();
     raw.close();
 
     const reopened = openStore(dbPath);
@@ -71,9 +69,7 @@ describe("strict row decoding", () => {
       )
       .run();
     rawReview.close();
-    expect(() => openStore(dbPath).findings("scan-1")).toThrow(
-      /invalid Pi reviews/,
-    );
+    expect(() => openStore(dbPath).findings("scan-1")).toThrow(/invalid Pi reviews/);
   });
 
   it("a corrupt span row fails the read with a safe error — findings never reach a report", () => {
@@ -99,9 +95,9 @@ describe("strict row decoding", () => {
 
     const reopened = openStore(dbPath);
     expect(() => reopened.findings("scan-1")).toThrow(/invalid span/);
-    expect(() =>
-      reopened.storedResultsForStream("scan-1", "oss", { inputFp: "cfg-1" }),
-    ).toThrow(/invalid span/);
+    expect(() => reopened.storedResultsForStream("scan-1", "oss", { inputFp: "cfg-1" })).toThrow(
+      /invalid span/,
+    );
   });
 
   it.each([
@@ -123,33 +119,30 @@ oops' WHERE scan_id = 'scan-1'`,
        WHERE scan_id = 'scan-1'`,
       /engines_json holds unexpected/,
     ],
-  ])(
-    "a corrupt %s row fails the read with a safe error",
-    (_column, sql, pattern) => {
-      const dbPath = dbPathIn(tempDir());
-      const store = openStore(dbPath);
-      const runId = store.openScan(scanInput());
-      store.recordGroup("scan-1", completedGroup({ findings: [finding()] }), {
-        runId,
-      });
-      store.close();
-      stores.splice(stores.indexOf(store), 1);
+  ])("a corrupt %s row fails the read with a safe error", (_column, sql, pattern) => {
+    const dbPath = dbPathIn(tempDir());
+    const store = openStore(dbPath);
+    const runId = store.openScan(scanInput());
+    store.recordGroup("scan-1", completedGroup({ findings: [finding()] }), {
+      runId,
+    });
+    store.close();
+    stores.splice(stores.indexOf(store), 1);
 
-      // Untrusted persisted fields must not decode into a Finding —
-      // control characters and non-token ids are corruption.
-      const raw = new DatabaseSync(dbPath);
-      raw.prepare(sql).run();
-      raw.close();
+    // Untrusted persisted fields must not decode into a Finding —
+    // control characters and non-token ids are corruption.
+    const raw = new DatabaseSync(dbPath);
+    raw.prepare(sql).run();
+    raw.close();
 
-      const reopened = openStore(dbPath);
-      expect(() => reopened.findings("scan-1")).toThrow(pattern);
-      expect(() =>
-        reopened.storedResultsForStream("scan-1", "oss", {
-          inputFp: "cfg-1",
-        }),
-      ).toThrow(pattern);
-    },
-  );
+    const reopened = openStore(dbPath);
+    expect(() => reopened.findings("scan-1")).toThrow(pattern);
+    expect(() =>
+      reopened.storedResultsForStream("scan-1", "oss", {
+        inputFp: "cfg-1",
+      }),
+    ).toThrow(pattern);
+  });
 
   it.each<{
     name: string;
@@ -177,28 +170,25 @@ oops' WHERE scan_id = 'scan-1'`,
       read: (store) => store.getScan("scan-1"),
       pattern: /not a string array/,
     },
-  ])(
-    "a corrupt $name row fails the read with a safe error",
-    ({ sql, read, pattern }) => {
-      const dbPath = dbPathIn(tempDir());
-      const store = openStore(dbPath);
-      const runId = store.openScan(scanInput());
-      store.recordGroup("scan-1", completedGroup({ findings: [finding()] }), {
-        runId,
-      });
-      store.close();
-      stores.splice(stores.indexOf(store), 1);
+  ])("a corrupt $name row fails the read with a safe error", ({ sql, read, pattern }) => {
+    const dbPath = dbPathIn(tempDir());
+    const store = openStore(dbPath);
+    const runId = store.openScan(scanInput());
+    store.recordGroup("scan-1", completedGroup({ findings: [finding()] }), {
+      runId,
+    });
+    store.close();
+    stores.splice(stores.indexOf(store), 1);
 
-      // A malformed enum/JSON blob must surface as a decoding error —
-      // never silently decode into a "valid" result.
-      const raw = new DatabaseSync(dbPath);
-      raw.prepare(sql).run();
-      raw.close();
+    // A malformed enum/JSON blob must surface as a decoding error —
+    // never silently decode into a "valid" result.
+    const raw = new DatabaseSync(dbPath);
+    raw.prepare(sql).run();
+    raw.close();
 
-      const reopened = openStore(dbPath);
-      expect(() => read(reopened)).toThrow(pattern);
-    },
-  );
+    const reopened = openStore(dbPath);
+    expect(() => read(reopened)).toThrow(pattern);
+  });
 });
 
 describe("stream runs", () => {
@@ -209,9 +199,7 @@ describe("stream runs", () => {
     const runId = store.openStreamRun("scan-1", "agw", "agw@1", "cfg-1");
     expect(store.getScan("scan-1")?.streams).toEqual(["oss"]);
 
-    expect(
-      store.finishScanRun(runId, { status: "completed", markStream: "agw" }),
-    ).toBe(true);
+    expect(store.finishScanRun(runId, { status: "completed", markStream: "agw" })).toBe(true);
     expect(store.getScan("scan-1")?.streams).toEqual(["oss", "agw"]);
 
     const stoppedRunId = store.openStreamRun("scan-1", "pi", "pi@1", "cfg-2");

@@ -10,13 +10,7 @@ import { scanGroup } from "./scan-pipeline.js";
 import type { ProgressTracker } from "./scan-progress.js";
 import { newResumeKeys } from "./scan-resume-keys.js";
 import type { RetryRunner } from "./scan-retry.js";
-import type {
-  DedupeGroup,
-  GroupScan,
-  ScanConfig,
-  ScanDeps,
-  SemMap,
-} from "./scan-types.js";
+import type { DedupeGroup, GroupScan, ScanConfig, ScanDeps, SemMap } from "./scan-types.js";
 import type { Semaphore } from "./semaphore.js";
 
 /** The slice of dispatch state the emit/runner needs — every DispatchScope
@@ -42,14 +36,8 @@ interface RetryScope {
  * resumeKey, so a resume retries it. Only a fully resumed group (every
  * stream already persisted, no new key) has nothing to add and stays
  * silent. */
-export const emitIfFresh = (
-  group: DedupeGroup,
-  scan: GroupScan,
-  scope: RetryScope,
-): void => {
-  const piProvenance = scope.enabled.find(
-    (detector) => detector.id === "pi",
-  )?.piReviewProvenance;
+export const emitIfFresh = (group: DedupeGroup, scan: GroupScan, scope: RetryScope): void => {
+  const piProvenance = scope.enabled.find((detector) => detector.id === "pi")?.piReviewProvenance;
   const piReusable = canReusePiResult(piProvenance);
   const resumeKeys = newResumeKeys(
     scan,
@@ -62,8 +50,7 @@ export const emitIfFresh = (
         .map((detector) => detector.id),
     ),
   );
-  const checkedPiWithoutReusablePin =
-    scan.perStream.get("pi") === "checked" && !piReusable;
+  const checkedPiWithoutReusablePin = scan.perStream.get("pi") === "checked" && !piReusable;
   const freshOutcome =
     scan.piStatus !== undefined ||
     scan.perStream.size === 0 ||
@@ -118,9 +105,7 @@ const runGroupScan = (
     scope.config,
     scope.runDeps,
     prescanned,
-  ).then((scan) =>
-    scope.hasSinkFailed() || scope.hasFailed() ? undefined : scan,
-  );
+  ).then((scan) => (scope.hasSinkFailed() || scope.hasFailed() ? undefined : scan));
 
 const throwGroupFailure = (scope: RetryScope, error: unknown): never => {
   scope.failFast.error ??= error;
@@ -148,9 +133,7 @@ export const scanOneGroup = (
   }
   return runGroupScan(group, scope.enabled, scope, commit, prescanned)
     .then((scan) =>
-      scan === undefined
-        ? undefined
-        : commitFinishedGroup(group, scan, scope, commit),
+      scan === undefined ? undefined : commitFinishedGroup(group, scan, scope, commit),
     )
     .catch((error: unknown) => throwGroupFailure(scope, error));
 };
@@ -158,20 +141,13 @@ export const scanOneGroup = (
 /** Builds the retry runner over explicit effects: re-runs carry no
  * progress or history side effects, the merged result is committed once
  * per group through the same path as the main pass. */
-export const createRetryRunner = (
-  scope: RetryScope,
-  commit: GroupCommit,
-): RetryRunner => ({
+export const createRetryRunner = (scope: RetryScope, commit: GroupCommit): RetryRunner => ({
   runGroup: (group, detectors) => {
-    if (
-      scope.hasFailed() ||
-      scope.hasSinkFailed() ||
-      scope.stop.check() !== undefined
-    ) {
+    if (scope.hasFailed() || scope.hasSinkFailed() || scope.stop.check() !== undefined) {
       return Promise.resolve(undefined);
     }
-    return runGroupScan(group, detectors, scope, commit).catch(
-      (error: unknown) => throwGroupFailure(scope, error),
+    return runGroupScan(group, detectors, scope, commit).catch((error: unknown) =>
+      throwGroupFailure(scope, error),
     );
   },
   finishGroup: (group, scan) => {

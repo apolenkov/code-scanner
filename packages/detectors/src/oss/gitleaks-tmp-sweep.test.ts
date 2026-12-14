@@ -43,9 +43,7 @@ const OLD = STALE_TEMP_AGE_MS + 60 * SECOND;
 const roots: string[] = [];
 
 afterEach(() => {
-  roots
-    .splice(0)
-    .forEach((dir) => rmSync(dir, { recursive: true, force: true }));
+  roots.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true }));
 });
 
 const makeBase = (): string => {

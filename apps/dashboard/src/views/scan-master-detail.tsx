@@ -53,13 +53,9 @@ const TreeBlock = ({
     selectedStreams={scan.request?.streams ?? scan.streams}
     {...ossToolsOf(scan)}
     onRetry={detail.catalogResource.reload}
-    {...(detail.plannedPaths === undefined
-      ? {}
-      : { plannedPaths: detail.plannedPaths })}
+    {...(detail.plannedPaths === undefined ? {} : { plannedPaths: detail.plannedPaths })}
     {...(detail.plannedTruncated ? { plannedTruncated: true } : {})}
-    {...(detail.catalogResource.data?.truncated === true
-      ? { truncated: true }
-      : {})}
+    {...(detail.catalogResource.data?.truncated === true ? { truncated: true } : {})}
   />
 );
 
@@ -75,12 +71,8 @@ const useInspectorContext = (api: DashboardApi, scan: ApiScanDetail) => {
   };
 };
 
-const ossToolsOf = (
-  scan: ApiScanDetail,
-): { readonly ossTools?: readonly string[] } =>
-  scan.request?.ossTools === undefined
-    ? {}
-    : { ossTools: scan.request.ossTools };
+const ossToolsOf = (scan: ApiScanDetail): { readonly ossTools?: readonly string[] } =>
+  scan.request?.ossTools === undefined ? {} : { ossTools: scan.request.ossTools };
 
 const InspectorBlock = ({
   api,
@@ -93,13 +85,7 @@ const InspectorBlock = ({
   root,
 }: Pick<
   MasterDetailProps,
-  | "api"
-  | "scan"
-  | "detail"
-  | "url"
-  | "setUrl"
-  | "onTreeFilterChange"
-  | "onCopied"
+  "api" | "scan" | "detail" | "url" | "setUrl" | "onTreeFilterChange" | "onCopied"
 > & {
   readonly root: ReturnType<typeof useTreeModel>["root"];
 }) => {

@@ -5,12 +5,7 @@
 
 import type { Detector, OssTool, PiReviewProvenance } from "@codescan/core";
 import type { StreamHashInput } from "@codescan/core";
-import {
-  compareStrings,
-  OSS_TOOLS,
-  sha256Hex,
-  streamConfigHash,
-} from "@codescan/core";
+import { compareStrings, OSS_TOOLS, sha256Hex, streamConfigHash } from "@codescan/core";
 import type { ScanRequestSnapshot } from "@codescan/history";
 
 import type { CentralRun } from "./central/run.js";
@@ -43,17 +38,11 @@ const piLimitHashInput = (
   config: ResolvedInput["config"],
 ): Pick<
   StreamHashInput,
-  | "piMaxFiles"
-  | "piBatchMaxFiles"
-  | "piBatchMaxInputTokens"
-  | "piWindowTokens"
-  | "piThinking"
+  "piMaxFiles" | "piBatchMaxFiles" | "piBatchMaxInputTokens" | "piWindowTokens" | "piThinking"
 > => ({
   ...(config.piMaxFiles === undefined ? {} : { piMaxFiles: config.piMaxFiles }),
   ...(config.piThinking === undefined ? {} : { piThinking: config.piThinking }),
-  ...(config.piWindowTokens === undefined
-    ? {}
-    : { piWindowTokens: config.piWindowTokens }),
+  ...(config.piWindowTokens === undefined ? {} : { piWindowTokens: config.piWindowTokens }),
   ...(config.piBatch && config.piBatchMaxFiles !== undefined
     ? { piBatchMaxFiles: config.piBatchMaxFiles }
     : {}),
@@ -76,9 +65,7 @@ const requestStreamHash = (
     customSpecs: resolved.customSpecs,
     ...piLimitHashInput(config),
     ...(piReviewProvenance === undefined ? {} : { piReviewProvenance }),
-    ...(config.fioTaskTimeoutMs === undefined
-      ? {}
-      : { fioTaskTimeoutMs: config.fioTaskTimeoutMs }),
+    ...(config.fioTaskTimeoutMs === undefined ? {} : { fioTaskTimeoutMs: config.fioTaskTimeoutMs }),
     ...(config.maskEdge === undefined ? {} : { maskEdge: config.maskEdge }),
     maxFileBytes: config.maxFileBytes,
   });
@@ -97,9 +84,7 @@ const requestSnapshot = (
     v: 1,
     streams: [...config.streams].sort(compareStrings),
     ...(selectedOssTools === undefined ? {} : { ossTools: selectedOssTools }),
-    ...(config.piMaxFiles === undefined
-      ? {}
-      : { piMaxFiles: config.piMaxFiles }),
+    ...(config.piMaxFiles === undefined ? {} : { piMaxFiles: config.piMaxFiles }),
     // Legacy snapshot fields fixed (ADR 0009): a resume of an older `full`
     // scan compares these literals, as it did for the removed triage mode.
     piMode: "full",
@@ -107,9 +92,7 @@ const requestSnapshot = (
     ...(piReviewProvenance === undefined ? {} : { piReviewProvenance }),
     maxFileBytes: config.maxFileBytes,
     inputHashes: {
-      internalDomains: hashJson(
-        [...resolved.internalDomains].sort(compareStrings),
-      ),
+      internalDomains: hashJson([...resolved.internalDomains].sort(compareStrings)),
       roster: hashJson([...resolved.roster].sort(compareStrings)),
       customSpecs: streamConfigHash({
         streams: [],
@@ -125,9 +108,7 @@ const requestSnapshot = (
 
 /** Pi provenance for the fingerprint: the detector's own, or the pinned
  * "unknown" identity so a batch/plain run never resumes into the other. */
-const piProvenanceOf = (
-  built: BuiltDetectors,
-): PiReviewProvenance | undefined => {
+const piProvenanceOf = (built: BuiltDetectors): PiReviewProvenance | undefined => {
   const detector = built.detectors.find((entry) => entry.id === "pi");
   if (detector === undefined) return undefined;
   return (
@@ -163,25 +144,13 @@ export const buildRequestFingerprint = (
 ): RequestFingerprint => {
   const { env, ossTools } = options;
   const selectedOssTools =
-    ossTools === undefined
-      ? undefined
-      : OSS_TOOLS.filter((tool) => ossTools.includes(tool));
+    ossTools === undefined ? undefined : OSS_TOOLS.filter((tool) => ossTools.includes(tool));
   const detectors = built.detectors.map(detectorIdVersion).sort(compareStrings);
   const piReviewProvenance = piProvenanceOf(built);
   return {
-    configHash: requestConfigHash(
-      resolved,
-      selectedOssTools,
-      piReviewProvenance,
-      env,
-    ),
+    configHash: requestConfigHash(resolved, selectedOssTools, piReviewProvenance, env),
     detectors,
-    request: requestSnapshot(
-      resolved,
-      selectedOssTools,
-      detectors,
-      piReviewProvenance,
-    ),
+    request: requestSnapshot(resolved, selectedOssTools, detectors, piReviewProvenance),
   };
 };
 

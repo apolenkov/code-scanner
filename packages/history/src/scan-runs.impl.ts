@@ -23,15 +23,8 @@ import type {
   ResumeScanOpts,
   ScanRunStatements,
 } from "./scan-run-statements.js";
-import {
-  insertScanRun,
-  INTERRUPTED_DETAIL_JSON,
-} from "./scan-run-statements.js";
-import {
-  hasUsage,
-  mergeSummaryUsage,
-  usageOnlySummary,
-} from "./usage-summary.js";
+import { insertScanRun, INTERRUPTED_DETAIL_JSON } from "./scan-run-statements.js";
+import { hasUsage, mergeSummaryUsage, usageOnlySummary } from "./usage-summary.js";
 
 /** Statements and collaborators one method body needs. */
 export interface ScanRunsCtx {
@@ -48,11 +41,7 @@ export interface ScanRunsCtx {
   ) => void;
 }
 
-const fencedOpenScan = (
-  ctx: ScanRunsCtx,
-  input: OpenScanInput,
-  owner?: string,
-): number => {
+const fencedOpenScan = (ctx: ScanRunsCtx, input: OpenScanInput, owner?: string): number => {
   ctx.lock.assertOwner(owner, input.id);
   if (owner !== undefined && input.request === undefined) {
     throw new Error("history: fenced openScan requires a request snapshot");
@@ -63,11 +52,7 @@ const fencedOpenScan = (
   });
 };
 
-const fencedResumeScan = (
-  ctx: ScanRunsCtx,
-  scanId: string,
-  o: ResumeScanOpts,
-): number => {
+const fencedResumeScan = (ctx: ScanRunsCtx, scanId: string, o: ResumeScanOpts): number => {
   ctx.lock.assertOwner(o.owner, scanId);
   const scan = ctx.requireScan(scanId);
   if (scan.status === "running") {
@@ -84,20 +69,10 @@ const fencedResumeScan = (
     ctx.rebaseScanRow(scanId, o.rebase.configHash, o.rebase.request);
   }
   const retained = usageOnlySummary(scan.summary);
-  ctx.stmts.reopenScan.run(
-    retained === undefined ? null : JSON.stringify(retained),
-    scanId,
-  );
-  return insertScanRun(
-    ctx.stmts,
-    scanId,
-    "scan",
-    o.startedAt ?? ctx.now(),
-    scan.progressDone,
-    {
-      inputFp: o.rebase?.configHash ?? scan.configHash,
-    },
-  );
+  ctx.stmts.reopenScan.run(retained === undefined ? null : JSON.stringify(retained), scanId);
+  return insertScanRun(ctx.stmts, scanId, "scan", o.startedAt ?? ctx.now(), scan.progressDone, {
+    inputFp: o.rebase?.configHash ?? scan.configHash,
+  });
 };
 
 const fencedOpenStreamRun = (
@@ -110,26 +85,15 @@ const fencedOpenStreamRun = (
 ): number => {
   ctx.lock.assertOwner(o.owner, scanId);
   ctx.requireScan(scanId);
-  return insertScanRun(
-    ctx.stmts,
-    scanId,
-    "stream",
-    o.startedAt ?? ctx.now(),
-    o.doneAtStart ?? 0,
-    {
-      streamKey,
-      detectorFp,
-      inputFp,
-      detail: o.detail,
-    },
-  );
+  return insertScanRun(ctx.stmts, scanId, "stream", o.startedAt ?? ctx.now(), o.doneAtStart ?? 0, {
+    streamKey,
+    detectorFp,
+    inputFp,
+    detail: o.detail,
+  });
 };
 
-const mergeRunUsage = (
-  ctx: ScanRunsCtx,
-  scanId: string,
-  detail: unknown,
-): void => {
+const mergeRunUsage = (ctx: ScanRunsCtx, scanId: string, detail: unknown): void => {
   if (hasUsage(detail)) {
     const summary = mergeSummaryUsage(ctx.requireScan(scanId).summary, detail);
     ctx.stmts.setSummary.run(JSON.stringify(summary), scanId);
@@ -139,11 +103,7 @@ const mergeRunUsage = (
 /** Coverage marking is crash-safe by construction: the stream joins
  * scans.streams_json only inside the same transaction that closes its
  * run as completed — a crashed/stopped run never marks it. */
-const markCompletedStream = (
-  ctx: ScanRunsCtx,
-  scanId: string,
-  stream: DetectorId,
-): void => {
+const markCompletedStream = (ctx: ScanRunsCtx, scanId: string, stream: DetectorId): void => {
   const row = ctx.stmts.streamsOfScan.get(scanId);
   const current = JSON.parse(String(row?.streams_json)) as string[];
   if (!current.includes(stream)) {
@@ -151,11 +111,7 @@ const markCompletedStream = (
   }
 };
 
-const fencedFinishScanRun = (
-  ctx: ScanRunsCtx,
-  runId: number,
-  o: FinishScanRunOpts,
-): boolean => {
+const fencedFinishScanRun = (ctx: ScanRunsCtx, runId: number, o: FinishScanRunOpts): boolean => {
   const run = ctx.stmts.runById.get(runId);
   if (run === undefined) {
     throw new Error(`history: unknown scan run ${runId}`);
@@ -198,9 +154,7 @@ const fencedFinishScan = (
   // One-shot: a second finish must not double-merge usage or move the
   // terminal status/timestamp.
   if (scan.status !== "running") {
-    throw new Error(
-      `history: scan ${JSON.stringify(scanId)} is already finished`,
-    );
+    throw new Error(`history: scan ${JSON.stringify(scanId)} is already finished`);
   }
   const mergedSummary = mergeSummaryUsage(scan.summary, summary);
   ctx.stmts.finishScanStmt.run(
@@ -263,15 +217,12 @@ export const lifecycleApi = (ctx: ScanRunsCtx) => ({
     finishedAt: number,
     o: FinishScanOpts = {},
   ): boolean =>
-    inWriteTransaction(ctx.db, () =>
-      fencedFinishScan(ctx, scanId, status, summary, finishedAt, o),
-    ),
+    inWriteTransaction(ctx.db, () => fencedFinishScan(ctx, scanId, status, summary, finishedAt, o)),
   updateProgress: (
     scanId: string,
     done: number,
     total: number,
     owner?: string,
     progressJson?: string | null,
-  ): boolean =>
-    fencedUpdateProgress(ctx, scanId, done, total, owner, progressJson),
+  ): boolean => fencedUpdateProgress(ctx, scanId, done, total, owner, progressJson),
 });

@@ -1,8 +1,4 @@
-import type {
-  CreateScanRequest,
-  DriftInfo,
-  StreamOption,
-} from "../api/types.js";
+import type { CreateScanRequest, DriftInfo, StreamOption } from "../api/types.js";
 import { nextDeadline } from "./deadline.js";
 import type { UrlState } from "./url-state.js";
 
@@ -32,14 +28,12 @@ export const submitDisabled = (
 ): boolean =>
   busy ||
   loading ||
-  (resumeId !== null &&
-    (!driftReady || driftError !== undefined || (drifted && !acknowledged)));
+  (resumeId !== null && (!driftReady || driftError !== undefined || (drifted && !acknowledged)));
 
 export const scanFormError = (form: ScanForm): string | null => {
   if (!form.url.path?.trim().startsWith("/"))
     return "Enter an absolute path to the target directory.";
-  if (form.url.streams.length === 0)
-    return "Choose at least one detector stream.";
+  if (form.url.streams.length === 0) return "Choose at least one detector stream.";
   if (form.url.streams.includes("oss") && form.ossTools.length === 0)
     return "Choose at least one OSS tool.";
   if (!form.driftReady) return "Could not check changes to the repository.";
@@ -58,27 +52,18 @@ export const scanRequestFor = (form: ScanForm): CreateScanRequest => ({
         deadlineAt: nextDeadline(form.url.deadline, new Date()).toISOString(),
       }),
   ...(form.url.resume === null ? {} : { resumeFrom: form.url.resume }),
-  ...(form.drifted && form.driftAcknowledged
-    ? { acknowledgeDrift: true as const }
-    : {}),
+  ...(form.drifted && form.driftAcknowledged ? { acknowledgeDrift: true as const } : {}),
   ...(form.reveal ? { reveal: true } : {}),
 });
 
 /** A stream is selectable unless preflight explicitly failed it. */
-const isStreamAvailable = (option: StreamOption): boolean =>
-  option.preflight?.ok !== false;
+const isStreamAvailable = (option: StreamOption): boolean => option.preflight?.ok !== false;
 
-export const availableStreamIds = (
-  options: readonly StreamOption[],
-): readonly string[] =>
+export const availableStreamIds = (options: readonly StreamOption[]): readonly string[] =>
   options.filter(isStreamAvailable).map((option) => option.id);
 
-export const availableOssTools = (
-  option: StreamOption | undefined,
-): readonly string[] =>
-  (option?.tools ?? []).filter(
-    (tool) => option?.toolPreflight?.[tool]?.ok !== false,
-  );
+export const availableOssTools = (option: StreamOption | undefined): readonly string[] =>
+  (option?.tools ?? []).filter((tool) => option?.toolPreflight?.[tool]?.ok !== false);
 
 /** Selected ids split into runnable vs blocked by preflight. */
 export const splitSelection = (

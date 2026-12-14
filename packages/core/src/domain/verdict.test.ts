@@ -49,9 +49,7 @@ describe("FileVerdict", () => {
     };
     expectTypeOf(reasonOf).returns.toEqualTypeOf<SkipReason | undefined>();
     expect(reasonOf(skipped)).toBe("submodule");
-    expect(
-      reasonOf({ path: "x", verdict: "clean", findingIds: [] }),
-    ).toBeUndefined();
+    expect(reasonOf({ path: "x", verdict: "clean", findingIds: [] })).toBeUndefined();
   });
 
   it("narrows error verdicts to a detector code", () => {
@@ -62,15 +60,11 @@ describe("FileVerdict", () => {
       findingIds: [],
     };
     expect(codeOf(errored)).toBe("pi-timeout");
-    expect(
-      codeOf({ path: "x", verdict: "flagged", findingIds: ["f"] }),
-    ).toBeUndefined();
+    expect(codeOf({ path: "x", verdict: "flagged", findingIds: ["f"] })).toBeUndefined();
   });
 
   it("exposes the status union as Verdict", () => {
-    expectTypeOf<Verdict>().toEqualTypeOf<
-      "flagged" | "clean" | "error" | "skipped"
-    >();
+    expectTypeOf<Verdict>().toEqualTypeOf<"flagged" | "clean" | "error" | "skipped">();
   });
 });
 

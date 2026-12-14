@@ -33,16 +33,10 @@ describe("mergeSummaryUsage", () => {
 
   it("preserves a true permission warning but never copies malformed marker text", () => {
     expect(
-      mergeSummaryUsage(
-        { cachePermissionsWarning: true },
-        { cachePermissionsWarning: false },
-      ),
+      mergeSummaryUsage({ cachePermissionsWarning: true }, { cachePermissionsWarning: false }),
     ).toEqual({ cachePermissionsWarning: true });
     expect(
-      mergeSummaryUsage(
-        { cachePermissionsWarning: "synthetic-secret" },
-        { durationMs: 1 },
-      ),
+      mergeSummaryUsage({ cachePermissionsWarning: "synthetic-secret" }, { durationMs: 1 }),
     ).toEqual({ durationMs: 1 });
   });
 });

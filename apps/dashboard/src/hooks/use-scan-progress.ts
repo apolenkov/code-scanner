@@ -3,12 +3,7 @@ import { useEffect, useReducer } from "react";
 import type { DashboardApi } from "../api/dashboard-api.js";
 import { isTerminalStatus } from "../api/dashboard-api.js";
 import { asDone, asProgress } from "../api/sse-guards.js";
-import type {
-  ApiScanDetail,
-  DoneDto,
-  PhaseEntry,
-  ProgressDto,
-} from "../api/types.js";
+import type { ApiScanDetail, DoneDto, PhaseEntry, ProgressDto } from "../api/types.js";
 import type { EtaSample } from "../model/eta.js";
 import { pushEtaSample } from "../model/eta.js";
 
@@ -28,10 +23,7 @@ export interface StreamHandlers {
 
 /** Opens a progress stream; returns an unsubscribe. EventSource-backed in
  * production, injectable in tests. */
-export type OpenStream = (
-  scanId: string,
-  handlers: StreamHandlers,
-) => () => void;
+export type OpenStream = (scanId: string, handlers: StreamHandlers) => () => void;
 
 /** Decodes one SSE frame; a malformed payload is reported as a stream
  * error (poll fallback) instead of reaching the views. */
@@ -44,15 +36,9 @@ const attempt = <T>(fn: () => T): T | undefined => {
 };
 
 const guarded =
-  <T>(
-    decode: (body: unknown) => T,
-    deliver: (value: T) => void,
-    onError: () => void,
-  ) =>
+  <T>(decode: (body: unknown) => T, deliver: (value: T) => void, onError: () => void) =>
   (event: MessageEvent): void => {
-    const value = attempt(() =>
-      decode(JSON.parse(String(event.data)) as unknown),
-    );
+    const value = attempt(() => decode(JSON.parse(String(event.data)) as unknown));
     if (value === undefined) {
       onError();
     } else {
@@ -66,10 +52,7 @@ const openEventSourceStream: OpenStream = (scanId, handlers) => {
     source.close();
     handlers.onError();
   };
-  source.addEventListener(
-    "progress",
-    guarded(asProgress, handlers.onProgress, fail),
-  );
+  source.addEventListener("progress", guarded(asProgress, handlers.onProgress, fail));
   source.addEventListener(
     "done",
     guarded(
@@ -162,9 +145,7 @@ const detailToProgress = (detail: ApiScanDetail): ProgressDto =>
     done: detail.progress.done,
     total: detail.progress.total,
     perStream: detail.coverage,
-    ...(detail.checkedByAll === undefined
-      ? {}
-      : { checkedByAll: detail.checkedByAll }),
+    ...(detail.checkedByAll === undefined ? {} : { checkedByAll: detail.checkedByAll }),
     phase: { name: detail.status },
     at: detail.finishedAt ?? detail.startedAt,
   };
@@ -251,8 +232,7 @@ const useProgressSubscription = (
         if (!controller.signal.aborted) dispatch(action);
       };
       const close = openStream(scanId, {
-        onProgress: (progress) =>
-          deliver({ type: "progress", scanId, progress }),
+        onProgress: (progress) => deliver({ type: "progress", scanId, progress }),
         onDone: (done) => deliver({ type: "done", scanId, done }),
         onError: () => deliver({ type: "mode", scanId, mode: "poll" }),
       });
@@ -265,10 +245,7 @@ const useProgressSubscription = (
   );
 };
 
-export const useScanProgress = (
-  scanId: string,
-  deps: ScanProgressDeps,
-): ProgressState => {
+export const useScanProgress = (scanId: string, deps: ScanProgressDeps): ProgressState => {
   const { api } = deps;
   const openStream = deps.openStream ?? openEventSourceStream;
   const pollIntervalMs = deps.pollIntervalMs ?? DEFAULT_POLL_MS;

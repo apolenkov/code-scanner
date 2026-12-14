@@ -57,9 +57,7 @@ const parseJson = (text: unknown): unknown => {
 };
 
 const record = (value: unknown): Record<string, unknown> | undefined =>
-  typeof value === "object" && value !== null
-    ? (value as Record<string, unknown>)
-    : undefined;
+  typeof value === "object" && value !== null ? (value as Record<string, unknown>) : undefined;
 
 interface Target {
   readonly url: string;
@@ -73,9 +71,7 @@ const targetOf = async (
 ): Promise<Target | undefined> => {
   try {
     const { settings, models } = await loadPiProfile(profileDir, selected);
-    const provider = record(
-      record(models.providers)?.[String(settings.defaultProvider)],
-    );
+    const provider = record(record(models.providers)?.[String(settings.defaultProvider)]);
     const baseUrl = provider?.baseUrl;
     const model = settings.defaultModel;
     return typeof baseUrl === "string" && typeof model === "string"
@@ -109,10 +105,7 @@ const post = async (
     }),
   }).catch(() => undefined);
   return (
-    response ??
-    (attemptsLeft > 1
-      ? post(target, apiKey, fetchImpl, attemptsLeft - 1)
-      : undefined)
+    response ?? (attemptsLeft > 1 ? post(target, apiKey, fetchImpl, attemptsLeft - 1) : undefined)
   );
 };
 
@@ -163,9 +156,7 @@ const routeOf = (reported: Reported): string => {
     : `ep.${createHash("sha256").update(joined).digest("hex")}`;
 };
 
-export const probeEndpointPin = async (
-  input: EndpointPinInput,
-): Promise<EndpointPin> => {
+export const probeEndpointPin = async (input: EndpointPinInput): Promise<EndpointPin> => {
   const { apiKeyEnv } = input.provider;
   const apiKey = input.env[apiKeyEnv];
   if (apiKey === undefined || apiKey === "") {
@@ -181,9 +172,7 @@ export const probeEndpointPin = async (
   const second = await probeOnce(target, apiKey, fetchImpl);
   if (typeof second === "string") return fail(second);
   if (!sameReport(first, second)) {
-    return fail(
-      "two probes disagreed — the endpoint balances the load, pin manually",
-    );
+    return fail("two probes disagreed — the endpoint balances the load, pin manually");
   }
   const modelRevision = first.model;
   const routeFingerprint = routeOf(first);

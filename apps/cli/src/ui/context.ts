@@ -52,10 +52,7 @@ export const resetContextEndpointState = (): void => {
 };
 
 const checkRate = (now: number): number | undefined => {
-  while (
-    rateWindow[0] !== undefined &&
-    rateWindow[0] <= now - RATE_LIMIT_WINDOW_MS
-  ) {
+  while (rateWindow[0] !== undefined && rateWindow[0] <= now - RATE_LIMIT_WINDOW_MS) {
     rateWindow.shift();
   }
   const head = rateWindow[0];
@@ -73,31 +70,19 @@ const assertPath = (path: string): void => {
     path.length === 0 ||
     path.startsWith("/") ||
     path.includes("\0") ||
-    segments.some(
-      (segment) => segment.length === 0 || segment === "." || segment === "..",
-    );
+    segments.some((segment) => segment.length === 0 || segment === "." || segment === "..");
   if (bad) {
     throw new UiApiError(CODE_INVALID, '"path" is not a tracked path');
   }
 };
 
-const parseIntParam = (
-  url: URL,
-  name: string,
-  min: number,
-  max: number,
-): number | undefined => {
+const parseIntParam = (url: URL, name: string, min: number, max: number): number | undefined => {
   const raw = url.searchParams.get(name);
   if (raw === null) {
     return undefined;
   }
   const value = Number(raw);
-  if (
-    !INT_PATTERN.test(raw) ||
-    !Number.isInteger(value) ||
-    value < min ||
-    value > max
-  ) {
+  if (!INT_PATTERN.test(raw) || !Number.isInteger(value) || value < min || value > max) {
     throw new UiApiError(
       CODE_INVALID,
       `"${name}" must be an integer in ${String(min)}..${String(max)}`,
@@ -149,12 +134,7 @@ const sendLimited = (res: ServerResponse, retryAfter: number): void => {
 const sendBusy = (res: ServerResponse): void => {
   res.setHeader(HEADER_CACHE, NO_STORE);
   res.setHeader(HEADER_RETRY, "1");
-  sendUiError(
-    res,
-    HTTP_BUSY,
-    CODE_BUSY,
-    "another context request is in flight",
-  );
+  sendUiError(res, HTTP_BUSY, CODE_BUSY, "another context request is in flight");
 };
 
 const resolveScan = (
@@ -185,12 +165,7 @@ const serveLines = async (
     throw new UiApiError(CODE_REFUSED, "this file type is never shown");
   }
   const repoRoot = await resolveRepoRoot(targetDir);
-  const { text, fileSha } = await readBlobText(
-    ctx,
-    repoRoot,
-    headSha,
-    query.path,
-  );
+  const { text, fileSha } = await readBlobText(ctx, repoRoot, headSha, query.path);
   if (manifestSha !== undefined && manifestSha !== fileSha) {
     throw new UiApiError(CODE_MISMATCH, "the file changed since the scan");
   }

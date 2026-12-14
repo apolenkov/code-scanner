@@ -10,12 +10,7 @@ import { createUiPreflightDeps } from "./preflight.js";
 import type { AgwPing } from "./stream-live.js";
 import { defaultAgwPing } from "./stream-live.js";
 import type { Verdict } from "./stream-verdict.js";
-import {
-  checkedOss,
-  checkedStream,
-  COULD_NOT_CHECK,
-  okVerdict,
-} from "./stream-verdict.js";
+import { checkedOss, checkedStream, COULD_NOT_CHECK, okVerdict } from "./stream-verdict.js";
 
 type ProbedOption = ReturnType<typeof defaultStreamOptions>[number];
 

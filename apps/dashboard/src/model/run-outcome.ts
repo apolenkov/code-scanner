@@ -34,22 +34,16 @@ export interface RunOutcome {
   readonly reason?: string;
 }
 
-const checkedTotal = (
-  coverage: Readonly<Record<string, StreamCoverage>>,
-): number =>
+const checkedTotal = (coverage: Readonly<Record<string, StreamCoverage>>): number =>
   Object.values(coverage).reduce((sum, entry) => sum + entry.checked, 0);
 
-const errorTotal = (
-  coverage: Readonly<Record<string, StreamCoverage>>,
-): number =>
+const errorTotal = (coverage: Readonly<Record<string, StreamCoverage>>): number =>
   Object.values(coverage).reduce((sum, entry) => sum + entry.errors, 0);
 
-const toolCount = (
-  coverage: Readonly<Record<string, StreamCoverage>>,
-): number => Object.keys(coverage).length;
+const toolCount = (coverage: Readonly<Record<string, StreamCoverage>>): number =>
+  Object.keys(coverage).length;
 
-const settledOf = (entry: StreamCoverage): number =>
-  entry.checked + entry.skipped + entry.errors;
+const settledOf = (entry: StreamCoverage): number => entry.checked + entry.skipped + entry.errors;
 
 /** First selected stream that never settled every file, if any.
  * The server pads coverage with zeros per stream, so a zeroed stream
@@ -80,9 +74,7 @@ const nothingChecked = (input: RunOutcomeInput): RunOutcome => {
   };
 };
 
-const skippedTotal = (
-  coverage: Readonly<Record<string, StreamCoverage>>,
-): number =>
+const skippedTotal = (coverage: Readonly<Record<string, StreamCoverage>>): number =>
   Object.values(coverage).reduce((sum, entry) => sum + entry.skipped, 0);
 
 const skippedOutcome = (input: RunOutcomeInput): RunOutcome => {
@@ -97,12 +89,8 @@ const skippedOutcome = (input: RunOutcomeInput): RunOutcome => {
   };
 };
 
-const completedWithErrors = (
-  input: RunOutcomeInput,
-  errors: number,
-): RunOutcome => {
-  const reason =
-    input.primaryError ?? `${errors} tool ${errors === 1 ? "error" : "errors"}`;
+const completedWithErrors = (input: RunOutcomeInput, errors: number): RunOutcome => {
+  const reason = input.primaryError ?? `${errors} tool ${errors === 1 ? "error" : "errors"}`;
   return {
     kind: "completed-with-errors",
     glyph: "▲",
@@ -130,10 +118,7 @@ const completedClean = (input: RunOutcomeInput): RunOutcome => {
   };
 };
 
-const SKIPPED_GATE_STATES: ReadonlySet<GateDto["state"]> = new Set([
-  "skipped",
-  "awaiting-finish",
-]);
+const SKIPPED_GATE_STATES: ReadonlySet<GateDto["state"]> = new Set(["skipped", "awaiting-finish"]);
 
 /** "pi skipped (4 files waiting)" when a gate lane holds a skipped stream. */
 const skippedGateReason = (
@@ -143,17 +128,12 @@ const skippedGateReason = (
     return undefined;
   }
   const waiting = Object.keys(gates)
-    .filter((stream) =>
-      SKIPPED_GATE_STATES.has(gates[stream]?.state ?? "running"),
-    )
+    .filter((stream) => SKIPPED_GATE_STATES.has(gates[stream]?.state ?? "running"))
     .sort((left, right) => left.localeCompare(right));
   if (waiting.length === 0) {
     return undefined;
   }
-  const files = waiting.reduce(
-    (sum, stream) => sum + (gates[stream]?.pendingFiles ?? 0),
-    0,
-  );
+  const files = waiting.reduce((sum, stream) => sum + (gates[stream]?.pendingFiles ?? 0), 0);
   const noun = files === 1 ? "file" : "files";
   return `${waiting.join(", ")} skipped (${files} ${noun} waiting)`;
 };
@@ -170,36 +150,24 @@ const skippedGateCompleted = (reason: string): RunOutcome => {
   };
 };
 
-const skippedGateErrors = (
-  gates: Readonly<Record<string, GateDto>> | undefined,
-): number => {
+const skippedGateErrors = (gates: Readonly<Record<string, GateDto>> | undefined): number => {
   if (gates === undefined) {
     return 0;
   }
   return Object.values(gates).reduce((sum, gate) => sum + gate.errors, 0);
 };
 
-const completedOutcome = (
-  input: RunOutcomeInput,
-  checked: number,
-  errors: number,
-): RunOutcome => {
+const completedOutcome = (input: RunOutcomeInput, checked: number, errors: number): RunOutcome => {
   const skipped = skippedGateReason(input.gates);
   if (skipped !== undefined) {
     if (errors > 0 || skippedGateErrors(input.gates) > 0) {
-      return completedWithErrors(
-        { ...input, primaryError: input.primaryError ?? skipped },
-        errors,
-      );
+      return completedWithErrors({ ...input, primaryError: input.primaryError ?? skipped }, errors);
     }
     return skippedGateCompleted(skipped);
   }
   const short = shortSettled(input);
   if (short !== undefined) {
-    return completedWithErrors(
-      { ...input, primaryError: input.primaryError ?? short },
-      errors,
-    );
+    return completedWithErrors({ ...input, primaryError: input.primaryError ?? short }, errors);
   }
   if (errors > 0 && checked > 0) {
     return completedWithErrors(input, errors);
@@ -258,9 +226,5 @@ export const resolveRunOutcome = (input: RunOutcomeInput): RunOutcome => {
   if (input.status === "stopped-manual" || input.status === STOPPED_DEADLINE) {
     return stoppedOutcome(input);
   }
-  return completedOutcome(
-    input,
-    checkedTotal(input.coverage),
-    errorTotal(input.coverage),
-  );
+  return completedOutcome(input, checkedTotal(input.coverage), errorTotal(input.coverage));
 };

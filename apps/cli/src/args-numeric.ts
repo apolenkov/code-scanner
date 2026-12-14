@@ -16,13 +16,9 @@ const err = (message: string): never => {
 // Plain decimal digits only: Number() would also accept "0x1F90", "1e3",
 // "80.0" and padded values.
 const DIGITS = /^\d+$/;
-const digitsOf = (raw: string): number =>
-  DIGITS.test(raw) ? Number(raw) : Number.NaN;
+const digitsOf = (raw: string): number => (DIGITS.test(raw) ? Number(raw) : Number.NaN);
 
-export const intFlag = (
-  raw: string | undefined,
-  flag: string,
-): number | undefined => {
+export const intFlag = (raw: string | undefined, flag: string): number | undefined => {
   if (raw === undefined) {
     return undefined;
   }

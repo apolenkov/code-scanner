@@ -7,21 +7,13 @@ import { describe, expect, it } from "vitest";
 
 import { CONFIG_NAME, parseErrorOf } from "./config-file.adapter.fixture.js";
 import type { ConfigFileDeps } from "./config-file.adapter.js";
-import {
-  ConfigFileError,
-  parseConfigFile,
-  readConfigFile,
-} from "./config-file.adapter.js";
+import { ConfigFileError, parseConfigFile, readConfigFile } from "./config-file.adapter.js";
 
 const readMissing = (): Promise<string> =>
-  Promise.reject(
-    Object.assign(new Error("ENOENT: no such file"), { code: "ENOENT" }),
-  );
+  Promise.reject(Object.assign(new Error("ENOENT: no such file"), { code: "ENOENT" }));
 
 const readOtherError = (): Promise<string> =>
-  Promise.reject(
-    Object.assign(new Error("EACCES: permission denied"), { code: "EACCES" }),
-  );
+  Promise.reject(Object.assign(new Error("EACCES: permission denied"), { code: "EACCES" }));
 
 const depsWith = (content: string): ConfigFileDeps => ({
   read: () => Promise.resolve(content),
@@ -104,30 +96,21 @@ describe("parseConfigFile — strict validation naming the key", () => {
   });
 
   it("rejects non-positive maxFileBytes and piMaxFiles", () => {
-    expect(
-      (parseErrorOf(JSON.stringify({ maxFileBytes: 0 })) as ConfigFileError)
-        .key,
-    ).toBe("maxFileBytes");
-    expect(
-      (parseErrorOf(JSON.stringify({ piMaxFiles: -3 })) as ConfigFileError).key,
-    ).toBe("piMaxFiles");
+    expect((parseErrorOf(JSON.stringify({ maxFileBytes: 0 })) as ConfigFileError).key).toBe(
+      "maxFileBytes",
+    );
+    expect((parseErrorOf(JSON.stringify({ piMaxFiles: -3 })) as ConfigFileError).key).toBe(
+      "piMaxFiles",
+    );
   });
 
   it("validates Pi mode and triage threshold", () => {
     expect(
-      parseConfigFile(
-        JSON.stringify({ piMode: "full", piTriageThreshold: 0 }),
-        CONFIG_NAME,
-      ),
+      parseConfigFile(JSON.stringify({ piMode: "full", piTriageThreshold: 0 }), CONFIG_NAME),
     ).toMatchObject({ piMode: "full", piTriageThreshold: 0 });
     for (const value of ["selective", "", 1.1, -0.1, "0.3"]) {
-      const config =
-        typeof value === "string"
-          ? { piMode: value }
-          : { piTriageThreshold: value };
-      expect(parseErrorOf(JSON.stringify(config))).toBeInstanceOf(
-        ConfigFileError,
-      );
+      const config = typeof value === "string" ? { piMode: value } : { piTriageThreshold: value };
+      expect(parseErrorOf(JSON.stringify(config))).toBeInstanceOf(ConfigFileError);
     }
   });
 
@@ -137,17 +120,12 @@ describe("parseConfigFile — strict validation naming the key", () => {
       "code-scanner.config.json",
     );
     expect(parsed.fioTaskTimeoutMs).toBe(60_000);
-    expect(
-      (parseErrorOf(JSON.stringify({ fioTaskTimeoutMs: 0 })) as ConfigFileError)
-        .key,
-    ).toBe("fioTaskTimeoutMs");
-    expect(
-      (
-        parseErrorOf(
-          JSON.stringify({ fioTaskTimeoutMs: "30s" }),
-        ) as ConfigFileError
-      ).key,
-    ).toBe("fioTaskTimeoutMs");
+    expect((parseErrorOf(JSON.stringify({ fioTaskTimeoutMs: 0 })) as ConfigFileError).key).toBe(
+      "fioTaskTimeoutMs",
+    );
+    expect((parseErrorOf(JSON.stringify({ fioTaskTimeoutMs: "30s" })) as ConfigFileError).key).toBe(
+      "fioTaskTimeoutMs",
+    );
   });
 
   it("rejects wrong types naming the key", () => {
@@ -192,10 +170,7 @@ describe("parseConfigFile — strict validation naming the key", () => {
       [JSON.stringify({ piBatchMaxFiles: 65 }), "piBatchMaxFiles"],
       [JSON.stringify({ piBatchMaxFiles: 1.5 }), "piBatchMaxFiles"],
       [JSON.stringify({ piBatchMaxInputTokens: 0 }), "piBatchMaxInputTokens"],
-      [
-        JSON.stringify({ piBatchMaxInputTokens: "6k" }),
-        "piBatchMaxInputTokens",
-      ],
+      [JSON.stringify({ piBatchMaxInputTokens: "6k" }), "piBatchMaxInputTokens"],
     ];
     for (const [json, key] of cases) {
       const error = parseErrorOf(json);
@@ -215,16 +190,14 @@ describe("parseConfigFile — strict validation naming the key", () => {
     for (const value of [-1, 3, 1.5, 0.1, "2", "", null, true, [], {}]) {
       const error = parseErrorOf(JSON.stringify({ maskEdge: value }));
       expect(error, JSON.stringify(value)).toBeInstanceOf(ConfigFileError);
-      expect((error as ConfigFileError).key, JSON.stringify(value)).toBe(
-        "maskEdge",
-      );
+      expect((error as ConfigFileError).key, JSON.stringify(value)).toBe("maskEdge");
     }
   });
 
   it("accepts piThinking levels and rejects others naming the key", () => {
-    expect(
-      parseConfigFile(JSON.stringify({ piThinking: "off" }), CONFIG_NAME),
-    ).toMatchObject({ piThinking: "off" });
+    expect(parseConfigFile(JSON.stringify({ piThinking: "off" }), CONFIG_NAME)).toMatchObject({
+      piThinking: "off",
+    });
     for (const value of ["fast", "", 1, null]) {
       const error = parseErrorOf(JSON.stringify({ piThinking: value }));
       expect(error, String(value)).toBeInstanceOf(ConfigFileError);
@@ -257,16 +230,14 @@ describe("parseConfigFile — strict validation naming the key", () => {
 
 describe("parseConfigFile — removed laya section", () => {
   it("keeps a legacy laya section as a bare presence marker", () => {
-    expect(
-      parseConfigFile(JSON.stringify({ laya: { url: "x" } }), CONFIG_NAME).laya,
-    ).toEqual({ url: "x" });
+    expect(parseConfigFile(JSON.stringify({ laya: { url: "x" } }), CONFIG_NAME).laya).toEqual({
+      url: "x",
+    });
   });
 });
 
 describe("readConfigFile on the real filesystem", () => {
-  const withDir = async (
-    body: (dir: string) => Promise<void>,
-  ): Promise<void> => {
+  const withDir = async (body: (dir: string) => Promise<void>): Promise<void> => {
     const dir = await mkdtemp(join(tmpdir(), "cfg-"));
     try {
       await body(dir);
@@ -289,27 +260,21 @@ describe("readConfigFile on the real filesystem", () => {
     await withDir(async (dir) => {
       await writeFile(join(dir, "real.json"), "{}");
       await symlink(join(dir, "real.json"), join(dir, file));
-      await expect(readConfigFile(join(dir, file))).rejects.toBeInstanceOf(
-        ConfigFileError,
-      );
+      await expect(readConfigFile(join(dir, file))).rejects.toBeInstanceOf(ConfigFileError);
     });
   });
 
   it("rejects a FIFO instead of hanging", async () => {
     await withDir(async (dir) => {
       execFileSync("/usr/bin/mkfifo", [join(dir, file)]);
-      await expect(readConfigFile(join(dir, file))).rejects.toBeInstanceOf(
-        ConfigFileError,
-      );
+      await expect(readConfigFile(join(dir, file))).rejects.toBeInstanceOf(ConfigFileError);
     });
   }, 2000);
 
   it("rejects an oversize file", async () => {
     await withDir(async (dir) => {
       await writeFile(join(dir, file), " ".repeat(1_048_577));
-      await expect(readConfigFile(join(dir, file))).rejects.toBeInstanceOf(
-        ConfigFileError,
-      );
+      await expect(readConfigFile(join(dir, file))).rejects.toBeInstanceOf(ConfigFileError);
     });
   });
 

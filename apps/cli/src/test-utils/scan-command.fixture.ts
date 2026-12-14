@@ -69,11 +69,7 @@ export const makeRepo = async (): Promise<{ root: string; repo: string }> => {
     await writeFile(abs, content, "utf8");
   }
   // Untracked config: `streams: []` — no detector/env/network preflight.
-  await writeFile(
-    join(repo, "code-scanner.config.json"),
-    JSON.stringify({ streams: [] }),
-    "utf8",
-  );
+  await writeFile(join(repo, "code-scanner.config.json"), JSON.stringify({ streams: [] }), "utf8");
   git(repo, ["init", "-q"]);
   git(repo, ["add", ...Object.keys(REPO_FILES)]);
   return { root, repo };
@@ -106,10 +102,5 @@ export const scanArgs = (repo: string, out: string): ScanArgs => ({
 export const PI_SECTION = { ...TEST_PI_PROVIDER };
 
 export const setHistoryPath = (repo: string): void => {
-  historyPath.value = join(
-    dirname(repo),
-    ".home",
-    ".code-scanner",
-    "history.db",
-  );
+  historyPath.value = join(dirname(repo), ".home", ".code-scanner", "history.db");
 };

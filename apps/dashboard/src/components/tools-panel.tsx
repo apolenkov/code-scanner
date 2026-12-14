@@ -5,11 +5,7 @@
 
 import type { ApiFileRow, ApiScanDetail, ProgressDto } from "../api/types.js";
 import { formatClock, formatCount } from "../model/format.js";
-import {
-  summarizeTools,
-  type ToolLane,
-  type ToolsSummary,
-} from "../model/tools-summary.js";
+import { summarizeTools, type ToolLane, type ToolsSummary } from "../model/tools-summary.js";
 import { OssSubtools } from "./tools-oss-subtools.js";
 
 interface ToolsPanelProps {
@@ -54,9 +50,7 @@ const LaneBar = ({ lane }: { readonly lane: ToolLane }) => {
       aria-label={`${lane.stream}: ${formatCount(lane.checked)} checked, ${formatCount(lane.skipped)} skipped, ${formatCount(lane.errors)} errors`}
       className="flex h-2 w-full overflow-hidden rounded-full border border-rule"
     >
-      {lane.checked > 0 && (
-        <span style={{ flexGrow: lane.checked }} className="basis-0 bg-ok" />
-      )}
+      {lane.checked > 0 && <span style={{ flexGrow: lane.checked }} className="basis-0 bg-ok" />}
       {lane.skipped > 0 && (
         <span
           style={{ flexGrow: lane.skipped }}
@@ -64,10 +58,7 @@ const LaneBar = ({ lane }: { readonly lane: ToolLane }) => {
         />
       )}
       {lane.errors > 0 && (
-        <span
-          style={{ flexGrow: lane.errors }}
-          className={`min-w-[2px] basis-0 ${ERROR_HATCH}`}
-        />
+        <span style={{ flexGrow: lane.errors }} className={`min-w-[2px] basis-0 ${ERROR_HATCH}`} />
       )}
     </span>
   );
@@ -75,16 +66,10 @@ const LaneBar = ({ lane }: { readonly lane: ToolLane }) => {
 
 const LaneActivity = ({ lane }: { readonly lane: ToolLane }) => {
   if (lane.idleMinutes !== undefined) {
-    return (
-      <span className="text-ink-2">no result for {lane.idleMinutes} min</span>
-    );
+    return <span className="text-ink-2">no result for {lane.idleMinutes} min</span>;
   }
   if (lane.lastActivity !== undefined) {
-    return (
-      <span className="text-ink-2">
-        last result {formatClock(lane.lastActivity)}
-      </span>
-    );
+    return <span className="text-ink-2">last result {formatClock(lane.lastActivity)}</span>;
   }
   if (lane.status === "waiting") {
     return <span className="text-ink-2">waiting for the first result</span>;
@@ -102,9 +87,7 @@ const LaneFooter = ({
   readonly fileRows?: readonly ApiFileRow[];
 }) => (
   <>
-    {lane.reason !== undefined && (
-      <p className="text-xs text-ink">{lane.reason}</p>
-    )}
+    {lane.reason !== undefined && <p className="text-xs text-ink">{lane.reason}</p>}
     {lane.stream === "oss" && (
       <OssSubtools
         lane={lane}
@@ -134,9 +117,9 @@ const ToolRow = ({
     </p>
     <LaneBar lane={lane} />
     <p className="tabular-nums text-ink-2">
-      ✓{formatCount(lane.checked)} ⊘{formatCount(lane.skipped)} !
-      {formatCount(lane.errors)} · settled {formatCount(lane.settled)} of{" "}
-      {formatCount(lane.total)} · {formatCount(lane.remaining)} left
+      ✓{formatCount(lane.checked)} ⊘{formatCount(lane.skipped)} !{formatCount(lane.errors)} ·
+      settled {formatCount(lane.settled)} of {formatCount(lane.total)} ·{" "}
+      {formatCount(lane.remaining)} left
     </p>
     <p>
       <LaneActivity lane={lane} />
@@ -159,9 +142,7 @@ const summaryOf = (props: ToolsPanelProps): ToolsSummary =>
     sinceAt: props.sinceAt,
     totalFiles: props.totalFiles,
     ...(props.liveTotal === undefined ? {} : { liveTotal: props.liveTotal }),
-    ...(props.streamActivity === undefined
-      ? {}
-      : { streamActivity: props.streamActivity }),
+    ...(props.streamActivity === undefined ? {} : { streamActivity: props.streamActivity }),
     ...(props.fileRows === undefined ? {} : { fileRows: props.fileRows }),
   });
 
@@ -175,18 +156,12 @@ export const ToolsPanel = (props: ToolsPanelProps) => {
           <ToolRow
             key={lane.stream}
             lane={lane}
-            {...(props.ossTools === undefined
-              ? {}
-              : { ossTools: props.ossTools })}
-            {...(props.fileRows === undefined
-              ? {}
-              : { fileRows: props.fileRows })}
+            {...(props.ossTools === undefined ? {} : { ossTools: props.ossTools })}
+            {...(props.fileRows === undefined ? {} : { fileRows: props.fileRows })}
           />
         ))}
       </ul>
-      <p className="mt-1 text-ink-2">
-        live via {props.mode === "sse" ? "stream" : "poll"}
-      </p>
+      <p className="mt-1 text-ink-2">live via {props.mode === "sse" ? "stream" : "poll"}</p>
     </section>
   );
 };

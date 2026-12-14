@@ -6,20 +6,13 @@
   "ignoreExportsUsedInFile": { "interface": true, "type": true },
   "workspaces": {
     ".": {
-      "entry": [
-        "vitest.base.config.ts",
-        "tools/*.ts!",
-        "tools/types/**/*.d.ts"
-      ],
+      "entry": ["vitest.base.config.ts", "tools/*.ts!", "tools/types/**/*.d.ts"],
       "project": ["{apps,packages,tools,eslint-config}/**/*.{ts,tsx}"],
       "ignoreDependencies": ["@commitlint/cli", "type-fest"]
     },
     "packages/detectors": {
       "ignore": ["src/pi/pi-provider.fixture.ts"],
-      "project": [
-        "**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!",
-        "!src/**/*.fixture.ts!"
-      ],
+      "project": ["**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!", "!src/**/*.fixture.ts!"],
       "entry": [
         "src/{index,cli,main}.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!",
         "src/**/*.worker.ts!",
@@ -38,31 +31,18 @@
     },
     "packages/core": {
       "entry": ["vitest.mutation.config.ts"],
-      "project": [
-        "**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!",
-        "!src/**/*.fixture.ts!"
-      ],
+      "project": ["**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!", "!src/**/*.fixture.ts!"],
       "ignoreDependencies": ["@stryker-mutator/command-runner"]
     },
     "packages/history": {
       "ignore": ["src/stored-values.fixture.ts"],
-      "project": [
-        "**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!",
-        "!src/**/*.fixture.ts!"
-      ]
+      "project": ["**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!", "!src/**/*.fixture.ts!"]
     },
     "packages/report": {
-      "project": [
-        "**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!",
-        "!src/**/*.fixture.ts!"
-      ]
+      "project": ["**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!", "!src/**/*.fixture.ts!"]
     },
     "apps/dashboard": {
-      "project": [
-        "src/**/*.{ts,tsx,css}!",
-        "!src/test-utils/**!",
-        "!src/**/*.fixture.{ts,tsx}!"
-      ]
+      "project": ["src/**/*.{ts,tsx,css}!", "!src/test-utils/**!", "!src/**/*.fixture.{ts,tsx}!"]
     }
   }
 }

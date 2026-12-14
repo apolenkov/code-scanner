@@ -31,14 +31,10 @@ const UI_MUTATION_HEADER = "x-codescan-request";
 /** Session cookie minted by the token bootstrap — no Domain attribute, so
  * the browser scopes it to the host (any port); the bound port in the name
  * keeps servers on 127.0.0.1 from overwriting each other's cookie. */
-const sessionCookieName = (port: number): string =>
-  `codescan-ui-${String(port)}`;
+const sessionCookieName = (port: number): string => `codescan-ui-${String(port)}`;
 
 const ALLOWED_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "POST"]);
-const ALLOWED_HOSTNAMES: ReadonlySet<string> = new Set([
-  "localhost",
-  "127.0.0.1",
-]);
+const ALLOWED_HOSTNAMES: ReadonlySet<string> = new Set(["localhost", "127.0.0.1"]);
 const JSON_MEDIA_TYPE = "application/json";
 const BEARER_PREFIX = "Bearer ";
 const TOKEN_QUERY_PARAM = "token";
@@ -71,9 +67,7 @@ interface UiGateOptions {
 
 /** Mints the ephemeral session secret for a token-mode server;
  * undefined when token mode is off (the cookie then means nothing). */
-export const createUiSession = (
-  token: string | undefined,
-): UiSession | undefined =>
+export const createUiSession = (token: string | undefined): UiSession | undefined =>
   token === undefined || token === ""
     ? undefined
     : { secret: randomBytes(SESSION_SECRET_BYTES).toString("base64url") };
@@ -87,9 +81,8 @@ const deny = (code: GateDeny["code"], message: string): GateDeny => ({
   message,
 });
 
-const oneHeader = (
-  value: string | readonly string[] | undefined,
-): string | undefined => (typeof value === "string" ? value : value?.[0]);
+const oneHeader = (value: string | readonly string[] | undefined): string | undefined =>
+  typeof value === "string" ? value : value?.[0];
 
 /** `localhost`/`127.0.0.1`, optionally with the bound port. Anything
  * else — other names, other ports, IPv6 forms, userinfo-shaped hosts —
@@ -108,8 +101,7 @@ const hostAllowed = (host: string | undefined, port: number): boolean => {
   return portPart === undefined || portPart === String(port);
 };
 
-const sha256 = (value: string): Buffer =>
-  createHash("sha256").update(value).digest();
+const sha256 = (value: string): Buffer => createHash("sha256").update(value).digest();
 
 /** Constant-time compare over digests — length does not leak. */
 const tokenMatches = (presented: string, expected: string): boolean =>
@@ -128,12 +120,8 @@ const tokenFromQuery = (url: string | undefined): string | undefined =>
 
 const presentedToken = (req: GateRequest): string | undefined => {
   const auth = oneHeader(req.headers.authorization);
-  const bearer = auth?.startsWith(BEARER_PREFIX)
-    ? auth.slice(BEARER_PREFIX.length)
-    : undefined;
-  return (
-    bearer ?? oneHeader(req.headers[UI_TOKEN_HEADER]) ?? tokenFromQuery(req.url)
-  );
+  const bearer = auth?.startsWith(BEARER_PREFIX) ? auth.slice(BEARER_PREFIX.length) : undefined;
+  return bearer ?? oneHeader(req.headers[UI_TOKEN_HEADER]) ?? tokenFromQuery(req.url);
 };
 
 /** Exact-name `name=value` lookup in the Cookie header; undefined when
@@ -177,10 +165,7 @@ const authenticated = (req: GateRequest, options: UiGateOptions): boolean => {
 const isProbingRead = (url: string | undefined): boolean => {
   try {
     const parsed = new URL(url ?? "/", "http://localhost");
-    return (
-      parsed.pathname === "/api/streams" &&
-      parsed.searchParams.get("check") === "1"
-    );
+    return parsed.pathname === "/api/streams" && parsed.searchParams.get("check") === "1";
   } catch {
     // Unparsable target: the router rejects it, nothing is probed.
     return false;
@@ -195,10 +180,7 @@ const isJsonContentType = (value: string | undefined): boolean =>
  * Runs entirely on request headers — the body is never read for a denied
  * request, so a foreign POST produces zero side effects.
  */
-export const gateUiRequest = (
-  req: GateRequest,
-  options: UiGateOptions,
-): GateDeny | undefined => {
+export const gateUiRequest = (req: GateRequest, options: UiGateOptions): GateDeny | undefined => {
   const host = oneHeader(req.headers.host);
   if (!hostAllowed(host, options.port)) {
     return deny("forbidden", "host header is not a loopback host");
@@ -216,14 +198,8 @@ export const gateUiRequest = (
   if (!authenticated(req, options)) {
     return deny("unauthorized", "missing or invalid UI token");
   }
-  if (
-    method === "POST" &&
-    !isJsonContentType(oneHeader(req.headers["content-type"]))
-  ) {
-    return deny(
-      "forbidden",
-      "mutations require Content-Type: application/json",
-    );
+  if (method === "POST" && !isJsonContentType(oneHeader(req.headers["content-type"]))) {
+    return deny("forbidden", "mutations require Content-Type: application/json");
   }
   // A cross-site no-cors GET carries no Origin; the probing read spawns
   // probes and calls AGW with the user's key, so it needs the marker too.
@@ -250,12 +226,7 @@ export const sendUiSessionBootstrap = (
   options: Pick<UiGateOptions, "port" | "token" | "session">,
 ): boolean => {
   const { token, session } = options;
-  if (
-    token === undefined ||
-    token === "" ||
-    session === undefined ||
-    req.method !== "GET"
-  ) {
+  if (token === undefined || token === "" || session === undefined || req.method !== "GET") {
     return false;
   }
   const url = parseUrl(req.url);
@@ -335,10 +306,7 @@ export const wantsHtml = (req: GateRequest): boolean =>
   (oneHeader(req.headers.accept) ?? "").includes("text/html");
 
 /** Actionable 403 page for a navigation request without a valid token. */
-export const sendUiUnauthorizedPage = (
-  req: GateRequest,
-  res: ServerResponse,
-): void => {
+export const sendUiUnauthorizedPage = (req: GateRequest, res: ServerResponse): void => {
   res.writeHead(HTTP_FORBIDDEN, {
     "content-type": "text/html; charset=utf-8",
     "content-security-policy": UI_CSP,

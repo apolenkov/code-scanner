@@ -12,8 +12,7 @@ export const QueuedCard = ({
   <div aria-live="polite" className="space-y-2 py-4">
     <p className="text-sm text-ink">Queued · position {position}</p>
     <p className="text-xs text-ink-2">
-      Another scan is running. This scan starts automatically when the run slot
-      frees.
+      Another scan is running. This scan starts automatically when the run slot frees.
     </p>
     <button
       type="button"
@@ -28,11 +27,7 @@ export const QueuedCard = ({
 export const UndoBar = ({ onUndo }: { readonly onUndo: () => void }) => (
   <p className="py-2 text-xs text-ink-2">
     Queued scan cancelled ·{" "}
-    <button
-      type="button"
-      onClick={onUndo}
-      className="underline underline-offset-2"
-    >
+    <button type="button" onClick={onUndo} className="underline underline-offset-2">
       Undo
     </button>
   </p>

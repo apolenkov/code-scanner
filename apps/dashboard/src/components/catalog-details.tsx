@@ -20,9 +20,7 @@ export const CatalogDetails = ({
   readonly children: ReactNode;
 }) => (
   <details open={hasCatalogParams(url)} className="mt-6">
-    <summary className="cursor-pointer text-sm text-ink-2">
-      All findings (table)
-    </summary>
+    <summary className="cursor-pointer text-sm text-ink-2">All findings (table)</summary>
     {children}
   </details>
 );

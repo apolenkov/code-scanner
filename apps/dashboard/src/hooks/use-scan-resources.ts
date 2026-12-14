@@ -32,20 +32,14 @@ const useResumeDrift = (api: DashboardApi, resumeId: string | null) =>
 export const useScanResources = (api: DashboardApi, url: UrlState) => {
   const [freshNonce, setFreshNonce] = useState(0);
   const probed = useResource(
-    useCallback(
-      () => (freshNonce > 0 ? api.streams(true) : api.streams()),
-      [api, freshNonce],
-    ),
+    useCallback(() => (freshNonce > 0 ? api.streams(true) : api.streams()), [api, freshNonce]),
   );
   const streamOptions = {
     ...probed,
     reloadFresh: () => setFreshNonce((tick) => tick + 1),
   };
   const recentScans = useResource(
-    useCallback(
-      () => api.listScans({ limit: RECENT_TARGET_LIMIT, offset: 0 }),
-      [api],
-    ),
+    useCallback(() => api.listScans({ limit: RECENT_TARGET_LIMIT, offset: 0 }), [api]),
   );
   const resume = useResumeScan(api, url.resume);
   const resumeDrift = useResumeDrift(api, url.resume);

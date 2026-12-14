@@ -29,9 +29,7 @@ export const makeApi = (
   options: readonly StreamOption[] = OPTIONS,
 ) =>
   ({
-    health: vi
-      .fn<DashboardApi["health"]>()
-      .mockResolvedValue({ ok: true, context: true }),
+    health: vi.fn<DashboardApi["health"]>().mockResolvedValue({ ok: true, context: true }),
     scan: vi.fn<DashboardApi["scan"]>().mockResolvedValue(detail),
     findings: vi
       .fn<DashboardApi["findings"]>()
@@ -49,12 +47,8 @@ export const makeApi = (
       filesRemoved: 0,
       filesModified: 0,
     }),
-    addStream: vi
-      .fn<DashboardApi["addStream"]>()
-      .mockResolvedValue({ jobId: 7 }),
-    stopScan: vi
-      .fn<DashboardApi["stopScan"]>()
-      .mockResolvedValue({ status: "stopping" }),
+    addStream: vi.fn<DashboardApi["addStream"]>().mockResolvedValue({ jobId: 7 }),
+    stopScan: vi.fn<DashboardApi["stopScan"]>().mockResolvedValue({ status: "stopping" }),
     exportReport: vi.fn<DashboardApi["exportReport"]>().mockResolvedValue({
       outDir: "/reports/export",
       files: ["index.html", "findings.json"],
@@ -73,8 +67,7 @@ const DetailHarness = ({
   readonly api: DashboardApi;
   readonly initialUrl: UrlState;
   readonly setUrl: (patch: Partial<UrlState>, mode: NavMode) => void;
-  readonly openStream?:
-    ((scanId: string, handlers: StreamHandlers) => () => void) | undefined;
+  readonly openStream?: ((scanId: string, handlers: StreamHandlers) => () => void) | undefined;
 }) => {
   const [url, setUrlState] = useState(initialUrl);
   const apply = (patch: Partial<UrlState>, mode: NavMode): void => {

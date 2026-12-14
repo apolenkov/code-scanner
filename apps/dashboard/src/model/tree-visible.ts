@@ -6,8 +6,7 @@ import type { FileTreeNode } from "./file-tree.js";
 /** Children shown per folder before the "show next" row appears. */
 export const CHILD_LIMIT = 200;
 
-export type TreeFilter =
-  "all" | "problems" | "errors" | "skipped" | "failed-tool";
+export type TreeFilter = "all" | "problems" | "errors" | "skipped" | "failed-tool";
 
 /** Tool picker behind the Failed-tool filter — gitleaks and FIO read
  * the oss stream until the server reports per-tool states. */
@@ -94,9 +93,7 @@ const folderVisible = (
   ossTools?: readonly string[],
 ): boolean =>
   !node.isFile &&
-  node.children.some((child) =>
-    childVisible(child, filter, query, failedTool, ossTools),
-  );
+  node.children.some((child) => childVisible(child, filter, query, failedTool, ossTools));
 
 const childVisible = (
   child: FileTreeNode,
@@ -116,9 +113,7 @@ const visibleChildren = (
   failedTool?: FailedTool | null,
   ossTools?: readonly string[],
 ): readonly FileTreeNode[] =>
-  node.children.filter((child) =>
-    childVisible(child, filter, query, failedTool, ossTools),
-  );
+  node.children.filter((child) => childVisible(child, filter, query, failedTool, ossTools));
 
 interface LevelArgs {
   readonly open: ReadonlySet<string>;
@@ -137,13 +132,7 @@ const pushChildren = (
   level: number,
   args: LevelArgs,
 ): void => {
-  const children = visibleChildren(
-    node,
-    args.filter,
-    args.query,
-    args.failedTool,
-    args.ossTools,
-  );
+  const children = visibleChildren(node, args.filter, args.query, args.failedTool, args.ossTools);
   const cap = args.shown[node.path] ?? CHILD_LIMIT;
   const capped = children.length > cap;
   const slice = capped ? children.slice(0, cap) : children;
@@ -165,12 +154,7 @@ const pushChildren = (
 
 /** Recurse into an already-pushed folder row when it reads as open.
  * A non-empty query auto-expands every ancestor of a match. */
-const pushOpen = (
-  rows: VisibleRow[],
-  node: FileTreeNode,
-  level: number,
-  args: LevelArgs,
-): void => {
+const pushOpen = (rows: VisibleRow[], node: FileTreeNode, level: number, args: LevelArgs): void => {
   if (node.isFile) {
     return;
   }
@@ -201,9 +185,7 @@ export const flattenVisible = (
     ...(ossTools === undefined ? {} : { ossTools }),
   };
   root.children
-    .filter((child) =>
-      childVisible(child, filter, args.query, failedTool, ossTools),
-    )
+    .filter((child) => childVisible(child, filter, args.query, failedTool, ossTools))
     .forEach((child, index, siblings) => {
       rows.push({
         node: child,

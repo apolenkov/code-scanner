@@ -13,9 +13,7 @@ import {
 import type { PiDetectorOptions } from "./pi.detector.js";
 
 vi.mock("node:fs/promises", async (importOriginal) =>
-  (await import("./pi.detector.fs-mock.fixture.js")).mockNodeFsPromises(
-    importOriginal,
-  ),
+  (await import("./pi.detector.fs-mock.fixture.js")).mockNodeFsPromises(importOriginal),
 );
 const good = verdictJsonl(verdict([]));
 
@@ -271,29 +269,22 @@ describe("pi.detector", () => {
     ["whatever the provider says", "pi-stop-other"],
     ["constructor", "pi-stop-other"],
     ["__proto__", "pi-stop-other"],
-  ])(
-    "stopReason %s on every attempt → error %s with summed usage",
-    async (stopReason, code) => {
-      const spawn = sequenceSpawn([verdictJsonl(verdict([]), stopReason)]);
-      const result = await detector({ spawnImpl: spawn }).scan(
-        input(item("x")),
-      );
-      expect(result).toEqual({
-        status: "error",
-        code,
-        usage: { input: 300, output: 60, attempts: 3 },
-      });
-      expect(spawn).toHaveBeenCalledTimes(3);
-    },
-  );
+  ])("stopReason %s on every attempt → error %s with summed usage", async (stopReason, code) => {
+    const spawn = sequenceSpawn([verdictJsonl(verdict([]), stopReason)]);
+    const result = await detector({ spawnImpl: spawn }).scan(input(item("x")));
+    expect(result).toEqual({
+      status: "error",
+      code,
+      usage: { input: 300, output: 60, attempts: 3 },
+    });
+    expect(spawn).toHaveBeenCalledTimes(3);
+  });
 
   it.each(["length", "max_tokens"])(
     "stopReason %s → single call, error pi-stop-length (same input reproduces it)",
     async (stopReason) => {
       const spawn = sequenceSpawn([verdictJsonl(verdict([]), stopReason)]);
-      const result = await detector({ spawnImpl: spawn }).scan(
-        input(item("x")),
-      );
+      const result = await detector({ spawnImpl: spawn }).scan(input(item("x")));
       expect(result).toEqual({
         status: "error",
         code: "pi-stop-length",
@@ -316,9 +307,7 @@ describe("pi.detector", () => {
   });
 
   it("another provider error text keeps the retried pi-stop-error", async () => {
-    const spawn = sequenceSpawn([
-      providerErrorJsonl("502: upstream connect error or disconnect"),
-    ]);
+    const spawn = sequenceSpawn([providerErrorJsonl("502: upstream connect error or disconnect")]);
     const result = await detector({ spawnImpl: spawn }).scan(input(item("x")));
     expect(result).toEqual({
       status: "error",

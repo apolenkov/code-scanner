@@ -88,9 +88,10 @@ describe("decodeScanSummary", () => {
   });
 
   it("accepts timings without layaCallMs and drops a legacy one", () => {
-    expect(
-      decodeScanSummary({ timings: { totalWallMs: 9, piCallMs: 4 } }).timings,
-    ).toEqual({ totalWallMs: 9, piCallMs: 4 });
+    expect(decodeScanSummary({ timings: { totalWallMs: 9, piCallMs: 4 } }).timings).toEqual({
+      totalWallMs: 9,
+      piCallMs: 4,
+    });
     expect(
       decodeScanSummary({
         timings: { totalWallMs: 9, layaCallMs: 3, piCallMs: 4 },
@@ -137,12 +138,10 @@ describe("decodeScanSummary", () => {
 
   it("rejects a threshold on full mode and a missing one on triage", () => {
     expect(
-      decodeScanSummary({ pi: { piCoverage: { ...coverage, threshold: 0.3 } } })
-        .pi?.piCoverage,
+      decodeScanSummary({ pi: { piCoverage: { ...coverage, threshold: 0.3 } } }).pi?.piCoverage,
     ).toBeUndefined();
     expect(
-      decodeScanSummary({ pi: { piCoverage: { ...coverage, mode: "triage" } } })
-        .pi?.piCoverage,
+      decodeScanSummary({ pi: { piCoverage: { ...coverage, mode: "triage" } } }).pi?.piCoverage,
     ).toBeUndefined();
   });
 });
@@ -184,10 +183,7 @@ describe("scanFromRow request_json", () => {
     [JSON.stringify({ ...valid, maxFileBytes: -1 }), "maxFileBytes"],
     [JSON.stringify({ ...valid, inputHashes: {} }), "inputHashes"],
     [JSON.stringify({ ...valid, detectors: [1] }), "detectors"],
-    [
-      JSON.stringify({ ...valid, piReviewProvenance: { providerId: "x" } }),
-      "piReviewProvenance",
-    ],
+    [JSON.stringify({ ...valid, piReviewProvenance: { providerId: "x" } }), "piReviewProvenance"],
   ])("throws the history error for %s", (request, field) => {
     expect(() => scanFromRow(rowWith(request))).toThrow(
       `history: scans.request_json holds invalid ${field}`,

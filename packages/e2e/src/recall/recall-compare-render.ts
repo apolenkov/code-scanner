@@ -33,17 +33,13 @@ export interface ComparisonInput {
   readonly credentialCases: readonly string[];
 }
 
-const cell = (value: number | null): string =>
-  value === null ? NO_DATA : String(value);
+const cell = (value: number | null): string => (value === null ? NO_DATA : String(value));
 
 const EMPTY: Counts = { tp: 0, fn: 0, fp: 0, recall: null, precision: null };
 
 /** The table row without the wall time: the part that must repeat exactly
  * when the measurement is repeated, and that the evidence page must contain. */
-export const credentialRowPrefix = ({
-  label,
-  metrics,
-}: ComparisonRow): string => {
+export const credentialRowPrefix = ({ label, metrics }: ComparisonRow): string => {
   const counts = metrics.byKind[CREDENTIAL] ?? EMPTY;
   return `| ${label} | ${counts.tp} | ${counts.fn} | ${counts.fp} | ${cell(counts.recall)} | ${cell(counts.precision)} | ${metrics.falsePositivesInClean} | ${metrics.hardNeg.hit} / ${metrics.hardNeg.total} | ${metrics.unlocated} |`;
 };
@@ -62,9 +58,7 @@ const otherKindsTable = (scanner: StreamMetrics): string[] => [
     .map(([kind, counts]) => {
       const contract = scanner.contract.byKind[kind];
       const expected =
-        contract === undefined
-          ? NO_DATA
-          : `${contract.found} / ${contract.expected}`;
+        contract === undefined ? NO_DATA : `${contract.found} / ${contract.expected}`;
       return `| ${kind} | ${counts.tp} | ${counts.fn} | ${counts.fp} | ${cell(counts.recall)} | ${cell(counts.precision)} | ${expected} |`;
     }),
 ];
@@ -72,11 +66,9 @@ const otherKindsTable = (scanner: StreamMetrics): string[] => [
 const missedCredentials = (
   metrics: StreamMetrics,
   credentialCases: ReadonlySet<string>,
-): ReadonlySet<string> =>
-  new Set(metrics.missed.filter((caseId) => credentialCases.has(caseId)));
+): ReadonlySet<string> => new Set(metrics.missed.filter((caseId) => credentialCases.has(caseId)));
 
-const list = (ids: readonly string[]): string =>
-  ids.length === 0 ? "none" : ids.join(", ");
+const list = (ids: readonly string[]): string => (ids.length === 0 ? "none" : ids.join(", "));
 
 const differenceLines = (input: ComparisonInput): string[] => {
   const cases = new Set(input.credentialCases);
@@ -88,9 +80,7 @@ const differenceLines = (input: ComparisonInput): string[] => {
       const onlyScanner = [...rowMissed]
         .filter((id) => !scannerMissed.has(id))
         .toSorted(compareText);
-      const onlyRow = [...scannerMissed]
-        .filter((id) => !rowMissed.has(id))
-        .toSorted(compareText);
+      const onlyRow = [...scannerMissed].filter((id) => !rowMissed.has(id)).toSorted(compareText);
       return [
         `- ${row.label}: found only by oss: ${list(onlyScanner)}; found only by this run: ${list(onlyRow)}`,
       ];

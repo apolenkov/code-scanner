@@ -27,12 +27,7 @@ const exclusionDeps = (detectors: readonly Detector[]): ScanDeps => {
   return {
     ...base,
     discovery: {
-      list: () =>
-        Promise.resolve([
-          entry("a.ts"),
-          entry("b.bin"),
-          entry("link.ts", 0o12_0000),
-        ]),
+      list: () => Promise.resolve([entry("a.ts"), entry("b.bin"), entry("link.ts", 0o12_0000)]),
     },
     fileSource: {
       read: (e, options) =>
@@ -46,19 +41,14 @@ const exclusionDeps = (detectors: readonly Detector[]): ScanDeps => {
 describe("runScan", () => {
   it("piMaxFiles: pi is called exactly N times in sorted order", async () => {
     const files = new Map(
-      ["c.ts", "a.ts", "b.ts"].map(
-        (p) => [p, { text: p }] as [string, { text: string }],
-      ),
+      ["c.ts", "a.ts", "b.ts"].map((p) => [p, { text: p }] as [string, { text: string }]),
     );
     const pi = detectorStub("pi", () => okResult([]));
     const out = await runScan(
       { ...BASE_CONFIG, streams: ["pi"], piMaxFiles: 2 },
       depsFor(files, [pi]),
     );
-    expect([...pi.calls].sort((a, b) => a.localeCompare(b))).toEqual([
-      "a.ts",
-      "b.ts",
-    ]);
+    expect([...pi.calls].sort((a, b) => a.localeCompare(b))).toEqual(["a.ts", "b.ts"]);
     expect(out.usage.piCalls).toBe(2);
     expect(out.coverage.pi).toEqual({
       checked: 2,
@@ -88,10 +78,7 @@ describe("runScan", () => {
       findings: [],
       usage: { input: 10, output: 5 },
     }));
-    const out = await runScan(
-      { ...BASE_CONFIG, streams: ["pi"] },
-      depsFor(files, [pi]),
-    );
+    const out = await runScan({ ...BASE_CONFIG, streams: ["pi"] }, depsFor(files, [pi]));
     expect(out.usage).toEqual({
       piTokens: { input: 10, output: 5 },
       piCalls: 1,
@@ -175,10 +162,7 @@ describe("runScan", () => {
       status: "skipped",
       reason: "pi-file-too-large",
     }));
-    const out = await runScan(
-      { ...BASE_CONFIG, streams: ["pi"] },
-      depsFor(files, [pi]),
-    );
+    const out = await runScan({ ...BASE_CONFIG, streams: ["pi"] }, depsFor(files, [pi]));
     expect(out.coverage.pi).toEqual({ checked: 0, skipped: 1, errors: 0 });
     // A stream that never checked the file grants no "proven clean"
     // (spec finding-model) — the verdict is a generic detector skip.
@@ -213,10 +197,7 @@ describe("runScan", () => {
       code: "pi-timeout",
       usage: { input: 3, output: 1 },
     }));
-    const out = await runScan(
-      { ...BASE_CONFIG, streams: ["pi"] },
-      depsFor(files, [pi]),
-    );
+    const out = await runScan({ ...BASE_CONFIG, streams: ["pi"] }, depsFor(files, [pi]));
     expect(out.usage.piTokens).toEqual({ input: 3, output: 1 });
   });
 
@@ -241,9 +222,7 @@ describe("runScan", () => {
       "oss",
       (input) =>
         okResult(
-          input.item.path === "big.bin"
-            ? [rawFinding("credential-secret", 4, "oss@test")]
-            : [],
+          input.item.path === "big.bin" ? [rawFinding("credential-secret", 4, "oss@test")] : [],
         ),
       true,
     );
@@ -257,9 +236,7 @@ describe("runScan", () => {
     expect([...oss.calls].sort()).toEqual(["big.bin", "plain.ts"]);
     expect(agw.calls).toEqual(["plain.ts"]);
     expect(pi.calls).toEqual(["plain.ts"]);
-    expect(out.files.find((f) => f.path === "big.bin")?.verdict).toBe(
-      "flagged",
-    );
+    expect(out.files.find((f) => f.path === "big.bin")?.verdict).toBe("flagged");
     // The repo-side result on the unread file is reported as a skip.
     expect(out.coverage.oss).toEqual({ checked: 1, skipped: 1, errors: 0 });
     expect(out.coverage.agw).toEqual({ checked: 1, skipped: 1, errors: 0 });
@@ -272,20 +249,10 @@ describe("runScan", () => {
       ["a.ts", { text: "a" }],
     ]);
     const make = () =>
-      detectorStub("oss", () =>
-        okResult([rawFinding("internal-domain", 1, "oss@test")]),
-      );
-    const one = await runScan(
-      { ...BASE_CONFIG, streams: ["oss"] },
-      depsFor(files, [make()]),
-    );
-    const two = await runScan(
-      { ...BASE_CONFIG, streams: ["oss"] },
-      depsFor(files, [make()]),
-    );
-    expect(one.findings.map((f) => f.id)).toEqual(
-      two.findings.map((f) => f.id),
-    );
+      detectorStub("oss", () => okResult([rawFinding("internal-domain", 1, "oss@test")]));
+    const one = await runScan({ ...BASE_CONFIG, streams: ["oss"] }, depsFor(files, [make()]));
+    const two = await runScan({ ...BASE_CONFIG, streams: ["oss"] }, depsFor(files, [make()]));
+    expect(one.findings.map((f) => f.id)).toEqual(two.findings.map((f) => f.id));
     expect(one.files).toEqual(two.files);
   });
 
@@ -299,12 +266,8 @@ describe("runScan", () => {
       ["Z.ts", { text: "same", sha: "same" }],
       ["a.ts", { text: "same", sha: "same" }],
     ]);
-    const oss = detectorStub("oss", () =>
-      okResult([rawFinding("credential-secret", 1, "oss@1")]),
-    );
-    const agw = detectorStub("agw", () =>
-      okResult([rawFinding("credential-secret", 1, "agw@1")]),
-    );
+    const oss = detectorStub("oss", () => okResult([rawFinding("credential-secret", 1, "oss@1")]));
+    const agw = detectorStub("agw", () => okResult([rawFinding("credential-secret", 1, "agw@1")]));
     const out = await runScan(
       { ...BASE_CONFIG, streams: ["oss", "agw"] },
       depsFor(files, [oss, agw]),
@@ -368,18 +331,11 @@ describe("runScan read-phase exclusions under Pi", () => {
     const oss = detectorStub(
       "oss",
       ({ item }) =>
-        okResult(
-          item.path === "b.bin"
-            ? [rawFinding("credential-secret", 1, "oss@test")]
-            : [],
-        ),
+        okResult(item.path === "b.bin" ? [rawFinding("credential-secret", 1, "oss@test")] : []),
       true,
     );
     const pi = detectorStub("pi", () => okResult([]));
-    const out = await runScan(
-      { ...BASE_CONFIG, streams: ["oss", "pi"] },
-      exclusionDeps([oss, pi]),
-    );
+    const out = await runScan({ ...BASE_CONFIG, streams: ["oss", "pi"] }, exclusionDeps([oss, pi]));
 
     const binary = out.files.find(({ path }) => path === "b.bin");
     expect(binary).toMatchObject({

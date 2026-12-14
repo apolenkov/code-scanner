@@ -57,19 +57,15 @@ const e2eDirectories = async (root: string): Promise<string[]> =>
   (await readdir(root, { withFileTypes: true }))
     .filter(
       (entry) =>
-        entry.isDirectory() &&
-        E2E_TEMP_PREFIXES.some((prefix) => entry.name.startsWith(prefix)),
+        entry.isDirectory() && E2E_TEMP_PREFIXES.some((prefix) => entry.name.startsWith(prefix)),
     )
     .map((entry) => join(root, entry.name));
 
 /** E2E-owned leftovers inside one run directory; nothing outside it is read. */
-const listLeftoverTempDirs = async (
-  runDir: string,
-): Promise<readonly string[]> => {
+const listLeftoverTempDirs = async (runDir: string): Promise<readonly string[]> => {
   const leftovers = await e2eDirectories(runDir);
   const sandboxes = (await readdir(runDir, { withFileTypes: true })).filter(
-    (entry) =>
-      entry.isDirectory() && entry.name.startsWith("codescan-test-root-"),
+    (entry) => entry.isDirectory() && entry.name.startsWith("codescan-test-root-"),
   );
   for (const sandbox of sandboxes) {
     const path = join(runDir, sandbox.name);
@@ -80,12 +76,7 @@ const listLeftoverTempDirs = async (
       if (hasTmp) leftovers.push(...(await e2eDirectories(join(path, "tmp"))));
     } catch (error: unknown) {
       // A sandbox may vanish between the two directory listings.
-      if (!(
-        error instanceof Error &&
-        "code" in error &&
-        error.code === "ENOENT"
-      ))
-        throw error;
+      if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
     }
   }
   return leftovers;
@@ -97,10 +88,7 @@ const isMain = ((): boolean => {
   const entry = process.argv[1];
   if (entry === undefined) return false;
   try {
-    return (
-      realpathSync(fileURLToPath(import.meta.url)) ===
-      realpathSync(resolve(entry))
-    );
+    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(resolve(entry));
   } catch {
     return false;
   }
@@ -114,14 +102,10 @@ const USAGE =
 const checkRunDir = async (runDir: string): Promise<boolean> => {
   // A failed listing is itself a failure of the check: report it instead of
   // exiting 0 on an unhandled rejection.
-  const leftover = await listLeftoverTempDirs(runDir).catch(
-    (error: unknown) => {
-      process.stderr.write(
-        `e2e temp-directory check failed: ${String(error)}\n`,
-      );
-      return undefined;
-    },
-  );
+  const leftover = await listLeftoverTempDirs(runDir).catch((error: unknown) => {
+    process.stderr.write(`e2e temp-directory check failed: ${String(error)}\n`);
+    return undefined;
+  });
   if (leftover === undefined) return false;
   if (leftover.length > 0) {
     process.stderr.write(
@@ -149,14 +133,11 @@ const runScoped = async (command: string, args: string[]): Promise<number> => {
     for (const signal of ["SIGTERM", "SIGHUP"] as const)
       process.on(signal, () => child.kill(signal));
     child.on("error", (error) => {
-      process.stderr.write(
-        `e2e run failed to start ${command}: ${error.message}\n`,
-      );
+      process.stderr.write(`e2e run failed to start ${command}: ${error.message}\n`);
       done(1);
     });
     child.on("close", (code, signal) => {
-      if (signal !== null)
-        process.stderr.write(`e2e run: ${command} ended with ${signal}\n`);
+      if (signal !== null) process.stderr.write(`e2e run: ${command} ended with ${signal}\n`);
       done(code ?? 1);
     });
   });

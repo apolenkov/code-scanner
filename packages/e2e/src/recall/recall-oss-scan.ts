@@ -22,9 +22,7 @@ import { createOssDetector } from "@codescan/detectors";
 import { CORPUS_DOMAINS } from "./recall-bank.fixture.js";
 
 export const scanOss = async (repoDir: string) => {
-  const trackedPaths = new Set(
-    (await listTrackedFiles(repoDir)).map((entry) => entry.path),
-  );
+  const trackedPaths = new Set((await listTrackedFiles(repoDir)).map((entry) => entry.path));
   const detector = createOssDetector({
     repoRoot: repoDir,
     trackedPaths,

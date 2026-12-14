@@ -15,27 +15,9 @@ export const NONE: readonly ExpectedStream[] = [];
 export type Mode = "assign" | "comment" | "prose" | "block";
 export type CasePlacement = "inline" | "header" | "footer";
 export type FileLayout =
-  | "tail-100k"
-  | "large"
-  | "windowed"
-  | "long-line"
-  | "binary"
-  | "zip"
-  | "docx"
-  | "dup";
+  "tail-100k" | "large" | "windowed" | "long-line" | "binary" | "zip" | "docx" | "dup";
 export type FormatName =
-  | "ts"
-  | "py"
-  | "env"
-  | "yaml"
-  | "json"
-  | "properties"
-  | "tf"
-  | "sh"
-  | "md"
-  | "txt"
-  | "csv"
-  | "bin";
+  "ts" | "py" | "env" | "yaml" | "json" | "properties" | "tf" | "sh" | "md" | "txt" | "csv" | "bin";
 
 export interface CaseSpec {
   readonly family: string;

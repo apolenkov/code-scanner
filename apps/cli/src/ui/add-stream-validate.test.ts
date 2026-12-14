@@ -100,14 +100,7 @@ describe("retry ignores body ossTools", () => {
       manifest: () => [{ path: "a.ts" }],
     } as unknown as Parameters<typeof assertStreamRequest>[0];
     expect(() =>
-      assertStreamRequest(
-        store,
-        "s1",
-        scan,
-        [],
-        { detectorId: "oss", ossTools: ["fio"] },
-        "retry",
-      ),
+      assertStreamRequest(store, "s1", scan, [], { detectorId: "oss", ossTools: ["fio"] }, "retry"),
     ).toThrow(expect.objectContaining({ code: "invalid-request" }));
   });
 });

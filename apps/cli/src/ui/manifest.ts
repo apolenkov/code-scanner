@@ -45,13 +45,9 @@ export const manifestEntriesForTarget = (
       paths.has(entry.path) ||
       !GIT_TRACKED_MODES.has(entry.mode)
     ) {
-      throw new UiApiError(
-        "resume-mismatch",
-        "saved tracked-file manifest is invalid",
-        {
-          reason: "manifest-invalid",
-        },
-      );
+      throw new UiApiError("resume-mismatch", "saved tracked-file manifest is invalid", {
+        reason: "manifest-invalid",
+      });
     }
     paths.add(entry.path);
     return {

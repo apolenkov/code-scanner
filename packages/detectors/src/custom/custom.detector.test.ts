@@ -56,10 +56,7 @@ const fetchResponding =
   () =>
     Promise.resolve(jsonResponse(status, body));
 
-const commandDetector = (
-  stdout: string,
-  configOver: Partial<CustomCommandConfig> = {},
-) =>
+const commandDetector = (stdout: string, configOver: Partial<CustomCommandConfig> = {}) =>
   createCustomDetector(
     {
       id: "mytool",
@@ -108,9 +105,7 @@ describe("custom command detector", () => {
     ].join("\n");
     const detector = commandDetector(stdout);
     const result = await detector.scan(
-      input(
-        item("const x = 1;\n// Автор: Иван Петров\nhost northwind.example\n"),
-      ),
+      input(item("const x = 1;\n// Автор: Иван Петров\nhost northwind.example\n")),
     );
     expect(result.status).toBe("ok");
     if (result.status !== "ok") return;
@@ -177,9 +172,7 @@ describe("custom command detector", () => {
     const result = await detector.scan(input(item("northwind.example\n")));
     if (result.status !== "ok") throw new Error("expected ok");
     expect(result.findings).toHaveLength(1);
-    expect(result.diagnostics?.map((d) => d.code)).toContain(
-      "custom-line-invalid",
-    );
+    expect(result.diagnostics?.map((d) => d.code)).toContain("custom-line-invalid");
   });
 
   it("non-zero exit → error custom-exit, never throws", async () => {
@@ -226,9 +219,7 @@ describe("custom command detector", () => {
       },
       { envImpl: { PATH: "/bin", HOME: "/tmp" }, cwd: process.cwd() },
     );
-    const result = await detector.scan(
-      input(item("first\nhas NEEDLE here\nthird\n")),
-    );
+    const result = await detector.scan(input(item("first\nhas NEEDLE here\nthird\n")));
     if (result.status !== "ok") throw new Error("expected ok");
     expect(result.findings).toEqual([
       expect.objectContaining({
@@ -300,9 +291,7 @@ describe("custom http detector", () => {
     const result = await detector.scan(input(item("Иван\n")));
     if (result.status !== "ok") throw new Error("expected ok");
     expect(result.findings).toHaveLength(0);
-    expect(result.diagnostics?.map((d) => d.code)).toContain(
-      "custom-kind-unmapped",
-    );
+    expect(result.diagnostics?.map((d) => d.code)).toContain("custom-kind-unmapped");
   });
 
   it("an own kindMap key wins even when it shadows Object.prototype", async () => {
@@ -386,26 +375,21 @@ describe("custom http detector", () => {
       first: { start: 7, end: 11 },
       lines: [2, 1],
     },
-  ])(
-    "duplicate originals reserve distinct occurrences: $label",
-    async ({ first, lines }) => {
-      const detector = httpDetector({
-        status: 200,
-        body: {
-          entities: [
-            { type: "PERSON", original: "Иван", ...first },
-            { type: "PERSON", original: "Иван" },
-          ],
-        },
-      });
-      const result = await detector.scan(input(item("Иван x\nИван y\n")));
-      if (result.status !== "ok") throw new Error("expected ok");
-      expect(result.findings).toHaveLength(2);
-      expect(result.findings.map((finding) => finding.span?.startLine)).toEqual(
-        lines,
-      );
-    },
-  );
+  ])("duplicate originals reserve distinct occurrences: $label", async ({ first, lines }) => {
+    const detector = httpDetector({
+      status: 200,
+      body: {
+        entities: [
+          { type: "PERSON", original: "Иван", ...first },
+          { type: "PERSON", original: "Иван" },
+        ],
+      },
+    });
+    const result = await detector.scan(input(item("Иван x\nИван y\n")));
+    if (result.status !== "ok") throw new Error("expected ok");
+    expect(result.findings).toHaveLength(2);
+    expect(result.findings.map((finding) => finding.span?.startLine)).toEqual(lines);
+  });
 
   it("http failure → error result with stable code, never throws", async () => {
     const detector = httpDetector({ status: 500, body: {} });
@@ -433,17 +417,12 @@ describe("custom http detector", () => {
     const result = await detector.scan(input(item("Иван\n")));
     if (result.status !== "ok") throw new Error("expected ok");
     expect(result.findings).toHaveLength(1);
-    expect(result.diagnostics?.map((d) => d.code)).toContain(
-      "custom-entity-invalid",
-    );
+    expect(result.diagnostics?.map((d) => d.code)).toContain("custom-entity-invalid");
   });
 
   it("sends path+text body and resolved secret header", async () => {
     const calls: RequestInit[] = [];
-    const fetchImpl = ((
-      _u: Parameters<typeof fetch>[0] | URL,
-      init?: RequestInit,
-    ) => {
+    const fetchImpl = ((_u: Parameters<typeof fetch>[0] | URL, init?: RequestInit) => {
       if (init !== undefined) calls.push(init);
       return Promise.resolve(jsonResponse(200, { entities: [] }));
     }) as CustomFetch;

@@ -18,8 +18,7 @@ export interface PiBatchEntry {
 }
 
 export type PiBatchVerdict =
-  | { readonly ok: true; readonly entries: readonly PiBatchEntry[] }
-  | { readonly ok: false };
+  { readonly ok: true; readonly entries: readonly PiBatchEntry[] } | { readonly ok: false };
 
 export interface BatchMemberVerification {
   readonly verified: readonly PiVerdictFinding[];
@@ -72,9 +71,7 @@ const step = (state: ScanState, char: string): ScanState | undefined => {
   if (!CLOSERS.has(char)) {
     return state;
   }
-  return state.stack.at(-1) === char
-    ? { ...state, stack: state.stack.slice(0, -1) }
-    : undefined;
+  return state.stack.at(-1) === char ? { ...state, stack: state.stack.slice(0, -1) } : undefined;
 };
 
 /**
@@ -91,11 +88,7 @@ export const batchClosers = (candidate: string): string => {
     }
     state = next;
   }
-  if (
-    state.inString ||
-    state.stack.length === 0 ||
-    state.stack.length > MAX_REPAIR_CLOSERS
-  ) {
+  if (state.inString || state.stack.length === 0 || state.stack.length > MAX_REPAIR_CLOSERS) {
     return "";
   }
   return state.stack.toReversed().join("");
@@ -106,10 +99,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const ENTRY_KEYS = new Set(["file", "findings"]);
 
-const toEntry = (
-  value: unknown,
-  fileCount: number,
-): PiBatchEntry | undefined => {
+const toEntry = (value: unknown, fileCount: number): PiBatchEntry | undefined => {
   if (!isRecord(value) || !Object.keys(value).every((k) => ENTRY_KEYS.has(k))) {
     return undefined;
   }
@@ -125,9 +115,7 @@ const toEntry = (
   }
   // The strict per-file verdict schema validates each finding record.
   const verdict = parsePiVerdict(JSON.stringify({ findings }));
-  return verdict === undefined
-    ? undefined
-    : { file, findings: verdict.findings };
+  return verdict === undefined ? undefined : { file, findings: verdict.findings };
 };
 
 const parseCandidate = (candidate: string): unknown => {
@@ -146,10 +134,7 @@ const parseCandidate = (candidate: string): unknown => {
  * missing closing brackets; anything else fails — the caller falls back
  * to the per-file path for the whole sub-batch.
  */
-export const parsePiBatchVerdict = (
-  text: string,
-  fileCount: number,
-): PiBatchVerdict => {
+export const parsePiBatchVerdict = (text: string, fileCount: number): PiBatchVerdict => {
   const candidate = extractJsonCandidate(text);
   if (candidate === undefined) {
     return { ok: false };

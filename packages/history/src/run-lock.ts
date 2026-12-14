@@ -35,21 +35,12 @@ export const inWriteTransaction = <T>(db: DatabaseSync, fn: () => T): T => {
 };
 
 export interface RunLock {
-  readonly acquireRun: (
-    scanId: string,
-    owner: string,
-    staleMs: number,
-  ) => string | undefined;
+  readonly acquireRun: (scanId: string, owner: string, staleMs: number) => string | undefined;
   readonly pulseRun: (token: string) => RunLockPulse;
   readonly releaseRun: (token: string) => void;
   readonly requestStop: (scanId: string, staleMs?: number) => boolean;
-  readonly lockState: (
-    scanId: string,
-    staleMs?: number,
-  ) => RunLockSnapshot | undefined;
-  readonly currentRun: (
-    staleMs?: number,
-  ) => { readonly scanId: string } | undefined;
+  readonly lockState: (scanId: string, staleMs?: number) => RunLockSnapshot | undefined;
+  readonly currentRun: (staleMs?: number) => { readonly scanId: string } | undefined;
   /** Throws HistoryOwnershipError when owner is given but no longer owns
    * the lock or does not own `scanId`, or when owner is omitted while any
    * run owns it. Call inside a write transaction (IMMEDIATE) so the check
@@ -79,16 +70,10 @@ const prepareRunLockStatements = (db: DatabaseSync) => ({
      WHERE run_lock.owner_token = excluded.owner_token
         OR run_lock.heartbeat_at < ?`,
   ),
-  pulse: db.prepare(
-    "UPDATE run_lock SET heartbeat_at = ? WHERE owner_token = ?",
-  ),
-  lockByToken: db.prepare(
-    "SELECT scan_id, stop_requested FROM run_lock WHERE owner_token = ?",
-  ),
+  pulse: db.prepare("UPDATE run_lock SET heartbeat_at = ? WHERE owner_token = ?"),
+  lockByToken: db.prepare("SELECT scan_id, stop_requested FROM run_lock WHERE owner_token = ?"),
   anyLock: db.prepare("SELECT 1 FROM run_lock WHERE id = 1"),
-  currentRun: db.prepare(
-    "SELECT scan_id FROM run_lock WHERE id = 1 AND heartbeat_at >= ?",
-  ),
+  currentRun: db.prepare("SELECT scan_id FROM run_lock WHERE id = 1 AND heartbeat_at >= ?"),
   release: db.prepare("DELETE FROM run_lock WHERE owner_token = ?"),
   requestStopStmt: db.prepare(
     `UPDATE run_lock SET stop_requested = 1
@@ -102,11 +87,7 @@ const prepareRunLockStatements = (db: DatabaseSync) => ({
 
 type RunLockStatements = ReturnType<typeof prepareRunLockStatements>;
 
-const owns = (
-  stmts: RunLockStatements,
-  owner: string | undefined,
-  scanId?: string,
-): boolean => {
+const owns = (stmts: RunLockStatements, owner: string | undefined, scanId?: string): boolean => {
   if (owner === undefined) {
     return stmts.anyLock.get() === undefined;
   }
@@ -144,8 +125,7 @@ export const createRunLock = (db: DatabaseSync, now: () => number): RunLock => {
   const stmts = prepareRunLockStatements(db);
   return {
     acquireRun: (scanId, owner, staleMs) =>
-      stmts.acquire.run(owner, process.pid, scanId, now(), now() - staleMs)
-        .changes > 0
+      stmts.acquire.run(owner, process.pid, scanId, now(), now() - staleMs).changes > 0
         ? owner
         : undefined,
     pulseRun: (token) => {

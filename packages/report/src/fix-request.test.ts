@@ -31,9 +31,7 @@ describe("renderFixRequest", () => {
     ];
     const request = renderFixRequest(findings, "/repo", false);
     // Section order follows KIND_ORDER: credential-secret before person-name.
-    expect(request.indexOf("credential-secret")).toBeLessThan(
-      request.indexOf("person-name"),
-    );
+    expect(request.indexOf("credential-secret")).toBeLessThan(request.indexOf("person-name"));
     expect(request).toContain("`b.ts:L1`");
     expect(request).toContain("`a.ts:L2`");
     expect(request).toContain("`c.ts:L5`");
@@ -60,12 +58,7 @@ describe("renderFixRequest", () => {
   });
 
   it("lists all paths of a multi-path finding group", () => {
-    const single = makeFinding(
-      "a.ts",
-      "internal-domain",
-      3,
-      "x.northwind.example",
-    );
+    const single = makeFinding("a.ts", "internal-domain", 3, "x.northwind.example");
     const finding: Finding = { ...single, paths: ["a.ts", "lib/dup.ts"] };
     const request = renderFixRequest([finding], "/repo", false);
     expect(request).toContain("`a.ts:L3`");
@@ -101,23 +94,16 @@ describe("renderFixRequest", () => {
   });
 
   it("names the mask shape of the run width, the default one unchanged", () => {
-    const findings = [
-      makeFinding("a.ts", "credential-secret", 1, "supersecretkey123"),
-    ];
+    const findings = [makeFinding("a.ts", "credential-secret", 1, "supersecretkey123")];
     const line = (edge?: 0 | 1 | 2): string | undefined =>
       renderFixRequest(findings, "/repo", false, edge)
         .split("\n")
         .find((text) => text.startsWith("- Excerpts are masked"));
-    const legacy =
-      "- Excerpts are masked (`ab…yz [N]`): they are locators, not values.";
+    const legacy = "- Excerpts are masked (`ab…yz [N]`): they are locators, not values.";
     expect(line()).toBe(legacy);
     expect(line(2)).toBe(legacy);
-    expect(line(1)).toBe(
-      "- Excerpts are masked (`a…z [N]`): they are locators, not values.",
-    );
-    expect(line(0)).toBe(
-      "- Excerpts are masked (`… [N]`): they are locators, not values.",
-    );
+    expect(line(1)).toBe("- Excerpts are masked (`a…z [N]`): they are locators, not values.");
+    expect(line(0)).toBe("- Excerpts are masked (`… [N]`): they are locators, not values.");
   });
 
   it("reads the width back from masked excerpts when the caller has none", () => {
@@ -202,8 +188,7 @@ describe("renderFixRequest", () => {
       .find((line) => line.startsWith("Repository scanned: "))
       ?.slice("Repository scanned: ".length);
     expect(JSON.parse(targetLiteral ?? "")).toBe(hostileTarget);
-    const itemLine =
-      request.split("\n").find((line) => line.startsWith('- [ ] "')) ?? "";
+    const itemLine = request.split("\n").find((line) => line.startsWith('- [ ] "')) ?? "";
     const locatorLiteral = itemLine.slice(6, itemLine.indexOf(" — "));
     expect(JSON.parse(locatorLiteral)).toBe(`${hostilePath}:L1`);
     // Section structure intact: exactly the real headings exist once.
@@ -229,20 +214,13 @@ describe("renderFixRequest", () => {
     expect(request).not.toContain("<!--");
     expect(request).not.toContain("*em*");
     expect(request).not.toContain("src/`");
-    const header = request
-      .split("\n")
-      .find((line) => line.startsWith('#### "'));
+    const header = request.split("\n").find((line) => line.startsWith('#### "'));
     expect(JSON.parse(header?.slice(5) ?? "")).toBe(hostilePath);
     expect(request.match(/^## /gm)).toHaveLength(4);
   });
 
   it("routes Unicode line separators to the literal, not the code span", () => {
-    const finding = makeFinding(
-      "a\u2028b.ts",
-      "internal-domain",
-      3,
-      "x.northwind.example",
-    );
+    const finding = makeFinding("a\u2028b.ts", "internal-domain", 3, "x.northwind.example");
     const request = renderFixRequest([finding], "/repo", false);
     expect(request).toContain(String.raw`"a\u2028b\u002ets\u003aL3"`);
     expect(request).not.toContain("a\u2028b.ts");

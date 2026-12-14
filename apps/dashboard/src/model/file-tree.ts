@@ -10,8 +10,7 @@ export interface SeverityCounts {
 }
 
 /** Worst state of a node, driving the row glyph and sibling order. */
-export type TreeWorst =
-  "error" | "high" | "medium" | "low" | "clean" | "skipped";
+export type TreeWorst = "error" | "high" | "medium" | "low" | "clean" | "skipped";
 
 /** One file for the tree: severity from catalog findings, coverage from
  * the file row. Per-tool states ride along for the row chips. */
@@ -93,9 +92,7 @@ export const toTreeEntries = (
   }
   return files.map((file) => {
     const streams = file.streams ?? {};
-    const errorEntry = Object.entries(streams).find(
-      ([, state]) => state === "error",
-    );
+    const errorEntry = Object.entries(streams).find(([, state]) => state === "error");
     return {
       path: file.path,
       findings: counts.get(file.path) ?? 0,
@@ -198,14 +195,9 @@ const RANK_TO_WORST = (
   return index;
 }, {});
 
-const sortedChildren = (
-  children: Map<string, MutableNode>,
-): readonly FileTreeNode[] =>
+const sortedChildren = (children: Map<string, MutableNode>): readonly FileTreeNode[] =>
   [...children.values()]
-    .sort(
-      (left, right) =>
-        left.worstRank - right.worstRank || left.name.localeCompare(right.name),
-    )
+    .sort((left, right) => left.worstRank - right.worstRank || left.name.localeCompare(right.name))
     .map(freeze);
 
 /** Merge a lone directory chain (`a` → `b` → `c`) into one `a/b/c`
@@ -238,9 +230,7 @@ const freeze = (node: MutableNode): FileTreeNode => {
 };
 
 /** Build a directory tree; counts on every node include nested files. */
-export const buildFileTree = (
-  files: readonly FileTreeEntry[],
-): FileTreeNode => {
+export const buildFileTree = (files: readonly FileTreeEntry[]): FileTreeNode => {
   const root = emptyNode("", "");
   for (const file of files) {
     const parts = file.path.split("/").filter((part) => part.length > 0);
@@ -277,8 +267,7 @@ const freezeRoot = (root: MutableNode): FileTreeNode => ({
   skipped: root.skipped,
   clean: root.clean,
   files: root.files,
-  worst:
-    root.files === 0 ? "clean" : (RANK_TO_WORST[root.worstRank] ?? "clean"),
+  worst: root.files === 0 ? "clean" : (RANK_TO_WORST[root.worstRank] ?? "clean"),
   checked: root.checked,
   streams: {},
 });

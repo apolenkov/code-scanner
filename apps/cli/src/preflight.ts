@@ -42,11 +42,7 @@ export interface PreflightDeps {
    * process itself); gitleaks and pi keep the launch dir — a binary started
    * inside an untrusted repo could resolve a planted file through an empty
    * PATH entry (spec detector-custom). */
-  readonly exec: (
-    cmd: string,
-    args: readonly string[],
-    cwd?: string,
-  ) => Promise<ExecProbe>;
+  readonly exec: (cmd: string, args: readonly string[], cwd?: string) => Promise<ExecProbe>;
   /** Process env (injected — tests never touch the real one). */
   readonly env: Readonly<Record<string, string | undefined>>;
   /** Unauthenticated GET probe — resolves ok:false on connect/timeout. */
@@ -110,12 +106,9 @@ const foreignKeyIssue = (input: PreflightInput): string | undefined => {
 const envIssue = (envVar: string, stream: string): string =>
   `preflight: stream "${stream}" requires ${envVar} — export ${envVar}=...`;
 
-const execIssue = (detail: string, install: string): string =>
-  `preflight: ${install} (${detail})`;
+const execIssue = (detail: string, install: string): string => `preflight: ${install} (${detail})`;
 
-const gitleaksCheck = async (
-  deps: PreflightDeps,
-): Promise<readonly string[]> => {
+const gitleaksCheck = async (deps: PreflightDeps): Promise<readonly string[]> => {
   const version = await deps.exec("gitleaks", ["--version"]);
   if (!version.ok) {
     return [
@@ -136,21 +129,14 @@ const gitleaksCheck = async (
       ];
 };
 
-const ossCheck = async (
-  input: PreflightInput,
-  deps: PreflightDeps,
-): Promise<readonly string[]> => {
+const ossCheck = async (input: PreflightInput, deps: PreflightDeps): Promise<readonly string[]> => {
   const tools = input.ossTools ?? OSS_TOOLS;
   if (tools.length === 0) {
-    return [
-      'preflight: stream "oss" requires at least one OSS tool (gitleaks or fio)',
-    ];
+    return ['preflight: stream "oss" requires at least one OSS tool (gitleaks or fio)'];
   }
   const unknown = tools.find((tool) => !OSS_TOOL_SET.has(tool));
   if (unknown !== undefined) {
-    return [
-      `preflight: unknown OSS tool "${unknown}" — choose gitleaks or fio`,
-    ];
+    return [`preflight: unknown OSS tool "${unknown}" — choose gitleaks or fio`];
   }
   if (!tools.includes("gitleaks")) {
     return [];
@@ -158,10 +144,7 @@ const ossCheck = async (
   return gitleaksCheck(deps);
 };
 
-const piCheck = async (
-  input: PreflightInput,
-  deps: PreflightDeps,
-): Promise<readonly string[]> => {
+const piCheck = async (input: PreflightInput, deps: PreflightDeps): Promise<readonly string[]> => {
   const issues: string[] = [];
   const missing = missingPiProviderFields(input.piProvider);
   if (input.piProviderDeferred !== true && missing.length > 0) {
@@ -196,10 +179,7 @@ const piCheck = async (
   return issues;
 };
 
-const agwCheck = async (
-  input: PreflightInput,
-  deps: PreflightDeps,
-): Promise<readonly string[]> => {
+const agwCheck = async (input: PreflightInput, deps: PreflightDeps): Promise<readonly string[]> => {
   const issues: string[] = [];
   for (const envVar of ["AGW_API_KEY", "AGW_USER_ID"] as const) {
     if ((deps.env[envVar] ?? "").trim() === "") {
@@ -227,10 +207,7 @@ const externalChecks = async (
   ...(input.streams.includes("agw") ? await agwCheck(input, deps) : []),
 ];
 
-const customEnvIssues = (
-  spec: CustomDetectorSpec,
-  env: PreflightDeps["env"],
-): readonly string[] =>
+const customEnvIssues = (spec: CustomDetectorSpec, env: PreflightDeps["env"]): readonly string[] =>
   Object.values(spec.headersEnv ?? {})
     .filter((envVar) => (env[envVar] ?? "").trim() === "")
     .map(
@@ -290,8 +267,7 @@ export const runPreflight = async (
   const targetIssue = await gitTargetIssue(input.targetDir, deps);
   if (targetIssue !== undefined) issues.push(targetIssue);
 
-  if (input.streams.includes("oss"))
-    issues.push(...(await ossCheck(input, deps)));
+  if (input.streams.includes("oss")) issues.push(...(await ossCheck(input, deps)));
   const external = await externalChecks(input, deps);
   issues.push(...external, ...(await customChecks(input, deps)));
 

@@ -12,18 +12,13 @@ import { dirname, join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import {
-  stageScanDir,
-  stageTrackedGitleaksFiles,
-} from "./gitleaks-stage.adapter.js";
+import { stageScanDir, stageTrackedGitleaksFiles } from "./gitleaks-stage.adapter.js";
 
 const MAX_FILE_BYTES = 1024 * 1024;
 const roots: string[] = [];
 
 afterEach(() => {
-  roots
-    .splice(0)
-    .forEach((dir) => rmSync(dir, { recursive: true, force: true }));
+  roots.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true }));
 });
 
 const makeRoot = (): string => {
@@ -87,12 +82,7 @@ describe("staging names", () => {
       "../text/2/lib/z.jar_zip": "lib/z.jar",
       "../text/3/pkg_tar_gz": "pkg.tgz",
     });
-    expect([...tracked].sort()).toEqual([
-      "a/x.docx",
-      "a/y.xlsx",
-      "lib/z.jar",
-      "pkg.tgz",
-    ]);
+    expect([...tracked].sort()).toEqual(["a/x.docx", "a/y.xlsx", "lib/z.jar", "pkg.tgz"]);
     expect(existsSync(join(scanRoot, "a/x.docx.zip"))).toBe(true);
     expect(existsSync(join(scanRoot, "a/x.docx"))).toBe(false);
   });
@@ -102,11 +92,7 @@ describe("staging names", () => {
     write(repo, "b/small.bin", Buffer.from([0, 1, 2]));
     write(repo, "b/big.bin", Buffer.alloc(MAX_FILE_BYTES + 1, 1));
     write(repo, "b/pic.png", Buffer.from([0, 1]));
-    const { scanRoot, names } = await stage(repo, [
-      "b/small.bin",
-      "b/big.bin",
-      "b/pic.png",
-    ]);
+    const { scanRoot, names } = await stage(repo, ["b/small.bin", "b/big.bin", "b/pic.png"]);
     expect(Object.fromEntries(names)).toEqual({
       "b/small.bin.codescan.txt": "b/small.bin",
       "b/big.bin": "b/big.bin",
@@ -119,10 +105,7 @@ describe("staging names", () => {
     const repo = makeRoot();
     write(repo, "yarn.lock", "lock\n");
     write(repo, "sub/yarn.lock", "lock\n");
-    const { scanRoot, names } = await stage(repo, [
-      "yarn.lock",
-      "sub/yarn.lock",
-    ]);
+    const { scanRoot, names } = await stage(repo, ["yarn.lock", "sub/yarn.lock"]);
     expect(Object.fromEntries(names)).toEqual({
       "yarn.lock.codescan.txt": "yarn.lock",
       "sub/yarn.lock.codescan.txt": "sub/yarn.lock",
@@ -136,21 +119,14 @@ describe("staging names", () => {
     const repo = makeRoot();
     write(repo, "a/verification-metadata.xml", "xml\n");
     write(repo, "go.mod", "module x\n");
-    const { scanRoot, names } = await stage(repo, [
-      "a/verification-metadata.xml",
-      "go.mod",
-    ]);
+    const { scanRoot, names } = await stage(repo, ["a/verification-metadata.xml", "go.mod"]);
     expect(Object.fromEntries(names)).toEqual({
       "a/verification-metadata.codescan.xml": "a/verification-metadata.xml",
       "go.mod.codescan.txt": "go.mod",
     });
-    expect(
-      existsSync(join(scanRoot, "a/verification-metadata.codescan.xml")),
-    ).toBe(true);
+    expect(existsSync(join(scanRoot, "a/verification-metadata.codescan.xml"))).toBe(true);
     expect(existsSync(join(scanRoot, "go.mod.codescan.txt"))).toBe(true);
-    expect(existsSync(join(scanRoot, "a/verification-metadata.xml"))).toBe(
-      false,
-    );
+    expect(existsSync(join(scanRoot, "a/verification-metadata.xml"))).toBe(false);
     expect(existsSync(join(scanRoot, "go.mod"))).toBe(false);
   });
 
@@ -158,14 +134,9 @@ describe("staging names", () => {
     const repo = makeRoot();
     write(repo, "big.docx", Buffer.alloc(64, 1));
     const { scanRoot, names } = await stage(repo, ["big.docx"], 16);
-    expect([...names.keys()]).toEqual([
-      "big.docx.zip",
-      "../text/0/big.docx_zip",
-    ]);
+    expect([...names.keys()]).toEqual(["big.docx.zip", "../text/0/big.docx_zip"]);
     expect(existsSync(join(scanRoot, "big.docx.zip"))).toBe(true);
-    expect(readFileSync(join(scanRoot, "../text/0/big.docx_zip"))).toEqual(
-      Buffer.alloc(64, 1),
-    );
+    expect(readFileSync(join(scanRoot, "../text/0/big.docx_zip"))).toEqual(Buffer.alloc(64, 1));
   });
 
   it.each([
@@ -228,8 +199,6 @@ describe("scan dir", () => {
     expect(staged.ok).toBe(true);
     if (!staged.ok) return;
     expect(statSync(staged.paths.unpackPath).mode & 0o777).toBe(0o700);
-    expect(staged.paths.unpackPath.startsWith(staged.paths.scanRoot)).toBe(
-      false,
-    );
+    expect(staged.paths.unpackPath.startsWith(staged.paths.scanRoot)).toBe(false);
   });
 });

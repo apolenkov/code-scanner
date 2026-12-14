@@ -15,16 +15,12 @@ import type { PiBatchPorts } from "./pi-batch.js";
 import { createPiBatchScan } from "./pi-batch.js";
 
 const usageOf = (result: DetectorResult | undefined): TokenUsage | undefined =>
-  result !== undefined && result.status !== "skipped"
-    ? result.usage
-    : undefined;
+  result !== undefined && result.status !== "skipped" ? result.usage : undefined;
 
 registerCleanup();
 
 describe("createPiBatchScan — package fallback", () => {
-  const fallbackByPath = (
-    byPath: Readonly<Record<string, TokenUsage>>,
-  ): PiBatchPorts["scanFile"] =>
+  const fallbackByPath = (byPath: Readonly<Record<string, TokenUsage>>): PiBatchPorts["scanFile"] =>
     vi.fn((input: DetectorInput) => {
       const usage = byPath[input.item.path];
       return Promise.resolve({
@@ -36,18 +32,13 @@ describe("createPiBatchScan — package fallback", () => {
 
   it("re-checks every member per file on uncovered file numbers, tagging each", async () => {
     // `file: 9` cannot belong to a two-member sub-batch — invalid coverage.
-    const spawn = spawnResponding(
-      batchJsonl({ files: [{ file: 9, findings: [] }] }),
-    );
+    const spawn = spawnResponding(batchJsonl({ files: [{ file: 9, findings: [] }] }));
     const scanFile = fallbackByPath({
       "a.ts": { input: 10, output: 2, attempts: 1 },
       "b.ts": { input: 20, output: 4, attempts: 1 },
     });
     const scanBatch = createPiBatchScan(portsFor(spawn, { scanFile }));
-    const results = await scanBatch([
-      input(item("a", "a.ts")),
-      input(item("b", "b.ts")),
-    ]);
+    const results = await scanBatch([input(item("a", "a.ts")), input(item("b", "b.ts"))]);
     // The package call itself is never retried.
     expect(spawn).toHaveBeenCalledTimes(1);
     expect(scanFile).toHaveBeenCalledTimes(2);
@@ -94,10 +85,7 @@ describe("createPiBatchScan — package fallback", () => {
       { input: 900, output: 500, attempts: 1 },
     ]);
     // piAttempts equivalent: 1 package + 1+2+1 fallback invocations.
-    const attempts = results.reduce(
-      (sum, r) => sum + (usageOf(r)?.attempts ?? 0),
-      0,
-    );
+    const attempts = results.reduce((sum, r) => sum + (usageOf(r)?.attempts ?? 0), 0);
     expect(attempts).toBe(5);
     const tokens = results.reduce(
       (sum, r) => ({
@@ -112,11 +100,7 @@ describe("createPiBatchScan — package fallback", () => {
   it.each([
     ["a nonzero process exit", batchJsonl({ files: [] }), 2],
     ["a missing message", "", 0],
-    [
-      "an abnormal stop reason",
-      batchJsonl({ files: [] }, undefined, "length"),
-      0,
-    ],
+    ["an abnormal stop reason", batchJsonl({ files: [] }, undefined, "length"), 0],
   ])("falls back per file on %s", async (_label, stdout, code) => {
     const spawn = spawnResponding(stdout, code);
     const scanFile = fallbackByPath({
@@ -124,18 +108,13 @@ describe("createPiBatchScan — package fallback", () => {
       "b.ts": { input: 20, output: 4, attempts: 1 },
     });
     const scanBatch = createPiBatchScan(portsFor(spawn, { scanFile }));
-    const results = await scanBatch([
-      input(item("a", "a.ts")),
-      input(item("b", "b.ts")),
-    ]);
+    const results = await scanBatch([input(item("a", "a.ts")), input(item("b", "b.ts"))]);
     expect(spawn).toHaveBeenCalledTimes(1);
     expect(scanFile).toHaveBeenCalledTimes(2);
     for (const result of results) {
       expect(result.status).toBe("ok");
       if (result.status !== "ok") continue;
-      expect(result.diagnostics?.map((d) => d.code)).toContain(
-        "pi-batch-fallback",
-      );
+      expect(result.diagnostics?.map((d) => d.code)).toContain("pi-batch-fallback");
     }
   });
 
@@ -162,17 +141,12 @@ describe("createPiBatchScan — package fallback", () => {
       "b.ts": { input: 20, output: 4, attempts: 1 },
     });
     const scanBatch = createPiBatchScan(portsFor(spawn, { scanFile }));
-    const results = await scanBatch([
-      input(item("a", "a.ts")),
-      input(item("b", "b.ts")),
-    ]);
+    const results = await scanBatch([input(item("a", "a.ts")), input(item("b", "b.ts"))]);
     expect(scanFile).toHaveBeenCalledTimes(2);
     for (const result of results) {
       expect(result.status).toBe("ok");
       if (result.status !== "ok") continue;
-      expect(result.diagnostics?.map((d) => d.code)).toContain(
-        "pi-batch-fallback",
-      );
+      expect(result.diagnostics?.map((d) => d.code)).toContain("pi-batch-fallback");
     }
   });
 
@@ -197,9 +171,7 @@ describe("createPiBatchScan — package fallback", () => {
   it("a pre-aborted member is skipped without reaching scanFile", async () => {
     const controller = new AbortController();
     controller.abort();
-    const spawn = spawnResponding(
-      batchJsonl({ files: [{ file: 1, findings: [] }] }),
-    );
+    const spawn = spawnResponding(batchJsonl({ files: [{ file: 1, findings: [] }] }));
     const scanFile = fallbackByPath({
       "b.ts": { input: 20, output: 4, attempts: 1 },
     });

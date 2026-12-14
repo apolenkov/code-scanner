@@ -1,8 +1,4 @@
-import type {
-  DemoRunSummaryInput,
-  JsonRecord,
-  ValidatedDemoReport,
-} from "./demo-report-common.js";
+import type { DemoRunSummaryInput, JsonRecord, ValidatedDemoReport } from "./demo-report-common.js";
 import {
   reportNumber,
   reportRecord,
@@ -31,13 +27,8 @@ const validateSummary = (
   expectedFileCount: number,
 ): { counts: JsonRecord; coverage: JsonRecord; usage: JsonRecord } => {
   const counts = reportRecord(summary.counts);
-  if (
-    counts === undefined ||
-    reportNumber(counts.files) !== expectedFileCount
-  ) {
-    throw new Error(
-      `demo expected ${expectedFileCount} files in the scan summary`,
-    );
+  if (counts === undefined || reportNumber(counts.files) !== expectedFileCount) {
+    throw new Error(`demo expected ${expectedFileCount} files in the scan summary`);
   }
   if (summary.exitReason !== "completed") {
     throw new Error("demo scan did not complete");
@@ -62,9 +53,7 @@ const validateStreamCoverage = (
       reportNumber(row?.skipped) !== 0 ||
       reportNumber(row?.errors) !== 0
     ) {
-      throw new Error(
-        `demo ${stream} coverage must check every file without skips or errors`,
-      );
+      throw new Error(`demo ${stream} coverage must check every file without skips or errors`);
     }
   }
 };
@@ -87,23 +76,14 @@ const indexFiles = (
   return byPath;
 };
 
-const validateRequiredOssHits = (
-  findings: readonly JsonRecord[],
-  required: boolean,
-): void => {
-  const engines = new Set(
-    findings.flatMap((finding) => reportStrings(finding.engines)),
-  );
+const validateRequiredOssHits = (findings: readonly JsonRecord[], required: boolean): void => {
+  const engines = new Set(findings.flatMap((finding) => reportStrings(finding.engines)));
   if (required && (!engines.has("fio") || !engines.has("gitleaks"))) {
-    throw new Error(
-      "demo findings do not confirm both FIO and Gitleaks engines",
-    );
+    throw new Error("demo findings do not confirm both FIO and Gitleaks engines");
   }
 };
 
-export const validateDemoReport = (
-  input: DemoRunSummaryInput,
-): ValidatedDemoReport => {
+export const validateDemoReport = (input: DemoRunSummaryInput): ValidatedDemoReport => {
   const { summary, findingsDocument } = parseEnvelope(input);
   const expectedPaths = new Set(input.expectedPaths);
   const expectedFileCount = expectedPaths.size;

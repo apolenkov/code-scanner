@@ -147,24 +147,16 @@ const useBrowserResources = (
   hidden: boolean,
 ) => {
   const listing = useResource(
-    useCallback(
-      () => loadListing(api, dir ?? undefined, hidden),
-      [api, dir, hidden],
-    ),
+    useCallback(() => loadListing(api, dir ?? undefined, hidden), [api, dir, hidden]),
   );
   const homeRoot = useResource(
     useCallback(
-      () =>
-        initialPath === null
-          ? Promise.resolve(null)
-          : api.fs().then((root) => root.path),
+      () => (initialPath === null ? Promise.resolve(null) : api.fs().then((root) => root.path)),
       [api, initialPath],
     ),
   );
   const loaded = listing.data;
-  const home =
-    homeRoot.data ??
-    (dir === null && loaded !== undefined ? loaded.listing.path : null);
+  const home = homeRoot.data ?? (dir === null && loaded !== undefined ? loaded.listing.path : null);
   return { listing, loaded, home };
 };
 
@@ -238,12 +230,7 @@ const LoadedBody = ({
 export const BrowserBody = (props: BodyProps) => {
   const { api, initialPath, dir, hidden } = props;
   const [active, setActive] = useState(0);
-  const { listing, loaded, home } = useBrowserResources(
-    api,
-    initialPath,
-    dir,
-    hidden,
-  );
+  const { listing, loaded, home } = useBrowserResources(api, initialPath, dir, hidden);
   if (listing.loading) return <LoadingFolders />;
   if (loaded === undefined) {
     return <FailedListing {...props} error={listing.error} />;

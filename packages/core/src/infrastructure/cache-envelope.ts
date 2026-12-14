@@ -13,12 +13,7 @@ import {
   isFindingSpan,
   isRecord,
 } from "../domain/finding.js";
-import {
-  CONFIDENCES,
-  FINDING_KINDS,
-  isDetectorId,
-  SEVERITIES,
-} from "../domain/finding-kind.js";
+import { CONFIDENCES, FINDING_KINDS, isDetectorId, SEVERITIES } from "../domain/finding-kind.js";
 
 // v4 uses unique exclusive temp files so concurrent writers of the same key cannot collide.
 export const CACHE_SCHEMA_VERSION = 4;
@@ -28,15 +23,10 @@ export interface CacheFileEnvelope {
   readonly findings: readonly Finding[];
 }
 
-const hasOnlyKeys = (
-  value: Record<string, unknown>,
-  keys: ReadonlySet<string>,
-): boolean => Object.keys(value).every((key) => keys.has(key));
+const hasOnlyKeys = (value: Record<string, unknown>, keys: ReadonlySet<string>): boolean =>
+  Object.keys(value).every((key) => keys.has(key));
 
-const ENVELOPE_KEYS: ReadonlySet<string> = new Set([
-  "schemaVersion",
-  "findings",
-]);
+const ENVELOPE_KEYS: ReadonlySet<string> = new Set(["schemaVersion", "findings"]);
 const FINDING_KEYS: ReadonlySet<string> = new Set([
   "id",
   "paths",
@@ -58,8 +48,7 @@ const CONFIDENCE_SET: ReadonlySet<string> = new Set(CONFIDENCES);
 const SEVERITY_SET: ReadonlySet<string> = new Set(SEVERITIES);
 
 const isValidSpan = (value: unknown): boolean =>
-  value === undefined ||
-  (isRecord(value) && hasOnlyKeys(value, SPAN_KEYS) && isFindingSpan(value));
+  value === undefined || (isRecord(value) && hasOnlyKeys(value, SPAN_KEYS) && isFindingSpan(value));
 
 const isStringList = (value: unknown, nonEmpty: boolean): boolean =>
   Array.isArray(value) &&
@@ -72,10 +61,7 @@ const isDetectorList = (value: unknown): boolean =>
 const isEngineList = (value: unknown): boolean =>
   value === undefined ||
   (Array.isArray(value) &&
-    value.every(
-      (engine) =>
-        typeof engine === "string" && FINDING_ENGINE_ID_SET.has(engine),
-    ));
+    value.every((engine) => typeof engine === "string" && FINDING_ENGINE_ID_SET.has(engine)));
 
 const isRuleIdField = (value: unknown): boolean =>
   value === undefined || (typeof value === "string" && isFindingRuleId(value));
@@ -113,9 +99,7 @@ const isCacheEnvelope = (value: unknown): value is CacheFileEnvelope =>
   Array.isArray(value.findings) &&
   value.findings.every(isFindingShaped);
 
-export const parseEnvelope = (
-  raw: string,
-): StoredDetectorResult | undefined => {
+export const parseEnvelope = (raw: string): StoredDetectorResult | undefined => {
   const parsed: unknown = JSON.parse(raw);
   if (!isCacheEnvelope(parsed)) {
     return undefined;

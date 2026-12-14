@@ -10,13 +10,10 @@ export const useJobBaseline = (
 ): number | undefined => {
   const run = scan.runs.findLast(
     (entry) =>
-      entry.status === "running" &&
-      (pendingJobId === undefined || entry.runId === pendingJobId),
+      entry.status === "running" && (pendingJobId === undefined || entry.runId === pendingJobId),
   );
   const active = scan.activeJob !== null || pendingJobId !== undefined;
-  const key = active
-    ? `${scan.id}:${pendingJobId ?? run?.runId ?? "observed"}`
-    : null;
+  const key = active ? `${scan.id}:${pendingJobId ?? run?.runId ?? "observed"}` : null;
   const [observed, setObserved] = useState({ key, at: now });
   if (observed.key !== key) {
     setObserved({ key, at: now });

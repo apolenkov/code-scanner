@@ -21,8 +21,7 @@ describe("defaultAgwPing", () => {
   });
 
   it("maps a network failure to unreachable", async () => {
-    const failing = (() =>
-      Promise.reject(new Error("offline"))) as typeof fetch;
+    const failing = (() => Promise.reject(new Error("offline"))) as typeof fetch;
     const ping = defaultAgwPing(
       {
         AGW_API_KEY: "k",

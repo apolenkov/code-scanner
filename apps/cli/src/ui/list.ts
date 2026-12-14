@@ -10,9 +10,7 @@ import type { UiScanListPage, UiScanListQuery } from "./dto.js";
 
 const SCAN_PAGE_SIZE = 100;
 
-const scanPages = function* (
-  store: HistoryStore,
-): Generator<readonly ScanRecord[]> {
+const scanPages = function* (store: HistoryStore): Generator<readonly ScanRecord[]> {
   let offset = 0;
   for (;;) {
     const page = store.listScans({
@@ -36,13 +34,9 @@ const matchesQuery = (
   repo: string | undefined,
 ): boolean =>
   (query.status === undefined || record.status === query.status) &&
-  (repo === undefined ||
-    basename(record.targetDir).toLowerCase().includes(repo));
+  (repo === undefined || basename(record.targetDir).toLowerCase().includes(repo));
 
-export const listApiScans = (
-  store: HistoryStore,
-  query: UiScanListQuery,
-): UiScanListPage => {
+export const listApiScans = (store: HistoryStore, query: UiScanListQuery): UiScanListPage => {
   const page: { items: ScanRecord[]; total: number } = {
     items: [],
     total: 0,

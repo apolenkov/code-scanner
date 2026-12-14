@@ -21,11 +21,7 @@ export const createShutdown =
     // 50 ms granularity ever matters.
     const until = deps.now() + SHUTDOWN_WAIT_MS;
     const waitForJobs = async (polls: number): Promise<void> => {
-      if (
-        deps.jobs.size === 0 ||
-        polls >= SHUTDOWN_MAX_POLLS ||
-        deps.now() >= until
-      ) {
+      if (deps.jobs.size === 0 || polls >= SHUTDOWN_MAX_POLLS || deps.now() >= until) {
         return;
       }
       await new Promise((resolve) => setTimeout(resolve, SHUTDOWN_POLL_MS));

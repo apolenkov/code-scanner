@@ -7,18 +7,12 @@ import type { DedupeGroup, GroupScan, StreamStatus } from "./scan-types.js";
 export const reportedStatus = (
   group: Pick<DedupeGroup, "skippedReason">,
   status: StreamStatus,
-): StreamStatus =>
-  group.skippedReason !== undefined && status === "checked"
-    ? "skipped"
-    : status;
+): StreamStatus => (group.skippedReason !== undefined && status === "checked" ? "skipped" : status);
 
 // Two-phase groups keep pi's state on piStatus instead of the
 // per-stream ledger; not-selected and technical skips count as skipped
 // coverage, an error as error.
-export const streamStatusOf = (
-  scan: GroupScan,
-  id: DetectorId,
-): StreamStatus | undefined => {
+export const streamStatusOf = (scan: GroupScan, id: DetectorId): StreamStatus | undefined => {
   const status = scan.perStream.get(id);
   if (status !== undefined) {
     return status;
@@ -26,9 +20,5 @@ export const streamStatusOf = (
   if (id !== "pi" || scan.piStatus === undefined) {
     return undefined;
   }
-  return scan.piStatus === "checked"
-    ? "checked"
-    : scan.piStatus === "error"
-      ? "error"
-      : "skipped";
+  return scan.piStatus === "checked" ? "checked" : scan.piStatus === "error" ? "error" : "skipped";
 };

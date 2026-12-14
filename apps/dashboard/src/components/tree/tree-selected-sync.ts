@@ -10,10 +10,7 @@ import type { VisibleRow } from "../../model/tree-visible.js";
 /** Keyboard focus follows selection changes only: a live catalog tick
  * must not drag the roving tabindex back onto the selected row while
  * the user moved it elsewhere with the arrows. */
-const useSelectionFocus = (
-  selected: string | null,
-  setFocused: TreeState["setFocused"],
-): void => {
+const useSelectionFocus = (selected: string | null, setFocused: TreeState["setFocused"]): void => {
   useEffect(() => {
     if (selected !== null) {
       setFocused(selected);

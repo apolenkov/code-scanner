@@ -40,14 +40,9 @@ const LENGTH_SUFFIX = / \[\d+\]$/u;
 const widthOfMasked = (findings: readonly Finding[]): MaskEdge => {
   for (const { excerpt } of findings) {
     const suffix = LENGTH_SUFFIX.exec(excerpt);
-    const parts =
-      suffix === null ? [] : excerpt.slice(0, suffix.index).split("…");
+    const parts = suffix === null ? [] : excerpt.slice(0, suffix.index).split("…");
     const head = Array.from(parts[0] ?? "").length;
-    if (
-      parts.length === 2 &&
-      isMaskEdge(head) &&
-      Array.from(parts[1] ?? "").length === head
-    ) {
+    if (parts.length === 2 && isMaskEdge(head) && Array.from(parts[1] ?? "").length === head) {
       return head;
     }
   }
@@ -131,9 +126,7 @@ export const renderFixRequest = (
     ...intro,
     ...TASK_INTRO,
     "",
-    ...boundaries(
-      maskEdge ?? (reveal ? DEFAULT_MASK_EDGE : widthOfMasked(findings)),
-    ),
+    ...boundaries(maskEdge ?? (reveal ? DEFAULT_MASK_EDGE : widthOfMasked(findings))),
     "",
     "## Findings",
     "",

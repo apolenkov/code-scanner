@@ -16,28 +16,19 @@ import {
   TEST_KEY,
   TWO,
 } from "./test-utils/scan-baseline.fixture.js";
-import {
-  detectorBuilds,
-  historyPath,
-} from "./test-utils/scan-baseline-mocks.fixture.js";
+import { detectorBuilds, historyPath } from "./test-utils/scan-baseline-mocks.fixture.js";
 
 vi.mock("@codescan/history", async (importOriginal) =>
-  (await import("./test-utils/scan-baseline-mocks.fixture.js")).historyMock(
-    importOriginal,
-  ),
+  (await import("./test-utils/scan-baseline-mocks.fixture.js")).historyMock(importOriginal),
 );
 vi.mock("@codescan/detectors", async (importOriginal) =>
-  (await import("./test-utils/scan-baseline-mocks.fixture.js")).detectorsMock(
-    importOriginal,
-  ),
+  (await import("./test-utils/scan-baseline-mocks.fixture.js")).detectorsMock(importOriginal),
 );
 vi.mock("./preflight.js", async () =>
   (await import("./test-utils/scan-baseline-mocks.fixture.js")).preflightMock(),
 );
 vi.mock("./viewer-template.js", async () =>
-  (
-    await import("./test-utils/scan-baseline-mocks.fixture.js")
-  ).viewerTemplateMock(),
+  (await import("./test-utils/scan-baseline-mocks.fixture.js")).viewerTemplateMock(),
 );
 
 const MARKER = "SECRET-MARKER-must-not-leak";
@@ -83,12 +74,8 @@ describe("scan --baseline: keyed hashes (CODESCAN_BASELINE_KEY)", () => {
       const withB = join(fixture.root, "b.json");
       await scan(fixture, { writeBaselinePath: withA, key: TEST_KEY });
       await scan(fixture, { writeBaselinePath: withB, key: OTHER_KEY });
-      const keysA = (
-        JSON.parse(await readFile(withA, "utf8")) as { keys: string[] }
-      ).keys;
-      const keysB = (
-        JSON.parse(await readFile(withB, "utf8")) as { keys: string[] }
-      ).keys;
+      const keysA = (JSON.parse(await readFile(withA, "utf8")) as { keys: string[] }).keys;
+      const keysB = (JSON.parse(await readFile(withB, "utf8")) as { keys: string[] }).keys;
       expect(keysA).toHaveLength(2);
       expect(keysA.filter((key) => keysB.includes(key))).toEqual([]);
 
@@ -127,10 +114,7 @@ describe("scan --baseline: keyed hashes (CODESCAN_BASELINE_KEY)", () => {
     ["is empty", ""],
     ["is only whitespace", "                    \n\t"],
     ["is 15 characters", "abc".repeat(5)],
-    [
-      "is 16 characters, but 12 once the padding is trimmed",
-      "  abcdabcdabcd  ",
-    ],
+    ["is 16 characters, but 12 once the padding is trimmed", "  abcdabcdabcd  "],
   ])(
     "exits 2 before any detector starts when the key %s",
     async (_, key) => {
@@ -231,10 +215,7 @@ describe("scan --baseline: keyed hashes (CODESCAN_BASELINE_KEY)", () => {
 
       const clean = await makeRepo({ "a.txt": "nothing\n" });
       const withKeys = join(clean.root, "keys.json");
-      await writeFile(
-        withKeys,
-        JSON.stringify({ version: 2, keys: ["a".repeat(64)] }),
-      );
+      await writeFile(withKeys, JSON.stringify({ version: 2, keys: ["a".repeat(64)] }));
       const none = await scan(clean, { baselinePath: withKeys });
       expect(none.code).toBe(0);
       expect(none.err).not.toContain("baseline keys matched");
@@ -258,16 +239,11 @@ describe("scan --baseline: keyed hashes (CODESCAN_BASELINE_KEY)", () => {
     async () => {
       const fixture = await makeRepo(TWO);
       const base = join(fixture.root, "old.json");
-      await writeFile(
-        base,
-        JSON.stringify({ version: 1, keys: ["a".repeat(64)] }),
-      );
+      await writeFile(base, JSON.stringify({ version: 1, keys: ["a".repeat(64)] }));
       const result = await scan(fixture, { baselinePath: base });
       expect(result.code).toBe(2);
       expect(result.err).toContain("is version 1 (unkeyed sha256)");
-      expect(result.err).toContain(
-        "run once with --write-baseline only (without --baseline)",
-      );
+      expect(result.err).toContain("run once with --write-baseline only (without --baseline)");
       expect(result.err).toContain("CODESCAN_BASELINE_KEY");
       expect(detectorBuilds.count).toBe(0);
     },
@@ -301,10 +277,7 @@ describe("scan --baseline: keyed hashes (CODESCAN_BASELINE_KEY)", () => {
       const groups = {
         baseline: { files: [base, next], known: '"version":2' },
         reports: {
-          files: [
-            ...(await filesUnder(first.outDir)),
-            ...(await filesUnder(second.outDir)),
-          ],
+          files: [...(await filesUnder(first.outDir)), ...(await filesUnder(second.outDir))],
           known: "credential-secret",
         },
         history: {
@@ -386,9 +359,7 @@ describe("scan --baseline: unusable file", () => {
   });
 
   it("exits 2 for garbage and does not print the file content", async () => {
-    const result = await unusable((_, path) =>
-      writeFile(path, `${MARKER} {not json`),
-    );
+    const result = await unusable((_, path) => writeFile(path, `${MARKER} {not json`));
     expect(result.code).toBe(2);
     expect(result.err).not.toContain(MARKER);
     expect(result.out).not.toContain(MARKER);

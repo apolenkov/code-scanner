@@ -5,10 +5,7 @@ import { pathToFileURL } from "node:url";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import {
-  htmlTemplateCandidates,
-  resolveHtmlTemplatePath,
-} from "./viewer-template.js";
+import { htmlTemplateCandidates, resolveHtmlTemplatePath } from "./viewer-template.js";
 
 const dirs: string[] = [];
 
@@ -45,9 +42,7 @@ const COPIED_ASSET = "apps/cli/dist/viewer/index.html";
 describe("htmlTemplateCandidates", () => {
   it("covers the dev path from a src module", () => {
     const { root, urlFor } = fakeRepo([]);
-    expect(htmlTemplateCandidates(urlFor(DEV_MODULE))).toContain(
-      join(root, VIEWER_DIST),
-    );
+    expect(htmlTemplateCandidates(urlFor(DEV_MODULE))).toContain(join(root, VIEWER_DIST));
   });
 
   it("covers the copied asset and the monorepo path from a dist module", () => {
@@ -61,23 +56,17 @@ describe("htmlTemplateCandidates", () => {
 describe("resolveHtmlTemplatePath", () => {
   it("resolves the template in the dev layout", () => {
     const { root, urlFor } = fakeRepo([VIEWER_DIST]);
-    expect(resolveHtmlTemplatePath(urlFor(DEV_MODULE))).toBe(
-      join(root, VIEWER_DIST),
-    );
+    expect(resolveHtmlTemplatePath(urlFor(DEV_MODULE))).toBe(join(root, VIEWER_DIST));
   });
 
   it("resolves the copied asset in the emitted layout", () => {
     const { root, urlFor } = fakeRepo([COPIED_ASSET]);
-    expect(resolveHtmlTemplatePath(urlFor(DIST_MODULE))).toBe(
-      join(root, COPIED_ASSET),
-    );
+    expect(resolveHtmlTemplatePath(urlFor(DIST_MODULE))).toBe(join(root, COPIED_ASSET));
   });
 
   it("falls back to the monorepo viewer dist from the emitted layout", () => {
     const { root, urlFor } = fakeRepo([VIEWER_DIST]);
-    expect(resolveHtmlTemplatePath(urlFor(DIST_MODULE))).toBe(
-      join(root, VIEWER_DIST),
-    );
+    expect(resolveHtmlTemplatePath(urlFor(DIST_MODULE))).toBe(join(root, VIEWER_DIST));
   });
 
   it("returns undefined when no candidate exists", () => {

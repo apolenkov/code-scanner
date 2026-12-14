@@ -26,11 +26,7 @@ import { useMemo, useRef } from "react";
 import { useCatalogKeys } from "../hooks/use-catalog-keys.js";
 import type { NavMode } from "../hooks/use-url-state.js";
 import type { UrlState } from "../model/url-state.js";
-import {
-  CatalogFilterBar,
-  CatalogShortcutHelp,
-  GroupByRow,
-} from "./catalog-controls.js";
+import { CatalogFilterBar, CatalogShortcutHelp, GroupByRow } from "./catalog-controls.js";
 import { FileGroupHeader } from "./file-group-header.js";
 
 interface CatalogViewProps {
@@ -67,11 +63,7 @@ const catalogData = (
   const groups =
     url.group === "file"
       ? groupFiles(files, findings, filter, url.sort)
-      : groupFindings(
-          filterFindings(findings, filter, files, url.sort),
-          url.group,
-          url.sort,
-        );
+      : groupFindings(filterFindings(findings, filter, files, url.sort), url.group, url.sort);
   return { groups };
 };
 
@@ -95,12 +87,7 @@ const isFiltered = (url: UrlState): boolean =>
     (key) => url[key] !== null,
   );
 
-const CatalogTable = ({
-  groups,
-  url,
-  excerptMode,
-  setUrl,
-}: CatalogTableProps) => {
+const CatalogTable = ({ groups, url, excerptMode, setUrl }: CatalogTableProps) => {
   const openInspector = (finding: ViewerFinding): void => {
     const path = finding.paths[0];
     if (path !== undefined) {
@@ -110,20 +97,14 @@ const CatalogTable = ({
   return (
     <FindingsTable
       groups={groups}
-      {...(isFiltered(url)
-        ? { onClearFilters: () => setUrl(CLEARED_FILTERS, "replace") }
-        : {})}
+      {...(isFiltered(url) ? { onClearFilters: () => setUrl(CLEARED_FILTERS, "replace") } : {})}
       grouped={url.group !== "none"}
       groupBy={url.group}
       excerptMode={excerptMode}
       {...(url.group === "file"
         ? {
             renderGroupHeader: (group: FindingGroup) => (
-              <FileGroupHeader
-                group={group}
-                openPath={url.file}
-                setUrl={setUrl}
-              />
+              <FileGroupHeader group={group} openPath={url.file} setUrl={setUrl} />
             ),
           }
         : {})}
@@ -161,12 +142,7 @@ const CatalogEvidenceSummary = ({
   piProvenance,
 }: { readonly groups: readonly FindingGroup[] } & Pick<
   CatalogViewProps,
-  | "files"
-  | "findings"
-  | "coverage"
-  | "selectedStreams"
-  | "piCoverage"
-  | "piProvenance"
+  "files" | "findings" | "coverage" | "selectedStreams" | "piCoverage" | "piProvenance"
 >) => (
   <>
     <ShownStatus groups={groups} total={findings.length} />
@@ -181,11 +157,7 @@ const CatalogEvidenceSummary = ({
   </>
 );
 
-const CatalogSection = ({
-  searchRef,
-  groups,
-  ...props
-}: CatalogSectionProps) => {
+const CatalogSection = ({ searchRef, groups, ...props }: CatalogSectionProps) => {
   const { findings, files, url, setUrl } = props;
   const excerptMode = props.excerptMode ?? "masked";
   return (
@@ -200,12 +172,7 @@ const CatalogSection = ({
         searchRef={searchRef}
       />
       <CatalogEvidenceSummary {...props} groups={groups} />
-      <CatalogTable
-        groups={groups}
-        url={url}
-        excerptMode={excerptMode}
-        setUrl={setUrl}
-      />
+      <CatalogTable groups={groups} url={url} excerptMode={excerptMode} setUrl={setUrl} />
     </section>
   );
 };
@@ -220,10 +187,7 @@ export const CatalogView = (props: CatalogViewProps) => {
   });
   // Grouping is the catalog's heavy path (up to the 20k-row cap); recompute
   // only when the inputs actually change.
-  const { groups } = useMemo(
-    () => catalogData(findings, files, url),
-    [findings, files, url],
-  );
+  const { groups } = useMemo(() => catalogData(findings, files, url), [findings, files, url]);
   return (
     <>
       <CatalogShortcutHelp {...shortcuts} />

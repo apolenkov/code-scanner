@@ -14,10 +14,7 @@ import { isRecord } from "../domain/finding.js";
 import { badConfig } from "./config-file.error.js";
 import { ConfigFileError } from "./config-file.error.js";
 import { parsePiSection } from "./config-file-parse-pi.js";
-import {
-  piModeField,
-  piTriageThresholdField,
-} from "./config-file-parse-removed.js";
+import { piModeField, piTriageThresholdField } from "./config-file-parse-removed.js";
 import { piThinkingField } from "./config-file-parse-thinking.js";
 import { parseCustomDetectors } from "./custom-specs.js";
 
@@ -113,21 +110,12 @@ const stringField = (
       : bad(label, "must be a non-empty string");
 };
 
-const positiveIntField = (
-  raw: Record<string, unknown>,
-  key: string,
-): number | undefined => {
+const positiveIntField = (raw: Record<string, unknown>, key: string): number | undefined => {
   const value = raw[key];
-  return value === undefined
-    ? undefined
-    : isPositiveInt(value)
-      ? value
-      : bad(key, POSITIVE_INT);
+  return value === undefined ? undefined : isPositiveInt(value) ? value : bad(key, POSITIVE_INT);
 };
 
-const maskEdgeField = (
-  raw: Record<string, unknown>,
-): ScanFileConfig["maskEdge"] => {
+const maskEdgeField = (raw: Record<string, unknown>): ScanFileConfig["maskEdge"] => {
   const value = raw.maskEdge;
   return value === undefined
     ? undefined
@@ -137,9 +125,7 @@ const maskEdgeField = (
 };
 
 const parseStreams = (raw: unknown): readonly string[] => {
-  const list = Array.isArray(raw)
-    ? raw
-    : bad("streams", "must be an array of stream names");
+  const list = Array.isArray(raw) ? raw : bad("streams", "must be an array of stream names");
   return list.map((entry, index): string =>
     typeof entry === "string" && entry.trim() !== ""
       ? entry
@@ -147,15 +133,10 @@ const parseStreams = (raw: unknown): readonly string[] => {
   );
 };
 
-const concurrencyValue = (
-  raw: Record<string, unknown>,
-  key: string,
-): number | undefined =>
+const concurrencyValue = (raw: Record<string, unknown>, key: string): number | undefined =>
   boundedIntField(raw, key, CONCURRENCY_MAX, `concurrency.${key}`);
 
-const parseConcurrency = (
-  raw: unknown,
-): NonNullable<ScanFileConfig["concurrency"]> => {
+const parseConcurrency = (raw: unknown): NonNullable<ScanFileConfig["concurrency"]> => {
   const obj = isRecord(raw) ? raw : bad("concurrency", MUST_BE_OBJECT);
   checkKeys(obj, CONCURRENCY_KEYS, "concurrency.");
   const agw = concurrencyValue(obj, "agw");
@@ -198,9 +179,7 @@ const optSub = <K extends string, V>(
 ): Readonly<Partial<Record<K, V>>> =>
   withOpt(key, raw[key] === undefined ? undefined : parse(raw[key]));
 
-const schemaVersionField = (
-  raw: Record<string, unknown>,
-): number | undefined =>
+const schemaVersionField = (raw: Record<string, unknown>): number | undefined =>
   raw.schemaVersion === undefined
     ? undefined
     : raw.schemaVersion === CONFIG_SCHEMA_VERSION
@@ -223,14 +202,8 @@ const parseRoot = (raw: Record<string, unknown>): ScanFileConfig => {
     ...withOpt("namesFile", stringField(raw, "namesFile")),
     ...withOpt("piMaxFiles", positiveIntField(raw, "piMaxFiles")),
     ...withOpt("piBatch", booleanField(raw, "piBatch")),
-    ...withOpt(
-      "piBatchMaxFiles",
-      boundedIntField(raw, "piBatchMaxFiles", PI_BATCH_MAX_FILES_MAX),
-    ),
-    ...withOpt(
-      "piBatchMaxInputTokens",
-      positiveIntField(raw, "piBatchMaxInputTokens"),
-    ),
+    ...withOpt("piBatchMaxFiles", boundedIntField(raw, "piBatchMaxFiles", PI_BATCH_MAX_FILES_MAX)),
+    ...withOpt("piBatchMaxInputTokens", positiveIntField(raw, "piBatchMaxInputTokens")),
     ...withOpt("piWindowTokens", positiveIntField(raw, "piWindowTokens")),
     ...withOpt("piThinking", piThinkingField(raw)),
     ...withOpt("piMode", piModeField(raw)),
@@ -258,10 +231,7 @@ const parseJson = (json: string, fileKey: string): unknown => {
   }
 };
 
-export const parseConfigFile = (
-  json: string,
-  source: string,
-): ScanFileConfig => {
+export const parseConfigFile = (json: string, source: string): ScanFileConfig => {
   const fileKey = basename(source);
   const raw = parseJson(json, fileKey);
   if (!isRecord(raw)) {

@@ -40,9 +40,7 @@ export const nodeExec: OssExecFileFn = async (file, args, options) => {
     timeout: options.timeout,
     killSignal: "SIGKILL",
     env: options.env,
-    ...(options.maxBuffer === undefined
-      ? {}
-      : { maxBuffer: options.maxBuffer }),
+    ...(options.maxBuffer === undefined ? {} : { maxBuffer: options.maxBuffer }),
     ...(options.signal === undefined ? {} : { signal: options.signal }),
   });
   return { stdout: output.stdout, stderr: output.stderr };

@@ -49,10 +49,7 @@ const MaskedLine = ({
     <span className="text-ink-2">Found </span>
     <Masked finding={finding} />
     {loaded && (
-      <span className="text-ink-2">
-        {" "}
-        · exact value not isolated — see the highlighted line
-      </span>
+      <span className="text-ink-2"> · exact value not isolated — see the highlighted line</span>
     )}
   </p>
 );

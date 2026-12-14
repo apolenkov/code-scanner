@@ -9,10 +9,7 @@ import type { HistoryStore, ScanRecord } from "@codescan/history";
 
 import { UiApiError } from "./api.js";
 import type { AddStreamRequest, DriftInfo, DriftProbe } from "./dto.js";
-import type {
-  TrackedManifestEntry,
-  UiRunManagerOptions,
-} from "./run-operations.js";
+import type { TrackedManifestEntry, UiRunManagerOptions } from "./run-operations.js";
 
 const probeDrift = async (
   scan: ScanRecord,
@@ -33,19 +30,10 @@ const probeDrift = async (
       filesModified: status.filesModified.length,
     };
   } catch (error) {
-    if (
-      error instanceof GitDiscoveryError &&
-      error.code === "not-a-git-repository"
-    ) {
-      throw new UiApiError(
-        "not-a-repo",
-        "scan target is no longer a git repository",
-      );
+    if (error instanceof GitDiscoveryError && error.code === "not-a-git-repository") {
+      throw new UiApiError("not-a-repo", "scan target is no longer a git repository");
     }
-    throw new UiApiError(
-      "drift-unavailable",
-      "worktree drift could not be checked",
-    );
+    throw new UiApiError("drift-unavailable", "worktree drift could not be checked");
   }
 };
 
@@ -53,17 +41,14 @@ const probeDrift = async (
 export const createUiDriftProbe =
   (
     store: HistoryStore,
-    readManifest: UiRunManagerOptions["readTrackedManifest"] = (scanId) =>
-      store.manifest(scanId),
+    readManifest: UiRunManagerOptions["readTrackedManifest"] = (scanId) => store.manifest(scanId),
   ): DriftProbe =>
   async (scan) => {
     const manifest = readManifest(scan.id);
     if (manifest === undefined) {
-      throw new UiApiError(
-        "invalid-request",
-        "the original tracked-file set is unavailable",
-        { reason: "original-file-set-unavailable" },
-      );
+      throw new UiApiError("invalid-request", "the original tracked-file set is unavailable", {
+        reason: "original-file-set-unavailable",
+      });
     }
     return probeDrift(scan, manifest);
   };

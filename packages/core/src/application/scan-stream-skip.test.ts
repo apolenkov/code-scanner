@@ -4,16 +4,8 @@
 
 import { describe, expect, it } from "vitest";
 
-import type {
-  Detector,
-  DetectorInput,
-  DetectorResult,
-} from "./detector.port.js";
-import type {
-  GroupCompleted,
-  ScanConfig,
-  ScanDeps,
-} from "./scan-orchestrator.js";
+import type { Detector, DetectorInput, DetectorResult } from "./detector.port.js";
+import type { GroupCompleted, ScanConfig, ScanDeps } from "./scan-orchestrator.js";
 import { runScan } from "./scan-orchestrator.js";
 
 const BASE_CONFIG: ScanConfig = {

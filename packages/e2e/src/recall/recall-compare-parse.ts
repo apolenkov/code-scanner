@@ -15,13 +15,10 @@ type Json = Readonly<Record<string, unknown>>;
 const isRecord = (value: unknown): value is Json =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const child = (value: unknown, key: string): unknown =>
-  isRecord(value) ? value[key] : undefined;
+const child = (value: unknown, key: string): unknown => (isRecord(value) ? value[key] : undefined);
 
 const lineOf = (value: unknown): number =>
-  typeof value === "number" && Number.isInteger(value) && value >= 1
-    ? value
-    : 0;
+  typeof value === "number" && Number.isInteger(value) && value >= 1 ? value : 0;
 
 /** gitleaks names a file inside an archive `outer.zip!inner/path`. The corpus
  * labels the archive file itself, so a member counts for its archive. The
@@ -86,9 +83,7 @@ const observed = (
   kind: BARE_KIND,
   paths: [path],
   detectors: [detector],
-  ...(startLine === 0
-    ? {}
-    : { span: { startLine, endLine: Math.max(startLine, endLine) } }),
+  ...(startLine === 0 ? {} : { span: { startLine, endLine: Math.max(startLine, endLine) } }),
 });
 
 /** `gitleaks dir --report-format json`: an array of rows with `File`,
@@ -100,20 +95,12 @@ export const parseGitleaksReport = (
 ): readonly ObservedFinding[] => {
   if (json.trim() === "") return [];
   const rows: unknown = JSON.parse(json);
-  if (!Array.isArray(rows))
-    throw new TypeError("gitleaks report: not an array");
+  if (!Array.isArray(rows)) throw new TypeError("gitleaks report: not an array");
   return rows.flatMap((row: unknown) => {
     const file = child(row, "File");
     if (typeof file !== "string") return [];
     const start = lineOf(child(row, "StartLine"));
-    return [
-      observed(
-        relativePath(file, root),
-        detector,
-        start,
-        lineOf(child(row, "EndLine")),
-      ),
-    ];
+    return [observed(relativePath(file, root), detector, start, lineOf(child(row, "EndLine")))];
   });
 };
 
@@ -135,10 +122,7 @@ export const parseTrufflehogReport = (
   jsonl.split("\n").flatMap((line) => {
     const trimmed = line.trim();
     if (!trimmed.startsWith("{")) return [];
-    const where = child(
-      child(child(parseLine(trimmed), "SourceMetadata"), "Data"),
-      "Filesystem",
-    );
+    const where = child(child(child(parseLine(trimmed), "SourceMetadata"), "Data"), "Filesystem");
     const file = child(where, "file");
     if (typeof file !== "string") return [];
     const start = lineOf(child(where, "line"));

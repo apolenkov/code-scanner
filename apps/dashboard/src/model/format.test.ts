@@ -93,9 +93,7 @@ describe("formatClockSec / formatShortCommit", () => {
   });
 
   it("shortens a commit to 7 chars", () => {
-    expect(formatShortCommit("2c78a69f0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6")).toBe(
-      "2c78a69",
-    );
+    expect(formatShortCommit("2c78a69f0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6")).toBe("2c78a69");
     expect(formatShortCommit("a91c3f")).toBe("a91c3f");
     expect(formatShortCommit(undefined)).toBeNull();
   });

@@ -50,16 +50,12 @@ describe("RunningPanel terminal lane aging", () => {
         />,
       );
       const tools = within(screen.getByRole("region", { name: "tools" }));
-      const gates = within(
-        screen.getByRole("region", { name: "stream gates" }),
-      );
+      const gates = within(screen.getByRole("region", { name: "stream gates" }));
       expect(gates.getByText(/agw ·/).textContent).not.toContain("stalled");
       expect(tools.getByText(/agw ·/).textContent).not.toContain("stalled");
       expect(gates.getByText(/pi ·/).textContent).toContain("stalled");
       expect(gates.getAllByRole("button", { name: "Skip" })).toHaveLength(1);
-      expect(screen.getByRole("status").textContent).not.toContain(
-        "agw stalled",
-      );
+      expect(screen.getByRole("status").textContent).not.toContain("agw stalled");
     },
   );
 
@@ -93,9 +89,7 @@ describe("RunningPanel terminal lane aging", () => {
         />,
       );
       const tools = within(screen.getByRole("region", { name: "tools" }));
-      const gates = within(
-        screen.getByRole("region", { name: "stream gates" }),
-      );
+      const gates = within(screen.getByRole("region", { name: "stream gates" }));
       expect(tools.getByText(/agw ·/).textContent).toContain("stalled");
       expect(gates.getByText(/agw ·/).textContent).toContain("stalled");
       expect(gates.getByRole("button", { name: "Skip" })).toBeDefined();
@@ -148,9 +142,7 @@ describe("RunningPanel active job lifecycle", () => {
       );
       await waitFor(() => expect(handlers).toBeDefined());
       const tools = within(screen.getByRole("region", { name: "tools" }));
-      const gates = within(
-        screen.getByRole("region", { name: "stream gates" }),
-      );
+      const gates = within(screen.getByRole("region", { name: "stream gates" }));
       expect(tools.getByText(/agw ·/).textContent).toContain("stalled");
       expect(gates.getByText(/agw ·/).textContent).toContain("stalled");
       expect(gates.getByRole("button", { name: "Skip" })).toBeDefined();

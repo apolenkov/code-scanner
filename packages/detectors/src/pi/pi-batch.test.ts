@@ -67,9 +67,7 @@ describe("readPiModelLimits", () => {
     await expect(readPiModelLimits(dir, TEST_PI_PROVIDER)).resolves.toEqual({});
     writeFileSync(join(dir, "models.json"), "{not json");
     await expect(readPiModelLimits(dir, TEST_PI_PROVIDER)).resolves.toEqual({});
-    await expect(
-      readPiModelLimits(join(dir, "missing"), TEST_PI_PROVIDER),
-    ).resolves.toEqual({});
+    await expect(readPiModelLimits(join(dir, "missing"), TEST_PI_PROVIDER)).resolves.toEqual({});
   });
 });
 
@@ -81,20 +79,12 @@ describe("packBatchMembers", () => {
   });
 
   it("splits at the configured input budget", () => {
-    expect(packBatchMembers([2000, 2000, 2000, 2000], limits)).toEqual([
-      [0, 1, 2],
-      [3],
-    ]);
+    expect(packBatchMembers([2000, 2000, 2000, 2000], limits)).toEqual([[0, 1, 2], [3]]);
   });
 
   it("caps a sub-batch at min(maxFiles, floor(0.9*maxTokens/750))", () => {
-    expect(packBatchMembers([10, 10, 10], { ...limits, maxFiles: 2 })).toEqual([
-      [0, 1],
-      [2],
-    ]);
-    expect(
-      packBatchMembers([10, 10, 10], { ...limits, maxTokens: 1500 }),
-    ).toEqual([[0], [1], [2]]);
+    expect(packBatchMembers([10, 10, 10], { ...limits, maxFiles: 2 })).toEqual([[0, 1], [2]]);
+    expect(packBatchMembers([10, 10, 10], { ...limits, maxTokens: 1500 })).toEqual([[0], [1], [2]]);
   });
 
   it("sends a member over half the input budget solo", () => {
@@ -105,10 +95,7 @@ describe("packBatchMembers", () => {
     // contextWindow 20 000 → ceiling(k) = 20 000 − 1 235 − k·750 − 1 000;
     // ceiling(2) ≈ 16 015 > 6 000, so the configured budget still binds.
     const windowed = { ...limits, contextWindow: 20_000, maxTokens: 10_000 };
-    expect(packBatchMembers([2000, 2000, 2000, 2000], windowed)).toEqual([
-      [0, 1, 2],
-      [3],
-    ]);
+    expect(packBatchMembers([2000, 2000, 2000, 2000], windowed)).toEqual([[0, 1, 2], [3]]);
     // A small window tightens the ceiling below the configured budget.
     const tight = { ...limits, contextWindow: 9000, maxTokens: 10_000 };
     // ceiling(k) = 9 000 − 1 235 − k·750 − 450 → ceiling(2) = 5 815
@@ -117,9 +104,7 @@ describe("packBatchMembers", () => {
 
   it("is deterministic for identical input", () => {
     const ests = [100, 4000, 100, 100];
-    expect(packBatchMembers(ests, limits)).toEqual(
-      packBatchMembers(ests, limits),
-    );
+    expect(packBatchMembers(ests, limits)).toEqual(packBatchMembers(ests, limits));
   });
 });
 
@@ -192,18 +177,10 @@ describe("createPiBatchScan", () => {
         { file: 3, findings: [] },
       ],
     };
-    const spawn = spawnResponding(
-      batchJsonl(answer, { input: 9000, output: 2100 }),
-    );
+    const spawn = spawnResponding(batchJsonl(answer, { input: 9000, output: 2100 }));
     const scanBatch = createPiBatchScan(portsFor(spawn));
-    const results = await scanBatch([
-      input(item("a")),
-      input(item("b")),
-      input(item("c")),
-    ]);
-    expect(
-      results.map((r) => (r.status === "ok" ? r.usage : undefined)),
-    ).toEqual([
+    const results = await scanBatch([input(item("a")), input(item("b")), input(item("c"))]);
+    expect(results.map((r) => (r.status === "ok" ? r.usage : undefined))).toEqual([
       { input: 3000, output: 700, attempts: 1 },
       { input: 3000, output: 700, attempts: 0 },
       { input: 3000, output: 700, attempts: 0 },
@@ -217,23 +194,17 @@ describe("createPiBatchScan", () => {
         { file: 2, findings: [] },
       ],
     };
-    const spawn = spawnResponding(
-      batchJsonl(answer, { input: 9001, output: 2101 }),
-    );
+    const spawn = spawnResponding(batchJsonl(answer, { input: 9001, output: 2101 }));
     const scanBatch = createPiBatchScan(portsFor(spawn));
     const results = await scanBatch([input(item("a")), input(item("b"))]);
-    expect(
-      results.map((r) => (r.status === "ok" ? r.usage : undefined)),
-    ).toEqual([
+    expect(results.map((r) => (r.status === "ok" ? r.usage : undefined))).toEqual([
       { input: 4501, output: 1051, attempts: 1 },
       { input: 4500, output: 1050, attempts: 0 },
     ]);
   });
 
   it("loads the batch skill through the same spawn contract", async () => {
-    const spawn = spawnResponding(
-      batchJsonl({ files: [{ file: 1, findings: [] }] }),
-    );
+    const spawn = spawnResponding(batchJsonl({ files: [{ file: 1, findings: [] }] }));
     const scanBatch = createPiBatchScan(portsFor(spawn));
     await scanBatch([input(item("a")), input(item("b"))]);
     const args = vi.mocked(spawn).mock.calls[0]?.[1] ?? [];
@@ -299,11 +270,7 @@ describe("createPiBatchScan", () => {
       }),
     );
     const scanBatch = createPiBatchScan(portsFor(spawn, { scanFile }));
-    const inputs = [
-      input(item(big)),
-      input(item("const b = 2;")),
-      input(item("const c = 3;")),
-    ];
+    const inputs = [input(item(big)), input(item("const b = 2;")), input(item("const c = 3;"))];
     const results = await scanBatch(inputs);
     expect(scanFile).toHaveBeenCalledTimes(1);
     expect(vi.mocked(scanFile).mock.calls[0]?.[0].item.text).toBe(big);

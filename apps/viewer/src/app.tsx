@@ -47,9 +47,7 @@ const SummaryLine = ({
   return (
     <header className="border-b border-zinc-800 px-4 py-3 wrap-anywhere">
       <p className="font-mono text-xs text-zinc-400">code-scanner report</p>
-      <h1 className="text-xl font-semibold text-zinc-100">
-        {repoNameOf(summary?.target)}
-      </h1>
+      <h1 className="text-xl font-semibold text-zinc-100">{repoNameOf(summary?.target)}</h1>
       <p className="mt-1 text-base text-zinc-100">
         <span className={flagged === 0 ? "text-ok" : "text-sev-high"}>
           {flagged === 0 ? "✓" : "▲"}
@@ -57,15 +55,11 @@ const SummaryLine = ({
         {headline} · {findingCountLabel(findings.length)}
       </p>
       <p className="mt-1 font-mono text-xs text-zinc-400">
-        {summary?.target !== undefined && (
-          <span className="break-all">{summary.target}</span>
-        )}
+        {summary?.target !== undefined && <span className="break-all">{summary.target}</span>}
         {summary?.generatedAt !== undefined && (
           <>
             {summary.target !== undefined && " · "}
-            <time dateTime={summary.generatedAt}>
-              {formatGeneratedAt(summary.generatedAt)}
-            </time>
+            <time dateTime={summary.generatedAt}>{formatGeneratedAt(summary.generatedAt)}</time>
           </>
         )}
       </p>
@@ -98,13 +92,7 @@ const moveTabFocus = (event: React.KeyboardEvent, index: number): void => {
   document.getElementById(`tab-${item.value}`)?.focus();
 };
 
-const TabBar = ({
-  tab,
-  onTab,
-}: {
-  readonly tab: Tab;
-  readonly onTab: (tab: Tab) => void;
-}) => (
+const TabBar = ({ tab, onTab }: { readonly tab: Tab; readonly onTab: (tab: Tab) => void }) => (
   <div
     role="tablist"
     aria-label="Report sections"
@@ -155,11 +143,7 @@ export const App = () => {
       <main id="main" tabIndex={-1}>
         <TabBar tab={tab} onTab={setTab} />
         <div id="tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-          {tab === "findings" ? (
-            <FindingsPane report={report} />
-          ) : (
-            <FilesPane report={report} />
-          )}
+          {tab === "findings" ? <FindingsPane report={report} /> : <FilesPane report={report} />}
         </div>
       </main>
     </div>

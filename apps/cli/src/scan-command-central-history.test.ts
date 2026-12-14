@@ -22,29 +22,19 @@ import {
 } from "./test-utils/scan-command-mocks.fixture.js";
 
 vi.mock("@codescan/history", async (importOriginal) =>
-  (await import("./test-utils/scan-command-mocks.fixture.js")).historyMock(
-    importOriginal,
-  ),
+  (await import("./test-utils/scan-command-mocks.fixture.js")).historyMock(importOriginal),
 );
 vi.mock("@codescan/detectors", async (importOriginal) =>
-  (await import("./test-utils/scan-command-mocks.fixture.js")).detectorsMock(
-    importOriginal,
-  ),
+  (await import("./test-utils/scan-command-mocks.fixture.js")).detectorsMock(importOriginal),
 );
 vi.mock("./preflight.js", async (importOriginal) =>
-  (await import("./test-utils/scan-command-mocks.fixture.js")).preflightMock(
-    importOriginal,
-  ),
+  (await import("./test-utils/scan-command-mocks.fixture.js")).preflightMock(importOriginal),
 );
 vi.mock("./report-paths.js", async (importOriginal) =>
-  (await import("./test-utils/scan-command-mocks.fixture.js")).reportPathsMock(
-    importOriginal,
-  ),
+  (await import("./test-utils/scan-command-mocks.fixture.js")).reportPathsMock(importOriginal),
 );
 vi.mock("./viewer-template.js", async () =>
-  (
-    await import("./test-utils/scan-command-mocks.fixture.js")
-  ).viewerTemplateMock(),
+  (await import("./test-utils/scan-command-mocks.fixture.js")).viewerTemplateMock(),
 );
 
 afterEach(cleanupFixtures);
@@ -58,10 +48,7 @@ describe("runScanCommand: central history identity", () => {
       const alias = join(root, "repo-alias");
       await symlink(repo, alias, "dir");
       expect(
-        await runScanCommand(
-          scanArgs(alias, join(root, "canonical-history-report")),
-          ioOf(),
-        ),
+        await runScanCommand(scanArgs(alias, join(root, "canonical-history-report")), ioOf()),
       ).toBe(0);
 
       const central = openHistory(historyPath.value);
@@ -84,10 +71,7 @@ describe("runScanCommand: central history identity", () => {
     const outDir = join(root, "override-report");
 
     expect(
-      await runScanCommand(
-        scanArgs(repo, outDir),
-        ioOf({ CODESCAN_HISTORY_PATH: overridePath }),
-      ),
+      await runScanCommand(scanArgs(repo, outDir), ioOf({ CODESCAN_HISTORY_PATH: overridePath })),
     ).toBe(0);
 
     const override = openHistory(overridePath);
@@ -112,9 +96,7 @@ describe("runScanCommand: central history identity", () => {
     const io = ioOf({ TYPESAFE_API_KEY: "fixture-api-key" });
 
     await expect(runScanCommand(args, io)).resolves.toBe(2);
-    expect(io.stderr.join("")).toContain(
-      'judge config key "judge": is not a known config key',
-    );
+    expect(io.stderr.join("")).toContain('judge config key "judge": is not a known config key');
     expect(detectorControls.calls).toEqual([]);
     await expect(readFile(join(outDir, "findings.json"))).rejects.toThrow();
   });
@@ -134,9 +116,7 @@ describe("runScanCommand: central history identity", () => {
       const io = ioOf({ TYPESAFE_API_KEY: "fixture-api-key" });
 
       await expect(runScanCommand(args, io)).resolves.toBe(2);
-      expect(io.stderr.join("")).toContain(
-        'judge config key "judge": is not a known config key',
-      );
+      expect(io.stderr.join("")).toContain('judge config key "judge": is not a known config key');
       expect(detectorControls.calls).toEqual([]);
       await expect(readFile(join(outDir, "findings.json"))).rejects.toThrow();
 
@@ -154,25 +134,18 @@ describe("runScanCommand: central history identity", () => {
     setHistoryPath(repo);
     const io = ioOf();
     const args = scanArgs(repo, join(root, "hinted-report"));
-    const code = await runScanCommand(
-      { ...args, flags: { ...args.flags, streams: ["pi"] } },
-      io,
-    );
+    const code = await runScanCommand({ ...args, flags: { ...args.flags, streams: ["pi"] } }, io);
     expect(code).toBe(2);
     const lines = io.stderr.join("").trimEnd().split("\n");
     expect(lines.at(-1)).toContain("--streams oss");
-    expect(lines.slice(0, -1).join("\n")).toContain(
-      "providerId, apiKeyEnv, modelId",
-    );
+    expect(lines.slice(0, -1).join("\n")).toContain("providerId, apiKeyEnv, modelId");
   });
 
   it("refuses a held central lock before creating the report or detectors", async () => {
     const { root, repo } = await makeRepo();
     setHistoryPath(repo);
     const lockOwner = openHistory(historyPath.value);
-    expect(lockOwner.acquireRun("foreign-scan", "foreign-owner", 45_000)).toBe(
-      "foreign-owner",
-    );
+    expect(lockOwner.acquireRun("foreign-scan", "foreign-owner", 45_000)).toBe("foreign-owner");
 
     const outDir = join(root, "blocked-report");
     const io = ioOf();
@@ -184,9 +157,7 @@ describe("runScanCommand: central history identity", () => {
       expect(text).toContain(historyPath.value);
       expect(text).toContain("45 s");
       expect(text).toContain("CODESCAN_HISTORY_PATH");
-      await expect(
-        readFile(join(outDir, "findings.json"), "utf8"),
-      ).rejects.toThrow();
+      await expect(readFile(join(outDir, "findings.json"), "utf8")).rejects.toThrow();
     } finally {
       lockOwner.releaseRun("foreign-owner");
       lockOwner.close();
@@ -208,9 +179,7 @@ describe("runScanCommand: central history identity", () => {
     expect(text).toContain(historyPath.value);
     expect(text).toMatch(/reason: history: unsafe database directory/);
     expect(text).toContain("CODESCAN_HISTORY_PATH");
-    await expect(
-      readFile(join(outDir, "findings.json"), "utf8"),
-    ).rejects.toThrow();
+    await expect(readFile(join(outDir, "findings.json"), "utf8")).rejects.toThrow();
   });
 
   it("pulses the central lease while preflight is still running", async () => {
@@ -226,10 +195,7 @@ describe("runScanCommand: central history identity", () => {
         gate.release = resolve;
         gate.entered?.();
       });
-    const running = runScanCommand(
-      scanArgs(repo, join(dirname(repo), "pulse-report")),
-      ioOf(),
-    );
+    const running = runScanCommand(scanArgs(repo, join(dirname(repo), "pulse-report")), ioOf());
     const reader = await entered.then(
       () => new DatabaseSync(historyPath.value, { readOnly: true }),
     );
@@ -239,12 +205,8 @@ describe("runScanCommand: central history identity", () => {
         .get();
       expect(before).toBeDefined();
       await vi.advanceTimersByTimeAsync(30_000);
-      const after = reader
-        .prepare("SELECT heartbeat_at FROM run_lock WHERE id = 1")
-        .get();
-      expect(Number(after?.heartbeat_at)).toBeGreaterThan(
-        Number(before?.heartbeat_at),
-      );
+      const after = reader.prepare("SELECT heartbeat_at FROM run_lock WHERE id = 1").get();
+      expect(Number(after?.heartbeat_at)).toBeGreaterThan(Number(before?.heartbeat_at));
     } finally {
       reader.close();
       gate.release?.();
@@ -271,9 +233,13 @@ describe("runScanCommand: central history identity", () => {
       expect(centralScans).toHaveLength(1);
       const centralScan = centralScans[0];
       expect(centralScan?.status).toBe("completed");
-      expect(
-        Object.keys(centralScan?.summary as Record<string, unknown>).sort(),
-      ).toEqual(["counts", "durationMs", "pi", "timings", "usage"]);
+      expect(Object.keys(centralScan?.summary as Record<string, unknown>).sort()).toEqual([
+        "counts",
+        "durationMs",
+        "pi",
+        "timings",
+        "usage",
+      ]);
       expect(central.scanRuns(centralScan?.id ?? "")[0]?.detail).toEqual({
         usage: (centralScan?.summary as { usage: unknown }).usage,
       });
@@ -283,18 +249,14 @@ describe("runScanCommand: central history identity", () => {
       );
       const local = openHistory(join(firstOut, "findings.db"));
       expect(local.getScan(centralId ?? "")?.id).toBe(centralId);
-      expect(local.getScan(centralId ?? "")?.summary).toEqual(
-        centralScan?.summary,
-      );
+      expect(local.getScan(centralId ?? "")?.summary).toEqual(centralScan?.summary);
       local.close();
       central.close();
 
       const secondOut = join(root, "report-second");
       expect(await runScanCommand(scanArgs(repo, secondOut), ioOf())).toBe(0);
       const latest = openHistory(historyPath.value);
-      const ids = latest
-        .listScans({ limit: 10, offset: 0 })
-        .map((scan) => scan.id);
+      const ids = latest.listScans({ limit: 10, offset: 0 }).map((scan) => scan.id);
       expect(ids).toHaveLength(2);
       expect(new Set(ids).size).toBe(2);
       latest.close();
@@ -311,16 +273,14 @@ describe("runScanCommand: central history identity", () => {
       historyControls.failAt = failAt;
       const outDir = join(root, `failed-${failAt}`);
 
-      await expect(
-        runScanCommand(scanArgs(repo, outDir), ioOf()),
-      ).rejects.toThrow(`injected ${failAt}`);
+      await expect(runScanCommand(scanArgs(repo, outDir), ioOf())).rejects.toThrow(
+        `injected ${failAt}`,
+      );
 
       expect(historyControls.events).toContain("report.close");
       expect(historyControls.events).toContain("central.close");
       expect(historyControls.writesAfterClose).toEqual([]);
-      const groupWrites = historyControls.events.filter((event) =>
-        event.endsWith(".recordGroup"),
-      );
+      const groupWrites = historyControls.events.filter((event) => event.endsWith(".recordGroup"));
       expect(groupWrites[0]).toBe("central.recordGroup");
       if (failAt === "report.recordGroup") {
         expect(groupWrites[1]).toBe("report.recordGroup");
@@ -330,17 +290,13 @@ describe("runScanCommand: central history identity", () => {
 
       const central = openHistory(historyPath.value);
       try {
-        expect(central.listScans({ limit: 1, offset: 0 })[0]?.status).toBe(
-          "failed",
-        );
+        expect(central.listScans({ limit: 1, offset: 0 })[0]?.status).toBe("failed");
       } finally {
         central.close();
       }
       const report = openHistory(join(outDir, "findings.db"));
       try {
-        expect(report.listScans({ limit: 1, offset: 0 })[0]?.status).toBe(
-          "failed",
-        );
+        expect(report.listScans({ limit: 1, offset: 0 })[0]?.status).toBe("failed");
       } finally {
         report.close();
       }

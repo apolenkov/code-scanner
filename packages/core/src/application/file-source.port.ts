@@ -4,10 +4,7 @@
 import type { FileItem, SkipReason } from "../domain/file-item.js";
 import type { DiscoveredEntry } from "./discovery.port.js";
 
-export const FILE_SOURCE_ERROR_CODES = [
-  "file-stat-failed",
-  "file-read-failed",
-] as const;
+export const FILE_SOURCE_ERROR_CODES = ["file-stat-failed", "file-read-failed"] as const;
 
 export type FileSourceErrorCode = (typeof FILE_SOURCE_ERROR_CODES)[number];
 
@@ -34,8 +31,5 @@ export interface ReadFileItemOptions {
 
 /** Port for reading a tracked file into a FileItem with filters (mode/size/encoding). */
 export interface FileSource {
-  read(
-    entry: DiscoveredEntry,
-    opts: ReadFileItemOptions,
-  ): Promise<FileItemResult>;
+  read(entry: DiscoveredEntry, opts: ReadFileItemOptions): Promise<FileItemResult>;
 }

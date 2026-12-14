@@ -17,12 +17,7 @@ describe("nodeExecFile", () => {
 
   const run = async (): Promise<Record<string, unknown>> => {
     execFileMock.mockImplementation(
-      (
-        _file: string,
-        _args: readonly string[],
-        _options: unknown,
-        callback: Callback,
-      ) => {
+      (_file: string, _args: readonly string[], _options: unknown, callback: Callback) => {
         callback(null, { stdout: "", stderr: "" });
       },
     );

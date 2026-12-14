@@ -2,11 +2,7 @@
 // one review per source ID, the most cautious verdict wins a conflict, and
 // the result never depends on the input order.
 
-import type {
-  Finding,
-  PiFindingReview,
-  PiReviewVerdict,
-} from "../domain/finding.js";
+import type { Finding, PiFindingReview, PiReviewVerdict } from "../domain/finding.js";
 import { compareStrings } from "./compare.js";
 
 /** Caution order for conflicting reviews of one source: a confirmation
@@ -20,10 +16,7 @@ const PI_VERDICT_CAUTION: Readonly<Record<PiReviewVerdict, number>> = {
 
 /** Total tiebreak below the verdict, so the winner is fully
  * input-order independent even when reason, span or provenance differ. */
-const compareReviewsForMerge = (
-  a: PiFindingReview,
-  b: PiFindingReview,
-): number =>
+const compareReviewsForMerge = (a: PiFindingReview, b: PiFindingReview): number =>
   compareStrings(a.sourceId, b.sourceId) ||
   PI_VERDICT_CAUTION[b.verdict] - PI_VERDICT_CAUTION[a.verdict] ||
   compareStrings(a.reason, b.reason) ||
@@ -34,10 +27,7 @@ const compareReviewsForMerge = (
   compareStrings(a.provenance.providerId, b.provenance.providerId) ||
   compareStrings(a.provenance.modelId, b.provenance.modelId) ||
   compareStrings(a.provenance.modelRevision, b.provenance.modelRevision) ||
-  compareStrings(
-    a.provenance.routeFingerprint,
-    b.provenance.routeFingerprint,
-  ) ||
+  compareStrings(a.provenance.routeFingerprint, b.provenance.routeFingerprint) ||
   compareStrings(a.provenance.detectorVersion, b.provenance.detectorVersion);
 
 export const mergePiReviews = (members: readonly Finding[]) => {
@@ -50,7 +40,5 @@ export const mergePiReviews = (members: readonly Finding[]) => {
       winners.set(review.sourceId, review);
     }
   }
-  return [...winners.values()].sort((a, b) =>
-    compareStrings(a.sourceId, b.sourceId),
-  );
+  return [...winners.values()].sort((a, b) => compareStrings(a.sourceId, b.sourceId));
 };

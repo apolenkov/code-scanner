@@ -26,12 +26,7 @@ import {
   roots,
   stores,
 } from "../test-utils/ui-read.fixture.js";
-import {
-  buildScanDetail,
-  filterApiFindings,
-  toApiFileRow,
-  uiReadStoreFrom,
-} from "./read.js";
+import { buildScanDetail, filterApiFindings, toApiFileRow, uiReadStoreFrom } from "./read.js";
 import { listScans, scanFiles } from "./read-routes.js";
 import type { UiRouteContext } from "./routes.js";
 
@@ -65,11 +60,7 @@ const seedHistoricalJudgment = (
   }
 };
 
-const finding = (
-  id: string,
-  detector: DetectorId,
-  confidence: Finding["confidence"],
-): Finding => ({
+const finding = (id: string, detector: DetectorId, confidence: Finding["confidence"]): Finding => ({
   id,
   paths: ["src/a.ts"],
   kind: "person-name",
@@ -104,10 +95,7 @@ const group = (sha256: string): GroupCompleted => ({
       ],
       paths: ["src/a.ts"],
     },
-    findings: [
-      finding("agw-id", "agw", "high"),
-      finding("oss-id", "oss", "medium"),
-    ],
+    findings: [finding("agw-id", "agw", "high"), finding("oss-id", "oss", "medium")],
     errorCode: undefined,
     diagnostics: [],
     usageByDetector: new Map(),
@@ -120,10 +108,7 @@ const group = (sha256: string): GroupCompleted => ({
   resumeKeys: [`${sha256}|agw`, `${sha256}|oss`],
 });
 
-const openScanFenced = (
-  store: ReturnType<typeof openHistory>,
-  owner: string,
-): void => {
+const openScanFenced = (store: ReturnType<typeof openHistory>, owner: string): void => {
   store.openScan(
     {
       id: "scan-1",
@@ -278,10 +263,7 @@ describe("Pi evidence in scan read DTOs", () => {
       },
       2000,
     );
-    expect(detailOf(disabledStore, "scan-1")).toHaveProperty(
-      "piProvenance",
-      null,
-    );
+    expect(detailOf(disabledStore, "scan-1")).toHaveProperty("piProvenance", null);
   });
 
   it("omits coverage with inconsistent selected outcome counts", () => {
@@ -360,47 +342,39 @@ describe("Pi evidence in scan read DTOs", () => {
     ["failed", "oss:gitleaks", { fio: "checked" }],
     ["stopped-manual", "oss:gitleaks", { fio: "checked" }],
     ["completed", "oss", { fio: "checked", gitleaks: "checked" }],
-  ] as const)(
-    "files catalogue respects %s run %s",
-    (status, streamKey, tools) => {
-      const store = openStore();
-      openScanWith(store, {
-        request: requestSnapshot({ streams: ["oss"], ossTools: ["fio"] }),
-      });
-      store.recordGroup("scan-1", group("b".repeat(64)));
-      store.finishScan("scan-1", "completed", undefined, 2000);
-      const runId = store.openStreamRun("scan-1", streamKey, "oss@1", "cfg", {
-        startedAt: 3000,
-      });
-      if (status !== "running") {
-        store.finishScanRun(runId, { status, finishedAt: 4000 });
-      }
-      const context = {
-        store: uiReadStoreFrom(store),
-      } as UiRouteContext;
-      let responseBody: string | undefined;
-      const response = {
-        setHeader: () => undefined,
-        writeHead: () => undefined,
-        end: (body?: string) => {
-          responseBody = body;
-        },
-      } as unknown as ServerResponse;
-      scanFiles(
-        context,
-        response,
-        new URL("http://localhost/api/scans/scan-1/files"),
-        "scan-1",
-      );
-      if (responseBody === undefined) throw new Error("expected JSON response");
-      const payload = JSON.parse(responseBody) as {
-        readonly items: readonly {
-          readonly tools: Readonly<Record<string, string>>;
-        }[];
-      };
-      expect(payload.items[0]?.tools).toEqual(tools);
-    },
-  );
+  ] as const)("files catalogue respects %s run %s", (status, streamKey, tools) => {
+    const store = openStore();
+    openScanWith(store, {
+      request: requestSnapshot({ streams: ["oss"], ossTools: ["fio"] }),
+    });
+    store.recordGroup("scan-1", group("b".repeat(64)));
+    store.finishScan("scan-1", "completed", undefined, 2000);
+    const runId = store.openStreamRun("scan-1", streamKey, "oss@1", "cfg", {
+      startedAt: 3000,
+    });
+    if (status !== "running") {
+      store.finishScanRun(runId, { status, finishedAt: 4000 });
+    }
+    const context = {
+      store: uiReadStoreFrom(store),
+    } as UiRouteContext;
+    let responseBody: string | undefined;
+    const response = {
+      setHeader: () => undefined,
+      writeHead: () => undefined,
+      end: (body?: string) => {
+        responseBody = body;
+      },
+    } as unknown as ServerResponse;
+    scanFiles(context, response, new URL("http://localhost/api/scans/scan-1/files"), "scan-1");
+    if (responseBody === undefined) throw new Error("expected JSON response");
+    const payload = JSON.parse(responseBody) as {
+      readonly items: readonly {
+        readonly tools: Readonly<Record<string, string>>;
+      }[];
+    };
+    expect(payload.items[0]?.tools).toEqual(tools);
+  });
 
   it("serves persisted Pi evidence on the files route", () => {
     const store = openStore();
@@ -433,12 +407,7 @@ describe("Pi evidence in scan read DTOs", () => {
       },
     } as unknown as ServerResponse;
 
-    scanFiles(
-      context,
-      response,
-      new URL("http://localhost/api/scans/scan-1/files"),
-      "scan-1",
-    );
+    scanFiles(context, response, new URL("http://localhost/api/scans/scan-1/files"), "scan-1");
     if (responseBody === undefined) throw new Error("expected JSON response");
     const payload = JSON.parse(responseBody) as {
       readonly items: readonly Record<string, unknown>[];

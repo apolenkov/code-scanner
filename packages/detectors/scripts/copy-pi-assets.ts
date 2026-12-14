@@ -10,14 +10,8 @@ export const copyPiAssets = (packageRoot: string, outputRoot: string): void => {
 
   const skillOutputDir = join(outputRoot, "src/pi");
   mkdirSync(skillOutputDir, { recursive: true });
-  for (const skillFile of [
-    "code-secret-scan.md",
-    "code-secret-scan-batch.md",
-  ]) {
-    copyFileSync(
-      join(packageRoot, "src/pi", skillFile),
-      join(skillOutputDir, skillFile),
-    );
+  for (const skillFile of ["code-secret-scan.md", "code-secret-scan-batch.md"]) {
+    copyFileSync(join(packageRoot, "src/pi", skillFile), join(skillOutputDir, skillFile));
   }
 };
 

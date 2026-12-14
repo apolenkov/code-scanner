@@ -16,9 +16,7 @@ describe("detector import expression policy", { timeout: 30_000 }, () => {
     for (const engine of [eslint, guard]) {
       const results = await engine.lintText(text, { filePath: detector });
       expect(results.flatMap((result) => result.messages)).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ ruleId: "no-restricted-syntax" }),
-        ]),
+        expect.arrayContaining([expect.objectContaining({ ruleId: "no-restricted-syntax" })]),
       );
     }
   });
@@ -29,39 +27,29 @@ describe("detector import expression policy", { timeout: 30_000 }, () => {
       { filePath: detector },
     );
     expect(results.flatMap((result) => result.messages)).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ ruleId: "no-restricted-syntax" }),
-      ]),
+      expect.arrayContaining([expect.objectContaining({ ruleId: "no-restricted-syntax" })]),
     );
   });
 
   it("retains static platform imports in detector adapters", async () => {
-    const results = await eslint.lintText(
-      'export type { Stats } from "node:fs";',
-      { filePath: detector },
-    );
+    const results = await eslint.lintText('export type { Stats } from "node:fs";', {
+      filePath: detector,
+    });
     expect(results.flatMap((result) => result.messages)).toEqual([]);
   });
 
   it("retains dynamic imports in the detector test contour", async () => {
-    const results = await guard.lintText(
-      'export const platform = import("node:fs");',
-      { filePath: "packages/detectors/src/agw/agw.detector.test.ts" },
-    );
+    const results = await guard.lintText('export const platform = import("node:fs");', {
+      filePath: "packages/detectors/src/agw/agw.detector.test.ts",
+    });
     expect(results.flatMap((result) => result.messages)).toEqual([]);
   });
 });
 
 describe("detector package boundaries", { timeout: 30_000 }, () => {
   it.each([
-    [
-      "packages/detectors/scripts/copy-pi-assets.ts",
-      "../../core/src/domain/finding.js",
-    ],
-    [
-      "packages/detectors/src/agw/agw.detector.test.ts",
-      "../../../core/src/domain/finding.js",
-    ],
+    ["packages/detectors/scripts/copy-pi-assets.ts", "../../core/src/domain/finding.js"],
+    ["packages/detectors/src/agw/agw.detector.test.ts", "../../../core/src/domain/finding.js"],
   ])("blocks inline type escapes from %s to %s", async (filePath, target) => {
     for (const engine of [eslint, guard]) {
       const results = await engine.lintText(
@@ -70,9 +58,7 @@ describe("detector package boundaries", { timeout: 30_000 }, () => {
       );
       const messages = results.flatMap((result) => result.messages);
       expect(messages.filter((message) => message.fatal)).toEqual([]);
-      expect(messages.map((message) => message.ruleId)).toContain(
-        "no-restricted-syntax",
-      );
+      expect(messages.map((message) => message.ruleId)).toContain("no-restricted-syntax");
     }
   });
 
@@ -83,9 +69,7 @@ describe("detector package boundaries", { timeout: 30_000 }, () => {
         'export type Platform = typeof import("node:fs");\nexport type Core = typeof import("@codescan/core");',
         { filePath },
       );
-      const ids = results.flatMap((result) =>
-        result.messages.map((message) => message.ruleId),
-      );
+      const ids = results.flatMap((result) => result.messages.map((message) => message.ruleId));
       expect(ids).not.toContain("no-restricted-syntax");
       expect(ids).not.toContain("import-x/no-restricted-paths");
     }
@@ -94,14 +78,8 @@ describe("detector package boundaries", { timeout: 30_000 }, () => {
   it.each([
     [detector, "../../../core/src/infrastructure/git-discovery.adapter.js"],
     [detector, "../../../../apps/cli/src/cli.js"],
-    [
-      "packages/detectors/src/index.ts",
-      "../../core/src/application/detector.port.js",
-    ],
-    [
-      "packages/detectors/src/shared/http-body.ts",
-      "../../../core/src/domain/finding.js",
-    ],
+    ["packages/detectors/src/index.ts", "../../core/src/application/detector.port.js"],
+    ["packages/detectors/src/shared/http-body.ts", "../../../core/src/domain/finding.js"],
     [
       "packages/detectors/scripts/copy-pi-assets.ts",
       "../../core/src/infrastructure/git-discovery.adapter.js",
@@ -116,9 +94,7 @@ describe("detector package boundaries", { timeout: 30_000 }, () => {
     });
     const messages = results.flatMap((result) => result.messages);
     expect(messages.filter((message) => message.fatal)).toEqual([]);
-    expect(messages.map((message) => message.ruleId)).toContain(
-      "import-x/no-restricted-paths",
-    );
+    expect(messages.map((message) => message.ruleId)).toContain("import-x/no-restricted-paths");
   });
 
   it.each([
@@ -143,27 +119,15 @@ describe("CLI folder boundaries", { timeout: 30_000 }, () => {
   it.each([
     ['import "../ui/dto.js";', "import-x/no-restricted-paths"],
     ['export * from "../ui/dto.js";', "import-x/no-restricted-paths"],
-    [
-      'export const dto = import("../ui/dto.js");',
-      "import-x/no-restricted-paths",
-    ],
-    [
-      'export type Dto = import("../ui/dto.js").ApiScanSummary;',
-      "no-restricted-syntax",
-    ],
+    ['export const dto = import("../ui/dto.js");', "import-x/no-restricted-paths"],
+    ['export type Dto = import("../ui/dto.js").ApiScanSummary;', "no-restricted-syntax"],
     [
       'import type Dto = require("../ui/dto.js");\nexport type D = Dto.ApiScanSummary;',
       "no-restricted-syntax",
     ],
-    [
-      'import Dto = require("../ui/dto.js");\nexport const d = Dto;',
-      "no-restricted-syntax",
-    ],
+    ['import Dto = require("../ui/dto.js");\nexport const d = Dto;', "no-restricted-syntax"],
   ])("keeps central/ and pi/ out of ui/: %s", async (text, ruleId) => {
-    for (const filePath of [
-      "apps/cli/src/central/run.ts",
-      "apps/cli/src/pi/key-env.ts",
-    ]) {
+    for (const filePath of ["apps/cli/src/central/run.ts", "apps/cli/src/pi/key-env.ts"]) {
       expect(await ruleIds(text, filePath)).toContain(ruleId);
     }
   });
@@ -173,35 +137,23 @@ describe("CLI folder boundaries", { timeout: 30_000 }, () => {
       ['import "./dto.js";', "apps/cli/src/ui/api.ts"],
       ['import "../ui/dto.js";', "apps/cli/src/central/history.test.ts"],
     ] as const) {
-      expect(await ruleIds(text, filePath)).not.toContain(
-        "import-x/no-restricted-paths",
-      );
+      expect(await ruleIds(text, filePath)).not.toContain("import-x/no-restricted-paths");
     }
   });
 });
 
-describe(
-  "CLI inline type under the suppression guard",
-  { timeout: 30_000 },
-  () => {
-    it.each([
-      [
-        "inline type",
-        'export type Dto = import("../ui/dto.js").ApiScanSummary;',
-      ],
-      ["import type = require()", 'import type Dto = require("../ui/dto.js");'],
-      ["import = require()", 'import Dto = require("../ui/dto.js");'],
-    ])(
-      "reports the %s even with an eslint-disable comment",
-      async (_name, line) => {
-        const results = await guard.lintText(
-          `// eslint-disable-next-line no-restricted-syntax -- bypass\n${line}\n`,
-          { filePath: "apps/cli/src/pi/key-env.ts" },
-        );
-        expect(
-          results.flatMap((r) => r.messages.map((m) => m.ruleId)),
-        ).toContain("no-restricted-syntax");
-      },
+describe("CLI inline type under the suppression guard", { timeout: 30_000 }, () => {
+  it.each([
+    ["inline type", 'export type Dto = import("../ui/dto.js").ApiScanSummary;'],
+    ["import type = require()", 'import type Dto = require("../ui/dto.js");'],
+    ["import = require()", 'import Dto = require("../ui/dto.js");'],
+  ])("reports the %s even with an eslint-disable comment", async (_name, line) => {
+    const results = await guard.lintText(
+      `// eslint-disable-next-line no-restricted-syntax -- bypass\n${line}\n`,
+      { filePath: "apps/cli/src/pi/key-env.ts" },
     );
-  },
-);
+    expect(results.flatMap((r) => r.messages.map((m) => m.ruleId))).toContain(
+      "no-restricted-syntax",
+    );
+  });
+});

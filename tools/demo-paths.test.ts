@@ -13,9 +13,7 @@ import {
 
 describe("demo paths", () => {
   it("anchors every path at the repository root", async () => {
-    await expect(
-      access(join(DEMO_ROOT, "package.json")),
-    ).resolves.toBeUndefined();
+    await expect(access(join(DEMO_ROOT, "package.json"))).resolves.toBeUndefined();
     await expect(access(DEMO_DOMAIN_FILE)).resolves.toBeUndefined();
     expect(DEMO_WORK_ROOT).toBe(join(DEMO_ROOT, "examples/.demo-work"));
   });

@@ -64,19 +64,17 @@ const runExecProbe = (
         resolveProbe({
           ok: false,
           reason: enoent ? "not-found" : "failed",
-          detail: (
-            (enoent ? `${cmd} not found` : stderr.trim()) || error.message
-          ).slice(0, MAX_DETAIL_CHARS),
+          detail: ((enoent ? `${cmd} not found` : stderr.trim()) || error.message).slice(
+            0,
+            MAX_DETAIL_CHARS,
+          ),
         });
       },
     );
   });
 
 /** One GET without redirects; failures carry only a stable scanner diagnostic. */
-export const httpProbeOnce = (
-  url: string,
-  timeoutMs = HTTP_PROBE_TIMEOUT_MS,
-): Promise<HttpProbe> =>
+export const httpProbeOnce = (url: string, timeoutMs = HTTP_PROBE_TIMEOUT_MS): Promise<HttpProbe> =>
   Promise.resolve()
     .then(() => runHttpProbe(url, timeoutMs))
     .catch(() => ({ ok: false, detail: PROBE_FAILED_DETAIL }));

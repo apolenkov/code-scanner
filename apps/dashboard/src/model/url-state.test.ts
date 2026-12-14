@@ -47,9 +47,7 @@ describe("parseUrlState", () => {
   });
 
   it("falls back to defaults for invalid values", () => {
-    const state = parseUrlState(
-      "?group=bogus&sort=bogus&view=banana&deadline=later",
-    );
+    const state = parseUrlState("?group=bogus&sort=bogus&view=banana&deadline=later");
     expect(state.group).toBe("kind");
     expect(state.sort).toBe("severity");
     expect(state.view).toBe("history");

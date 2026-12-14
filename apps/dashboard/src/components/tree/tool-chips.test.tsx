@@ -20,8 +20,6 @@ describe("ToolChips", () => {
       }),
     ).toBeDefined();
     expect(screen.getByRole("img", { name: "Pi: checked" })).toBeDefined();
-    expect(
-      screen.getByRole("img", { name: "gitleaks: waiting" }),
-    ).toBeDefined();
+    expect(screen.getByRole("img", { name: "gitleaks: waiting" })).toBeDefined();
   });
 });

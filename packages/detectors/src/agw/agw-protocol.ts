@@ -19,11 +19,7 @@ const VERIFICATION_STATUSES = new Set([
   "VERIFICATION_FAILED",
 ]);
 
-export const submitStep = (
-  base: string,
-  authHeaders: Record<string, string>,
-  text: string,
-) => ({
+export const submitStep = (base: string, authHeaders: Record<string, string>, text: string) => ({
   url: `${base}/anonymize`,
   init: {
     method: "POST",
@@ -75,8 +71,7 @@ const parseCompleted = (poll: Record<string, unknown>): string => {
 };
 
 type PollOutcome =
-  | { readonly done: true; readonly anonymizedText: string }
-  | { readonly done: false };
+  { readonly done: true; readonly anonymizedText: string } | { readonly done: false };
 
 /** Poll response → done+text | pending | throw on status. */
 export const classifyPoll = (poll: Record<string, unknown>): PollOutcome => {
@@ -99,9 +94,7 @@ export const classifyPoll = (poll: Record<string, unknown>): PollOutcome => {
 };
 
 /** Mapping response → entity array; `file:null`/absent is ok. */
-export const parseMapping = (
-  body: Record<string, unknown>,
-): readonly AgwEntity[] => {
+export const parseMapping = (body: Record<string, unknown>): readonly AgwEntity[] => {
   const { text } = body;
   if (!Array.isArray(text)) {
     throw new AgwError(AGW_ERR.mappingMalformed);

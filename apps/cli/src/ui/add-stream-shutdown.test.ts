@@ -30,10 +30,9 @@ it(
         timeout: 30_000,
       });
       fixture.waiting[0]?.();
-      await vi.waitFor(
-        () => expect(fixture.store.currentRun()).toBeUndefined(),
-        { timeout: 30_000 },
-      );
+      await vi.waitFor(() => expect(fixture.store.currentRun()).toBeUndefined(), {
+        timeout: 30_000,
+      });
       blockPreflight = true;
       const adding = fixture.manager.addStream(id, {
         detectorId: "oss",

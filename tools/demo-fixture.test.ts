@@ -29,11 +29,7 @@ const EXPECTED_GROUPS: readonly (readonly string[])[] = [
     "docs/privacy-near-miss.md",
   ],
   // Public material and stubs.
-  [
-    "public/public-contacts.csv",
-    "public/public-page.html",
-    "config/example.env",
-  ],
+  ["public/public-contacts.csv", "public/public-page.html", "config/example.env"],
   // Personal data.
   [
     "data/person-record.json",
@@ -49,11 +45,7 @@ const EXPECTED_GROUPS: readonly (readonly string[])[] = [
     "config/auth-example-copy.ts",
   ],
   // Corporate content.
-  [
-    "contracts/marked-contract.md",
-    "contracts/unmarked-deal.md",
-    "notes/decision-notes.md",
-  ],
+  ["contracts/marked-contract.md", "contracts/unmarked-deal.md", "notes/decision-notes.md"],
   // Unicode and other material.
   [
     "docs/проект-β.txt",
@@ -70,10 +62,7 @@ const byPath = (a: string, b: string) => a.localeCompare(b);
 
 const EXPECTED_PATHS = [...EXPECTED_GROUPS.flat()].sort(byPath);
 
-const AUTH_PAIR = [
-  "config/auth-example.ts",
-  "config/auth-example-copy.ts",
-] as const;
+const AUTH_PAIR = ["config/auth-example.ts", "config/auth-example-copy.ts"] as const;
 
 const LONG_FILE = "notes/long-mixed-notes.md";
 /** Text window size the planted fragments are spaced against. */
@@ -118,9 +107,7 @@ const materialize = async (): Promise<string> => {
 afterEach(async () => {
   const owned = createdDirs.splice(0);
   await Promise.all(
-    owned.map((dir) =>
-      rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }),
-    ),
+    owned.map((dir) => rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })),
   );
   const leaked = owned.filter((dir) => existsSync(dir));
   if (leaked.length > 0) {
@@ -157,10 +144,7 @@ const FIXTURE_GIT_ENV: NodeJS.ProcessEnv = {
 };
 const REAL_GIT_TIMEOUT_MS = 30_000;
 
-const fixtureGit = async (
-  cwd: string,
-  args: readonly string[],
-): Promise<string> =>
+const fixtureGit = async (cwd: string, args: readonly string[]): Promise<string> =>
   (
     await execFileAsync("git", [...args], {
       cwd,
@@ -171,9 +155,7 @@ const fixtureGit = async (
 
 describe("demo fixture corpus", () => {
   it("tracks exactly the agreed 26 paths in the 5+3+4+4+3+7 split", async () => {
-    expect(EXPECTED_GROUPS.map((group) => group.length)).toEqual([
-      5, 3, 4, 4, 3, 7,
-    ]);
+    expect(EXPECTED_GROUPS.map((group) => group.length)).toEqual([5, 3, 4, 4, 3, 7]);
     expect(await listFixturePaths(DEMO_FIXTURE_DIR)).toEqual(EXPECTED_PATHS);
   });
 
@@ -222,9 +204,7 @@ describe("demo fixture corpus", () => {
 
     const hashesA = await hashTree(dirA);
     const hashesB = await hashTree(dirB);
-    expect([...hashesB.entries()].sort()).toEqual(
-      [...hashesA.entries()].sort(),
-    );
+    expect([...hashesB.entries()].sort()).toEqual([...hashesA.entries()].sort());
   });
 
   it(
@@ -234,14 +214,9 @@ describe("demo fixture corpus", () => {
       const dir = await materialize();
       const git = (args: readonly string[]) => fixtureGit(dir, args);
       const lsTree = (ref: string) =>
-        git([
-          "-c",
-          "core.quotepath=false",
-          "ls-tree",
-          "-r",
-          "--name-only",
-          ref,
-        ]).then((out) => out.trim().split("\n").sort(byPath));
+        git(["-c", "core.quotepath=false", "ls-tree", "-r", "--name-only", ref]).then((out) =>
+          out.trim().split("\n").sort(byPath),
+        );
 
       await git(["init", "--quiet", "-b", "main"]);
       await git(["add", "-A"]);
@@ -306,9 +281,7 @@ describe("notes/long-mixed-notes.md layout", () => {
 
     expect(text).toContain("\r\n");
     expect(text.replaceAll("\r\n", "")).toContain("\n");
-    expect(
-      Math.max(...text.split(/\r?\n/).map((l) => l.length)),
-    ).toBeGreaterThan(TEXT_WINDOW);
+    expect(Math.max(...text.split(/\r?\n/).map((l) => l.length))).toBeGreaterThan(TEXT_WINDOW);
     // Non-BMP chars (emoji) force UTF-8 byte offsets to diverge from
     // UTF-16 line offsets — the trap the window-boundary case checks.
     expect(/[^\u0000-\uFFFF]/u.test(text)).toBe(true);
@@ -320,12 +293,7 @@ describe("notes/long-mixed-notes.md layout", () => {
     await applyDemoFixes(dir);
     const text = await readFile(join(dir, LONG_FILE), "utf8");
 
-    for (const planted of [
-      demoName(8),
-      demoName(9),
-      demoName(10),
-      "3 750 000",
-    ]) {
+    for (const planted of [demoName(8), demoName(9), demoName(10), "3 750 000"]) {
       expect(text).not.toContain(planted);
     }
     expect(text.length).toBeGreaterThan(TEXT_WINDOW * 4);

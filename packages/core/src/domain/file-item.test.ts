@@ -7,8 +7,7 @@ describe("FileItem", () => {
     const item: FileItem = {
       path: "src/main.ts",
       absPath: "/repo/src/main.ts",
-      sha256:
-        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       sizeBytes: 128,
       text: "const x = 1;\n",
       duplicateOf: "src/first.ts",
@@ -20,8 +19,7 @@ describe("FileItem", () => {
     const item: FileItem = {
       path: "README.md",
       absPath: "/repo/README.md",
-      sha256:
-        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
       sizeBytes: 0,
       text: "",
     };

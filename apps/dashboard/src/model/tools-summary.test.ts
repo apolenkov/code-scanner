@@ -59,11 +59,7 @@ describe("summarizeTools", () => {
       sinceAt: NOW - 10_000,
       totalFiles: 26,
     });
-    expect(summary.lanes.map((lane) => lane.stream)).toEqual([
-      "agw",
-      "pi",
-      "oss",
-    ]);
+    expect(summary.lanes.map((lane) => lane.stream)).toEqual(["agw", "pi", "oss"]);
   });
 
   it("marks a Pi that never moved as stalled", () => {
@@ -195,19 +191,16 @@ describe("summarizeTools settled lane aging", () => {
     { checked: 4, errors: 0, expected: "done" },
     { checked: 0, errors: 4, expected: "failed" },
     { checked: 2, errors: 2, expected: "done-with-errors" },
-  ])(
-    "preserves $expected without server gates",
-    ({ checked, errors, expected }) => {
-      const summary = summarizeTools({
-        perStream: { agw: { checked, skipped: 0, errors } },
-        selected: ["agw"],
-        now: NOW,
-        status: "running",
-        sinceAt: NOW - 240_000,
-        totalFiles: 4,
-      });
-      expect(summary.lane("agw")?.status).toBe(expected);
-      expect(summary.lane("agw")?.idleMinutes).toBeUndefined();
-    },
-  );
+  ])("preserves $expected without server gates", ({ checked, errors, expected }) => {
+    const summary = summarizeTools({
+      perStream: { agw: { checked, skipped: 0, errors } },
+      selected: ["agw"],
+      now: NOW,
+      status: "running",
+      sinceAt: NOW - 240_000,
+      totalFiles: 4,
+    });
+    expect(summary.lane("agw")?.status).toBe(expected);
+    expect(summary.lane("agw")?.idleMinutes).toBeUndefined();
+  });
 });

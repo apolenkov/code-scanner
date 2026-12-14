@@ -34,8 +34,7 @@ const finding: Finding = {
   ruleId: "corp-internal-domain",
 };
 
-const tempDir = (): string =>
-  mkdtempSync(join(tmpdir(), "code-scanner-cache-test-"));
+const tempDir = (): string => mkdtempSync(join(tmpdir(), "code-scanner-cache-test-"));
 
 describe("cacheKey", () => {
   it("is a deterministic 64-char hex digest", () => {
@@ -85,10 +84,7 @@ const retryDeps = (dir: string, state: { calls: number }): ScanDeps => ({
     },
   ],
   discovery: {
-    list: () =>
-      Promise.resolve([
-        { path: "a.ts", absPath: "/repo/a.ts", mode: 0o10_0644 },
-      ]),
+    list: () => Promise.resolve([{ path: "a.ts", absPath: "/repo/a.ts", mode: 0o10_0644 }]),
   },
   fileSource: {
     read: (entry) =>
@@ -191,9 +187,7 @@ describe("createFileCacheStore", () => {
       "oss@1.0.0",
       "normalization-v1-config",
     ] as const;
-    const previousDigest = sha256Hex(
-      JSON.stringify([sha, detectorVersion, configHash]),
-    );
+    const previousDigest = sha256Hex(JSON.stringify([sha, detectorVersion, configHash]));
     const currentDigest = cacheKey(sha, detectorVersion, configHash);
     const dir = tempDir();
     try {
@@ -220,9 +214,7 @@ describe("createFileCacheStore", () => {
       first.set(key, { findings: [] });
       await first.flush();
 
-      const envelope = JSON.parse(
-        readFileSync(join(dir, `${key}.json`), "utf8"),
-      ) as {
+      const envelope = JSON.parse(readFileSync(join(dir, `${key}.json`), "utf8")) as {
         schemaVersion: number;
         findings: readonly Finding[];
       };
@@ -255,10 +247,7 @@ describe("createFileCacheStore", () => {
   // The envelope is untrusted: an allowlisted schema leaves no slot for
   // a foreign field to ride a cache entry into run events or the report.
   it.each<[string, Record<string, unknown>]>([
-    [
-      "envelope",
-      { schemaVersion: 4, findings: [], rawState: "password=EXAMPLE" },
-    ],
+    ["envelope", { schemaVersion: 4, findings: [], rawState: "password=EXAMPLE" }],
     [
       "finding",
       {
@@ -351,14 +340,10 @@ describe("createFileCacheStore", () => {
 
     try {
       const results = await Promise.allSettled([first.flush(), second.flush()]);
-      expect(results.every((result) => result.status === "fulfilled")).toBe(
-        true,
-      );
+      expect(results.every((result) => result.status === "fulfilled")).toBe(true);
       const findings = createFileCacheStore(dir).get(key)?.findings;
       expect([[], [finding]]).toContainEqual(findings);
-      expect(readdirSync(dir).filter((name) => name.endsWith(".tmp"))).toEqual(
-        [],
-      );
+      expect(readdirSync(dir).filter((name) => name.endsWith(".tmp"))).toEqual([]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -396,22 +381,12 @@ describe("createFileCacheStore", () => {
         first.set(key, { findings: [finding] });
         second.set(key, { findings: [] });
 
-        const results = await Promise.allSettled([
-          first.flush(),
-          second.flush(),
-        ]);
+        const results = await Promise.allSettled([first.flush(), second.flush()]);
 
-        expect(results.map((result) => result.status)).toEqual([
-          "fulfilled",
-          "fulfilled",
-        ]);
-        expect([[], [finding]]).toContainEqual(
-          createFileCacheStore(dir).get(key)?.findings,
-        );
+        expect(results.map((result) => result.status)).toEqual(["fulfilled", "fulfilled"]);
+        expect([[], [finding]]).toContainEqual(createFileCacheStore(dir).get(key)?.findings);
       }
-      expect(readdirSync(dir).filter((name) => name.endsWith(".tmp"))).toEqual(
-        [],
-      );
+      expect(readdirSync(dir).filter((name) => name.endsWith(".tmp"))).toEqual([]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -428,9 +403,7 @@ describe("createFileCacheStore", () => {
       mkdirSync(join(dir, `${key}.json`));
 
       await expect(store.flush()).rejects.toThrow();
-      expect(readdirSync(dir).sort()).toEqual(
-        [".gitignore", `${key}.json`].sort(),
-      );
+      expect(readdirSync(dir).sort()).toEqual([".gitignore", `${key}.json`].sort());
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

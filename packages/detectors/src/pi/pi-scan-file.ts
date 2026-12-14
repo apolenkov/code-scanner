@@ -16,16 +16,8 @@ import type {
 
 import type { PiMessageContext } from "./pi-message.js";
 import { runPiVerdictAttempts } from "./pi-verdict-attempts.js";
-import {
-  EMPTY_FILE_RESULT,
-  fileTooLargeResult,
-  verdictResult,
-} from "./pi-verdict-result.js";
-import {
-  type PiWindow,
-  splitIntoWindows,
-  windowedDiagnostic,
-} from "./pi-windows.js";
+import { EMPTY_FILE_RESULT, fileTooLargeResult, verdictResult } from "./pi-verdict-result.js";
+import { type PiWindow, splitIntoWindows, windowedDiagnostic } from "./pi-windows.js";
 import { buildPiSkillInvocation } from "./skill-invocation.js";
 
 interface PiScanFileOptions {
@@ -44,8 +36,7 @@ const cancelledResult: DetectorResult = {
 const cancelledWith = (usage: TokenUsage | undefined): DetectorResult =>
   usage === undefined ? cancelledResult : { ...cancelledResult, usage };
 
-const hasBeenCancelled = (input: DetectorInput): boolean =>
-  input.signal.aborted;
+const hasBeenCancelled = (input: DetectorInput): boolean => input.signal.aborted;
 
 /** One window (or the whole file when it fits): the invocation numbers lines
  * from the window's first line, and the verdict is verified against the
@@ -88,10 +79,7 @@ const NO_TALLY: WindowTally = {
 
 /** Sums a window's usage into the file's; a result without usage (a spawn
  * that never answered) still cost one attempt. */
-const addUsage = (
-  sum: TokenUsage,
-  used: TokenUsage | undefined,
-): TokenUsage => ({
+const addUsage = (sum: TokenUsage, used: TokenUsage | undefined): TokenUsage => ({
   input: sum.input + (used?.input ?? 0),
   output: sum.output + (used?.output ?? 0),
   attempts: (sum.attempts ?? 0) + (used?.attempts ?? 1),
@@ -127,9 +115,7 @@ const stoppedResult = (
     // The stopped window may have answered before the signal landed: its
     // usage belongs to the file even when no finding survived.
     return abortedResult(
-      result.usage === undefined
-        ? tally
-        : { ...tally, usage: addUsage(tally.usage, result.usage) },
+      result.usage === undefined ? tally : { ...tally, usage: addUsage(tally.usage, result.usage) },
     );
   }
   return {

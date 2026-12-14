@@ -3,13 +3,7 @@
 // signature is skipped under ANY name, so the rename helps only headerless
 // files. Runs the real binary; skipped where none resolves.
 
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -32,10 +26,7 @@ const ELF_HEAD = Buffer.concat([
   Buffer.from([0x7f, 0x45, 0x4c, 0x46, 2, 1, 1, 0]),
   Buffer.alloc(56),
 ]);
-const ZIP_HEAD = Buffer.concat([
-  Buffer.from([0x50, 0x4b, 3, 4, 20]),
-  Buffer.alloc(24),
-]);
+const ZIP_HEAD = Buffer.concat([Buffer.from([0x50, 0x4b, 3, 4, 20]), Buffer.alloc(24)]);
 const PLAIN_HEAD = Buffer.from([1, 2, 3, 4, 5, 6, 7, 8, 0, 0, 0, 0, 9, 10]);
 
 const FILES: ReadonlyMap<string, Buffer> = new Map([
@@ -49,48 +40,35 @@ const FILES: ReadonlyMap<string, Buffer> = new Map([
 
 const roots: string[] = [];
 afterAll(() => {
-  roots
-    .splice(0)
-    .forEach((dir) => rmSync(dir, { recursive: true, force: true }));
+  roots.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true }));
 });
 
-describe.runIf(gitleaksBin !== undefined)(
-  "gitleaks file signatures — real binary",
-  () => {
-    it("scans a headerless file under the renamed name and skips PE/ELF/zip signatures", async () => {
-      const dir = mkdtempSync(join(tmpdir(), "oss-signature-"));
-      roots.push(dir);
-      mkdirSync(join(dir, "scan"));
-      FILES.forEach((head, name) =>
-        writeFileSync(
-          join(dir, "scan", name),
-          Buffer.concat([head, Buffer.from(KEY_LINE)]),
-        ),
-      );
-      await nodeExec(
-        gitleaksBin?.path ?? "gitleaks",
-        [
-          "dir",
-          join(dir, "scan"),
-          "--report-format",
-          "json",
-          "--report-path",
-          join(dir, "report.json"),
-          "--exit-code",
-          "0",
-        ],
-        { cwd: dir, timeout: 30_000, env: {} },
-      );
-      const report = JSON.parse(
-        readFileSync(join(dir, "report.json"), "utf8"),
-      ) as {
-        File: string;
-      }[];
-      const scanned = report.map(({ File }) => File.split("/").pop()).sort();
-      expect(scanned).toEqual([
-        "plain.bin.codescan.txt",
-        "plain.pdb.codescan.txt",
-      ]);
-    });
-  },
-);
+describe.runIf(gitleaksBin !== undefined)("gitleaks file signatures — real binary", () => {
+  it("scans a headerless file under the renamed name and skips PE/ELF/zip signatures", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "oss-signature-"));
+    roots.push(dir);
+    mkdirSync(join(dir, "scan"));
+    FILES.forEach((head, name) =>
+      writeFileSync(join(dir, "scan", name), Buffer.concat([head, Buffer.from(KEY_LINE)])),
+    );
+    await nodeExec(
+      gitleaksBin?.path ?? "gitleaks",
+      [
+        "dir",
+        join(dir, "scan"),
+        "--report-format",
+        "json",
+        "--report-path",
+        join(dir, "report.json"),
+        "--exit-code",
+        "0",
+      ],
+      { cwd: dir, timeout: 30_000, env: {} },
+    );
+    const report = JSON.parse(readFileSync(join(dir, "report.json"), "utf8")) as {
+      File: string;
+    }[];
+    const scanned = report.map(({ File }) => File.split("/").pop()).sort();
+    expect(scanned).toEqual(["plain.bin.codescan.txt", "plain.pdb.codescan.txt"]);
+  });
+});

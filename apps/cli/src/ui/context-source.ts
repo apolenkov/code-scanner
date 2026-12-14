@@ -85,10 +85,7 @@ export const isRefusedBasename = (original: string): boolean => {
   );
 };
 
-const REGULAR_MODES: ReadonlySet<number> = new Set([
-  REGULAR_FILE_MODE,
-  EXECUTABLE_FILE_MODE,
-]);
+const REGULAR_MODES: ReadonlySet<number> = new Set([REGULAR_FILE_MODE, EXECUTABLE_FILE_MODE]);
 
 const execFileAsync = promisify(execFile);
 
@@ -100,21 +97,11 @@ const classifyBlobError = (error: unknown): UiApiError => {
 };
 
 /** Production blob source: `git cat-file blob` without a shell. */
-const readContextBlobFromGit: ContextBlobReader = async (
-  repoRoot,
-  headSha,
-  path,
-) => {
+const readContextBlobFromGit: ContextBlobReader = async (repoRoot, headSha, path) => {
   try {
     const { stdout } = await execFileAsync(
       "git",
-      [
-        "-c",
-        "core.fsmonitor=false",
-        "cat-file",
-        "blob",
-        `${headSha}:./${path}`,
-      ],
+      ["-c", "core.fsmonitor=false", "cat-file", "blob", `${headSha}:./${path}`],
       {
         cwd: repoRoot,
         encoding: "buffer",
@@ -138,9 +125,7 @@ export const readBlobText = async (
 ): Promise<{ readonly text: string; readonly fileSha: string }> => {
   const reader = ctx.readContextBlob ?? readContextBlobFromGit;
   const buf = await reader(repoRoot, headSha, path).catch((error: unknown) => {
-    throw isUiApiError(error)
-      ? error
-      : new UiApiError(CODE_UNAVAILABLE, MSG_UNAVAILABLE);
+    throw isUiApiError(error) ? error : new UiApiError(CODE_UNAVAILABLE, MSG_UNAVAILABLE);
   });
   if (buf.byteLength > CONTEXT_MAX_BYTES) {
     throw new UiApiError(CODE_TOO_LARGE, MSG_TOO_LARGE);

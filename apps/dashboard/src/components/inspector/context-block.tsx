@@ -7,10 +7,7 @@ import { useEffect, useState } from "react";
 
 import { ApiError } from "../../api/http-api.js";
 import type { ContextLine, ContextResponse } from "../../api/types.js";
-import {
-  contextErrorCopy,
-  type ContextWhere,
-} from "../../model/context-errors.js";
+import { contextErrorCopy, type ContextWhere } from "../../model/context-errors.js";
 import { findMaskWindow } from "../../model/context-window.js";
 
 /** Delay before the skeleton replaces the button label (no flicker). */
@@ -30,13 +27,7 @@ const windowOf = (line: ContextLine, excerpt: string) => {
   };
 };
 
-const CodeText = ({
-  line,
-  excerpt,
-}: {
-  readonly line: ContextLine;
-  readonly excerpt: string;
-}) => {
+const CodeText = ({ line, excerpt }: { readonly line: ContextLine; readonly excerpt: string }) => {
   const window = windowOf(line, excerpt);
   return (
     <code className="min-w-0 flex-1 text-ink wrap-anywhere">
@@ -80,10 +71,7 @@ const CodeLine = ({
         <span className="sr-only">finding line</span>
       </>
     )}
-    <span
-      aria-hidden="true"
-      className="w-[3ch] shrink-0 text-right text-ink-2 select-none"
-    >
+    <span aria-hidden="true" className="w-[3ch] shrink-0 text-right text-ink-2 select-none">
       {line.n}
     </span>
     <CodeText line={line} excerpt={excerpt} />
@@ -102,10 +90,7 @@ const ContextSkeleton = () => {
   return (
     <div aria-hidden="true" className="space-y-1 py-1">
       {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-        <div
-          key={index}
-          className="h-4 rounded-sm bg-code-bg motion-safe:animate-pulse"
-        />
+        <div key={index} className="h-4 rounded-sm bg-code-bg motion-safe:animate-pulse" />
       ))}
     </div>
   );
@@ -151,17 +136,9 @@ const CodeLines = ({
   readonly response: ContextResponse;
   readonly excerpt: string;
 }) => (
-  <ol
-    translate="no"
-    className="py-1 font-mono text-xs leading-5 whitespace-pre-wrap [tab-size:4]"
-  >
+  <ol translate="no" className="py-1 font-mono text-xs leading-5 whitespace-pre-wrap [tab-size:4]">
     {response.lines.map((line) => (
-      <CodeLine
-        key={line.n}
-        line={line}
-        excerpt={excerpt}
-        current={line.n === response.hitLine}
-      />
+      <CodeLine key={line.n} line={line} excerpt={excerpt} current={line.n === response.hitLine} />
     ))}
   </ol>
 );

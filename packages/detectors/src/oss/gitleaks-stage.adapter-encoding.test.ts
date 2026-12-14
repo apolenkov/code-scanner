@@ -1,11 +1,4 @@
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  realpathSync,
-  statSync,
-} from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
@@ -22,9 +15,7 @@ import { fsMock } from "./gitleaks-stage.adapter.fs-mock.fixture.js";
 import { stageTrackedGitleaksFiles } from "./gitleaks-stage.adapter.js";
 
 vi.mock("node:fs/promises", async (importOriginal) =>
-  (
-    await import("./gitleaks-stage.adapter.fs-mock.fixture.js")
-  ).mockNodeFsPromises(importOriginal),
+  (await import("./gitleaks-stage.adapter.fs-mock.fixture.js")).mockNodeFsPromises(importOriginal),
 );
 /** cp1251 bytes for ASCII plus Russian letters — no iconv in this
  * package: А..я are contiguous from 0xC0, Ё/ё sit at 0xA8/0xB8. */
@@ -50,8 +41,7 @@ registerCleanup();
 describe("stageTrackedGitleaksFiles", () => {
   it("re-encodes a cp1251 source as UTF-8 so gitleaks sees the decoded text", async () => {
     const repo = makeRoot();
-    const text =
-      "-- synthetic package\n-- header\n-- Для служебного пользования\nv := 1;\n";
+    const text = "-- synthetic package\n-- header\n-- Для служебного пользования\nv := 1;\n";
     writeBytes(repo, "sql/pkg.pkb", cp1251(text));
 
     const copy = await stageText(repo, "sql/pkg.pkb");
@@ -88,11 +78,7 @@ describe("stageTrackedGitleaksFiles", () => {
   it("keeps the raw bytes of an undecodable source", async () => {
     const repo = makeRoot();
     // 0x98 has no cp1251 mapping and is invalid UTF-8 — decode fails twice.
-    const undecodable = Buffer.concat([
-      cp1251("-- заметка "),
-      Buffer.from([0x98]),
-      cp1251("\n"),
-    ]);
+    const undecodable = Buffer.concat([cp1251("-- заметка "), Buffer.from([0x98]), cp1251("\n")]);
     writeBytes(repo, "odd.txt", undecodable);
 
     expect((await stageText(repo, "odd.txt")).equals(undecodable)).toBe(true);
@@ -110,12 +96,7 @@ describe("stageTrackedGitleaksFiles", () => {
     paths.forEach((path) => writeFile(repo, path, `synthetic ${path}\n`));
 
     fsMock.lstatCalls = 0;
-    const staged = await stageTrackedGitleaksFiles(
-      repo,
-      scanRoot,
-      new Set(paths),
-      MAX_FILE_BYTES,
-    );
+    const staged = await stageTrackedGitleaksFiles(repo, scanRoot, new Set(paths), MAX_FILE_BYTES);
 
     expect(staged.size).toBe(paths.length);
     expect(fsMock.lstatCalls).toBeGreaterThanOrEqual(paths.length);
@@ -133,8 +114,8 @@ describe("stageTrackedGitleaksFiles", () => {
     );
     paths.forEach((path) => writeFile(repo, path, `synthetic ${path}\n`));
     const countStaged = (): number =>
-      readdirSync(scanRoot, { recursive: true, withFileTypes: true }).filter(
-        (entry) => entry.isFile(),
+      readdirSync(scanRoot, { recursive: true, withFileTypes: true }).filter((entry) =>
+        entry.isFile(),
       ).length;
 
     const controller = new AbortController();
@@ -143,13 +124,7 @@ describe("stageTrackedGitleaksFiles", () => {
       controller.abort();
     });
     await expect(
-      stageTrackedGitleaksFiles(
-        repo,
-        scanRoot,
-        new Set(paths),
-        MAX_FILE_BYTES,
-        controller.signal,
-      ),
+      stageTrackedGitleaksFiles(repo, scanRoot, new Set(paths), MAX_FILE_BYTES, controller.signal),
     ).rejects.toThrow(/abort/i);
 
     const settled = countStaged();
@@ -203,12 +178,7 @@ describe("stageTrackedGitleaksFiles", () => {
     const scanRoot = join(workspace, "source");
     mkdirSync(scanRoot);
     writeFile(repo, "a/b/file.txt", "synthetic\n");
-    await stageTrackedGitleaksFiles(
-      repo,
-      scanRoot,
-      new Set(["a/b/file.txt"]),
-      MAX_FILE_BYTES,
-    );
+    await stageTrackedGitleaksFiles(repo, scanRoot, new Set(["a/b/file.txt"]), MAX_FILE_BYTES);
     expect(statSync(join(scanRoot, "a")).mode & 0o777).toBe(0o700);
     expect(statSync(join(scanRoot, "a/b")).mode & 0o777).toBe(0o700);
   });
@@ -227,12 +197,7 @@ describe("stageTrackedGitleaksFiles", () => {
       paths.forEach((path) => writeFile(repo, path, `synthetic ${path}\n`));
       chmodSync(join(repo, "d1/f17.txt"), 0o000);
       await expect(
-        stageTrackedGitleaksFiles(
-          repo,
-          scanRoot,
-          new Set(paths),
-          MAX_FILE_BYTES,
-        ),
+        stageTrackedGitleaksFiles(repo, scanRoot, new Set(paths), MAX_FILE_BYTES),
       ).rejects.toMatchObject({ code: "EACCES" });
     },
   );

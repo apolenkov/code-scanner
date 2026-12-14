@@ -38,9 +38,7 @@ describe("splitIntoWindows", () => {
     for (const window of windows) {
       expect(window.startLine).toBe(nextLine);
       const count = window.text.split("\n").length;
-      expect(window.text).toBe(
-        lines.slice(nextLine - 1, nextLine - 1 + count).join("\n"),
-      );
+      expect(window.text).toBe(lines.slice(nextLine - 1, nextLine - 1 + count).join("\n"));
       nextLine += count;
     }
     expect(nextLine - 1).toBe(lines.length);
@@ -55,19 +53,13 @@ describe("splitIntoWindows", () => {
     }
     const giant = ["short", "y".repeat(10_000), "short"].join("\n");
     const windows = splitIntoWindows(giant, 100);
-    expect(windows.map((window) => window.text)).toEqual([
-      "short",
-      "y".repeat(10_000),
-      "short",
-    ]);
+    expect(windows.map((window) => window.text)).toEqual(["short", "y".repeat(10_000), "short"]);
     expect(windows.map((window) => window.startLine)).toEqual([1, 2, 3]);
   });
 
   it("splits a numeric export that a digit-blind estimate would fit in one window", () => {
     const text = csvOf(400);
-    const digitBlind = Math.round(
-      text.length / 3.5 + text.split("\n").length * 1.5,
-    );
+    const digitBlind = Math.round(text.length / 3.5 + text.split("\n").length * 1.5);
     const target = digitBlind + 100;
     const windows = splitIntoWindows(text, target);
     expect(windows.length).toBeGreaterThan(1);

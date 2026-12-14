@@ -9,9 +9,7 @@ const jsonResponse = (status: number, body: unknown): Response =>
 const urlOf = (url: Parameters<typeof fetch>[0] | URL): string =>
   typeof url === "string" ? url : url instanceof URL ? url.href : url.url;
 
-const baseOptions = (
-  over: Partial<CustomHttpOptions> = {},
-): CustomHttpOptions => ({
+const baseOptions = (over: Partial<CustomHttpOptions> = {}): CustomHttpOptions => ({
   endpoint: "https://extcheck.example/check",
   headers: { "X-Api-Key": "secret" },
   timeoutMs: 1000,
@@ -22,21 +20,15 @@ const baseOptions = (
 
 const entities = (list: unknown[]) => ({ entities: list });
 
-const bodyText = (
-  body: NonNullable<RequestInit["body"]> | null | undefined,
-): string => (typeof body === "string" ? body : "");
+const bodyText = (body: NonNullable<RequestInit["body"]> | null | undefined): string =>
+  typeof body === "string" ? body : "";
 
 describe("runCustomHttp", () => {
   it("POSTs {path, text} with resolved headers → entities", async () => {
     const calls: { url: string; init: RequestInit | undefined }[] = [];
-    const fetchImpl = ((
-      url: Parameters<typeof fetch>[0] | URL,
-      init?: RequestInit,
-    ) => {
+    const fetchImpl = ((url: Parameters<typeof fetch>[0] | URL, init?: RequestInit) => {
       calls.push({ url: urlOf(url), init });
-      return Promise.resolve(
-        jsonResponse(200, entities([{ type: "PERSON", original: "Иван" }])),
-      );
+      return Promise.resolve(jsonResponse(200, entities([{ type: "PERSON", original: "Иван" }])));
     }) as CustomFetch;
     const result = await runCustomHttp(
       "src/a.ts",
@@ -63,10 +55,7 @@ describe("runCustomHttp", () => {
   it("parses optional start/end positions", async () => {
     const fetchImpl = (() =>
       Promise.resolve(
-        jsonResponse(
-          200,
-          entities([{ type: "PERSON", original: "Иван", start: 6, end: 10 }]),
-        ),
+        jsonResponse(200, entities([{ type: "PERSON", original: "Иван", start: 6, end: 10 }])),
       )) as CustomFetch;
     const result = await runCustomHttp(
       "a.ts",
@@ -105,32 +94,17 @@ describe("runCustomHttp", () => {
 
   it("non-JSON body → custom-response-malformed", async () => {
     const fetchImpl = (() =>
-      Promise.resolve(
-        new Response("not json", { status: 200 }),
-      )) as CustomFetch;
+      Promise.resolve(new Response("not json", { status: 200 }))) as CustomFetch;
     await expect(
-      runCustomHttp(
-        "a.ts",
-        "x",
-        baseOptions(),
-        fetchImpl,
-        new AbortController().signal,
-      ),
+      runCustomHttp("a.ts", "x", baseOptions(), fetchImpl, new AbortController().signal),
     ).rejects.toMatchObject({ code: "custom-response-malformed" });
   });
 
   it("missing entities array → custom-response-malformed", async () => {
     for (const body of [{}, { entities: "nope" }, { entities: null }]) {
-      const fetchImpl = (() =>
-        Promise.resolve(jsonResponse(200, body))) as CustomFetch;
+      const fetchImpl = (() => Promise.resolve(jsonResponse(200, body))) as CustomFetch;
       await expect(
-        runCustomHttp(
-          "a.ts",
-          "x",
-          baseOptions(),
-          fetchImpl,
-          new AbortController().signal,
-        ),
+        runCustomHttp("a.ts", "x", baseOptions(), fetchImpl, new AbortController().signal),
       ).rejects.toMatchObject({ code: "custom-response-malformed" });
     }
   });
@@ -149,13 +123,7 @@ describe("runCustomHttp", () => {
       );
       const fetchImpl: CustomFetch = () => Promise.resolve(response);
       await expect(
-        runCustomHttp(
-          "a.ts",
-          "x",
-          baseOptions(),
-          fetchImpl,
-          new AbortController().signal,
-        ),
+        runCustomHttp("a.ts", "x", baseOptions(), fetchImpl, new AbortController().signal),
       ).rejects.toMatchObject({ code: "custom-http-failed" });
       expect(cancelled).toBe(true);
     },
@@ -166,9 +134,7 @@ describe("runCustomHttp", () => {
     const fetchImpl = ((url: Parameters<typeof fetch>[0] | URL) => {
       calls.push(urlOf(url));
       return Promise.resolve(
-        calls.length < 3
-          ? jsonResponse(429, {})
-          : jsonResponse(200, entities([])),
+        calls.length < 3 ? jsonResponse(429, {}) : jsonResponse(200, entities([])),
       );
     }) as CustomFetch;
     const result = await runCustomHttp(
@@ -183,8 +149,7 @@ describe("runCustomHttp", () => {
   });
 
   it("retries exhausted → custom-http-failed", async () => {
-    const fetchImpl = (() =>
-      Promise.resolve(jsonResponse(500, {}))) as CustomFetch;
+    const fetchImpl = (() => Promise.resolve(jsonResponse(500, {}))) as CustomFetch;
     await expect(
       runCustomHttp(
         "a.ts",
@@ -198,8 +163,7 @@ describe("runCustomHttp", () => {
 
   it("fetch rejection never leaks URL credentials or the cause message", async () => {
     const leaky = "https://user:tok3n@extcheck.example/check?key=abc123";
-    const fetchImpl = (() =>
-      Promise.reject(new Error(`connect failed ${leaky}`))) as CustomFetch;
+    const fetchImpl = (() => Promise.reject(new Error(`connect failed ${leaky}`))) as CustomFetch;
     const failure = await runCustomHttp(
       "a.ts",
       "x",
@@ -216,8 +180,7 @@ describe("runCustomHttp", () => {
       Promise.resolve(
         new Response(
           new ReadableStream({
-            pull: (controller) =>
-              controller.error(new Error("stream broke user:tok3n@host")),
+            pull: (controller) => controller.error(new Error("stream broke user:tok3n@host")),
           }),
           { status: 200 },
         ),
@@ -258,24 +221,14 @@ describe("runCustomHttp", () => {
   });
 
   it("fetch rejection → custom-http-failed", async () => {
-    const fetchImpl = (() =>
-      Promise.reject(new Error("socket hangup"))) as CustomFetch;
+    const fetchImpl = (() => Promise.reject(new Error("socket hangup"))) as CustomFetch;
     await expect(
-      runCustomHttp(
-        "a.ts",
-        "x",
-        baseOptions(),
-        fetchImpl,
-        new AbortController().signal,
-      ),
+      runCustomHttp("a.ts", "x", baseOptions(), fetchImpl, new AbortController().signal),
     ).rejects.toMatchObject({ code: "custom-http-failed" });
   });
 
   it("deadline → custom-timeout", async () => {
-    const fetchImpl = ((
-      _: Parameters<typeof fetch>[0] | URL,
-      init?: RequestInit,
-    ) =>
+    const fetchImpl = ((_: Parameters<typeof fetch>[0] | URL, init?: RequestInit) =>
       new Promise<Response>((_resolve, reject) => {
         init?.signal?.addEventListener("abort", () =>
           reject(new DOMException("aborted", "AbortError")),
@@ -294,10 +247,7 @@ describe("runCustomHttp", () => {
 
   it("external signal abort → custom-timeout", async () => {
     const outer = new AbortController();
-    const fetchImpl = ((
-      _: Parameters<typeof fetch>[0] | URL,
-      init?: RequestInit,
-    ) =>
+    const fetchImpl = ((_: Parameters<typeof fetch>[0] | URL, init?: RequestInit) =>
       new Promise<Response>((_resolve, reject) => {
         init?.signal?.addEventListener("abort", () =>
           reject(new DOMException("aborted", "AbortError")),
@@ -315,11 +265,8 @@ describe("runCustomHttp", () => {
   });
 
   it("response over the byte cap → custom-response-overflow", async () => {
-    const big = JSON.stringify(
-      entities([{ type: "X", original: "y".repeat(5000) }]),
-    );
-    const fetchImpl = (() =>
-      Promise.resolve(new Response(big, { status: 200 }))) as CustomFetch;
+    const big = JSON.stringify(entities([{ type: "X", original: "y".repeat(5000) }]));
+    const fetchImpl = (() => Promise.resolve(new Response(big, { status: 200 }))) as CustomFetch;
     await expect(
       runCustomHttp(
         "a.ts",
@@ -332,16 +279,13 @@ describe("runCustomHttp", () => {
   });
 
   it("a Response without a stream body is still size-checked", async () => {
-    const big = JSON.stringify(
-      entities([{ type: "X", original: "y".repeat(5000) }]),
-    );
+    const big = JSON.stringify(entities([{ type: "X", original: "y".repeat(5000) }]));
     const bare = {
       status: 200,
       body: null,
       text: () => Promise.resolve(big),
     };
-    const fetchImpl = (() =>
-      Promise.resolve(bare as unknown as Response)) as CustomFetch;
+    const fetchImpl = (() => Promise.resolve(bare as unknown as Response)) as CustomFetch;
     await expect(
       runCustomHttp(
         "a.ts",

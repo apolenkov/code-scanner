@@ -23,10 +23,7 @@ export const readBoundedText = async (
   if (!stat.isFile() || stat.size > maxBytes) {
     throw new NotBoundedFileError(message);
   }
-  const handle = await open(
-    path,
-    constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
-  );
+  const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
     if (!(await handle.stat()).isFile()) {
       throw new NotBoundedFileError(message);

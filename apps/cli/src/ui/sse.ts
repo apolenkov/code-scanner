@@ -28,11 +28,7 @@ const writeEvent = (res: ServerResponse, event: UiProgressEvent): boolean => {
   );
 };
 
-const writeDone = (
-  ctx: UiRouteContext,
-  res: ServerResponse,
-  status: HistoryScanStatus,
-): void => {
+const writeDone = (ctx: UiRouteContext, res: ServerResponse, status: HistoryScanStatus): void => {
   writeEvent(res, {
     type: "done",
     data: { status, at: ctx.now() },
@@ -49,10 +45,7 @@ type GateExtras = Pick<ProgressDto, "checkedByAll" | "gates">;
  * (progressChangeKey), retry state, scan status, liveness, skipped streams
  * and run history, and never outlives this window. */
 const GATES_CACHE_MS = 1000;
-type GatesCache = Map<
-  string,
-  { readonly at: number; readonly extras: GateExtras }
->;
+type GatesCache = Map<string, { readonly at: number; readonly extras: GateExtras }>;
 const gatesCaches = new WeakMap<UiRouteContext, GatesCache>();
 
 const gatesCacheKey = (
@@ -113,11 +106,7 @@ const countersEvent = (
  * is full only the newest snapshot is kept (gates are computed when it is
  * finally written, so they stay fresh and nothing is computed for a client
  * that cannot read). `done` is never dropped. */
-const createProgressSink = (
-  ctx: UiRouteContext,
-  res: ServerResponse,
-  scanId: string,
-) => {
+const createProgressSink = (ctx: UiRouteContext, res: ServerResponse, scanId: string) => {
   let blocked = false;
   let closed = false;
   let pending: ProgressDto | undefined;
@@ -235,11 +224,7 @@ const armKeepAlive = (
 
 /** GET /api/scans/:id/progress — Server-Sent Events. Priority:
  * runManager job → terminal scan row → store polling. */
-export const uiScanProgress = (
-  ctx: UiRouteContext,
-  res: ServerResponse,
-  scanId: string,
-): void => {
+export const uiScanProgress = (ctx: UiRouteContext, res: ServerResponse, scanId: string): void => {
   const record = requireScan(ctx, scanId);
   res.writeHead(HTTP_OK, {
     "content-type": "text/event-stream; charset=utf-8",
@@ -259,12 +244,7 @@ export const uiScanProgress = (
     writeDone(ctx, res, record.status);
     return;
   }
-  const initial = withGates(
-    ctx,
-    scanId,
-    countersEvent(ctx, record).data,
-    false,
-  );
+  const initial = withGates(ctx, scanId, countersEvent(ctx, record).data, false);
   sink.write(initial);
   const last = { key: progressChangeKey(initial) };
   const poll = setInterval(() => {

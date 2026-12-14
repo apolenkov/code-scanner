@@ -14,22 +14,13 @@ import {
   streamResumed,
   streamSkipped,
 } from "./scan-stream-resume.js";
-import type {
-  DedupeGroup,
-  GroupScan,
-  ScanConfig,
-  ScanDeps,
-  SemMap,
-} from "./scan-types.js";
+import type { DedupeGroup, GroupScan, ScanConfig, ScanDeps, SemMap } from "./scan-types.js";
 import type { Semaphore } from "./semaphore.js";
 
 /** Internal run phases (spec scan-orchestration). Pure functions over
  * injected ports; the only I/O here is port calls. */
 
-export const streamLimit = (
-  concurrency: ScanConfig["concurrency"],
-  detector: Detector,
-): number => {
+export const streamLimit = (concurrency: ScanConfig["concurrency"], detector: Detector): number => {
   const configured = detector.concurrency;
   switch (detector.id) {
     case "agw":
@@ -45,8 +36,7 @@ export const streamLimit = (
   }
 };
 
-const signalAborted = (signal: AbortSignal | undefined): boolean =>
-  signal?.aborted === true;
+const signalAborted = (signal: AbortSignal | undefined): boolean => signal?.aborted === true;
 
 /** A skipped stream never takes a semaphore slot: without this check a
  * skipped stream would still queue behind in-flight calls and hold the
@@ -77,10 +67,7 @@ export const abortedOutcome = (
 
 const FILE_CHANGED = "file-changed";
 
-const scanInSemaphore = (
-  call: DetectorCall,
-  sem: Semaphore,
-): Promise<StreamOutcome> =>
+const scanInSemaphore = (call: DetectorCall, sem: Semaphore): Promise<StreamOutcome> =>
   sem.run(async (): Promise<StreamOutcome> => {
     const { detector, deps } = call;
     if (isStreamAborted(deps, detector.id)) {
@@ -118,11 +105,7 @@ const scanStream = async (
   if (streamSkipped(group, detector, piEligible)) {
     return { detector, outcome: undefined, status: "skipped" };
   }
-  const resumed = resumedOutcome(
-    streamResumed(group, detector, config, deps),
-    detector,
-    group,
-  );
+  const resumed = resumedOutcome(streamResumed(group, detector, config, deps), detector, group);
   if (resumed !== undefined) {
     return resumed;
   }
@@ -166,16 +149,10 @@ const rereadMember = async (
   if (!reread.ok) {
     return {
       status: "failure",
-      code:
-        "error" in reread
-          ? safeCode(reread.error.code, GENERIC_ERROR_CODE)
-          : FILE_CHANGED,
+      code: "error" in reread ? safeCode(reread.error.code, GENERIC_ERROR_CODE) : FILE_CHANGED,
     };
   }
-  if (
-    reread.item.sha256 !== member.sha256 ||
-    reread.item.sha256 !== group.canonical.sha256
-  ) {
+  if (reread.item.sha256 !== member.sha256 || reread.item.sha256 !== group.canonical.sha256) {
     return { status: "failure", code: FILE_CHANGED };
   }
   return { status: "read", item: reread.item };
@@ -210,10 +187,7 @@ interface BoundStream {
   readonly sem: Semaphore;
 }
 
-const bindStreams = (
-  detectors: readonly Detector[],
-  semaphores: SemMap,
-): readonly BoundStream[] =>
+const bindStreams = (detectors: readonly Detector[], semaphores: SemMap): readonly BoundStream[] =>
   detectors.map((detector) => {
     const sem = semaphores.get(detector.id);
     if (sem === undefined) {

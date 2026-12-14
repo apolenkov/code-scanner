@@ -16,9 +16,7 @@ const compositionLabel = (node: FileTreeNode): string => {
     { count: node.errors, label: "errors" },
     { count: node.skipped, label: "skipped" },
   ].filter((part) => part.count > 0);
-  return parts.length > 0
-    ? parts.map((part) => `${part.count} ${part.label}`).join(", ")
-    : "empty";
+  return parts.length > 0 ? parts.map((part) => `${part.count} ${part.label}`).join(", ") : "empty";
 };
 
 /** Folder file composition: flex segments, text label for screen readers. */
@@ -29,16 +27,14 @@ export const CompositionBar = ({ node }: { readonly node: FileTreeNode }) => {
   const segments: readonly BarSegment[] = [
     {
       count: node.errors,
-      classes:
-        "bg-[repeating-linear-gradient(-45deg,var(--sev-medium)_0_2px,transparent_2px_5px)]",
+      classes: "bg-[repeating-linear-gradient(-45deg,var(--sev-medium)_0_2px,transparent_2px_5px)]",
     },
     { count: node.bySeverity.high, classes: "bg-sev-high/60" },
     { count: node.bySeverity.medium, classes: "bg-sev-medium" },
     { count: node.bySeverity.low, classes: "bg-sev-low" },
     {
       count: node.skipped,
-      classes:
-        "bg-[repeating-linear-gradient(45deg,var(--ink-2)_0_2px,transparent_2px_5px)]",
+      classes: "bg-[repeating-linear-gradient(45deg,var(--ink-2)_0_2px,transparent_2px_5px)]",
     },
     { count: node.clean, classes: "bg-control" },
   ];

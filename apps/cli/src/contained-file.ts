@@ -48,14 +48,8 @@ const insideRoot = (root: string, path: string): boolean =>
 
 /** dev+inode identity of the pre-open stat vs the opened descriptor's
  * fstat — the stat→open rename window is closed only when they agree. */
-const statMatches = (
-  pinned: Stats | undefined,
-  live: Stats | undefined,
-): live is Stats =>
-  live !== undefined &&
-  live.isFile() &&
-  pinned?.dev === live.dev &&
-  pinned.ino === live.ino;
+const statMatches = (pinned: Stats | undefined, live: Stats | undefined): live is Stats =>
+  live !== undefined && live.isFile() && pinned?.dev === live.dev && pinned.ino === live.ino;
 
 /**
  * Request-path tail shared by both static servers: realpath(abs) →
@@ -64,10 +58,7 @@ const statMatches = (
  * `root` MUST be the canonical directory (callers realpath it first) and
  * `abs` a path the caller already resolved lexically under that root.
  */
-export const openContainedFile = async (
-  root: string,
-  abs: string,
-): Promise<ContainedOpen> => {
+export const openContainedFile = async (root: string, abs: string): Promise<ContainedOpen> => {
   const real = await orUndefined(realpath(abs));
   if (real === undefined) return "missing";
   if (!insideRoot(root, real)) return "forbidden";
@@ -84,8 +75,7 @@ export const openContainedFile = async (
   const handle = info?.isFile()
     ? await orUndefined(open(real, O_RDONLY | O_NOFOLLOW | O_NONBLOCK))
     : undefined;
-  const live =
-    handle === undefined ? undefined : await orUndefined(handle.stat());
+  const live = handle === undefined ? undefined : await orUndefined(handle.stat());
   if (handle === undefined || !statMatches(info, live)) {
     await handle?.close();
     return "missing";
@@ -98,9 +88,7 @@ export const openContainedFile = async (
   const recheck = await orUndefined(realpath(real));
   if (recheck !== real) {
     await handle.close();
-    return recheck === undefined || insideRoot(root, recheck)
-      ? "missing"
-      : "forbidden";
+    return recheck === undefined || insideRoot(root, recheck) ? "missing" : "forbidden";
   }
   return { real, handle, info: live };
 };

@@ -1,12 +1,7 @@
 // File row decoders and persisted verdict rules. Finding rows live in
 // history-finding-rows.ts so each boundary stays small and focused.
 
-import type {
-  DetectorId,
-  PiPathStatus,
-  SkipReason,
-  Verdict,
-} from "@codescan/core";
+import type { DetectorId, PiPathStatus, SkipReason, Verdict } from "@codescan/core";
 import {
   isDetectorId,
   PI_PATH_REASONS,
@@ -16,45 +11,25 @@ import {
   VERDICTS,
 } from "@codescan/core";
 
-import type {
-  ConsolidatedFileRow,
-  GroupStreamStatus,
-  HistoryFileRow,
-} from "./history-store.js";
+import type { ConsolidatedFileRow, GroupStreamStatus, HistoryFileRow } from "./history-store.js";
 import { GROUP_STREAM_STATUSES } from "./history-store.js";
 import type { Row } from "./row-codecs.js";
-import {
-  asString,
-  asStringList,
-  column,
-  oneOf,
-  optString,
-  parseJson,
-} from "./row-codecs.js";
+import { asString, asStringList, column, oneOf, optString, parseJson } from "./row-codecs.js";
 
-const parseStreamMap = (
-  raw: string,
-  ctx: string,
-): ReadonlyMap<DetectorId, GroupStreamStatus> => {
+const parseStreamMap = (raw: string, ctx: string): ReadonlyMap<DetectorId, GroupStreamStatus> => {
   const parsed = parseJson(raw, ctx);
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
     throw new Error(`history: ${ctx} is not an object`);
   }
-  const entries = Object.entries(parsed as Record<string, unknown>).map(
-    ([id, status]) => {
-      if (!isDetectorId(id)) {
-        throw new TypeError(`history: ${ctx} has an invalid id`);
-      }
-      return [
-        id,
-        oneOf(
-          typeof status === "string" ? status : "",
-          GROUP_STREAM_STATUSES,
-          ctx,
-        ),
-      ] as const;
-    },
-  );
+  const entries = Object.entries(parsed as Record<string, unknown>).map(([id, status]) => {
+    if (!isDetectorId(id)) {
+      throw new TypeError(`history: ${ctx} has an invalid id`);
+    }
+    return [
+      id,
+      oneOf(typeof status === "string" ? status : "", GROUP_STREAM_STATUSES, ctx),
+    ] as const;
+  });
   return new Map(entries);
 };
 
@@ -98,20 +73,13 @@ export const fileFromRow = (row: Row): HistoryFileRow => {
   return {
     path: asString(column(row, "path"), ctx),
     sha256: asString(column(row, "sha256"), ctx),
-    verdict: oneOf(
-      asString(column(row, "verdict"), ctx),
-      VERDICTS,
-      `${ctx}.verdict`,
-    ),
+    verdict: oneOf(asString(column(row, "verdict"), ctx), VERDICTS, `${ctx}.verdict`),
     skipReason:
       skipReason === undefined
         ? undefined
         : oneOf<SkipReason>(skipReason, SKIP_REASONS, `${ctx}.skip_reason`),
     errorCode: optString(column(row, "error_code"), ctx),
-    streams: parseStreamMap(
-      asString(column(row, "streams_json"), ctx),
-      `${ctx}.streams_json`,
-    ),
+    streams: parseStreamMap(asString(column(row, "streams_json"), ctx), `${ctx}.streams_json`),
     ...piFieldsFromRow(row, ctx),
   };
 };
@@ -121,10 +89,7 @@ export const consolidatedFileFromRow = (row: Row): ConsolidatedFileRow => {
   const ctx = "files.finding_ids";
   return {
     ...fileFromRow(row),
-    findingIds: asStringList(
-      parseJson(asString(column(row, "finding_ids"), ctx), ctx),
-      ctx,
-    ),
+    findingIds: asStringList(parseJson(asString(column(row, "finding_ids"), ctx), ctx), ctx),
   };
 };
 
@@ -162,10 +127,7 @@ export const fileVerdictParts = (
       errorCode: undefined,
     };
   }
-  if (
-    statuses.has("skipped") ||
-    (piStatus !== undefined && piStatus !== "checked")
-  ) {
+  if (statuses.has("skipped") || (piStatus !== undefined && piStatus !== "checked")) {
     return {
       verdict: "skipped",
       skipReason: "detector-skip",

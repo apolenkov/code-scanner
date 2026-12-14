@@ -75,9 +75,7 @@ describe("FindingCard", () => {
   });
 
   it("hides short values without a length", () => {
-    render(
-      <FindingCard finding={{ ...finding, excerpt: "…" }} onCopied={noop} />,
-    );
+    render(<FindingCard finding={{ ...finding, excerpt: "…" }} onCopied={noop} />);
     expect(screen.getByText(/short value, fully hidden/)).toBeDefined();
   });
 
@@ -108,66 +106,41 @@ describe("FindingCard", () => {
       [button, fix],
       [fix, tech],
     ] as const) {
-      expect(
-        first.compareDocumentPosition(second) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
+      expect(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
     expect(button.getAttribute("aria-keyshortcuts")).toBe("c");
     expect(button.getAttribute("aria-controls")).toBe("ctx-abc123");
   });
 
   it("asks before showing a high-severity line and keeps it out of the DOM", async () => {
-    const context = vi.fn(() =>
-      Promise.resolve(contextBody("live secret line")),
-    );
+    const context = vi.fn(() => Promise.resolve(contextBody("live secret line")));
     const api = apiWith(context);
-    render(
-      <FindingCard
-        finding={{ ...finding }}
-        onCopied={noop}
-        context={depsOf(api)}
-      />,
-    );
+    render(<FindingCard finding={{ ...finding }} onCopied={noop} context={depsOf(api)} />);
     fireEvent.click(screen.getByRole("button", { name: "Show in context" }));
     expect(screen.getByText(/may contain a live secret/)).toBeDefined();
-    expect(document.activeElement).toBe(
-      screen.getByRole("button", { name: "Cancel" }),
-    );
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel" }));
     expect(context).not.toHaveBeenCalled();
     expect(screen.queryByText("live secret line")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Show line" }));
-    await waitFor(() =>
-      expect(screen.getByText("live secret line")).toBeDefined(),
-    );
+    await waitFor(() => expect(screen.getByText("live secret line")).toBeDefined());
     expect(context).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("status", { name: "" })).toBeDefined();
     const current = screen.getByText("finding line").closest("li");
     expect(current?.getAttribute("aria-current")).toBe("true");
 
     fireEvent.click(screen.getByRole("button", { name: "Hide context" }));
-    await waitFor(() =>
-      expect(screen.queryByText("live secret line")).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByText("live secret line")).toBeNull());
   });
 
   it("returns to idle when the confirmation is cancelled", () => {
-    const context = vi.fn(() =>
-      Promise.resolve(contextBody("live secret line")),
-    );
+    const context = vi.fn(() => Promise.resolve(contextBody("live secret line")));
     render(
-      <FindingCard
-        finding={{ ...finding }}
-        onCopied={noop}
-        context={depsOf(apiWith(context))}
-      />,
+      <FindingCard finding={{ ...finding }} onCopied={noop} context={depsOf(apiWith(context))} />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Show in context" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(
-      screen.getByRole("button", { name: "Show in context" }),
-    ).toBeDefined();
+    expect(screen.getByRole("button", { name: "Show in context" })).toBeDefined();
     expect(context).not.toHaveBeenCalled();
   });
 
@@ -195,16 +168,12 @@ describe("FindingCard", () => {
         context={depsOf(api, false)}
       />,
     );
-    expect(
-      screen.queryByRole("button", { name: "Show in context" }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show in context" })).toBeNull();
     expect(screen.getByText(/Context is off/)).toBeDefined();
   });
 
   it("drops the button for refused secret files without showing text", async () => {
-    const context = vi.fn(() =>
-      Promise.reject(new ApiError("context-refused", "refused", 422)),
-    );
+    const context = vi.fn(() => Promise.reject(new ApiError("context-refused", "refused", 422)));
     render(
       <FindingCard
         finding={{ ...finding, severity: "medium" }}
@@ -213,9 +182,7 @@ describe("FindingCard", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Show in context" }));
-    await waitFor(() =>
-      expect(screen.getByText(/never displayed here/)).toBeDefined(),
-    );
+    await waitFor(() => expect(screen.getByText(/never displayed here/)).toBeDefined());
     expect(screen.queryByRole("button", { name: /context/i })).toBeNull();
   });
 
@@ -232,19 +199,13 @@ describe("FindingCard", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Show in context" }));
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Try again" })).toBeDefined(),
-    );
+    await waitFor(() => expect(screen.getByRole("button", { name: "Try again" })).toBeDefined());
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await waitFor(() =>
-      expect(screen.getByText("recovered line")).toBeDefined(),
-    );
+    await waitFor(() => expect(screen.getByText("recovered line")).toBeDefined());
   });
 
   it("explains a missing file without a retry", async () => {
-    const missing = vi.fn(() =>
-      Promise.reject(new ApiError("not-found", "gone", 404)),
-    );
+    const missing = vi.fn(() => Promise.reject(new ApiError("not-found", "gone", 404)));
     render(
       <FindingCard
         finding={{ ...finding, severity: "medium" }}
@@ -253,9 +214,7 @@ describe("FindingCard", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Show in context" }));
-    await waitFor(() =>
-      expect(screen.getByText(/not in scan commit a1b2c3d/)).toBeDefined(),
-    );
+    await waitFor(() => expect(screen.getByText(/not in scan commit a1b2c3d/)).toBeDefined());
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
@@ -283,9 +242,7 @@ describe("FindingCard", () => {
 
 describe("FindingCard found value", () => {
   it("shows the unique value in Found after load", async () => {
-    const context = vi.fn(() =>
-      Promise.resolve(contextBody("Contact: Баранов А. В. (platform)")),
-    );
+    const context = vi.fn(() => Promise.resolve(contextBody("Contact: Баранов А. В. (platform)")));
     render(
       <FindingCard
         finding={{ ...finding, severity: "medium", excerpt: "Ба…В. [13]" }}
@@ -295,11 +252,9 @@ describe("FindingCard found value", () => {
       />,
     );
     await waitFor(() =>
-      expect(
-        screen
-          .getAllByText("Баранов А. В.")
-          .some((node) => node.tagName === "CODE"),
-      ).toBe(true),
+      expect(screen.getAllByText("Баранов А. В.").some((node) => node.tagName === "CODE")).toBe(
+        true,
+      ),
     );
     const hits = screen.getAllByText("Баранов А. В.");
     expect(hits.length).toBeGreaterThan(0);
@@ -308,9 +263,7 @@ describe("FindingCard found value", () => {
   });
 
   it("keeps the mask when two windows match", async () => {
-    const context = vi.fn(() =>
-      Promise.resolve(contextBody("ab123456yz ab876543yz")),
-    );
+    const context = vi.fn(() => Promise.resolve(contextBody("ab123456yz ab876543yz")));
     render(
       <FindingCard
         finding={{ ...finding, severity: "medium", excerpt: "ab…yz [10]" }}
@@ -319,16 +272,12 @@ describe("FindingCard found value", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Show in context" }));
-    await waitFor(() =>
-      expect(screen.getByText(/exact value not isolated/)).toBeDefined(),
-    );
+    await waitFor(() => expect(screen.getByText(/exact value not isolated/)).toBeDefined());
     expect(screen.getByText(/ab…yz/)).toBeDefined();
   });
 
   it("keeps auto-loaded context hidden after Hide until re-expand", async () => {
-    const context = vi.fn(() =>
-      Promise.resolve(contextBody("Contact: Баранов А. В. (platform)")),
-    );
+    const context = vi.fn(() => Promise.resolve(contextBody("Contact: Баранов А. В. (platform)")));
     const { container, rerender } = render(
       <FindingCard
         finding={{ ...finding, severity: "low", excerpt: "Ба…В. [13]" }}
@@ -338,18 +287,14 @@ describe("FindingCard found value", () => {
       />,
     );
     await waitFor(() =>
-      expect(
-        screen
-          .getAllByText("Баранов А. В.")
-          .some((node) => node.tagName === "CODE"),
-      ).toBe(true),
+      expect(screen.getAllByText("Баранов А. В.").some((node) => node.tagName === "CODE")).toBe(
+        true,
+      ),
     );
     expect(context).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Hide context" }));
     await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Show in context" }),
-      ).toBeDefined(),
+      expect(screen.getByRole("button", { name: "Show in context" })).toBeDefined(),
     );
     expect(screen.queryByText("Баранов А. В.")).toBeNull();
     rerender(
@@ -362,17 +307,13 @@ describe("FindingCard found value", () => {
     );
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByText("Баранов А. В.")).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "Show in context" }),
-    ).toBeDefined();
+    expect(screen.getByRole("button", { name: "Show in context" })).toBeDefined();
     expect(context).toHaveBeenCalledTimes(1);
     expect(container.querySelector("[data-finding-card]")).toBeDefined();
   });
 
   it("removes the Found value from the DOM on collapse", async () => {
-    const context = vi.fn(() =>
-      Promise.resolve(contextBody("Contact: Баранов А. В. (platform)")),
-    );
+    const context = vi.fn(() => Promise.resolve(contextBody("Contact: Баранов А. В. (platform)")));
     const { container } = render(
       <FindingCard
         finding={{ ...finding, severity: "medium", excerpt: "Ба…В. [13]" }}
@@ -382,11 +323,9 @@ describe("FindingCard found value", () => {
       />,
     );
     await waitFor(() =>
-      expect(
-        screen
-          .getAllByText("Баранов А. В.")
-          .some((node) => node.tagName === "CODE"),
-      ).toBe(true),
+      expect(screen.getAllByText("Баранов А. В.").some((node) => node.tagName === "CODE")).toBe(
+        true,
+      ),
     );
     expect(screen.getAllByText("Баранов А. В.").length).toBeGreaterThan(0);
     const card = container.querySelector("[data-finding-card]");
@@ -399,9 +338,7 @@ describe("FindingCard found value", () => {
   });
 
   it("auto-loads low on expand without a click", async () => {
-    const context = vi.fn(() =>
-      Promise.resolve(contextBody("Contact: Баранов А. В. (platform)")),
-    );
+    const context = vi.fn(() => Promise.resolve(contextBody("Contact: Баранов А. В. (platform)")));
     const { container } = render(
       <FindingCard
         finding={{ ...finding, severity: "low", excerpt: "Ба…В. [13]" }}
@@ -418,18 +355,14 @@ describe("FindingCard found value", () => {
     fireEvent(card, new Event("toggle", { bubbles: false }));
     await waitFor(() => expect(context).toHaveBeenCalledTimes(1));
     await waitFor(() =>
-      expect(
-        screen
-          .getAllByText("Баранов А. В.")
-          .some((node) => node.tagName === "CODE"),
-      ).toBe(true),
+      expect(screen.getAllByText("Баранов А. В.").some((node) => node.tagName === "CODE")).toBe(
+        true,
+      ),
     );
   });
 
   it("reuses the session window on re-expand without a second request", async () => {
-    const context = vi.fn(() =>
-      Promise.resolve(contextBody("Contact: Баранов А. В. (platform)")),
-    );
+    const context = vi.fn(() => Promise.resolve(contextBody("Contact: Баранов А. В. (platform)")));
     const api = apiWith(context);
     const session = new Map<string, ContextResponse>();
     const { container } = render(
@@ -447,39 +380,27 @@ describe("FindingCard found value", () => {
     fireEvent(card, new Event("toggle", { bubbles: false }));
     await waitFor(() => expect(context).toHaveBeenCalledTimes(1));
     await waitFor(() =>
-      expect(
-        screen
-          .getAllByText("Баранов А. В.")
-          .some((node) => node.tagName === "CODE"),
-      ).toBe(true),
+      expect(screen.getAllByText("Баранов А. В.").some((node) => node.tagName === "CODE")).toBe(
+        true,
+      ),
     );
     card.removeAttribute("open");
     fireEvent(card, new Event("toggle", { bubbles: false }));
-    await waitFor(() =>
-      expect(screen.queryByText(/Context loaded/)).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByText(/Context loaded/)).toBeNull());
     card.setAttribute("open", "");
     fireEvent(card, new Event("toggle", { bubbles: false }));
     await waitFor(() =>
-      expect(
-        screen
-          .getAllByText("Баранов А. В.")
-          .some((node) => node.tagName === "CODE"),
-      ).toBe(true),
+      expect(screen.getAllByText("Баранов А. В.").some((node) => node.tagName === "CODE")).toBe(
+        true,
+      ),
     );
     expect(context).toHaveBeenCalledTimes(1);
   });
 
   it("does not auto-load high without confirmation", async () => {
-    const context = vi.fn(() =>
-      Promise.resolve(contextBody("Contact: Баранов А. В. (platform)")),
-    );
+    const context = vi.fn(() => Promise.resolve(contextBody("Contact: Баранов А. В. (platform)")));
     const { container } = render(
-      <FindingCard
-        finding={{ ...finding }}
-        onCopied={noop}
-        context={depsOf(apiWith(context))}
-      />,
+      <FindingCard finding={{ ...finding }} onCopied={noop} context={depsOf(apiWith(context))} />,
     );
     const card = container.querySelector("[data-finding-card]");
     if (card === null) {
@@ -493,9 +414,7 @@ describe("FindingCard found value", () => {
   });
 
   it("does not auto-load credential-secret without confirmation", async () => {
-    const context = vi.fn(() =>
-      Promise.resolve(contextBody("Contact: Баранов А. В. (platform)")),
-    );
+    const context = vi.fn(() => Promise.resolve(contextBody("Contact: Баранов А. В. (platform)")));
     const { container } = render(
       <FindingCard
         finding={{

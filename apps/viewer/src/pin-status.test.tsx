@@ -22,26 +22,17 @@ const provenance = (
 
 describe("PiPinStatus", () => {
   it.each(
-    ["unknown", "latest", "", "bad pin", "-invalid", "a".repeat(129)].flatMap(
-      (value) => [
-        { modelRevision: value, routeFingerprint: "route-1" },
-        { modelRevision: "rev-1", routeFingerprint: value },
-      ],
-    ),
-  )(
-    "does not promise reuse for $modelRevision / $routeFingerprint",
-    (identities) => {
-      render(<PiPinStatus provenance={provenance(identities)} />);
-      expect(screen.getByLabelText("Pi pin status").textContent).toContain(
-        "not pinned",
-      );
-    },
-  );
+    ["unknown", "latest", "", "bad pin", "-invalid", "a".repeat(129)].flatMap((value) => [
+      { modelRevision: value, routeFingerprint: "route-1" },
+      { modelRevision: "rev-1", routeFingerprint: value },
+    ]),
+  )("does not promise reuse for $modelRevision / $routeFingerprint", (identities) => {
+    render(<PiPinStatus provenance={provenance(identities)} />);
+    expect(screen.getByLabelText("Pi pin status").textContent).toContain("not pinned");
+  });
 
   it("reports pinned when both identities are known", () => {
     render(<PiPinStatus provenance={provenance()} />);
-    expect(screen.getByLabelText("Pi pin status").textContent).toContain(
-      "Pi revision: pinned.",
-    );
+    expect(screen.getByLabelText("Pi pin status").textContent).toContain("Pi revision: pinned.");
   });
 });

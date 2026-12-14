@@ -3,8 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { stopState } from "./exit-codes.js";
 import { onOutputError } from "./output-errors.js";
 
-const errno = (code: string): NodeJS.ErrnoException =>
-  Object.assign(new Error(code), { code });
+const errno = (code: string): NodeJS.ErrnoException => Object.assign(new Error(code), { code });
 
 afterEach(() => {
   stopState.requested = false;

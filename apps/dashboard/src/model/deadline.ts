@@ -53,10 +53,7 @@ const durationLabel = (ms: number): string => {
 const clock = (date: Date): string =>
   `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 
-export const deadlinePreview = (
-  hhmm: string,
-  now: Date,
-): DeadlinePreview | null => {
+export const deadlinePreview = (hhmm: string, now: Date): DeadlinePreview | null => {
   if (parseHhmm(hhmm) === null) {
     return null;
   }

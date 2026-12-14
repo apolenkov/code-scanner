@@ -76,11 +76,7 @@ const AutoscrollToggle = ({
   </div>
 );
 
-export const PhaseLog = ({
-  phases,
-}: {
-  readonly phases: readonly StampedPhase[];
-}) => {
+export const PhaseLog = ({ phases }: { readonly phases: readonly StampedPhase[] }) => {
   const frameRef = useRef<HTMLDivElement>(null);
   const [paused, setPaused] = useState(false);
 
@@ -95,13 +91,8 @@ export const PhaseLog = ({
 
   return (
     <details>
-      <summary className="cursor-pointer font-mono text-xs text-ink-2">
-        Activity
-      </summary>
-      <AutoscrollToggle
-        paused={paused}
-        onToggle={() => setPaused((current) => !current)}
-      />
+      <summary className="cursor-pointer font-mono text-xs text-ink-2">Activity</summary>
+      <AutoscrollToggle paused={paused} onToggle={() => setPaused((current) => !current)} />
       <div
         ref={frameRef}
         role="region"

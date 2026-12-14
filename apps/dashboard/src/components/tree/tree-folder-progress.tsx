@@ -21,9 +21,7 @@ export const FolderProgress = ({
 }) => {
   const percent = folderPercent(node.checked, planned ?? null);
   if (percent === null) {
-    return scanning ? (
-      <span className="ml-2 text-ink-2">{node.checked} checked</span>
-    ) : null;
+    return scanning ? <span className="ml-2 text-ink-2">{node.checked} checked</span> : null;
   }
   return (
     <span className="ml-2 inline-flex items-center gap-1 text-ink-2">

@@ -34,9 +34,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
       path: Parameters<typeof mod.writeFile>[0],
       data: Parameters<typeof mod.writeFile>[1],
     ) => {
-      fsPromisesMock.writeFileTargets.push(
-        typeof path === "string" ? path : "unknown",
-      );
+      fsPromisesMock.writeFileTargets.push(typeof path === "string" ? path : "unknown");
       return fsPromisesMock.writeFileFail
         ? Promise.reject(new Error("write failed"))
         : mod.writeFile(path, data);
@@ -105,10 +103,7 @@ describe("runPiProcess", () => {
 
   it("timeout → SIGTERM then SIGKILL, code pi-timeout", async () => {
     const child = new FakeChild();
-    const promise = runPiProcess(
-      opts({ timeoutMs: 20, killGraceMs: 15 }),
-      () => child,
-    );
+    const promise = runPiProcess(opts({ timeoutMs: 20, killGraceMs: 15 }), () => child);
     await expect(promise).rejects.toMatchObject({ code: "pi-timeout" });
     expect(child.kills).toContain("SIGTERM");
     // SIGKILL is armed by the grace timer — let it fire.
@@ -119,13 +114,12 @@ describe("runPiProcess", () => {
   it("timeout settles only after the process closes", async () => {
     const child = new FakeChild();
     const settled = vi.fn();
-    const promise = runPiProcess(
-      opts({ timeoutMs: 10, killGraceMs: 1000 }),
-      () => child,
-    ).catch((error: unknown) => {
-      settled();
-      return error;
-    });
+    const promise = runPiProcess(opts({ timeoutMs: 10, killGraceMs: 1000 }), () => child).catch(
+      (error: unknown) => {
+        settled();
+        return error;
+      },
+    );
     await new Promise((resolve) => setTimeout(resolve, 40));
     expect(child.kills).toEqual(["SIGTERM"]);
     expect(settled).not.toHaveBeenCalled();
@@ -172,9 +166,9 @@ describe("runPiProcess", () => {
     const controller = new AbortController();
     controller.abort();
     const spawn = vi.fn(() => new FakeChild());
-    await expect(
-      runPiProcess(opts({ signal: controller.signal }), spawn),
-    ).rejects.toMatchObject({ code: "pi-timeout" });
+    await expect(runPiProcess(opts({ signal: controller.signal }), spawn)).rejects.toMatchObject({
+      code: "pi-timeout",
+    });
     expect(spawn).not.toHaveBeenCalled();
   });
 
@@ -235,23 +229,18 @@ describe("ephemeral profile", () => {
       for (const file of ["settings.json", "models.json"]) {
         expect(existsSync(join(dir, file))).toBe(true);
       }
-      const settings = JSON.parse(
-        readFileSync(join(dir, "settings.json"), "utf8"),
-      ) as Record<string, unknown>;
-      const models = JSON.parse(
-        readFileSync(join(dir, "models.json"), "utf8"),
-      ) as {
+      const settings = JSON.parse(readFileSync(join(dir, "settings.json"), "utf8")) as Record<
+        string,
+        unknown
+      >;
+      const models = JSON.parse(readFileSync(join(dir, "models.json"), "utf8")) as {
         providers: Record<string, { apiKey: string; models: { id: string }[] }>;
       };
       expect(settings.defaultProvider).toBe("test-provider");
       expect(settings.defaultModel).toBe("test/model-1");
       expect(Object.keys(models.providers)).toEqual(["test-provider"]);
-      expect(models.providers["test-provider"]?.apiKey).toBe(
-        "$TEST_PI_API_KEY",
-      );
-      expect(models.providers["test-provider"]?.models[0]?.id).toBe(
-        "test/model-1",
-      );
+      expect(models.providers["test-provider"]?.apiKey).toBe("$TEST_PI_API_KEY");
+      expect(models.providers["test-provider"]?.models[0]?.id).toBe("test/model-1");
     } finally {
       await removeEphemeralProfile(dir);
     }
@@ -274,18 +263,16 @@ describe("ephemeral profile", () => {
     });
     expect(JSON.stringify(rendered)).toContain("$OTHER_KEY");
     expect(JSON.stringify(rendered)).not.toContain("TEST_PI_API_KEY");
-    expect(readFileSync(join(piProfileDir(), "models.json"), "utf8")).toBe(
-      before,
-    );
+    expect(readFileSync(join(piProfileDir(), "models.json"), "utf8")).toBe(before);
   });
 
   it("write failure removes the ephemeral dir and rethrows the write error", async () => {
     fsPromisesMock.writeFileFail = true;
     fsPromisesMock.writeFileTargets = [];
     try {
-      await expect(
-        prepareEphemeralProfile(piProfileDir(), TEST_PI_PROVIDER),
-      ).rejects.toThrow("write failed");
+      await expect(prepareEphemeralProfile(piProfileDir(), TEST_PI_PROVIDER)).rejects.toThrow(
+        "write failed",
+      );
     } finally {
       fsPromisesMock.writeFileFail = false;
     }
@@ -306,13 +293,9 @@ describe("piProcessEnv", () => {
       NODE_OPTIONS: "--inspect",
     });
     expect(Object.keys(env).sort((a, b) => a.localeCompare(b))).toEqual(
-      [
-        "TEST_PI_API_KEY",
-        "HOME",
-        "PATH",
-        "PI_CODING_AGENT_DIR",
-        "PI_OFFLINE",
-      ].sort((a, b) => a.localeCompare(b)),
+      ["TEST_PI_API_KEY", "HOME", "PATH", "PI_CODING_AGENT_DIR", "PI_OFFLINE"].sort((a, b) =>
+        a.localeCompare(b),
+      ),
     );
     expect(env.PI_CODING_AGENT_DIR).toBe("/profile");
     expect(env.AWS_SECRET_ACCESS_KEY).toBeUndefined();
@@ -348,9 +331,7 @@ describe("piSpawnArgs thinking level", () => {
     expect(low[at(low) + 1]).toBe("low");
     expect(off[at(off) + 1]).toBe("off");
     expect(off.filter((arg) => arg === "--thinking")).toHaveLength(1);
-    expect(off.filter((arg) => arg !== "off")).toEqual(
-      low.filter((arg) => arg !== "low"),
-    );
+    expect(off.filter((arg) => arg !== "off")).toEqual(low.filter((arg) => arg !== "low"));
   });
 });
 
@@ -371,13 +352,9 @@ describe("piSkillPath", () => {
 
   it("explains the N<TAB> line prefix and forbids copying it into excerpt", () => {
     const content = readFileSync(piSkillPath(), "utf8").replaceAll(/\s+/g, " ");
-    expect(content).toContain(
-      "prefixed with its 1-based line number and a tab",
-    );
+    expect(content).toContain("prefixed with its 1-based line number and a tab");
     expect(content).toContain("`N\\t`");
-    expect(content).toMatch(
-      /never include a line number or its tab in `excerpt`/,
-    );
+    expect(content).toMatch(/never include a line number or its tab in `excerpt`/);
   });
 
   it("explains that the block may be a window of a larger file with absolute line numbers", () => {

@@ -38,8 +38,7 @@ const SAFE_DIAGNOSTIC_CODES: ReadonlySet<string> = new Set(
 export const GENERIC_DIAGNOSTIC_CODE = "detector-diagnostic";
 export const GENERIC_ERROR_CODE = "detector-error";
 
-const isSafeDiagnosticCode = (code: string): boolean =>
-  SAFE_DIAGNOSTIC_CODES.has(code);
+const isSafeDiagnosticCode = (code: string): boolean => SAFE_DIAGNOSTIC_CODES.has(code);
 
 /** `fallback` is a compile-time project literal at every call site (see
  * detector-outcome-shaping / scan-pipeline), never adapter

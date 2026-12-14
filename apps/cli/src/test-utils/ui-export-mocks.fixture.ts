@@ -1,8 +1,6 @@
 export const reportControl = { failAfterWrite: false };
 
-export const reportMock = async (
-  importOriginal: <M = unknown>() => Promise<M>,
-) => {
+export const reportMock = async (importOriginal: <M = unknown>() => Promise<M>) => {
   const actual = await importOriginal<typeof import("@codescan/report")>();
   return {
     ...actual,

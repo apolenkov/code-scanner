@@ -17,8 +17,7 @@ export interface ErrorWords {
 /** True for allowlist codes; anything else gets the safe fallback.
  * @testOnly exported for the allowlist-coverage test; production reads
  * through `errorWordsFor`. */
-export const hasErrorWords = (code: string): boolean =>
-  Object.hasOwn(ERROR_TABLE, code);
+export const hasErrorWords = (code: string): boolean => Object.hasOwn(ERROR_TABLE, code);
 
 /** Plain words for a diagnostic code; unknown codes name only the code. */
 export const errorWordsFor = (code: string): ErrorWords => {
@@ -38,9 +37,7 @@ export const errorWordsFor = (code: string): ErrorWords => {
 /** True when the code reads on the stream: `<stream>-…` codes, plus the
  * shared `file-*`/`detector-*` families which blame any stream. */
 export const errorCodeMatchesStream = (code: string, stream: string): boolean =>
-  code.startsWith(`${stream}-`) ||
-  code.startsWith("file-") ||
-  code.startsWith("detector-");
+  code.startsWith(`${stream}-`) || code.startsWith("file-") || code.startsWith("detector-");
 
 /** Stream a file error blames: the code's own stream wins over the
  * first error, so one code on two failed streams reads once. */

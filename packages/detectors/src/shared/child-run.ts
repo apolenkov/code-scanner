@@ -19,10 +19,7 @@ export interface ChildLike {
     on(event: "data", cb: (chunk: Buffer) => void): unknown;
   } | null;
   on(event: "error", cb: (error: Error) => void): unknown;
-  on(
-    event: "close",
-    cb: (code: number | null, sig: NodeJS.Signals | null) => void,
-  ): unknown;
+  on(event: "close", cb: (code: number | null, sig: NodeJS.Signals | null) => void): unknown;
   kill(signal?: NodeJS.Signals): unknown;
 }
 
@@ -55,8 +52,7 @@ export interface ChildRunResult {
   readonly stderr: string;
 }
 
-export type ChildErrorKind =
-  "timeout" | "spawnFailed" | "exit" | "outputOverflow";
+export type ChildErrorKind = "timeout" | "spawnFailed" | "exit" | "outputOverflow";
 
 /** What differs between the callers: error type and message texts. */
 export interface ChildRunProfile {
@@ -64,10 +60,7 @@ export interface ChildRunProfile {
    * external abort is reported as kind "timeout", message "aborted". */
   readonly makeError: (kind: ChildErrorKind, message: string) => Error;
   readonly timeoutMessage: (timeoutMs: number) => string;
-  readonly overflowMessage: (
-    stream: "stdout" | "stderr",
-    maxBytes: number,
-  ) => string;
+  readonly overflowMessage: (stream: "stdout" | "stderr", maxBytes: number) => string;
   readonly exitMessage: (code: number | null) => string;
   /** true: an abort that landed during spawn is noticed after all handlers
    * and stdin are wired; false: right after the abort listener is armed,
@@ -151,10 +144,7 @@ const createRun = (
 };
 
 const timeoutError = (run: ChildRun): Error =>
-  run.profile.makeError(
-    "timeout",
-    run.profile.timeoutMessage(run.options.timeoutMs),
-  );
+  run.profile.makeError("timeout", run.profile.timeoutMessage(run.options.timeoutMs));
 
 /** SIGTERM on timeout, SIGKILL after the grace period. The escalation
  * timer is stored on the run so a close during the grace window can
@@ -236,10 +226,7 @@ const feedStdin = (run: ChildRun): void => {
     // fail() alone would disarm the deadline and leave the child running.
     run.child.kill("SIGKILL");
     run.fail(
-      run.profile.makeError(
-        "spawnFailed",
-        error instanceof Error ? error.message : String(error),
-      ),
+      run.profile.makeError("spawnFailed", error instanceof Error ? error.message : String(error)),
     );
   }
 };

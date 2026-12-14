@@ -14,10 +14,7 @@ export interface CappedReader {
 
 /** Reads at most `cap` bytes: pass maxFileBytes + 1 — the extra byte proves
  * the file outgrew the limit without buffering the rest of it. */
-export const readCapped = async (
-  reader: CappedReader,
-  cap: number,
-): Promise<Buffer> => {
+export const readCapped = async (reader: CappedReader, cap: number): Promise<Buffer> => {
   const chunks: Buffer[] = [];
   let total = 0;
   while (total < cap) {

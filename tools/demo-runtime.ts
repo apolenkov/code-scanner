@@ -10,18 +10,9 @@ import { AGW_BASE_URL_ENV, piProfileDir } from "@codescan/detectors";
 
 import { runPreflight } from "../apps/cli/src/preflight.js";
 import { createUiPreflightDeps } from "../apps/cli/src/ui/preflight.js";
-import {
-  type DemoMode,
-  EXTERNAL_STREAMS_WARNING,
-  planDemoRun,
-} from "./demo-config.js";
+import { type DemoMode, EXTERNAL_STREAMS_WARNING, planDemoRun } from "./demo-config.js";
 import { hashDemoPaths } from "./demo-git.js";
-import {
-  DEMO_CLI_PATH,
-  DEMO_DOMAIN_FILE,
-  DEMO_ENV_FILE,
-  DEMO_ROOT,
-} from "./demo-paths.js";
+import { DEMO_CLI_PATH, DEMO_DOMAIN_FILE, DEMO_ENV_FILE, DEMO_ROOT } from "./demo-paths.js";
 import { type DemoRunSummary, summarizeDemoRun } from "./demo-report.js";
 
 const BASE_ENV_KEYS = ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL"] as const;
@@ -34,12 +25,10 @@ const PROXY_DOMAIN_KEYS = ["NO_PROXY", "no_proxy"] as const;
 
 const scanBaseEnv = (mode: DemoMode): NodeJS.ProcessEnv =>
   Object.fromEntries(
-    [...BASE_ENV_KEYS, ...(mode === "full" ? PROXY_DOMAIN_KEYS : [])].flatMap(
-      (key) => {
-        const value = process.env[key];
-        return value === undefined ? [] : [[key, value]];
-      },
-    ),
+    [...BASE_ENV_KEYS, ...(mode === "full" ? PROXY_DOMAIN_KEYS : [])].flatMap((key) => {
+      const value = process.env[key];
+      return value === undefined ? [] : [[key, value]];
+    }),
   );
 
 export const loadDemoEnvironment = (): void => {
@@ -52,23 +41,16 @@ export const loadDemoEnvironment = (): void => {
 
 /** The `pi` section of the trusted config DEMO_CONFIG_PATH points at; empty
  * (preflight names every missing field) when there is no such file. */
-const demoPiProvider = async (
-  env: NodeJS.ProcessEnv,
-): Promise<PiProviderFileConfig> => {
+const demoPiProvider = async (env: NodeJS.ProcessEnv): Promise<PiProviderFileConfig> => {
   const path = (env.DEMO_CONFIG_PATH ?? "").trim();
   if (path === "") return {};
   return (await readConfigFile(resolve(path)))?.piProvider ?? {};
 };
 
-export const preflightDemo = async (
-  mode: DemoMode,
-  env: NodeJS.ProcessEnv,
-): Promise<void> => {
+export const preflightDemo = async (mode: DemoMode, env: NodeJS.ProcessEnv): Promise<void> => {
   const plan = planDemoRun(mode, env);
   await access(DEMO_CLI_PATH).catch(() => {
-    throw new Error(
-      "Demo preflight failed: built code-scanner CLI is missing; run pnpm build",
-    );
+    throw new Error("Demo preflight failed: built code-scanner CLI is missing; run pnpm build");
   });
   const report = await runPreflight(
     {
@@ -80,9 +62,7 @@ export const preflightDemo = async (
       internalDomainCount: 0,
       agwBaseUrl: env[AGW_BASE_URL_ENV],
       piProfileDir: piProfileDir(),
-      ...(plan.streams.includes("pi")
-        ? { piProvider: await demoPiProvider(env) }
-        : {}),
+      ...(plan.streams.includes("pi") ? { piProvider: await demoPiProvider(env) } : {}),
     },
     createUiPreflightDeps(env),
   );
@@ -91,12 +71,9 @@ export const preflightDemo = async (
 
 /** The pi key sits in the variable `pi.apiKeyEnv` of the config the scan
  * gets — one name for the preflight and the scan. */
-const piKeyEnv = async (
-  configPath: string | undefined,
-): Promise<NodeJS.ProcessEnv> => {
+const piKeyEnv = async (configPath: string | undefined): Promise<NodeJS.ProcessEnv> => {
   if (configPath === undefined) return {};
-  const name = (await readConfigFile(resolve(configPath)))?.piProvider
-    ?.apiKeyEnv;
+  const name = (await readConfigFile(resolve(configPath)))?.piProvider?.apiKeyEnv;
   const value = name === undefined ? undefined : process.env[name];
   return name === undefined || value === undefined ? {} : { [name]: value };
 };

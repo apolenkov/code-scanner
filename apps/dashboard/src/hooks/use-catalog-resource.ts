@@ -6,11 +6,7 @@
 import { useCallback, useRef } from "react";
 
 import type { DashboardApi } from "../api/dashboard-api.js";
-import {
-  CATALOG_ROW_CAP,
-  FILES_PAGE_SIZE,
-  FINDINGS_PAGE_SIZE,
-} from "../api/dashboard-api.js";
+import { CATALOG_ROW_CAP, FILES_PAGE_SIZE, FINDINGS_PAGE_SIZE } from "../api/dashboard-api.js";
 import { fetchAllPages } from "../api/paging.js";
 import type { ApiFileRow } from "../api/types.js";
 import { toViewerFileVerdicts } from "../model/file-adapter.js";
@@ -24,10 +20,7 @@ export interface CatalogData {
 
 export type CatalogFiles = ReturnType<typeof toViewerFileVerdicts>;
 
-const fetchCatalog = async (
-  api: DashboardApi,
-  scanId: string,
-): Promise<CatalogData> => {
+const fetchCatalog = async (api: DashboardApi, scanId: string): Promise<CatalogData> => {
   const [findings, files] = await Promise.all([
     fetchAllPages(
       (offset) => api.findings(scanId, { limit: FINDINGS_PAGE_SIZE, offset }),

@@ -3,11 +3,7 @@
 
 import type { FileItem } from "../domain/file-item.js";
 import { cacheKeyFor } from "./cache.port.js";
-import type {
-  Detector,
-  DetectorResult,
-  RawFindingInput,
-} from "./detector.port.js";
+import type { Detector, DetectorResult, RawFindingInput } from "./detector.port.js";
 import {
   failedOutcome,
   field,
@@ -76,12 +72,7 @@ const checkedOutcome = (
 ): DetectorOutcome => {
   const storedFindings = evidence.normalized.findings;
   if (key !== undefined) deps.cache.set(key, { findings: storedFindings });
-  return normalizedOutcome(
-    result,
-    evidence.findings,
-    evidence.diagnostics,
-    "checked",
-  );
+  return normalizedOutcome(result, evidence.findings, evidence.diagnostics, "checked");
 };
 
 /** The one masking path for adapter findings, successful or not. */
@@ -90,9 +81,7 @@ const maskFindings = (
   { detector, group, config }: DetectorCall,
 ) => {
   const normalized = normalizeAll(raw, detector, group, config);
-  const findings = normalized.findings.map((finding) =>
-    reattribute(finding, group, detector.id),
-  );
+  const findings = normalized.findings.map((finding) => reattribute(finding, group, detector.id));
   return { normalized, findings };
 };
 
@@ -101,10 +90,7 @@ const prepareFreshEvidence = (
   call: DetectorCall,
 ) => {
   const { normalized, findings } = maskFindings(result.findings, call);
-  const diagnostics = [
-    ...normalized.diagnostics,
-    ...sanitizeDiagnostics(result.diagnostics),
-  ];
+  const diagnostics = [...normalized.diagnostics, ...sanitizeDiagnostics(result.diagnostics)];
   return { normalized, findings, diagnostics };
 };
 
@@ -113,8 +99,7 @@ type FreshEvidence = ReturnType<typeof prepareFreshEvidence>;
 const invalidFindingOutcome = (
   result: Extract<DetectorResult, { readonly status: "ok" }>,
   evidence: FreshEvidence,
-): DetectorOutcome =>
-  normalizedOutcome(result, evidence.findings, evidence.diagnostics, "error");
+): DetectorOutcome => normalizedOutcome(result, evidence.findings, evidence.diagnostics, "error");
 
 /** An error that still carries findings: they are reported, the failure code
  * stays first, and nothing is cached. */
@@ -149,20 +134,12 @@ export const freshOutcome = (
 };
 
 /** Cache lookup and detector call for one stream on one group. */
-export const scanWithCache = async (
-  call: DetectorCall,
-): Promise<DetectorOutcome> => {
+export const scanWithCache = async (call: DetectorCall): Promise<DetectorOutcome> => {
   const { detector, group, config, deps } = call;
-  const reusable =
-    detector.id !== "pi" || canReusePiResult(detector.piReviewProvenance);
+  const reusable = detector.id !== "pi" || canReusePiResult(detector.piReviewProvenance);
   const key =
     group.skippedReason === undefined && reusable
-      ? cacheKeyFor(
-          group.canonical.sha256,
-          detector,
-          config.configHash,
-          group.paths,
-        )
+      ? cacheKeyFor(group.canonical.sha256, detector, config.configHash, group.paths)
       : undefined;
   const cached = key === undefined ? undefined : deps.cache.get(key);
   if (cached !== undefined) {

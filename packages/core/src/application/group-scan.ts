@@ -2,11 +2,7 @@
 // scan-orchestration). Split from scan-aggregation.ts so each module
 // stays under the max-lines budget; pure functions over detector output.
 
-import type {
-  Finding,
-  PiFindingReview,
-  PiReviewProvenance,
-} from "../domain/finding.js";
+import type { Finding, PiFindingReview, PiReviewProvenance } from "../domain/finding.js";
 import type { DetectorId } from "../domain/finding-kind.js";
 import type { Detector, ScanDiagnostic, TokenUsage } from "./detector.port.js";
 import type { DedupeGroup, GroupScan, StreamStatus } from "./scan-types.js";
@@ -84,8 +80,7 @@ export const collectGroupScan = (
   return {
     group,
     findings: outcomes.flatMap((o) => o.outcome?.findings ?? []),
-    errorCode: outcomes.find((o) => o.status === "error")?.outcome
-      ?.diagnostics[0]?.code,
+    errorCode: outcomes.find((o) => o.status === "error")?.outcome?.diagnostics[0]?.code,
     diagnostics: outcomes.flatMap((o) =>
       (o.outcome?.diagnostics ?? []).map((diag) => ({
         ...diag,
@@ -95,12 +90,8 @@ export const collectGroupScan = (
     ),
     usageByDetector: usageByDetectorOf(outcomes),
     ...(detectorCallMs === undefined ? {} : { detectorCallMs }),
-    piCalled: outcomes.some(
-      (o) => o.detector.id === "pi" && o.outcome?.called === true,
-    ),
-    ...(piOutcome?.piReviews === undefined
-      ? {}
-      : { piReviews: piOutcome.piReviews }),
+    piCalled: outcomes.some((o) => o.detector.id === "pi" && o.outcome?.called === true),
+    ...(piOutcome?.piReviews === undefined ? {} : { piReviews: piOutcome.piReviews }),
     ...(piOutcome?.piReviewProvenance === undefined
       ? {}
       : { piReviewProvenance: piOutcome.piReviewProvenance }),

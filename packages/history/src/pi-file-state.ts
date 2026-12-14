@@ -5,10 +5,7 @@ import { type GroupCompleted, streamStatusOf } from "@codescan/core";
 import type { GroupStreamStatus, HistoryFileRow } from "./history-store.js";
 
 /** Pi state of this emission, else the kept state of the same bytes. */
-export const piFieldsForGroup = (
-  group: GroupCompleted,
-  prior: HistoryFileRow | undefined,
-) => {
+export const piFieldsForGroup = (group: GroupCompleted, prior: HistoryFileRow | undefined) => {
   const same = prior?.sha256 === group.sha256 ? prior : undefined;
   return {
     status: group.scan.piStatus ?? same?.piStatus,
@@ -20,9 +17,7 @@ export const piFieldsForGroup = (
 /** Pi's stream status when a two-phase group kept it outside perStream. Only
  * a run with Pi sets such a state; a Pi stream added later is not yet listed
  * in the scan while it writes. */
-export const piStreamStatusOf = (
-  group: GroupCompleted,
-): GroupStreamStatus | undefined =>
+export const piStreamStatusOf = (group: GroupCompleted): GroupStreamStatus | undefined =>
   !group.scan.perStream.has("pi") &&
   group.scan.piStatus !== undefined &&
   group.scan.piReason !== "pi-disabled"

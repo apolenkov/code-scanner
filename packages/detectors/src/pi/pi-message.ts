@@ -1,8 +1,4 @@
-import type {
-  FileItem,
-  PiProviderConfig,
-  PiThinkingLevel,
-} from "@codescan/core";
+import type { FileItem, PiProviderConfig, PiThinkingLevel } from "@codescan/core";
 
 import type { PiAssistantMessage } from "./jsonl-parse.js";
 import { parsePiJsonl } from "./jsonl-parse.js";
@@ -56,11 +52,7 @@ const spawnPi = (
   runPiProcess(
     {
       args: piSpawnArgs(context.skillPath, context.thinking),
-      env: piProcessEnv(
-        profileDir,
-        context.provider.apiKeyEnv,
-        context.envImpl,
-      ),
+      env: piProcessEnv(profileDir, context.provider.apiKeyEnv, context.envImpl),
       input: invocation,
       timeoutMs: context.timeoutMs,
       killGraceMs: PI_KILL_GRACE_MS,
@@ -84,10 +76,7 @@ export const runPiMessage = async (
   context: PiMessageContext,
   invocation: string,
 ): Promise<PiMessageOutcome> => {
-  const profile = await prepareEphemeralProfile(
-    context.profileDir,
-    context.provider,
-  ).then(
+  const profile = await prepareEphemeralProfile(context.profileDir, context.provider).then(
     (dir) => ({ ok: true as const, dir }),
     () => ({ ok: false as const }),
   );
@@ -118,15 +107,11 @@ const STOP_REASON_CODES: Readonly<Record<string, string>> = {
 
 /** Fixed shape of the provider's context-overflow answer (LiteLLM over vLLM,
  * observed 2026-10-12); matched, never copied. */
-const CONTEXT_EXCEEDED_PATTERN =
-  /ContextWindowExceededError|maximum context length/iu;
+const CONTEXT_EXCEEDED_PATTERN = /ContextWindowExceededError|maximum context length/iu;
 
 /** Only `error` is refined by the provider text: a context overflow is
  * deterministic for the same input and must not be retried. */
-export const piStopReasonCode = (
-  reason: string,
-  errorMessage?: string,
-): string => {
+export const piStopReasonCode = (reason: string, errorMessage?: string): string => {
   if (
     reason === "error" &&
     errorMessage !== undefined &&

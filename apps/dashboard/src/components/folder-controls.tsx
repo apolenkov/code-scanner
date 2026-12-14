@@ -33,11 +33,7 @@ const RecentSelect = ({
     </label>
   );
 
-export const PasteField = ({
-  onGo,
-}: {
-  readonly onGo: (path: string) => void;
-}) => {
+export const PasteField = ({ onGo }: { readonly onGo: (path: string) => void }) => {
   const [pasted, setPasted] = useState("");
   return (
     <form

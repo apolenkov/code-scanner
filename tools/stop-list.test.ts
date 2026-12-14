@@ -60,8 +60,7 @@ const read = (path: string): string => readFileSync(join(ROOT, path), "utf8");
 const readPrivateIdentifiers = (): ReadonlySet<string> | undefined => {
   if (!existsSync(join(ROOT, PRIVATE_IDENTIFIER_FILE))) return undefined;
   const raw: unknown = JSON.parse(read(PRIVATE_IDENTIFIER_FILE));
-  if (!Array.isArray(raw))
-    throw new TypeError("Expected a private identifier list");
+  if (!Array.isArray(raw)) throw new TypeError("Expected a private identifier list");
   const names: readonly unknown[] = raw;
   return new Set(
     names.map((name) => {
@@ -80,17 +79,10 @@ const exported = (paths: readonly string[]): readonly string[] => {
   return paths.filter((_, index) => attributes[index * 3 + 2] !== "set");
 };
 
-const hasPrivateIdentifier = (
-  text: string,
-  identifiers: ReadonlySet<string>,
-): boolean => {
-  const names = new Set(
-    [...identifiers].map((name) => name.replaceAll(/[-_./ ]/gu, "")),
-  );
+const hasPrivateIdentifier = (text: string, identifiers: ReadonlySet<string>): boolean => {
+  const names = new Set([...identifiers].map((name) => name.replaceAll(/[-_./ ]/gu, "")));
   const maxLength = Math.max(0, ...[...names].map((name) => name.length));
-  const words = new Set(
-    text.toLowerCase().match(/[a-z0-9]+(?:[-_./ ]+[a-z0-9]+)*/gu) ?? [],
-  );
+  const words = new Set(text.toLowerCase().match(/[a-z0-9]+(?:[-_./ ]+[a-z0-9]+)*/gu) ?? []);
   for (const word of words) {
     // Keys and package paths can surround a private name with other parts.
     const parts = word.split(/[-_./ ]+/u);
@@ -106,8 +98,7 @@ const hasPrivateIdentifier = (
   return false;
 };
 
-const ipAllowed = (ip: string): boolean =>
-  ALLOWED_IPS.has(ip) || EXAMPLE_IPV4_PREFIX.test(ip);
+const ipAllowed = (ip: string): boolean => ALLOWED_IPS.has(ip) || EXAMPLE_IPV4_PREFIX.test(ip);
 
 const hostAllowed = (host: string): boolean => {
   const lower = host.toLowerCase();
@@ -121,9 +112,7 @@ const hostAllowed = (host: string): boolean => {
 
 const findings = (path: string, text: string): readonly string[] => {
   const out: string[] = [];
-  for (const match of text.matchAll(
-    /https?:\/\/(\[[\da-f:.]+\]|[a-z0-9][a-z0-9.-]*)/giu,
-  )) {
+  for (const match of text.matchAll(/https?:\/\/(\[[\da-f:.]+\]|[a-z0-9][a-z0-9.-]*)/giu)) {
     const host = match[1] ?? "";
     // Bare words in URL-shaped examples ("https://user@...") have no dot.
     if (
@@ -147,39 +136,27 @@ describe("stop-list", () => {
   });
 
   const privateIdentifiers = readPrivateIdentifiers();
-  it.skipIf(privateIdentifiers === undefined)(
-    "checks the private list when available",
-    () => {
-      if (privateIdentifiers === undefined) return;
-      const found = exported(tracked()).filter(
-        (path) =>
-          hasPrivateIdentifier(path, privateIdentifiers) ||
-          (!BINARY_ASSET.test(path) &&
-            hasPrivateIdentifier(read(path), privateIdentifiers)),
-      );
-      expect(found).toEqual([]);
-    },
-  );
+  it.skipIf(privateIdentifiers === undefined)("checks the private list when available", () => {
+    if (privateIdentifiers === undefined) return;
+    const found = exported(tracked()).filter(
+      (path) =>
+        hasPrivateIdentifier(path, privateIdentifiers) ||
+        (!BINARY_ASSET.test(path) && hasPrivateIdentifier(read(path), privateIdentifiers)),
+    );
+    expect(found).toEqual([]);
+  });
 
   it("recognizes identifiers in environment keys and package paths", () => {
     const names = new Set(["samplegateway", "sample_schema"]);
     expect(hasPrivateIdentifier("SAMPLEGATEWAY_API_KEY=", names)).toBe(true);
-    expect(hasPrivateIdentifier("archive/Sample_Schema/flow.pkb", names)).toBe(
-      true,
-    );
-    expect(
-      hasPrivateIdentifier("sql/PREFIX_SAMPLE_SCHEMA_FLOW.pkb", names),
-    ).toBe(true);
-    expect(hasPrivateIdentifier("archive/sample-schema/flow.sql", names)).toBe(
-      true,
-    );
+    expect(hasPrivateIdentifier("archive/Sample_Schema/flow.pkb", names)).toBe(true);
+    expect(hasPrivateIdentifier("sql/PREFIX_SAMPLE_SCHEMA_FLOW.pkb", names)).toBe(true);
+    expect(hasPrivateIdentifier("archive/sample-schema/flow.sql", names)).toBe(true);
     expect(hasPrivateIdentifier("PREFIX_SAMPLESCHEMA_FLOW", names)).toBe(true);
     expect(hasPrivateIdentifier("sample-gateway.example", names)).toBe(true);
     expect(hasPrivateIdentifier("Sample Schema", names)).toBe(true);
     expect(hasPrivateIdentifier("sample.schema.example", names)).toBe(true);
-    expect(hasPrivateIdentifier("archive/sample/schema/flow.sql", names)).toBe(
-      true,
-    );
+    expect(hasPrivateIdentifier("archive/sample/schema/flow.sql", names)).toBe(true);
     expect(hasPrivateIdentifier("sampleschematics", names)).toBe(false);
     expect(hasPrivateIdentifier("anonymization gateway", names)).toBe(false);
   });
@@ -195,9 +172,7 @@ describe("stop-list", () => {
       "203.0.113.35",
     ];
     expect(findings("example.md", examples.join("\n"))).toEqual([]);
-    expect(findings("example.md", "http://[fd00::1234]")).toEqual([
-      "host in example.md",
-    ]);
+    expect(findings("example.md", "http://[fd00::1234]")).toEqual(["host in example.md"]);
     expect(findings("example.md", "172.16.1.2")).toEqual(["ip in example.md"]);
   });
 });

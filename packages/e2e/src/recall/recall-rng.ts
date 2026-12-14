@@ -34,8 +34,6 @@ export const createRng = (seed: string): Rng => {
       return item;
     },
     str: (alphabet, length) =>
-      Array.from({ length }, () => alphabet.charAt(int(alphabet.length))).join(
-        "",
-      ),
+      Array.from({ length }, () => alphabet.charAt(int(alphabet.length))).join(""),
   };
 };

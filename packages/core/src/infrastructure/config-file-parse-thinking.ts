@@ -8,14 +8,9 @@ import {
 } from "../application/pi-thinking.js";
 import { badConfig } from "./config-file.error.js";
 
-export const piThinkingField = (
-  raw: Record<string, unknown>,
-): PiThinkingLevel | undefined => {
+export const piThinkingField = (raw: Record<string, unknown>): PiThinkingLevel | undefined => {
   const value = raw.piThinking;
   return value === undefined || isPiThinkingLevel(value)
     ? value
-    : badConfig(
-        "piThinking",
-        `must be one of ${PI_THINKING_LEVELS.join(", ")}`,
-      );
+    : badConfig("piThinking", `must be one of ${PI_THINKING_LEVELS.join(", ")}`);
 };

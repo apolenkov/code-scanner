@@ -42,9 +42,7 @@ export interface Fixture {
   readonly put: (rel: string, text: string) => Promise<void>;
 }
 
-export const makeRepo = async (
-  files: Readonly<Record<string, string>>,
-): Promise<Fixture> => {
+export const makeRepo = async (files: Readonly<Record<string, string>>): Promise<Fixture> => {
   const root = await mkdtemp(join(tmpdir(), "codescan-baseline-scan-"));
   roots.push(root);
   const repo = join(root, "repo");
@@ -63,9 +61,7 @@ export const makeRepo = async (
   return { root, repo, put };
 };
 
-const ioOf = (
-  env: NodeJS.ProcessEnv,
-): Io & { stdout: string[]; stderr: string[] } => {
+const ioOf = (env: NodeJS.ProcessEnv): Io & { stdout: string[]; stderr: string[] } => {
   const stdout: string[] = [];
   const stderr: string[] = [];
   return {

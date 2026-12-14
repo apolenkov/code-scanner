@@ -1,11 +1,7 @@
 import type { Finding } from "@codescan/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  cleanupFixtures,
-  finding,
-  openStore,
-} from "../test-utils/ui-api.fixture.js";
+import { cleanupFixtures, finding, openStore } from "../test-utils/ui-api.fixture.js";
 import { completedGroup, scanInput } from "../test-utils/ui-fixtures.js";
 import {
   parseAddStreamRequest,
@@ -26,19 +22,13 @@ describe("uiReadStoreFrom — typed HistoryStore adapter", () => {
   it("pages scans newest-first with total", () => {
     const store = openStore();
     store.openScan(scanInput({ id: "s1", startedAt: 1000 }));
-    store.openScan(
-      scanInput({ id: "s2", targetDir: "/repos/billing", startedAt: 2000 }),
-    );
-    store.openScan(
-      scanInput({ id: "s3", targetDir: "/repos/erp-two", startedAt: 3000 }),
-    );
+    store.openScan(scanInput({ id: "s2", targetDir: "/repos/billing", startedAt: 2000 }));
+    store.openScan(scanInput({ id: "s3", targetDir: "/repos/erp-two", startedAt: 3000 }));
     const reader = uiReadStoreFrom(store);
     const page = reader.listScans({ limit: 2, offset: 0 });
     expect(page.total).toBe(3);
     expect(page.items.map((s) => s.id)).toEqual(["s3", "s2"]);
-    expect(
-      reader.listScans({ limit: 2, offset: 2 }).items.map((s) => s.id),
-    ).toEqual(["s1"]);
+    expect(reader.listScans({ limit: 2, offset: 2 }).items.map((s) => s.id)).toEqual(["s1"]);
   });
 
   it("filters by repo substring (basename, case-insensitive)", () => {
@@ -86,9 +76,7 @@ describe("uiReadStoreFrom — typed HistoryStore adapter", () => {
 
     expect(page.total).toBe(69);
     expect(page.items.map((scan) => scan.id)).toEqual(["scan-201", "scan-198"]);
-    expect(
-      listScans.mock.calls.map(([query]) => [query.limit, query.offset]),
-    ).toEqual([
+    expect(listScans.mock.calls.map(([query]) => [query.limit, query.offset])).toEqual([
       [100, 0],
       [100, 100],
       [100, 200],
@@ -123,37 +111,23 @@ describe("query validators", () => {
       limit: 50,
       offset: 0,
     });
-    expect(
-      parseScanListQuery(
-        url("/api/scans?limit=10&offset=5&repo=erp&status=running"),
-      ),
-    ).toEqual({ limit: 10, offset: 5, repo: "erp", status: "running" });
-    expect(() => parseScanListQuery(url("/api/scans?limit=101"))).toThrow(
-      UiApiError,
+    expect(parseScanListQuery(url("/api/scans?limit=10&offset=5&repo=erp&status=running"))).toEqual(
+      { limit: 10, offset: 5, repo: "erp", status: "running" },
     );
-    expect(() => parseScanListQuery(url("/api/scans?limit=0"))).toThrow(
-      /limit/,
-    );
-    expect(() => parseScanListQuery(url("/api/scans?limit=x"))).toThrow(
-      /limit/,
-    );
-    expect(() => parseScanListQuery(url("/api/scans?offset=-1"))).toThrow(
-      /offset/,
-    );
+    expect(() => parseScanListQuery(url("/api/scans?limit=101"))).toThrow(UiApiError);
+    expect(() => parseScanListQuery(url("/api/scans?limit=0"))).toThrow(/limit/);
+    expect(() => parseScanListQuery(url("/api/scans?limit=x"))).toThrow(/limit/);
+    expect(() => parseScanListQuery(url("/api/scans?offset=-1"))).toThrow(/offset/);
     expect(parseScanListQuery(url("/api/scans?limit=1&offset=0"))).toEqual({
       limit: 1,
       offset: 0,
     });
-    expect(() => parseScanListQuery(url("/api/scans?status=bogus"))).toThrow(
-      /status/,
-    );
+    expect(() => parseScanListQuery(url("/api/scans?status=bogus"))).toThrow(/status/);
   });
 
   it("parseFindingsQuery: enum filters, q, paging", () => {
     expect(
-      parseFindingsQuery(
-        url("/f?kind=person-name&detector=agw&severity=high&q=ivan&limit=5"),
-      ),
+      parseFindingsQuery(url("/f?kind=person-name&detector=agw&severity=high&q=ivan&limit=5")),
     ).toEqual({
       kind: "person-name",
       detector: "agw",
@@ -163,30 +137,24 @@ describe("query validators", () => {
       offset: 0,
     });
     expect(() => parseFindingsQuery(url("/f?kind=bogus"))).toThrow(/kind/);
-    expect(() => parseFindingsQuery(url("/f?severity=bogus"))).toThrow(
-      /severity/,
-    );
+    expect(() => parseFindingsQuery(url("/f?severity=bogus"))).toThrow(/severity/);
     expect(() => parseFindingsQuery(url("/f?limit=99999"))).toThrow(UiApiError);
   });
 
   it("parseFilesQuery: verdict + directory + paging", () => {
-    expect(parseFilesQuery(url("/f?verdict=flagged&directory=src/hr"))).toEqual(
-      {
-        verdict: "flagged",
-        directory: "src/hr",
-        limit: expect.any(Number) as number,
-        offset: 0,
-      },
-    );
+    expect(parseFilesQuery(url("/f?verdict=flagged&directory=src/hr"))).toEqual({
+      verdict: "flagged",
+      directory: "src/hr",
+      limit: expect.any(Number) as number,
+      offset: 0,
+    });
     expect(() => parseFilesQuery(url("/f?verdict=nope"))).toThrow(/verdict/);
   });
 });
 
 describe("body validators", () => {
   it("parseStartScanRequest: minimal and full valid bodies", () => {
-    expect(
-      parseStartScanRequest({ targetDir: "/repo", streams: ["agw"] }),
-    ).toEqual({
+    expect(parseStartScanRequest({ targetDir: "/repo", streams: ["agw"] })).toEqual({
       targetDir: "/repo",
       streams: ["agw"],
     });
@@ -223,9 +191,9 @@ describe("body validators", () => {
   );
 
   it("rejects the removed laya stream in start and add-stream bodies", () => {
-    expect(() =>
-      parseStartScanRequest({ targetDir: "/repo", streams: ["pi", "laya"] }),
-    ).toThrow('stream "laya" was removed (ADR 0009)');
+    expect(() => parseStartScanRequest({ targetDir: "/repo", streams: ["pi", "laya"] })).toThrow(
+      'stream "laya" was removed (ADR 0009)',
+    );
     expect(() => parseAddStreamRequest({ detectorId: "laya" })).toThrow(
       'stream "laya" was removed (ADR 0009)',
     );
@@ -284,9 +252,7 @@ describe("body validators", () => {
       acknowledgeDrift: true,
     });
     expect(() => parseAddStreamRequest({})).toThrow(UiApiError);
-    expect(() => parseAddStreamRequest({ detectorId: "bad id" })).toThrow(
-      UiApiError,
-    );
+    expect(() => parseAddStreamRequest({ detectorId: "bad id" })).toThrow(UiApiError);
     expect(parseExportRequest({})).toEqual({});
     expect(parseExportRequest({ outDir: "/reports/out" })).toEqual({
       outDir: "/reports/out",
@@ -316,9 +282,7 @@ describe("filter helpers", () => {
   ];
 
   it("filterApiFindings applies kind/detector/severity/q", () => {
-    expect(filterApiFindings(findings, { kind: "person-name" })).toHaveLength(
-      1,
-    );
+    expect(filterApiFindings(findings, { kind: "person-name" })).toHaveLength(1);
     expect(filterApiFindings(findings, { detector: "oss" })).toHaveLength(1);
     expect(filterApiFindings(findings, { severity: "low" })).toHaveLength(1);
     expect(filterApiFindings(findings, { q: "hr" })).toHaveLength(1);

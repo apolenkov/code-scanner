@@ -1,11 +1,5 @@
 import type { FileVerdict, Finding } from "@codescan/core";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  within,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { detectorStreamLabel, findingEngineLabel } from "./finding-labels.js";
@@ -53,18 +47,12 @@ describe("FindingsTable", () => {
   });
   it("hides the id column when showId is false", () => {
     render(
-      <FindingsTable
-        groups={[{ key: "", items: [finding] }]}
-        grouped={false}
-        showId={false}
-      />,
+      <FindingsTable groups={[{ key: "", items: [finding] }]} grouped={false} showId={false} />,
     );
     expect(screen.queryByText("id")).toBeNull();
     expect(screen.queryByText("f1")).toBeNull();
     expect(screen.getByText("Iv…ov [11]")).toBeDefined();
-    expect(
-      screen.getByRole("columnheader", { name: "Masked Excerpt" }),
-    ).toBeDefined();
+    expect(screen.getByRole("columnheader", { name: "Masked Excerpt" })).toBeDefined();
     expect(
       screen.getByText("Findings and masked excerpts", {
         selector: "caption",
@@ -73,12 +61,7 @@ describe("FindingsTable", () => {
   });
 
   it("shows readable labels and keyboard-openable provenance details", () => {
-    render(
-      <FindingsTable
-        groups={[{ key: "", items: [findingWithEngines] }]}
-        grouped={false}
-      />,
-    );
+    render(<FindingsTable groups={[{ key: "", items: [findingWithEngines] }]} grouped={false} />);
 
     expect(screen.getAllByText("Person name")).toHaveLength(2);
     expect(screen.getAllByText("OSS")).toHaveLength(2);
@@ -99,18 +82,12 @@ describe("FindingsTable", () => {
     expect(details.tagName).toBe("SUMMARY");
     fireEvent.click(details);
 
-    expect(
-      screen.getByText("(person-name)", { selector: "code" }),
-    ).toBeDefined();
+    expect(screen.getByText("(person-name)", { selector: "code" })).toBeDefined();
     expect(screen.getByText("(gitleaks)", { selector: "code" })).toBeDefined();
     expect(screen.getByText("(fio)", { selector: "code" })).toBeDefined();
-    expect(
-      screen.getByText("corp-internal-domain", { selector: "code" }),
-    ).toBeDefined();
+    expect(screen.getByText("corp-internal-domain", { selector: "code" })).toBeDefined();
     expect(screen.getAllByText("FIO name matcher")).toHaveLength(2);
-    expect(
-      screen.getByText(/masked excerpt, not the complete value/i),
-    ).toBeDefined();
+    expect(screen.getByText(/masked excerpt, not the complete value/i)).toBeDefined();
   });
 
   it("renders an engine it has no label for by its raw id", () => {
@@ -119,22 +96,13 @@ describe("FindingsTable", () => {
       ...finding,
       engines: ["semgrep"] as unknown as NonNullable<Finding["engines"]>,
     };
-    render(
-      <FindingsTable groups={[{ key: "", items: [exotic] }]} grouped={false} />,
-    );
+    render(<FindingsTable groups={[{ key: "", items: [exotic] }]} grouped={false} />);
     expect(findingEngineLabel("semgrep")).toBe("semgrep");
-    expect(
-      within(getFindingRow()).getAllByText("semgrep").length,
-    ).toBeGreaterThan(0);
+    expect(within(getFindingRow()).getAllByText("semgrep").length).toBeGreaterThan(0);
   });
 
   it("does not infer an engine for a legacy OSS finding", () => {
-    render(
-      <FindingsTable
-        groups={[{ key: "", items: [finding] }]}
-        grouped={false}
-      />,
-    );
+    render(<FindingsTable groups={[{ key: "", items: [finding] }]} grouped={false} />);
     expect(within(getFindingRow()).queryByText("Engine unknown")).toBeNull();
     fireEvent.click(screen.getByText("Details", { selector: "summary" }));
     expect(screen.getByText("Unknown (not recorded)")).toBeDefined();
@@ -182,9 +150,7 @@ describe("FindingsTable", () => {
       <FindingsTable
         groups={[{ key: "k1", items: [finding] }]}
         grouped={true}
-        renderGroupHeader={(group: FindingGroup) => (
-          <span>header:{group.key}</span>
-        )}
+        renderGroupHeader={(group: FindingGroup) => <span>header:{group.key}</span>}
       />,
     );
     expect(screen.getByText("header:k1")).toBeDefined();
@@ -207,9 +173,7 @@ describe("FindingsTable", () => {
   it("pluralizes the file group finding count", () => {
     render(
       <FindingsTable
-        groups={[
-          { key: "src/a.ts", file: flaggedFile, items: [finding, finding] },
-        ]}
+        groups={[{ key: "src/a.ts", file: flaggedFile, items: [finding, finding] }]}
         grouped={true}
       />,
     );

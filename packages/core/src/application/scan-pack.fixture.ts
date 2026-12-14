@@ -17,8 +17,7 @@ export const MAX_BATCH = 100;
 
 export type Files = ReadonlyMap<string, string>;
 
-export const filesOf = (entries: Record<string, string>): Files =>
-  new Map(Object.entries(entries));
+export const filesOf = (entries: Record<string, string>): Files => new Map(Object.entries(entries));
 
 export const hasSecret = (text: string): DetectorResult => ({
   status: "ok",
@@ -48,9 +47,7 @@ export const batchDetector = (
     readonly itemBytes?: number;
     readonly batchBytes?: number;
     readonly provenance?: Detector["piReviewProvenance"];
-    readonly batch?: (
-      inputs: readonly DetectorInput[],
-    ) => Promise<readonly DetectorResult[]>;
+    readonly batch?: (inputs: readonly DetectorInput[]) => Promise<readonly DetectorResult[]>;
   } = {},
 ): BatchProbe => {
   const batches: string[][] = [];
@@ -59,9 +56,7 @@ export const batchDetector = (
   const detector: Detector = {
     id: options.id ?? "agw",
     version: `${options.id ?? "agw"}@test`,
-    ...(options.provenance === undefined
-      ? {}
-      : { piReviewProvenance: options.provenance }),
+    ...(options.provenance === undefined ? {} : { piReviewProvenance: options.provenance }),
     scan: (input) => {
       singles.push(input.item.path);
       return Promise.resolve(hasSecret(input.item.text));
@@ -75,10 +70,7 @@ export const batchDetector = (
         running.max = Math.max(running.max, running.now);
         await new Promise((resolve) => setTimeout(resolve, 2));
         running.now -= 1;
-        return (
-          options.batch?.(inputs) ??
-          inputs.map((input) => hasSecret(input.item.text))
-        );
+        return options.batch?.(inputs) ?? inputs.map((input) => hasSecret(input.item.text));
       },
     },
   };

@@ -12,10 +12,7 @@ const EMPTY_COVERAGE = {} as const;
 
 /** A throwing subscriber must not escape the poll callback: inside
  * setInterval that exception would terminate the process. */
-const notify = (
-  listener: (event: UiProgressEvent) => void,
-  event: UiProgressEvent,
-): void => {
+const notify = (listener: (event: UiProgressEvent) => void, event: UiProgressEvent): void => {
   try {
     listener(event);
   } catch {
@@ -24,9 +21,7 @@ const notify = (
 };
 
 const liveRun = (store: HistoryStore, scanId: string): boolean =>
-  store
-    .scanRuns(scanId)
-    .some((run) => run.status === "running" && run.finishedAt === undefined);
+  store.scanRuns(scanId).some((run) => run.status === "running" && run.finishedAt === undefined);
 
 /** Builds the foreign-run DTO from one scan row through the shared
  * progress_json parsing (ScanRecord.progress) — the single place that
@@ -73,10 +68,7 @@ export const progressChangeKey = (progress: ProgressDto): string =>
  * dashboard's `isLive`/pending/done meanings do not change (a running row
  * without a live lease is crash residue, not a live job). */
 export const snapshotActiveJob = (
-  scan: Pick<
-    ScanRecord,
-    "status" | "progress" | "progressDone" | "progressTotal"
-  >,
+  scan: Pick<ScanRecord, "status" | "progress" | "progressDone" | "progressTotal">,
   interrupted: boolean,
   at: number,
 ): ProgressDto | undefined =>
@@ -99,11 +91,7 @@ export const historyProgress = (
   const files = store.consolidatedFiles(scanId);
   return {
     ...progress,
-    checkedByAll: checkedByAllFromFiles(
-      files,
-      scan.streams,
-      progress.perStream,
-    ),
+    checkedByAll: checkedByAllFromFiles(files, scan.streams, progress.perStream),
     gates: gatesForScan(store, undefined, scan, { files }),
   };
 };

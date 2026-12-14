@@ -20,12 +20,7 @@ import { INTERNAL_DOMAIN_SEED } from "@codescan/core";
 import { buildGitleaksConfig, DEFAULT_MARKERS } from "./corp-toml.js";
 import type { FioPool, FioPoolData } from "./fio-pool.js";
 import { createFioPool, defaultWorkerCount } from "./fio-pool.js";
-import {
-  FIO_PATTERNS,
-  FIO_STOPLIST,
-  rosterKeysOf,
-  scanTextForNames,
-} from "./fio-rules.js";
+import { FIO_PATTERNS, FIO_STOPLIST, rosterKeysOf, scanTextForNames } from "./fio-rules.js";
 import type { GitleaksRunResult, OssExecFileFn } from "./gitleaks.adapter.js";
 import { runGitleaksScan } from "./gitleaks.adapter.js";
 import type { GitleaksBinary, GitleaksBinaryDeps } from "./gitleaks-binary.js";
@@ -120,9 +115,7 @@ const runGitleaksLazy = (
           trackedPaths: options.trackedPaths,
           binaryPath: binary.path,
           signal,
-          ...(options.maxFileBytes === undefined
-            ? {}
-            : { maxFileBytes: options.maxFileBytes }),
+          ...(options.maxFileBytes === undefined ? {} : { maxFileBytes: options.maxFileBytes }),
           ...(options.exec === undefined ? {} : { exec: options.exec }),
           ...(options.tmpDir === undefined ? {} : { tmpDir: options.tmpDir }),
           ...(options.gitleaksTimeoutMs === undefined
@@ -159,9 +152,7 @@ const scanViaPool = (
   signal: AbortSignal,
 ): Promise<FioOutcome> => {
   const taskSignal =
-    taskTimeoutMs <= 0
-      ? signal
-      : AbortSignal.any([signal, AbortSignal.timeout(taskTimeoutMs)]);
+    taskTimeoutMs <= 0 ? signal : AbortSignal.any([signal, AbortSignal.timeout(taskTimeoutMs)]);
   return pool()
     .scan(text, taskSignal)
     .then(
@@ -182,9 +173,7 @@ const scanViaPool = (
  * touches the pool; close() terminates the workers at the end of a run. */
 const createFioRunner = (options: OssDetectorOptions): FioRunner => {
   const workerCount = options.workerCount ?? defaultWorkerCount();
-  const rosterKeys = new Set(
-    (options.roster ?? []).flatMap((entry) => rosterKeysOf(entry)),
-  );
+  const rosterKeys = new Set((options.roster ?? []).flatMap((entry) => rosterKeysOf(entry)));
   const poolData: FioPoolData = {
     patterns: FIO_PATTERNS,
     stoplist: FIO_STOPLIST,
@@ -227,8 +216,7 @@ const SCAN_ABORTED = "oss-scan-aborted";
 const INCOMPLETE = "oss-gitleaks-incomplete";
 
 /** Zip containers (.jar, .docx) become archives only in the staged copy. */
-const isStagedArchive = (path: string): boolean =>
-  isArchiveName(stagedName(path, undefined));
+const isStagedArchive = (path: string): boolean => isArchiveName(stagedName(path, undefined));
 
 /** Engine halves → one detector result. A failed engine makes it an error
  * with that engine's code, and what the other one found travels with it
@@ -264,9 +252,7 @@ const engineResult = (
     paths.some((path) => gitleaksResult.incompletePaths?.has(path) === true);
   if (incomplete) return failed(INCOMPLETE, true);
   if (!fioResult.ok) {
-    return failed(
-      fioResult.failure === "timeout" ? "oss-fio-timeout" : "oss-fio-worker",
-    );
+    return failed(fioResult.failure === "timeout" ? "oss-fio-timeout" : "oss-fio-worker");
   }
   return { status: "ok", findings, ...notesFor(false) };
 };
@@ -276,10 +262,7 @@ const engineResult = (
  * decoded text only. A stopped run must not spawn work or produce error
  * verdicts — skipped is never persisted, the group is re-checked on
  * resume. */
-const scanFile = async (
-  input: DetectorInput,
-  deps: OssScanDeps,
-): Promise<DetectorResult> => {
+const scanFile = async (input: DetectorInput, deps: OssScanDeps): Promise<DetectorResult> => {
   const paths = input.paths ?? [input.item.path];
   if (input.signal.aborted) {
     return { status: "skipped", reason: SCAN_ABORTED };
@@ -298,12 +281,7 @@ const scanFile = async (
   // abort surfaced through (in-flight gitleaks or a pool task), the
   // group was not checked — skipped, it is re-checked on resume.
   if (isAborted(input.signal) && (!gitleaksResult.ok || !fioResult.ok)) {
-    const findings = mergeFindings(
-      gitleaksResult,
-      fioResult,
-      paths,
-      deps.version,
-    );
+    const findings = mergeFindings(gitleaksResult, fioResult, paths, deps.version);
     return findings.length === 0
       ? { status: "skipped", reason: SCAN_ABORTED }
       : { status: "error", code: SCAN_ABORTED, findings };
@@ -323,9 +301,7 @@ export const createOssDetector = (options: OssDetectorOptions): OssDetector => {
   // The binary probe runs at construction (the preflight boundary): PATH
   // → realpath → sha256 once, then every scan spawns that pinned path.
   // fio-only skips the probe entirely — it never touches the binary.
-  const binary = useGitleaks
-    ? resolveGitleaksBinary(options.binaryDeps ?? {})
-    : undefined;
+  const binary = useGitleaks ? resolveGitleaksBinary(options.binaryDeps ?? {}) : undefined;
   // "+gl:missing" is a sentinel, not a digest: it records "gitleaks was
   // selected but absent" and flips to the real sha256 when a binary
   // appears — a resume fingerprint then rejects the drift instead of

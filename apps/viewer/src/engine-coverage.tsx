@@ -1,8 +1,4 @@
-import {
-  BUILTIN_STREAMS,
-  detectorStreamLabel,
-  streamTag,
-} from "./finding-labels.js";
+import { BUILTIN_STREAMS, detectorStreamLabel, streamTag } from "./finding-labels.js";
 import { isSafePiReason, piReasonLabel } from "./pi-reason.js";
 import type { CoverageByStream, ViewerFile } from "./report-data.js";
 
@@ -13,28 +9,16 @@ import type { CoverageByStream, ViewerFile } from "./report-data.js";
 
 /** Only pure read-phase skips never reach any detector. Size, binary and
  * encoding files can still be checked by scansSkipped detectors. */
-const ALL_STREAM_SKIP_REASONS = new Set([
-  "missing",
-  "symlink",
-  "submodule",
-  "untracked",
-]);
+const ALL_STREAM_SKIP_REASONS = new Set(["missing", "symlink", "submodule", "untracked"]);
 
-const skipReasons = (
-  files: readonly ViewerFile[],
-  stream: string,
-  skipped: number,
-): string => {
+const skipReasons = (files: readonly ViewerFile[], stream: string, skipped: number): string => {
   if (skipped === 0) return "";
   const counts: Record<string, number> = {};
   const bump = (reason: string) => {
     counts[reason] = (counts[reason] ?? 0) + 1;
   };
   for (const file of files) {
-    if (
-      file.verdict === "skipped" &&
-      ALL_STREAM_SKIP_REASONS.has(file.reason)
-    ) {
+    if (file.verdict === "skipped" && ALL_STREAM_SKIP_REASONS.has(file.reason)) {
       bump(file.reason);
     } else if (
       stream === "pi" &&
@@ -44,9 +28,7 @@ const skipReasons = (
       bump(piReasonLabel(file.piReason));
     }
   }
-  const labels = Object.entries(counts).map(
-    ([reason, count]) => `${reason} ${count}`,
-  );
+  const labels = Object.entries(counts).map(([reason, count]) => `${reason} ${count}`);
   const recorded = Object.values(counts).reduce((sum, n) => sum + n, 0);
   if (recorded > skipped) return "Skip reasons not recorded";
   if (recorded < skipped) labels.push("Skip reasons not recorded");
@@ -108,9 +90,9 @@ export const EngineCoverage = ({
   readonly selected?: readonly string[] | undefined;
 }) => {
   const chosen = selectedEngines(coverage, selected);
-  const custom = [
-    ...new Set([...chosen, ...Object.keys(coverage ?? {})]),
-  ].filter((s) => !BUILTIN_STREAMS.includes(s));
+  const custom = [...new Set([...chosen, ...Object.keys(coverage ?? {})])].filter(
+    (s) => !BUILTIN_STREAMS.includes(s),
+  );
   const shown = [...BUILTIN_STREAMS, ...custom].filter(
     (stream) => chosen.has(stream) || coverage?.[stream] !== undefined,
   );

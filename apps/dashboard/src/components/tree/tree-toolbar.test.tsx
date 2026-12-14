@@ -20,9 +20,7 @@ const props = (overrides: {
   onCancelExpandAll: () => undefined,
   filter: overrides.filter,
   onFilterChange: overrides.onFilterChange ?? (() => undefined),
-  ...(overrides.failedTool === undefined
-    ? {}
-    : { failedTool: overrides.failedTool }),
+  ...(overrides.failedTool === undefined ? {} : { failedTool: overrides.failedTool }),
   ...(overrides.onFailedToolChange === undefined
     ? {}
     : { onFailedToolChange: overrides.onFailedToolChange }),

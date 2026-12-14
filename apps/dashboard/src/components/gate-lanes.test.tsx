@@ -11,9 +11,8 @@ import { makeApi, NOW } from "./gate-lanes.fixture.js";
 import { GateLanes } from "./gate-lanes.js";
 import { RunningPanel } from "./running-panel.js";
 
-const gatesOf = (
-  lanes: Readonly<Record<string, GateDto>>,
-): Readonly<Record<string, GateDto>> => lanes;
+const gatesOf = (lanes: Readonly<Record<string, GateDto>>): Readonly<Record<string, GateDto>> =>
+  lanes;
 
 const renderLanes = (
   api: GateApi,
@@ -80,9 +79,7 @@ describe("GateLanes rows", () => {
     expect(screen.getByText(/agw · skipped/)).toBeDefined();
     expect(screen.getByText(/pi · awaiting finish/)).toBeDefined();
     expect(screen.getByText(/oss · retrying 2\/3/)).toBeDefined();
-    expect(
-      screen.getByRole("button", { name: "Finish skipped (pi: 3 files)" }),
-    ).toBeDefined();
+    expect(screen.getByRole("button", { name: "Finish skipped (pi: 3 files)" })).toBeDefined();
   });
 
   it("renders nothing without gates from an older server", () => {
@@ -114,10 +111,7 @@ describe("GateLanes retry", () => {
       resolveRetry = resolve;
     });
     api.retryStream.mockReturnValue(pending);
-    renderLanes(
-      api,
-      gatesOf({ agw: { state: "errors", errors: 2, pendingFiles: 2 } }),
-    );
+    renderLanes(api, gatesOf({ agw: { state: "errors", errors: 2, pendingFiles: 2 } }));
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(api.retryStream).toHaveBeenCalledWith("s1", "agw");
     const busy = screen.getByRole("button", { name: "Retrying…" });
@@ -126,9 +120,7 @@ describe("GateLanes retry", () => {
       resolveRetry?.({ jobId: 3 });
       await pending;
     });
-    expect(
-      screen.getByRole("button", { name: "Retry" }).getAttribute("aria-busy"),
-    ).toBeNull();
+    expect(screen.getByRole("button", { name: "Retry" }).getAttribute("aria-busy")).toBeNull();
   });
 
   it("sends one retry on a double click and keeps focus", async () => {
@@ -138,20 +130,13 @@ describe("GateLanes retry", () => {
       resolveRetry = resolve;
     });
     api.retryStream.mockReturnValue(pending);
-    renderLanes(
-      api,
-      gatesOf({ agw: { state: "errors", errors: 2, pendingFiles: 2 } }),
-    );
+    renderLanes(api, gatesOf({ agw: { state: "errors", errors: 2, pendingFiles: 2 } }));
     const retry = screen.getByRole("button", { name: "Retry" });
     retry.focus();
     fireEvent.click(retry);
     fireEvent.click(screen.getByRole("button", { name: "Retrying…" }));
     expect(api.retryStream).toHaveBeenCalledTimes(1);
-    expect(
-      screen
-        .getByRole("button", { name: "Retrying…" })
-        .hasAttribute("disabled"),
-    ).toBe(false);
+    expect(screen.getByRole("button", { name: "Retrying…" }).hasAttribute("disabled")).toBe(false);
     expect(document.activeElement?.tagName).toBe("BUTTON");
     await act(async () => {
       resolveRetry?.({ jobId: 3 });
@@ -162,10 +147,7 @@ describe("GateLanes retry", () => {
   it("keeps the button and alerts when retry fails", async () => {
     const api = makeApi();
     api.retryStream.mockRejectedValue(new Error("slot busy"));
-    renderLanes(
-      api,
-      gatesOf({ agw: { state: "errors", errors: 1, pendingFiles: 1 } }),
-    );
+    renderLanes(api, gatesOf({ agw: { state: "errors", errors: 1, pendingFiles: 1 } }));
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Retry failed: slot busy");
@@ -209,11 +191,7 @@ describe("GateLanes skip", () => {
 
   it("skips a running stream without an undo offer", async () => {
     const api = makeApi();
-    renderLanes(
-      api,
-      gatesOf({ pi: { state: "running", errors: 0, pendingFiles: 5 } }),
-      "running",
-    );
+    renderLanes(api, gatesOf({ pi: { state: "running", errors: 0, pendingFiles: 5 } }), "running");
     fireEvent.click(screen.getByRole("button", { name: "Skip" }));
     expect(api.skipStream).toHaveBeenCalledWith("s1", "pi");
     await act(async () => {
@@ -230,11 +208,7 @@ describe("GateLanes skip", () => {
       resolveSkip = resolve;
     });
     api.skipStream.mockReturnValue(pending);
-    renderLanes(
-      api,
-      gatesOf({ pi: { state: "running", errors: 0, pendingFiles: 5 } }),
-      "running",
-    );
+    renderLanes(api, gatesOf({ pi: { state: "running", errors: 0, pendingFiles: 5 } }), "running");
     fireEvent.click(screen.getByRole("button", { name: "Skip" }));
     fireEvent.click(screen.getByRole("button", { name: "Skipping…" }));
     expect(api.skipStream).toHaveBeenCalledTimes(1);
@@ -267,10 +241,7 @@ describe("GateLanes skip", () => {
   });
 
   it("shows no skip button once the scan is over", () => {
-    renderLanes(
-      makeApi(),
-      gatesOf({ pi: { state: "running", errors: 0, pendingFiles: 5 } }),
-    );
+    renderLanes(makeApi(), gatesOf({ pi: { state: "running", errors: 0, pendingFiles: 5 } }));
     expect(screen.queryByRole("button", { name: "Skip" })).toBeNull();
   });
 
@@ -293,13 +264,8 @@ describe("GateLanes finish skipped", () => {
 
   it("finishes every skipped stream from the scan level", async () => {
     const api = makeApi();
-    renderLanes(
-      api,
-      gatesOf({ pi: { state: "awaiting-finish", errors: 0, pendingFiles: 3 } }),
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Finish skipped (pi: 3 files)" }),
-    );
+    renderLanes(api, gatesOf({ pi: { state: "awaiting-finish", errors: 0, pendingFiles: 3 } }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish skipped (pi: 3 files)" }));
     expect(api.finishSkipped).toHaveBeenCalledWith("s1");
     await act(async () => {
       await Promise.resolve();
@@ -313,13 +279,8 @@ describe("GateLanes finish skipped", () => {
       resolveFinish = resolve;
     });
     api.finishSkipped.mockReturnValue(pending);
-    renderLanes(
-      api,
-      gatesOf({ pi: { state: "awaiting-finish", errors: 0, pendingFiles: 3 } }),
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Finish skipped (pi: 3 files)" }),
-    );
+    renderLanes(api, gatesOf({ pi: { state: "awaiting-finish", errors: 0, pendingFiles: 3 } }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish skipped (pi: 3 files)" }));
     fireEvent.click(screen.getByRole("button", { name: "Finishing…" }));
     expect(api.finishSkipped).toHaveBeenCalledTimes(1);
     await act(async () => {
@@ -331,18 +292,11 @@ describe("GateLanes finish skipped", () => {
   it("alerts when finish fails and keeps the button", async () => {
     const api = makeApi();
     api.finishSkipped.mockRejectedValue(new Error("slot busy"));
-    renderLanes(
-      api,
-      gatesOf({ pi: { state: "awaiting-finish", errors: 0, pendingFiles: 3 } }),
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Finish skipped (pi: 3 files)" }),
-    );
+    renderLanes(api, gatesOf({ pi: { state: "awaiting-finish", errors: 0, pendingFiles: 3 } }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish skipped (pi: 3 files)" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Finish failed: slot busy");
-    expect(
-      screen.getByRole("button", { name: "Finish skipped (pi: 3 files)" }),
-    ).toBeDefined();
+    expect(screen.getByRole("button", { name: "Finish skipped (pi: 3 files)" })).toBeDefined();
   });
 });
 
@@ -354,10 +308,7 @@ describe("GateLanes keyboard", () => {
 
   it("exposes every action as a focusable native button", () => {
     const api = makeApi();
-    renderLanes(
-      api,
-      gatesOf({ agw: { state: "errors", errors: 1, pendingFiles: 1 } }),
-    );
+    renderLanes(api, gatesOf({ agw: { state: "errors", errors: 1, pendingFiles: 1 } }));
     for (const button of screen.getAllByRole("button")) {
       expect(button.tagName).toBe("BUTTON");
       expect(button.hasAttribute("disabled")).toBe(false);

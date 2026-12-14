@@ -6,11 +6,7 @@ import type {
   PiFindingReview,
   PiReviewProvenance,
 } from "../domain/finding.js";
-import type {
-  Confidence,
-  DetectorId,
-  FindingKind,
-} from "../domain/finding-kind.js";
+import type { Confidence, DetectorId, FindingKind } from "../domain/finding-kind.js";
 
 export type { PiSelectionReason } from "../domain/verdict.js";
 
@@ -134,9 +130,7 @@ export interface DetectorBatching {
   readonly maxBatchBytes: number;
   /** Never throws (like `scan`); a wrong result count is treated by the
    * orchestrator as `detector-unhandled` for every input. */
-  scanBatch(
-    inputs: readonly DetectorInput[],
-  ): Promise<readonly DetectorResult[]>;
+  scanBatch(inputs: readonly DetectorInput[]): Promise<readonly DetectorResult[]>;
 }
 
 /**

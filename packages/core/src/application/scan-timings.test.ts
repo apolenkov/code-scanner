@@ -41,10 +41,7 @@ const detector = (id: Detector["id"]): Detector => ({
   scan: () => Promise.resolve(result()),
 });
 
-const makeDeps = (
-  detectors: readonly Detector[],
-  overrides: Partial<ScanDeps> = {},
-): ScanDeps => {
+const makeDeps = (detectors: readonly Detector[], overrides: Partial<ScanDeps> = {}): ScanDeps => {
   let tick = 0;
   const deps = {
     detectors,
@@ -81,10 +78,7 @@ describe("scan timing metrics", () => {
   it("sums actual Pi call durations and measures total wall time monotonically", async () => {
     expectTypeOf<ScanDeps["monotonicNow"]>().toEqualTypeOf<() => number>();
 
-    const outcome = await runScan(
-      config,
-      makeDeps([detector("agw"), detector("pi")]),
-    );
+    const outcome = await runScan(config, makeDeps([detector("agw"), detector("pi")]));
 
     expect(outcome.timings).toEqual({
       totalWallMs: 50,

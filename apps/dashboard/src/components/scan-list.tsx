@@ -28,13 +28,10 @@ interface ScanListProps {
   readonly onClearFilter?: () => void;
 }
 
-const timeLabel = (scan: ApiScanSummary): string =>
-  formatDayTime(scan.startedAt);
+const timeLabel = (scan: ApiScanSummary): string => formatDayTime(scan.startedAt);
 
 /** Order among rows with the same target, null when the target is unique. */
-const orderByTarget = (
-  scans: readonly ApiScanSummary[],
-): ReadonlyMap<string, number | null> => {
+const orderByTarget = (scans: readonly ApiScanSummary[]): ReadonlyMap<string, number | null> => {
   const totals = new Map<string, number>();
   for (const scan of scans) {
     totals.set(scan.targetDir, (totals.get(scan.targetDir) ?? 0) + 1);
@@ -116,8 +113,7 @@ const ScanLink = ({
       <span className="font-mono text-xs text-ink-2">{scan.targetDir}</span>
       <HistoryBadge scan={scan} />
       <span className="font-mono text-xs text-ink-2">
-        {timeLabel(scan)} ·{" "}
-        {formatPercent(scan.progress.done, scan.progress.total)}
+        {timeLabel(scan)} · {formatPercent(scan.progress.done, scan.progress.total)}
       </span>
     </span>
     <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
@@ -131,11 +127,7 @@ const ScanLink = ({
 /** A modified or non-primary click belongs to the browser (new tab, new
  * window): only a plain left click becomes an in-app navigation. */
 const isBrowserNavigation = (event: MouseEvent<HTMLAnchorElement>): boolean =>
-  event.button !== 0 ||
-  event.metaKey ||
-  event.ctrlKey ||
-  event.shiftKey ||
-  event.altKey;
+  event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 
 const ScanRow = ({
   scan,
@@ -151,25 +143,20 @@ const ScanRow = ({
   <li className="flex items-center gap-3 border-b border-rule px-1 py-2">
     <ScanLink scan={scan} order={order} onOpen={onOpen} />
     <CopyPath path={scan.targetDir} />
-    {(isResumableStatus(scan.status) || scan.interrupted === true) &&
-      onResume !== undefined && (
-        <button
-          type="button"
-          onClick={() => onResume(scan.id)}
-          aria-label={`Resume scan ${scan.repoName} ${timeLabel(scan)}`}
-          className="min-h-8 rounded-[2px] border border-control px-2 py-1 text-xs text-ink hover:bg-surface"
-        >
-          Resume scan
-        </button>
-      )}
+    {(isResumableStatus(scan.status) || scan.interrupted === true) && onResume !== undefined && (
+      <button
+        type="button"
+        onClick={() => onResume(scan.id)}
+        aria-label={`Resume scan ${scan.repoName} ${timeLabel(scan)}`}
+        className="min-h-8 rounded-[2px] border border-control px-2 py-1 text-xs text-ink hover:bg-surface"
+      >
+        Resume scan
+      </button>
+    )}
   </li>
 );
 
-const EmptyState = ({
-  onClearFilter,
-}: {
-  readonly onClearFilter: (() => void) | undefined;
-}) =>
+const EmptyState = ({ onClearFilter }: { readonly onClearFilter: (() => void) | undefined }) =>
   onClearFilter === undefined ? (
     <p className="py-8 text-sm text-ink-2">
       No scans yet. Run your first night scan with New scan.
@@ -212,11 +199,7 @@ export const ScanList = ({
         ))}
       </ul>
       {scans.length === 0 && <EmptyState onClearFilter={onClearFilter} />}
-      <ScanPagination
-        hasMore={hasMore}
-        loading={loadingMore}
-        onLoadMore={onLoadMore}
-      />
+      <ScanPagination hasMore={hasMore} loading={loadingMore} onLoadMore={onLoadMore} />
     </section>
   );
 };

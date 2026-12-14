@@ -9,12 +9,7 @@ import type { Detector } from "./detector.port.js";
 import { mergeGroupScan } from "./scan-retry-merge.js";
 import type { StopController } from "./scan-stop-controller.js";
 import { isStreamSkipped } from "./scan-stream-control.js";
-import type {
-  DedupeGroup,
-  GroupScan,
-  ScanDeps,
-  StreamRetryAttempt,
-} from "./scan-types.js";
+import type { DedupeGroup, GroupScan, ScanDeps, StreamRetryAttempt } from "./scan-types.js";
 
 /** Pause between retry rounds: 2 s times the 1-based attempt number. */
 const RETRY_PAUSE_MS = 2000;
@@ -24,11 +19,7 @@ const readMaxAttempts = (deps: ScanDeps): number => {
   return typeof raw === "number" && Number.isInteger(raw) && raw > 0 ? raw : 0;
 };
 
-const sleepMs = (
-  deps: ScanDeps,
-  ms: number,
-  signal?: AbortSignal,
-): Promise<void> =>
+const sleepMs = (deps: ScanDeps, ms: number, signal?: AbortSignal): Promise<void> =>
   new Promise((resolve) => {
     if (signal?.aborted === true) {
       resolve();
@@ -163,11 +154,7 @@ export const retryErrorGroups = async (args: {
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     const pending = pendingRetries(groups, merged, byId, control.runDeps);
     if (pending.size === 0) return merged;
-    await sleepMs(
-      control.runDeps,
-      RETRY_PAUSE_MS * attempt,
-      control.stop.signal,
-    );
+    await sleepMs(control.runDeps, RETRY_PAUSE_MS * attempt, control.stop.signal);
     if (isHalted(control)) return merged;
     notifyRound(control.runDeps, pending, attempt, maxAttempts);
     await runRound(groups, merged, pending, control, runner);

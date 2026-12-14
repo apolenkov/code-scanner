@@ -48,15 +48,10 @@ export const selectedOssTools = (
   });
   const base = record?.request?.ossTools;
   if (base === undefined && fromRuns.length === 0) return undefined;
-  return [...new Set([...(base ?? [...FULL_OSS_TOOLS]), ...fromRuns])].filter(
-    isOssToolId,
-  );
+  return [...new Set([...(base ?? [...FULL_OSS_TOOLS]), ...fromRuns])].filter(isOssToolId);
 };
 
-export const toApiFileRow = (
-  row: HistoryFileRow,
-  selected?: readonly string[],
-): ApiFileRow => {
+export const toApiFileRow = (row: HistoryFileRow, selected?: readonly string[]): ApiFileRow => {
   const tools = toolsForRow(row, selected);
   return {
     path: row.path,
@@ -68,8 +63,6 @@ export const toApiFileRow = (
     ...(tools === undefined ? {} : { tools }),
     ...(row.piStatus === undefined ? {} : { piStatus: row.piStatus }),
     ...(row.piReason === undefined ? {} : { piReason: row.piReason }),
-    ...(row.piSelectionReason === undefined
-      ? {}
-      : { piSelectionReason: row.piSelectionReason }),
+    ...(row.piSelectionReason === undefined ? {} : { piSelectionReason: row.piSelectionReason }),
   };
 };

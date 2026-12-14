@@ -13,11 +13,7 @@
 import { createHash } from "node:crypto";
 
 import type { FileItem } from "@codescan/core";
-import {
-  AGW_CHUNK_CHARS,
-  createAgwDetector,
-  createPiDetector,
-} from "@codescan/detectors";
+import { AGW_CHUNK_CHARS, createAgwDetector, createPiDetector } from "@codescan/detectors";
 import { describe, expect, it } from "vitest";
 
 const LIVE = process.env.LIVE === "1";
@@ -38,8 +34,7 @@ const PI_READY =
 const CANARY_TIMEOUT_MS = 300_000;
 
 /** One-line canary: a placeholder FIO + a marker — nothing sensitive. */
-const CANARY_TEXT =
-  "// Ответственный: Иванов Иван Иванович\n// Коммерческая тайна\n";
+const CANARY_TEXT = "// Ответственный: Иванов Иван Иванович\n// Коммерческая тайна\n";
 
 const fileOf = (root: string, name: string, text: string): FileItem => ({
   path: name,
@@ -49,8 +44,7 @@ const fileOf = (root: string, name: string, text: string): FileItem => ({
   text,
 });
 
-const canaryFile = (root: string): FileItem =>
-  fileOf(root, "canary.ts", CANARY_TEXT);
+const canaryFile = (root: string): FileItem => fileOf(root, "canary.ts", CANARY_TEXT);
 
 /** A full-size AGW chunk of token-dense text (CJK: ~3 UTF-8 bytes and
  * often more than one model token per char) with the canary on its LAST
@@ -68,12 +62,7 @@ const denseChunkWithTailCanary = (): string => {
 
 describe("live canary", () => {
   it.skipIf(
-    !(
-      LIVE &&
-      AGW_KEY !== undefined &&
-      AGW_USER !== undefined &&
-      AGW_BASE_URL !== undefined
-    ),
+    !(LIVE && AGW_KEY !== undefined && AGW_USER !== undefined && AGW_BASE_URL !== undefined),
   )(
     "agw: submit→poll→mapping finds PERSON in the canary",
     { timeout: CANARY_TIMEOUT_MS },
@@ -89,21 +78,14 @@ describe("live canary", () => {
       });
       expect(result.status).toBe("ok");
       if (result.status !== "ok") return;
-      expect(
-        result.findings.some(
-          (f: { readonly kind: string }) => f.kind === "person-name",
-        ),
-      ).toBe(true);
+      expect(result.findings.some((f: { readonly kind: string }) => f.kind === "person-name")).toBe(
+        true,
+      );
     },
   );
 
   it.skipIf(
-    !(
-      LIVE &&
-      AGW_KEY !== undefined &&
-      AGW_USER !== undefined &&
-      AGW_BASE_URL !== undefined
-    ),
+    !(LIVE && AGW_KEY !== undefined && AGW_USER !== undefined && AGW_BASE_URL !== undefined),
   )(
     "agw: the tail of a full chunk of token-dense text is still read",
     { timeout: CANARY_TIMEOUT_MS },

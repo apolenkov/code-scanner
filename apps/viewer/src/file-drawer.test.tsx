@@ -58,26 +58,16 @@ describe("FileDrawer", () => {
       outcome: { verdict: "error", code: "token=synthetic-secret" },
       label: "Unknown failure reason",
     },
-  ] as const)(
-    "explains $outcome.verdict without Pi: $label",
-    ({ outcome, label }) => {
-      const incomplete: ViewerFile = {
-        path: file.path,
-        findingIds: [],
-        ...outcome,
-      };
-      render(
-        <FileDrawer
-          file={incomplete}
-          findings={[]}
-          excerptMode="masked"
-          onClose={vi.fn()}
-        />,
-      );
-      expect(screen.getByText(label)).toBeDefined();
-      expect(screen.queryByText("token=synthetic-secret")).toBeNull();
-    },
-  );
+  ] as const)("explains $outcome.verdict without Pi: $label", ({ outcome, label }) => {
+    const incomplete: ViewerFile = {
+      path: file.path,
+      findingIds: [],
+      ...outcome,
+    };
+    render(<FileDrawer file={incomplete} findings={[]} excerptMode="masked" onClose={vi.fn()} />);
+    expect(screen.getByText(label)).toBeDefined();
+    expect(screen.queryByText("token=synthetic-secret")).toBeNull();
+  });
 
   it("gives a long path its own mobile row with Pi status and close visible", () => {
     const path = `src/${"long-directory/".repeat(20)}file.ts`;
@@ -91,30 +81,17 @@ describe("FileDrawer", () => {
     );
 
     const pathLabel = screen.getByText(path, { selector: "span" });
-    expect
-      .soft(pathLabel.parentElement?.classList.contains("flex-wrap"))
-      .toBe(true);
+    expect.soft(pathLabel.parentElement?.classList.contains("flex-wrap")).toBe(true);
     for (const token of ["min-w-0", "break-all", "max-sm:w-full"]) {
       expect.soft(pathLabel.classList.contains(token)).toBe(true);
     }
     expect(screen.getByText("flagged")).toBeDefined();
     expect(screen.getByText("Pi technical skip")).toBeDefined();
-    expect(
-      screen
-        .getByRole("button", { name: "Close" })
-        .classList.contains("shrink-0"),
-    ).toBe(true);
+    expect(screen.getByRole("button", { name: "Close" }).classList.contains("shrink-0")).toBe(true);
   });
 
   it("renders the file path, verdict and the given findings", () => {
-    render(
-      <FileDrawer
-        file={file}
-        findings={[finding]}
-        excerptMode="masked"
-        onClose={vi.fn()}
-      />,
-    );
+    render(<FileDrawer file={file} findings={[finding]} excerptMode="masked" onClose={vi.fn()} />);
     expect(screen.getByText("src/a.ts", { selector: "span" })).toBeDefined();
     expect(screen.getByText("flagged")).toBeDefined();
     expect(screen.getByText("Iv…ov [11]")).toBeDefined();
@@ -122,14 +99,7 @@ describe("FileDrawer", () => {
 
   it("calls onClose from the named close button", () => {
     const onClose = vi.fn();
-    render(
-      <FileDrawer
-        file={file}
-        findings={[]}
-        excerptMode="masked"
-        onClose={onClose}
-      />,
-    );
+    render(<FileDrawer file={file} findings={[]} excerptMode="masked" onClose={onClose} />);
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -142,12 +112,7 @@ describe("FileDrawer", () => {
     Element.prototype.scrollIntoView = scroll;
     const onClose = vi.fn();
     const { unmount } = render(
-      <FileDrawer
-        file={file}
-        findings={[]}
-        excerptMode="masked"
-        onClose={onClose}
-      />,
+      <FileDrawer file={file} findings={[]} excerptMode="masked" onClose={onClose} />,
     );
     const drawer = screen.getByRole("complementary");
     expect(document.activeElement).toBe(drawer);
@@ -165,12 +130,7 @@ describe("FileDrawer", () => {
     opener.focus();
     Element.prototype.scrollIntoView = vi.fn();
     const { rerender, unmount } = render(
-      <FileDrawer
-        file={file}
-        findings={[]}
-        excerptMode="masked"
-        onClose={() => undefined}
-      />,
+      <FileDrawer file={file} findings={[]} excerptMode="masked" onClose={() => undefined} />,
     );
     const drawer = screen.getByRole("complementary");
     expect(document.activeElement).toBe(drawer);

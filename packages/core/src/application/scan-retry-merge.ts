@@ -37,9 +37,7 @@ const mergedErrorCode = (
   perStream: ReadonlyMap<DetectorId, string>,
   diagnostics: GroupScan["diagnostics"],
 ): string | undefined =>
-  diagnostics.find(
-    (diagnostic) => perStream.get(diagnostic.detector) === "error",
-  )?.code;
+  diagnostics.find((diagnostic) => perStream.get(diagnostic.detector) === "error")?.code;
 
 /** Findings of an earlier attempt stay unless the retry checked their
  * stream: a retry that fails or is stopped proves nothing about them. */
@@ -90,12 +88,8 @@ const mergeEmissions = (
   ]);
   const findings = mergedFindings(base, retry, answered);
   const diagnostics = [
-    ...base.diagnostics.filter(
-      (diagnostic) => !answered.has(diagnostic.detector),
-    ),
-    ...retry.diagnostics.filter((diagnostic) =>
-      answered.has(diagnostic.detector),
-    ),
+    ...base.diagnostics.filter((diagnostic) => !answered.has(diagnostic.detector)),
+    ...retry.diagnostics.filter((diagnostic) => answered.has(diagnostic.detector)),
   ];
   return {
     findings,

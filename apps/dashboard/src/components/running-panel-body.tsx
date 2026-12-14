@@ -38,9 +38,7 @@ const TailTools = (props: TailToolsProps) => (
     sinceAt={props.sinceAt}
     totalFiles={props.totalFiles}
     liveTotal={props.liveTotal}
-    {...(props.streamActivity === undefined
-      ? {}
-      : { streamActivity: props.streamActivity })}
+    {...(props.streamActivity === undefined ? {} : { streamActivity: props.streamActivity })}
     {...(props.fileRows === undefined ? {} : { fileRows: props.fileRows })}
     {...(props.ossTools === undefined ? {} : { ossTools: props.ossTools })}
     mode={props.mode}
@@ -48,9 +46,7 @@ const TailTools = (props: TailToolsProps) => (
 );
 
 /** Tools plus the phase log under the summary row. */
-const PanelTail = (
-  props: TailToolsProps & { readonly phases: readonly StampedPhase[] },
-) => (
+const PanelTail = (props: TailToolsProps & { readonly phases: readonly StampedPhase[] }) => (
   <>
     <TailTools {...props} />
     <div className="mt-2">
@@ -89,9 +85,7 @@ const tailPropsOf = (
   phases: props.phases,
   sinceAt: props.sinceAt,
   selected: props.scan.request?.streams ?? props.scan.streams,
-  ...(props.scan.request?.ossTools === undefined
-    ? {}
-    : { ossTools: props.scan.request.ossTools }),
+  ...(props.scan.request?.ossTools === undefined ? {} : { ossTools: props.scan.request.ossTools }),
   totalFiles: props.derived.live?.files ?? props.scan.counts.files,
   liveTotal: props.derived.live?.files ?? props.derived.total,
   fileRows: props.fileRows,
@@ -118,15 +112,11 @@ export const PanelBody = (props: PanelBodyProps) => {
         status={props.status}
         {...(gates === undefined ? {} : { gates })}
         selected={scan.request?.streams ?? scan.streams}
-        {...(props.streamActivity === undefined
-          ? {}
-          : { streamActivity: props.streamActivity })}
+        {...(props.streamActivity === undefined ? {} : { streamActivity: props.streamActivity })}
         now={props.now}
         sinceAt={props.sinceAt}
         api={api}
-        {...(props.onJobStarted === undefined
-          ? {}
-          : { onJobStarted: props.onJobStarted })}
+        {...(props.onJobStarted === undefined ? {} : { onJobStarted: props.onJobStarted })}
         {...(scan.interrupted === true ? { interrupted: true as const } : {})}
       />
     </>

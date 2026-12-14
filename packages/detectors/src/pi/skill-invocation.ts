@@ -88,7 +88,5 @@ export const buildPiBatchSkillInvocation = (
 ): string =>
   `/skill:${PI_BATCH_SKILL_NAME} ${withHint(
     domainHint,
-    fileTexts
-      .map((text, index) => markedNumberedBatchFile(index + 1, text))
-      .join("\n\n"),
+    fileTexts.map((text, index) => markedNumberedBatchFile(index + 1, text)).join("\n\n"),
   )}`;

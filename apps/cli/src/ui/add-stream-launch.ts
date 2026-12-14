@@ -70,9 +70,7 @@ const startAddedJob = (
     built: spec.addedBuilt,
     store: options.store,
     config,
-    deps: createAddedScanDeps(
-      addedJobInput(deps, prepared, spec, config, central, job, silent),
-    ),
+    deps: createAddedScanDeps(addedJobInput(deps, prepared, spec, config, central, job, silent)),
     now,
   });
   built.added = undefined;
@@ -116,9 +114,7 @@ const openStreamRunRow = (
     startedAt: now(),
     doneAtStart: prepared.scan.progressDone,
   });
-  const removed = prepared.drift.filesRemoved.filter((path) =>
-    prepared.saved.has(path),
-  );
+  const removed = prepared.drift.filesRemoved.filter((path) => prepared.saved.has(path));
   if (removed.length > 0) {
     central.mergeStreamSkipped(request.detectorId, removed);
   }
@@ -149,17 +145,7 @@ const openAndStartJob = (
   );
   // The job runs in the background; the caller observes it through the
   // returned promise (finish-skipped chains on it) or the jobs map.
-  const done = startAddedJob(
-    deps,
-    prepared,
-    spec,
-    config,
-    central,
-    job,
-    built,
-    state,
-    silent,
-  );
+  const done = startAddedJob(deps, prepared, spec, config, central, job, built, state, silent);
   return { jobId: runId, done };
 };
 

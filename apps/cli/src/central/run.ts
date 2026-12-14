@@ -5,17 +5,8 @@
 
 import { randomUUID } from "node:crypto";
 
-import type {
-  DetectorId,
-  PiReportData,
-  ScanTimings,
-  ScanUsage,
-} from "@codescan/core";
-import type {
-  HistoryStore,
-  OpenScanInput,
-  ScanRequestSnapshot,
-} from "@codescan/history";
+import type { DetectorId, PiReportData, ScanTimings, ScanUsage } from "@codescan/core";
+import type { HistoryStore, OpenScanInput, ScanRequestSnapshot } from "@codescan/history";
 import { defaultHistoryPath, openHistory } from "@codescan/history";
 
 import type { RunHistory } from "./history.js";
@@ -76,10 +67,7 @@ export interface CentralRun extends RunHistory {
     };
   }) => number;
   readonly openStreamRun: (input: OpenCentralStreamRunInput) => number;
-  readonly mergeStreamSkipped: (
-    detectorId: DetectorId,
-    paths: readonly string[],
-  ) => void;
+  readonly mergeStreamSkipped: (detectorId: DetectorId, paths: readonly string[]) => void;
 }
 
 /** Opens the process-wide scan history database. */
@@ -113,10 +101,5 @@ export const openCentralRun = (
       throw new CentralHistoryError(UNAVAILABLE, error);
     }
   })();
-  return beginCentralRun(
-    store,
-    controller,
-    options.scanId,
-    options.queueTicketId,
-  );
+  return beginCentralRun(store, controller, options.scanId, options.queueTicketId);
 };

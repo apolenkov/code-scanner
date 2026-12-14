@@ -8,9 +8,7 @@ import { badConfig } from "./config-file.error.js";
 
 const bad = badConfig;
 
-export const piModeField = (
-  raw: Record<string, unknown>,
-): ScanFileConfig["piMode"] => {
+export const piModeField = (raw: Record<string, unknown>): ScanFileConfig["piMode"] => {
   const value = raw.piMode;
   return value === undefined
     ? undefined
@@ -19,16 +17,11 @@ export const piModeField = (
       : bad("piMode", 'must be "full" or "triage"');
 };
 
-export const piTriageThresholdField = (
-  raw: Record<string, unknown>,
-): number | undefined => {
+export const piTriageThresholdField = (raw: Record<string, unknown>): number | undefined => {
   const value = raw.piTriageThreshold;
   return value === undefined
     ? undefined
-    : typeof value === "number" &&
-        Number.isFinite(value) &&
-        value >= 0 &&
-        value <= 1
+    : typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1
       ? value
       : bad("piTriageThreshold", "must be a score in [0, 1]");
 };

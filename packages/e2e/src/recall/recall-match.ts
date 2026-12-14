@@ -52,27 +52,23 @@ export interface MatchResult {
   readonly unlocated: readonly ObservedFinding[];
 }
 
-const CATEGORY_BY_KIND: Readonly<Partial<Record<FindingKind, RecallCategory>>> =
-  {
-    "credential-secret": "credentials",
-    "person-name": "personal",
-    "personal-data": "personal",
-    "corporate-sensitive": "corporate",
-    "internal-domain": "corporate",
-    "confidentiality-marker": "corporate",
-  };
+const CATEGORY_BY_KIND: Readonly<Partial<Record<FindingKind, RecallCategory>>> = {
+  "credential-secret": "credentials",
+  "person-name": "personal",
+  "personal-data": "personal",
+  "corporate-sensitive": "corporate",
+  "internal-domain": "corporate",
+  "confidentiality-marker": "corporate",
+};
 
 /** Labelled-corpus category; `agw-entity` and `classifier-sensitive` have none. */
-export const categoryOf = (kind: FindingKind): RecallCategory | undefined =>
-  CATEGORY_BY_KIND[kind];
+export const categoryOf = (kind: FindingKind): RecallCategory | undefined => CATEGORY_BY_KIND[kind];
 
 export const streamFindings = (
   findings: readonly ObservedFinding[],
   stream: RecallStream,
 ): readonly ObservedFinding[] =>
-  stream === "merged"
-    ? findings
-    : findings.filter((finding) => finding.detectors.includes(stream));
+  stream === "merged" ? findings : findings.filter((finding) => finding.detectors.includes(stream));
 
 export const compareText = (left: string, right: string): number =>
   left === right ? 0 : left < right ? -1 : 1;
@@ -103,11 +99,7 @@ const expand = (findings: readonly ObservedFinding[]): Observation[] =>
     )
     .sort(byPathAndLine);
 
-const sameKey = (
-  left: FindingKind,
-  right: FindingKind,
-  level: MatchLevel,
-): boolean =>
+const sameKey = (left: FindingKind, right: FindingKind, level: MatchLevel): boolean =>
   level === "kind"
     ? left === right
     : categoryOf(left) !== undefined && categoryOf(left) === categoryOf(right);
@@ -117,19 +109,12 @@ const sharesLines = (label: RecallLabel, observation: Observation): boolean =>
   label.span.startLine <= observation.endLine &&
   observation.startLine <= label.span.endLine;
 
-const overlaps = (
-  label: RecallLabel,
-  observation: Observation,
-  level: MatchLevel,
-): boolean =>
-  sameKey(label.kind, observation.kind, level) &&
-  sharesLines(label, observation);
+const overlaps = (label: RecallLabel, observation: Observation, level: MatchLevel): boolean =>
+  sameKey(label.kind, observation.kind, level) && sharesLines(label, observation);
 
 const labelOrder = (left: RecallLabel, right: RecallLabel): number =>
-  byPathAndLine(
-    { path: left.path, ...left.span },
-    { path: right.path, ...right.span },
-  ) || compareText(left.caseId, right.caseId);
+  byPathAndLine({ path: left.path, ...left.span }, { path: right.path, ...right.span }) ||
+  compareText(left.caseId, right.caseId);
 
 /** Greedy one-to-one pass: each positive label, in (path, line) order,
  * takes the first free overlapping observation. */
@@ -165,9 +150,7 @@ const classifyLeftovers = (
   leftovers: readonly Observation[],
   level: MatchLevel,
 ): Pick<MatchResult, "falsePositives" | "duplicates"> => {
-  const hardNegs = labels
-    .filter((row) => row.truth === "hard-neg")
-    .sort(labelOrder);
+  const hardNegs = labels.filter((row) => row.truth === "hard-neg").sort(labelOrder);
   const duplicates: Observation[] = [];
   const falsePositives: MatchResult["falsePositives"][number][] = [];
   for (const observation of leftovers) {
@@ -179,9 +162,7 @@ const classifyLeftovers = (
     // misled the detector, whichever kind it reported.
     const hardNeg = hardNegs.find((label) => sharesLines(label, observation));
     falsePositives.push(
-      hardNeg === undefined
-        ? { observation }
-        : { observation, hardNegCaseId: hardNeg.caseId },
+      hardNeg === undefined ? { observation } : { observation, hardNegCaseId: hardNeg.caseId },
     );
   }
   return { falsePositives, duplicates };
@@ -193,14 +174,8 @@ export const matchFindings = (
   level: MatchLevel,
 ): MatchResult => {
   const observations = expand(findings);
-  const positives = labels
-    .filter((row) => row.truth === "pos")
-    .sort(labelOrder);
-  const { pairs, missed, used } = assignPositives(
-    positives,
-    observations,
-    level,
-  );
+  const positives = labels.filter((row) => row.truth === "pos").sort(labelOrder);
+  const { pairs, missed, used } = assignPositives(positives, observations, level);
   return {
     pairs,
     missed,

@@ -39,12 +39,7 @@ describe("recordGroup", () => {
           resumeKeys: [`${sha}|oss:${source}`],
         }),
       );
-      const runId = store.openStreamRun(
-        "scan-1",
-        `oss:${rechecked}`,
-        "oss@1",
-        "cfg-1",
-      );
+      const runId = store.openStreamRun("scan-1", `oss:${rechecked}`, "oss@1", "cfg-1");
       store.recordGroup(
         "scan-1",
         completedGroup({
@@ -57,9 +52,7 @@ describe("recordGroup", () => {
       expect(store.consolidatedFindings("scan-1").map((f) => f.id)).toEqual(
         retained ? [original.id] : [],
       );
-      expect(store.consolidatedFiles("scan-1")[0]?.verdict).toBe(
-        retained ? "flagged" : "clean",
-      );
+      expect(store.consolidatedFiles("scan-1")[0]?.verdict).toBe(retained ? "flagged" : "clean");
     },
   );
 
@@ -92,9 +85,7 @@ describe("recordGroup", () => {
       { runId: run2 },
     );
     expect(store.consolidatedFindings("scan-1")).toEqual([]);
-    expect(store.files("scan-1")).toEqual([
-      expect.objectContaining({ verdict: "clean" }),
-    ]);
+    expect(store.files("scan-1")).toEqual([expect.objectContaining({ verdict: "clean" })]);
   });
 
   it("clears a stale error to flagged when a resume succeeds over stored findings", () => {
@@ -114,9 +105,7 @@ describe("recordGroup", () => {
         resumeKeys: [`${"a".repeat(64)}|oss`],
       }),
     );
-    expect(store.files("scan-1")).toEqual([
-      expect.objectContaining({ verdict: "error" }),
-    ]);
+    expect(store.files("scan-1")).toEqual([expect.objectContaining({ verdict: "error" })]);
     // Night two: agw re-checked clean. The merged stream map has no
     // error left — the already-persisted finding now flags the file.
     store.recordGroup(
@@ -212,9 +201,7 @@ describe("recordGroup", () => {
       "scan-1",
       completedGroup({
         sha256: "b".repeat(64),
-        findings: [
-          finding({ detectors: ["agw"], detectorVersion: "agw@1.0.0" }),
-        ],
+        findings: [finding({ detectors: ["agw"], detectorVersion: "agw@1.0.0" })],
         perStream: [["agw", "checked"]],
       }),
     );
@@ -260,38 +247,23 @@ describe("recordGroup", () => {
     // constants; a literal stale list would silently drop a new id.
     for (const engine of FINDING_ENGINE_IDS) {
       const id = `engine-${engine}`;
-      store.recordGroup(
-        "scan-1",
-        completedGroup({ findings: [finding({ id })] }),
-      );
+      store.recordGroup("scan-1", completedGroup({ findings: [finding({ id })] }));
       store.recordGroup(
         "scan-1",
         completedGroup({ findings: [finding({ id, engines: [engine] })] }),
       );
-      expect(
-        store.findings("scan-1").find((f) => f.id === id)?.engines,
-      ).toEqual([engine]);
+      expect(store.findings("scan-1").find((f) => f.id === id)?.engines).toEqual([engine]);
     }
     for (const ruleId of FINDING_RULE_IDS) {
       const id = `rule-${ruleId}`;
-      store.recordGroup(
-        "scan-1",
-        completedGroup({ findings: [finding({ id })] }),
-      );
-      store.recordGroup(
-        "scan-1",
-        completedGroup({ findings: [finding({ id, ruleId })] }),
-      );
-      expect(store.findings("scan-1").find((f) => f.id === id)?.ruleId).toBe(
-        ruleId,
-      );
+      store.recordGroup("scan-1", completedGroup({ findings: [finding({ id })] }));
+      store.recordGroup("scan-1", completedGroup({ findings: [finding({ id, ruleId })] }));
+      expect(store.findings("scan-1").find((f) => f.id === id)?.ruleId).toBe(ruleId);
     }
   });
 
   it("throws on an unknown scan id", () => {
     const store = openStore(dbPathIn(tempDir()));
-    expect(() => store.recordGroup("ghost", completedGroup())).toThrow(
-      /unknown scan/,
-    );
+    expect(() => store.recordGroup("ghost", completedGroup())).toThrow(/unknown scan/);
   });
 });

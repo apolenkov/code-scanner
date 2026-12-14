@@ -4,10 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ApiFileRow } from "../../api/types.js";
 import { TreePane } from "./tree-pane.js";
 
-const file = (
-  path: string,
-  verdict: ApiFileRow["verdict"] = "clean",
-): ApiFileRow => ({
+const file = (path: string, verdict: ApiFileRow["verdict"] = "clean"): ApiFileRow => ({
   path,
   sha256: "a".repeat(64),
   verdict,
@@ -21,14 +18,8 @@ interface FindingSeed {
 
 const pane = (
   overrides: Partial<Parameters<typeof TreePane>[0]> = {},
-  files: readonly ApiFileRow[] = [
-    file("src/bad.ts", "flagged"),
-    file("src/ok.ts"),
-    file("top.ts"),
-  ],
-  findings: readonly FindingSeed[] = [
-    { paths: ["src/bad.ts"], severity: "high" },
-  ],
+  files: readonly ApiFileRow[] = [file("src/bad.ts", "flagged"), file("src/ok.ts"), file("top.ts")],
+  findings: readonly FindingSeed[] = [{ paths: ["src/bad.ts"], severity: "high" }],
 ) => {
   const onSelect = vi.fn();
   const onQueryChange = vi.fn();
@@ -54,8 +45,7 @@ const tree = () => screen.getByRole("tree", { name: "File tree" });
 
 const items = () => within(tree()).getAllByRole("treeitem");
 
-const tabbable = () =>
-  items().filter((item) => item.getAttribute("tabindex") === "0");
+const tabbable = () => items().filter((item) => item.getAttribute("tabindex") === "0");
 
 const named = (name: string): HTMLElement => {
   const row = items().find((item) => item.textContent.includes(name));
@@ -74,9 +64,7 @@ describe("TreePane", () => {
     pane();
     expect(tree()).toBeDefined();
     // Default opening is Expand problems: src open, top.ts visible.
-    expect(items().map((item) => item.getAttribute("aria-level"))).toContain(
-      "2",
-    );
+    expect(items().map((item) => item.getAttribute("aria-level"))).toContain("2");
     expect(tabbable()).toHaveLength(1);
   });
 
@@ -119,13 +107,9 @@ describe("TreePane", () => {
     fireEvent.click(screen.getByRole("button", { name: "Problems" }));
     expect(items()).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "Errors" }));
-    expect(items().map((item) => item.textContent)).toEqual([
-      expect.stringContaining("broken.ts"),
-    ]);
+    expect(items().map((item) => item.textContent)).toEqual([expect.stringContaining("broken.ts")]);
     fireEvent.click(screen.getByRole("button", { name: "Skipped" }));
-    expect(items().map((item) => item.textContent)).toEqual([
-      expect.stringContaining("skip.ts"),
-    ]);
+    expect(items().map((item) => item.textContent)).toEqual([expect.stringContaining("skip.ts")]);
     fireEvent.click(screen.getByRole("button", { name: "All" }));
     expect(items()).toHaveLength(4);
   });
@@ -233,18 +217,14 @@ describe("TreePane", () => {
         onSelect={onSelect}
       />
     );
-    const { rerender } = render(
-      view([file("src/a.ts", "flagged"), file("src/b.ts")]),
-    );
+    const { rerender } = render(view([file("src/a.ts", "flagged"), file("src/b.ts")]));
     const first = tabbable()[0];
     if (first === undefined) throw new Error("no tabbable row");
     first.focus();
     expect(active().textContent).toContain("a.ts");
     fireEvent.keyDown(active(), { key: "ArrowDown" });
     expect(active().textContent).toContain("b.ts");
-    rerender(
-      view([file("src/a.ts", "flagged"), file("src/b.ts"), file("src/c.ts")]),
-    );
+    rerender(view([file("src/a.ts", "flagged"), file("src/b.ts"), file("src/c.ts")]));
     const focused = named("b.ts");
     expect(active()).toBe(focused);
     expect(focused.getAttribute("tabindex")).toBe("0");
@@ -259,11 +239,7 @@ describe("TreePane", () => {
     try {
       pane(
         { selected: "data/nested/report.ts" },
-        [
-          file("src/bad.ts", "flagged"),
-          file("data/nested/report.ts"),
-          file("top.ts"),
-        ],
+        [file("src/bad.ts", "flagged"), file("data/nested/report.ts"), file("top.ts")],
         [{ paths: ["src/bad.ts"], severity: "high" }],
       );
       const target = named("report.ts");
@@ -277,18 +253,14 @@ describe("TreePane", () => {
   });
 
   it("keeps the user collapse after auto-reveal", () => {
-    pane({ selected: "data/nested/report.ts" }, [
-      file("data/nested/report.ts"),
-    ]);
+    pane({ selected: "data/nested/report.ts" }, [file("data/nested/report.ts")]);
     expect(named("report.ts")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Collapse all" }));
     expect(screen.queryByText("report.ts")).toBeNull();
   });
 
   it("asks inline before expanding past 500 folders", () => {
-    const files = Array.from({ length: 600 }, (_, index) =>
-      file(`d${index}/f.ts`),
-    );
+    const files = Array.from({ length: 600 }, (_, index) => file(`d${index}/f.ts`));
     pane({}, files);
     fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
     expect(screen.getByRole("button", { name: "Expand" })).toBeDefined();
@@ -299,20 +271,14 @@ describe("TreePane", () => {
 
   it("stays cheap on 5 000 paths", () => {
     const files = Array.from({ length: 5000 }, (_, index) =>
-      file(
-        `dir${Math.floor(index / 100)}/nested${index % 100}/file${index}.ts`,
-      ),
+      file(`dir${Math.floor(index / 100)}/nested${index % 100}/file${index}.ts`),
     );
     pane({}, files);
     expect(items().length).toBeLessThanOrEqual(400);
   });
 
   it("rolls an error file finding up to every parent", () => {
-    pane(
-      {},
-      [file("src/broken.ts", "error")],
-      [{ paths: ["src/broken.ts"], severity: "high" }],
-    );
+    pane({}, [file("src/broken.ts", "error")], [{ paths: ["src/broken.ts"], severity: "high" }]);
     // Error ancestors open by default, so the file row is visible.
     expect(screen.getByText("broken.ts")).toBeDefined();
     const folder = named("src");
@@ -321,9 +287,7 @@ describe("TreePane", () => {
   });
 
   it("reveals the next chunk from the show-next row", () => {
-    const files = Array.from({ length: 450 }, (_, index) =>
-      file(`dir/f${index}.ts`),
-    );
+    const files = Array.from({ length: 450 }, (_, index) => file(`dir/f${index}.ts`));
     pane({}, files);
     fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
     fireEvent.click(screen.getByText("Show next 200 (250 more)"));

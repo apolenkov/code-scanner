@@ -4,12 +4,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import { sha256Hex } from "../domain/sha256.js";
-import {
-  entry,
-  MAX_FILE_BYTES,
-  mkfifo,
-  withTempRepo,
-} from "./file-source.adapter.fixture.js";
+import { entry, MAX_FILE_BYTES, mkfifo, withTempRepo } from "./file-source.adapter.fixture.js";
 import type { FileSourceDeps } from "./file-source.adapter.js";
 import { readFileItem } from "./file-source.adapter.js";
 
@@ -129,10 +124,7 @@ describe("readFileItem", () => {
   });
 
   it("skips oversized files by stat size without reading content", async () => {
-    const { deps: d, handleReadSpy } = rootedDeps(
-      MAX_FILE_BYTES + 1,
-      Buffer.alloc(0),
-    );
+    const { deps: d, handleReadSpy } = rootedDeps(MAX_FILE_BYTES + 1, Buffer.alloc(0));
     const result = await readFileItem(entry(), READ_OPTS, d);
     expect(result).toEqual({ ok: false, reason: "size" });
     expect(handleReadSpy).not.toHaveBeenCalled();
@@ -150,10 +142,7 @@ describe("readFileItem", () => {
     const { deps: d, handleReadSpy } = rootedDeps(10, endless);
     const result = await readFileItem(entry(), READ_OPTS, d);
     expect(result).toEqual({ ok: false, reason: "size" });
-    const requested = handleReadSpy.mock.calls.reduce(
-      (sum, call) => sum + (call[2] as number),
-      0,
-    );
+    const requested = handleReadSpy.mock.calls.reduce((sum, call) => sum + (call[2] as number), 0);
     expect(requested).toBe(MAX_FILE_BYTES + 1);
   });
 
@@ -165,11 +154,7 @@ describe("readFileItem", () => {
   });
 
   it("skips binary content", async () => {
-    const content = Buffer.concat([
-      Buffer.from("abc"),
-      Buffer.from([0]),
-      Buffer.from("def"),
-    ]);
+    const content = Buffer.concat([Buffer.from("abc"), Buffer.from([0]), Buffer.from("def")]);
     const { deps: d } = rootedDeps(content.length, content);
     const result = await readFileItem(entry(), READ_OPTS, d);
     expect(result).toEqual({ ok: false, reason: "binary" });
@@ -193,9 +178,7 @@ describe("readFileItem", () => {
   });
 
   it("returns a typed error when stat fails", async () => {
-    const lstatSpy = vi
-      .fn()
-      .mockRejectedValue(new Error("EACCES: permission denied"));
+    const lstatSpy = vi.fn().mockRejectedValue(new Error("EACCES: permission denied"));
     const result = await readFileItem(entry(), READ_OPTS, {
       lstat: lstatSpy,
       realpath: (path: string) => Promise.resolve(path),
@@ -225,9 +208,7 @@ describe("readFileItem", () => {
     const lstatSpy = vi.fn().mockResolvedValue(stat);
     const openSpy = vi
       .fn()
-      .mockRejectedValue(
-        Object.assign(new Error("ENOENT: no such file"), { code: "ENOENT" }),
-      );
+      .mockRejectedValue(Object.assign(new Error("ENOENT: no such file"), { code: "ENOENT" }));
     const result = await readFileItem(entry(), READ_OPTS, {
       lstat: lstatSpy,
       realpath: (path: string) => Promise.resolve(path),
@@ -313,10 +294,10 @@ describe("readFileItem", () => {
       mkfifo(fifoPath);
 
       for (const path of ["as-dir", "pipe"]) {
-        const result = await readFileItem(
-          entry({ path, absPath: join(repoDir, path) }),
-          { maxFileBytes: MAX_FILE_BYTES, rootDir: repoDir },
-        );
+        const result = await readFileItem(entry({ path, absPath: join(repoDir, path) }), {
+          maxFileBytes: MAX_FILE_BYTES,
+          rootDir: repoDir,
+        });
         expect(result).toEqual({ ok: false, reason: "symlink" });
       }
     });

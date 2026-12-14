@@ -9,9 +9,7 @@ const GROUP_OPTIONS: readonly { value: GroupBy; label: string }[] = [
   { value: "directory", label: "By Directory" },
 ];
 
-export const GROUP_VALUES: readonly GroupBy[] = GROUP_OPTIONS.map(
-  ({ value }) => value,
-);
+export const GROUP_VALUES: readonly GroupBy[] = GROUP_OPTIONS.map(({ value }) => value);
 
 export const GroupBySelect = ({
   value,

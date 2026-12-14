@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  decodeScanProgress,
-  encodeScanProgress,
-} from "./scan-progress-json.js";
+import { decodeScanProgress, encodeScanProgress } from "./scan-progress-json.js";
 
 describe("decodeScanProgress", () => {
   it("returns undefined for NULL", () => {
@@ -66,26 +63,15 @@ describe("decodeScanProgress", () => {
     const record = {
       perStream: Object.fromEntries([
         ["__proto__", { checked: 1, skipped: 0, errors: 0 }],
-      ]) as Record<
-        string,
-        { checked: number; skipped: number; errors: number }
-      >,
-      streamActivity: Object.fromEntries([["__proto__", 123]]) as Record<
-        string,
-        number
-      >,
+      ]) as Record<string, { checked: number; skipped: number; errors: number }>,
+      streamActivity: Object.fromEntries([["__proto__", 123]]) as Record<string, number>,
     };
-    const decoded = decodeScanProgress(
-      encodeScanProgress(record),
-      "scans.progress_json",
-    );
+    const decoded = decodeScanProgress(encodeScanProgress(record), "scans.progress_json");
     expect(Object.hasOwn(decoded?.perStream ?? {}, "__proto__")).toBe(true);
     expect(Object.entries(decoded?.perStream ?? {})).toEqual([
       ["__proto__", { checked: 1, skipped: 0, errors: 0 }],
     ]);
-    expect(Object.entries(decoded?.streamActivity ?? {})).toEqual([
-      ["__proto__", 123],
-    ]);
+    expect(Object.entries(decoded?.streamActivity ?? {})).toEqual([["__proto__", 123]]);
   });
 
   it("rejects non-numeric counters", () => {
@@ -103,9 +89,7 @@ describe("decodeScanProgress", () => {
   it.each(["not json", "[]", "42", '"text"'])(
     "throws on a corrupt snapshot %j like the other JSON columns",
     (raw) => {
-      expect(() => decodeScanProgress(raw, "scans.progress_json")).toThrow(
-        /progress_json/,
-      );
+      expect(() => decodeScanProgress(raw, "scans.progress_json")).toThrow(/progress_json/);
     },
   );
 });

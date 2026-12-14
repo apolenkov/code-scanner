@@ -65,9 +65,7 @@ export const createStopController = (deps: StopDeps): StopController => {
     now,
     setTimer: deps.setTimer,
     abortInFlight: () => {
-      graceController.abort(
-        new Error(`scan stopped (${scope.state.reason ?? ""})`),
-      );
+      graceController.abort(new Error(`scan stopped (${scope.state.reason ?? ""})`));
     },
     cancels: [],
   };

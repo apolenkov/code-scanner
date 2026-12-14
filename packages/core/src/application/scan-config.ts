@@ -198,12 +198,8 @@ const resolveConcurrency = (
   pi:
     pick([flags.piConcurrency, file?.concurrency?.pi, flags.concurrency]) ??
     defaults.concurrency.pi,
-  oss:
-    pick([file?.concurrency?.ossWorkers, flags.concurrency]) ??
-    defaults.concurrency.oss,
-  files:
-    pick([file?.concurrency?.files, flags.concurrency]) ??
-    defaults.concurrency.files,
+  oss: pick([file?.concurrency?.ossWorkers, flags.concurrency]) ?? defaults.concurrency.oss,
+  files: pick([file?.concurrency?.files, flags.concurrency]) ?? defaults.concurrency.files,
 });
 
 const withOpt = <K extends string, V>(
@@ -262,8 +258,7 @@ export const resolveScanConfig = (
   defaults: ScanDefaults = SCAN_DEFAULTS,
 ): ResolvedScanConfig => ({
   streams: pick([flags.streams, file?.streams]) ?? defaults.streams,
-  maxFileBytes:
-    pick([flags.maxFileBytes, file?.maxFileBytes]) ?? defaults.maxFileBytes,
+  maxFileBytes: pick([flags.maxFileBytes, file?.maxFileBytes]) ?? defaults.maxFileBytes,
   concurrency: resolveConcurrency(flags, file, defaults),
   cacheEnabled: flags.noCache === true ? false : (file?.cache?.enabled ?? true),
   cacheDir: file?.cache?.dir ?? defaults.cacheDir,
@@ -281,10 +276,7 @@ export const resolveScanConfig = (
  * every id declared in `customDetectors` (spec detector-custom). */
 export const knownStreamNames = (
   customDetectors: readonly CustomDetectorSpec[],
-): readonly string[] => [
-  ...DETECTOR_IDS,
-  ...customDetectors.map((spec) => spec.id),
-];
+): readonly string[] => [...DETECTOR_IDS, ...customDetectors.map((spec) => spec.id)];
 
 /** Names in `streams` that resolve to no detector — each one is reported
  * (spec: unknown values → exit 2 naming the key). */

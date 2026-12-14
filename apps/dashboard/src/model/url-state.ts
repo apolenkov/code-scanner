@@ -67,9 +67,7 @@ const parseView = (params: URLSearchParams): DashboardView => {
 };
 
 export const parseUrlState = (search: string): UrlState => {
-  const params = new URLSearchParams(
-    search.startsWith("?") ? search.slice(1) : search,
-  );
+  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const groupParam = params.get("group");
   const sortParam = params.get("sort");
   const deadlineParam = textParam(params, "deadline");
@@ -88,24 +86,14 @@ export const parseUrlState = (search: string): UrlState => {
     file: textParam(params, "file"),
     repo: textParam(params, "repo"),
     path: textParam(params, "path"),
-    streams:
-      streamsParam === null
-        ? []
-        : streamsParam.split(",").filter((part) => part.length > 0),
-    deadline:
-      deadlineParam !== null && DEADLINE_PATTERN.test(deadlineParam)
-        ? deadlineParam
-        : null,
+    streams: streamsParam === null ? [] : streamsParam.split(",").filter((part) => part.length > 0),
+    deadline: deadlineParam !== null && DEADLINE_PATTERN.test(deadlineParam) ? deadlineParam : null,
     resume: textParam(params, "resume"),
     add: textParam(params, "add"),
   };
 };
 
-const setParam = (
-  params: URLSearchParams,
-  key: string,
-  value: string | null,
-): void => {
+const setParam = (params: URLSearchParams, key: string, value: string | null): void => {
   if (value !== null && value !== "") {
     params.set(key, value);
   }
@@ -144,7 +132,7 @@ export const serializeUrlState = (state: UrlState): string => {
 
 /** Shallow merge of a patch into state. The file drawer is dropped only by
  * callers that pass `file: null` explicitly — an omitted key survives. */
-export const patchUrlState = (
-  state: UrlState,
-  patch: Partial<UrlState>,
-): UrlState => ({ ...state, ...patch });
+export const patchUrlState = (state: UrlState, patch: Partial<UrlState>): UrlState => ({
+  ...state,
+  ...patch,
+});

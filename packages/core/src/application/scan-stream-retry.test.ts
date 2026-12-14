@@ -68,10 +68,7 @@ const flakyDeps = (
   const deps: ScanDeps = {
     detectors,
     discovery: {
-      list: () =>
-        Promise.resolve([
-          { path: "a.ts", absPath: "/repo/a.ts", mode: 0o10_0644 },
-        ]),
+      list: () => Promise.resolve([{ path: "a.ts", absPath: "/repo/a.ts", mode: 0o10_0644 }]),
     },
     fileSource: {
       read: (e) => Promise.resolve({ ok: true, item: itemOf(e.path) } as const),
@@ -134,9 +131,7 @@ describe("stream retry", () => {
     });
     expect(harness.calls).toBe(2);
     expect(harness.pauses).toEqual([2000]);
-    expect(harness.attempts).toEqual([
-      { stream: "oss", attempt: 1, maxAttempts: 2 },
-    ]);
+    expect(harness.attempts).toEqual([{ stream: "oss", attempt: 1, maxAttempts: 2 }]);
   });
 
   it("reports errors after the rounds run out", async () => {
@@ -198,10 +193,7 @@ describe("stream retry", () => {
 
   it("never retries a skipped stream", async () => {
     const piCalls: string[] = [];
-    const harness = flakyDeps({ count: 5 }, 2, [
-      "oss",
-      "pi",
-    ] as ScanConfig["streams"]);
+    const harness = flakyDeps({ count: 5 }, 2, ["oss", "pi"] as ScanConfig["streams"]);
     const detectors = harness.deps.detectors.map((detector) =>
       detector.id === "pi"
         ? {
@@ -228,8 +220,6 @@ describe("stream retry", () => {
       errors: 0,
     });
     expect(outcome.coverage.oss.errors).toBe(1);
-    expect(harness.attempts.every((attempt) => attempt.stream === "oss")).toBe(
-      true,
-    );
+    expect(harness.attempts.every((attempt) => attempt.stream === "oss")).toBe(true);
   });
 });

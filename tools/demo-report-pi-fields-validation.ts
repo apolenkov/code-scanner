@@ -1,19 +1,10 @@
 /// <reference types="node" />
 
 import type { JsonRecord } from "./demo-report-common.js";
-import {
-  reportNumber,
-  reportRecord,
-  reportString,
-} from "./demo-report-common.js";
+import { reportNumber, reportRecord, reportString } from "./demo-report-common.js";
 
 export const PI_NOT_SELECTED = "not-selected";
-const PI_PATH_STATUSES = new Set([
-  "checked",
-  PI_NOT_SELECTED,
-  "error",
-  "technical-skip",
-]);
+const PI_PATH_STATUSES = new Set(["checked", PI_NOT_SELECTED, "error", "technical-skip"]);
 const PI_SELECTION_REASONS = new Set(["full-mode"]);
 
 export interface PiTokenUsage {
@@ -42,9 +33,7 @@ export const validatePiTokenUsage = (usage: JsonRecord): PiTokenUsage => {
 
 const validateNotSelectedPiFile = (file: JsonRecord): void => {
   if (file.piReason !== "pi-not-selected") {
-    throw new Error(
-      "demo not-selected Pi files must carry pi-not-selected reason",
-    );
+    throw new Error("demo not-selected Pi files must carry pi-not-selected reason");
   }
   if (file.piSelectionReason !== undefined) {
     throw new Error("not-selected Pi files cannot carry a selection reason");
@@ -52,10 +41,7 @@ const validateNotSelectedPiFile = (file: JsonRecord): void => {
 };
 
 const validatePiFileStatus = (file: JsonRecord): void => {
-  if (
-    typeof file.piStatus !== "string" ||
-    !PI_PATH_STATUSES.has(file.piStatus)
-  ) {
+  if (typeof file.piStatus !== "string" || !PI_PATH_STATUSES.has(file.piStatus)) {
     throw new Error("demo Pi file status is unknown");
   }
   if (file.piStatus === PI_NOT_SELECTED) {
@@ -68,9 +54,7 @@ const validatePiFileStatus = (file: JsonRecord): void => {
   }
 };
 
-export const validatePiFileStatuses = (
-  filesByPath: ReadonlyMap<string, JsonRecord>,
-): void => {
+export const validatePiFileStatuses = (filesByPath: ReadonlyMap<string, JsonRecord>): void => {
   for (const file of filesByPath.values()) validatePiFileStatus(file);
 };
 
@@ -87,17 +71,12 @@ export const validatePiProvenance = (value: unknown): JsonRecord => {
   const provenance = reportRecord(value);
   if (
     provenance === undefined ||
-    PI_PROVENANCE_FIELDS.some(
-      (key) => reportString(provenance[key]) === undefined,
-    )
+    PI_PROVENANCE_FIELDS.some((key) => reportString(provenance[key]) === undefined)
   ) {
     throw new Error("demo Pi provenance is missing or malformed");
   }
   return provenance;
 };
 
-export const statusCount = (
-  filesByPath: ReadonlyMap<string, JsonRecord>,
-  status: string,
-): number =>
+export const statusCount = (filesByPath: ReadonlyMap<string, JsonRecord>, status: string): number =>
   [...filesByPath.values()].filter((file) => file.piStatus === status).length;

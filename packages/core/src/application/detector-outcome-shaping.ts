@@ -8,11 +8,7 @@ import type {
   StoredDetectorResult,
 } from "./detector.port.js";
 import { isValidRawFinding, normalizeFinding } from "./fusion.service.js";
-import {
-  GENERIC_DIAGNOSTIC_CODE,
-  GENERIC_ERROR_CODE,
-  safeCode,
-} from "./safe-diagnostic-codes.js";
+import { GENERIC_DIAGNOSTIC_CODE, GENERIC_ERROR_CODE, safeCode } from "./safe-diagnostic-codes.js";
 import type { DetectorOutcome } from "./scan-aggregation.js";
 import type { DedupeGroup, ScanConfig } from "./scan-types.js";
 
@@ -20,10 +16,8 @@ const FILE_LEVEL_LINE = 0;
 
 /** `{key: value}` when defined, else `{}` — an optional field carried
  * onto a result without persisting explicit-undefined. */
-export const field = <V>(
-  key: string,
-  value: V | undefined,
-): Record<string, V> => (value === undefined ? {} : { [key]: value });
+export const field = <V>(key: string, value: V | undefined): Record<string, V> =>
+  value === undefined ? {} : { [key]: value };
 
 export const sanitizeDiagnostics = (
   diagnostics: readonly ScanDiagnostic[] | undefined,
@@ -72,10 +66,7 @@ export const normalizeAll = (
   return {
     findings,
     invalidCount: dropped,
-    diagnostics:
-      dropped === 0
-        ? []
-        : [{ code: "finding-invalid", message: "finding-invalid" }],
+    diagnostics: dropped === 0 ? [] : [{ code: "finding-invalid", message: "finding-invalid" }],
   };
 };
 
@@ -84,9 +75,7 @@ export const storedOutcome = (
   group: DedupeGroup,
   detector: Detector,
 ): DetectorOutcome => ({
-  findings: stored.findings.map((finding) =>
-    reattribute(finding, group, detector.id),
-  ),
+  findings: stored.findings.map((finding) => reattribute(finding, group, detector.id)),
   diagnostics: [],
   usage: undefined,
   called: false,
@@ -102,10 +91,7 @@ export const failedOutcome = (
     const reason = safeCode(result.reason, GENERIC_DIAGNOSTIC_CODE);
     return {
       findings: [],
-      diagnostics: [
-        ...sanitizeDiagnostics(result.diagnostics),
-        { code: reason, message: reason },
-      ],
+      diagnostics: [...sanitizeDiagnostics(result.diagnostics), { code: reason, message: reason }],
       usage: result.usage,
       called: true,
       status: "skipped",
@@ -114,10 +100,7 @@ export const failedOutcome = (
   const code = safeCode(result.code, GENERIC_ERROR_CODE);
   return {
     findings: [],
-    diagnostics: [
-      { code, message: code },
-      ...sanitizeDiagnostics(result.diagnostics),
-    ],
+    diagnostics: [{ code, message: code }, ...sanitizeDiagnostics(result.diagnostics)],
     usage: result.usage,
     called: true,
     status: "error",

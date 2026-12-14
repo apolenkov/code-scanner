@@ -32,10 +32,7 @@ const correctnessRules: Linter.RulesRecord = {
   "jsdoc/require-property-type": "off",
   "jsdoc/require-next-type": "off",
   "jsdoc/require-throws-type": "off",
-  "jsdoc/check-param-names": [
-    "error",
-    { checkDestructured: false, enableFixer: false },
-  ],
+  "jsdoc/check-param-names": ["error", { checkDestructured: false, enableFixer: false }],
   "jsdoc/check-tag-names": "error",
   "jsdoc/check-alignment": "off",
   "jsdoc/multiline-blocks": "off",

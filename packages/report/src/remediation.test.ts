@@ -12,11 +12,7 @@ import {
   renderRemediationPlan,
 } from "./remediation.js";
 
-const makeFinding = (
-  path: string,
-  raw: Partial<RawFindingInput> = {},
-  reveal = false,
-): Finding =>
+const makeFinding = (path: string, raw: Partial<RawFindingInput> = {}, reveal = false): Finding =>
   normalizeFinding(
     {
       kind: "credential-secret",
@@ -50,18 +46,14 @@ describe("kind tables", () => {
       expect(KIND_STEPS[kind].length).toBeGreaterThan(0);
     }
     expect(KIND_TITLES["personal-data"]).toBe("Other personal data");
-    expect(KIND_TITLES["corporate-sensitive"]).toBe(
-      "Sensitive corporate information",
-    );
+    expect(KIND_TITLES["corporate-sensitive"]).toBe("Sensitive corporate information");
   });
 
   it("describes the classifier verdict as a model score, never a probability", () => {
     for (const step of KIND_STEPS["classifier-sensitive"]) {
       expect(step).not.toMatch(/probabil/i);
     }
-    expect(KIND_STEPS["classifier-sensitive"].join("\n")).toContain(
-      "model score",
-    );
+    expect(KIND_STEPS["classifier-sensitive"].join("\n")).toContain("model score");
   });
 
   it("renders personal-data and corporate-sensitive findings as titled sections", () => {
@@ -131,37 +123,27 @@ describe("Markdown formatting controls", () => {
       [control, ""],
       [control, "`"],
     ]),
-  )(
-    "escapes control %j with backtick %j in both artifacts",
-    (control, tick) => {
-      const path = `src/${tick}${control}leak.ts`;
-      for (const render of [renderRemediationPlan, renderFixRequest]) {
-        const output = render([makeFinding(path)], "/repo", false);
-        expect(output).not.toContain(control);
-        const header = output
-          .split("\n")
-          .find((line) => line.startsWith('#### "'));
-        expect(JSON.parse(header?.slice(5) ?? "")).toBe(path);
-      }
-    },
-  );
+  )("escapes control %j with backtick %j in both artifacts", (control, tick) => {
+    const path = `src/${tick}${control}leak.ts`;
+    for (const render of [renderRemediationPlan, renderFixRequest]) {
+      const output = render([makeFinding(path)], "/repo", false);
+      expect(output).not.toContain(control);
+      const header = output.split("\n").find((line) => line.startsWith('#### "'));
+      expect(JSON.parse(header?.slice(5) ?? "")).toBe(path);
+    }
+  });
 });
 
 describe("Markdown paragraph separators", () => {
-  it.each(["", "`"])(
-    "escapes U+2029 with backtick %j in both artifacts",
-    (tick) => {
-      const path = `src/${tick}a\u2029b.ts`;
-      for (const render of [renderRemediationPlan, renderFixRequest]) {
-        const output = render([makeFinding(path)], "/repo", false);
-        expect(output).not.toContain("\u2029");
-        const header = output
-          .split("\n")
-          .find((line) => line.startsWith('#### "'));
-        expect(JSON.parse(header?.slice(5) ?? "")).toBe(path);
-      }
-    },
-  );
+  it.each(["", "`"])("escapes U+2029 with backtick %j in both artifacts", (tick) => {
+    const path = `src/${tick}a\u2029b.ts`;
+    for (const render of [renderRemediationPlan, renderFixRequest]) {
+      const output = render([makeFinding(path)], "/repo", false);
+      expect(output).not.toContain("\u2029");
+      const header = output.split("\n").find((line) => line.startsWith('#### "'));
+      expect(JSON.parse(header?.slice(5) ?? "")).toBe(path);
+    }
+  });
 });
 
 describe("excerpt mask width in the plan and the fix request", () => {
@@ -173,34 +155,27 @@ describe("excerpt mask width in the plan and the fix request", () => {
     [2, "su…23 [17]"],
     [1, "s…3 [17]"],
     [0, "… [17]"],
-  ] as const)(
-    "re-masks a --reveal value at width %s as %j",
-    (edge, expected) => {
-      const finding = revealed();
-      expect(finding.excerpt).toBe(VALUE);
-      for (const rendered of [
-        renderRemediationPlan([finding], "/repo", true, edge),
-        renderFixRequest([finding], "/repo", true, edge),
-        findingItemsByPath([finding], true, edge),
-      ]) {
-        expect(rendered).toContain(`\`${expected}\``);
-        expect(rendered).not.toContain(VALUE);
-        expect(rendered).not.toContain("supersecret");
-      }
-    },
-  );
+  ] as const)("re-masks a --reveal value at width %s as %j", (edge, expected) => {
+    const finding = revealed();
+    expect(finding.excerpt).toBe(VALUE);
+    for (const rendered of [
+      renderRemediationPlan([finding], "/repo", true, edge),
+      renderFixRequest([finding], "/repo", true, edge),
+      findingItemsByPath([finding], true, edge),
+    ]) {
+      expect(rendered).toContain(`\`${expected}\``);
+      expect(rendered).not.toContain(VALUE);
+      expect(rendered).not.toContain("supersecret");
+    }
+  });
 
   it("passes an already masked excerpt through whatever the width", () => {
     // Default mode masked at normalization; the renderers must not mask the
     // mask again, at any width.
     const finding = makeFinding("a.ts", { excerpt: VALUE });
     for (const edge of [undefined, 0, 1, 2] as const) {
-      expect(renderRemediationPlan([finding], "/repo", false, edge)).toContain(
-        "`su…23 [17]`",
-      );
-      expect(renderFixRequest([finding], "/repo", false, edge)).toContain(
-        "`su…23 [17]`",
-      );
+      expect(renderRemediationPlan([finding], "/repo", false, edge)).toContain("`su…23 [17]`");
+      expect(renderFixRequest([finding], "/repo", false, edge)).toContain("`su…23 [17]`");
     }
   });
 

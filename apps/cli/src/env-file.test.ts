@@ -24,9 +24,7 @@ const envFile = async (lines: readonly string[]): Promise<string> => {
 };
 
 afterEach(async () => {
-  await Promise.all(
-    roots.splice(0).map((root) => rm(root, { recursive: true, force: true })),
-  );
+  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
 describe("loadDotenv", () => {
@@ -75,11 +73,11 @@ describe("loadDotenv", () => {
         const env = {}; const blocked = loadDotenv(${JSON.stringify(inputPath)}, env);
         process.stdout.write(JSON.stringify({ env, blocked }));`;
       // The deadline kills only this child if an unsafe synchronous open blocks.
-      const result = spawnSync(
-        process.execPath,
-        ["--input-type=module", "-e", code],
-        { encoding: "utf8", timeout: 1000, killSignal: "SIGKILL" },
-      );
+      const result = spawnSync(process.execPath, ["--input-type=module", "-e", code], {
+        encoding: "utf8",
+        timeout: 1000,
+        killSignal: "SIGKILL",
+      });
       expect(result.error).toBeUndefined();
       expect(result.status).toBe(0);
       expect(JSON.parse(result.stdout)).toEqual({ env: {}, blocked: [] });
@@ -143,12 +141,7 @@ describe("loadDotenv", () => {
     const blocked = loadDotenv(path, env);
 
     // A checked-out .env must not be able to steer credential-bearing egress.
-    expect([...blocked].sort()).toEqual([
-      "ALL_PROXY",
-      "HTTP_PROXY",
-      "NO_PROXY",
-      "https_proxy",
-    ]);
+    expect([...blocked].sort()).toEqual(["ALL_PROXY", "HTTP_PROXY", "NO_PROXY", "https_proxy"]);
     expect(env.SAFE_KEY).toBe("1");
     expect(env.HTTP_PROXY).toBeUndefined();
     expect(env.https_proxy).toBeUndefined();
@@ -221,20 +214,17 @@ describe("loadDotenv", () => {
       const env = {}; loadDotenv(path, env);
       process.stdout.write(JSON.stringify({ keys: Object.keys(env), closed }));
     `;
-    const result = spawnSync(
-      process.execPath,
-      ["--input-type=module", "-e", code],
-      { encoding: "utf8", timeout: 1000, killSignal: "SIGKILL" },
-    );
+    const result = spawnSync(process.execPath, ["--input-type=module", "-e", code], {
+      encoding: "utf8",
+      timeout: 1000,
+      killSignal: "SIGKILL",
+    });
     expect(result.status).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual({ keys: [], closed: true });
   });
 
   it("continues short reads until EOF and closes the descriptor", async () => {
-    const path = await envFile([
-      "SYNTHETIC_KEY=complete",
-      "SECOND_KEY=present",
-    ]);
+    const path = await envFile(["SYNTHETIC_KEY=complete", "SECOND_KEY=present"]);
     const code = `
       import fs from "node:fs";
       import { syncBuiltinESMExports } from "node:module";
@@ -248,11 +238,11 @@ describe("loadDotenv", () => {
       const env = {}; loadDotenv(${JSON.stringify(path)}, env);
       process.stdout.write(JSON.stringify({ env, closed }));
     `;
-    const result = spawnSync(
-      process.execPath,
-      ["--input-type=module", "-e", code],
-      { encoding: "utf8", timeout: 1000, killSignal: "SIGKILL" },
-    );
+    const result = spawnSync(process.execPath, ["--input-type=module", "-e", code], {
+      encoding: "utf8",
+      timeout: 1000,
+      killSignal: "SIGKILL",
+    });
     expect(result.status).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual({
       env: { SYNTHETIC_KEY: "complete", SECOND_KEY: "present" },
@@ -260,8 +250,7 @@ describe("loadDotenv", () => {
     });
   });
 
-  const hasOpenssl =
-    spawnSync(OPENSSL_BIN, ["version"], { stdio: "ignore" }).status === 0;
+  const hasOpenssl = spawnSync(OPENSSL_BIN, ["version"], { stdio: "ignore" }).status === 0;
 
   it.skipIf(!hasOpenssl)(
     "keeps TLS verification on after a .env asks to disable it (needs /usr/bin/openssl)",
@@ -300,17 +289,14 @@ describe("loadDotenv", () => {
         expect(process.env.NODE_TLS_REJECT_UNAUTHORIZED).toBeUndefined();
         const address = server.address();
         const port = typeof address === "object" && address ? address.port : 0;
-        const error = await new Promise<NodeJS.ErrnoException>(
-          (resolve, reject) => {
-            get({ host: "127.0.0.1", port, path: "/" }, () =>
-              reject(new Error("request succeeded despite self-signed cert")),
-            ).on("error", resolve);
-          },
-        );
+        const error = await new Promise<NodeJS.ErrnoException>((resolve, reject) => {
+          get({ host: "127.0.0.1", port, path: "/" }, () =>
+            reject(new Error("request succeeded despite self-signed cert")),
+          ).on("error", resolve);
+        });
         expect(error.code).toMatch(/SELF_SIGNED|UNABLE_TO_VERIFY|CERT/);
       } finally {
-        if (saved === undefined)
-          delete process.env.NODE_TLS_REJECT_UNAUTHORIZED;
+        if (saved === undefined) delete process.env.NODE_TLS_REJECT_UNAUTHORIZED;
         else process.env.NODE_TLS_REJECT_UNAUTHORIZED = saved;
         await new Promise((done) => server.close(done));
       }

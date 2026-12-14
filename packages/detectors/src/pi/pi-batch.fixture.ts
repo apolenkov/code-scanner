@@ -81,10 +81,7 @@ export const spawnResponding = (stdout: string, code = 0): PiSpawnFn =>
     return child;
   });
 
-export const portsFor = (
-  spawn: PiSpawnFn,
-  over: Partial<PiBatchPorts> = {},
-): PiBatchPorts => ({
+export const portsFor = (spawn: PiSpawnFn, over: Partial<PiBatchPorts> = {}): PiBatchPorts => ({
   scanFile: vi.fn((_input: DetectorInput) =>
     Promise.resolve({
       status: "ok" as const,

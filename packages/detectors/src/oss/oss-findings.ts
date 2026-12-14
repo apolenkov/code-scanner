@@ -6,19 +6,13 @@
 import type { RawFindingInput } from "@codescan/core";
 
 import type { FioMatch } from "./fio-rules.js";
-import type {
-  GitleaksFileFinding,
-  GitleaksRunResult,
-} from "./gitleaks.adapter.js";
+import type { GitleaksFileFinding, GitleaksRunResult } from "./gitleaks.adapter.js";
 
 export type FioOutcome =
   | { readonly ok: true; readonly matches: readonly FioMatch[] }
   | { readonly ok: false; readonly failure: "timeout" | "worker" };
 
-const toRawGitleaks = (
-  finding: GitleaksFileFinding,
-  version: string,
-): RawFindingInput => ({
+const toRawGitleaks = (finding: GitleaksFileFinding, version: string): RawFindingInput => ({
   kind: finding.kind,
   excerpt: finding.excerpt,
   span: { startLine: finding.startLine, endLine: finding.endLine },
@@ -74,10 +68,6 @@ export const mergeFindings = (
   paths: readonly string[],
   version: string,
 ): RawFindingInput[] => [
-  ...gitleaksFindings(gitleaksResult, paths).map((finding) =>
-    toRawGitleaks(finding, version),
-  ),
-  ...(fioResult.ok ? fioResult.matches : []).map((match) =>
-    toRawFio(match, version),
-  ),
+  ...gitleaksFindings(gitleaksResult, paths).map((finding) => toRawGitleaks(finding, version)),
+  ...(fioResult.ok ? fioResult.matches : []).map((match) => toRawFio(match, version)),
 ];

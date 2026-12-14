@@ -48,8 +48,7 @@ const postBody = (
     ...(agent === undefined ? {} : { agent }),
   });
 
-const seededBare = (): HistoryStore =>
-  storeWith((s) => s.openScan(scanInput()));
+const seededBare = (): HistoryStore => storeWith((s) => s.openScan(scanInput()));
 
 afterEach(cleanupFixtures);
 
@@ -134,9 +133,7 @@ describe("write API → RunManager", () => {
   it("maps manager errors: 409 scan-already-running, 409 head-drift details", async () => {
     const manager = fakeManager({
       start: vi.fn(() =>
-        Promise.reject(
-          new UiApiError("scan-already-running", "a scan is already running"),
-        ),
+        Promise.reject(new UiApiError("scan-already-running", "a scan is already running")),
       ),
       addStream: vi.fn(() =>
         Promise.reject(
@@ -242,9 +239,7 @@ describe("request body limit", () => {
       "content-length": "65536",
     });
     expect(res.status).toBe(201);
-    expect(manager.start).toHaveBeenCalledWith(
-      expect.objectContaining({ targetDir: "/repo" }),
-    );
+    expect(manager.start).toHaveBeenCalledWith(expect.objectContaining({ targetDir: "/repo" }));
   });
 
   it("one byte over → 413 payload-too-large, no scan, response not reset", async () => {
@@ -277,9 +272,7 @@ describe("request body limit", () => {
     req.destroy();
     const outcome = await Promise.race([
       body.catch((error: unknown) => error),
-      new Promise((resolveRace) =>
-        setTimeout(() => resolveRace("still pending"), 250),
-      ),
+      new Promise((resolveRace) => setTimeout(() => resolveRace("still pending"), 250)),
     ]);
     expect(outcome).toBeInstanceOf(UiApiError);
     expect(outcome).toMatchObject({ code: "invalid-request" });

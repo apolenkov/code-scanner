@@ -20,14 +20,10 @@ import {
 import { exportReport } from "./export.js";
 
 vi.mock("@codescan/report", async (importOriginal) =>
-  (await import("../test-utils/ui-export-mocks.fixture.js")).reportMock(
-    importOriginal,
-  ),
+  (await import("../test-utils/ui-export-mocks.fixture.js")).reportMock(importOriginal),
 );
 vi.mock("../viewer-template.js", async () =>
-  (
-    await import("../test-utils/ui-export-mocks.fixture.js")
-  ).viewerTemplateMock(),
+  (await import("../test-utils/ui-export-mocks.fixture.js")).viewerTemplateMock(),
 );
 
 const seedHistoricalJudgment = (
@@ -91,11 +87,7 @@ describe("exportReport", () => {
     expect(await exportReport("selected", outDir)).toBe(outDir);
 
     const documents = await artifactBytes(outDir);
-    for (const secret of [
-      selectedSummarySecret,
-      selectedDetailSecret,
-      otherScanSecret,
-    ]) {
+    for (const secret of [selectedSummarySecret, selectedDetailSecret, otherScanSecret]) {
       for (const bytes of documents) {
         expect(bytes.includes(Buffer.from(secret))).toBe(false);
       }
@@ -110,9 +102,7 @@ describe("exportReport", () => {
       "summary.json",
     ]);
     expect((await stat(outDir)).mode & 0o777).toBe(0o700);
-    for (const name of (await readdir(outDir)).filter(
-      (file) => file !== "findings.db",
-    )) {
+    for (const name of (await readdir(outDir)).filter((file) => file !== "findings.db")) {
       expect((await stat(join(outDir, name))).mode & 0o777).toBe(0o600);
     }
     expect((await stat(join(outDir, "findings.db"))).mode & 0o777).toBe(0o600);
@@ -127,34 +117,32 @@ describe("exportReport", () => {
           .all()
           .map((row) => row.id),
       ).toEqual(["selected"]);
-      expect(
-        portable.prepare("SELECT detail_json FROM scan_runs").all(),
-      ).toEqual([{ detail_json: null }]);
+      expect(portable.prepare("SELECT detail_json FROM scan_runs").all()).toEqual([
+        { detail_json: null },
+      ]);
       expect(portable.prepare("SELECT * FROM run_lock").all()).toEqual([]);
       expect(portable.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
       for (const table of ["files", "findings", "groups_done", "scan_runs"]) {
-        expect(
-          portable.prepare(`SELECT DISTINCT scan_id FROM ${table}`).all(),
-        ).toEqual([{ scan_id: "selected" }]);
+        expect(portable.prepare(`SELECT DISTINCT scan_id FROM ${table}`).all()).toEqual([
+          { scan_id: "selected" },
+        ]);
       }
       expect(portable.prepare("SELECT * FROM judgments").all()).toEqual([]);
       expect(
-        portable
-          .prepare("SELECT summary_json FROM scans WHERE id = 'selected'")
-          .get()?.summary_json,
+        portable.prepare("SELECT summary_json FROM scans WHERE id = 'selected'").get()
+          ?.summary_json,
       ).toContain('"counts"');
     } finally {
       portable.close();
     }
-    const findings = JSON.parse(
-      await readFile(join(outDir, "findings.json"), "utf8"),
-    ) as { findings: readonly Finding[]; files: readonly { path: string }[] };
-    const summary = JSON.parse(
-      await readFile(join(outDir, "summary.json"), "utf8"),
-    ) as { counts: { files: number; findings: number } };
-    expect(findings.findings.map((finding) => finding.id)).toEqual([
-      "finding-selected",
-    ]);
+    const findings = JSON.parse(await readFile(join(outDir, "findings.json"), "utf8")) as {
+      findings: readonly Finding[];
+      files: readonly { path: string }[];
+    };
+    const summary = JSON.parse(await readFile(join(outDir, "summary.json"), "utf8")) as {
+      counts: { files: number; findings: number };
+    };
+    expect(findings.findings.map((finding) => finding.id)).toEqual(["finding-selected"]);
     expect(summary.counts).toMatchObject({ files: 1, findings: 1 });
     expect(findings.files.map((file) => file.path)).toEqual(["selected.ts"]);
   });
@@ -169,9 +157,7 @@ describe("exportReport", () => {
 
     const outDir = join(root, "merged-report");
     await exportReport("merged", outDir);
-    const payload = JSON.parse(
-      await readFile(join(outDir, "findings.json"), "utf8"),
-    ) as {
+    const payload = JSON.parse(await readFile(join(outDir, "findings.json"), "utf8")) as {
       findings: readonly Finding[];
       files: readonly { findingIds: readonly string[] }[];
     };
@@ -201,18 +187,14 @@ describe("exportReport", () => {
 
     const outDir = join(root, "judged-export");
     await exportReport("judged", outDir);
-    const payload = JSON.parse(
-      await readFile(join(outDir, "findings.json"), "utf8"),
-    ) as { findings: readonly Finding[] };
-    const summary = JSON.parse(
-      await readFile(join(outDir, "summary.json"), "utf8"),
-    ) as {
+    const payload = JSON.parse(await readFile(join(outDir, "findings.json"), "utf8")) as {
+      findings: readonly Finding[];
+    };
+    const summary = JSON.parse(await readFile(join(outDir, "summary.json"), "utf8")) as {
       detectorVersions: readonly string[];
       counts: { bySeverity: Readonly<Record<string, number>> };
     };
-    expect(payload.findings).toMatchObject([
-      { confidence: "low", severity: "low" },
-    ]);
+    expect(payload.findings).toMatchObject([{ confidence: "low", severity: "low" }]);
     expect(summary.counts.bySeverity).toEqual({ low: 1 });
     expect(summary.detectorVersions).toEqual(["agw@1.0.0"]);
   });
@@ -228,12 +210,10 @@ describe("exportReport", () => {
 
     const outDir = join(root, "isolated-export");
     await exportReport("isolated", outDir, { historyPath });
-    const payload = JSON.parse(
-      await readFile(join(outDir, "findings.json"), "utf8"),
-    ) as { findings: readonly Finding[] };
-    expect(payload.findings.map((finding) => finding.id)).toEqual([
-      "finding-isolated",
-    ]);
+    const payload = JSON.parse(await readFile(join(outDir, "findings.json"), "utf8")) as {
+      findings: readonly Finding[];
+    };
+    expect(payload.findings.map((finding) => finding.id)).toEqual(["finding-isolated"]);
     expect(existsSync(dbPath)).toBe(false);
   });
 
@@ -275,12 +255,13 @@ describe("exportReport", () => {
     for (const bytes of await artifactBytes(outDir)) {
       expect(bytes.includes(Buffer.from(revealSecret))).toBe(false);
     }
-    expect(
-      JSON.parse(await readFile(join(outDir, "summary.json"), "utf8")),
-    ).toMatchObject({ reveal: true, excerptMode: "not-stored" });
-    const findingsDocument = JSON.parse(
-      await readFile(join(outDir, "findings.json"), "utf8"),
-    ) as { findings: readonly { excerpt: string }[] };
+    expect(JSON.parse(await readFile(join(outDir, "summary.json"), "utf8"))).toMatchObject({
+      reveal: true,
+      excerptMode: "not-stored",
+    });
+    const findingsDocument = JSON.parse(await readFile(join(outDir, "findings.json"), "utf8")) as {
+      findings: readonly { excerpt: string }[];
+    };
     expect(findingsDocument.findings[0]?.excerpt).toBe("…");
   });
 
@@ -299,9 +280,7 @@ describe("exportReport", () => {
 
     // The copy is exactly what this build would have written itself; the
     // source row stays as stored.
-    expect(storedRequestJson(join(outDir, "findings.db"), "extra")).toBe(
-      written,
-    );
+    expect(storedRequestJson(join(outDir, "findings.db"), "extra")).toBe(written);
     expect(storedRequestJson(dbPath, "extra")).toBe(withExtra);
   });
 });

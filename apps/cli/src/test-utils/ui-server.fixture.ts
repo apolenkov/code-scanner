@@ -41,29 +41,22 @@ export const fakeManager = (over: Partial<RunManager> = {}): FakeManager => {
     start: vi.fn(() => Promise.resolve({ id: "scan-new" })),
     stop: vi.fn(() => Promise.resolve()),
     addStream: vi.fn(() => Promise.resolve({ jobId: 7 })),
-    skipStream: vi.fn((_scanId: string, stream: string) =>
-      Promise.resolve({ skipped: stream }),
-    ),
+    skipStream: vi.fn((_scanId: string, stream: string) => Promise.resolve({ skipped: stream })),
     retryStream: vi.fn(() => Promise.resolve({ jobId: 9 })),
     finishSkipped: vi.fn(() => Promise.resolve({ jobId: 10 })),
-    exportReport: vi.fn(() =>
-      Promise.resolve({ outDir: "/out", files: ["index.html"] }),
-    ),
+    exportReport: vi.fn(() => Promise.resolve({ outDir: "/out", files: ["index.html"] })),
     progress: vi.fn(() => undefined),
-    subscribe: vi.fn(
-      (scanId: string, listener: (e: UiProgressEvent) => void) => {
-        seq.n += 1;
-        const listenerId = seq.n;
-        const set =
-          subs.get(scanId) ?? new Map<number, (e: UiProgressEvent) => void>();
-        set.set(listenerId, listener);
-        subs.set(scanId, set);
-        return () => {
-          set.delete(listenerId);
-          unsubs.set(scanId, (unsubs.get(scanId) ?? 0) + 1);
-        };
-      },
-    ),
+    subscribe: vi.fn((scanId: string, listener: (e: UiProgressEvent) => void) => {
+      seq.n += 1;
+      const listenerId = seq.n;
+      const set = subs.get(scanId) ?? new Map<number, (e: UiProgressEvent) => void>();
+      set.set(listenerId, listener);
+      subs.set(scanId, set);
+      return () => {
+        set.delete(listenerId);
+        unsubs.set(scanId, (unsubs.get(scanId) ?? 0) + 1);
+      };
+    }),
     emit: (scanId, event) => {
       for (const l of subs.get(scanId)?.values() ?? []) {
         l(event);
@@ -90,18 +83,14 @@ const staticDir = async (): Promise<string> => {
   return dir;
 };
 
-export const storeWith = (
-  seed?: (store: HistoryStore) => void,
-): HistoryStore => {
+export const storeWith = (seed?: (store: HistoryStore) => void): HistoryStore => {
   const store = openHistory(":memory:");
   stores.push(store);
   seed?.(store);
   return store;
 };
 
-export const serve = async (
-  options: Partial<UiServerOptions> = {},
-): Promise<UiServerHandle> => {
+export const serve = async (options: Partial<UiServerOptions> = {}): Promise<UiServerHandle> => {
   const handle = await createUiServer({
     store: options.store ?? uiReadStoreFrom(storeWith()),
     staticDir: options.staticDir ?? (await staticDir()),
@@ -166,9 +155,7 @@ export const raw = (
             localPort,
           }),
         );
-        res.on("aborted", () =>
-          rejectRaw(new Error("response aborted before completion")),
-        );
+        res.on("aborted", () => rejectRaw(new Error("response aborted before completion")));
       },
     );
     req.on("error", rejectRaw);
@@ -178,11 +165,7 @@ export const raw = (
     req.end();
   });
 
-export const postJson = (
-  port: number,
-  path: string,
-  body: unknown,
-): Promise<RawResponse> =>
+export const postJson = (port: number, path: string, body: unknown): Promise<RawResponse> =>
   raw(port, {
     method: "POST",
     path,

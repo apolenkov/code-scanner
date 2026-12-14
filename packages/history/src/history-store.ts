@@ -82,19 +82,12 @@ export {
  * transaction (backupTo aside, which wraps the async backup API). */
 export interface HistoryStore {
   readonly scanQueue: ScanQueueStore;
-  readonly recordCachePermissionsWarning: (
-    scanId: string,
-    owner: string,
-  ) => boolean;
+  readonly recordCachePermissionsWarning: (scanId: string, owner: string) => boolean;
   /** Atomically acquires the singleton run lock: succeeds when no row
    * exists, the row's heartbeat is older than staleMs, or the same owner
    * already holds it (re-acquire refreshes). Returns the owner token on
    * success, `undefined` while a foreign live owner holds the lock. */
-  readonly acquireRun: (
-    scanId: string,
-    owner: string,
-    staleMs: number,
-  ) => string | undefined;
+  readonly acquireRun: (scanId: string, owner: string, staleMs: number) => string | undefined;
   /** Heartbeat: refreshes run_lock while the token owns it and reports
    * whether a stop was requested against the lock. `owned: false` means
    * the lock was lost — the writer must abort without finish writes. */
@@ -106,14 +99,9 @@ export interface HistoryStore {
    * or stale lock. */
   readonly requestStop: (scanId: string, staleMs?: number) => boolean;
   /** Observes the lock state for a scan without exposing the token. */
-  readonly lockState: (
-    scanId: string,
-    staleMs?: number,
-  ) => RunLockSnapshot | undefined;
+  readonly lockState: (scanId: string, staleMs?: number) => RunLockSnapshot | undefined;
   /** Observes the live singleton lease even before its scan row exists. */
-  readonly currentRun: (
-    staleMs?: number,
-  ) => { readonly scanId: string } | undefined;
+  readonly currentRun: (staleMs?: number) => { readonly scanId: string } | undefined;
 
   /** Fenced: opens a scan row in `running` status plus its first
    * kind='scan' scan_runs row (input_fp copies config_hash) in one
@@ -224,16 +212,10 @@ export interface HistoryStore {
   /** Complete original tracked-path snapshot; undefined means absent or
    * an incomplete scan, while an empty array is a complete empty
    * snapshot. An optional limit bounds the sorted rows read from storage. */
-  readonly manifest: (
-    scanId: string,
-    limit?: number,
-  ) => readonly ScanManifestEntry[] | undefined;
+  readonly manifest: (scanId: string, limit?: number) => readonly ScanManifestEntry[] | undefined;
   /** Point lookup in the manifest: undefined = no complete manifest,
    * null = complete manifest without `path`. */
-  readonly manifestEntry: (
-    scanId: string,
-    path: string,
-  ) => ScanManifestEntry | null | undefined;
+  readonly manifestEntry: (scanId: string, path: string) => ScanManifestEntry | null | undefined;
   /** Historical judgment overlay rows, keyed by finding_id. */
   readonly judgments: (scanId: string) => ReadonlyMap<string, JudgmentRecord>;
 
@@ -276,11 +258,7 @@ export interface HistoryStore {
    * (no skipped stream). Unlike `progress_json` it survives `resumeScan`
    * — an ordinary resume keeps skipping those streams. Throws on an
    * unknown scan and HistoryOwnershipError on a lost/mismatched owner. */
-  readonly setStreamSkipped: (
-    scanId: string,
-    skipped: readonly string[],
-    owner?: string,
-  ) => void;
+  readonly setStreamSkipped: (scanId: string, skipped: readonly string[], owner?: string) => void;
   /** Fenced soft write: terminal status, finished_at, summary JSON;
    * closes the scan's latest open kind='scan' run with the same status
    * and merges `runDetail` into its detail_json. One-shot: throws on a
@@ -309,9 +287,7 @@ export interface HistoryStore {
   readonly files: (scanId: string) => readonly HistoryFileRow[];
   /** File rows plus the ids of findings live on each path's current
    * content version. */
-  readonly consolidatedFiles: (
-    scanId: string,
-  ) => readonly ConsolidatedFileRow[];
+  readonly consolidatedFiles: (scanId: string) => readonly ConsolidatedFileRow[];
   /** Findings rows with no live path — superseded versions and
    * 'legacy:unknown' entries excluded from consolidated reads. */
   readonly staleFindingsCount: (scanId: string) => number;

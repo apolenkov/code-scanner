@@ -3,11 +3,7 @@ import { useRef, useState } from "react";
 import type { CreateScanResult, DashboardApi } from "../api/dashboard-api.js";
 import type { CreateScanRequest } from "../api/types.js";
 import type { FormError } from "../model/form-error.js";
-import {
-  serverErrorCode,
-  serverErrorField,
-  serverErrorIssues,
-} from "../model/form-error.js";
+import { serverErrorCode, serverErrorField, serverErrorIssues } from "../model/form-error.js";
 
 /** The scan POST with its busy flag and error state. Returns null on a
  * transport error or a re-entrant call — the error (if any) is already
@@ -36,9 +32,7 @@ export const useScanPost = (api: DashboardApi) => {
   // `busy` is React state: it is still false for a submit fired before the
   // re-render, so re-entrancy has to be guarded by a ref.
   const inFlight = useRef(false);
-  const post = async (
-    request: CreateScanRequest,
-  ): Promise<CreateScanResult | null> => {
+  const post = async (request: CreateScanRequest): Promise<CreateScanResult | null> => {
     if (inFlight.current) {
       return null;
     }

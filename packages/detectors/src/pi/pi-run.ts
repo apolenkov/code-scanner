@@ -82,8 +82,7 @@ const piProfile: ChildRunProfile = {
 export const runPiProcess = async (
   options: PiSpawnOptions,
   spawnImpl: PiSpawnFn = nodeSpawn,
-): Promise<PiRunResult> =>
-  runChild({ ...options, command: "pi" }, spawnImpl, piProfile);
+): Promise<PiRunResult> => runChild({ ...options, command: "pi" }, spawnImpl, piProfile);
 
 const KIB = 1024;
 const MIB = KIB * KIB;

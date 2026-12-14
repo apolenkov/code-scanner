@@ -30,9 +30,7 @@ describe("DeadlinePicker", () => {
   it("stops the minute timer when the deadline is cleared or the picker unmounts", () => {
     vi.setSystemTime(new Date(2026, 8, 22, 6, 58));
     const onChange = () => undefined;
-    const { rerender, unmount } = render(
-      <DeadlinePicker value="07:00" onChange={onChange} />,
-    );
+    const { rerender, unmount } = render(<DeadlinePicker value="07:00" onChange={onChange} />);
     expect(vi.getTimerCount()).toBe(1);
     rerender(<DeadlinePicker value={null} onChange={onChange} />);
     expect(vi.getTimerCount()).toBe(0);

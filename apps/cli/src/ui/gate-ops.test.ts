@@ -28,9 +28,7 @@ describe("skip lock loss", () => {
     const jobs = new Map([["s1", job]]);
     const skip = createSkipStream({
       lifecycle: { closed: false },
-      store: store as unknown as Parameters<
-        typeof createSkipStream
-      >[0]["store"],
+      store: store as unknown as Parameters<typeof createSkipStream>[0]["store"],
       jobs,
       retry: { retryOne: () => Promise.reject(new Error("unused")) },
     });

@@ -19,10 +19,7 @@ export interface DemoPlan {
 
 const FULL_DEMO_STREAMS = ["agw", "oss", "pi"] as const;
 
-export const planDemoRun = (
-  mode: DemoMode,
-  env: NodeJS.ProcessEnv,
-): DemoPlan => {
+export const planDemoRun = (mode: DemoMode, env: NodeJS.ProcessEnv): DemoPlan => {
   if (mode === "local") {
     return {
       mode,
@@ -32,9 +29,7 @@ export const planDemoRun = (
     };
   }
 
-  const missingCredentials = DEMO_CREDENTIAL_VARS.filter(
-    (name) => (env[name] ?? "").trim() === "",
-  );
+  const missingCredentials = DEMO_CREDENTIAL_VARS.filter((name) => (env[name] ?? "").trim() === "");
   return {
     mode,
     streams: FULL_DEMO_STREAMS,
@@ -57,9 +52,7 @@ export const parseDemoMode = (value: string | undefined): DemoMode => {
   throw new Error(`unknown demo mode: ${value}`);
 };
 
-export const missingCredentialsError = (
-  missing: readonly DemoCredentialVar[],
-): string =>
+export const missingCredentialsError = (missing: readonly DemoCredentialVar[]): string =>
   `Demo preflight failed: missing required environment variable${missing.length === 1 ? "" : "s"}: ${missing.join(", ")}`;
 
 export const EXTERNAL_STREAMS_WARNING =

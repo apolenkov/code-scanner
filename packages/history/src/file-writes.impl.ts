@@ -15,11 +15,7 @@ import {
 import type { FileWriteStatements } from "./file-write-statements.js";
 import { insertFindings, supersedeCheckedStreams } from "./finding-writes.js";
 import { fileFromRow, fileVerdictParts } from "./history-rows.js";
-import type {
-  GroupStreamStatus,
-  HistoryFileRow,
-  ScanRecord,
-} from "./history-store.js";
+import type { GroupStreamStatus, HistoryFileRow, ScanRecord } from "./history-store.js";
 import { piFieldsForGroup, piStreamStatusOf } from "./pi-file-state.js";
 import { persistResumeKeys } from "./resume-key-writes.js";
 import type { RunLock } from "./run-lock.js";
@@ -48,8 +44,7 @@ const fileState = (
   const row = ctx.stmts.fileByPath.get(scanId, path);
   const prior = row === undefined ? undefined : fileFromRow(row);
   const priorStreams =
-    prior === undefined ||
-    (groupSha256 !== undefined && prior.sha256 !== groupSha256)
+    prior === undefined || (groupSha256 !== undefined && prior.sha256 !== groupSha256)
       ? []
       : prior.streams;
   return { prior, streams: new Map(priorStreams) };
@@ -60,12 +55,8 @@ const fileState = (
  * latest-wins — the probe must be against the sha the row is about to
  * carry: group.sha256 for a group emission, the kept prior sha for a
  * read-phase row (the file was not read, its version did not move). */
-const storedFlagged = (
-  ctx: FileWritesCtx,
-  scanId: string,
-  path: string,
-  sha256: string,
-): boolean => ctx.stmts.pathFlagged.get(scanId, path, sha256)?.has === 1;
+const storedFlagged = (ctx: FileWritesCtx, scanId: string, path: string, sha256: string): boolean =>
+  ctx.stmts.pathFlagged.get(scanId, path, sha256)?.has === 1;
 
 const assertActiveRun = (
   ctx: FileWritesCtx,
@@ -78,14 +69,8 @@ const assertActiveRun = (
   }
   if (runId === undefined) return;
   const run = ctx.stmts.activeRunById.get(runId);
-  if (
-    run === undefined ||
-    String(run.scan_id) !== scanId ||
-    String(run.status) !== "running"
-  ) {
-    throw new Error(
-      "history: recordGroup runId must be an active run of this scan",
-    );
+  if (run === undefined || String(run.scan_id) !== scanId || String(run.status) !== "running") {
+    throw new Error("history: recordGroup runId must be an active run of this scan");
   }
 };
 
@@ -128,14 +113,7 @@ const groupFlagged = (
   prior: HistoryFileRow | undefined,
 ): boolean =>
   emission.findingPaths.has(path) ||
-  priorKeepsFlag(
-    ctx,
-    scanId,
-    group,
-    path,
-    prior,
-    emission.superseded.has(path),
-  ) ||
+  priorKeepsFlag(ctx, scanId, group, path, prior, emission.superseded.has(path)) ||
   clearedErrorStaysFlagged(ctx, scanId, group, path, prior);
 
 /** Merge one group's stream results with prior rows for the same bytes. */
@@ -231,8 +209,7 @@ const recordReadFile = (
   const flagged =
     file.verdict === "flagged" ||
     prior?.verdict === "flagged" ||
-    (prior?.verdict === "error" &&
-      storedFlagged(ctx, scanId, file.path, sha256));
+    (prior?.verdict === "error" && storedFlagged(ctx, scanId, file.path, sha256));
   const { verdict, skipReason, errorCode } = fileVerdictParts(
     file.verdict === "error" ? file.code : undefined,
     file.verdict === "skipped" ? file.reason : undefined,

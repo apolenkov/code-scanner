@@ -96,10 +96,7 @@ describe("piCoverageMatchesPaths", () => {
   });
 
   it("rejects an eligible path without a Pi state", () => {
-    const files = [
-      ...FILES,
-      { path: "bare.ts", verdict: "clean", findingIds: [] } as const,
-    ];
+    const files = [...FILES, { path: "bare.ts", verdict: "clean", findingIds: [] } as const];
     const coverage = { ...COVERAGE, eligible: 4 };
     expect(piCoverageMatchesPaths(coverage, files, 1)).toBe(false);
   });
@@ -128,14 +125,8 @@ describe("piCoverageMatchesPaths", () => {
   });
 
   it.each([
-    [
-      "carries a selection reason",
-      { ...excluded, piSelectionReason: "agw-oss-finding" },
-    ],
-    [
-      "is not a technical skip",
-      { piStatus: "not-selected", piReason: "file-excluded" },
-    ],
+    ["carries a selection reason", { ...excluded, piSelectionReason: "agw-oss-finding" }],
+    ["is not a technical skip", { piStatus: "not-selected", piReason: "file-excluded" }],
   ] as const)("rejects an excluded path that %s", (_case, state) => {
     const files = [
       ...FILES,

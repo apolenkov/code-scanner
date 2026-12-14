@@ -33,8 +33,7 @@ export const piProviderOf = (
 /** Names of the `pi` section fields that are not set. */
 export const missingPiProviderFields = (
   provider: PiProviderFileConfig | undefined,
-): readonly string[] =>
-  PI_PROVIDER_FIELDS.filter((field) => provider?.[field] === undefined);
+): readonly string[] => PI_PROVIDER_FIELDS.filter((field) => provider?.[field] === undefined);
 
 /** The identity of the Pi deployment a result belongs to: both fields pin
  * the exact bundle (spec detector-pi-agent-limits). */

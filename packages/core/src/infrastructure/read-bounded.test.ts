@@ -32,9 +32,7 @@ describe("readBoundedText", () => {
   it("rejects a file above the cap with the caller's message only", async () => {
     const path = join(await tempDir(), "big.txt");
     await writeFile(path, "SECRET-123456789");
-    const error = await readBoundedText(path, 8, MESSAGE).catch(
-      (error_: unknown) => error_,
-    );
+    const error = await readBoundedText(path, 8, MESSAGE).catch((error_: unknown) => error_);
     expect(error).toBeInstanceOf(NotBoundedFileError);
     expect((error as Error).message).toBe(MESSAGE);
   });
@@ -46,9 +44,9 @@ describe("readBoundedText", () => {
     await symlink(real, join(dir, "link.txt"));
     execFileSync("/usr/bin/mkfifo", [join(dir, "fifo")]);
     for (const name of ["link.txt", "fifo"]) {
-      await expect(
-        readBoundedText(join(dir, name), 8, MESSAGE),
-      ).rejects.toBeInstanceOf(NotBoundedFileError);
+      await expect(readBoundedText(join(dir, name), 8, MESSAGE)).rejects.toBeInstanceOf(
+        NotBoundedFileError,
+      );
     }
   });
 });

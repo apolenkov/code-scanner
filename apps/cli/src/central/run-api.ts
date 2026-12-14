@@ -7,11 +7,7 @@ import { OSS_TOOLS } from "@codescan/core";
 import type { ScanFinishStatus } from "@codescan/history";
 
 import type { CentralRunSession } from "./lease.js";
-import {
-  CENTRAL_HISTORY_LABEL,
-  CentralHistoryError,
-  OWNERSHIP_LOST,
-} from "./lease.js";
+import { CENTRAL_HISTORY_LABEL, CentralHistoryError, OWNERSHIP_LOST } from "./lease.js";
 import type { CentralRun, RunHistorySummary } from "./run.js";
 import { onProgress } from "./run-progress.js";
 
@@ -27,13 +23,7 @@ const scanRunUsageDetail = (summary: RunHistorySummary | undefined) =>
   summary === undefined ? {} : { runDetail: { usage: summary.usage } };
 
 const openScan =
-  ({
-    assertOwned,
-    state,
-    store,
-    scanId,
-    owner,
-  }: CentralRunSession): CentralRun["openScan"] =>
+  ({ assertOwned, state, store, scanId, owner }: CentralRunSession): CentralRun["openScan"] =>
   (input) => {
     assertOwned();
     if (state.runId !== undefined) {
@@ -45,13 +35,7 @@ const openScan =
   };
 
 const resumeScan =
-  ({
-    assertOwned,
-    state,
-    store,
-    scanId,
-    owner,
-  }: CentralRunSession): CentralRun["resumeScan"] =>
+  ({ assertOwned, state, store, scanId, owner }: CentralRunSession): CentralRun["resumeScan"] =>
   (input = {}) => {
     assertOwned();
     if (state.runId !== undefined) {
@@ -63,33 +47,17 @@ const resumeScan =
   };
 
 const openStreamRun =
-  ({
-    assertOwned,
-    state,
-    store,
-    scanId,
-    owner,
-  }: CentralRunSession): CentralRun["openStreamRun"] =>
+  ({ assertOwned, state, store, scanId, owner }: CentralRunSession): CentralRun["openStreamRun"] =>
   (input) => {
     assertOwned();
     if (state.runId !== undefined) {
       throw new Error(`${CENTRAL_HISTORY_LABEL} stream run is already open`);
     }
-    state.runId = store.openStreamRun(
-      scanId,
-      input.streamKey,
-      input.detectorFp,
-      input.inputFp,
-      {
-        owner,
-        ...(input.startedAt === undefined
-          ? {}
-          : { startedAt: input.startedAt }),
-        ...(input.doneAtStart === undefined
-          ? {}
-          : { doneAtStart: input.doneAtStart }),
-      },
-    );
+    state.runId = store.openStreamRun(scanId, input.streamKey, input.detectorFp, input.inputFp, {
+      owner,
+      ...(input.startedAt === undefined ? {} : { startedAt: input.startedAt }),
+      ...(input.doneAtStart === undefined ? {} : { doneAtStart: input.doneAtStart }),
+    });
     state.mode = "stream";
     state.streamKey = input.streamKey;
     return state.runId;
@@ -115,12 +83,7 @@ const mergeStreamSkipped =
     ) {
       throw new Error(`${CENTRAL_HISTORY_LABEL} stream run is not open`);
     }
-    store.mergeStreamSkipped(
-      scanId,
-      coverageDetectorId(streamKey),
-      paths,
-      owner,
-    );
+    store.mergeStreamSkipped(scanId, coverageDetectorId(streamKey), paths, owner);
   };
 
 const onGroupCompleted =
@@ -137,36 +100,21 @@ const onGroupCompleted =
   };
 
 const onReadPhaseVerdicts =
-  ({
-    assertOwned,
-    store,
-    scanId,
-    owner,
-  }: CentralRunSession): CentralRun["onReadPhaseVerdicts"] =>
+  ({ assertOwned, store, scanId, owner }: CentralRunSession): CentralRun["onReadPhaseVerdicts"] =>
   (files) => {
     assertOwned();
     store.recordReadVerdicts(scanId, files, { owner });
   };
 
 const recordManifest =
-  ({
-    assertOwned,
-    store,
-    scanId,
-    owner,
-  }: CentralRunSession): CentralRun["recordManifest"] =>
+  ({ assertOwned, store, scanId, owner }: CentralRunSession): CentralRun["recordManifest"] =>
   (entries) => {
     assertOwned();
     store.recordManifest(scanId, entries, owner);
   };
 
 const recordManifestHashes =
-  ({
-    assertOwned,
-    store,
-    scanId,
-    owner,
-  }: CentralRunSession): CentralRun["recordManifestHashes"] =>
+  ({ assertOwned, store, scanId, owner }: CentralRunSession): CentralRun["recordManifestHashes"] =>
   (hashes) => {
     assertOwned();
     store.recordManifestHashes(scanId, hashes, owner);
@@ -187,9 +135,7 @@ const finishStreamRun = (
       status,
       owner,
       ...usageDetail(summary),
-      ...(status === "completed"
-        ? { markStream: coverageDetectorId(streamKey) }
-        : {}),
+      ...(status === "completed" ? { markStream: coverageDetectorId(streamKey) } : {}),
     })
   ) {
     state.failure = true;

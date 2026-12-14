@@ -11,13 +11,9 @@ export const queueFailureMessage = (code: QueueFailureCode): string =>
 
 export const queueTerminalError = (ticket: QueuedScanRecord): UiApiError => {
   const code =
-    ticket.state === "cancelled"
-      ? "not-queued"
-      : (ticket.errorCode ?? "preflight-failed");
+    ticket.state === "cancelled" ? "not-queued" : (ticket.errorCode ?? "preflight-failed");
   return new UiApiError(
     code,
-    code === "not-queued"
-      ? "the queued scan was cancelled"
-      : queueFailureMessage(code),
+    code === "not-queued" ? "the queued scan was cancelled" : queueFailureMessage(code),
   );
 };

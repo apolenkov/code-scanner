@@ -51,11 +51,7 @@ const piLabel = (finding: ViewerFinding): string => {
     .join("; ");
 };
 
-export const TechnicalDetails = ({
-  finding,
-}: {
-  readonly finding: ViewerFinding;
-}) => (
+export const TechnicalDetails = ({ finding }: { readonly finding: ViewerFinding }) => (
   <details className="mt-1 text-xs">
     <summary className="cursor-pointer text-ink-2">How it was found</summary>
     <dl className="mt-1 grid gap-x-3 gap-y-1 sm:grid-cols-[auto_1fr]">

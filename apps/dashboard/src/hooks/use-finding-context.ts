@@ -16,11 +16,8 @@ type FindingContextStatus = "idle" | "loading" | "loaded" | "error";
  * Lives in component memory (one map per file view), never in storage. */
 export type ContextSession = Map<string, ContextResponse>;
 
-const contextSessionKey = (
-  scanId: string,
-  path: string,
-  line: number,
-): string => `${scanId}:${path}:${line}`;
+const contextSessionKey = (scanId: string, path: string, line: number): string =>
+  `${scanId}:${path}:${line}`;
 
 /** Client queue: one context request at a time, no storm on fast expands. */
 // eslint-disable-next-line no-restricted-syntax -- queue tail advances per request
@@ -67,14 +64,10 @@ const useFlight = (): Flight => {
   const invalidate = useCallback((): void => {
     seq.current += 1;
   }, []);
-  return useMemo(
-    () => ({ begin, current, invalidate }),
-    [begin, current, invalidate],
-  );
+  return useMemo(() => ({ begin, current, invalidate }), [begin, current, invalidate]);
 };
 
-const isFresh = (flight: Flight, mine: number): boolean =>
-  mine === flight.current();
+const isFresh = (flight: Flight, mine: number): boolean => mine === flight.current();
 
 interface ContextSettle {
   readonly setStatus: (status: FindingContextStatus) => void;
@@ -135,9 +128,7 @@ const requestContext = (
   const mine = flight.begin();
   settle.setStatus("loading");
   settle.setError(undefined);
-  void enqueueContext(() =>
-    fetchWhenFresh(api, scanId, path, line, flight, mine),
-  )
+  void enqueueContext(() => fetchWhenFresh(api, scanId, path, line, flight, mine))
     .then((response) => {
       if (response === undefined) {
         return;

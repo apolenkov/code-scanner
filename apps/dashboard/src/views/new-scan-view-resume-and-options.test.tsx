@@ -3,13 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { DashboardApi } from "../api/dashboard-api.js";
 import { makeScanDetail } from "../test-utils/fixtures.js";
-import {
-  fillPath,
-  getInput,
-  makeApi,
-  OPTIONS,
-  renderNewScan,
-} from "./new-scan-view.fixture.js";
+import { fillPath, getInput, makeApi, OPTIONS, renderNewScan } from "./new-scan-view.fixture.js";
 
 describe("NewScanView", () => {
   afterEach(() => {
@@ -23,17 +17,14 @@ describe("NewScanView", () => {
 
   it("keeps target edits when resumed OSS defaults arrive late", async () => {
     const api = makeApi();
-    const options =
-      Promise.withResolvers<Awaited<ReturnType<DashboardApi["streams"]>>>();
+    const options = Promise.withResolvers<Awaited<ReturnType<DashboardApi["streams"]>>>();
     vi.mocked(api.streams).mockReturnValue(options.promise);
     vi.mocked(api.scan).mockResolvedValue(
       makeScanDetail({ targetDir: "/repo/original", streams: ["oss"] }),
     );
     renderNewScan(api, { resume: "s1" });
     const field = await screen.findByLabelText(/target directory/i);
-    await waitFor(() =>
-      expect(getInput(/target directory/i).value).toBe("/repo/original"),
-    );
+    await waitFor(() => expect(getInput(/target directory/i).value).toBe("/repo/original"));
     fireEvent.change(field, { target: { value: "/repo/edited" } });
     await act(async () => {
       options.resolve({ options: OPTIONS });
@@ -64,9 +55,7 @@ describe("NewScanView", () => {
       }),
     );
     const harness = renderNewScan(api, { view: "new", resume: "s1" });
-    await waitFor(() =>
-      expect(getInput(/target directory/i).value).toBe("/repo/erp"),
-    );
+    await waitFor(() => expect(getInput(/target directory/i).value).toBe("/repo/erp"));
     await waitFor(() => expect(getInput("OSS bundle").checked).toBe(true));
     expect(getInput("gitleaks").checked).toBe(true);
     expect(getInput("fio names").checked).toBe(false);
@@ -97,9 +86,7 @@ describe("NewScanView", () => {
       }),
     );
     renderNewScan(api, { view: "new", resume: "s1" });
-    await waitFor(() =>
-      expect(getInput(/target directory/i).value).toBe("/repo/erp"),
-    );
+    await waitFor(() => expect(getInput(/target directory/i).value).toBe("/repo/erp"));
     await waitFor(() => expect(getInput("OSS bundle").checked).toBe(true));
     expect(getInput("gitleaks").checked).toBe(true);
     expect(getInput("fio names").checked).toBe(true);
@@ -134,9 +121,7 @@ describe("NewScanView", () => {
       filesModified: 0,
     });
     renderNewScan(api, { resume: "s1" });
-    await waitFor(() =>
-      expect(getInput(/target directory/i).value).toBe("/repo/erp"),
-    );
+    await waitFor(() => expect(getInput(/target directory/i).value).toBe("/repo/erp"));
     expect(await screen.findByText(/repository changed/i)).toBeDefined();
     const start = screen.getByRole("button", { name: /start scan/i });
     expect(start).toHaveProperty("disabled", true);
@@ -159,9 +144,7 @@ describe("NewScanView", () => {
     fireEvent.click(screen.getByLabelText(/reveal excerpts/i));
     fireEvent.click(screen.getByRole("button", { name: /start scan/i }));
     await waitFor(() =>
-      expect(api.createScan).toHaveBeenCalledWith(
-        expect.objectContaining({ reveal: true }),
-      ),
+      expect(api.createScan).toHaveBeenCalledWith(expect.objectContaining({ reveal: true })),
     );
   });
 
@@ -173,9 +156,7 @@ describe("NewScanView", () => {
 
   it("explains Pi pins once Pi is selected", async () => {
     renderNewScan(makeApi(), { streams: ["oss"] });
-    fireEvent.click(
-      await screen.findByRole("checkbox", { name: "pi secrets" }),
-    );
+    fireEvent.click(await screen.findByRole("checkbox", { name: "pi secrets" }));
     const hint = await screen.findByLabelText(/pin status/i);
     expect(hint.textContent).toMatch(/modelRevision.*routeFingerprint/s);
     expect(hint.textContent).not.toMatch(/laya/i);

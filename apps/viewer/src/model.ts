@@ -64,8 +64,7 @@ export const filterFiles = (
   files.filter(
     (file) =>
       (filter.flagged === null || fileFlagged(file) === filter.flagged) &&
-      (filter.directory === null ||
-        directoryOf(file.path) === filter.directory) &&
+      (filter.directory === null || directoryOf(file.path) === filter.directory) &&
       (filter.verdict === null || file.verdict === filter.verdict),
   );
 
@@ -96,11 +95,7 @@ const queryOf = (q: string | null): string => q?.trim().toLowerCase() ?? "";
 /** Finding-level predicates shared by filterFindings and groupFiles:
  * kind/detector/severity equality plus the q substring over path, kind and
  * excerpt. File-level fields (verdict, directory) are applied separately. */
-const findingFieldMatch = (
-  finding: ViewerFinding,
-  filter: FindingFilter,
-  query: string,
-): boolean =>
+const findingFieldMatch = (finding: ViewerFinding, filter: FindingFilter, query: string): boolean =>
   (filter.kind === null || finding.kind === filter.kind) &&
   (filter.detector === null || finding.detectors.includes(filter.detector)) &&
   (filter.severity === null || finding.severity === filter.severity) &&
@@ -129,11 +124,7 @@ const verdictIndex = (files: readonly ViewerFile[]): VerdictIndex => {
   return { byPath, byId };
 };
 
-const verdictMatch = (
-  finding: ViewerFinding,
-  verdict: string,
-  index: VerdictIndex,
-): boolean =>
+const verdictMatch = (finding: ViewerFinding, verdict: string, index: VerdictIndex): boolean =>
   finding.paths.some((path) => index.byPath.get(path) === verdict) ||
   (index.byId.get(finding.id)?.has(verdict) ?? false);
 
@@ -151,18 +142,14 @@ export const filterFindings = (
       (finding) =>
         findingFieldMatch(finding, filter, query) &&
         (filter.directory === null ||
-          finding.paths.some(
-            (path) => directoryOf(path) === filter.directory,
-          )) &&
-        (verdict === null ||
-          (index !== null && verdictMatch(finding, verdict, index))),
+          finding.paths.some((path) => directoryOf(path) === filter.directory)) &&
+        (verdict === null || (index !== null && verdictMatch(finding, verdict, index))),
     ),
     sortBy,
   );
 };
 
-export type GroupBy =
-  "none" | "file" | "kind" | "detector" | "severity" | "directory";
+export type GroupBy = "none" | "file" | "kind" | "detector" | "severity" | "directory";
 
 /** Finding-keyed groupings accepted by groupFindings; "file" is files-first
  * and lives in groupFiles so zero-finding files keep their rows. */
@@ -175,10 +162,7 @@ export interface FindingGroup {
   readonly file?: ViewerFile;
 }
 
-const findingGroupKey = (
-  finding: ViewerFinding,
-  by: FindingGroupBy,
-): string => {
+const findingGroupKey = (finding: ViewerFinding, by: FindingGroupBy): string => {
   switch (by) {
     case "kind":
       return finding.kind;
@@ -229,20 +213,14 @@ export const groupFiles = (
 ): readonly FindingGroup[] => {
   const query = queryOf(filter.q);
   const findingFiltered =
-    filter.kind !== null ||
-    filter.detector !== null ||
-    filter.severity !== null ||
-    query !== "";
+    filter.kind !== null || filter.detector !== null || filter.severity !== null || query !== "";
   return [...files]
     .sort((a, b) => compareText(a.path, b.path))
     .flatMap((file) => {
       if (filter.verdict !== null && file.verdict !== filter.verdict) {
         return [];
       }
-      if (
-        filter.directory !== null &&
-        directoryOf(file.path) !== filter.directory
-      ) {
+      if (filter.directory !== null && directoryOf(file.path) !== filter.directory) {
         return [];
       }
       const items = sortFindings(
@@ -263,9 +241,8 @@ export const groupFiles = (
 export const distinct = (values: readonly string[]): readonly string[] =>
   [...new Set(values)].sort((a, b) => a.localeCompare(b));
 
-export const fileDirectories = (
-  files: readonly ViewerFile[],
-): readonly string[] => distinct(files.map((f) => directoryOf(f.path)));
+export const fileDirectories = (files: readonly ViewerFile[]): readonly string[] =>
+  distinct(files.map((f) => directoryOf(f.path)));
 
 /** Findings attributed to a file: union of the file's findingIds and the
  * finding's duplicate-group paths — a multi-path finding lands on every
@@ -276,9 +253,7 @@ export const findingsForFile = (
 ): readonly ViewerFinding[] => {
   const ids = new Set(file.findingIds);
   return findings
-    .filter(
-      (finding) => ids.has(finding.id) || finding.paths.includes(file.path),
-    )
+    .filter((finding) => ids.has(finding.id) || finding.paths.includes(file.path))
     .sort(compareFindings);
 };
 

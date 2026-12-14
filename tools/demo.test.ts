@@ -3,15 +3,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  type MockInstance,
-  vi,
-} from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   loadDemoEnvironment: vi.fn(),
@@ -43,10 +35,7 @@ import { main } from "./demo.js";
 import { DEMO_EXPECTED_FILE_COUNT, DEMO_WORK_ROOT } from "./demo-paths.js";
 import type { DemoRunSummary } from "./demo-report.js";
 
-const PATHS = Array.from(
-  { length: DEMO_EXPECTED_FILE_COUNT },
-  (_, index) => `file-${index}.txt`,
-);
+const PATHS = Array.from({ length: DEMO_EXPECTED_FILE_COUNT }, (_, index) => `file-${index}.txt`);
 const PRIVATE_FILE_MODE = 0o600;
 const PERMISSION_BITS = 0o777;
 
@@ -106,10 +95,7 @@ describe("demo main", () => {
 
     expect(mocks.loadDemoEnvironment).toHaveBeenCalledOnce();
     expect(mocks.warnDemoMode).toHaveBeenCalledWith("full");
-    expect(mocks.createDemoRunDir).toHaveBeenCalledWith(
-      DEMO_WORK_ROOT,
-      expect.any(Function),
-    );
+    expect(mocks.createDemoRunDir).toHaveBeenCalledWith(DEMO_WORK_ROOT, expect.any(Function));
     expect(mocks.preflightDemo).toHaveBeenCalledWith("full", process.env);
     const [first, second] = mocks.executeDemoScan.mock.calls.map(
       ([scan]) => scan as Record<string, unknown>,
@@ -132,9 +118,7 @@ describe("demo main", () => {
     });
 
     const comparisonPath = join(runDir, "comparison.json");
-    const comparison: unknown = JSON.parse(
-      await readFile(comparisonPath, "utf8"),
-    );
+    const comparison: unknown = JSON.parse(await readFile(comparisonPath, "utf8"));
     expect(comparison).toMatchObject({
       schemaVersion: 1,
       runId: basename(runDir),
@@ -148,9 +132,7 @@ describe("demo main", () => {
       reports: { before: "before/index.html", after: "after/index.html" },
       gitShas: { before: "before-sha", after: "after-sha" },
     });
-    expect((await stat(comparisonPath)).mode & PERMISSION_BITS).toBe(
-      PRIVATE_FILE_MODE,
-    );
+    expect((await stat(comparisonPath)).mode & PERMISSION_BITS).toBe(PRIVATE_FILE_MODE);
     const output = log.mock.calls.map(([line]) => String(line)).join("\n");
     expect(output).toContain("Before before-sha: 7 findings.");
     expect(output).toContain("After  after-sha: 1 findings.");
@@ -172,9 +154,7 @@ describe("demo main", () => {
   });
 
   it("defaults to the first command-line argument", async () => {
-    const argv = vi
-      .spyOn(process, "argv", "get")
-      .mockReturnValue(["node", "x", "local"]);
+    const argv = vi.spyOn(process, "argv", "get").mockReturnValue(["node", "x", "local"]);
 
     await main();
 
@@ -239,9 +219,7 @@ describe("demo entry point", () => {
   });
 
   it("reports a failing run on stderr and sets the exit code", async () => {
-    const error = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => undefined);
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     process.argv = [
       originalArgv[0] ?? "node",
       fileURLToPath(new URL("./demo.ts", import.meta.url)),

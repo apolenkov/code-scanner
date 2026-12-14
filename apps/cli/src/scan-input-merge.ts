@@ -66,10 +66,8 @@ const REPO_LOCAL_STRIPPED_KEYS = [
 ] as const satisfies readonly (keyof ScanFileConfig)[];
 
 const warnIgnored = (ignored: readonly string[], io: Io): void => {
-  const isRemoved = (key: string): boolean =>
-    (REMOVED_KEYS as readonly string[]).includes(key);
-  const quote = (keys: readonly string[]): string =>
-    keys.map((key) => `"${key}"`).join(", ");
+  const isRemoved = (key: string): boolean => (REMOVED_KEYS as readonly string[]).includes(key);
+  const quote = (keys: readonly string[]): string => keys.map((key) => `"${key}"`).join(", ");
   const removed = ignored.filter(isRemoved);
   const trusted = ignored.filter((key) => !isRemoved(key));
   if (trusted.length > 0) {
@@ -99,9 +97,7 @@ export const untrustedFileConfig = (
   if (file === undefined || args.configPath !== undefined) {
     return file;
   }
-  const ignored: string[] = REPO_LOCAL_STRIPPED_KEYS.filter(
-    (key) => file[key] !== undefined,
-  );
+  const ignored: string[] = REPO_LOCAL_STRIPPED_KEYS.filter((key) => file[key] !== undefined);
   // The provider fields live in the `pi` section of the file.
   if (file.piProvider !== undefined && !ignored.includes("pi")) {
     ignored.push("pi");
@@ -114,28 +110,16 @@ export const untrustedFileConfig = (
   // shortcut and reach the scan as-is.
   if (ignored.length > 0) warnIgnored(ignored, io);
   return {
-    ...(file.schemaVersion === undefined
-      ? {}
-      : { schemaVersion: file.schemaVersion }),
-    ...(file.concurrency === undefined
-      ? {}
-      : { concurrency: file.concurrency }),
-    ...(file.cache?.enabled === undefined
-      ? {}
-      : { cache: { enabled: file.cache.enabled } }),
+    ...(file.schemaVersion === undefined ? {} : { schemaVersion: file.schemaVersion }),
+    ...(file.concurrency === undefined ? {} : { concurrency: file.concurrency }),
+    ...(file.cache?.enabled === undefined ? {} : { cache: { enabled: file.cache.enabled } }),
   };
 };
 
-const removedConfigKey = (
-  args: ScanArgs,
-  file: ScanFileConfig | undefined,
-): string | undefined =>
-  args.configPath === undefined
-    ? undefined
-    : REMOVED_KEYS.find((key) => file?.[key] !== undefined);
+const removedConfigKey = (args: ScanArgs, file: ScanFileConfig | undefined): string | undefined =>
+  args.configPath === undefined ? undefined : REMOVED_KEYS.find((key) => file?.[key] !== undefined);
 
-type MergedScanConfig =
-  { readonly exitCode: number } | { readonly config: ResolvedScanConfig };
+type MergedScanConfig = { readonly exitCode: number } | { readonly config: ResolvedScanConfig };
 
 /** Flags > file > defaults merge plus the stream-name check; an exitCode
  * result is the already-reported exit code. oss workers follow the host

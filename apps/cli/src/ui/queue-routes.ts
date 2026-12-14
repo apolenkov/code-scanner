@@ -23,20 +23,13 @@ export const dispatchQueueRoute = async (
 ): Promise<void> => {
   const queue = ctx.runManager?.queue;
   if (queue === undefined)
-    throw new UiApiError(
-      "run-manager-unavailable",
-      "the scan queue is unavailable",
-    );
+    throw new UiApiError("run-manager-unavailable", "the scan queue is unavailable");
   const ticketId = segments[2] ?? "";
   const read = req.method === "GET" || req.method === "HEAD";
   const { collection, ticket, cancel } = routeShape(segments);
   res.setHeader("cache-control", "no-store");
   if (read && (collection || ticket)) {
-    sendUiJson(
-      res,
-      HTTP_OK,
-      ticket ? queue.ticket(ticketId) : queue.snapshot(),
-    );
+    sendUiJson(res, HTTP_OK, ticket ? queue.ticket(ticketId) : queue.snapshot());
   } else if (req.method === "POST" && cancel) {
     await ctx.readJsonBody(req);
     queue.cancel(ticketId);

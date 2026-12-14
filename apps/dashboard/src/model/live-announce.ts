@@ -16,7 +16,6 @@ export const nextAnnouncement = (
   now: number,
   urgent: boolean,
 ): Announced =>
-  candidate === prev.text ||
-  (prev.text !== "" && !urgent && now - prev.at < LIVE_THROTTLE_MS)
+  candidate === prev.text || (prev.text !== "" && !urgent && now - prev.at < LIVE_THROTTLE_MS)
     ? prev
     : { text: candidate, at: now };

@@ -51,9 +51,7 @@ export class HistoryOwnershipError extends Error {
  * `GroupScan.perStream` carries ("checked" | "skipped" | "error"). Derived
  * from `GroupCompleted` so this package tracks the core type instead of
  * re-declaring it (the barrel does not re-export `StreamStatus`). */
-export type GroupStreamStatus = NonNullable<
-  ReturnType<GroupCompleted["scan"]["perStream"]["get"]>
->;
+export type GroupStreamStatus = NonNullable<ReturnType<GroupCompleted["scan"]["perStream"]["get"]>>;
 
 export const GROUP_STREAM_STATUSES = [
   "checked",

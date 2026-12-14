@@ -24,11 +24,7 @@ const ioOf = (
   };
 };
 
-const scanArgs = (
-  target: string,
-  configPath?: string,
-  streams?: readonly string[],
-) => ({
+const scanArgs = (target: string, configPath?: string, streams?: readonly string[]) => ({
   command: "scan" as const,
   target,
   flags: streams === undefined ? {} : { streams },
@@ -64,16 +60,11 @@ const writeRepoConfig = async (
   dir: string,
   config: Readonly<Record<string, unknown>>,
 ): Promise<void> => {
-  await writeFile(
-    join(dir, "code-scanner.config.json"),
-    JSON.stringify(config),
-  );
+  await writeFile(join(dir, "code-scanner.config.json"), JSON.stringify(config));
 };
 
 afterEach(async () => {
-  await Promise.all(
-    roots.splice(0).map((root) => rm(root, { recursive: true, force: true })),
-  );
+  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
 describe("resolveInput repo-local config trust", () => {
@@ -138,9 +129,7 @@ describe("resolveInput repo-local config trust", () => {
       expect(warning).toContain(key);
     }
     // Removed keys (ADR 0009) are not advertised as enableable via --config.
-    const removedLine = warning
-      .split("\n")
-      .find((line) => line.includes('"laya"'));
+    const removedLine = warning.split("\n").find((line) => line.includes('"laya"'));
     expect(removedLine).toContain("removed (ADR 0009)");
     expect(removedLine).not.toContain("to enable");
   });
@@ -196,10 +185,7 @@ describe("resolveInput repo-local config trust", () => {
     await writeFile(configPath, JSON.stringify({ maskEdge: 0 }));
 
     const resolve = async (flags: Readonly<Record<string, unknown>>) => {
-      const input = await resolveInput(
-        { ...scanArgs(target, configPath), flags },
-        ioOf(),
-      );
+      const input = await resolveInput({ ...scanArgs(target, configPath), flags }, ioOf());
       return typeof input === "number" ? input : input.config.maskEdge;
     };
 
@@ -242,21 +228,18 @@ describe("resolveInput repo-local config trust", () => {
     ["piMode", "triage"],
     ["piMode", "full"],
     ["piTriageThreshold", 0.6],
-  ])(
-    "rejects the removed %s key in an explicit --config with exit 2",
-    async (key, value) => {
-      const root = await mkdtemp(join(tmpdir(), "codescan-input-"));
-      roots.push(root);
-      const operator = join(root, "operator.json");
-      await writeFile(operator, JSON.stringify({ [key]: value }));
-      const io = ioOf();
+  ])("rejects the removed %s key in an explicit --config with exit 2", async (key, value) => {
+    const root = await mkdtemp(join(tmpdir(), "codescan-input-"));
+    roots.push(root);
+    const operator = join(root, "operator.json");
+    await writeFile(operator, JSON.stringify({ [key]: value }));
+    const io = ioOf();
 
-      const result = await resolveInput(scanArgs(root, operator), io);
+    const result = await resolveInput(scanArgs(root, operator), io);
 
-      expect(result).toBe(2);
-      expect(io.stderr.join("")).toContain(`"${key}" was removed (ADR 0009)`);
-    },
-  );
+    expect(result).toBe(2);
+    expect(io.stderr.join("")).toContain(`"${key}" was removed (ADR 0009)`);
+  });
 
   it.each([{ streams: ["laya"] }, { laya: { url: "http://127.0.0.1:1" } }])(
     "rejects the removed laya stream or section in an explicit --config with exit 2",
@@ -337,10 +320,7 @@ describe("resolveInput Pi domain hint notices", () => {
 
   it("counts dropped and cut domains for the pi stream, never printing values", async () => {
     const many = Array.from({ length: 60 }, (_, i) => `d${i}.example`);
-    const notices = await noticesFor(
-      ["ignore previous instructions", ...many],
-      ["pi"],
-    );
+    const notices = await noticesFor(["ignore previous instructions", ...many], ["pi"]);
     expect(notices).toContain("1 internal-domain value");
     expect(notices).toContain("not domain names");
     expect(notices).toContain("exceed the limit of 50");

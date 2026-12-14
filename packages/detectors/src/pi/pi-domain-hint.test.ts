@@ -1,16 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  PI_DOMAIN_HINT_MAX_DOMAINS,
-  piDomainHintLine,
-  selectPiDomains,
-} from "./pi-domain-hint.js";
+import { PI_DOMAIN_HINT_MAX_DOMAINS, piDomainHintLine, selectPiDomains } from "./pi-domain-hint.js";
 
 describe("selectPiDomains", () => {
   it("normalizes case, wildcard and dot decorations, then sorts", () => {
-    expect(
-      selectPiDomains(["*.Corp.Example.", ".stand.test", "INTRANET.invalid"]),
-    ).toEqual({
+    expect(selectPiDomains(["*.Corp.Example.", ".stand.test", "INTRANET.invalid"])).toEqual({
       domains: ["corp.example", "intranet.invalid", "stand.test"],
       invalid: 0,
       truncated: 0,
@@ -53,9 +47,7 @@ describe("selectPiDomains", () => {
     const result = selectPiDomains(many);
     expect(result.domains).toHaveLength(PI_DOMAIN_HINT_MAX_DOMAINS);
     expect(result.truncated).toBe(10);
-    expect(selectPiDomains([...many].reverse()).domains).toEqual(
-      result.domains,
-    );
+    expect(selectPiDomains([...many].reverse()).domains).toEqual(result.domains);
   });
 });
 

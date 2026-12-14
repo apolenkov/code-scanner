@@ -27,8 +27,6 @@ export const safeStart = (text: string, start: number, base: number): number =>
  * surrogate pair; the next safe range covers the whole pair, possibly
  * starting exactly where the prior range ends. Never moves below `start`. */
 export const safeEnd = (text: string, end: number, start: number): number =>
-  end > start &&
-  isHighSurrogate(text.charCodeAt(end - 1)) &&
-  isLowSurrogate(text.charCodeAt(end))
+  end > start && isHighSurrogate(text.charCodeAt(end - 1)) && isLowSurrogate(text.charCodeAt(end))
     ? end - 1
     : end;

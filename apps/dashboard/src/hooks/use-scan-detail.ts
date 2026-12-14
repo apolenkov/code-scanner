@@ -14,10 +14,7 @@ import type { NavMode } from "./use-url-state.js";
 /** Data and actions behind the scan-detail view: scan + catalog + stream
  * options resources, the add-stream job bookkeeping and report export. */
 
-const isLive = (
-  scan: ApiScanDetail | undefined,
-  pendingJobId: number | undefined,
-): boolean =>
+const isLive = (scan: ApiScanDetail | undefined, pendingJobId: number | undefined): boolean =>
   scan !== undefined &&
   ((scan.status === "running" && scan.interrupted !== true) ||
     scan.activeJob !== null ||
@@ -66,10 +63,7 @@ const useAdaptedFiles = (data: CatalogData | undefined) =>
   } => {
     try {
       return {
-        files:
-          data === undefined
-            ? []
-            : toViewerFileVerdicts(data.fileRows, data.findings),
+        files: data === undefined ? [] : toViewerFileVerdicts(data.fileRows, data.findings),
         error: undefined,
       };
     } catch (error: unknown) {
@@ -84,9 +78,7 @@ const useStreamOptions = (api: DashboardApi) =>
  * the progress channel reports a terminal status (refreshAfterJob). */
 const useStartedJob = (reload: () => void) => {
   const [lastJobId, setLastJobId] = useState<number | undefined>(undefined);
-  const [pendingJobId, setPendingJobId] = useState<number | undefined>(
-    undefined,
-  );
+  const [pendingJobId, setPendingJobId] = useState<number | undefined>(undefined);
   const refreshAfterJob = (): void => {
     setPendingJobId(undefined);
     reload();
@@ -163,11 +155,7 @@ export const useScanDetail = ({ api, scanId, url, setUrl }: ScanDetailDeps) => {
   const stopJobId = job.lastJobId ?? scanResource.data?.runs.at(-1)?.runId;
   const stopRequest = useStopRequest(api, scanId, reloadScan, stopJobId);
   const adapted = useAdaptedFiles(catalogResource.data);
-  const derived = detailDerived(
-    scanResource.data,
-    job.pendingJobId,
-    streamOptions.data,
-  );
+  const derived = detailDerived(scanResource.data, job.pendingJobId, streamOptions.data);
   useCatalogPoll(derived.showLive, catalogResource.poll);
   return {
     scanResource,

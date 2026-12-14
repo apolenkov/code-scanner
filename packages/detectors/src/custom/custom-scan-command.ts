@@ -21,12 +21,7 @@ import type { CustomWireFinding } from "./command-jsonl.js";
 import { parseCustomJsonl } from "./command-jsonl.js";
 import { CUSTOM_DIAG } from "./custom.errors.js";
 import type { CustomCommandConfig } from "./custom-config.js";
-import {
-  DEFAULT_CONFIDENCE,
-  diag,
-  errorResult,
-  toRaw,
-} from "./custom-result.js";
+import { DEFAULT_CONFIDENCE, diag, errorResult, toRaw } from "./custom-result.js";
 import { verifyCommandExcerpt } from "./excerpt-verify.js";
 
 const verifyWireFinding = (
@@ -47,10 +42,7 @@ const commandDiagnostics = (
   const diagnostics: ScanDiagnostic[] = [];
   if (parsed.invalidLines > 0) {
     diagnostics.push(
-      diag(
-        CUSTOM_DIAG.lineInvalid,
-        `${parsed.invalidLines} stdout line(s) are not valid verdicts`,
-      ),
+      diag(CUSTOM_DIAG.lineInvalid, `${parsed.invalidLines} stdout line(s) are not valid verdicts`),
     );
   }
   const dropped = parsed.findings.length - verifiedCount;
@@ -96,10 +88,7 @@ export const scanCommand = async (
 ): Promise<DetectorResult> => {
   const { version, spawnImpl } = context;
   try {
-    const run = await runCustomCommand(
-      commandRunOptions(input, config, context),
-      spawnImpl,
-    );
+    const run = await runCustomCommand(commandRunOptions(input, config, context), spawnImpl);
     const parsed = parseCustomJsonl(run.stdout);
     const verified = parsed.findings.flatMap((finding) =>
       verifyWireFinding(finding, input.item.text),

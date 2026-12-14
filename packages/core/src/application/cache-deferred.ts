@@ -14,9 +14,7 @@ export interface DeferredCacheStore {
   discard(): void;
 }
 
-export const createDeferredCacheStore = (
-  inner: CacheStore,
-): DeferredCacheStore => {
+export const createDeferredCacheStore = (inner: CacheStore): DeferredCacheStore => {
   const held = new Map<string, StoredDetectorResult>();
   return {
     store: {

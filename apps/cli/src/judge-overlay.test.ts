@@ -62,12 +62,7 @@ describe("judge overlay", () => {
     const result = applyJudgmentOverlay(
       [base],
       [{ path: "src/a.ts", sha256: "a".repeat(64) }],
-      new Map([
-        [
-          base.id,
-          { inputHash, judgeFp: historicJevFingerprint(), confidence: "low" },
-        ],
-      ]),
+      new Map([[base.id, { inputHash, judgeFp: historicJevFingerprint(), confidence: "low" }]]),
       historicJevFingerprint(),
     );
 
@@ -99,14 +94,10 @@ describe("judge overlay", () => {
       )[0];
 
     expect(apply(base, "b".repeat(64))?.confidence).toBe("high");
+    expect(apply(finding({ detectors: ["oss", "agw", "pi"] }), fileSha)?.confidence).toBe("high");
     expect(
-      apply(finding({ detectors: ["oss", "agw", "pi"] }), fileSha)?.confidence,
-    ).toBe("high");
-    expect(
-      apply(
-        finding({ detectors: ["agw", "pi"], detectorVersion: "agw@2.0.0" }),
-        fileSha,
-      )?.confidence,
+      apply(finding({ detectors: ["agw", "pi"], detectorVersion: "agw@2.0.0" }), fileSha)
+        ?.confidence,
     ).toBe("high");
   });
 
@@ -115,10 +106,7 @@ describe("judge overlay", () => {
     const base = finding({ excerpt: "P****** N****" });
     const row = {
       findingId: base.id,
-      inputHash: judgmentInputHash(
-        base,
-        new Map([["src/a.ts", "a".repeat(64)]]),
-      ),
+      inputHash: judgmentInputHash(base, new Map([["src/a.ts", "a".repeat(64)]])),
       confidence: "medium" as const,
     };
 

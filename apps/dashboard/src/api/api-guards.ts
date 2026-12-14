@@ -14,12 +14,7 @@ import {
   opt,
 } from "./api-predicates.js";
 import type { ExportResult, StopAck, StreamJob } from "./dashboard-api.js";
-import {
-  isPiCoverage,
-  isPiFileEvidence,
-  isPiProvenance,
-  isPiReview,
-} from "./pi-report-guards.js";
+import { isPiCoverage, isPiFileEvidence, isPiProvenance, isPiReview } from "./pi-report-guards.js";
 import type {
   AddedStream,
   ApiFileRow,
@@ -45,9 +40,7 @@ import type {
  * ApiError("invalid-response"). Type-only imports keep the core runtime
  * barrel (Node adapters) out of the browser bundle. */
 
-const isCoverageMap = (
-  value: unknown,
-): value is Readonly<Record<string, StreamCoverage>> =>
+const isCoverageMap = (value: unknown): value is Readonly<Record<string, StreamCoverage>> =>
   isRecord(value) &&
   Object.values(value).every(
     (coverage) =>
@@ -105,8 +98,7 @@ export const isProgress = (v: unknown): v is ProgressDto =>
   [v.done, v.total].every(isNumber) &&
   isCoverageMap(v.perStream) &&
   (v.streamActivity === undefined ||
-    (isRecord(v.streamActivity) &&
-      Object.values(v.streamActivity).every(isNumber))) &&
+    (isRecord(v.streamActivity) && Object.values(v.streamActivity).every(isNumber))) &&
   isRecord(v.phase) &&
   isString(v.phase.name) &&
   opt(v.phase.detail, isString) &&
@@ -152,8 +144,7 @@ const isScanDetail = (v: unknown): v is ApiScanDetail =>
   isScanSummary(v);
 
 /** A span line number: a safe integer covers both finiteness and integrality. */
-const isLineNumber = (value: unknown): value is number =>
-  Number.isSafeInteger(value);
+const isLineNumber = (value: unknown): value is number => Number.isSafeInteger(value);
 
 /** Same gate as the core `isFindingSpan` — exactly startLine/endLine,
  * integer, 1-based, non-inverted bounds. Mirrored locally: a runtime core import would pull the Node
@@ -181,9 +172,7 @@ const isFinding = (v: unknown): v is ViewerFinding =>
   isString(v.detectorVersion) &&
   opt(
     v.piReviews,
-    (value) =>
-      Array.isArray(value) &&
-      value.every((review) => isPiReview(review, isSpan)),
+    (value) => Array.isArray(value) && value.every((review) => isPiReview(review, isSpan)),
   );
 
 const isApiFileRow = (v: unknown): v is ApiFileRow =>
@@ -196,8 +185,7 @@ const isApiFileRow = (v: unknown): v is ApiFileRow =>
   isPiFileEvidence(v) &&
   isRecord(v.streams) &&
   Object.values(v.streams).every(isString) &&
-  (v.tools === undefined ||
-    (isRecord(v.tools) && Object.values(v.tools).every(isString)));
+  (v.tools === undefined || (isRecord(v.tools) && Object.values(v.tools).every(isString)));
 
 export { asStreamOptions } from "./stream-guards.js";
 
@@ -222,8 +210,7 @@ const isDriftInfo = (v: unknown): v is DriftInfo =>
 export const asHealth = (body: unknown): Health =>
   ensure(
     body,
-    (v): v is Health =>
-      isRecord(v) && isBoolean(v.ok) && opt(v.context, isBoolean),
+    (v): v is Health => isRecord(v) && isBoolean(v.ok) && opt(v.context, isBoolean),
     "GET /health",
   );
 
@@ -245,23 +232,14 @@ export const asDriftInfo = (body: unknown): DriftInfo =>
   ensure(body, isDriftInfo, "GET /scans/:id/drift");
 
 export const asStreamJob = (body: unknown): StreamJob =>
-  ensure(
-    body,
-    (v): v is StreamJob => isRecord(v) && isNumber(v.jobId),
-    "POST /scans/:id/streams",
-  );
+  ensure(body, (v): v is StreamJob => isRecord(v) && isNumber(v.jobId), "POST /scans/:id/streams");
 
 export const asStopAck = (body: unknown): StopAck =>
-  ensure(
-    body,
-    (v): v is StopAck => isRecord(v) && v.status === "stopping",
-    "POST /scans/:id/stop",
-  );
+  ensure(body, (v): v is StopAck => isRecord(v) && v.status === "stopping", "POST /scans/:id/stop");
 
 export const asExportResult = (body: unknown): ExportResult =>
   ensure(
     body,
-    (v): v is ExportResult =>
-      isRecord(v) && isString(v.outDir) && isStringArray(v.files),
+    (v): v is ExportResult => isRecord(v) && isString(v.outDir) && isStringArray(v.files),
     "POST /scans/:id/report",
   );

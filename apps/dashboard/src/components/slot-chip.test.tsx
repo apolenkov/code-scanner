@@ -1,11 +1,4 @@
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { DashboardApi } from "../api/dashboard-api.js";
@@ -68,12 +61,7 @@ const progress = {
 
 const renderChip = (api: DashboardApi) => {
   const openScan = vi.fn<(scanId: string) => void>();
-  render(
-    <SlotChip
-      api={api}
-      openScan={(scanId: string) => () => openScan(scanId)}
-    />,
-  );
+  render(<SlotChip api={api} openScan={(scanId: string) => () => openScan(scanId)} />);
   return { openScan };
 };
 
@@ -145,9 +133,7 @@ describe("SlotChip", () => {
   it("renders nothing when the slot is free", async () => {
     vi.stubGlobal("EventSource", FakeSource);
     const { api } = queueApi(null);
-    const { container } = render(
-      <SlotChip api={api} openScan={() => () => undefined} />,
-    );
+    const { container } = render(<SlotChip api={api} openScan={() => () => undefined} />);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(container.textContent).toBe("");
     expect(FakeSource.instances).toHaveLength(0);
@@ -156,9 +142,7 @@ describe("SlotChip", () => {
   it("adds no live region of its own", async () => {
     vi.stubGlobal("EventSource", FakeSource);
     const { api } = queueApi(snapshot);
-    const { container } = render(
-      <SlotChip api={api} openScan={() => () => undefined} />,
-    );
+    const { container } = render(<SlotChip api={api} openScan={() => () => undefined} />);
     await screen.findByRole("link");
     expect(within(container).queryByRole("status")).toBeNull();
   });

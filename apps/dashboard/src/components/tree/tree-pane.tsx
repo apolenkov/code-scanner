@@ -50,18 +50,10 @@ export const TreePane = (props: TreePaneProps) => {
   if (model !== undefined) {
     return <PaneBody {...rest} root={model.root} state={model.state} />;
   }
-  return (
-    <OwnedPane {...rest} model={model} scanId={scanId} findings={findings} />
-  );
+  return <OwnedPane {...rest} model={model} scanId={scanId} findings={findings} />;
 };
 
-const OwnedPane = ({
-  model: _model,
-  scanId,
-  files,
-  findings,
-  ...rest
-}: TreePaneProps) => {
+const OwnedPane = ({ model: _model, scanId, files, findings, ...rest }: TreePaneProps) => {
   const { root, state } = useTreeModel(scanId, files, findings);
   return <PaneBody {...rest} files={files} root={root} state={state} />;
 };
@@ -113,17 +105,11 @@ const ContentPane = ({
       onSelect={props.onSelect}
       filter={props.filter}
       onFilterChange={props.onFilterChange}
-      {...(props.plannedPaths === undefined
-        ? {}
-        : { plannedPaths: props.plannedPaths })}
+      {...(props.plannedPaths === undefined ? {} : { plannedPaths: props.plannedPaths })}
       {...(props.plannedTruncated === true ? { plannedTruncated: true } : {})}
-      {...(props.selectedStreams === undefined
-        ? {}
-        : { selectedStreams: props.selectedStreams })}
+      {...(props.selectedStreams === undefined ? {} : { selectedStreams: props.selectedStreams })}
       {...(props.ossTools === undefined ? {} : { ossTools: props.ossTools })}
-      {...(props.failedTool === undefined
-        ? {}
-        : { failedTool: props.failedTool })}
+      {...(props.failedTool === undefined ? {} : { failedTool: props.failedTool })}
       {...(props.onFailedToolChange === undefined
         ? {}
         : { onFailedToolChange: props.onFailedToolChange })}

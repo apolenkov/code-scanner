@@ -65,11 +65,7 @@ export type GitDiscoveryErrorCode = (typeof GIT_DISCOVERY_ERROR_CODES)[number];
 export class GitDiscoveryError extends Error {
   readonly code: GitDiscoveryErrorCode;
 
-  constructor(
-    code: GitDiscoveryErrorCode,
-    message: string,
-    options?: ErrorOptions,
-  ) {
+  constructor(code: GitDiscoveryErrorCode, message: string, options?: ErrorOptions) {
     super(message, options);
     this.name = "GitDiscoveryError";
     this.code = code;
@@ -92,9 +88,7 @@ export const nodeExecFile: ExecFileFn = async (file, args, options) => {
 };
 
 const errorFields = (error: unknown): Record<string, unknown> =>
-  typeof error === "object" && error !== null
-    ? (error as Record<string, unknown>)
-    : {};
+  typeof error === "object" && error !== null ? (error as Record<string, unknown>) : {};
 
 /** Which plumbing invocation failed — drives the error message and code. */
 interface GitInvocation {
@@ -115,10 +109,7 @@ export const HEAD_SHA_INVOCATION: GitInvocation = {
   failureCode: "git-rev-parse-failed",
 };
 
-const classifyExecError = (
-  error: unknown,
-  invocation: GitInvocation,
-): GitDiscoveryError => {
+const classifyExecError = (error: unknown, invocation: GitInvocation): GitDiscoveryError => {
   const fields = errorFields(error);
   const stderr =
     typeof fields.stderr === "string"
@@ -133,11 +124,7 @@ const classifyExecError = (
     );
   }
   if (NOT_A_REPOSITORY_PATTERN.test(stderr)) {
-    return new GitDiscoveryError(
-      "not-a-git-repository",
-      `${invocation.label}: ${stderr}`,
-      options,
-    );
+    return new GitDiscoveryError("not-a-git-repository", `${invocation.label}: ${stderr}`, options);
   }
   // Node rejects a maxBuffer overflow with ERR_CHILD_PROCESS_STDIO_MAXBUFFER;
   // classify it before `killed` so a huge-output repo is not misreported as
@@ -163,11 +150,7 @@ const classifyExecError = (
  * state). Every plumbing call pins the hook off. `--no-optional-locks`
  * keeps `git status` from rewriting the index: a call killed at its
  * timeout (SIGKILL) would otherwise leave `.git/index.lock` behind. */
-const GIT_GLOBAL_ARGS = [
-  "--no-optional-locks",
-  "-c",
-  "core.fsmonitor=false",
-] as const;
+const GIT_GLOBAL_ARGS = ["--no-optional-locks", "-c", "core.fsmonitor=false"] as const;
 
 export const runGit = (
   exec: ExecFileFn,
@@ -224,10 +207,7 @@ export const noFilterArgs = async (
   );
 };
 
-export const unparseableRecord = (
-  source: string,
-  record: string,
-): GitDiscoveryError =>
+export const unparseableRecord = (source: string, record: string): GitDiscoveryError =>
   new GitDiscoveryError(
     "git-output-unparseable",
     `unparseable ${source} record: ${JSON.stringify(record.slice(0, MAX_STDERR_DIAGNOSTIC_CHARS))}`,

@@ -29,11 +29,7 @@ describe("abortedOutcome", () => {
   });
 
   it("leaves the outcome absent when nothing was found", () => {
-    const stream = abortedOutcome(
-      detector,
-      { ...errorOutcome, findings: [] },
-      undefined,
-    );
+    const stream = abortedOutcome(detector, { ...errorOutcome, findings: [] }, undefined);
 
     expect(stream.status).toBe("skipped");
     expect(stream.outcome).toBeUndefined();

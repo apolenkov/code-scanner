@@ -13,8 +13,7 @@ import type { UrlState } from "../model/url-state.js";
 /** Scan history: filterable, infinite-scrolled list of past runs. The repo
  * filter lives in the URL (`?repo=`) so filtered views are shareable. */
 
-const INPUT_CLASS =
-  "rounded-[2px] border border-control bg-surface px-2 py-1 text-xs text-ink";
+const INPUT_CLASS = "rounded-[2px] border border-control bg-surface px-2 py-1 text-xs text-ink";
 
 const RepoFilter = ({
   repo,
@@ -30,10 +29,7 @@ const RepoFilter = ({
       className={INPUT_CLASS}
       value={repo ?? ""}
       onChange={(event) =>
-        setUrl(
-          { repo: event.target.value === "" ? null : event.target.value },
-          "replace",
-        )
+        setUrl({ repo: event.target.value === "" ? null : event.target.value }, "replace")
       }
     />
   </label>
@@ -54,9 +50,7 @@ const HistoryList = ({ scans, pages, repo, setUrl }: HistoryListProps) => (
     onLoadMore={pages.loadMore}
     onOpen={(scanId) => setUrl({ scan: scanId }, "push")}
     onResume={(scanId) => setUrl({ view: "new", resume: scanId }, "push")}
-    {...(repo === null
-      ? {}
-      : { onClearFilter: () => setUrl({ repo: null }, "replace") })}
+    {...(repo === null ? {} : { onClearFilter: () => setUrl({ repo: null }, "replace") })}
   />
 );
 
@@ -88,10 +82,7 @@ const ProjectSection = ({
   </details>
 );
 
-const GroupedHistory = ({
-  pages,
-  setUrl,
-}: Pick<HistoryListProps, "pages" | "setUrl">) => {
+const GroupedHistory = ({ pages, setUrl }: Pick<HistoryListProps, "pages" | "setUrl">) => {
   const groups = groupByProject(pages.scans);
   return (
     <>
@@ -134,14 +125,7 @@ const HistoryBody = ({
   // A repo filter narrows to one project: the flat list stays. Otherwise
   // scans group into one collapsible section per project.
   if (repo !== null || groupByProject(pages.scans).length <= 1) {
-    return (
-      <HistoryList
-        scans={pages.scans}
-        pages={pages}
-        repo={repo}
-        setUrl={setUrl}
-      />
-    );
+    return <HistoryList scans={pages.scans} pages={pages} repo={repo} setUrl={setUrl} />;
   }
   return <GroupedHistory pages={pages} setUrl={setUrl} />;
 };
@@ -162,9 +146,7 @@ export const HistoryView = ({
       <div className="flex flex-wrap items-baseline gap-x-4 border-b border-rule pb-2">
         <h1 className="text-[15px] text-ink">Scan history</h1>
         {pages.total > 0 && (
-          <span className="font-mono text-xs text-ink-2">
-            {pluralize(pages.total, "scan")}
-          </span>
+          <span className="font-mono text-xs text-ink-2">{pluralize(pages.total, "scan")}</span>
         )}
         <RepoFilter repo={url.repo} setUrl={setUrl} />
       </div>

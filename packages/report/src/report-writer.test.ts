@@ -12,16 +12,10 @@ import {
   registerCleanup,
   tempDir,
 } from "./report-writer.fixture.js";
-import {
-  renderHtml,
-  REPORT_JSON_MARKER,
-  writeReport,
-} from "./report-writer.js";
+import { renderHtml, REPORT_JSON_MARKER, writeReport } from "./report-writer.js";
 
 vi.mock("node:fs/promises", async (importOriginal) =>
-  (await import("./report-writer.fs-mock.fixture.js")).mockNodeFsPromises(
-    importOriginal,
-  ),
+  (await import("./report-writer.fs-mock.fixture.js")).mockNodeFsPromises(importOriginal),
 );
 registerCleanup();
 
@@ -50,13 +44,7 @@ describe("stableStringify", () => {
 describe("renderHtml", () => {
   it("marker is replaced with JSON, </script is escaped", () => {
     // reveal=true — otherwise the excerpt is masked and never reaches the HTML.
-    const finding = makeFinding(
-      "a.ts",
-      "credential-secret",
-      1,
-      "x</script><script>",
-      true,
-    );
+    const finding = makeFinding("a.ts", "credential-secret", 1, "x</script><script>", true);
     const html = renderHtml({
       findings: [finding],
       files: [],
@@ -124,9 +112,7 @@ describe("renderRemediationPlan", () => {
     ];
     const plan = renderRemediationPlan(findings, "/repo", true);
     // Section order: credential-secret before person-name.
-    expect(plan.indexOf("credential-secret")).toBeLessThan(
-      plan.indexOf("person-name"),
-    );
+    expect(plan.indexOf("credential-secret")).toBeLessThan(plan.indexOf("person-name"));
     // No plaintext even with reveal findings.
     expect(plan).not.toContain("supersecretkey123");
     expect(plan).not.toContain("Иван Петров Сидорович");
@@ -140,12 +126,7 @@ describe("renderRemediationPlan", () => {
   it("passes already-masked excerpts through verbatim (no double-mask)", () => {
     // Default mode: the pipeline masked the excerpt already — masking the
     // masked form again would garble "su…23 [17]" into "su…5] [10]".
-    const finding = makeFinding(
-      "a.ts",
-      "credential-secret",
-      1,
-      "supersecretkey123",
-    );
+    const finding = makeFinding("a.ts", "credential-secret", 1, "supersecretkey123");
     expect(finding.excerpt).toBe("su…23 [17]");
     const plan = renderRemediationPlan([finding], "/repo", false);
     expect(plan).toContain("su…23 [17]");
@@ -156,9 +137,7 @@ describe("renderRemediationPlan", () => {
 describe("writeReport mask width", () => {
   const VALUE = "supersecretkey123";
 
-  const writeAt = async (
-    maskEdge?: 0 | 1 | 2,
-  ): Promise<Record<string, string>> => {
+  const writeAt = async (maskEdge?: 0 | 1 | 2): Promise<Record<string, string>> => {
     const dir = await tempDir();
     const findings = [makeFinding("a.ts", "credential-secret", 1, VALUE, true)];
     await writeReport(dir, {
@@ -176,8 +155,7 @@ describe("writeReport mask width", () => {
       pi: PI_DISABLED,
       ...(maskEdge === undefined ? {} : { maskEdge }),
     });
-    const read = async (name: string): Promise<string> =>
-      readFile(join(dir, name), "utf8");
+    const read = async (name: string): Promise<string> => readFile(join(dir, name), "utf8");
     return {
       plan: await read("remediation-plan.md"),
       fix: await read("fix-request.md"),
@@ -230,11 +208,7 @@ describe("writeReport", () => {
       target: "/repo",
       pi: PI_DISABLED,
     });
-    expect(
-      paths
-        .map((p) => p.split("/").pop() ?? "")
-        .sort((a, b) => a.localeCompare(b)),
-    ).toEqual([
+    expect(paths.map((p) => p.split("/").pop() ?? "").sort((a, b) => a.localeCompare(b))).toEqual([
       "findings.json",
       "findings.sarif",
       "fix-request.md",
@@ -242,9 +216,7 @@ describe("writeReport", () => {
       "remediation-plan.md",
       "summary.json",
     ]);
-    const doc = JSON.parse(
-      await readFile(join(dir, "findings.json"), "utf8"),
-    ) as {
+    const doc = JSON.parse(await readFile(join(dir, "findings.json"), "utf8")) as {
       schemaVersion: number;
       findings: { engines?: readonly string[]; ruleId?: string }[];
       files: { verdict: string }[];
@@ -254,9 +226,7 @@ describe("writeReport", () => {
     expect(doc.findings[0]?.engines).toEqual(["gitleaks"]);
     expect(doc.findings[0]?.ruleId).toBe("corp-internal-domain");
     expect(doc.files[0]?.verdict).toBe("flagged");
-    const sarif = JSON.parse(
-      await readFile(join(dir, "findings.sarif"), "utf8"),
-    ) as {
+    const sarif = JSON.parse(await readFile(join(dir, "findings.sarif"), "utf8")) as {
       version: string;
       runs: {
         tool: { driver: { rules: { id: string }[] } };
@@ -277,13 +247,9 @@ describe("writeReport", () => {
     );
     expect(sarif.runs[0]?.results[0]?.ruleId).toBe("internal-domain");
     expect(sarif.runs[0]?.results[0]?.properties.engines).toEqual(["gitleaks"]);
-    expect(sarif.runs[0]?.results[0]?.properties.detectorRuleId).toBe(
-      "corp-internal-domain",
-    );
+    expect(sarif.runs[0]?.results[0]?.properties.detectorRuleId).toBe("corp-internal-domain");
     // Masked excerpt only — the raw planted value must not appear.
-    expect(sarif.runs[0]?.results[0]?.message.text).not.toContain(
-      "x.northwind.example",
-    );
+    expect(sarif.runs[0]?.results[0]?.message.text).not.toContain("x.northwind.example");
   });
 });
 

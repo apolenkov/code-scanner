@@ -93,17 +93,14 @@ const fileContent = (index: number): string => {
     `export const value${index} = ${index * 7};`,
     ...Array.from(
       { length: FILLER_LINES },
-      (_, line) =>
-        `export const fn${index}x${line} = (a: number): number => a + ${line};`,
+      (_, line) => `export const fn${index}x${line} = (a: number): number => a + ${line};`,
     ),
   ];
   if (index % FIO_EVERY === 0) {
     lines.push("// Ответственный: Иванов Сергей Петрович");
   }
   if (index % DOMAIN_EVERY === 0) {
-    lines.push(
-      `const endpoint = "https://internal.example.invalid/api/${index}";`,
-    );
+    lines.push(`const endpoint = "https://internal.example.invalid/api/${index}";`);
   }
   if (index % SECRET_EVERY === 0) {
     lines.push(`const password = "e2e-secret-${index}-aB3dF5hJ7k";`);
@@ -116,10 +113,7 @@ const fileContent = (index: number): string => {
 
 const generateCorpus = async (dir: string): Promise<void> => {
   const writes = Array.from({ length: FILE_COUNT }, (_, index) => {
-    const absPath = join(
-      dir,
-      `src/pkg-${index % PACKAGE_DIRS}/mod-${index}.ts`,
-    );
+    const absPath = join(dir, `src/pkg-${index % PACKAGE_DIRS}/mod-${index}.ts`);
     return mkdir(dirname(absPath), { recursive: true }).then(() =>
       writeFile(absPath, fileContent(index), "utf8"),
     );

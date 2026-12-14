@@ -4,12 +4,7 @@
 
 import { isAbsolute } from "node:path";
 
-import type {
-  DetectorId,
-  FindingKind,
-  Severity,
-  Verdict,
-} from "@codescan/core";
+import type { DetectorId, FindingKind, Severity, Verdict } from "@codescan/core";
 import {
   FINDING_KINDS,
   REMOVED_STREAM_ID,
@@ -47,8 +42,7 @@ export class UiApiError extends Error {
   }
 }
 
-export const isUiApiError = (error: unknown): error is UiApiError =>
-  error instanceof UiApiError;
+export const isUiApiError = (error: unknown): error is UiApiError => error instanceof UiApiError;
 
 // ── Query/body validators ──
 
@@ -61,13 +55,7 @@ const invalid = (message: string, details?: unknown): never => {
   throw new UiApiError("invalid-request", message, details);
 };
 
-const intParam = (
-  url: URL,
-  name: string,
-  min: number,
-  max: number,
-  fallback: number,
-): number => {
+const intParam = (url: URL, name: string, min: number, max: number, fallback: number): number => {
   const raw = url.searchParams.get(name);
   if (raw === null) {
     return fallback;
@@ -102,8 +90,7 @@ const enumParam = <T extends string>(
   return hit ?? invalid(`"${name}" must be one of ${allowed.join(",")}`);
 };
 
-const offsetParam = (url: URL): number =>
-  intParam(url, "offset", 0, Number.MAX_SAFE_INTEGER, 0);
+const offsetParam = (url: URL): number => intParam(url, "offset", 0, Number.MAX_SAFE_INTEGER, 0);
 
 const withOpt = <K extends string, V>(
   key: K,
@@ -160,10 +147,7 @@ const requiredString = (r: Record<string, unknown>, name: string): string => {
   return value ?? invalid(`"${name}" is required`);
 };
 
-const optString = (
-  r: Record<string, unknown>,
-  name: string,
-): string | undefined => {
+const optString = (r: Record<string, unknown>, name: string): string | undefined => {
   const value = r[name];
   if (value === undefined) {
     return undefined;
@@ -173,26 +157,19 @@ const optString = (
     : invalid(`"${name}" must be a non-empty string`);
 };
 
-const optBool = (
-  r: Record<string, unknown>,
-  name: string,
-): boolean | undefined => {
+const optBool = (r: Record<string, unknown>, name: string): boolean | undefined => {
   const value = r[name];
   if (value === undefined) {
     return undefined;
   }
-  return typeof value === "boolean"
-    ? value
-    : invalid(`"${name}" must be a boolean`);
+  return typeof value === "boolean" ? value : invalid(`"${name}" must be a boolean`);
 };
 
 const isStreamId = (value: unknown): value is DetectorId =>
   typeof value === "string" && STREAM_ID_PATTERN.test(value);
 
 const selectableStreamId = (value: unknown): value is DetectorId =>
-  value === REMOVED_STREAM_ID
-    ? invalid(REMOVED_STREAM_MESSAGE)
-    : isStreamId(value);
+  value === REMOVED_STREAM_ID ? invalid(REMOVED_STREAM_MESSAGE) : isStreamId(value);
 
 const streamsField = (value: unknown): readonly DetectorId[] =>
   Array.isArray(value) && value.length > 0 && value.every(selectableStreamId)
@@ -204,10 +181,7 @@ const ossToolsField = (value: unknown): readonly OssTool[] | undefined => {
     return undefined;
   }
   if (Array.isArray(value) && value.length === 0) {
-    throw new UiApiError(
-      "empty-oss-tools",
-      '"ossTools" must list at least one tool or be omitted',
-    );
+    throw new UiApiError("empty-oss-tools", '"ossTools" must list at least one tool or be omitted');
   }
   if (!Array.isArray(value)) {
     invalid('"ossTools" must be an array');

@@ -44,9 +44,7 @@ const renderProjects = (
       total: scans.length,
     }),
     queue: vi.fn<DashboardApi["queue"]>().mockResolvedValue(queueSnapshot),
-    cancelQueued: vi
-      .fn<DashboardApi["cancelQueued"]>()
-      .mockResolvedValue(undefined),
+    cancelQueued: vi.fn<DashboardApi["cancelQueued"]>().mockResolvedValue(undefined),
   } as unknown as DashboardApi;
   const setUrl = vi.fn();
   render(<ProjectsView api={api} setUrl={setUrl} />);
@@ -99,9 +97,7 @@ describe("ProjectsView", () => {
       .mockResolvedValueOnce({ scans: [second], total: 2 });
     const api = {
       listScans,
-      queue: vi
-        .fn<DashboardApi["queue"]>()
-        .mockResolvedValue({ items: [], active: null }),
+      queue: vi.fn<DashboardApi["queue"]>().mockResolvedValue({ items: [], active: null }),
       cancelQueued: vi.fn<DashboardApi["cancelQueued"]>(),
     } as unknown as DashboardApi;
     render(<ProjectsView api={api} setUrl={vi.fn()} />);
@@ -110,9 +106,7 @@ describe("ProjectsView", () => {
     expect(listScans).toHaveBeenCalledTimes(2);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(listScans).toHaveBeenCalledTimes(2);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Retry loading scans" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Retry loading scans" }));
     expect(await screen.findByText("b")).toBeDefined();
     expect(listScans.mock.calls.length).toBeGreaterThan(2);
   });

@@ -19,12 +19,7 @@ export const tarHeader = (overrides: HeaderOverrides = {}): Buffer => {
   const size = overrides.size ?? 0;
   block.write("code-scanner-1.2.3/file", 0, 100, "utf8");
   const octal = (value: number, offset: number, length: number): void => {
-    block.write(
-      `${value.toString(8).padStart(length - 1, "0")}\0`,
-      offset,
-      length,
-      "ascii",
-    );
+    block.write(`${value.toString(8).padStart(length - 1, "0")}\0`, offset, length, "ascii");
   };
   octal(0o644, 100, 8);
   octal(overrides.uid ?? 0, 108, 8);

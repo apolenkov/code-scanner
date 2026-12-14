@@ -29,9 +29,7 @@ class FakeChild extends EventEmitter {
   }
 }
 
-const opts = (
-  over: Partial<CustomCommandOptions> = {},
-): CustomCommandOptions => ({
+const opts = (over: Partial<CustomCommandOptions> = {}): CustomCommandOptions => ({
   command: "corp-lint",
   args: ["--json"],
   env: { PATH: "/bin" },
@@ -69,10 +67,7 @@ describe("runCustomCommand", () => {
 
   it("timeout → SIGTERM then SIGKILL, code custom-timeout", async () => {
     const child = new FakeChild();
-    const promise = runCustomCommand(
-      opts({ timeoutMs: 20, killGraceMs: 15 }),
-      () => child,
-    );
+    const promise = runCustomCommand(opts({ timeoutMs: 20, killGraceMs: 15 }), () => child);
     await expect(promise).rejects.toMatchObject({ code: "custom-timeout" });
     expect(child.kills).toContain("SIGTERM");
     await new Promise((resolve) => setTimeout(resolve, 40));
@@ -135,13 +130,10 @@ describe("runCustomCommand", () => {
     const child = new FakeChild();
     // Abort inside spawn: the caller's pre-check has passed, the abort
     // listener is not armed yet — an already-aborted signal never fires it.
-    const promise = runCustomCommand(
-      opts({ signal: controller.signal }),
-      () => {
-        controller.abort();
-        return child;
-      },
-    );
+    const promise = runCustomCommand(opts({ signal: controller.signal }), () => {
+      controller.abort();
+      return child;
+    });
     await expect(promise).rejects.toMatchObject({ code: "custom-timeout" });
     expect(child.kills).toContain("SIGKILL");
   });
@@ -211,10 +203,7 @@ describe("runCustomCommand", () => {
   it("external abort → kill + custom-timeout", async () => {
     const child = new FakeChild();
     const controller = new AbortController();
-    const promise = runCustomCommand(
-      opts({ signal: controller.signal }),
-      () => child,
-    );
+    const promise = runCustomCommand(opts({ signal: controller.signal }), () => child);
     controller.abort();
     await expect(promise).rejects.toMatchObject({ code: "custom-timeout" });
     expect(child.kills).toContain("SIGKILL");
@@ -231,13 +220,10 @@ describe("runCustomCommand", () => {
       log.push("kill");
       return true;
     };
-    const promise = runCustomCommand(
-      opts({ signal: controller.signal }),
-      () => {
-        controller.abort();
-        return child;
-      },
-    );
+    const promise = runCustomCommand(opts({ signal: controller.signal }), () => {
+      controller.abort();
+      return child;
+    });
     await expect(promise).rejects.toMatchObject({ code: "custom-timeout" });
     expect(log).toEqual(["kill", "write"]);
   });
@@ -288,12 +274,12 @@ describe("customCommandEnv", () => {
   });
 
   it("missing referenced env var → custom-missing-env naming the var", () => {
-    expect(() =>
-      customCommandEnv({ "X-Api-Key": "ABSENT_KEY" }, { PATH: "/bin" }),
-    ).toThrow(CustomError);
-    expect(() =>
-      customCommandEnv({ "X-Api-Key": "ABSENT_KEY" }, { PATH: "/bin" }),
-    ).toThrow(/ABSENT_KEY/);
+    expect(() => customCommandEnv({ "X-Api-Key": "ABSENT_KEY" }, { PATH: "/bin" })).toThrow(
+      CustomError,
+    );
+    expect(() => customCommandEnv({ "X-Api-Key": "ABSENT_KEY" }, { PATH: "/bin" })).toThrow(
+      /ABSENT_KEY/,
+    );
   });
 
   it("drops PATH/HOME when absent instead of leaking undefined", () => {

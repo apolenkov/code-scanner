@@ -19,20 +19,14 @@ describe("parseDepthSkipped", () => {
   });
 
   it("reads a quoted depth path with spaces", () => {
-    expect(
-      parseDepthSkipped(depthLine('"with space.zip!m i d.zip!inner.zip"')),
-    ).toEqual({
+    expect(parseDepthSkipped(depthLine('"with space.zip!m i d.zip!inner.zip"'))).toEqual({
       paths: ["with space.zip!m i d.zip!inner.zip"],
       unparsable: false,
     });
   });
 
   it("reads an escaped quote in a quoted depth path", () => {
-    expect(
-      parseDepthSkipped(
-        depthLine(String.raw`"q\"uote.zip!m i d.zip!inner.zip"`),
-      ),
-    ).toEqual({
+    expect(parseDepthSkipped(depthLine(String.raw`"q\"uote.zip!m i d.zip!inner.zip"`))).toEqual({
       paths: ['q"uote.zip!m i d.zip!inner.zip'],
       unparsable: false,
     });
@@ -40,9 +34,7 @@ describe("parseDepthSkipped", () => {
 
   it("reads a depth path wrapped in ANSI colours", () => {
     expect(
-      parseDepthSkipped(
-        `\u001B[33m${depthLine("deep.zip!mid.zip!inner.zip")}\u001B[0m`,
-      ),
+      parseDepthSkipped(`\u001B[33m${depthLine("deep.zip!mid.zip!inner.zip")}\u001B[0m`),
     ).toEqual({
       paths: ["deep.zip!mid.zip!inner.zip"],
       unparsable: false,
@@ -58,9 +50,10 @@ describe("parseDepthSkipped", () => {
   });
 
   it("flags a malformed quoted depth path", () => {
-    expect(parseDepthSkipped(depthLine('"unterminated.zip!inner.zip'))).toEqual(
-      { paths: [], unparsable: true },
-    );
+    expect(parseDepthSkipped(depthLine('"unterminated.zip!inner.zip'))).toEqual({
+      paths: [],
+      unparsable: true,
+    });
   });
 });
 
@@ -117,9 +110,7 @@ const errLine = (path: string, message = "could not create tmp file"): string =>
 describe("parseErrSkipped", () => {
   it("reads an ERR path and the copy-failure reason", () => {
     expect(
-      parseErrSkipped(
-        errLine("repo/x.tar.gz!big.zip", "could not copy archive file"),
-      ),
+      parseErrSkipped(errLine("repo/x.tar.gz!big.zip", "could not copy archive file")),
     ).toEqual({
       paths: ["repo/x.tar.gz!big.zip"],
       unparsable: false,
@@ -144,9 +135,7 @@ describe("parseErrSkipped", () => {
   });
 
   it("ignores WRN and INF lines", () => {
-    expect(
-      parseErrSkipped("7:48AM WRN warning\n7:48AM INF info"),
-    ).toBeUndefined();
+    expect(parseErrSkipped("7:48AM WRN warning\n7:48AM INF info")).toBeUndefined();
   });
 });
 
@@ -169,11 +158,7 @@ describe("incompletePathsFromErr", () => {
 
   it("marks a named plain file and nothing else", () => {
     expect(
-      incompletePathsFromErr(
-        err("repo/src/a.ts"),
-        "/scan",
-        new Set(["a.zip", "src/a.ts"]),
-      ),
+      incompletePathsFromErr(err("repo/src/a.ts"), "/scan", new Set(["a.zip", "src/a.ts"])),
     ).toEqual(new Set(["src/a.ts"]));
   });
 

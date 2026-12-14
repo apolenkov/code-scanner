@@ -38,12 +38,7 @@ const TAR_GZ_EXTENSION = ".tar.gz";
  * the rename would never get one scanned. The rename helps only files without
  * such a signature (a PDB, a glTF, an SVG, a headerless `.bin` do get
  * scanned). */
-const TEXT_RENAME_EXTENSIONS: ReadonlySet<string> = new Set([
-  ".bin",
-  ".pdb",
-  ".gltf",
-  ".svg",
-]);
+const TEXT_RENAME_EXTENSIONS: ReadonlySet<string> = new Set([".bin", ".pdb", ".gltf", ".svg"]);
 const TEXT_SUFFIX = ".codescan.txt";
 
 /** Skipped by the gitleaks 8.30.1 default path allowlist by NAME alone,
@@ -89,15 +84,11 @@ const extensionOf = (path: string): string => {
  * name used to group paths that could share one staging leaf. Only names
  * that look like archives are renamed whatever the size; every text rename
  * stops at 1 MiB. */
-export const stagedName = (
-  trackedPath: string,
-  size: number | undefined,
-): string => {
+export const stagedName = (trackedPath: string, size: number | undefined): string => {
   const renamed = (size ?? 0) <= TEXT_RENAME_MAX_BYTES;
   const path = renamed
     ? INNER_SKIPS.reduce(
-        (current, { pattern, replacement }) =>
-          current.replaceAll(pattern, replacement),
+        (current, { pattern, replacement }) => current.replaceAll(pattern, replacement),
         trackedPath,
       )
     : trackedPath;
@@ -111,8 +102,7 @@ export const stagedName = (
   if (extension === TGZ_EXTENSION) {
     return `${path.slice(0, -TGZ_EXTENSION.length)}${TAR_GZ_EXTENSION}`;
   }
-  return TEXT_RENAME_EXTENSIONS.has(extension) &&
-    (size ?? 0) <= TEXT_RENAME_MAX_BYTES
+  return TEXT_RENAME_EXTENSIONS.has(extension) && (size ?? 0) <= TEXT_RENAME_MAX_BYTES
     ? `${path}${TEXT_SUFFIX}`
     : path;
 };

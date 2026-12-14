@@ -4,11 +4,7 @@
 // so that file can be reported incomplete instead of clean. Parsing and
 // mapping live here, away from the process runner and the report parser.
 
-import {
-  reportedCutLimit,
-  reportedMatches,
-  stagedPathResolver,
-} from "./gitleaks-report.js";
+import { reportedCutLimit, reportedMatches, stagedPathResolver } from "./gitleaks-report.js";
 import { isArchiveName } from "./gitleaks-stage-names.js";
 
 /** gitleaks' stderr line for an archive beyond the depth. */
@@ -125,16 +121,11 @@ const namedByLine = (
   all: ReadonlySet<string>,
   trackedOf: ReadonlyMap<string, string>,
 ): readonly string[] => {
-  const named = matches.flatMap(({ path }) =>
-    path === undefined ? [] : [path],
-  );
+  const named = matches.flatMap(({ path }) => (path === undefined ? [] : [path]));
   const archives = named.filter((path) => isArchiveName(path));
-  const unsure =
-    archives.length === 0 || matches.some(({ ambiguous }) => ambiguous);
+  const unsure = archives.length === 0 || matches.some(({ ambiguous }) => ambiguous);
   return [
-    ...(archives.length === 0 ? named : archives).map(
-      (path) => trackedOf.get(path) ?? path,
-    ),
+    ...(archives.length === 0 ? named : archives).map((path) => trackedOf.get(path) ?? path),
     ...(unsure ? all : []),
   ];
 };
@@ -164,8 +155,7 @@ export const incompleteArchivesFromDepth = (
 const allStaged = (
   stagedPaths: ReadonlySet<string>,
   trackedOf: ReadonlyMap<string, string>,
-): ReadonlySet<string> =>
-  new Set([...stagedPaths].map((path) => trackedOf.get(path) ?? path));
+): ReadonlySet<string> => new Set([...stagedPaths].map((path) => trackedOf.get(path) ?? path));
 
 /** Tracked paths an unattributed ERR line can mean: every archive (the
  * known ERR classes are archive copies), or every staged file when the run
@@ -199,9 +189,7 @@ export const incompletePathsFromErr = (
   const maxCuts = reportedCutLimit(stagedPaths, scanRoot);
   for (const path of err.paths) {
     const matches = reportedMatches(path, scanRoot, resolveStaged, maxCuts);
-    const named = matches.flatMap(({ path: matched }) =>
-      matched === undefined ? [] : [matched],
-    );
+    const named = matches.flatMap(({ path: matched }) => (matched === undefined ? [] : [matched]));
     if (named.length === 0 || matches.some(({ ambiguous }) => ambiguous)) {
       unknown();
       continue;

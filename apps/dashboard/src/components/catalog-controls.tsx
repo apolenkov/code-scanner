@@ -32,8 +32,7 @@ const GROUP_OPTIONS: readonly { value: GroupBy; label: string }[] = [
 
 const GROUP_BUTTON = "rounded-[2px] px-2 py-1 text-xs font-mono";
 
-const FILTER_INPUT =
-  "rounded border border-control bg-surface px-2 py-1 text-xs text-ink";
+const FILTER_INPUT = "rounded border border-control bg-surface px-2 py-1 text-xs text-ink";
 
 export const GroupByRow = ({
   group,
@@ -44,11 +43,7 @@ export const GroupByRow = ({
 }) => (
   <div className="flex flex-wrap items-center gap-4 border-b border-rule py-2">
     <span className="text-xs text-ink-2">Group By</span>
-    <div
-      role="group"
-      aria-label="grouping"
-      className="flex max-w-full flex-wrap gap-1"
-    >
+    <div role="group" aria-label="grouping" className="flex max-w-full flex-wrap gap-1">
       {GROUP_OPTIONS.map((option) => (
         <button
           key={option.value}
@@ -91,8 +86,7 @@ export const CatalogShortcutHelp = ({
       </li>
       {Object.entries(GROUP_KEYS).map(([key, value]) => (
         <li key={key}>
-          <kbd>g {key}</kbd>{" "}
-          {GROUP_OPTIONS.find((option) => option.value === value)?.label}
+          <kbd>g {key}</kbd> {GROUP_OPTIONS.find((option) => option.value === value)?.label}
         </li>
       ))}
       <li>
@@ -122,17 +116,11 @@ const catalogFilterSpecs = (
     (detector) => patchFilter({ detector }),
     streamTag,
   ),
-  selectField(
-    "Severity",
-    url.severity,
-    distinct(findings.map((f) => f.severity)),
-    (severity) => patchFilter({ severity }),
+  selectField("Severity", url.severity, distinct(findings.map((f) => f.severity)), (severity) =>
+    patchFilter({ severity }),
   ),
-  selectField(
-    "Verdict",
-    url.verdict,
-    distinct(files.map((f) => f.verdict)),
-    (verdict) => patchFilter({ verdict }),
+  selectField("Verdict", url.verdict, distinct(files.map((f) => f.verdict)), (verdict) =>
+    patchFilter({ verdict }),
   ),
 ];
 
@@ -153,10 +141,7 @@ const SearchInput = ({
       className={FILTER_INPUT}
       value={url.q ?? ""}
       onChange={(event) =>
-        setUrl(
-          { q: event.target.value === "" ? null : event.target.value },
-          "replace",
-        )
+        setUrl({ q: event.target.value === "" ? null : event.target.value }, "replace")
       }
     />
   </label>
@@ -178,20 +163,14 @@ export const CatalogFilterBar = ({
   readonly searchRef: RefObject<HTMLInputElement | null>;
 }) => (
   <FilterBar>
-    {catalogFilterSpecs(findings, files, url, (patch) =>
-      setUrl(patch, "push"),
-    ).map((spec) => (
+    {catalogFilterSpecs(findings, files, url, (patch) => setUrl(patch, "push")).map((spec) => (
       <FilterSelect key={spec.label} spec={spec} />
     ))}
-    <FindingSortSelect
-      value={url.sort}
-      onChange={(sort) => setUrl({ sort }, "push")}
-    />
+    <FindingSortSelect value={url.sort} onChange={(sort) => setUrl({ sort }, "push")} />
     <SearchInput url={url} setUrl={setUrl} searchRef={searchRef} />
     {truncated && (
       <span className="text-xs text-ink-2">
-        catalog truncated at {formatCount(CATALOG_ROW_CAP)} rows — refine the
-        filters
+        catalog truncated at {formatCount(CATALOG_ROW_CAP)} rows — refine the filters
       </span>
     )}
   </FilterBar>

@@ -56,29 +56,22 @@ describe("UI scan queue lifecycle", { timeout: 30_000 }, () => {
         scanId: expect.any(String) as unknown,
       }),
     );
-    await vi.waitFor(() =>
-      expect(f.store.listScans({ limit: 100, offset: 0 })).toHaveLength(2),
-    );
+    await vi.waitFor(() => expect(f.store.listScans({ limit: 100, offset: 0 })).toHaveLength(2));
     expect(f.store.listScans({ limit: 100, offset: 0 })).toHaveLength(2);
-    expect(() => f.queue.cancel(id)).toThrow(
-      expect.objectContaining({ code: "not-queued" }),
-    );
+    expect(() => f.queue.cancel(id)).toThrow(expect.objectContaining({ code: "not-queued" }));
   });
 
   it("cancels queued tickets, rejects repeat cancellation, and caps pending tickets at twenty", async () => {
     const f = await setup();
     await f.start();
     const tickets: string[] = [];
-    for (let index = 0; index < 20; index++)
-      tickets.push(ticketId(await f.start()));
+    for (let index = 0; index < 20; index++) tickets.push(ticketId(await f.start()));
     await expect(f.start()).rejects.toMatchObject({ code: "queue-full" });
     const id = tickets[0];
     if (id === undefined) throw new Error("expected a pending ticket");
     f.queue.cancel(id);
     expect(f.queue.ticket(id)).toEqual({ state: "cancelled" });
-    expect(() => f.queue.cancel(id)).toThrow(
-      expect.objectContaining({ code: "not-queued" }),
-    );
+    expect(() => f.queue.cancel(id)).toThrow(expect.objectContaining({ code: "not-queued" }));
     expect(f.queue.snapshot().items[0]?.position).toBe(1);
     expect(ticketId(await f.start())).toBeTypeOf("string");
     expect(f.store.listScans({ limit: 100, offset: 0 })).toHaveLength(1);
@@ -88,9 +81,7 @@ describe("UI scan queue lifecycle", { timeout: 30_000 }, () => {
     const f = await setup();
     const foreign = openHistory(f.historyPath);
     try {
-      expect(foreign.acquireRun("foreign-scan", "foreign-owner", 45_000)).toBe(
-        "foreign-owner",
-      );
+      expect(foreign.acquireRun("foreign-scan", "foreign-owner", 45_000)).toBe("foreign-owner");
       const badId = ticketId(await f.start(join(f.root, "missing")));
       const goodId = ticketId(await f.start());
       expect(f.queue.ticket(goodId)).toEqual({ state: "queued", position: 2 });
@@ -105,9 +96,7 @@ describe("UI scan queue lifecycle", { timeout: 30_000 }, () => {
           },
         }),
       );
-      await vi.waitFor(() =>
-        expect(f.queue.ticket(goodId)).toMatchObject({ state: "started" }),
-      );
+      await vi.waitFor(() => expect(f.queue.ticket(goodId)).toMatchObject({ state: "started" }));
       await vi.waitFor(() => expect(f.waiting).toHaveLength(1));
     } finally {
       foreign.close();

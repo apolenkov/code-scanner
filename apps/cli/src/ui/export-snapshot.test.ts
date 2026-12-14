@@ -25,14 +25,10 @@ import { exportReport } from "./export.js";
 import { copyTableScanRows } from "./export-rows.js";
 
 vi.mock("@codescan/report", async (importOriginal) =>
-  (await import("../test-utils/ui-export-mocks.fixture.js")).reportMock(
-    importOriginal,
-  ),
+  (await import("../test-utils/ui-export-mocks.fixture.js")).reportMock(importOriginal),
 );
 vi.mock("../viewer-template.js", async () =>
-  (
-    await import("../test-utils/ui-export-mocks.fixture.js")
-  ).viewerTemplateMock(),
+  (await import("../test-utils/ui-export-mocks.fixture.js")).viewerTemplateMock(),
 );
 
 afterEach(cleanupFixtures);
@@ -42,32 +38,29 @@ describe("exportReport", () => {
     "not json SECRET_PASS",
     '{"v":1,"note":"SECRET_PASS"}',
     new TextEncoder().encode("SECRET_PASS"),
-  ])(
-    "exports the unreadable request snapshot %s as NULL",
-    async (unreadable) => {
-      const { root, dbPath } = await makeHome();
-      recordScan(historyAt(dbPath), { id: "broken", excerpt: "masked" });
-      setStoredRequestJson(dbPath, "broken", unreadable);
-      const copyPath = join(root, "copy.db");
-      openHistory(copyPath).close();
-      const source = new DatabaseSync(dbPath);
-      const destination = new DatabaseSync(copyPath);
-      try {
-        copyTableScanRows(source, destination, {
-          table: "scans",
-          scanId: "broken",
-          reveal: false,
-        });
-        expect(
-          destination.prepare("SELECT request_json FROM scans").get(),
-        ).toMatchObject({ request_json: null });
-      } finally {
-        source.close();
-        destination.close();
-      }
-      expect(storedRequestJson(dbPath, "broken")).toBe(String(unreadable));
-    },
-  );
+  ])("exports the unreadable request snapshot %s as NULL", async (unreadable) => {
+    const { root, dbPath } = await makeHome();
+    recordScan(historyAt(dbPath), { id: "broken", excerpt: "masked" });
+    setStoredRequestJson(dbPath, "broken", unreadable);
+    const copyPath = join(root, "copy.db");
+    openHistory(copyPath).close();
+    const source = new DatabaseSync(dbPath);
+    const destination = new DatabaseSync(copyPath);
+    try {
+      copyTableScanRows(source, destination, {
+        table: "scans",
+        scanId: "broken",
+        reveal: false,
+      });
+      expect(destination.prepare("SELECT request_json FROM scans").get()).toMatchObject({
+        request_json: null,
+      });
+    } finally {
+      source.close();
+      destination.close();
+    }
+    expect(storedRequestJson(dbPath, "broken")).toBe(String(unreadable));
+  });
 
   it("rejects invalid usage metadata without publishing an export", async () => {
     const { root, dbPath } = await makeHome();
@@ -98,9 +91,7 @@ describe("exportReport", () => {
     reportControl.failAfterWrite = true;
     const outDir = join(root, "failed-export");
 
-    await expect(exportReport("failure", outDir)).rejects.toThrow(
-      "forced report writer failure",
-    );
+    await expect(exportReport("failure", outDir)).rejects.toThrow("forced report writer failure");
 
     expect(existsSync(outDir)).toBe(false);
     expect((await readdir(root)).sort()).toEqual(["home"]);
@@ -117,10 +108,7 @@ describe("exportReport", () => {
     // Padding forces backup() to yield while it copies multiple SQLite pages.
     raw
       .prepare("UPDATE scan_runs SET detail_json = ? WHERE scan_id = ?")
-      .run(
-        JSON.stringify({ padding: "p".repeat(24 * 1024 * 1024) }),
-        "concurrent",
-      );
+      .run(JSON.stringify({ padding: "p".repeat(24 * 1024 * 1024) }), "concurrent");
     raw.close();
 
     const script = String.raw`
@@ -150,17 +138,11 @@ describe("exportReport", () => {
       db.close();
       input.close();
     `;
-    const child = spawn(
-      process.execPath,
-      ["--input-type=module", "-e", script],
-      {
-        stdio: ["pipe", "pipe", "pipe"],
-      },
-    );
+    const child = spawn(process.execPath, ["--input-type=module", "-e", script], {
+      stdio: ["pipe", "pipe", "pipe"],
+    });
     const errors: string[] = [];
-    child.stderr.on("data", (chunk: Buffer) =>
-      errors.push(chunk.toString("utf8")),
-    );
+    child.stderr.on("data", (chunk: Buffer) => errors.push(chunk.toString("utf8")));
     const lines = createInterface({ input: child.stdout });
     const output = new Set<string>();
     const waiters = new Map<string, (() => void)[]>();
@@ -194,12 +176,13 @@ describe("exportReport", () => {
     await childExit;
     lines.close();
 
-    const report = JSON.parse(
-      await readFile(join(outDir, "findings.json"), "utf8"),
-    ) as { findings: readonly Finding[]; files: readonly { path: string }[] };
-    const summary = JSON.parse(
-      await readFile(join(outDir, "summary.json"), "utf8"),
-    ) as { counts: { files: number; findings: number } };
+    const report = JSON.parse(await readFile(join(outDir, "findings.json"), "utf8")) as {
+      findings: readonly Finding[];
+      files: readonly { path: string }[];
+    };
+    const summary = JSON.parse(await readFile(join(outDir, "summary.json"), "utf8")) as {
+      counts: { files: number; findings: number };
+    };
     const exportedPaths = new Set(report.files.map((file) => file.path));
     expect(exportedPaths.has("A.ts")).toBe(exportedPaths.has("B.ts"));
     expect(exportedPaths.has("concurrent.ts")).toBe(true);
@@ -253,12 +236,8 @@ describe("portable findings.db schema", () => {
     await exportReport("selected", join(root, "portable-without-queue"));
     const portable = openOutputDb(join(root, "portable-without-queue"));
     try {
-      expect(
-        portable.prepare("SELECT COUNT(*) AS n FROM queued_scans").get()?.n,
-      ).toBe(0);
-      expect(portable.prepare("SELECT id FROM scans").all()).toEqual([
-        { id: "selected" },
-      ]);
+      expect(portable.prepare("SELECT COUNT(*) AS n FROM queued_scans").get()?.n).toBe(0);
+      expect(portable.prepare("SELECT id FROM scans").all()).toEqual([{ id: "selected" }]);
       expect(store.scanQueue.get("synthetic-pending")?.request?.targetDir).toBe(
         "/synthetic/private-queue-target",
       );
@@ -286,13 +265,9 @@ describe("portable findings.db schema", () => {
     expect(await exportReport("selected", outDir)).toBe(outDir);
     const portable = openOutputDb(outDir);
     try {
+      expect(Number(portable.prepare("PRAGMA user_version").get()?.user_version)).toBe(12);
       expect(
-        Number(portable.prepare("PRAGMA user_version").get()?.user_version),
-      ).toBe(12);
-      expect(
-        portable
-          .prepare("SELECT progress_json FROM scans WHERE id = 'selected'")
-          .get(),
+        portable.prepare("SELECT progress_json FROM scans WHERE id = 'selected'").get(),
       ).toEqual({
         progress_json: JSON.stringify({
           perStream: { agw: { checked: 1, skipped: 0, errors: 0 } },
@@ -300,9 +275,7 @@ describe("portable findings.db schema", () => {
         }),
       });
       expect(
-        portable
-          .prepare("SELECT stream_state_json FROM scans WHERE id = 'selected'")
-          .get(),
+        portable.prepare("SELECT stream_state_json FROM scans WHERE id = 'selected'").get(),
       ).toEqual({ stream_state_json: null });
     } finally {
       portable.close();

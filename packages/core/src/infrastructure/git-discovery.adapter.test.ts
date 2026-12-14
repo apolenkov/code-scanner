@@ -15,11 +15,7 @@ import {
   writeRepoFile,
 } from "./git-discovery.adapter.fixture.js";
 import type { ExecFileFn } from "./git-discovery.adapter.js";
-import {
-  GitDiscoveryError,
-  listTrackedFiles,
-  worktreeStatus,
-} from "./git-discovery.adapter.js";
+import { GitDiscoveryError, listTrackedFiles, worktreeStatus } from "./git-discovery.adapter.js";
 import { nodeExecFile } from "./git-exec.js";
 
 const REPO_ROOT = "/repo";
@@ -27,18 +23,13 @@ const REPO_ROOT = "/repo";
 const sha = (seed: string): string => seed.repeat(40).slice(0, 40);
 
 /** A `git ls-files -s -z` record: "<mode> <sha> <stage>\t<path>\0". */
-const record = (
-  mode: string,
-  hash: string,
-  stage: number,
-  path: string,
-): string => `${mode} ${hash} ${stage}\t${path}`;
+const record = (mode: string, hash: string, stage: number, path: string): string =>
+  `${mode} ${hash} ${stage}\t${path}`;
 
 const execReturning = (stdout: string): ExecFileFn =>
   vi.fn<ExecFileFn>().mockResolvedValue({ stdout, stderr: "" });
 
-const execFailing = (error: unknown): ExecFileFn =>
-  vi.fn<ExecFileFn>().mockRejectedValue(error);
+const execFailing = (error: unknown): ExecFileFn => vi.fn<ExecFileFn>().mockRejectedValue(error);
 
 const errorOf = async (promise: Promise<unknown>): Promise<unknown> =>
   promise.catch((error: unknown) => error);
@@ -51,14 +42,7 @@ describe("listTrackedFiles", () => {
     await listTrackedFiles(REPO_ROOT, exec);
     expect(exec).toHaveBeenCalledWith(
       "git",
-      [
-        "--no-optional-locks",
-        "-c",
-        "core.fsmonitor=false",
-        "ls-files",
-        "-s",
-        "-z",
-      ],
+      ["--no-optional-locks", "-c", "core.fsmonitor=false", "ls-files", "-s", "-z"],
       expect.objectContaining({ cwd: REPO_ROOT }),
     );
   });
@@ -129,10 +113,7 @@ describe("listTrackedFiles", () => {
       "clean.ts",
     )}\0`;
     const entries = await listTrackedFiles(REPO_ROOT, execReturning(stdout));
-    expect(entries.map((entry) => entry.path)).toEqual([
-      "conflict.ts",
-      "clean.ts",
-    ]);
+    expect(entries.map((entry) => entry.path)).toEqual(["conflict.ts", "clean.ts"]);
   });
 
   it("keeps a regular stage mode when stage 1 is a symlink or gitlink", async () => {
@@ -163,9 +144,7 @@ describe("listTrackedFiles", () => {
     const spawnError = Object.assign(new Error("spawn git ENOENT"), {
       code: "ENOENT",
     });
-    const error = await errorOf(
-      listTrackedFiles(REPO_ROOT, execFailing(spawnError)),
-    );
+    const error = await errorOf(listTrackedFiles(REPO_ROOT, execFailing(spawnError)));
     expect(error).toBeInstanceOf(GitDiscoveryError);
     expect((error as GitDiscoveryError).code).toBe("git-not-found");
   });
@@ -173,12 +152,9 @@ describe("listTrackedFiles", () => {
   it("throws 'not-a-git-repository' when stderr says so", async () => {
     const gitError = Object.assign(new Error("git failed"), {
       code: 128,
-      stderr:
-        "fatal: not a git repository (or any of the parent directories): .git",
+      stderr: "fatal: not a git repository (or any of the parent directories): .git",
     });
-    const error = await errorOf(
-      listTrackedFiles(REPO_ROOT, execFailing(gitError)),
-    );
+    const error = await errorOf(listTrackedFiles(REPO_ROOT, execFailing(gitError)));
     expect(error).toBeInstanceOf(GitDiscoveryError);
     expect((error as GitDiscoveryError).code).toBe("not-a-git-repository");
   });
@@ -188,9 +164,7 @@ describe("listTrackedFiles", () => {
       code: 1,
       stderr: "fatal: some other git problem",
     });
-    const error = await errorOf(
-      listTrackedFiles(REPO_ROOT, execFailing(gitError)),
-    );
+    const error = await errorOf(listTrackedFiles(REPO_ROOT, execFailing(gitError)));
     expect(error).toBeInstanceOf(GitDiscoveryError);
     expect((error as GitDiscoveryError).code).toBe("git-ls-files-failed");
   });
@@ -199,11 +173,11 @@ describe("listTrackedFiles", () => {
     // A real child: Node rejects with ERR_CHILD_PROCESS_STDIO_MAXBUFFER, not
     // the ENOBUFS a synthetic error shape would suggest.
     const overflowing: ExecFileFn = (_file, _args, options) =>
-      nodeExecFile(
-        process.execPath,
-        ["-e", 'process.stdout.write("x".repeat(4096))'],
-        { ...options, cwd: tmpdir(), maxBuffer: 64 },
-      );
+      nodeExecFile(process.execPath, ["-e", 'process.stdout.write("x".repeat(4096))'], {
+        ...options,
+        cwd: tmpdir(),
+        maxBuffer: 64,
+      });
     const error = await errorOf(listTrackedFiles(REPO_ROOT, overflowing));
     expect(error).toBeInstanceOf(GitDiscoveryError);
     expect((error as GitDiscoveryError).code).toBe("git-ls-files-failed");
@@ -216,9 +190,7 @@ describe("listTrackedFiles", () => {
       signal: "SIGTERM",
       stderr: "",
     });
-    const error = await errorOf(
-      listTrackedFiles(REPO_ROOT, execFailing(timeoutKill)),
-    );
+    const error = await errorOf(listTrackedFiles(REPO_ROOT, execFailing(timeoutKill)));
     expect(error).toBeInstanceOf(GitDiscoveryError);
     expect((error as GitDiscoveryError).code).toBe("git-ls-files-failed");
     expect((error as GitDiscoveryError).message).toContain("timed out");
@@ -226,9 +198,7 @@ describe("listTrackedFiles", () => {
 
   it("throws 'git-output-unparseable' on a malformed record", async () => {
     const stdout = "not-a-ls-files-record\0";
-    const error = await errorOf(
-      listTrackedFiles(REPO_ROOT, execReturning(stdout)),
-    );
+    const error = await errorOf(listTrackedFiles(REPO_ROOT, execReturning(stdout)));
     expect(error).toBeInstanceOf(GitDiscoveryError);
     expect((error as GitDiscoveryError).code).toBe("git-output-unparseable");
   });
@@ -236,11 +206,7 @@ describe("listTrackedFiles", () => {
 
 describe("worktreeStatus porcelain parsing (mocked exec)", () => {
   /** Routes canned output by subcommand: ls-files → index, status → status. */
-  const execRouting = (
-    index: string,
-    status: string,
-    config = "",
-  ): ExecFileFn =>
+  const execRouting = (index: string, status: string, config = ""): ExecFileFn =>
     vi.fn<ExecFileFn>().mockImplementation((_file, args) =>
       Promise.resolve({
         stdout: args.includes("--show-prefix")
@@ -308,16 +274,11 @@ describe("worktreeStatus porcelain parsing (mocked exec)", () => {
       }
       expect(statusArgs).toContain(`filter.${name}.required=false`);
     }
-    expect(statusArgs.indexOf("status")).toBeGreaterThan(
-      statusArgs.indexOf("filter.a.b.process="),
-    );
+    expect(statusArgs.indexOf("status")).toBeGreaterThan(statusArgs.indexOf("filter.a.b.process="));
   });
 
   it("consumes the second NUL field of a rename record", async () => {
-    const exec = execRouting(
-      "renamed.ts\0keep.ts\0",
-      "R  renamed.ts\0old.ts\0",
-    );
+    const exec = execRouting("renamed.ts\0keep.ts\0", "R  renamed.ts\0old.ts\0");
     const status = await worktreeStatus(REPO_ROOT, ["old.ts", "keep.ts"], exec);
     expect(status).toEqual({
       filesAdded: ["renamed.ts"],
@@ -328,11 +289,7 @@ describe("worktreeStatus porcelain parsing (mocked exec)", () => {
 
   it("flags a ` D` record as removed even though the path is still indexed", async () => {
     const exec = execRouting("gone.ts\0keep.ts\0", " D gone.ts\0");
-    const status = await worktreeStatus(
-      REPO_ROOT,
-      ["gone.ts", "keep.ts"],
-      exec,
-    );
+    const status = await worktreeStatus(REPO_ROOT, ["gone.ts", "keep.ts"], exec);
     expect(status).toEqual({
       filesAdded: [],
       filesRemoved: ["gone.ts"],
@@ -386,42 +343,38 @@ describe("worktreeStatus porcelain parsing (mocked exec)", () => {
   });
 });
 
-describe(
-  "symlink-vs-regular unmerged stages (real git)",
-  { timeout: REAL_GIT_TIMEOUT_MS },
-  () => {
-    it("reads the regular file when stage 1 is a symlink and stages 2-3 are regular", async () => {
-      const dir = await makeRepo({ "keep.ts": "k\n" });
-      const text = "regular-content\n";
-      writeRepoFile(dir, "conflict.txt", text);
-      const hash = async (file: string): Promise<string> =>
-        (await fixtureGit(dir, ["hash-object", "-w", file])).trim();
-      const regular = await hash("conflict.txt");
-      writeRepoFile(dir, "link-target", "outside-target");
-      const linkBlob = await hash("link-target");
-      const index = [
-        `120000 ${linkBlob} 1\tconflict.txt`,
-        `100644 ${regular} 2\tconflict.txt`,
-        `100644 ${regular} 3\tconflict.txt`,
-        "",
-      ].join("\n");
-      const child = execFileAsync(GIT_BIN, ["update-index", "--index-info"], {
-        cwd: dir,
-        env: FIXTURE_GIT_ENV,
-      });
-      child.child.stdin?.end(index);
-      await child;
-
-      const entries = await listTrackedFiles(dir);
-      const found = entries.find((entry) => entry.path === "conflict.txt");
-      expect(found?.mode).toBe(0o10_0644);
-      if (found === undefined) throw new Error("conflict.txt not listed");
-      const result = await readFileItem(found, {
-        maxFileBytes: 1024,
-        rootDir: dir,
-      });
-      expect(result.ok).toBe(true);
-      if (result.ok) expect(result.item.text).toBe(text);
+describe("symlink-vs-regular unmerged stages (real git)", { timeout: REAL_GIT_TIMEOUT_MS }, () => {
+  it("reads the regular file when stage 1 is a symlink and stages 2-3 are regular", async () => {
+    const dir = await makeRepo({ "keep.ts": "k\n" });
+    const text = "regular-content\n";
+    writeRepoFile(dir, "conflict.txt", text);
+    const hash = async (file: string): Promise<string> =>
+      (await fixtureGit(dir, ["hash-object", "-w", file])).trim();
+    const regular = await hash("conflict.txt");
+    writeRepoFile(dir, "link-target", "outside-target");
+    const linkBlob = await hash("link-target");
+    const index = [
+      `120000 ${linkBlob} 1\tconflict.txt`,
+      `100644 ${regular} 2\tconflict.txt`,
+      `100644 ${regular} 3\tconflict.txt`,
+      "",
+    ].join("\n");
+    const child = execFileAsync(GIT_BIN, ["update-index", "--index-info"], {
+      cwd: dir,
+      env: FIXTURE_GIT_ENV,
     });
-  },
-);
+    child.child.stdin?.end(index);
+    await child;
+
+    const entries = await listTrackedFiles(dir);
+    const found = entries.find((entry) => entry.path === "conflict.txt");
+    expect(found?.mode).toBe(0o10_0644);
+    if (found === undefined) throw new Error("conflict.txt not listed");
+    const result = await readFileItem(found, {
+      maxFileBytes: 1024,
+      rootDir: dir,
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.item.text).toBe(text);
+  });
+});

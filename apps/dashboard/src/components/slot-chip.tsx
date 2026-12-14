@@ -23,13 +23,10 @@ const ChipLink = ({
   readonly api: DashboardApi;
   readonly active: QueueActive;
   readonly queued: number;
-  readonly openScan: (
-    scanId: string,
-  ) => (event: MouseEvent<HTMLAnchorElement>) => void;
+  readonly openScan: (scanId: string) => (event: MouseEvent<HTMLAnchorElement>) => void;
 }) => {
   const { progress } = useScanProgress(active.scanId, { api });
-  const percent =
-    progress === null ? null : percentOf(progress.done, progress.total);
+  const percent = progress === null ? null : percentOf(progress.done, progress.total);
   return (
     <a
       href={`?scan=${encodeURIComponent(active.scanId)}`}
@@ -39,9 +36,7 @@ const ChipLink = ({
       <span aria-hidden="true">●</span>
       <span className="hidden sm:inline"> {active.repoName}</span>
       {percent !== null && <span> {percent}</span>}
-      {queued > 0 && (
-        <span className="hidden sm:inline"> · {queued} queued</span>
-      )}
+      {queued > 0 && <span className="hidden sm:inline"> · {queued} queued</span>}
     </a>
   );
 };
@@ -51,9 +46,7 @@ export const SlotChip = ({
   openScan,
 }: {
   readonly api: DashboardApi;
-  readonly openScan: (
-    scanId: string,
-  ) => (event: MouseEvent<HTMLAnchorElement>) => void;
+  readonly openScan: (scanId: string) => (event: MouseEvent<HTMLAnchorElement>) => void;
 }) => {
   const snapshot = useSlotQueue(api);
   const active = snapshot?.active ?? null;
@@ -61,11 +54,6 @@ export const SlotChip = ({
     return null;
   }
   return (
-    <ChipLink
-      api={api}
-      active={active}
-      queued={snapshot?.items.length ?? 0}
-      openScan={openScan}
-    />
+    <ChipLink api={api} active={active} queued={snapshot?.items.length ?? 0} openScan={openScan} />
   );
 };

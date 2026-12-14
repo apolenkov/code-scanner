@@ -46,12 +46,7 @@ import {
   uuid,
 } from "./recall-bank-recipes.fixture.js";
 
-type SoloEntry = readonly [
-  family: string,
-  kind: FindingKind,
-  value: Recipe,
-  label: string,
-];
+type SoloEntry = readonly [family: string, kind: FindingKind, value: Recipe, label: string];
 const SOLO_ENTRIES: readonly SoloEntry[] = [
   ["pd-phone", K_PERSONAL, phone, "Contact phone"],
   ["pd-email", K_PERSONAL, personalEmail, "Private mail"],
@@ -67,14 +62,7 @@ const SOLO_ENTRIES: readonly SoloEntry[] = [
   ["cs-roadmap", K_CORP, csRoadmap, "Note"],
   ["cs-pricing", K_CORP, csPricing, "Note"],
 ];
-const SOLO_FORMATS: readonly FormatName[] = [
-  "md",
-  "txt",
-  "yaml",
-  "json",
-  "csv",
-  "properties",
-];
+const SOLO_FORMATS: readonly FormatName[] = ["md", "txt", "yaml", "json", "csv", "properties"];
 const PROSE_FORMATS: ReadonlySet<FormatName> = new Set(["md", "txt", "csv"]);
 
 /** 26 files that hold exactly one Pi-only case each. */
@@ -269,14 +257,7 @@ export const HARD_NEG_FILES: readonly FileSpec[] = [
     id: "neg-negation-txt",
     path: "docs/policy-note.txt",
     format: "txt",
-    cases: [
-      hardNeg(
-        "marker-negation",
-        K_MARKER,
-        "This document is not a trade secret.",
-        M_PROSE,
-      ),
-    ],
+    cases: [hardNeg("marker-negation", K_MARKER, "This document is not a trade secret.", M_PROSE)],
   },
   {
     id: "neg-stopwords-md",

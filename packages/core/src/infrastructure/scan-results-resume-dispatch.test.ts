@@ -2,10 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { CacheStore } from "../application/cache.port.js";
 import type { DetectorResult } from "../application/detector.port.js";
-import type {
-  GroupCompleted,
-  ScanDeps,
-} from "../application/scan-orchestrator.js";
+import type { GroupCompleted, ScanDeps } from "../application/scan-orchestrator.js";
 import { runScan } from "../application/scan-orchestrator.js";
 import type { PiReviewProvenance } from "../domain/finding.js";
 import {
@@ -21,9 +18,7 @@ import {
 describe("stream dedupe", () => {
   it("streams ['pi','pi'] calls pi once and counts coverage once", async () => {
     const files = new Map([["a.ts", { text: "a" }]]);
-    const pi = detectorStub("pi", () =>
-      okResult([rawFinding("internal-domain", 1, "pi@test")]),
-    );
+    const pi = detectorStub("pi", () => okResult([rawFinding("internal-domain", 1, "pi@test")]));
     const out = await runScan(
       { ...BASE_CONFIG, streams: ["pi", "pi"] },
       depsFor(files, [pi, { ...pi }]),
@@ -110,9 +105,7 @@ describe("Pi results without an immutable model revision", () => {
       contractVersion: "pi-review-v1",
     };
     const pi = {
-      ...detectorStub("pi", () =>
-        okResult([rawFinding("corporate-sensitive", 1, "pi@test")]),
-      ),
+      ...detectorStub("pi", () => okResult([rawFinding("corporate-sensitive", 1, "pi@test")])),
       piReviewProvenance: provenance,
     };
     const get = vi.fn(() => ({ findings: [] }));
@@ -132,10 +125,7 @@ describe("Pi results without an immutable model revision", () => {
         onGroupCompleted: (group) => resumedEvents.push(group),
       },
     );
-    await runScan(
-      { ...BASE_CONFIG, streams: ["pi"] },
-      depsFor(files, [pi], cache),
-    );
+    await runScan({ ...BASE_CONFIG, streams: ["pi"] }, depsFor(files, [pi], cache));
 
     expect(pi.calls).toEqual(["a.ts", "a.ts"]);
     expect(get).not.toHaveBeenCalled();
@@ -152,10 +142,7 @@ describe("safe skipped reasons", () => {
       status: "skipped",
       reason: "pi-file-too-large",
     }));
-    const out = await runScan(
-      { ...BASE_CONFIG, streams: ["pi"] },
-      depsFor(files, [pi]),
-    );
+    const out = await runScan({ ...BASE_CONFIG, streams: ["pi"] }, depsFor(files, [pi]));
     expect(out.diagnostics).toEqual([
       expect.objectContaining({
         code: "pi-file-too-large",
@@ -176,13 +163,8 @@ describe("safe skipped reasons", () => {
       status: "skipped",
       reason: `refused because ${leak}`,
     }));
-    const out = await runScan(
-      { ...BASE_CONFIG, streams: ["pi"] },
-      depsFor(files, [pi]),
-    );
-    expect(out.diagnostics).toEqual([
-      expect.objectContaining({ code: "detector-diagnostic" }),
-    ]);
+    const out = await runScan({ ...BASE_CONFIG, streams: ["pi"] }, depsFor(files, [pi]));
+    expect(out.diagnostics).toEqual([expect.objectContaining({ code: "detector-diagnostic" })]);
     expect(JSON.stringify(out)).not.toContain(leak);
   });
 });
@@ -208,9 +190,7 @@ describe("fail-fast dispatch", () => {
     const internalError = new Error("disk exploded");
     const base = depsFor(
       new Map(
-        ["a.ts", "b.ts", "c.ts", "d.ts"].map(
-          (p) => [p, { text: p }] as [string, { text: string }],
-        ),
+        ["a.ts", "b.ts", "c.ts", "d.ts"].map((p) => [p, { text: p }] as [string, { text: string }]),
       ),
       [oss],
     );
@@ -261,11 +241,7 @@ describe("fail-fast dispatch", () => {
       releaseA = resolve;
     });
     const base = depsFor(
-      new Map(
-        ["a.ts", "b.ts"].map(
-          (p) => [p, { text: p }] as [string, { text: string }],
-        ),
-      ),
+      new Map(["a.ts", "b.ts"].map((p) => [p, { text: p }] as [string, { text: string }])),
       [detectorStub("oss", () => okResult([]))],
     );
     const reads = new Map<string, number>();
@@ -311,10 +287,7 @@ describe("cache flush errors", () => {
       flush: () => Promise.reject(new Error("EACCES denied")),
     };
     await expect(
-      runScan(
-        { ...BASE_CONFIG, streams: ["oss"] },
-        depsFor(files, [oss], cache),
-      ),
+      runScan({ ...BASE_CONFIG, streams: ["oss"] }, depsFor(files, [oss], cache)),
     ).rejects.toThrow("cache-flush-failed");
   });
 
@@ -374,9 +347,7 @@ describe("aborted groups stay pending", () => {
       controller.abort();
       return okResult([]);
     });
-    const files = new Map(
-      ["a.ts", "b.ts", "c.ts"].map((p) => [p, { text: p }]),
-    );
+    const files = new Map(["a.ts", "b.ts", "c.ts"].map((p) => [p, { text: p }]));
     const out = await runScan(
       { ...BASE_CONFIG, streams: ["oss"], concurrency: SERIAL },
       {

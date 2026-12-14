@@ -2,12 +2,7 @@ import { randomUUID } from "node:crypto";
 import { chmod, mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import type {
-  FileVerdict,
-  Finding,
-  MaskEdge,
-  PiReportData,
-} from "@codescan/core";
+import type { FileVerdict, Finding, MaskEdge, PiReportData } from "@codescan/core";
 
 import { stableStringify } from "./deterministic-json.js";
 import { renderFixRequest } from "./fix-request.js";
@@ -45,14 +40,10 @@ export interface ReportPayload {
   readonly maskEdge?: MaskEdge | undefined;
 }
 
-const assertPiMetadataMatchesSummary = (
-  payload: Pick<ReportPayload, "summary" | "pi">,
-): void => {
+const assertPiMetadataMatchesSummary = (payload: Pick<ReportPayload, "summary" | "pi">): void => {
   if (
-    stableStringify(payload.summary.piCoverage) !==
-      stableStringify(payload.pi.piCoverage) ||
-    stableStringify(payload.summary.piProvenance) !==
-      stableStringify(payload.pi.piProvenance)
+    stableStringify(payload.summary.piCoverage) !== stableStringify(payload.pi.piCoverage) ||
+    stableStringify(payload.summary.piProvenance) !== stableStringify(payload.pi.piProvenance)
   ) {
     throw new Error("summary Pi metadata must match report Pi data");
   }
@@ -62,9 +53,7 @@ const assertPiMetadataMatchesSummary = (
  * block; keys and order are deterministic (stableStringify). No
  * timestamps here — byte-identical output across runs would otherwise
  * break (spec "determinism"). */
-export const findingsDocument = (
-  payload: Pick<ReportPayload, "findings" | "files" | "pi">,
-) => ({
+export const findingsDocument = (payload: Pick<ReportPayload, "findings" | "files" | "pi">) => ({
   schemaVersion: FINDINGS_SCHEMA_VERSION,
   findings: payload.findings,
   files: payload.files,
@@ -105,9 +94,7 @@ export const renderHtml = (payload: ReportPayload): string =>
 const REPORT_DIR_MODE = 0o700;
 const REPORT_FILE_MODE = 0o600;
 
-const reportDocs = (
-  payload: ReportPayload,
-): readonly (readonly [string, string])[] => [
+const reportDocs = (payload: ReportPayload): readonly (readonly [string, string])[] => [
   ["findings.json", stableStringify(findingsDocument(payload))],
   ["summary.json", stableStringify(payload.summary)],
   [
@@ -121,12 +108,7 @@ const reportDocs = (
   ],
   [
     "fix-request.md",
-    renderFixRequest(
-      payload.findings,
-      payload.target,
-      payload.summary.reveal,
-      payload.maskEdge,
-    ),
+    renderFixRequest(payload.findings, payload.target, payload.summary.reveal, payload.maskEdge),
   ],
   [
     "findings.sarif",

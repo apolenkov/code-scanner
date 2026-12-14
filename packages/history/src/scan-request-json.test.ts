@@ -35,9 +35,7 @@ const fullRequest = (): ScanRequestSnapshot => ({
 describe("requestJsonOf", () => {
   it("round-trips a full snapshot through decodeScanRequest", () => {
     const request = fullRequest();
-    expect(
-      decodeScanRequest(JSON.parse(requestJsonOf(request)), "test"),
-    ).toEqual(request);
+    expect(decodeScanRequest(JSON.parse(requestJsonOf(request)), "test")).toEqual(request);
   });
 
   it("round-trips a minimal snapshot with every optional absent", () => {
@@ -48,8 +46,6 @@ describe("requestJsonOf", () => {
       inputHashes,
       detectors: ["oss@1"],
     };
-    expect(
-      decodeScanRequest(JSON.parse(requestJsonOf(request)), "test"),
-    ).toEqual(request);
+    expect(decodeScanRequest(JSON.parse(requestJsonOf(request)), "test")).toEqual(request);
   });
 });

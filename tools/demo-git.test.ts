@@ -14,11 +14,7 @@ import {
 const ownedRoots: string[] = [];
 
 afterEach(async () => {
-  await Promise.all(
-    ownedRoots
-      .splice(0)
-      .map((path) => rm(path, { recursive: true, force: true })),
-  );
+  await Promise.all(ownedRoots.splice(0).map((path) => rm(path, { recursive: true, force: true })));
 });
 
 const tempRoot = async (): Promise<string> => {
@@ -46,9 +42,9 @@ describe("demo git fixture", () => {
     const repoDir = join(await tempRoot(), "repo");
     const paths = await listDemoFixturePaths();
 
-    await expect(
-      createBeforeDemoCommit(repoDir, paths.slice(1)),
-    ).rejects.toThrow("does not contain the fixed");
+    await expect(createBeforeDemoCommit(repoDir, paths.slice(1))).rejects.toThrow(
+      "does not contain the fixed",
+    );
   });
 
   it("reports what git printed when a command fails", async () => {

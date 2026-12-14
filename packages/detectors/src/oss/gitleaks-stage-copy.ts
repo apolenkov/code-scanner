@@ -4,13 +4,7 @@
 // gitleaks-stage.adapter.ts.
 
 import * as fs from "node:fs";
-import {
-  type FileHandle,
-  lstat,
-  mkdir,
-  open,
-  realpath,
-} from "node:fs/promises";
+import { type FileHandle, lstat, mkdir, open, realpath } from "node:fs/promises";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
 
@@ -25,8 +19,7 @@ const TEMP_DIR_MODE = 0o700;
 
 /** Name a case/NFC-insensitive volume treats as one: paths with equal keys
  * share a staging leaf. */
-export const foldKey = (path: string): string =>
-  path.normalize("NFC").toLowerCase();
+export const foldKey = (path: string): string => path.normalize("NFC").toLowerCase();
 
 /** The staging leaf (or one of its parents) is already taken by a case/NFC
  * twin — a file where a directory is needed or the reverse. Not a failure of
@@ -42,9 +35,7 @@ export class StageCollisionError extends Error {
  * file) both mean a twin owns the name; anything else is a real failure. */
 const asCollision = (error: unknown): never => {
   const code = (error as NodeJS.ErrnoException).code;
-  throw code === "EEXIST" || code === "ENOTDIR"
-    ? new StageCollisionError({ cause: error })
-    : error;
+  throw code === "EEXIST" || code === "ENOTDIR" ? new StageCollisionError({ cause: error }) : error;
 };
 
 export const isPathWithinRoot = (root: string, path: string): boolean => {
@@ -63,13 +54,8 @@ const cleanSegments = (trackedPath: string): readonly string[] | undefined => {
   const segments = trackedPath.split("/");
   const dirty =
     trackedPath.includes("\0") ||
-    segments.some(
-      (segment) => !segment || segment === "." || segment === "..",
-    ) ||
-    (sep === "\\" &&
-      segments.some(
-        (segment) => segment.includes("\\") || segment.includes(":"),
-      ));
+    segments.some((segment) => !segment || segment === "." || segment === "..") ||
+    (sep === "\\" && segments.some((segment) => segment.includes("\\") || segment.includes(":")));
   return dirty ? undefined : segments;
 };
 
@@ -96,11 +82,7 @@ const isMissing = (error: unknown): boolean => {
 
 /** True when `path` and all its parents below `root` are real directories
  * (no symlink). A failure of the lstat other than "gone" propagates. */
-const isRealDir = (
-  caches: StageCaches,
-  root: string,
-  path: string,
-): Promise<boolean> => {
+const isRealDir = (caches: StageCaches, root: string, path: string): Promise<boolean> => {
   const known = caches.sourceDirs.get(path);
   if (known !== undefined) return known;
   const check = (async (): Promise<boolean> => {
@@ -160,16 +142,10 @@ const inspectTrackedFile = async (
 
 /** Creates the staging leaf: parents on demand, O_EXCL so a pre-existing
  * entry in the private dir is an error, mode 0600. */
-const openStageTarget = async (
-  target: string,
-  caches: StageCaches,
-): Promise<FileHandle> => {
+const openStageTarget = async (target: string, caches: StageCaches): Promise<FileHandle> => {
   const parent = dirname(target);
   if (!caches.targetDirs.has(parent)) {
-    caches.targetDirs.set(
-      parent,
-      mkdir(parent, { recursive: true, mode: TEMP_DIR_MODE }),
-    );
+    caches.targetDirs.set(parent, mkdir(parent, { recursive: true, mode: TEMP_DIR_MODE }));
   }
   await caches.targetDirs.get(parent)?.catch(asCollision);
   return open(
@@ -254,10 +230,7 @@ const stageOpened = async (
   limits: StageLimits,
 ): Promise<void> => {
   const { maxFileBytes, signal, caches } = limits;
-  const head =
-    statSize > maxFileBytes
-      ? undefined
-      : await readCapped(source, maxFileBytes + 1);
+  const head = statSize > maxFileBytes ? undefined : await readCapped(source, maxFileBytes + 1);
   if (head === undefined || head.byteLength > maxFileBytes) {
     // Over the cap (now or since fstat): the read phase skips it, so
     // gitleaks gets the raw bytes, streamed.
@@ -296,11 +269,7 @@ export const stageOne = async (
   );
   try {
     const opened = await handle.stat();
-    if (
-      !opened.isFile() ||
-      opened.dev !== source.stat.dev ||
-      opened.ino !== source.stat.ino
-    ) {
+    if (!opened.isFile() || opened.dev !== source.stat.dev || opened.ino !== source.stat.ino) {
       return undefined;
     }
     const plan = planTargets(scanRoot, trackedPath, opened.size, index);

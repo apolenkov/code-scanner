@@ -3,12 +3,7 @@
 
 import type { ErrorScope } from "./error-words.js";
 
-type Entry = readonly [
-  what: string,
-  why: string,
-  fix: string,
-  scope: ErrorScope,
-];
+type Entry = readonly [what: string, why: string, fix: string, scope: ErrorScope];
 
 const RERUN = "Rerun the scan.";
 const SKIP_FILE = "Skip this file.";
@@ -32,12 +27,7 @@ const INTERNAL_WHY = "something broke inside the run";
 type Maker = (what: string, why: string, fix: string) => Entry;
 const setup: Maker = (what, why, fix) => [what, why, fix, "setup"];
 const transient: Maker = (what, why, fix) => [what, why, fix, "transient"];
-const fileSkip = (what: string, why: string, fix = SKIP_FILE): Entry => [
-  what,
-  why,
-  fix,
-  "file",
-];
+const fileSkip = (what: string, why: string, fix = SKIP_FILE): Entry => [what, why, fix, "file"];
 const broken = (why: string): Entry => [INTERNAL_WHAT, why, RERUN, "internal"];
 
 const AGW_BUSY: Entry = transient(NO_ANSWER, BUSY_SERVICE, RETRY_LATER);
@@ -52,26 +42,10 @@ const TABLE: Readonly<Record<string, Entry>> = {
     "access may have been removed or the key expired",
     "Choose other streams or ask for access.",
   ),
-  "agw-invalid-config": setup(
-    NOT_CONFIGURED,
-    "its settings are invalid",
-    SETUP_AGW,
-  ),
-  "agw-missing-api-key": setup(
-    NOT_CONFIGURED,
-    "AGW_API_KEY is not set",
-    SETUP_AGW,
-  ),
-  "agw-missing-user-id": setup(
-    NOT_CONFIGURED,
-    "AGW_USER_ID is not set",
-    SETUP_AGW,
-  ),
-  "agw-invalid-base-url": setup(
-    NOT_CONFIGURED,
-    "its base URL is invalid",
-    SETUP_AGW,
-  ),
+  "agw-invalid-config": setup(NOT_CONFIGURED, "its settings are invalid", SETUP_AGW),
+  "agw-missing-api-key": setup(NOT_CONFIGURED, "AGW_API_KEY is not set", SETUP_AGW),
+  "agw-missing-user-id": setup(NOT_CONFIGURED, "AGW_USER_ID is not set", SETUP_AGW),
+  "agw-invalid-base-url": setup(NOT_CONFIGURED, "its base URL is invalid", SETUP_AGW),
   "agw-verification-required": setup(
     "needs manual verification",
     "the key is not verified",
@@ -140,10 +114,7 @@ const TABLE: Readonly<Record<string, Entry>> = {
     "Nothing to do.",
   ),
   "pi-empty-file": fileSkip(SKIPPED_FILE, "the file is empty"),
-  "pi-excerpt-dropped": fileSkip(
-    SKIPPED_FILE,
-    "no excerpt survived for the file",
-  ),
+  "pi-excerpt-dropped": fileSkip(SKIPPED_FILE, "no excerpt survived for the file"),
   "pi-verdict-invalid": broken("its verdict did not parse"),
   "pi-review-invalid": broken("its review did not parse"),
   "pi-review-shape": broken("its review had the wrong shape"),
@@ -151,16 +122,8 @@ const TABLE: Readonly<Record<string, Entry>> = {
   "pi-review-source": broken("its review source mismatched"),
   "pi-review-reason": broken("its review reason mismatched"),
   "pi-review-citation": broken("its review citation mismatched"),
-  "oss-gitleaks-spawn": transient(
-    GITLEAKS_FAILED,
-    "gitleaks would not start",
-    GITLEAKS_FIX,
-  ),
-  "oss-gitleaks-exit": transient(
-    GITLEAKS_FAILED,
-    "gitleaks exited with an error",
-    GITLEAKS_FIX,
-  ),
+  "oss-gitleaks-spawn": transient(GITLEAKS_FAILED, "gitleaks would not start", GITLEAKS_FIX),
+  "oss-gitleaks-exit": transient(GITLEAKS_FAILED, "gitleaks exited with an error", GITLEAKS_FIX),
   "oss-gitleaks-report-parse": transient(
     GITLEAKS_FAILED,
     "its report did not parse",
@@ -176,11 +139,7 @@ const TABLE: Readonly<Record<string, Entry>> = {
   ),
   "oss-fio-worker": fileSkip(FIO_HUNG, FIO_WHY),
   "oss-fio-timeout": fileSkip(FIO_HUNG, FIO_WHY),
-  "oss-scan-aborted": transient(
-    "was aborted",
-    "the oss run stopped early",
-    "Retry the scan.",
-  ),
+  "oss-scan-aborted": transient("was aborted", "the oss run stopped early", "Retry the scan."),
   "custom-invalid-config": setup(
     NOT_CONFIGURED,
     "its settings are invalid",
@@ -191,11 +150,7 @@ const TABLE: Readonly<Record<string, Entry>> = {
     "its environment variable is not set",
     "Set the variable and restart.",
   ),
-  "custom-timeout": transient(
-    NO_ANSWER,
-    "the custom tool timed out",
-    "Retry later.",
-  ),
+  "custom-timeout": transient(NO_ANSWER, "the custom tool timed out", "Retry later."),
   "custom-spawn-failed": transient(
     "would not start",
     "its binary was not found",
@@ -206,22 +161,12 @@ const TABLE: Readonly<Record<string, Entry>> = {
     "the custom tool exited with an error",
     "See the log and retry.",
   ),
-  "custom-http-failed": transient(
-    NO_ANSWER,
-    "its HTTP call failed",
-    "Retry later.",
-  ),
+  "custom-http-failed": transient(NO_ANSWER, "its HTTP call failed", "Retry later."),
   "custom-output-overflow": fileSkip(SKIPPED_FILE, "its output was too large"),
-  "custom-response-overflow": fileSkip(
-    SKIPPED_FILE,
-    "its response was too large",
-  ),
+  "custom-response-overflow": fileSkip(SKIPPED_FILE, "its response was too large"),
   "custom-response-malformed": broken("its response did not parse"),
   "custom-unexpected": broken("it failed in an unexpected way"),
-  "custom-excerpt-dropped": fileSkip(
-    SKIPPED_FILE,
-    "no excerpt survived for the file",
-  ),
+  "custom-excerpt-dropped": fileSkip(SKIPPED_FILE, "no excerpt survived for the file"),
   "custom-kind-unmapped": broken("its kind did not map"),
   "custom-line-invalid": broken("its line number was invalid"),
   "custom-entity-invalid": broken("its entity was invalid"),

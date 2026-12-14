@@ -19,12 +19,7 @@ const isCount = (value: unknown): value is number =>
 const isOneOf = (value: unknown, values: ReadonlySet<string>): boolean =>
   typeof value === "string" && values.has(value);
 
-const PI_PATH_STATUSES = new Set([
-  "checked",
-  "not-selected",
-  "error",
-  "technical-skip",
-]);
+const PI_PATH_STATUSES = new Set(["checked", "not-selected", "error", "technical-skip"]);
 const PI_SELECTION_REASONS = new Set([
   "full-mode",
   "agw-oss-finding",
@@ -40,9 +35,7 @@ type SpanCheck = (value: unknown) => boolean;
 export const isPiCoverage = (v: unknown): boolean =>
   isRecord(v) &&
   (v.mode === "full" || v.mode === "triage") &&
-  (v.threshold === undefined
-    ? v.mode !== "triage"
-    : isUnitInterval(v.threshold)) &&
+  (v.threshold === undefined ? v.mode !== "triage" : isUnitInterval(v.threshold)) &&
   isCount(v.eligible) &&
   isCount(v.selected) &&
   isCount(v.checked) &&
@@ -65,17 +58,14 @@ export const isPiProvenance = (v: unknown): boolean =>
 export const isPiFileEvidence = (v: Record<string, unknown>): boolean =>
   (v.piStatus === undefined || isOneOf(v.piStatus, PI_PATH_STATUSES)) &&
   (v.piReason === undefined || isSafePiReason(v.piReason)) &&
-  (v.piSelectionReason === undefined ||
-    isOneOf(v.piSelectionReason, PI_SELECTION_REASONS));
+  (v.piSelectionReason === undefined || isOneOf(v.piSelectionReason, PI_SELECTION_REASONS));
 
 export const isPiReview = (v: unknown, isSpan: SpanCheck): boolean =>
   isRecord(v) &&
   isSafeCode(v.sourceId) &&
   isSafeCode(v.findingId) &&
   isSafeCode(v.sourceDetector) &&
-  (v.verdict === "confirm" ||
-    v.verdict === "dispute" ||
-    v.verdict === "uncertain") &&
+  (v.verdict === "confirm" || v.verdict === "dispute" || v.verdict === "uncertain") &&
   isSafePiReviewReason(v.reason) &&
   isSpan(v.span) &&
   isPiProvenance(v.provenance);

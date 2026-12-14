@@ -9,10 +9,7 @@ import { CentralHistoryError } from "./history.js";
 const MS_PER_SECOND = 1000;
 const HINT = "set CODESCAN_HISTORY_PATH to use another history file";
 
-export const centralFailureMessage = (
-  error: unknown,
-  historyPath: string,
-): string => {
+export const centralFailureMessage = (error: unknown, historyPath: string): string => {
   if (error instanceof CentralHistoryError && error.reason === "busy") {
     const seconds = Math.round(DEFAULT_LOCK_STALE_MS / MS_PER_SECOND);
     return (
@@ -21,8 +18,7 @@ export const centralFailureMessage = (
       `To scan in parallel, ${HINT}\n`
     );
   }
-  const detail =
-    error instanceof CentralHistoryError ? error.detail : undefined;
+  const detail = error instanceof CentralHistoryError ? error.detail : undefined;
   return (
     `error: central history is unavailable: ${historyPath}\n` +
     `  reason: ${detail ?? "unknown"}\n` +

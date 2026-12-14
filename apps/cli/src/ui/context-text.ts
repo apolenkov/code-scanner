@@ -55,8 +55,7 @@ const sanitizeChar = (char: string): string => {
 };
 
 /** 1:1 per code point so mask offsets never shift. */
-const sanitizeContextLine = (line: string): string =>
-  Array.from(line, sanitizeChar).join("");
+const sanitizeContextLine = (line: string): string => Array.from(line, sanitizeChar).join("");
 
 interface ContextLineExtra {
   readonly text: string;
@@ -81,10 +80,7 @@ export const splitContextLines = (text: string): readonly string[] => {
     return [];
   }
   const parts = text.split(/\r?\n/);
-  if (
-    parts[parts.length - 1] === "" &&
-    (text.endsWith("\n") || text.endsWith("\r"))
-  ) {
+  if (parts[parts.length - 1] === "" && (text.endsWith("\n") || text.endsWith("\r"))) {
     parts.pop();
   }
   return parts;

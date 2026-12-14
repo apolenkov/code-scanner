@@ -30,18 +30,16 @@ describe("findCyrillic", () => {
 describe("findMissingAdrs", () => {
   it("names ADR files the page does not link and skips other files", () => {
     const page = "[0001](../adr/0001-first.md)";
-    expect(
-      findMissingAdrs(["0001-first.md", "0002-second.md", "README.md"], page),
-    ).toEqual(["0002-second.md"]);
+    expect(findMissingAdrs(["0001-first.md", "0002-second.md", "README.md"], page)).toEqual([
+      "0002-second.md",
+    ]);
   });
 });
 
 describe("findMissingFlags", () => {
   it("compares whole flags, so a longer flag does not cover a shorter one", () => {
     const help = "  --pi-batch  on\n  --no-pi-batch  off\n  --reveal  plain";
-    expect(findMissingFlags(help, "`--no-pi-batch` and `--reveal`")).toEqual([
-      "--pi-batch",
-    ]);
+    expect(findMissingFlags(help, "`--no-pi-batch` and `--reveal`")).toEqual(["--pi-batch"]);
   });
   it("accepts a page that names every flag", () => {
     expect(findMissingFlags("--a-b and --c", "--a-b, --c")).toEqual([]);
@@ -50,8 +48,7 @@ describe("findMissingFlags", () => {
 
 describe("usageFromSource", () => {
   it("returns the template literal of the USAGE constant", () => {
-    const source =
-      "const a = 1;\nexport const USAGE = `line --one\n  --two`;\nconst b = 2;";
+    const source = "const a = 1;\nexport const USAGE = `line --one\n  --two`;\nconst b = 2;";
     expect(usageFromSource(source)).toBe("line --one\n  --two");
   });
   it("returns an empty string when the constant is missing or unterminated", () => {
@@ -101,19 +98,16 @@ describe("main", () => {
     mkdirSync(join(root, "docs/en/sub"));
     write("docs/en/sub/page.md", "Русский текст.\n");
     expect(main(root, "--reveal")).toBe(1);
-    expect(
-      vi.mocked(console.error).mock.calls.map((c) => String(c[0])),
-    ).toEqual(["cyrillic in English docs: docs/en/sub/page.md:1"]);
+    expect(vi.mocked(console.error).mock.calls.map((c) => String(c[0]))).toEqual([
+      "cyrillic in English docs: docs/en/sub/page.md:1",
+    ]);
   });
 
   it("reads the help text from the CLI source when none is passed", () => {
     mkdirSync(join(root, "apps/cli/src"), { recursive: true });
     write("apps/cli/src/args.ts", "export const USAGE = `--reveal`;\n");
     expect(main(root)).toBe(0);
-    write(
-      "apps/cli/src/args.ts",
-      "export const USAGE = `--reveal --example`;\n",
-    );
+    write("apps/cli/src/args.ts", "export const USAGE = `--reveal --example`;\n");
     expect(main(root)).toBe(1);
   });
 

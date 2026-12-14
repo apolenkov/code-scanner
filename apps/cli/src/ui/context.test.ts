@@ -43,12 +43,7 @@ describe("GET /api/scans/:id/context over a real git repository", () => {
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     const body = (await res.json()) as ApiContextResponse;
-    expect(Object.keys(body).sort()).toEqual([
-      "fileSha",
-      "hit",
-      "hitLine",
-      "lines",
-    ]);
+    expect(Object.keys(body).sort()).toEqual(["fileSha", "hit", "hitLine", "lines"]);
     expect(body.hit).toEqual({ start: 5, end: 5 });
     expect(body.hitLine).toBe(5);
     expect(body.fileSha).toBe(shaOf(tenLines()));

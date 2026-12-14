@@ -25,11 +25,7 @@ describe("streamConfigHash golden values", () => {
       ...base,
       streams: ["agw", "pi", "oss"],
     });
-    expect(hash).toBe(
-      "59b9916044028f919d04fd62642ffdf22ffa07b564b25d94414c06711b37b9f9",
-    );
-    expect(streamConfigHash({ ...base, streams: ["agw", "pi", "oss"] })).toBe(
-      hash,
-    );
+    expect(hash).toBe("59b9916044028f919d04fd62642ffdf22ffa07b564b25d94414c06711b37b9f9");
+    expect(streamConfigHash({ ...base, streams: ["agw", "pi", "oss"] })).toBe(hash);
   });
 });

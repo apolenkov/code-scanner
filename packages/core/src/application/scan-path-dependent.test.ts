@@ -82,13 +82,9 @@ const depsFor = (
 it("keys the result by the paths only for a path-dependent detector", async () => {
   const byName: (readonly string[] | undefined)[] = [];
   const byText: (readonly string[] | undefined)[] = [];
-  const detectors = [
-    recorder("oss", byName, true),
-    recorder("agw", byText, false),
-  ];
+  const detectors = [recorder("oss", byName, true), recorder("agw", byText, false)];
   const cache = memoryCache();
-  const run = (paths: readonly string[]) =>
-    runScan(CONFIG, depsFor(paths, detectors, cache));
+  const run = (paths: readonly string[]) => runScan(CONFIG, depsFor(paths, detectors, cache));
 
   await run(["a.txt"]);
   await run(["a.txt"]);
@@ -141,9 +137,7 @@ it("re-runs a path-dependent stream when the resumed sha now has different paths
   });
   const completed = new Map(
     firstGroups.flatMap((group) =>
-      group.resumeKeys.map(
-        (key) => [key, { findings: group.scan.findings }] as const,
-      ),
+      group.resumeKeys.map((key) => [key, { findings: group.scan.findings }] as const),
     ),
   );
 
@@ -154,10 +148,7 @@ it("re-runs a path-dependent stream when the resumed sha now has different paths
     onGroupCompleted: (group) => secondGroups.push(group),
   });
 
-  expect(calls).toEqual([
-    ["package-lock.json"],
-    ["package-lock.json", "zeta.json"],
-  ]);
+  expect(calls).toEqual([["package-lock.json"], ["package-lock.json", "zeta.json"]]);
   expect(second.findings.map((finding) => finding.paths)).toEqual([
     ["package-lock.json", "zeta.json"],
   ]);
@@ -165,9 +156,7 @@ it("re-runs a path-dependent stream when the resumed sha now has different paths
 
   const updated = new Map(
     secondGroups.flatMap((group) =>
-      group.resumeKeys.map(
-        (key) => [key, { findings: group.scan.findings }] as const,
-      ),
+      group.resumeKeys.map((key) => [key, { findings: group.scan.findings }] as const),
     ),
   );
   await runScan(firstConfig, {

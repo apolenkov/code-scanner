@@ -1,10 +1,4 @@
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -22,9 +16,7 @@ import { createOssDetector } from "./oss.detector.js";
 const tmpRoots: string[] = [];
 
 afterEach(() => {
-  tmpRoots
-    .splice(0)
-    .forEach((dir) => rmSync(dir, { recursive: true, force: true }));
+  tmpRoots.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true }));
 });
 
 const makeTmp = (): string => {
@@ -142,9 +134,7 @@ describe("FIO roster and admitted dense input", () => {
         roster: ["Салтыков-Щедрин Михаил Евграфович"],
       });
       try {
-        const result = await detector.scan(
-          input(item("a.ts", "Салтыков-Щедрин М. Е.")),
-        );
+        const result = await detector.scan(input(item("a.ts", "Салтыков-Щедрин М. Е.")));
         expect(result.status).toBe("ok");
         if (result.status !== "ok") throw new Error("expected FIO result");
         expect(result.findings).toContainEqual(
@@ -177,9 +167,7 @@ describe("FIO roster and admitted dense input", () => {
       );
       expect(result.status).toBe("ok");
       if (result.status !== "ok") throw new Error("expected dense FIO result");
-      const sameLine = result.findings.filter(
-        (finding) => finding.excerpt === "Иван Смирнов",
-      );
+      const sameLine = result.findings.filter((finding) => finding.excerpt === "Иван Смирнов");
       expect(sameLine).toHaveLength(60_000);
       expect(sameLine.at(-1)?.span).toEqual({
         startLine: 60_000,
@@ -219,17 +207,13 @@ describe("createOssDetector (in-process fio, workerCount=0)", () => {
     const kinds = result.findings.map((finding) => finding.kind);
     expect(kinds).toContain("internal-domain");
     expect(kinds).toContain("person-name");
-    const name = result.findings.find(
-      (finding) => finding.kind === "person-name",
-    );
+    const name = result.findings.find((finding) => finding.kind === "person-name");
     expect(name?.engine).toBe("fio");
     expect(name?.confidence).toBe("high");
     // Contract change: findings are RAW — normalization/masking is the
     // pipeline's job (masking.service tests cover the mask itself).
     expect(name?.excerpt).toContain("Петров");
-    const domain = result.findings.find(
-      (finding) => finding.kind === "internal-domain",
-    );
+    const domain = result.findings.find((finding) => finding.kind === "internal-domain");
     expect(domain?.engine).toBe("gitleaks");
     expect(domain?.ruleId).toBe("corp-internal-domain");
     expect(domain?.excerpt).toContain("northwind");
@@ -295,10 +279,7 @@ describe("createOssDetector (in-process fio, workerCount=0)", () => {
   it("falls back to the core INTERNAL_DOMAIN_SEED for the gitleaks corp config", async () => {
     let configToml: string | undefined;
     const exec: OssExecFileFn = (file, args, options) => {
-      configToml = readFileSync(
-        args[args.indexOf("--config") + 1] ?? "",
-        "utf8",
-      );
+      configToml = readFileSync(args[args.indexOf("--config") + 1] ?? "", "utf8");
       return execWithReport([])(file, args, options);
     };
     const detector = createTestDetector({
@@ -310,9 +291,7 @@ describe("createOssDetector (in-process fio, workerCount=0)", () => {
     });
     await detector.scan(input(item("a.ts", "x")));
     await detector.close();
-    expect(configToml).toBe(
-      buildGitleaksConfig(INTERNAL_DOMAIN_SEED, DEFAULT_MARKERS),
-    );
+    expect(configToml).toBe(buildGitleaksConfig(INTERNAL_DOMAIN_SEED, DEFAULT_MARKERS));
   });
 
   it("a pre-aborted signal skips the file — no gitleaks spawn, no pool dispatch", async () => {
@@ -342,9 +321,7 @@ describe("createOssDetector (in-process fio, workerCount=0)", () => {
     const controller = new AbortController();
     const hanging: OssExecFileFn = (_file, _args, options) =>
       new Promise((_resolve, reject) => {
-        options.signal?.addEventListener("abort", () =>
-          reject(new Error("killed")),
-        );
+        options.signal?.addEventListener("abort", () => reject(new Error("killed")));
       });
     const detector = createTestDetector({
       repoRoot: "/repo",
@@ -482,8 +459,7 @@ describe("createOssDetector — fio task timeout", () => {
 
 describe("createOssDetector — gitleaks staging encoding", () => {
   const SQL_PATH = "sql/pkg.pkb";
-  const MARKER_TEXT =
-    "-- synthetic package\n-- header\n-- Для служебного пользования\nv := 1;\n";
+  const MARKER_TEXT = "-- synthetic package\n-- header\n-- Для служебного пользования\nv := 1;\n";
 
   const stagedBytesUnderCap = async (
     source: Buffer,
@@ -557,16 +533,12 @@ describe("createOssDetector — gitleaks staging encoding", () => {
       await detector.scan(input(item(utf8Path, text))),
     ];
     await detector.close();
-    expect(
-      staged.get(cp1251Path)?.equals(staged.get(utf8Path) ?? Buffer.alloc(0)),
-    ).toBe(true);
+    expect(staged.get(cp1251Path)?.equals(staged.get(utf8Path) ?? Buffer.alloc(0))).toBe(true);
     expect(staged.get(utf8Path)?.equals(Buffer.from(text, "utf8"))).toBe(true);
     for (const result of results) {
       expect(result.status).toBe("ok");
       if (result.status !== "ok") continue;
-      const marker = result.findings.find(
-        (finding) => finding.kind === "confidentiality-marker",
-      );
+      const marker = result.findings.find((finding) => finding.kind === "confidentiality-marker");
       expect(marker?.engine).toBe("gitleaks");
       expect(marker?.span?.startLine).toBe(markerLine);
     }

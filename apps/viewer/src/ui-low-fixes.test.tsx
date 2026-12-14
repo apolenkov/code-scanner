@@ -1,10 +1,4 @@
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  within,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { App } from "./app.js";
@@ -51,25 +45,15 @@ describe("UI low-priority regressions", () => {
     const time = header.querySelector("time");
     expect(time?.getAttribute("datetime")).toBe(generatedAt);
     expect(time?.closest(".break-all")).toBeNull();
-    expect(
-      within(header).getByText(target).classList.contains("break-all"),
-    ).toBe(true);
+    expect(within(header).getByText(target).classList.contains("break-all")).toBe(true);
   });
 
   it("uses Title Case for viewer controls and table headers", () => {
     render(<FindingsPane report={report} />);
     expect(screen.getByRole("searchbox", { name: "Search" })).toBeDefined();
-    expect(
-      screen.getByRole("combobox", { name: "Sort Findings By" }),
-    ).toBeDefined();
+    expect(screen.getByRole("combobox", { name: "Sort Findings By" })).toBeDefined();
     expect(screen.getByRole("combobox", { name: "Group" })).toBeDefined();
-    for (const name of [
-      "Finding",
-      "Location",
-      "Masked Excerpt",
-      "Source",
-      "ID",
-    ]) {
+    for (const name of ["Finding", "Location", "Masked Excerpt", "Source", "ID"]) {
       expect(screen.getByRole("columnheader", { name })).toBeDefined();
     }
   });
@@ -127,9 +111,7 @@ describe("UI low-priority regressions", () => {
         />,
       );
       const list = screen.getByRole("list", { name: "Coverage by engine" });
-      expect(within(list).getAllByText(`skipped 1 (${reason} 1)`)).toHaveLength(
-        2,
-      );
+      expect(within(list).getAllByText(`skipped 1 (${reason} 1)`)).toHaveLength(2);
       expect(list.textContent).not.toContain("excluded from Pi review");
     },
   );
@@ -158,9 +140,7 @@ describe("UI low-priority regressions", () => {
       );
       const oss = screen.getByText("OSS", { selector: "abbr" }).closest("li");
       expect(oss?.textContent).toContain("1 checked");
-      expect(oss?.textContent).toContain(
-        "skipped 1 (Skip reasons not recorded)",
-      );
+      expect(oss?.textContent).toContain("skipped 1 (Skip reasons not recorded)");
       expect(oss?.textContent).not.toContain(`${reason} 1`);
     },
   );
@@ -191,9 +171,7 @@ describe("UI low-priority regressions", () => {
       />,
     );
     const pi = screen.getByText("Pi", { selector: "abbr" }).closest("li");
-    expect(pi?.textContent).toContain(
-      "skipped 1 (The file was excluded from Pi review 1)",
-    );
+    expect(pi?.textContent).toContain("skipped 1 (The file was excluded from Pi review 1)");
     expect(pi?.textContent).not.toContain("Skip reasons not recorded");
   });
 
@@ -240,9 +218,7 @@ describe("UI low-priority regressions", () => {
       );
       const list = screen.getByRole("list", { name: "Coverage by engine" });
       expect(list.textContent).not.toContain(reason);
-      expect(
-        within(list).getByText(/skipped 1 \(Skip reasons not recorded\)/),
-      ).toBeDefined();
+      expect(within(list).getByText(/skipped 1 \(Skip reasons not recorded\)/)).toBeDefined();
     },
   );
 
@@ -286,10 +262,7 @@ describe("UI low-priority regressions", () => {
       piReason: "token=synthetic-secret",
     } as unknown as ViewerFile;
     render(
-      <EngineCoverage
-        coverage={{ pi: { checked: 0, skipped: 1, errors: 0 } }}
-        files={[file]}
-      />,
+      <EngineCoverage coverage={{ pi: { checked: 0, skipped: 1, errors: 0 } }} files={[file]} />,
     );
     const pi = screen.getByText("Pi", { selector: "abbr" }).closest("li");
     expect(pi?.textContent).toContain("skipped 1 (Skip reasons not recorded)");

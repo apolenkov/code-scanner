@@ -60,8 +60,7 @@ const limited: CopyBuilder = () => ({
 });
 
 const authOff: CopyBuilder = () => ({
-  headline:
-    "Context is off: the dashboard runs with --no-auth. Restart without it.",
+  headline: "Context is off: the dashboard runs with --no-auth. Restart without it.",
   refused: false,
   retryable: false,
 });
@@ -85,7 +84,5 @@ const COPIES: Readonly<Record<string, CopyBuilder>> = {
   "auth-required": authOff,
 };
 
-export const contextErrorCopy = (
-  error: ApiError,
-  where: ContextWhere,
-): ContextErrorCopy => (COPIES[error.code] ?? fallback)(where);
+export const contextErrorCopy = (error: ApiError, where: ContextWhere): ContextErrorCopy =>
+  (COPIES[error.code] ?? fallback)(where);

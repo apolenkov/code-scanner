@@ -2,10 +2,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { useEffect, useRef, useState } from "react";
 
 import type { StreamOption } from "../api/types.js";
-import {
-  availableOssTools,
-  availableStreamIds,
-} from "../model/scan-request.js";
+import { availableOssTools, availableStreamIds } from "../model/scan-request.js";
 import type { UrlState } from "../model/url-state.js";
 import {
   clearAgwAuthFailed,
@@ -30,9 +27,8 @@ interface DefaultsDeps {
   readonly setOssTools: Dispatch<SetStateAction<readonly string[]>>;
 }
 
-const ossOf = (
-  options: readonly StreamOption[] | undefined,
-): StreamOption | undefined => options?.find((option) => option.id === "oss");
+const ossOf = (options: readonly StreamOption[] | undefined): StreamOption | undefined =>
+  options?.find((option) => option.id === "oss");
 
 const keptAvailable = (
   ids: readonly string[],
@@ -59,16 +55,12 @@ const defaultForEmpty = (
   // an older build): keep the still-available part, fall back to
   // available-only when nothing survived instead of an empty form.
   const kept =
-    stored !== undefined && stored.streams.length > 0
-      ? keptAvailable(stored.streams, options)
-      : [];
+    stored !== undefined && stored.streams.length > 0 ? keptAvailable(stored.streams, options) : [];
   const base = kept.length > 0 ? kept : localDefaults(options);
   const streams = agwBlocked ? base.filter((id) => id !== "agw") : base;
   const oss = ossOf(options);
   const tools =
-    stored !== undefined &&
-    streams.includes("oss") &&
-    stored.streams.includes("oss")
+    stored !== undefined && streams.includes("oss") && stored.streams.includes("oss")
       ? stored.ossTools.filter((tool) => availableOssTools(oss).includes(tool))
       : availableOssTools(oss);
   return {
@@ -96,9 +88,7 @@ const syncOssTools = (
   if (kept.includes("oss") && toolsFixNeeded(kept, ossTools, oss)) {
     const available = availableOssTools(oss);
     setOssTools(
-      ossTools.length === 0
-        ? [...available]
-        : ossTools.filter((tool) => available.includes(tool)),
+      ossTools.length === 0 ? [...available] : ossTools.filter((tool) => available.includes(tool)),
     );
   }
   if (!kept.includes("oss") && ossTools.length > 0) setOssTools([]);
@@ -158,26 +148,16 @@ export const useStreamDefaults = (deps: DefaultsDeps) => {
       didCorrect.current = null;
     }
     if (url.streams.length > 0) {
-      correctExplicit(
-        url,
-        options,
-        ossTools,
-        didCorrect,
-        setDeselected,
-        setUrl,
-        setOssTools,
-      );
+      correctExplicit(url, options, ossTools, didCorrect, setDeselected, setUrl, setOssTools);
       return;
     }
     if (didDefault.current) return;
     didDefault.current = true;
     // The stored rejection is a fallback only: it blocks AGW while the
     // live check reads unknown (or predates states), never over a live ok.
-    const agwState = options.find((option) => option.id === "agw")?.preflight
-      ?.state;
+    const agwState = options.find((option) => option.id === "agw")?.preflight?.state;
     const agwBlocked =
-      agwFailure !== undefined &&
-      (agwState === undefined || agwState === "unknown");
+      agwFailure !== undefined && (agwState === undefined || agwState === "unknown");
     const next = defaultForEmpty(options, agwBlocked);
     // No setDeselected here: an explicit-URL correction may have just
     // recorded "deselected: unavailable" — clearing would erase the note

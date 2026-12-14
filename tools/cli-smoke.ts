@@ -3,14 +3,7 @@
 // never execute it. Needs `pnpm build` and gitleaks on PATH.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -86,23 +79,11 @@ try {
     ["no-fail", ["--no-fail"], 0],
   ] as const) {
     const out = join(root, name);
-    run(
-      expectedExit,
-      "scan",
-      repo,
-      "--streams",
-      "oss",
-      "--no-cache",
-      ...flags,
-      "--out",
-      out,
-    );
+    run(expectedExit, "scan", repo, "--streams", "oss", "--no-cache", ...flags, "--out", out);
     if (!existsSync(join(out, "summary.json"))) {
       throw new Error(`smoke failed: ${out}/summary.json was not written`);
     }
-    const summary = JSON.parse(
-      readFileSync(join(out, "summary.json"), "utf8"),
-    ) as {
+    const summary = JSON.parse(readFileSync(join(out, "summary.json"), "utf8")) as {
       exitReason: unknown;
       counts?: null | {
         findings: number;

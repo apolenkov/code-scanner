@@ -1,15 +1,7 @@
 /** Shared section shell for the file-tree pane states. */
 
-export const PaneShell = ({
-  children,
-}: {
-  readonly children: React.ReactNode;
-}) => (
-  <section
-    aria-label="Files"
-    id="file-tree"
-    className="border-b border-rule py-3"
-  >
+export const PaneShell = ({ children }: { readonly children: React.ReactNode }) => (
+  <section aria-label="Files" id="file-tree" className="border-b border-rule py-3">
     <h2 className="text-[15px] text-ink">Files</h2>
     {children}
   </section>

@@ -7,10 +7,7 @@ import type { FileRef } from "../domain/file-item.js";
 import type { FileVerdict } from "../domain/verdict.js";
 import { compareStrings } from "./compare.js";
 import type { DiscoveredEntry } from "./discovery.port.js";
-import type {
-  FileItemResult,
-  ReadFileItemOptions,
-} from "./file-source.port.js";
+import type { FileItemResult, ReadFileItemOptions } from "./file-source.port.js";
 import type { DedupeGroup, ScanConfig, ScanDeps } from "./scan-types.js";
 import { createSemaphore } from "./semaphore.js";
 
@@ -93,11 +90,7 @@ const readOrFail = async (
   }
 };
 
-const bucketOne = (
-  buckets: ReadBuckets,
-  result: FileItemResult,
-  entry: DiscoveredEntry,
-): void => {
+const bucketOne = (buckets: ReadBuckets, result: FileItemResult, entry: DiscoveredEntry): void => {
   if (result.ok) {
     const existing = buckets.groups.get(result.item.sha256);
     const file: FileRef = {
@@ -180,9 +173,7 @@ export const readEntries = async (
   );
   const deduped = [...buckets.groups.values()].map(toDedupeGroup);
   deduped.sort((a, b) => compareStrings(a.canonical.path, b.canonical.path));
-  buckets.skippedGroups.sort((a, b) =>
-    compareStrings(a.canonical.path, b.canonical.path),
-  );
+  buckets.skippedGroups.sort((a, b) => compareStrings(a.canonical.path, b.canonical.path));
   const skipped = buckets.skipped.slice();
   skipped.sort((a, b) => compareStrings(a.path, b.path));
   return {

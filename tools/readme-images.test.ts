@@ -47,10 +47,9 @@ const destination = (inside: string): string => {
 };
 
 const attribute = (tag: string, name: string): string => {
-  const match = new RegExp(
-    String.raw`\s${name}\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))`,
-    "i",
-  ).exec(tag);
+  const match = new RegExp(String.raw`\s${name}\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))`, "i").exec(
+    tag,
+  );
   return match?.[1] ?? match?.[2] ?? match?.[3] ?? "";
 };
 
@@ -82,9 +81,7 @@ const imagesOf = (text: string): readonly ReadmeImage[] => {
     path: attribute(match[0], "src"),
     offset: match.index,
   }));
-  return [...inline, ...reference, ...html].sort(
-    (left, right) => left.offset - right.offset,
-  );
+  return [...inline, ...reference, ...html].sort((left, right) => left.offset - right.offset);
 };
 
 describe("imagesOf", () => {
@@ -133,8 +130,6 @@ describe.each(READMES)("$file images", ({ file, quickStart, demoGif }) => {
     const quickStartOffset = text.indexOf(quickStart);
     expect(gif).toBeDefined();
     expect(quickStartOffset).toBeGreaterThan(-1);
-    expect(gif?.offset ?? Number.POSITIVE_INFINITY).toBeLessThan(
-      quickStartOffset,
-    );
+    expect(gif?.offset ?? Number.POSITIVE_INFINITY).toBeLessThan(quickStartOffset);
   });
 });

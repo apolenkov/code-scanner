@@ -84,10 +84,7 @@ export const readAgwAuthFailure = (): AgwAuthFailure | undefined => {
 
 export const markAgwAuthFailed = (failure: AgwAuthFailure): void => {
   try {
-    storageOf()?.setItem(
-      AGW_AUTH_KEY,
-      JSON.stringify({ scanId: failure.scanId, at: failure.at }),
-    );
+    storageOf()?.setItem(AGW_AUTH_KEY, JSON.stringify({ scanId: failure.scanId, at: failure.at }));
   } catch {
     // Forgetful is fine.
   }

@@ -18,16 +18,13 @@ describe("NightScale", () => {
     { done: 0, total: 1, label: "/ 1 file · 0%" },
     { done: 1, total: 1, label: "/ 1 file · 100%" },
     { done: 1, total: 2, label: "/ 2 files · 50%" },
-  ])(
-    "uses the total for $label when $done files are done",
-    ({ done, total, label }) => {
-      render(<NightScale {...base} done={done} total={total} />);
-      expect(screen.getByText(label)).toBeDefined();
-      const bar = screen.getByRole("progressbar", { name: "files processed" });
-      expect(bar.getAttribute("aria-valuenow")).toBe(String(done));
-      expect(bar.getAttribute("aria-valuemax")).toBe(String(total));
-    },
-  );
+  ])("uses the total for $label when $done files are done", ({ done, total, label }) => {
+    render(<NightScale {...base} done={done} total={total} />);
+    expect(screen.getByText(label)).toBeDefined();
+    const bar = screen.getByRole("progressbar", { name: "files processed" });
+    expect(bar.getAttribute("aria-valuenow")).toBe(String(done));
+    expect(bar.getAttribute("aria-valuemax")).toBe(String(total));
+  });
 
   it("keeps aria-valuenow inside the range when done exceeds the plan", () => {
     render(<NightScale {...base} done={5} total={3} />);

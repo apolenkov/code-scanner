@@ -32,11 +32,8 @@ describe("NewScanView queue", () => {
       .mockRejectedValueOnce(new Error("cancel transport unavailable"))
       .mockResolvedValue(undefined);
     await startQueuedScan(api);
-    const card = screen
-      .getByText(/queued · position 2/i)
-      .closest("div[aria-live]");
-    if (!(card instanceof HTMLElement))
-      throw new TypeError("expected queue card");
+    const card = screen.getByText(/queued · position 2/i).closest("div[aria-live]");
+    if (!(card instanceof HTMLElement)) throw new TypeError("expected queue card");
     fireEvent.click(within(card).getByRole("button", { name: "Cancel" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("cancel transport unavailable");
@@ -83,34 +80,26 @@ describe("NewScanView queue", () => {
     });
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toMatch(/target directory is gone/);
-    expect(
-      await screen.findByRole("button", { name: /start scan/i }),
-    ).toBeDefined();
+    expect(await screen.findByRole("button", { name: /start scan/i })).toBeDefined();
     expect(harness.url().scan).toBeNull();
   });
 
   it("returns the form when the ticket is cancelled elsewhere", async () => {
     const api = makeApi();
     await startQueuedScan(api, { state: "cancelled" });
-    expect(
-      await screen.findByRole("button", { name: /start scan/i }),
-    ).toBeDefined();
+    expect(await screen.findByRole("button", { name: /start scan/i })).toBeDefined();
   });
 
   it("cancels without confirmation and undoes by re-posting", async () => {
     const api = makeApi();
     await startQueuedScan(api);
-    const card = screen
-      .getByText(/queued · position 2/i)
-      .closest("div[aria-live]");
+    const card = screen.getByText(/queued · position 2/i).closest("div[aria-live]");
     if (!(card instanceof HTMLElement)) {
       throw new TypeError("expected the queued card with a live region");
     }
     fireEvent.click(within(card).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(api.cancelQueued).toHaveBeenCalledWith("t1"));
-    expect(
-      await screen.findByRole("button", { name: /start scan/i }),
-    ).toBeDefined();
+    expect(await screen.findByRole("button", { name: /start scan/i })).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(api.createScan).toHaveBeenCalledTimes(2));
     const first = vi.mocked(api.createScan).mock.calls[0]?.[0];
@@ -130,14 +119,10 @@ describe("NewScanView folder browser", () => {
     const harness = renderNewScan(api);
     await screen.findByText("AGW service");
     fireEvent.click(screen.getByRole("button", { name: /browse/i }));
-    expect(
-      await screen.findByRole("dialog", { name: "Choose a folder" }),
-    ).toBeDefined();
+    expect(await screen.findByRole("dialog", { name: "Choose a folder" })).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Select folder" }));
     await waitFor(() => expect(harness.url().path).toBe("/home/op"));
-    expect(
-      screen.queryByRole("dialog", { name: "Choose a folder" }),
-    ).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Choose a folder" })).toBeNull();
   });
 });
 
@@ -145,11 +130,7 @@ describe("NewScanView busy slot", () => {
   it("explains a busy run slot with a link to the active scan", async () => {
     const api = makeApi();
     vi.mocked(api.createScan).mockRejectedValue(
-      new ApiError(
-        "scan-already-running",
-        "another scan is already running",
-        409,
-      ),
+      new ApiError("scan-already-running", "another scan is already running", 409),
     );
     vi.mocked(api.queue).mockResolvedValue({
       items: [],

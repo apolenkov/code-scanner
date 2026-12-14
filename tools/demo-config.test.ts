@@ -36,11 +36,7 @@ describe("planDemoRun", () => {
   it("keeps the three-stream route and refuses a partial credential set", () => {
     const plan = planDemoRun("full", { AGW_API_KEY: "agw-key" });
     expect(plan.streams).toEqual(["agw", "oss", "pi"]);
-    expect(plan.missingCredentials).toEqual([
-      "AGW_USER_ID",
-      "DEMO_CONFIG_PATH",
-      "AGW_BASE_URL",
-    ]);
+    expect(plan.missingCredentials).toEqual(["AGW_USER_ID", "DEMO_CONFIG_PATH", "AGW_BASE_URL"]);
     expect(plan.credentialEnv).toEqual({});
   });
 

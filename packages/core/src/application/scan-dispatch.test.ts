@@ -83,10 +83,7 @@ describe("emitIfFresh", () => {
   it("stays silent for a fully resumed group carrying piReviews", () => {
     const completed = new Map<string, StoredDetectorResult>([
       [resumeKey(GROUP, streamKeyOf("oss", undefined)), { findings: [] }],
-      [
-        resumeKey(GROUP, streamKeyOf("pi", undefined)),
-        { findings: [], piReviews: [REVIEW] },
-      ],
+      [resumeKey(GROUP, streamKeyOf("pi", undefined)), { findings: [], piReviews: [REVIEW] }],
     ]);
     const events: GroupCompleted[] = [];
     emitIfFresh(
@@ -119,8 +116,6 @@ describe("emitIfFresh", () => {
       scopeFor(completed, events),
     );
     expect(events).toHaveLength(1);
-    expect(events[0]?.resumeKeys).toEqual([
-      resumeKey(GROUP, streamKeyOf("pi", undefined)),
-    ]);
+    expect(events[0]?.resumeKeys).toEqual([resumeKey(GROUP, streamKeyOf("pi", undefined))]);
   });
 });

@@ -1,11 +1,7 @@
 import { useState } from "react";
 
 import type { StreamOption } from "../api/types.js";
-import {
-  splitSelection,
-  startHint,
-  submitDisabled,
-} from "../model/scan-request.js";
+import { splitSelection, startHint, submitDisabled } from "../model/scan-request.js";
 import type { UrlState } from "../model/url-state.js";
 import type { DriftState } from "./use-drift-ack.js";
 import { driftState, useDriftAcknowledgment } from "./use-drift-ack.js";
@@ -50,9 +46,7 @@ const statusPart = (
     submitBlocked: baseBlocked || nothingRunnable,
     submitNote:
       startHint(url.streams, options) ??
-      (nothingRunnable
-        ? "No available streams selected — choose an available stream."
-        : undefined),
+      (nothingRunnable ? "No available streams selected — choose an available stream." : undefined),
     runnableStreams: runnable,
     blockedStreams: blocked,
   };
@@ -71,17 +65,11 @@ interface AssembleDeps {
   readonly status: ReturnType<typeof statusPart>;
 }
 
-const recentTargetsOf = (
-  resources: ReturnType<typeof useScanResources>,
-): readonly string[] => [
-  ...new Set(
-    resources.recentScans.data?.scans.map((scan) => scan.targetDir) ?? [],
-  ),
+const recentTargetsOf = (resources: ReturnType<typeof useScanResources>): readonly string[] => [
+  ...new Set(resources.recentScans.data?.scans.map((scan) => scan.targetDir) ?? []),
 ];
 
-const loadErrorOf = (
-  resources: ReturnType<typeof useScanResources>,
-): string | undefined =>
+const loadErrorOf = (resources: ReturnType<typeof useScanResources>): string | undefined =>
   resources.streamOptions.error?.message ??
   resources.resume.error?.message ??
   resources.resumeDrift.error?.message;
@@ -113,9 +101,7 @@ const assembleResult = (deps: AssembleDeps) => ({
   agwAuthFailure: deps.defaults.agwAuthFailure,
   runnableStreams: deps.status.runnableStreams,
   blockedStreams: deps.status.blockedStreams,
-  updateSelection: (
-    next: Parameters<typeof deps.streams.updateSelection>[0],
-  ) => {
+  updateSelection: (next: Parameters<typeof deps.streams.updateSelection>[0]) => {
     deps.submission.clearError();
     deps.streams.updateSelection(next);
   },

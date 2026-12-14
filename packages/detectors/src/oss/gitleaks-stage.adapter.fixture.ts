@@ -1,11 +1,4 @@
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -55,19 +48,12 @@ export const stageText = async (
   const workspace = makeRoot();
   const scanRoot = join(workspace, "source");
   mkdirSync(scanRoot);
-  const staged = await stageTrackedGitleaksFiles(
-    root,
-    scanRoot,
-    new Set([path]),
-    maxFileBytes,
-  );
+  const staged = await stageTrackedGitleaksFiles(root, scanRoot, new Set([path]), maxFileBytes);
   expect([...staged]).toEqual([path]);
   return readFileSync(join(scanRoot, path));
 };
 export const registerCleanup = (): void => {
   afterEach(() => {
-    roots
-      .splice(0)
-      .forEach((root) => rmSync(root, { recursive: true, force: true }));
+    roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true }));
   });
 };

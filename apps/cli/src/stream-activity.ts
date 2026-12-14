@@ -35,9 +35,7 @@ const copyCounters = (
   return out;
 };
 
-const copyActivity = (
-  source: Readonly<Record<string, number>>,
-): Record<string, number> => {
+const copyActivity = (source: Readonly<Record<string, number>>): Record<string, number> => {
   const out = Object.create(null) as Record<string, number>;
   for (const [key, value] of Object.entries(source)) {
     out[key] = value;
@@ -46,9 +44,7 @@ const copyActivity = (
 };
 
 const sameTriple = (left: StreamCounters, right: StreamCounters): boolean =>
-  left.checked === right.checked &&
-  left.skipped === right.skipped &&
-  left.errors === right.errors;
+  left.checked === right.checked && left.skipped === right.skipped && left.errors === right.errors;
 
 /** Pure next state for one progress event; `now` is the stamp for streams
  * that moved on this event. */
@@ -75,9 +71,7 @@ const nextStreamActivity = (
 
 export const createActivityTracker = (): {
   readonly track: (
-    perStream: Readonly<
-      Record<string, { checked: number; skipped: number; errors: number }>
-    >,
+    perStream: Readonly<Record<string, { checked: number; skipped: number; errors: number }>>,
     now: number,
   ) => Readonly<Record<string, number>>;
 } => {

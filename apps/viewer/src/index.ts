@@ -4,12 +4,7 @@ export { EngineCoverage, StreamTag } from "./engine-coverage.js";
 export { FileDrawer } from "./file-drawer.js";
 export { FilesTable } from "./files-table.js";
 export type { SelectSpec } from "./filters.js";
-export {
-  FilterBar,
-  FilterSelect,
-  FindingSortSelect,
-  selectField,
-} from "./filters.js";
+export { FilterBar, FilterSelect, FindingSortSelect, selectField } from "./filters.js";
 export type { ExcerptMode } from "./finding-details.js";
 export { excerptModeOf } from "./finding-details.js";
 export {

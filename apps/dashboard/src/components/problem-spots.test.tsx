@@ -1,10 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  markAgwAuthFailed,
-  readAgwAuthFailure,
-} from "../hooks/use-stream-memory.js";
+import { markAgwAuthFailed, readAgwAuthFailure } from "../hooks/use-stream-memory.js";
 import { makeApiFile } from "../test-utils/fixtures.js";
 import { ProblemSpots } from "./problem-spots.js";
 
@@ -84,9 +81,7 @@ describe("ProblemSpots", () => {
       />,
     );
     expect(screen.getByText("Problem spots")).toBeDefined();
-    expect(
-      screen.getByText(/Anonymization gateway rejected the credentials/),
-    ).toBeDefined();
+    expect(screen.getByText(/Anonymization gateway rejected the credentials/)).toBeDefined();
     expect(screen.getByText(/2 of 26 files/)).toBeDefined();
     // One group headline; the two files hide inside one <details>.
     expect(screen.getAllByText(/2 of 26 files/)).toHaveLength(1);
@@ -134,9 +129,7 @@ describe("ProblemSpots", () => {
         onShowErrors={onShowErrors}
       />,
     );
-    fireEvent.click(
-      screen.getByRole("link", { name: /show errors in the file tree/ }),
-    );
+    fireEvent.click(screen.getByRole("link", { name: /show errors in the file tree/ }));
     expect(onShowErrors).toHaveBeenCalledTimes(1);
   });
 });

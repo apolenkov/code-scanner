@@ -37,29 +37,19 @@ import {
 } from "./test-utils/scan-command-mocks.fixture.js";
 
 vi.mock("@codescan/history", async (importOriginal) =>
-  (await import("./test-utils/scan-command-mocks.fixture.js")).historyMock(
-    importOriginal,
-  ),
+  (await import("./test-utils/scan-command-mocks.fixture.js")).historyMock(importOriginal),
 );
 vi.mock("@codescan/detectors", async (importOriginal) =>
-  (await import("./test-utils/scan-command-mocks.fixture.js")).detectorsMock(
-    importOriginal,
-  ),
+  (await import("./test-utils/scan-command-mocks.fixture.js")).detectorsMock(importOriginal),
 );
 vi.mock("./preflight.js", async (importOriginal) =>
-  (await import("./test-utils/scan-command-mocks.fixture.js")).preflightMock(
-    importOriginal,
-  ),
+  (await import("./test-utils/scan-command-mocks.fixture.js")).preflightMock(importOriginal),
 );
 vi.mock("./report-paths.js", async (importOriginal) =>
-  (await import("./test-utils/scan-command-mocks.fixture.js")).reportPathsMock(
-    importOriginal,
-  ),
+  (await import("./test-utils/scan-command-mocks.fixture.js")).reportPathsMock(importOriginal),
 );
 vi.mock("./viewer-template.js", async () =>
-  (
-    await import("./test-utils/scan-command-mocks.fixture.js")
-  ).viewerTemplateMock(),
+  (await import("./test-utils/scan-command-mocks.fixture.js")).viewerTemplateMock(),
 );
 
 /** Temp git repo with a valid index but no tracked files. */
@@ -68,11 +58,7 @@ const makeEmptyRepo = async (): Promise<{ root: string; repo: string }> => {
   roots.push(root);
   const repo = join(root, "repo");
   await mkdir(repo, { recursive: true });
-  await writeFile(
-    join(repo, "code-scanner.config.json"),
-    JSON.stringify({ streams: [] }),
-    "utf8",
-  );
+  await writeFile(join(repo, "code-scanner.config.json"), JSON.stringify({ streams: [] }), "utf8");
   git(repo, ["init", "-q"]);
   return { root, repo };
 };
@@ -111,9 +97,7 @@ describe("runScanCommand: successful full-scan mark", () => {
       );
       const store = openHistory(historyPath.value);
       try {
-        expect(store.listScans({ limit: 1, offset: 0 })[0]?.status).toBe(
-          status,
-        );
+        expect(store.listScans({ limit: 1, offset: 0 })[0]?.status).toBe(status);
       } finally {
         store.close();
       }
@@ -128,9 +112,7 @@ describe("runScanCommand: successful full-scan mark", () => {
 describe("runScanCommand: stop signals", () => {
   const SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
   const EXIT_OF = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 } as const;
-  const runStopped = async (
-    signals: ("SIGINT" | "SIGTERM" | "SIGHUP")[],
-  ): Promise<number> => {
+  const runStopped = async (signals: ("SIGINT" | "SIGTERM" | "SIGHUP")[]): Promise<number> => {
     const { root, repo } = await makeRepo();
     setHistoryPath(repo);
     preflightGate.bypass = true;
@@ -196,9 +178,7 @@ describe("runScanCommand: stop signals", () => {
       expect(lastStatus()).toBe("stopped-manual");
       expect(exit).not.toHaveBeenCalled();
       expect(detectorControls.emergencyCleanups).toEqual([]);
-      expect(SIGNALS.map((name) => process.listenerCount(name))).toEqual(
-        before,
-      );
+      expect(SIGNALS.map((name) => process.listenerCount(name))).toEqual(before);
     },
     REAL_SCAN_TIMEOUT_MS,
   );
@@ -222,9 +202,7 @@ describe("runScanCommand: stop signals", () => {
 
       expect(exit).toHaveBeenCalledExactlyOnceWith(130);
       expect(detectorControls.emergencyCleanups).toEqual(["cleanup"]);
-      expect(SIGNALS.map((name) => process.listenerCount(name))).toEqual(
-        before,
-      );
+      expect(SIGNALS.map((name) => process.listenerCount(name))).toEqual(before);
     },
     REAL_SCAN_TIMEOUT_MS,
   );
@@ -297,9 +275,9 @@ describe("runScanCommand: pre-dispatch manifest", () => {
       expect(expectedManifest.map((entry) => entry.path)).toContain("src/a.ts");
       expect(detectorControls.calls).toContain("report/old.html");
       expect(detectorControls.calls).not.toContain("src/a.ts");
-      expect(
-        historyControls.events.indexOf("report.recordManifestHashes"),
-      ).toBeLessThan(historyControls.events.indexOf("central.recordGroup"));
+      expect(historyControls.events.indexOf("report.recordManifestHashes")).toBeLessThan(
+        historyControls.events.indexOf("central.recordGroup"),
+      );
     } finally {
       local.close();
       central.close();
@@ -311,42 +289,35 @@ describe("runScanCommand: pre-dispatch manifest", () => {
     "report.recordManifest",
     "central.recordManifestHashes",
     "report.recordManifestHashes",
-  ])(
-    "fails before detector dispatch when %s cannot persist",
-    async (failAt) => {
-      const { root, repo } = await makeRepo();
-      setHistoryPath(repo);
-      preflightGate.bypass = true;
-      historyControls.failAt = failAt;
-      const outDir = join(root, `manifest-failed-${failAt}`);
-      const args = scanArgs(repo, outDir);
+  ])("fails before detector dispatch when %s cannot persist", async (failAt) => {
+    const { root, repo } = await makeRepo();
+    setHistoryPath(repo);
+    preflightGate.bypass = true;
+    historyControls.failAt = failAt;
+    const outDir = join(root, `manifest-failed-${failAt}`);
+    const args = scanArgs(repo, outDir);
 
-      await expect(
-        runScanCommand(
-          {
-            ...args,
-            flags: { ...args.flags, streams: ["oss"], concurrency: 1 },
-          },
-          ioOf(),
-        ),
-      ).rejects.toThrow(`injected ${failAt}`);
+    await expect(
+      runScanCommand(
+        {
+          ...args,
+          flags: { ...args.flags, streams: ["oss"], concurrency: 1 },
+        },
+        ioOf(),
+      ),
+    ).rejects.toThrow(`injected ${failAt}`);
 
-      expect(detectorControls.calls).toEqual([]);
-      await expect(readFile(join(outDir, "findings.json"))).rejects.toThrow();
-      const central = openHistory(historyPath.value);
-      const local = openHistory(join(outDir, "findings.db"));
-      try {
-        expect(central.listScans({ limit: 1, offset: 0 })[0]?.status).toBe(
-          "failed",
-        );
-        expect(local.listScans({ limit: 1, offset: 0 })[0]?.status).toBe(
-          "failed",
-        );
-        expect(historyControls.events).toContain(failAt);
-      } finally {
-        local.close();
-        central.close();
-      }
-    },
-  );
+    expect(detectorControls.calls).toEqual([]);
+    await expect(readFile(join(outDir, "findings.json"))).rejects.toThrow();
+    const central = openHistory(historyPath.value);
+    const local = openHistory(join(outDir, "findings.db"));
+    try {
+      expect(central.listScans({ limit: 1, offset: 0 })[0]?.status).toBe("failed");
+      expect(local.listScans({ limit: 1, offset: 0 })[0]?.status).toBe("failed");
+      expect(historyControls.events).toContain(failAt);
+    } finally {
+      local.close();
+      central.close();
+    }
+  });
 });

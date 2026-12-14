@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type {
-  ComparisonInput,
-  ComparisonRow,
-} from "./recall-compare-render.js";
-import {
-  comparisonMarkdown,
-  credentialRowPrefix,
-} from "./recall-compare-render.js";
+import type { ComparisonInput, ComparisonRow } from "./recall-compare-render.js";
+import { comparisonMarkdown, credentialRowPrefix } from "./recall-compare-render.js";
 import type { StreamMetrics } from "./recall-metrics.js";
 
 const DECIMALS = 10_000;
@@ -84,10 +78,7 @@ const input: ComparisonInput = {
     },
     {
       label: "trufflehog",
-      metrics: metrics(
-        {},
-        { unlocated: 3, missed: ["cred-a", "cred-b", "cred-c"] },
-      ),
+      metrics: metrics({}, { unlocated: 3, missed: ["cred-a", "cred-b", "cred-c"] }),
       seconds: 1.25,
     },
     scanner,
@@ -103,9 +94,7 @@ describe("credentialRowPrefix", () => {
     expect(credentialRowPrefix(row)).toBe(
       "| gitleaks defaults | 30 | 14 | 2 | 0.6818 | 0.9375 | 1 | 2 / 28 | 0 |",
     );
-    expect(comparisonMarkdown(input)).toContain(
-      `${credentialRowPrefix(row)} 0.5 |`,
-    );
+    expect(comparisonMarkdown(input)).toContain(`${credentialRowPrefix(row)} 0.5 |`);
   });
 });
 
@@ -131,9 +120,7 @@ describe("comparisonMarkdown", () => {
   });
 
   it("shows a run without credential findings as zeros and a dash", () => {
-    expect(text).toContain(
-      "| trufflehog | 0 | 0 | 0 | - | - | 1 | 2 / 28 | 3 | 1.25 |",
-    );
+    expect(text).toContain("| trufflehog | 0 | 0 | 0 | - | - | 1 | 2 / 28 | 3 | 1.25 |");
   });
 
   it("lists only the other kinds in the second table with the contract", () => {
@@ -141,12 +128,8 @@ describe("comparisonMarkdown", () => {
       text
         .split("### Other kinds (only the oss stream looks for them)")[1]
         ?.split("### Cases of kind")[0] ?? "";
-    expect(second).toContain(
-      "| internal-domain | 10 | 0 | 0 | 1 | 1 | 10 / 10 |",
-    );
-    expect(second).toContain(
-      "| confidentiality-marker | 5 | 1 | 0 | 0.8333 | 1 | 5 / 6 |",
-    );
+    expect(second).toContain("| internal-domain | 10 | 0 | 0 | 1 | 1 | 10 / 10 |");
+    expect(second).toContain("| confidentiality-marker | 5 | 1 | 0 | 0.8333 | 1 | 5 / 6 |");
     expect(second).toContain("| personal-data | 0 | 3 | 0 | 0 | - | - |");
     expect(second).not.toContain("credential-secret");
   });

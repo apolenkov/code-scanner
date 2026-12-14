@@ -22,18 +22,9 @@ export {
   snilsValid,
   SURNAMES,
 } from "./recall/recall-bank.fixture.js";
-export {
-  parseGitleaksReport,
-  parseTrufflehogReport,
-} from "./recall/recall-compare-parse.js";
-export type {
-  ComparisonInput,
-  ComparisonRow,
-} from "./recall/recall-compare-render.js";
-export {
-  comparisonMarkdown,
-  credentialRowPrefix,
-} from "./recall/recall-compare-render.js";
+export { parseGitleaksReport, parseTrufflehogReport } from "./recall/recall-compare-parse.js";
+export type { ComparisonInput, ComparisonRow } from "./recall/recall-compare-render.js";
+export { comparisonMarkdown, credentialRowPrefix } from "./recall/recall-compare-render.js";
 export type { ToolRun, ToolVersions } from "./recall/recall-compare-run.js";
 export {
   GITLEAKS_ARCHIVE_DEPTH,
@@ -41,10 +32,7 @@ export {
   runTrufflehog,
   toolVersions,
 } from "./recall/recall-compare-run.js";
-export type {
-  BuiltRecallCorpus,
-  WrittenRecallCorpus,
-} from "./recall/recall-corpus.js";
+export type { BuiltRecallCorpus, WrittenRecallCorpus } from "./recall/recall-corpus.js";
 export {
   buildRecallCorpus,
   RECALL_DEFAULT_SEED,
@@ -53,21 +41,9 @@ export {
 export { commitRecallCorpus } from "./recall/recall-git.js";
 export type { LiveReport } from "./recall/recall-live-report.js";
 export { parseLiveReport } from "./recall/recall-live-report.js";
-export type {
-  MatchResult,
-  ObservedFinding,
-  RecallStream,
-} from "./recall/recall-match.js";
-export {
-  categoryOf,
-  matchFindings,
-  streamFindings,
-} from "./recall/recall-match.js";
-export type {
-  RecallInput,
-  RecallReport,
-  StreamMetrics,
-} from "./recall/recall-metrics.js";
+export type { MatchResult, ObservedFinding, RecallStream } from "./recall/recall-match.js";
+export { categoryOf, matchFindings, streamFindings } from "./recall/recall-match.js";
+export type { RecallInput, RecallReport, StreamMetrics } from "./recall/recall-metrics.js";
 export { computeRecallReport } from "./recall/recall-metrics.js";
 export { scanOss } from "./recall/recall-oss-scan.js";
 export {

@@ -14,12 +14,8 @@ describe("CopyPath", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     render(<CopyPath path="/work/sample-app" />);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Copy path: /work/sample-app" }),
-    );
-    await vi.waitFor(() =>
-      expect(writeText).toHaveBeenCalledWith("/work/sample-app"),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Copy path: /work/sample-app" }));
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith("/work/sample-app"));
   });
 
   it("stays quiet without a clipboard", () => {
@@ -27,9 +23,7 @@ describe("CopyPath", () => {
     vi.stubGlobal("navigator", {});
     render(<CopyPath path="/work/sample-app" />);
     expect(() =>
-      fireEvent.click(
-        screen.getByRole("button", { name: "Copy path: /work/sample-app" }),
-      ),
+      fireEvent.click(screen.getByRole("button", { name: "Copy path: /work/sample-app" })),
     ).not.toThrow();
   });
 });

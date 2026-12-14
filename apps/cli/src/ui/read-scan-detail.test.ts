@@ -25,9 +25,11 @@ describe("buildScanDetail custom stream ids", () => {
     };
     const coverage = coverageFromFiles([row]);
     expect(Object.keys(coverage)).toEqual(["__proto__"]);
-    expect(
-      Object.getOwnPropertyDescriptor(coverage, "__proto__")?.value,
-    ).toEqual({ checked: 1, skipped: 0, errors: 0 });
+    expect(Object.getOwnPropertyDescriptor(coverage, "__proto__")?.value).toEqual({
+      checked: 1,
+      skipped: 0,
+      errors: 0,
+    });
   });
 
   it("keeps a custom-only request.streams selection", () => {
@@ -48,22 +50,15 @@ describe("buildScanDetail custom stream ids", () => {
       streams: ["agw", "corpcheck", "bad id", "oss:fio", ""],
     } as ScanRequestSnapshot;
     openScanWith(store, { request: malformed });
-    expect(detailOf(store, "scan-1").request?.streams).toEqual([
-      "agw",
-      "corpcheck",
-    ]);
+    expect(detailOf(store, "scan-1").request?.streams).toEqual(["agw", "corpcheck"]);
   });
 
   it("projects a custom stream run into detectorId and addedStreams", () => {
     const store = openStore();
     openScanWith(store, { request: requestSnapshot() });
-    const runId = store.openStreamRun(
-      "scan-1",
-      "corpcheck",
-      "corpcheck@1.0.0",
-      "input-fp",
-      { startedAt: 1500 },
-    );
+    const runId = store.openStreamRun("scan-1", "corpcheck", "corpcheck@1.0.0", "input-fp", {
+      startedAt: 1500,
+    });
     const detail = detailOf(store, "scan-1");
     expect(detail.runs).toContainEqual(
       expect.objectContaining({
@@ -72,9 +67,7 @@ describe("buildScanDetail custom stream ids", () => {
         detectorId: "corpcheck",
       }),
     );
-    expect(detail.addedStreams).toEqual([
-      { detectorId: "corpcheck", at: 1500 },
-    ]);
+    expect(detail.addedStreams).toEqual([{ detectorId: "corpcheck", at: 1500 }]);
   });
 
   it("omits detectorId on stream runs with malformed streamKeys", () => {

@@ -4,13 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api/http-api.js";
 import { nextDeadline } from "../model/deadline.js";
 import { makeScanSummary } from "../test-utils/fixtures.js";
-import {
-  fillPath,
-  getInput,
-  makeApi,
-  OPTIONS,
-  renderNewScan,
-} from "./new-scan-view.fixture.js";
+import { fillPath, getInput, makeApi, OPTIONS, renderNewScan } from "./new-scan-view.fixture.js";
 
 describe("NewScanView", () => {
   afterEach(() => {
@@ -36,9 +30,7 @@ describe("NewScanView", () => {
     const api = makeApi();
     const view = renderNewScan(api);
     await fillPath(api, "/repo/erp");
-    fireEvent.click(
-      await screen.findByRole("checkbox", { name: "pi secrets" }),
-    );
+    fireEvent.click(await screen.findByRole("checkbox", { name: "pi secrets" }));
     fireEvent.click(screen.getByRole("button", { name: /start scan/i }));
     await waitFor(() => expect(view.url().scan).not.toBeNull());
     expect(view.url()).toMatchObject({
@@ -63,9 +55,9 @@ describe("NewScanView", () => {
 
     await waitFor(() =>
       expect(
-        [
-          ...document.querySelectorAll<HTMLOptionElement>("datalist option"),
-        ].map((option) => option.value),
+        [...document.querySelectorAll<HTMLOptionElement>("datalist option")].map(
+          (option) => option.value,
+        ),
       ).toEqual(["/repo/newest", "/repo/older"]),
     );
     expect(api.listScans).toHaveBeenCalledWith({ limit: 8, offset: 0 });
@@ -91,9 +83,7 @@ describe("NewScanView", () => {
     });
     renderNewScan(api);
     await fillPath(api, "/repo/erp");
-    expect(
-      await screen.findByRole("checkbox", { name: "custom-dlp" }),
-    ).toBeDefined();
+    expect(await screen.findByRole("checkbox", { name: "custom-dlp" })).toBeDefined();
     expect(api.streams).toHaveBeenCalledWith();
   });
 
@@ -101,18 +91,14 @@ describe("NewScanView", () => {
     const api = makeApi();
     renderNewScan(api);
 
-    await waitFor(() =>
-      expect(api.listScans).toHaveBeenCalledWith({ limit: 8, offset: 0 }),
-    );
+    await waitFor(() => expect(api.listScans).toHaveBeenCalledWith({ limit: 8, offset: 0 }));
     expect(getInput(/target directory/i)).toBeDefined();
     expect(document.querySelector("datalist")).toBeNull();
   });
 
   it("keeps the path form usable when recent targets cannot be loaded", async () => {
     const api = makeApi();
-    vi.mocked(api.listScans).mockRejectedValue(
-      new Error("history unavailable"),
-    );
+    vi.mocked(api.listScans).mockRejectedValue(new Error("history unavailable"));
     renderNewScan(api, { streams: ["agw"] });
 
     await fillPath(api, "/repo/manual");
@@ -191,9 +177,7 @@ describe("NewScanView", () => {
     const api = makeApi();
     renderNewScan(api);
     await fillPath(api, "/repo/erp");
-    fireEvent.click(
-      await screen.findByRole("checkbox", { name: "AGW service" }),
-    );
+    fireEvent.click(await screen.findByRole("checkbox", { name: "AGW service" }));
     fireEvent.change(screen.getByLabelText(/stop at/i), {
       target: { value: "07:00" },
     });
@@ -211,9 +195,7 @@ describe("NewScanView", () => {
     const api = makeApi();
     renderNewScan(api);
     await fillPath(api, "repo/erp");
-    fireEvent.click(
-      await screen.findByRole("checkbox", { name: "AGW service" }),
-    );
+    fireEvent.click(await screen.findByRole("checkbox", { name: "AGW service" }));
     fireEvent.click(screen.getByRole("button", { name: /start scan/i }));
     expect(await screen.findByText(/absolute path/i)).toBeDefined();
     expect(api.createScan).not.toHaveBeenCalled();
@@ -223,9 +205,7 @@ describe("NewScanView", () => {
     const api = makeApi();
     renderNewScan(api);
     await fillPath(api, "repo/erp");
-    fireEvent.click(
-      await screen.findByRole("checkbox", { name: "AGW service" }),
-    );
+    fireEvent.click(await screen.findByRole("checkbox", { name: "AGW service" }));
     fireEvent.submit(getInput(/target directory/i));
     const alert = await screen.findByRole("alert");
     const input = getInput(/target directory/i);
@@ -238,22 +218,15 @@ describe("NewScanView", () => {
   it("shows a server error that names the field next to the path input", async () => {
     const api = makeApi();
     vi.mocked(api.createScan).mockRejectedValue(
-      new ApiError(
-        "preflight-failed",
-        "the target directory does not exist",
-        422,
-        {
-          field: "targetDir",
-        },
-      ),
+      new ApiError("preflight-failed", "the target directory does not exist", 422, {
+        field: "targetDir",
+      }),
     );
     renderNewScan(api, { streams: ["agw"] });
     await fillPath(api, "/repo/none");
     fireEvent.click(screen.getByRole("button", { name: /start scan/i }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toMatch(/does not exist/);
-    expect(getInput(/target directory/i).getAttribute("aria-describedby")).toBe(
-      alert.id,
-    );
+    expect(getInput(/target directory/i).getAttribute("aria-describedby")).toBe(alert.id);
   });
 });

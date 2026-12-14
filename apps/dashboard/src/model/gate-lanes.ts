@@ -54,9 +54,7 @@ const wordOf = (gate: GateDto): string => {
       if (gate.attempt !== undefined && gate.maxAttempts !== undefined) {
         return `${STATE.retrying} ${gate.attempt}/${gate.maxAttempts}`;
       }
-      return gate.attempt === undefined
-        ? STATE.retrying
-        : `${STATE.retrying} ${gate.attempt}`;
+      return gate.attempt === undefined ? STATE.retrying : `${STATE.retrying} ${gate.attempt}`;
   }
 };
 
@@ -69,11 +67,7 @@ const detailOf = (stream: string, gate: GateDto): string | undefined => {
   return `Stream ${stream} ${words.what}. ${words.fix}`;
 };
 
-export const gateLaneOf = (
-  stream: string,
-  gate: GateDto,
-  status: ScanStatus,
-): GateLane => {
+export const gateLaneOf = (stream: string, gate: GateDto, status: ScanStatus): GateLane => {
   const detail = detailOf(stream, gate);
   return {
     stream,
@@ -85,10 +79,7 @@ export const gateLaneOf = (
     ...(detail === undefined ? {} : { detail }),
     // The server retries only pending files: an unread one is an error
     // that no retry picks up.
-    canRetry:
-      gate.state === STATE.errors &&
-      gate.pendingFiles > 0 &&
-      status !== STATE.running,
+    canRetry: gate.state === STATE.errors && gate.pendingFiles > 0 && status !== STATE.running,
   };
 };
 
@@ -108,9 +99,7 @@ export const orderGateStreams = (
 /** Only live tails can age into stalled, even if counters already settled. */
 export const hasPendingGateWork = (gate: GateDto): boolean =>
   gate.pendingFiles > 0 &&
-  (gate.state === STATE.running ||
-    gate.state === STATE.errors ||
-    gate.state === STATE.retrying);
+  (gate.state === STATE.running || gate.state === STATE.errors || gate.state === STATE.retrying);
 
 /** Skip runs only while the scan runs and the stream still moves.
  * A running scan without its lease cannot skip: the server has no
@@ -136,9 +125,6 @@ export const finishSkippedLabel = (
   if (waiting.length === 0) {
     return undefined;
   }
-  const files = waiting.reduce(
-    (sum, stream) => sum + (gates[stream]?.pendingFiles ?? 0),
-    0,
-  );
+  const files = waiting.reduce((sum, stream) => sum + (gates[stream]?.pendingFiles ?? 0), 0);
   return `Finish skipped (${waiting.join(", ")}: ${pluralize(files, "file")})`;
 };

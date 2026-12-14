@@ -20,15 +20,10 @@ export const SCALE_SMOKE_BUDGET: ScaleBudget = {
 };
 
 /** Returns one message per breached limit; empty when inside the budget. */
-export const checkBudget = (
-  result: ScaleMeasurement,
-  budget: ScaleBudget,
-): string[] => {
+export const checkBudget = (result: ScaleMeasurement, budget: ScaleBudget): string[] => {
   const violations: string[] = [];
   if (result.wallMs > budget.maxWallMs) {
-    violations.push(
-      `wallMs: measured ${result.wallMs}, limit ${budget.maxWallMs}`,
-    );
+    violations.push(`wallMs: measured ${result.wallMs}, limit ${budget.maxWallMs}`);
   }
   if (result.sampledMaxRssMb > budget.maxSampledRssMb) {
     violations.push(

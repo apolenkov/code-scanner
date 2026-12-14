@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type {
-  Finding,
-  PiFindingReview,
-  PiReviewProvenance,
-} from "../domain/finding.js";
+import type { Finding, PiFindingReview, PiReviewProvenance } from "../domain/finding.js";
 import { mergePiReviews } from "./pi-review-merge.js";
 
 const PROVENANCE: PiReviewProvenance = {
@@ -87,24 +83,14 @@ describe("mergePiReviews", () => {
     );
 
     it("resolves reviews of one member the same way as reviews across members", () => {
-      expect(mergePiReviews([member([dispute, uncertain, confirm])])).toEqual([
-        confirm,
-      ]);
+      expect(mergePiReviews([member([dispute, uncertain, confirm])])).toEqual([confirm]);
     });
   });
 
   describe("tiebreaks below an equal verdict: the smaller value wins, order-free", () => {
     const base = review();
-    const cases: readonly (readonly [
-      string,
-      PiFindingReview,
-      PiFindingReview,
-    ])[] = [
-      [
-        "reason",
-        review({ reason: "ambiguous" }),
-        review({ reason: "supported" }),
-      ],
+    const cases: readonly (readonly [string, PiFindingReview, PiFindingReview])[] = [
+      ["reason", review({ reason: "ambiguous" }), review({ reason: "supported" })],
       [
         "span.startLine",
         review({ span: { startLine: 2, endLine: 9 } }),
@@ -116,36 +102,16 @@ describe("mergePiReviews", () => {
         review({ span: { startLine: 5, endLine: 12 } }),
       ],
       ["findingId", review({ findingId: "f-a" }), review({ findingId: "f-c" })],
-      [
-        "sourceDetector",
-        review({ sourceDetector: "oss" }),
-        review({ sourceDetector: "pi" }),
-      ],
-      [
-        "provenance.providerId",
-        review({ provenance: { providerId: "provider-a" } }),
-        base,
-      ],
-      [
-        "provenance.modelId",
-        review({ provenance: { modelId: "model-a" } }),
-        base,
-      ],
-      [
-        "provenance.modelRevision",
-        review({ provenance: { modelRevision: "rev-a" } }),
-        base,
-      ],
+      ["sourceDetector", review({ sourceDetector: "oss" }), review({ sourceDetector: "pi" })],
+      ["provenance.providerId", review({ provenance: { providerId: "provider-a" } }), base],
+      ["provenance.modelId", review({ provenance: { modelId: "model-a" } }), base],
+      ["provenance.modelRevision", review({ provenance: { modelRevision: "rev-a" } }), base],
       [
         "provenance.routeFingerprint",
         review({ provenance: { routeFingerprint: "route-a" } }),
         base,
       ],
-      [
-        "provenance.detectorVersion",
-        review({ provenance: { detectorVersion: "pi@0.9.0" } }),
-        base,
-      ],
+      ["provenance.detectorVersion", review({ provenance: { detectorVersion: "pi@0.9.0" } }), base],
     ];
 
     it.each(cases)("%s", (_field, smaller, larger) => {
@@ -184,14 +150,8 @@ describe("mergePiReviews", () => {
       verdict: "dispute",
       reason: "false-positive",
     });
-    const forward = mergePiReviews([
-      member([zeta, alphaDisputed]),
-      member([beta, alpha]),
-    ]);
-    const reverse = mergePiReviews([
-      member([alpha, beta]),
-      member([alphaDisputed, zeta]),
-    ]);
+    const forward = mergePiReviews([member([zeta, alphaDisputed]), member([beta, alpha])]);
+    const reverse = mergePiReviews([member([alpha, beta]), member([alphaDisputed, zeta])]);
     expect(forward).toEqual([alpha, beta, zeta]);
     expect(reverse).toEqual(forward);
   });

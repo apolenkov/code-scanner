@@ -46,6 +46,4 @@ export const reportRecords = (value: unknown): readonly JsonRecord[] =>
     : [];
 
 export const reportStrings = (value: unknown): readonly string[] =>
-  Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === "string")
-    : [];
+  Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];

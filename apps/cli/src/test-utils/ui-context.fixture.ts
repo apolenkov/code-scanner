@@ -87,9 +87,7 @@ export const seedStore = (spec: SeedSpec): HistoryStore => {
   stores.push(store);
   const id = spec.id ?? "scan-1";
   const headSha =
-    spec.headSha === undefined
-      ? git(spec.repo, ["rev-parse", "HEAD"]).trim()
-      : spec.headSha;
+    spec.headSha === undefined ? git(spec.repo, ["rev-parse", "HEAD"]).trim() : spec.headSha;
   store.openScan({
     id,
     targetDir: spec.repo,
@@ -146,9 +144,7 @@ const contextUrl = (
   scanId: string,
   params: Readonly<Record<string, string>>,
 ): string => {
-  const url = new URL(
-    `http://127.0.0.1:${String(port)}/api/scans/${scanId}/context`,
-  );
+  const url = new URL(`http://127.0.0.1:${String(port)}/api/scans/${scanId}/context`);
   for (const [key, value] of Object.entries(params)) {
     url.searchParams.set(key, value);
   }
@@ -166,6 +162,4 @@ export const errorCode = async (res: Response): Promise<string> =>
   ((await res.clone().json()) as { error: { code: string } }).error.code;
 
 export const tenLines = (): string =>
-  `${Array.from({ length: 10 }, (_, index) =>
-    "line ".concat(String(index + 1)),
-  ).join("\n")}\n`;
+  `${Array.from({ length: 10 }, (_, index) => "line ".concat(String(index + 1))).join("\n")}\n`;

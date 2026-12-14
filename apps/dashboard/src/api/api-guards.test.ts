@@ -1,24 +1,10 @@
 import type { PiCoverageSummary } from "@codescan/core";
 import { describe, expect, it } from "vitest";
 
-import {
-  makeApiFile,
-  makeFinding,
-  makeScanDetail,
-} from "../test-utils/fixtures.js";
+import { makeApiFile, makeFinding, makeScanDetail } from "../test-utils/fixtures.js";
 import { asContext } from "./api-context-guards.js";
-import {
-  asCreateScanResult,
-  asFsListing,
-  asQueue,
-  asQueueTicket,
-} from "./api-fs-queue-guards.js";
-import {
-  asFilesPage,
-  asFindingsPage,
-  asHealth,
-  asScanDetail,
-} from "./api-guards.js";
+import { asCreateScanResult, asFsListing, asQueue, asQueueTicket } from "./api-fs-queue-guards.js";
+import { asFilesPage, asFindingsPage, asHealth, asScanDetail } from "./api-guards.js";
 import { asProgress } from "./sse-guards.js";
 import type { GateDto } from "./types.js";
 
@@ -52,9 +38,7 @@ describe("Pi report block response guards", () => {
   it.each([-1, 1.5, Number.MAX_SAFE_INTEGER + 1, Infinity, "1", null])(
     "rejects invalid checkedByAll %s on detail and progress",
     (checkedByAll) => {
-      expect(() => asScanDetail({ ...makeScanDetail(), checkedByAll })).toThrow(
-        TypeError,
-      );
+      expect(() => asScanDetail({ ...makeScanDetail(), checkedByAll })).toThrow(TypeError);
       expect(() =>
         asProgress({
           done: 0,
@@ -69,9 +53,10 @@ describe("Pi report block response guards", () => {
   );
 
   it("accepts an explicit zero intersection and legacy absence", () => {
-    expect(
-      asScanDetail({ ...makeScanDetail(), checkedByAll: 0 }),
-    ).toHaveProperty("checkedByAll", 0);
+    expect(asScanDetail({ ...makeScanDetail(), checkedByAll: 0 })).toHaveProperty(
+      "checkedByAll",
+      0,
+    );
     expect(asScanDetail(makeScanDetail())).not.toHaveProperty("checkedByAll");
   });
 
@@ -137,9 +122,9 @@ describe("Pi report block response guards", () => {
       piReason: "token=synthetic-secret",
     };
 
-    expect(() =>
-      asFilesPage({ items: [maliciousReasonRow], total: 1 }),
-    ).toThrow("GET /scans/:id/files: unexpected response payload");
+    expect(() => asFilesPage({ items: [maliciousReasonRow], total: 1 })).toThrow(
+      "GET /scans/:id/files: unexpected response payload",
+    );
   });
 
   it("rejects a safe Pi reason that is invalid as a selection reason", () => {
@@ -243,9 +228,7 @@ describe("isProgress streamActivity", () => {
     };
     expect(isProgress(base)).toBe(true);
     expect(isProgress({ ...base, streamActivity: { agw: 2000 } })).toBe(true);
-    expect(isProgress({ ...base, streamActivity: { agw: "2000" } })).toBe(
-      false,
-    );
+    expect(isProgress({ ...base, streamActivity: { agw: "2000" } })).toBe(false);
   });
 });
 
@@ -260,16 +243,15 @@ describe("streamActivity guard", () => {
 
   it("accepts progress without activity and with numeric activity", () => {
     expect(asProgress(progress).streamActivity).toBeUndefined();
-    expect(
-      asProgress({ ...progress, streamActivity: { agw: 999_000 } })
-        .streamActivity,
-    ).toEqual({ agw: 999_000 });
+    expect(asProgress({ ...progress, streamActivity: { agw: 999_000 } }).streamActivity).toEqual({
+      agw: 999_000,
+    });
   });
 
   it("rejects non-numeric activity", () => {
-    expect(() =>
-      asProgress({ ...progress, streamActivity: { agw: "now" } }),
-    ).toThrow("SSE progress: unexpected response payload");
+    expect(() => asProgress({ ...progress, streamActivity: { agw: "now" } })).toThrow(
+      "SSE progress: unexpected response payload",
+    );
   });
 });
 
@@ -307,12 +289,10 @@ describe("health and context guards", () => {
       fileSha: "a".repeat(64),
       lines: [line],
     };
-    expect(() => asContext({ ...base, lines: [{ ...line, n: 0 }] })).toThrow(
+    expect(() => asContext({ ...base, lines: [{ ...line, n: 0 }] })).toThrow("context");
+    expect(() => asContext({ ...base, lines: [{ ...line, text: "x".repeat(401) }] })).toThrow(
       "context",
     );
-    expect(() =>
-      asContext({ ...base, lines: [{ ...line, text: "x".repeat(401) }] }),
-    ).toThrow("context");
     expect(() => asContext({ ...base, hitLine: "433" })).toThrow("context");
   });
 });
@@ -390,9 +370,7 @@ describe("folder browser and queue guards", () => {
   });
 
   it("rejects a ticket with an unknown state", () => {
-    expect(() => asQueueTicket({ state: "waiting" })).toThrow(
-      "GET /queue/:ticketId",
-    );
+    expect(() => asQueueTicket({ state: "waiting" })).toThrow("GET /queue/:ticketId");
   });
 
   it("accepts both create-scan answers", () => {
@@ -402,9 +380,7 @@ describe("folder browser and queue guards", () => {
   });
 
   it("rejects a create-scan answer that mixes both shapes", () => {
-    expect(() => asCreateScanResult({ id: "s1", ticketId: "t1" })).toThrow(
-      "POST /scans",
-    );
+    expect(() => asCreateScanResult({ id: "s1", ticketId: "t1" })).toThrow("POST /scans");
   });
 });
 
@@ -433,9 +409,7 @@ describe("gate lanes guards", () => {
       ...makeScanDetail(),
       gates: { agw: { state: "stalled", errors: 0, pendingFiles: 1 } },
     };
-    expect(() => asScanDetail(bad)).toThrow(
-      "GET /scans/:id: unexpected response payload",
-    );
+    expect(() => asScanDetail(bad)).toThrow("GET /scans/:id: unexpected response payload");
   });
 
   it("rejects a detail whose gate counters are not numbers", () => {
@@ -443,9 +417,7 @@ describe("gate lanes guards", () => {
       ...makeScanDetail(),
       gates: { agw: { state: "ok", errors: "0", pendingFiles: 0 } },
     };
-    expect(() => asScanDetail(bad)).toThrow(
-      "GET /scans/:id: unexpected response payload",
-    );
+    expect(() => asScanDetail(bad)).toThrow("GET /scans/:id: unexpected response payload");
   });
 
   it("accepts progress with gates and rejects malformed ones", async () => {
@@ -469,8 +441,6 @@ describe("gate lanes guards", () => {
   it("accepts a skip acknowledgement and rejects a malformed one", async () => {
     const { asSkipAck } = await import("./api-gate-guards.js");
     expect(asSkipAck({ skipped: "agw" })).toEqual({ skipped: "agw" });
-    expect(() => asSkipAck({ skipped: 7 })).toThrow(
-      "POST /scans/:id/streams/:stream/skip",
-    );
+    expect(() => asSkipAck({ skipped: 7 })).toThrow("POST /scans/:id/streams/:stream/skip");
   });
 });

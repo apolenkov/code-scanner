@@ -61,12 +61,7 @@ const FIELD = {
 const OCTAL = 8;
 /** A pax record is "<length> <key>=<value>\n". */
 const PAX_RECORD = /^\d+ ([^=\n]+)=(.*)$/gm;
-const PAX_OWNER_KEYS: ReadonlySet<string> = new Set([
-  "uid",
-  "gid",
-  "uname",
-  "gname",
-]);
+const PAX_OWNER_KEYS: ReadonlySet<string> = new Set(["uid", "gid", "uname", "gname"]);
 const PAX_TIME_KEYS: ReadonlySet<string> = new Set(["atime", "ctime"]);
 /** Extended-header entries: pax x/g and GNU long name/link. */
 const METADATA_TYPES: ReadonlySet<string> = new Set(["x", "g", "L", "K"]);
@@ -96,11 +91,8 @@ const ownerProblems = (header: Buffer): string[] => [
 
 const paxProblems = (body: string): string[] =>
   [...body.matchAll(PAX_RECORD)].flatMap(([, key = "", value = ""]) => {
-    if (key.includes(".xattr.") || PAX_TIME_KEYS.has(key))
-      return [`pax record ${key}`];
-    return PAX_OWNER_KEYS.has(key) && value !== "0" && value !== ""
-      ? [`pax record ${key}`]
-      : [];
+    if (key.includes(".xattr.") || PAX_TIME_KEYS.has(key)) return [`pax record ${key}`];
+    return PAX_OWNER_KEYS.has(key) && value !== "0" && value !== "" ? [`pax record ${key}`] : [];
   });
 
 /** The dates one header block claims: a real entry's own field, or the pax
@@ -127,24 +119,15 @@ const dateProblems = (
 const gzipProblems = (archive: Buffer): string[] => {
   if (archive.length < GZIP_HEADER) return [];
   return [
-    ...(archive.readUInt32LE(GZIP_MTIME_AT) === 0
-      ? []
-      : ["gzip header holds a time"]),
+    ...(archive.readUInt32LE(GZIP_MTIME_AT) === 0 ? [] : ["gzip header holds a time"]),
     ...((archive.readUInt8(GZIP_FLAGS_AT) & GZIP_FNAME) === 0
       ? []
       : ["gzip header has a file name"]),
   ];
 };
 
-const paxBody = (
-  type: string,
-  tar: Buffer,
-  offset: number,
-  size: number,
-): string =>
-  type === "x" || type === "g"
-    ? tar.toString("utf8", offset + BLOCK, offset + BLOCK + size)
-    : "";
+const paxBody = (type: string, tar: Buffer, offset: number, size: number): string =>
+  type === "x" || type === "g" ? tar.toString("utf8", offset + BLOCK, offset + BLOCK + size) : "";
 
 /** Problems of a gzipped tar; an empty list means the headers are neutral. */
 export const checkTarHeaders = (archive: Buffer): string[] => {
@@ -163,11 +146,9 @@ export const checkTarHeaders = (archive: Buffer): string[] => {
     const claimed = claimedDates(type, mtime, body);
     firstDate ??= claimed[0]?.[1];
     problems.push(
-      ...[
-        ...ownerProblems(header),
-        ...paxProblems(body),
-        ...dateProblems(claimed, firstDate),
-      ].map((problem) => `entry at byte ${String(offset)}: ${problem}`),
+      ...[...ownerProblems(header), ...paxProblems(body), ...dateProblems(claimed, firstDate)].map(
+        (problem) => `entry at byte ${String(offset)}: ${problem}`,
+      ),
     );
     offset += BLOCK + Math.ceil(size / BLOCK) * BLOCK;
   }

@@ -5,11 +5,7 @@ import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { parseDemoMode } from "./demo-config.js";
-import {
-  createAfterDemoCommit,
-  createBeforeDemoCommit,
-  listDemoFixturePaths,
-} from "./demo-git.js";
+import { createAfterDemoCommit, createBeforeDemoCommit, listDemoFixturePaths } from "./demo-git.js";
 import { DEMO_EXPECTED_FILE_COUNT, DEMO_WORK_ROOT } from "./demo-paths.js";
 import { assertStableDemoModels, type DemoRunSummary } from "./demo-report.js";
 import { createDemoRunDir } from "./demo-run-dir.js";
@@ -124,9 +120,7 @@ const numericValue = (record: Record<string, unknown>, key: string): number => {
 
 const recordValue = (record: Record<string, unknown>, key: string) => {
   const value = record[key];
-  return typeof value === "object" && value !== null
-    ? (value as Record<string, unknown>)
-    : {};
+  return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
 };
 
 const piTokenTotals = (
@@ -136,11 +130,8 @@ const piTokenTotals = (
   const beforeTokens = recordValue(before.usage, "piTokens");
   const afterTokens = recordValue(after.usage, "piTokens");
   return {
-    input:
-      numericValue(beforeTokens, "input") + numericValue(afterTokens, "input"),
-    output:
-      numericValue(beforeTokens, "output") +
-      numericValue(afterTokens, "output"),
+    input: numericValue(beforeTokens, "input") + numericValue(afterTokens, "input"),
+    output: numericValue(beforeTokens, "output") + numericValue(afterTokens, "output"),
   };
 };
 
@@ -162,9 +153,7 @@ const comparisonFor = (
     runs: { before, after },
     totalPiUsage: {
       calls: beforeCalls + afterCalls,
-      attempts:
-        numericValue(before.usage, "piAttempts") +
-        numericValue(after.usage, "piAttempts"),
+      attempts: numericValue(before.usage, "piAttempts") + numericValue(after.usage, "piAttempts"),
       tokens: piTokenTotals(before, after),
     },
     reports: { before: "before/index.html", after: "after/index.html" },
@@ -172,10 +161,7 @@ const comparisonFor = (
   };
 };
 
-const writeComparison = async (
-  workspace: DemoWorkspace,
-  comparison: unknown,
-): Promise<void> => {
+const writeComparison = async (workspace: DemoWorkspace, comparison: unknown): Promise<void> => {
   await writeFile(
     join(workspace.runDir, "comparison.json"),
     `${JSON.stringify(comparison, null, 2)}\n`,
@@ -197,12 +183,8 @@ const logCompletion = (
   },
 ): void => {
   console.log(`\nDemo run ${workspace.runId} complete (${mode}).`);
-  console.log(
-    `Before ${beforeSha}: ${numericValue(before.counts, "findings")} findings.`,
-  );
-  console.log(
-    `After  ${afterSha}: ${numericValue(after.counts, "findings")} findings.`,
-  );
+  console.log(`Before ${beforeSha}: ${numericValue(before.counts, "findings")} findings.`);
+  console.log(`After  ${afterSha}: ${numericValue(after.counts, "findings")} findings.`);
   console.log(
     `Pi usage: ${totalPiUsage.calls} calls (${totalPiUsage.attempts} attempts), ${totalPiUsage.tokens.input} input + ${totalPiUsage.tokens.output} output tokens.`,
   );
@@ -218,14 +200,10 @@ const demoConfigPath = (env: NodeJS.ProcessEnv): string | undefined => {
   return path === "" ? undefined : resolve(path);
 };
 
-export const main = async (
-  modeArgument: string | undefined = process.argv[2],
-): Promise<void> => {
+export const main = async (modeArgument: string | undefined = process.argv[2]): Promise<void> => {
   loadDemoEnvironment();
   const mode = parseDemoMode(modeArgument);
-  const runDir = await createDemoRunDir(DEMO_WORK_ROOT, () =>
-    preflightDemo(mode, process.env),
-  );
+  const runDir = await createDemoRunDir(DEMO_WORK_ROOT, () => preflightDemo(mode, process.env));
   const workspace = workspaceFor(runDir);
   const paths = await fixturePaths();
   warnDemoMode(mode);
@@ -255,10 +233,7 @@ export const main = async (
   );
 };
 
-if (
-  process.argv[1] !== undefined &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;

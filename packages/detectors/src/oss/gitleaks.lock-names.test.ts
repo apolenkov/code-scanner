@@ -79,9 +79,7 @@ const secretOn = (startLine: number) => ({
 });
 
 const filesFrom = (paths: readonly string[]): Record<string, string> =>
-  Object.fromEntries(
-    paths.map((path, index) => [path, `# ${index}\n${KEY_LINE}`]),
-  );
+  Object.fromEntries(paths.map((path, index) => [path, `# ${index}\n${KEY_LINE}`]));
 
 describe.runIf(gitleaksBin !== undefined)("gitleaks skipped names", () => {
   it("reads lower-case names and maps findings back", async () => {

@@ -12,16 +12,8 @@ import type { ResolvedInput } from "../scan-input.js";
 import type { BuiltDetectors } from "../wire-detectors.js";
 import { detectorInput } from "../wire-detectors.js";
 import type { AddStreamRequest } from "./dto.js";
-import {
-  assertResumeFingerprint,
-  ossToolsOf,
-  streamDetectorFingerprint,
-} from "./resume.js";
-import type {
-  AddStreamDeps,
-  PendingBuilds,
-  PreparedAddStream,
-} from "./run-operations.js";
+import { assertResumeFingerprint, ossToolsOf, streamDetectorFingerprint } from "./resume.js";
+import type { AddStreamDeps, PendingBuilds, PreparedAddStream } from "./run-operations.js";
 import { closeBuiltDetectors } from "./run-operations.js";
 import type { CompletedFor } from "./stream-retry.js";
 import { checkUiPreflight, resolveUiInput } from "./streams.js";
@@ -35,13 +27,7 @@ export const verifyBaseScan = async (
   const ossTools = ossToolsOf(prepared.savedRequest.ossTools);
   const baseInput = { ...prepared.input, targetDir: prepared.targetDir };
   const baseBuilt = build(
-    detectorInput(
-      baseInput,
-      prepared.savedRequest.streams,
-      prepared.saved,
-      env,
-      ossTools,
-    ),
+    detectorInput(baseInput, prepared.savedRequest.streams, prepared.saved, env, ossTools),
   );
   built.base = baseBuilt;
   const baseFingerprint = buildRequestFingerprint(baseInput, baseBuilt, {
@@ -101,13 +87,7 @@ const buildAddedDetectors = (
 ): Pick<StreamRunSpec, "addedBuilt" | "fingerprint" | "streamKey"> => {
   const { env, build } = deps;
   const addedBuilt = build(
-    detectorInput(
-      streamInput,
-      [request.detectorId],
-      prepared.saved,
-      env,
-      tools,
-    ),
+    detectorInput(streamInput, [request.detectorId], prepared.saved, env, tools),
   );
   // Hand the built detectors over before anything else can throw: the
   // caller's cleanup only closes what it can see in `built`.

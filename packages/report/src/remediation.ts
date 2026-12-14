@@ -54,9 +54,7 @@ export const KIND_STEPS: Readonly<Record<FindingKind, readonly string[]>> = {
     "Remove the name or replace it with a pseudonym/role",
     "Verify the legitimacy of personal data in the repository",
   ],
-  "agw-entity": [
-    "Review the entity manually — the type is not classified automatically",
-  ],
+  "agw-entity": ["Review the entity manually — the type is not classified automatically"],
   "classifier-sensitive": [
     "Review the flagged region — the classifier model suspects sensitive data",
     "If confirmed: remove or protect the sensitive content like other findings",
@@ -115,8 +113,7 @@ const unicodeEscape = (text: string): string =>
   text
     .split("")
     .map(
-      (unit) =>
-        String.raw`\u${unit.charCodeAt(0).toString(HEX_RADIX).padStart(ESCAPE_WIDTH, "0")}`,
+      (unit) => String.raw`\u${unit.charCodeAt(0).toString(HEX_RADIX).padStart(ESCAPE_WIDTH, "0")}`,
     )
     .join("");
 
@@ -139,21 +136,14 @@ const mdLiteral = (text: string): string =>
 export const mdInline = (text: string): string =>
   MD_UNSAFE.test(text) ? mdLiteral(text) : `\`${text}\``;
 
-const itemLine = (
-  finding: Finding,
-  path: string,
-  reveal: boolean,
-  maskEdge?: MaskEdge,
-): string => {
+const itemLine = (finding: Finding, path: string, reveal: boolean, maskEdge?: MaskEdge): string => {
   const span =
     finding.span === undefined
       ? "file"
       : finding.span.startLine === finding.span.endLine
         ? `L${finding.span.startLine}`
         : `L${finding.span.startLine}-L${finding.span.endLine}`;
-  const masked = reveal
-    ? maskExcerpt(finding.excerpt, false, maskEdge)
-    : finding.excerpt;
+  const masked = reveal ? maskExcerpt(finding.excerpt, false, maskEdge) : finding.excerpt;
   const locator = mdInline(`${path}:${span}`);
   const excerpt = mdInline(masked);
   return `- [ ] ${locator} — ${excerpt} (id \`${finding.id}\`, ${finding.severity}/${finding.confidence}, det: ${finding.detectors.join("+")})`;

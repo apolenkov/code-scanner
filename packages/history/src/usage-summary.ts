@@ -3,8 +3,7 @@ import { isRecord } from "@codescan/core";
 
 import { decodeScanSummary } from "./summary-decode.js";
 
-const usageOf = (summary: unknown): ScanUsage | undefined =>
-  decodeScanSummary(summary).usage;
+const usageOf = (summary: unknown): ScanUsage | undefined => decodeScanSummary(summary).usage;
 
 /** Merge validated incremental usage while preserving existing summary fields. */
 const mergeUsage = (previous: unknown, next: unknown): unknown => {
@@ -17,8 +16,7 @@ const mergeUsage = (previous: unknown, next: unknown): unknown => {
     // preserve existing fields).
     return { ...(previous as object), ...(next as object) };
   }
-  if (before === undefined)
-    return { ...(previous as object), ...(next as object) };
+  if (before === undefined) return { ...(previous as object), ...(next as object) };
   return {
     ...(previous as object),
     ...(next as object),
@@ -33,10 +31,7 @@ const mergeUsage = (previous: unknown, next: unknown): unknown => {
   };
 };
 
-export const mergeSummaryUsage = (
-  previous: unknown,
-  next: unknown,
-): unknown => {
+export const mergeSummaryUsage = (previous: unknown, next: unknown): unknown => {
   const merged = mergeUsage(previous, next);
   if (!isRecord(merged)) return merged;
   const { cachePermissionsWarning: _unvalidated, ...rest } = merged;
@@ -46,16 +41,13 @@ export const mergeSummaryUsage = (
   return { ...rest, ...(warned ? { cachePermissionsWarning: true } : {}) };
 };
 
-export const hasUsage = (value: unknown): boolean =>
-  usageOf(value) !== undefined;
+export const hasUsage = (value: unknown): boolean => usageOf(value) !== undefined;
 
 /** The summary fragment a reopened scan keeps: validated usage only —
  * the finished run's terminal fields are stale the moment it resumes. */
 export const usageOnlySummary = (
   summary: unknown,
-):
-  | { readonly usage?: ScanUsage; readonly cachePermissionsWarning?: boolean }
-  | undefined => {
+): { readonly usage?: ScanUsage; readonly cachePermissionsWarning?: boolean } | undefined => {
   const usage = usageOf(summary);
   const marker = decodeScanSummary(summary).cachePermissionsWarning;
   if (usage === undefined && marker !== true) return undefined;

@@ -14,9 +14,7 @@ import {
 import { splitIntoWindows } from "./pi-windows.js";
 
 vi.mock("node:fs/promises", async (importOriginal) =>
-  (await import("./pi.detector.fs-mock.fixture.js")).mockNodeFsPromises(
-    importOriginal,
-  ),
+  (await import("./pi.detector.fs-mock.fixture.js")).mockNodeFsPromises(importOriginal),
 );
 const WINDOW_TOKENS = 190;
 const finding = (line: number, excerpt: string) => ({
@@ -47,9 +45,7 @@ describe("pi.detector", () => {
         );
       });
       if (result.status !== "ok") throw new Error("expected ok");
-      expect(result.findings.map((f) => f.span?.startLine)).toEqual([
-        1, 15, 30,
-      ]);
+      expect(result.findings.map((f) => f.span?.startLine)).toEqual([1, 15, 30]);
       expect(result.usage).toEqual({ input: 300, output: 60, attempts: 3 });
       expect(result.diagnostics).toEqual([
         { code: "pi-windowed", message: "file scanned in 3 windows" },
@@ -68,18 +64,12 @@ describe("pi.detector", () => {
         return `// ${text} ${digits}`.padEnd(original.length, " ");
       };
       const lines = WINDOWED.split("\n");
-      lines[boundary - 2] = sameShape(
-        lines[boundary - 2],
-        "Ревью: Олег Смирнов",
-      );
-      lines[boundary - 1] = sameShape(
-        lines[boundary - 1],
-        "Правки: Мария Белова",
-      );
+      lines[boundary - 2] = sameShape(lines[boundary - 2], "Ревью: Олег Смирнов");
+      lines[boundary - 1] = sameShape(lines[boundary - 1], "Правки: Мария Белова");
       const text = lines.join("\n");
-      expect(
-        splitIntoWindows(text, WINDOW_TOKENS).map((w) => w.startLine),
-      ).toEqual(windows.map((w) => w.startLine));
+      expect(splitIntoWindows(text, WINDOW_TOKENS).map((w) => w.startLine)).toEqual(
+        windows.map((w) => w.startLine),
+      );
       const spawn = sequenceSpawn(
         [verdictJsonl(verdict([finding(boundary - 1, "Олег Смирнов")]))],
         [verdictJsonl(verdict([finding(boundary, "Мария Белова")]))],
@@ -90,10 +80,7 @@ describe("pi.detector", () => {
         windowTokens: WINDOW_TOKENS,
       }).scan(input(item(text)));
       if (result.status !== "ok") throw new Error("expected ok");
-      expect(result.findings.map((f) => f.span?.startLine)).toEqual([
-        boundary - 1,
-        boundary,
-      ]);
+      expect(result.findings.map((f) => f.span?.startLine)).toEqual([boundary - 1, boundary]);
       // Each side is quoted from its own window — neither window sees the
       // other's line.
       expect(stdinOf(spawn, 0)).toContain("Олег Смирнов");

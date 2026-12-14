@@ -24,15 +24,7 @@ export const onProgress = ({
       streamActivity: tracker.track(progress.perStream, Date.now()),
       ...(progress.files === undefined ? {} : { files: progress.files }),
     });
-    if (
-      !store.updateProgress(
-        scanId,
-        progress.done,
-        progress.total,
-        owner,
-        snapshot,
-      )
-    ) {
+    if (!store.updateProgress(scanId, progress.done, progress.total, owner, snapshot)) {
       state.failure = true;
       throw new CentralHistoryError(OWNERSHIP_LOST);
     }

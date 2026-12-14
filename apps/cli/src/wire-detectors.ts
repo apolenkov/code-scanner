@@ -4,19 +4,9 @@
 // detectors resolve their headersEnv through the factory (missing env is
 // a preflight issue surfaced before this point).
 
-import type {
-  Detector,
-  OssTool,
-  PiReviewProvenance,
-  PiThinkingLevel,
-} from "@codescan/core";
+import type { Detector, OssTool, PiReviewProvenance, PiThinkingLevel } from "@codescan/core";
 import type { CustomDetectorSpec } from "@codescan/core";
-import {
-  OSS_TOOLS,
-  piPinsOf,
-  type PiProviderConfig,
-  piProviderOf,
-} from "@codescan/core";
+import { OSS_TOOLS, piPinsOf, type PiProviderConfig, piProviderOf } from "@codescan/core";
 import type { OssDetector } from "@codescan/detectors";
 import {
   AGW_BASE_URL_ENV,
@@ -107,9 +97,7 @@ export const detectorInput = (
     fioTaskTimeoutMs: input.config.fioTaskTimeoutMs,
     ...piIdentityOf(input.config),
     piBatch: input.config.piBatch,
-    ...(input.config.piThinking === undefined
-      ? {}
-      : { piThinking: input.config.piThinking }),
+    ...(input.config.piThinking === undefined ? {} : { piThinking: input.config.piThinking }),
     ...(input.config.piBatchMaxFiles === undefined
       ? {}
       : { piBatchMaxFiles: input.config.piBatchMaxFiles }),
@@ -138,9 +126,7 @@ const buildOss = (input: DetectorsInput): OssDetector =>
     workerCount: input.ossWorkers,
     maxFileBytes: input.maxFileBytes,
     tools: input.ossTools ?? OSS_TOOLS,
-    ...(input.fioTaskTimeoutMs === undefined
-      ? {}
-      : { fioTaskTimeoutMs: input.fioTaskTimeoutMs }),
+    ...(input.fioTaskTimeoutMs === undefined ? {} : { fioTaskTimeoutMs: input.fioTaskTimeoutMs }),
   });
 
 const piProvenance = (
@@ -177,15 +163,11 @@ const buildPi = (input: DetectorsInput): Detector => {
     ...(input.piBatch === undefined ? {} : { batch: input.piBatch }),
     ...(input.piThinking === undefined ? {} : { thinking: input.piThinking }),
     internalDomains: input.internalDomains,
-    ...(input.piBatchMaxFiles === undefined
-      ? {}
-      : { batchMaxFiles: input.piBatchMaxFiles }),
+    ...(input.piBatchMaxFiles === undefined ? {} : { batchMaxFiles: input.piBatchMaxFiles }),
     ...(input.piBatchMaxInputTokens === undefined
       ? {}
       : { batchMaxInputTokens: input.piBatchMaxInputTokens }),
-    ...(input.piWindowTokens === undefined
-      ? {}
-      : { windowTokens: input.piWindowTokens }),
+    ...(input.piWindowTokens === undefined ? {} : { windowTokens: input.piWindowTokens }),
   };
   const detector = createPiDetector(options);
   return {
@@ -199,10 +181,7 @@ const buildPi = (input: DetectorsInput): Detector => {
   };
 };
 
-const buildOne = (
-  id: string,
-  input: DetectorsInput,
-): Detector | OssDetector => {
+const buildOne = (id: string, input: DetectorsInput): Detector | OssDetector => {
   switch (id) {
     case "agw":
       return createAgwDetector({
@@ -243,9 +222,7 @@ export const buildDetectors = (input: DetectorsInput): BuiltDetectors => {
     }
     throw error;
   }
-  const closers = detectors.flatMap((detector) =>
-    "close" in detector ? [detector.close] : [],
-  );
+  const closers = detectors.flatMap((detector) => ("close" in detector ? [detector.close] : []));
 
   return {
     detectors,
@@ -253,9 +230,7 @@ export const buildDetectors = (input: DetectorsInput): BuiltDetectors => {
       // Isolate per-closer failures: one rejecting cleanup must not keep the
       // remaining closers (the OSS worker pool above all) from running, or
       // the process cannot exit cleanly. The first failure still surfaces.
-      const results = await Promise.allSettled(
-        closers.map((closer) => closer()),
-      );
+      const results = await Promise.allSettled(closers.map((closer) => closer()));
       const failed = results.find((result) => result.status === "rejected");
       if (failed?.status === "rejected") {
         throw failed.reason;

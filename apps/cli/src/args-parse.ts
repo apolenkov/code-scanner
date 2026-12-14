@@ -6,14 +6,7 @@
 
 import { parseArgs } from "node:util";
 
-import type {
-  HelpArgs,
-  ParsedArgs,
-  ScanArgs,
-  ScanFlagValues,
-  ServeArgs,
-  UiArgs,
-} from "./args.js";
+import type { HelpArgs, ParsedArgs, ScanArgs, ScanFlagValues, ServeArgs, UiArgs } from "./args.js";
 import { ArgsError } from "./args-error.js";
 import { intFlag, maskEdgeFlag, rangeFlag } from "./args-numeric.js";
 import { DEFAULT_SERVE_PORT } from "./serve.js";
@@ -62,15 +55,8 @@ const err = (message: string): never => {
   throw new ArgsError(message);
 };
 
-const stringFlag = (
-  raw: string | undefined,
-  flag: string,
-): string | undefined =>
-  raw === undefined
-    ? undefined
-    : raw.trim() !== ""
-      ? raw
-      : err(`--${flag} must not be empty`);
+const stringFlag = (raw: string | undefined, flag: string): string | undefined =>
+  raw === undefined ? undefined : raw.trim() !== "" ? raw : err(`--${flag} must not be empty`);
 
 const rejectRemovedFlags = (v: ScanValues): void => {
   for (const flag of ["pi-mode", "pi-triage-threshold"] as const) {
@@ -80,9 +66,7 @@ const rejectRemovedFlags = (v: ScanValues): void => {
   }
 };
 
-const streamsFlag = (
-  raw: string | undefined,
-): readonly string[] | undefined => {
+const streamsFlag = (raw: string | undefined): readonly string[] | undefined => {
   if (raw === undefined) {
     return undefined;
   }
@@ -90,24 +74,17 @@ const streamsFlag = (
     .split(",")
     .map((name) => name.trim())
     .filter((name) => name !== "");
-  return streams.length > 0
-    ? streams
-    : err("--streams must list at least one stream name");
+  return streams.length > 0 ? streams : err("--streams must list at least one stream name");
 };
 
-const onePositional = (
-  positionals: readonly string[],
-  command: string,
-): string => {
+const onePositional = (positionals: readonly string[], command: string): string => {
   const [only] = positionals;
   return positionals.length === 1 && only !== undefined
     ? only
     : err(`"code-scanner ${command}" takes exactly one positional argument`);
 };
 
-type ScanValues = ReturnType<
-  typeof parseArgs<{ options: typeof SCAN_OPTIONS }>
->["values"];
+type ScanValues = ReturnType<typeof parseArgs<{ options: typeof SCAN_OPTIONS }>>["values"];
 
 /** Adds `key: value` only when defined — flags stay absent-vs-false
  * distinct so the merge layer can see "not given". */
@@ -134,23 +111,13 @@ const scanFlagsFrom = (v: ScanValues): ScanFlagValues => ({
   // The conflict is rejected in parseScan before this mapping runs.
   ...withOpt(
     "piBatch",
-    v["no-pi-batch"] === true
-      ? false
-      : v["pi-batch"] === true
-        ? true
-        : undefined,
+    v["no-pi-batch"] === true ? false : v["pi-batch"] === true ? true : undefined,
   ),
-  ...withOpt(
-    "agwConcurrency",
-    rangeFlag(v["agw-concurrency"], "agw-concurrency"),
-  ),
+  ...withOpt("agwConcurrency", rangeFlag(v["agw-concurrency"], "agw-concurrency")),
   ...withOpt("noCache", v["no-cache"] === true ? true : undefined),
   ...withOpt("reveal", v.reveal === true ? true : undefined),
   ...withOpt("noFail", v["no-fail"] === true ? true : undefined),
-  ...withOpt(
-    "allowCheckErrors",
-    v["allow-check-errors"] === true ? true : undefined,
-  ),
+  ...withOpt("allowCheckErrors", v["allow-check-errors"] === true ? true : undefined),
   ...withOpt("failOnSkip", v["fail-on-skip"] === true ? true : undefined),
 });
 
@@ -178,10 +145,7 @@ const parseScan = (rest: readonly string[]): ScanArgs | HelpArgs => {
     flags: scanFlagsFrom(v),
     ...configOption(v.config),
     ...withOpt("baselinePath", stringFlag(v.baseline, "baseline")),
-    ...withOpt(
-      "writeBaselinePath",
-      stringFlag(v["write-baseline"], "write-baseline"),
-    ),
+    ...withOpt("writeBaselinePath", stringFlag(v["write-baseline"], "write-baseline")),
   };
 };
 

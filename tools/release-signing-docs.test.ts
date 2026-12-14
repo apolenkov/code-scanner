@@ -70,9 +70,7 @@ describe("release signing documentation", () => {
   });
 
   it("verifies before extracting the archive", () => {
-    expect(onboarding).toContain(
-      'cosign verify-blob --bundle "$archive.sigstore.json"',
-    );
+    expect(onboarding).toContain('cosign verify-blob --bundle "$archive.sigstore.json"');
     expect(onboarding).toContain('--certificate-identity "$SIGNER_IDENTITY"');
     expect(onboarding).toContain('--certificate-oidc-issuer "$SIGNER_ISSUER"');
     expect(onboarding).toContain(
@@ -93,12 +91,8 @@ describe("release signing documentation", () => {
   });
 
   it("fails closed instead of falling back to SHA-only", () => {
-    expect(release).toContain(
-      "молчаливого перехода на проверку только по SHA нет",
-    );
-    expect(onboarding).toContain(
-      "молчаливого перехода на проверку только по SHA нет",
-    );
+    expect(release).toContain("молчаливого перехода на проверку только по SHA нет");
+    expect(onboarding).toContain("молчаливого перехода на проверку только по SHA нет");
     expect(onboarding).toContain("не распаковывайте архив");
   });
 

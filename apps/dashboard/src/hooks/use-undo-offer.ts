@@ -8,9 +8,7 @@ import type { CreateScanRequest } from "../api/types.js";
 const UNDO_MS = 8000;
 
 export const useUndoOffer = () => {
-  const [undoRequest, setUndoRequest] = useState<CreateScanRequest | null>(
-    null,
-  );
+  const [undoRequest, setUndoRequest] = useState<CreateScanRequest | null>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {

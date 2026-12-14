@@ -17,9 +17,7 @@ import { fsPromisesMock } from "./pi.detector.fs-mock.fixture.js";
 import { TEST_PI_PROVIDER } from "./pi-provider.fixture.js";
 
 vi.mock("node:fs/promises", async (importOriginal) =>
-  (await import("./pi.detector.fs-mock.fixture.js")).mockNodeFsPromises(
-    importOriginal,
-  ),
+  (await import("./pi.detector.fs-mock.fixture.js")).mockNodeFsPromises(importOriginal),
 );
 const clearFsMock = (): void => {
   fsPromisesMock.mkdtempCalls = 0;
@@ -62,9 +60,7 @@ describe("pi.detector", () => {
   it("pi-output-overflow is single-shot", async () => {
     const spawn = vi.fn(() => {
       const child = new FakeChild();
-      queueMicrotask(() =>
-        child.stdout.emit("data", Buffer.alloc(PI_MAX_OUTPUT_BYTES + 1)),
-      );
+      queueMicrotask(() => child.stdout.emit("data", Buffer.alloc(PI_MAX_OUTPUT_BYTES + 1)));
       return child;
     });
     const result = await detector({ spawnImpl: spawn }).scan(input(item("x")));
@@ -83,9 +79,7 @@ describe("pi.detector", () => {
       };
       return child;
     });
-    const result = await detector({ spawnImpl: spawn, timeoutMs: 5 }).scan(
-      input(item("x")),
-    );
+    const result = await detector({ spawnImpl: spawn, timeoutMs: 5 }).scan(input(item("x")));
     expect(result).toEqual({ status: "error", code: "pi-timeout" });
     expect(spawn).toHaveBeenCalledTimes(1);
   });
@@ -187,9 +181,7 @@ describe("pi.detector", () => {
     fsPromisesMock.rmFail = true;
     try {
       const spawn = fakeSpawnResponding("", 1);
-      const result = await detector({ spawnImpl: spawn }).scan(
-        input(item("x")),
-      );
+      const result = await detector({ spawnImpl: spawn }).scan(input(item("x")));
       expect(result).toEqual({ status: "error", code: "pi-exit" });
     } finally {
       fsPromisesMock.rmFail = false;
@@ -201,9 +193,7 @@ describe("pi.detector", () => {
     fsPromisesMock.rmFail = true;
     try {
       const spawn = fakeSpawnResponding(verdictJsonl(verdict([])));
-      const result = await detector({ spawnImpl: spawn }).scan(
-        input(item("x")),
-      );
+      const result = await detector({ spawnImpl: spawn }).scan(input(item("x")));
       expect(result.status).toBe("ok");
     } finally {
       fsPromisesMock.rmFail = false;
@@ -212,8 +202,8 @@ describe("pi.detector", () => {
   });
 
   it("version includes modelId for the cache key", () => {
-    expect(
-      detector({ provider: { ...TEST_PI_PROVIDER, modelId: "m1" } }).version,
-    ).toBe("pi@0.9.0:m1");
+    expect(detector({ provider: { ...TEST_PI_PROVIDER, modelId: "m1" } }).version).toBe(
+      "pi@0.9.0:m1",
+    );
   });
 });

@@ -20,15 +20,8 @@ import type { Io } from "./io.js";
 import { pinnedCacheOf } from "./pi/endpoint-resolve.js";
 import { fullScanDir, writeFullScanMark } from "./pi/full-scan-mark.js";
 import { createProgressPrinter } from "./progress.js";
-import {
-  canonicalizeReportPath,
-  dirsOverlap,
-  isInsideDir,
-} from "./report-paths.js";
-import {
-  buildRequestFingerprint,
-  centralScanInput,
-} from "./request-fingerprint.js";
+import { canonicalizeReportPath, dirsOverlap, isInsideDir } from "./report-paths.js";
+import { buildRequestFingerprint, centralScanInput } from "./request-fingerprint.js";
 import { executeScan } from "./run-report.js";
 import type { BaselineOptions } from "./scan-baseline.js";
 import { exitCodeFor } from "./scan-baseline.js";
@@ -50,10 +43,7 @@ const newScanResources = (): ScanResources => ({
   scanOpened: false,
 });
 
-const failScanHistory = (
-  resources: ScanResources,
-  central: CentralRun,
-): void => {
+const failScanHistory = (resources: ScanResources, central: CentralRun): void => {
   if (!resources.scanOpened) {
     return;
   }
@@ -67,10 +57,7 @@ const failScanHistory = (
 /** Every step runs even when an earlier one fails, and no step may replace
  * the failure that triggered the cleanup; a failed step is still reported,
  * so a history that did not close cleanly is visible to the operator. */
-const closeScanResources = async (
-  resources: ScanResources,
-  io: Io,
-): Promise<void> => {
+const closeScanResources = async (resources: ScanResources, io: Io): Promise<void> => {
   const steps: readonly (() => void | Promise<void>)[] = [
     () => resources.printer?.close(),
     () => resources.history?.close(),
@@ -153,9 +140,7 @@ const openReportHistory = (
 
 const cacheFor = (config: ScanConfig, io: Io): CacheStore =>
   config.cacheEnabled
-    ? createFileCacheStore(config.cacheDir, (line) =>
-        io.err(`warning: ${line}\n`),
-      )
+    ? createFileCacheStore(config.cacheDir, (line) => io.err(`warning: ${line}\n`))
     : createNullCacheStore();
 
 interface RunSession {
@@ -191,14 +176,7 @@ const openRunSession = async (
     }),
   );
   resources.scanOpened = true;
-  const history = openReportHistory(
-    resolved,
-    plan,
-    central,
-    fingerprint,
-    headSha,
-    startedAt,
-  );
+  const history = openReportHistory(resolved, plan, central, fingerprint, headSha, startedAt);
   resources.history = history;
   // The TTY renderer emits its own overwrite codes (\r + ESC[K) — it
   // needs the unfiltered channel; every byte it interpolates is a
@@ -222,9 +200,8 @@ const recordFullScan = async (
   ) {
     return;
   }
-  await writeFullScanMark(fullScanDir(io.env), Date.now()).catch(
-    (error: unknown) =>
-      io.err(`warning: cannot record the full scan date: ${String(error)}\n`),
+  await writeFullScanMark(fullScanDir(io.env), Date.now()).catch((error: unknown) =>
+    io.err(`warning: cannot record the full scan date: ${String(error)}\n`),
   );
 };
 

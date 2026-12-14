@@ -2,11 +2,7 @@
 // findings → RawFindingInput, typed errors → DetectorResult. Both
 // custom-scan-command and custom-scan-http build on these.
 
-import type {
-  DetectorResult,
-  RawFindingInput,
-  ScanDiagnostic,
-} from "@codescan/core";
+import type { DetectorResult, RawFindingInput, ScanDiagnostic } from "@codescan/core";
 
 import { CUSTOM_ERR, CustomError } from "./custom.errors.js";
 

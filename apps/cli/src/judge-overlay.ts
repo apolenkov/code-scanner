@@ -20,9 +20,7 @@ export const judgmentInputHash = (
   finding: Finding,
   fileShaByPath: ReadonlyMap<string, string>,
 ): string => {
-  const paths = [...new Set(finding.paths)].sort((left, right) =>
-    left.localeCompare(right, "en"),
-  );
+  const paths = [...new Set(finding.paths)].sort((left, right) => left.localeCompare(right, "en"));
   const content = paths.map((path) => {
     const sha256 = fileShaByPath.get(path);
     if (sha256 === undefined) {
@@ -37,12 +35,8 @@ export const judgmentInputHash = (
       finding.kind,
       finding.severity,
       content,
-      [...new Set(finding.detectors)].sort((left, right) =>
-        left.localeCompare(right, "en"),
-      ),
-      finding.span === undefined
-        ? null
-        : [finding.span.startLine, finding.span.endLine],
+      [...new Set(finding.detectors)].sort((left, right) => left.localeCompare(right, "en")),
+      finding.span === undefined ? null : [finding.span.startLine, finding.span.endLine],
       finding.detectorVersion,
       finding.confidence,
       finding.excerpt,
@@ -59,9 +53,7 @@ export const applyJudgmentOverlay = (
 ): readonly Finding[] => {
   const fused = fuseFindings(findings);
   if (expectedJudgeFp === undefined) return fused;
-  const fileShaByPath = new Map(
-    files.map(({ path, sha256 }) => [path, sha256]),
-  );
+  const fileShaByPath = new Map(files.map(({ path, sha256 }) => [path, sha256]));
   return fused.map((finding) => {
     if (finding.paths.some((path) => !fileShaByPath.has(path))) return finding;
     const judgment = judgments.get(finding.id);

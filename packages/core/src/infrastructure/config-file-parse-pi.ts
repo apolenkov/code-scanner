@@ -11,10 +11,7 @@ import { SAFE_PIN } from "./config-file-parse-pin.js";
 const bad = badConfig;
 const MANUAL_PINS = ["modelRevision", "routeFingerprint"] as const;
 const PROVIDER_KEYS = ["providerId", "apiKeyEnv", "modelId"] as const;
-const PIN_KEYS: ReadonlySet<string> = new Set([
-  ...MANUAL_PINS,
-  "pinFromEndpoint",
-]);
+const PIN_KEYS: ReadonlySet<string> = new Set([...MANUAL_PINS, "pinFromEndpoint"]);
 const PI_KEYS: ReadonlySet<string> = new Set([...PROVIDER_KEYS, ...PIN_KEYS]);
 
 /** Provider and model ids become JSON strings of the temporary pi profile and
@@ -50,8 +47,7 @@ const OPERATOR_ENV_PREFIXES = [
   "AWS_",
 ] as const;
 const isOperatorEnv = (name: string): boolean =>
-  OPERATOR_ENV_NAMES.has(name) ||
-  OPERATOR_ENV_PREFIXES.some((prefix) => name.startsWith(prefix));
+  OPERATOR_ENV_NAMES.has(name) || OPERATOR_ENV_PREFIXES.some((prefix) => name.startsWith(prefix));
 
 const checkKeys = (raw: Record<string, unknown>): void => {
   for (const key of Object.keys(raw)) {
@@ -64,9 +60,7 @@ const checkKeys = (raw: Record<string, unknown>): void => {
  * anyway — fail closed on a mis-shaped pin rather than a reuse policy nobody
  * asked for), or `pinFromEndpoint: true` asks the CLI to take them from what
  * the endpoint reports (ADR 0023). The two ways exclude each other. */
-const parsePins = (
-  obj: Record<string, unknown>,
-): NonNullable<ScanFileConfig["pi"]> => {
+const parsePins = (obj: Record<string, unknown>): NonNullable<ScanFileConfig["pi"]> => {
   if (obj.pinFromEndpoint !== undefined) {
     if (obj.pinFromEndpoint !== true) {
       bad("pi.pinFromEndpoint", "must be the literal true");
@@ -100,9 +94,7 @@ const providerField = (
 ): string | undefined => {
   const value = obj[key];
   if (value === undefined) return undefined;
-  return typeof value === "string" && syntax.test(value)
-    ? value
-    : bad(`pi.${key}`, hint);
+  return typeof value === "string" && syntax.test(value) ? value : bad(`pi.${key}`, hint);
 };
 
 const apiKeyEnvField = (obj: Record<string, unknown>): string | undefined => {
@@ -113,10 +105,7 @@ const apiKeyEnvField = (obj: Record<string, unknown>): string | undefined => {
     "must be an upper-case environment variable name ([A-Z][A-Z0-9_]*)",
   );
   return value !== undefined && isOperatorEnv(value)
-    ? bad(
-        "pi.apiKeyEnv",
-        `${value} is an operator variable, not an API key variable`,
-      )
+    ? bad("pi.apiKeyEnv", `${value} is an operator variable, not an API key variable`)
     : value;
 };
 

@@ -15,14 +15,8 @@ export interface PiGroupSelection {
   readonly selectionReason?: PiSelectionReason;
 }
 
-const mergePiReviews = (
-  firstPass: GroupScan,
-  piScan: GroupScan,
-): GroupScan["findings"] => {
-  const reviewsByFinding = new Map<
-    string,
-    NonNullable<GroupScan["piReviews"]>
-  >();
+const mergePiReviews = (firstPass: GroupScan, piScan: GroupScan): GroupScan["findings"] => {
+  const reviewsByFinding = new Map<string, NonNullable<GroupScan["piReviews"]>>();
   for (const review of piScan.piReviews ?? []) {
     reviewsByFinding.set(review.findingId, [
       ...(reviewsByFinding.get(review.findingId) ?? []),
@@ -38,17 +32,12 @@ const mergePiReviews = (
     for (const review of reviews) mergedReviews.set(review.sourceId, review);
     return {
       ...finding,
-      piReviews: [...mergedReviews.values()].sort((a, b) =>
-        compareStrings(a.sourceId, b.sourceId),
-      ),
+      piReviews: [...mergedReviews.values()].sort((a, b) => compareStrings(a.sourceId, b.sourceId)),
     };
   });
 };
 
-const mergedUsage = (
-  firstPass: GroupScan,
-  piScan: GroupScan,
-): GroupScan["usageByDetector"] => {
+const mergedUsage = (firstPass: GroupScan, piScan: GroupScan): GroupScan["usageByDetector"] => {
   const usageByDetector = new Map(firstPass.usageByDetector);
   for (const [detector, usage] of piScan.usageByDetector) {
     const previous = usageByDetector.get(detector);
@@ -72,12 +61,7 @@ const piStatusAndReason = (
     (diagnostic) => diagnostic.code === "pi-review-invalid",
   );
   return {
-    status:
-      piStatus === "checked"
-        ? "checked"
-        : piStatus === "error"
-          ? "error"
-          : "technical-skip",
+    status: piStatus === "checked" ? "checked" : piStatus === "error" ? "error" : "technical-skip",
     reason:
       piStatus === "checked"
         ? "full-mode"
@@ -140,27 +124,17 @@ const technicalSkip = (
 
 /** Why Pi never scanned a group: a read-phase exclusion, the piMaxFiles cap
  * or a stop. */
-const skipReason = (
-  selection: PiGroupSelection,
-): NonNullable<GroupScan["piReason"]> =>
-  !selection.eligible
-    ? "file-excluded"
-    : !selection.dispatch
-      ? "pi-file-cap"
-      : "scan-stopped";
+const skipReason = (selection: PiGroupSelection): NonNullable<GroupScan["piReason"]> =>
+  !selection.eligible ? "file-excluded" : !selection.dispatch ? "pi-file-cap" : "scan-stopped";
 
 export const mergeSelections = (
   firstPass: readonly GroupScan[],
   selections: readonly PiGroupSelection[],
   piScans: readonly GroupScan[],
 ): GroupScan[] => {
-  const piByPath = new Map(
-    piScans.map((scan) => [scan.group.canonical.path, scan] as const),
-  );
+  const piByPath = new Map(piScans.map((scan) => [scan.group.canonical.path, scan] as const));
   const selectionByPath = new Map(
-    selections.map(
-      (selection) => [selection.group.canonical.path, selection] as const,
-    ),
+    selections.map((selection) => [selection.group.canonical.path, selection] as const),
   );
   return firstPass.map((scan) => {
     const selection = selectionByPath.get(scan.group.canonical.path);

@@ -37,9 +37,7 @@ describe("useScanSubmit undo", () => {
       queueTicket: vi
         .fn<DashboardApi["queueTicket"]>()
         .mockResolvedValue({ state: "queued", position: 1 }),
-      cancelQueued: vi
-        .fn<DashboardApi["cancelQueued"]>()
-        .mockResolvedValue(undefined),
+      cancelQueued: vi.fn<DashboardApi["cancelQueued"]>().mockResolvedValue(undefined),
     } as unknown as DashboardApi;
     const { result, unmount } = renderHook(() => useScanSubmit(depsFor(api)));
     await act(async () => {

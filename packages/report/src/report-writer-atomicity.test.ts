@@ -1,12 +1,4 @@
-import {
-  lstat,
-  readdir,
-  readFile,
-  rename,
-  stat,
-  symlink,
-  writeFile,
-} from "node:fs/promises";
+import { lstat, readdir, readFile, rename, stat, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -21,16 +13,10 @@ import {
   registerCleanup,
   tempDir,
 } from "./report-writer.fixture.js";
-import {
-  renderHtml,
-  REPORT_JSON_MARKER,
-  writeReport,
-} from "./report-writer.js";
+import { renderHtml, REPORT_JSON_MARKER, writeReport } from "./report-writer.js";
 
 vi.mock("node:fs/promises", async (importOriginal) =>
-  (await import("./report-writer.fs-mock.fixture.js")).mockNodeFsPromises(
-    importOriginal,
-  ),
+  (await import("./report-writer.fs-mock.fixture.js")).mockNodeFsPromises(importOriginal),
 );
 registerCleanup();
 
@@ -96,9 +82,7 @@ describe("writeReport atomicity", () => {
     for (const path of paths) {
       expect((await stat(path)).mode & 0o777).toBe(0o600);
     }
-    expect(
-      (await readdir(dir)).filter((name) => name.endsWith(".tmp")),
-    ).toEqual([]);
+    expect((await readdir(dir)).filter((name) => name.endsWith(".tmp"))).toEqual([]);
   });
 
   const snapshot = async (dir: string): Promise<Map<string, string>> =>
@@ -106,10 +90,7 @@ describe("writeReport atomicity", () => {
       await Promise.all(
         (await readdir(dir))
           .sort()
-          .map(
-            async (name) =>
-              [name, await readFile(join(dir, name), "utf8")] as const,
-          ),
+          .map(async (name) => [name, await readFile(join(dir, name), "utf8")] as const),
       ),
     );
 
@@ -140,9 +121,9 @@ describe("writeReport atomicity", () => {
     // The published artifact is a real file, not the renamed symlink.
     const published = join(dir, "findings.json");
     expect((await lstat(published)).isSymbolicLink()).toBe(false);
-    const summary = JSON.parse(
-      await readFile(join(dir, "summary.json"), "utf8"),
-    ) as { target: string };
+    const summary = JSON.parse(await readFile(join(dir, "summary.json"), "utf8")) as {
+      target: string;
+    };
     expect(summary.target).toBe("/repo-new");
   });
 
@@ -166,17 +147,13 @@ describe("writeReport atomicity", () => {
     // dies before rename, so prior artifacts must be untouched.
     vi.mocked(writeFile).mockImplementation(async (path, ...rest) => {
       if (typeof path === "string" && path.endsWith(".tmp")) {
-        const error = new Error(
-          "tmp name already taken",
-        ) as NodeJS.ErrnoException;
+        const error = new Error("tmp name already taken") as NodeJS.ErrnoException;
         error.code = "EEXIST";
         throw error;
       }
       return realWriteFile(path, ...rest);
     });
-    await expect(writeReport(dir, payload("/repo-new"))).rejects.toThrow(
-      "tmp name already taken",
-    );
+    await expect(writeReport(dir, payload("/repo-new"))).rejects.toThrow("tmp name already taken");
 
     for (const [name, content] of before) {
       expect(await readFile(join(dir, name), "utf8")).toBe(content);
@@ -189,10 +166,7 @@ describe("writeReport atomicity", () => {
     // settle, then only the planted names may remain.
     await expect
       .poll(() => tmpNames(dir))
-      .toEqual([
-        `findings.json.${process.pid}.tmp`,
-        `summary.json.${process.pid}.tmp`,
-      ]);
+      .toEqual([`findings.json.${process.pid}.tmp`, `summary.json.${process.pid}.tmp`]);
   });
 
   it("a failed rename unlinks only the tmp file this call created", async () => {
@@ -209,9 +183,7 @@ describe("writeReport atomicity", () => {
       }
       return realRename(oldPath, newPath);
     });
-    await expect(writeReport(dir, payload("/repo-new"))).rejects.toThrow(
-      "rename blocked",
-    );
+    await expect(writeReport(dir, payload("/repo-new"))).rejects.toThrow("rename blocked");
 
     // Sibling writeDocs can still be in flight after the rejection —
     // the mock stays armed (afterEach restores it) so no late rename
@@ -241,10 +213,7 @@ describe("writeReport atomicity", () => {
     // Per-file atomicity: each artifact ends as one coherent document,
     // never a torn mix of the two writes, and no tmp file is stranded.
     const summary = await readFile(join(dir, "summary.json"), "utf8");
-    expect([
-      stableStringify(first.summary),
-      stableStringify(second.summary),
-    ]).toContain(summary);
+    expect([stableStringify(first.summary), stableStringify(second.summary)]).toContain(summary);
     const published = (await readdir(dir)).sort();
     expect(published).toEqual(
       [

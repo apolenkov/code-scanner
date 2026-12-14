@@ -37,9 +37,7 @@ export const buildSummary = (input: SummaryInput) => ({
   reveal: input.reveal,
   excerptMode: input.excerptMode ?? (input.reveal ? "revealed" : "masked"),
   configHash: input.configHash,
-  detectorVersions: [...input.detectorVersions].sort((a, b) =>
-    a.localeCompare(b),
-  ),
+  detectorVersions: [...input.detectorVersions].sort((a, b) => a.localeCompare(b)),
   durationMs: input.outcome.durationMs,
   timings: input.outcome.timings,
   counts: {

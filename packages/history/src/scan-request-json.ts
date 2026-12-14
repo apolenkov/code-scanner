@@ -9,12 +9,8 @@ export const requestJsonOf = (request: ScanRequestSnapshot): string =>
     streams: request.streams,
     ...(request.ossTools === undefined ? {} : { ossTools: request.ossTools }),
     ...(request.judge === undefined ? {} : { judge: request.judge }),
-    ...(request.deadlineAt === undefined
-      ? {}
-      : { deadlineAt: request.deadlineAt }),
-    ...(request.piMaxFiles === undefined
-      ? {}
-      : { piMaxFiles: request.piMaxFiles }),
+    ...(request.deadlineAt === undefined ? {} : { deadlineAt: request.deadlineAt }),
+    ...(request.piMaxFiles === undefined ? {} : { piMaxFiles: request.piMaxFiles }),
     ...(request.piMode === undefined ? {} : { piMode: request.piMode }),
     ...(request.piTriageThreshold === undefined
       ? {}

@@ -56,24 +56,14 @@ const resolveEnabled = (
   return streams.flatMap((id): Detector[] => {
     const detector = byId.get(id);
     if (detector === undefined) {
-      throw new Error(
-        `stream "${id}" enabled but no detector provided in deps`,
-      );
+      throw new Error(`stream "${id}" enabled but no detector provided in deps`);
     }
     return [detector];
   });
 };
 
-const buildSemaphores = (
-  enabled: readonly Detector[],
-  config: ScanConfig,
-): SemMap =>
-  new Map(
-    enabled.map((d) => [
-      d.id,
-      createSemaphore(streamLimit(config.concurrency, d)),
-    ]),
-  );
+const buildSemaphores = (enabled: readonly Detector[], config: ScanConfig): SemMap =>
+  new Map(enabled.map((d) => [d.id, createSemaphore(streamLimit(config.concurrency, d))]));
 
 /** Cache-store resolution lives inside runScan: reveal or a disabled
  * cache MUST structurally yield the null store — the composer cannot
@@ -184,15 +174,9 @@ const discoverAndRead = async (scope: RunScope): Promise<ReadPhase> => {
     ? withPiSkip(skipped, "file-excluded")
     : skipped;
   callSink(() => deps.onReadPhaseVerdicts?.(readVerdicts));
-  const files =
-    groups.reduce((sum, group) => sum + group.paths.length, 0) + skipped.length;
+  const files = groups.reduce((sum, group) => sum + group.paths.length, 0) + skipped.length;
   const readErrors = skipped.filter(({ verdict }) => verdict === "error");
-  tracker.begin(
-    groups.length,
-    skipped.length - readErrors.length,
-    files,
-    readErrors.length,
-  );
+  tracker.begin(groups.length, skipped.length - readErrors.length, files, readErrors.length);
   return { groups, skipped: readVerdicts };
 };
 
@@ -203,12 +187,7 @@ const assembleOutcome = (
 ): ScanOutcome => {
   scope.tracker.enter("fuse");
   const fused = fuseFindings(scans.flatMap((s) => s.findings));
-  const { piData, readSkipped } = buildPiRunData(
-    scans,
-    skipped,
-    scope.enabled,
-    scope.config,
-  );
+  const { piData, readSkipped } = buildPiRunData(scans, skipped, scope.enabled, scope.config);
   return {
     findings: fused,
     files: buildVerdicts(scans, readSkipped, fused),
@@ -226,10 +205,7 @@ const assembleOutcome = (
   };
 };
 
-export const runScan = async (
-  config: ScanConfig,
-  deps: ScanDeps,
-): Promise<ScanOutcome> => {
+export const runScan = async (config: ScanConfig, deps: ScanDeps): Promise<ScanOutcome> => {
   const scope = openRun(config, deps);
   // The deadline timer is armed at controller creation — every phase
   // below stays inside try/finally so a throwing port or callback can

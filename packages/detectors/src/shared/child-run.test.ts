@@ -148,9 +148,7 @@ describe("runChild", () => {
     const controller = new AbortController();
     controller.abort();
     const spawn = vi.fn<ChildSpawnFn>(() => new FakeChild());
-    const done = await outcome(
-      runChild(opts({ signal: controller.signal }), spawn, profile()),
-    );
+    const done = await outcome(runChild(opts({ signal: controller.signal }), spawn, profile()));
     expect(done).toMatchObject({
       ok: false,
       error: { kind: "timeout", message: "aborted" },
@@ -161,9 +159,7 @@ describe("runChild", () => {
   it("abort after start: SIGKILL and an aborted timeout; the deadline is disarmed", async () => {
     const controller = new AbortController();
     const child = new FakeChild();
-    const result = outcome(
-      runChild(opts({ signal: controller.signal }), () => child, profile()),
-    );
+    const result = outcome(runChild(opts({ signal: controller.signal }), () => child, profile()));
     controller.abort();
     expect(child.kills).toEqual(["SIGKILL"]);
     expect(await result).toMatchObject({
@@ -205,11 +201,7 @@ describe("runChild", () => {
     const controller = new AbortController();
     const child = new FakeChild();
     const remove = vi.spyOn(controller.signal, "removeEventListener");
-    const result = runChild(
-      opts({ signal: controller.signal }),
-      () => child,
-      profile(),
-    );
+    const result = runChild(opts({ signal: controller.signal }), () => child, profile());
     child.emit("close", 0, null);
     await result;
     await vi.advanceTimersByTimeAsync(500);

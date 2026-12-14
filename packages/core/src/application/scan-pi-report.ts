@@ -18,8 +18,7 @@ const resolvePiProvenance = (
 ): PiReviewProvenance | null => {
   if (detector === undefined) return null;
   return (
-    scans.find((scan) => scan.piReviewProvenance !== undefined)
-      ?.piReviewProvenance ??
+    scans.find((scan) => scan.piReviewProvenance !== undefined)?.piReviewProvenance ??
     detector.piReviewProvenance ?? {
       providerId: UNKNOWN_PROVENANCE_VALUE,
       modelId: UNKNOWN_PROVENANCE_VALUE,
@@ -44,19 +43,12 @@ export const buildPiRunData = (
   const piProvenance = resolvePiProvenance(scans, piDetector);
   // With Pi enabled the read phase already stamped file-excluded; a run
   // without Pi states pi-disabled in the report only.
-  const readSkipped =
-    piDetector === undefined ? withPiSkip(skipped, "pi-disabled") : skipped;
+  const readSkipped = piDetector === undefined ? withPiSkip(skipped, "pi-disabled") : skipped;
   return {
     piData: buildPiReportData(scans, skipped.length, config, piProvenance),
     readSkipped,
   };
 };
 
-export const callDurationFor = (
-  scans: readonly GroupScan[],
-  detectorId: DetectorId,
-): number =>
-  scans.reduce(
-    (total, scan) => total + (scan.detectorCallMs?.get(detectorId) ?? 0),
-    0,
-  );
+export const callDurationFor = (scans: readonly GroupScan[], detectorId: DetectorId): number =>
+  scans.reduce((total, scan) => total + (scan.detectorCallMs?.get(detectorId) ?? 0), 0);

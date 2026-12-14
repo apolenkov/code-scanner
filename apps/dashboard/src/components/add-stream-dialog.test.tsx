@@ -1,10 +1,4 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { DashboardApi } from "../api/dashboard-api.js";
@@ -41,9 +35,7 @@ const CLEAN: DriftInfo = {
 const makeApi = (drift: DriftInfo, addStream?: DashboardApi["addStream"]) =>
   ({
     drift: vi.fn<DashboardApi["drift"]>().mockResolvedValue(drift),
-    addStream:
-      addStream ??
-      vi.fn<DashboardApi["addStream"]>().mockResolvedValue({ jobId: 11 }),
+    addStream: addStream ?? vi.fn<DashboardApi["addStream"]>().mockResolvedValue({ jobId: 11 }),
   }) as unknown as DashboardApi;
 
 const renderDialog = (api: DashboardApi) => {
@@ -103,9 +95,7 @@ describe("AddStreamDialog", () => {
     const api = makeApi(CLEAN);
     renderDialog(api);
     fireEvent.click(screen.getByRole("button", { name: /AGW service/ }));
-    fireEvent.click(
-      await screen.findByRole("button", { name: /run agw service/i }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /run agw service/i }));
     // A clean preview must not blind the server-side drift check: the POST
     // carries no acknowledgeDrift, so a real drift still earns its warning.
     await waitFor(() =>
@@ -118,19 +108,13 @@ describe("AddStreamDialog", () => {
   it("turns a post-preview drift into a second, explicit confirmation", async () => {
     const addStream = vi
       .fn<DashboardApi["addStream"]>()
-      .mockRejectedValueOnce(
-        new ApiError("head-drift", "repository changed", 409),
-      )
+      .mockRejectedValueOnce(new ApiError("head-drift", "repository changed", 409))
       .mockResolvedValueOnce({ jobId: 12 });
     const api = makeApi(CLEAN, addStream);
-    vi.mocked(api.drift)
-      .mockResolvedValueOnce(CLEAN)
-      .mockResolvedValue(DRIFTED);
+    vi.mocked(api.drift).mockResolvedValueOnce(CLEAN).mockResolvedValue(DRIFTED);
     const { onStarted, onClose } = renderDialog(api);
     fireEvent.click(screen.getByRole("button", { name: /AGW service/ }));
-    fireEvent.click(
-      await screen.findByRole("button", { name: /run agw service/i }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /run agw service/i }));
     await waitFor(() =>
       expect(addStream).toHaveBeenNthCalledWith(1, "s1", {
         detectorId: "agw",
@@ -172,15 +156,11 @@ describe("AddStreamDialog", () => {
   it("reports API errors without closing", async () => {
     const addStream = vi
       .fn<DashboardApi["addStream"]>()
-      .mockRejectedValue(
-        new ApiError("stream-present", "already covered", 409),
-      );
+      .mockRejectedValue(new ApiError("stream-present", "already covered", 409));
     const api = makeApi(CLEAN, addStream);
     renderDialog(api);
     fireEvent.click(screen.getByRole("button", { name: /AGW service/ }));
-    fireEvent.click(
-      await screen.findByRole("button", { name: /run agw service/i }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /run agw service/i }));
     expect(await screen.findByText(/already covered/)).toBeDefined();
     // The launch failed: the "starting …" line must not stay on screen.
     expect(screen.queryByText(/starting /)).toBeNull();
@@ -193,9 +173,7 @@ describe("AddStreamDialog", () => {
     const api = makeApi(CLEAN, addStream);
     const { onClose } = renderDialog(api);
     fireEvent.click(screen.getByRole("button", { name: /AGW service/ }));
-    fireEvent.click(
-      await screen.findByRole("button", { name: /run agw service/i }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /run agw service/i }));
     await waitFor(() => expect(addStream).toHaveBeenCalledTimes(1));
     const cancel = screen.getByRole("button", { name: /cancel/i });
     expect((cancel as HTMLButtonElement).disabled).toBe(true);
@@ -230,11 +208,7 @@ describe("AddStreamDialog busy slot", () => {
     const addStream = vi
       .fn<DashboardApi["addStream"]>()
       .mockRejectedValue(
-        new ApiError(
-          "scan-already-running",
-          "another scan is already running",
-          409,
-        ),
+        new ApiError("scan-already-running", "another scan is already running", 409),
       );
     const queue = vi.fn<DashboardApi["queue"]>().mockResolvedValue({
       items: [],
@@ -243,9 +217,7 @@ describe("AddStreamDialog busy slot", () => {
     const api = { ...makeApi(CLEAN, addStream), queue } as DashboardApi;
     const { onOpenScan } = renderDialog(api);
     fireEvent.click(screen.getByRole("button", { name: /AGW service/ }));
-    fireEvent.click(
-      await screen.findByRole("button", { name: /run agw service/i }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /run agw service/i }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toMatch(
       /Another scan is running\. Wait for it to finish or open it\./,

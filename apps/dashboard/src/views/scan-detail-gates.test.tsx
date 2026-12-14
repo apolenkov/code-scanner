@@ -2,11 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { DashboardApi } from "../api/dashboard-api.js";
-import {
-  makeApiFile,
-  makeDefaultUrlState,
-  makeScanDetail,
-} from "../test-utils/fixtures.js";
+import { makeApiFile, makeDefaultUrlState, makeScanDetail } from "../test-utils/fixtures.js";
 import { ScanDetailView } from "./scan-detail-view.js";
 
 const gatedScan = () =>
@@ -22,9 +18,7 @@ const gatedScan = () =>
 
 const makeApi = (scan: ReturnType<typeof makeScanDetail>) =>
   ({
-    health: vi
-      .fn<DashboardApi["health"]>()
-      .mockResolvedValue({ ok: true, context: true }),
+    health: vi.fn<DashboardApi["health"]>().mockResolvedValue({ ok: true, context: true }),
     scan: vi.fn<DashboardApi["scan"]>().mockResolvedValue(scan),
     findings: vi.fn<DashboardApi["findings"]>().mockResolvedValue({
       items: [],
@@ -35,9 +29,7 @@ const makeApi = (scan: ReturnType<typeof makeScanDetail>) =>
       total: 1,
     }),
     planned: vi.fn<DashboardApi["planned"]>().mockResolvedValue(null),
-    streams: vi
-      .fn<DashboardApi["streams"]>()
-      .mockResolvedValue({ options: [] }),
+    streams: vi.fn<DashboardApi["streams"]>().mockResolvedValue({ options: [] }),
     drift: vi.fn<DashboardApi["drift"]>().mockResolvedValue({
       headThen: null,
       headNow: null,
@@ -47,15 +39,9 @@ const makeApi = (scan: ReturnType<typeof makeScanDetail>) =>
     }),
     stopScan: vi.fn<DashboardApi["stopScan"]>(),
     addStream: vi.fn<DashboardApi["addStream"]>(),
-    skipStream: vi
-      .fn<DashboardApi["skipStream"]>()
-      .mockResolvedValue({ skipped: "pi" }),
-    retryStream: vi
-      .fn<DashboardApi["retryStream"]>()
-      .mockResolvedValue({ jobId: 3 }),
-    finishSkipped: vi
-      .fn<DashboardApi["finishSkipped"]>()
-      .mockResolvedValue({ jobId: 5 }),
+    skipStream: vi.fn<DashboardApi["skipStream"]>().mockResolvedValue({ skipped: "pi" }),
+    retryStream: vi.fn<DashboardApi["retryStream"]>().mockResolvedValue({ jobId: 3 }),
+    finishSkipped: vi.fn<DashboardApi["finishSkipped"]>().mockResolvedValue({ jobId: 5 }),
     exportReport: vi.fn<DashboardApi["exportReport"]>(),
   }) as unknown as DashboardApi;
 
@@ -80,13 +66,9 @@ describe("ScanDetailView gate lanes", () => {
         name: "Finish skipped (pi: 3 files)",
       }),
     ).toBeDefined();
-    expect(
-      await screen.findByText("⊘ Completed — pi skipped (3 files waiting)"),
-    ).toBeDefined();
+    expect(await screen.findByText("⊘ Completed — pi skipped (3 files waiting)")).toBeDefined();
     expect(screen.queryByText(/with errors/)).toBeNull();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Finish skipped (pi: 3 files)" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Finish skipped (pi: 3 files)" }));
     expect(vi.mocked(api.finishSkipped)).toHaveBeenCalledWith("s1");
     vi.restoreAllMocks();
   });
@@ -94,9 +76,7 @@ describe("ScanDetailView gate lanes", () => {
   it("shows no gate controls without gates from an older server", async () => {
     const api = makeApi(makeScanDetail({ id: "s1", status: "completed" }));
     renderDetail(api);
-    expect(
-      await screen.findByRole("button", { name: "Add stream" }),
-    ).toBeDefined();
+    expect(await screen.findByRole("button", { name: "Add stream" })).toBeDefined();
     expect(screen.queryByText("Stream gates")).toBeNull();
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Skip" })).toBeNull();

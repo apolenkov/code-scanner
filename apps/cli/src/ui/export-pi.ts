@@ -1,10 +1,6 @@
 import type { PiReportData, ScanTimings, ScanUsage } from "@codescan/core";
 import { isRecord, piCoverageMatchesPaths } from "@codescan/core";
-import type {
-  ConsolidatedFileRow,
-  DecodedScanSummary,
-  ScanRecord,
-} from "@codescan/history";
+import type { ConsolidatedFileRow, DecodedScanSummary, ScanRecord } from "@codescan/history";
 import { decodeScanSummary } from "@codescan/history";
 
 import { ReportExportError } from "./export-db.js";
@@ -18,9 +14,7 @@ const invalid = (): ReportExportError =>
 export const piFileFields = (file: ConsolidatedFileRow) => ({
   ...(file.piStatus === undefined ? {} : { piStatus: file.piStatus }),
   ...(file.piReason === undefined ? {} : { piReason: file.piReason }),
-  ...(file.piSelectionReason === undefined
-    ? {}
-    : { piSelectionReason: file.piSelectionReason }),
+  ...(file.piSelectionReason === undefined ? {} : { piSelectionReason: file.piSelectionReason }),
 });
 
 const enabled = (
@@ -35,19 +29,12 @@ const enabled = (
   return (
     scan.streams.includes("pi") ||
     scan.request?.streams.includes("pi") === true ||
-    scan.request?.detectors.some((version) => version.startsWith("pi@")) ===
-      true ||
+    scan.request?.detectors.some((version) => version.startsWith("pi@")) === true ||
     scan.request?.piReviewProvenance !== undefined ||
     (pi?.piProvenance !== undefined && pi.piProvenance !== null) ||
-    [
-      "eligible",
-      "selected",
-      "checked",
-      "notSelected",
-      "errors",
-      "technicalSkipped",
-      "calls",
-    ].some((key) => typeof coverage?.[key] === "number" && coverage[key] > 0) ||
+    ["eligible", "selected", "checked", "notSelected", "errors", "technicalSkipped", "calls"].some(
+      (key) => typeof coverage?.[key] === "number" && coverage[key] > 0,
+    ) ||
     files.some(
       (file) =>
         file.piSelectionReason !== undefined ||
@@ -71,8 +58,7 @@ const disabledPi = (scan: ScanRecord): PiReportData => {
       ...(mode === "triage"
         ? {
             mode,
-            threshold:
-              scan.request?.piTriageThreshold ?? LEGACY_TRIAGE_THRESHOLD,
+            threshold: scan.request?.piTriageThreshold ?? LEGACY_TRIAGE_THRESHOLD,
           }
         : { mode }),
       eligible: 0,

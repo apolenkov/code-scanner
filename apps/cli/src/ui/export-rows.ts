@@ -5,16 +5,10 @@ import type { SQLInputValue, SQLOutputValue } from "node:sqlite";
 import type { DatabaseSync } from "node:sqlite";
 
 import { isRecord } from "@codescan/core";
-import {
-  decodeScanRequest,
-  decodeScanSummary,
-  requestJsonOf,
-} from "@codescan/history";
+import { decodeScanRequest, decodeScanSummary, requestJsonOf } from "@codescan/history";
 
 const safeNumber = (value: unknown): number | undefined =>
-  typeof value === "number" && Number.isFinite(value) && value >= 0
-    ? value
-    : undefined;
+  typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined;
 
 const safeSummarySubset = (raw: unknown): string | null => {
   if (typeof raw !== "string") return null;
@@ -55,12 +49,9 @@ const quoteId = (value: string): string => `"${value.replaceAll('"', '""')}"`;
 type Cell = SQLOutputValue | undefined;
 
 /** Per-cell redaction by `table.column`; every other cell is copied as is. */
-const REDACTIONS: Readonly<
-  Record<string, (cell: Cell, reveal: boolean) => Cell>
-> = {
+const REDACTIONS: Readonly<Record<string, (cell: Cell, reveal: boolean) => Cell>> = {
   "scans.summary_json": (cell) => safeSummarySubset(cell),
-  "scans.request_json": (cell) =>
-    typeof cell === "string" ? safeRequestJson(cell) : null,
+  "scans.request_json": (cell) => (typeof cell === "string" ? safeRequestJson(cell) : null),
   "scan_runs.detail_json": () => null,
   "findings.excerpt_masked": (cell, reveal) => (reveal ? "…" : cell),
 };
@@ -72,22 +63,13 @@ const exportColumnValue = (
   row: Record<string, SQLOutputValue>,
 ): SQLInputValue => {
   const redact = REDACTIONS[`${table}.${column}`];
-  const value =
-    redact === undefined ? row[column] : redact(row[column], reveal);
-  if (value === undefined)
-    throw new Error(`export: missing ${table}.${column}`);
+  const value = redact === undefined ? row[column] : redact(row[column], reveal);
+  if (value === undefined) throw new Error(`export: missing ${table}.${column}`);
   return value;
 };
 
-const rowFilter = (
-  table: string,
-  columns: readonly string[],
-): string | undefined =>
-  table === "scans"
-    ? "id"
-    : columns.includes("scan_id")
-      ? "scan_id"
-      : undefined;
+const rowFilter = (table: string, columns: readonly string[]): string | undefined =>
+  table === "scans" ? "id" : columns.includes("scan_id") ? "scan_id" : undefined;
 
 interface TableCopy {
   readonly table: string;
@@ -112,9 +94,7 @@ const copyRowsForTable = (
     .prepare(`SELECT * FROM ${quotedTable} WHERE ${quoteId(filterColumn)} = ?`)
     .all(scanId);
   for (const row of rows) {
-    insert.run(
-      ...columns.map((column) => exportColumnValue(table, column, reveal, row)),
-    );
+    insert.run(...columns.map((column) => exportColumnValue(table, column, reveal, row)));
   }
 };
 

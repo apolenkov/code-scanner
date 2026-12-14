@@ -10,8 +10,7 @@ import { fileURLToPath } from "node:url";
 import { run } from "@mermaid-js/mermaid-cli";
 import puppeteer from "puppeteer";
 
-const INSTALL_COMMAND =
-  "pnpm exec puppeteer browsers install chrome-headless-shell";
+const INSTALL_COMMAND = "pnpm exec puppeteer browsers install chrome-headless-shell";
 export const DIAGRAM_SOURCES = [
   "docs/architecture.md",
   "docs/architecture-diagrams.md",
@@ -30,13 +29,9 @@ export interface Deps {
   readonly error: (message: string) => void;
 }
 
-export const isFile = (path: string): boolean =>
-  existsSync(path) && statSync(path).isFile();
+export const isFile = (path: string): boolean => existsSync(path) && statSync(path).isFile();
 
-export const missingBrowserMessage = (
-  browserPath: string,
-  override: string | undefined,
-): string =>
+export const missingBrowserMessage = (browserPath: string, override: string | undefined): string =>
   override === undefined || override === ""
     ? [
         `docs:diagrams: no headless browser at ${browserPath}`,
@@ -58,10 +53,7 @@ export const errorText = (error: unknown): string =>
     .join("\n");
 
 /** Returns the exit code: 1 when the browser is missing or the render fails. */
-export const main = async (
-  args: readonly string[],
-  deps: Deps,
-): Promise<number> => {
+export const main = async (args: readonly string[], deps: Deps): Promise<number> => {
   const browser = await deps.browserPath();
   if (!deps.isFile(browser)) {
     deps.error(missingBrowserMessage(browser, deps.override));

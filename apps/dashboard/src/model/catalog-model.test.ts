@@ -34,23 +34,15 @@ describe("filterFindings", () => {
   ];
 
   it("returns all findings sorted by severity, path and source", () => {
-    expect(filterFindings(findings, ALL_FINDINGS)).toEqual([
-      findings[1],
-      findings[2],
-      findings[0],
-    ]);
+    expect(filterFindings(findings, ALL_FINDINGS)).toEqual([findings[1], findings[2], findings[0]]);
   });
 
   it("filters by kind, detector and severity", () => {
-    expect(
-      filterFindings(findings, { ...ALL_FINDINGS, kind: "person-name" }),
-    ).toEqual([findings[0]]);
-    expect(
-      filterFindings(findings, { ...ALL_FINDINGS, detector: "agw" }),
-    ).toEqual([findings[1]]);
-    expect(
-      filterFindings(findings, { ...ALL_FINDINGS, severity: "high" }),
-    ).toEqual([findings[1]]);
+    expect(filterFindings(findings, { ...ALL_FINDINGS, kind: "person-name" })).toEqual([
+      findings[0],
+    ]);
+    expect(filterFindings(findings, { ...ALL_FINDINGS, detector: "agw" })).toEqual([findings[1]]);
+    expect(filterFindings(findings, { ...ALL_FINDINGS, severity: "high" })).toEqual([findings[1]]);
   });
 
   it("keeps the kind filter when q is empty (F11)", () => {
@@ -63,15 +55,11 @@ describe("filterFindings", () => {
   });
 
   it("matches q case-insensitively against path, excerpt and kind", () => {
-    expect(filterFindings(findings, { ...ALL_FINDINGS, q: "ROSTER" })).toEqual([
-      findings[1],
+    expect(filterFindings(findings, { ...ALL_FINDINGS, q: "ROSTER" })).toEqual([findings[1]]);
+    expect(filterFindings(findings, { ...ALL_FINDINGS, q: "example.internal" })).toEqual([
+      findings[2],
     ]);
-    expect(
-      filterFindings(findings, { ...ALL_FINDINGS, q: "example.internal" }),
-    ).toEqual([findings[2]]);
-    expect(filterFindings(findings, { ...ALL_FINDINGS, q: "person" })).toEqual([
-      findings[0],
-    ]);
+    expect(filterFindings(findings, { ...ALL_FINDINGS, q: "person" })).toEqual([findings[0]]);
   });
 
   it("filters findings by the verdict of their file", () => {
@@ -80,19 +68,18 @@ describe("filterFindings", () => {
       { path: "src/hr/roster.csv", verdict: "clean", findingIds: [] },
       { path: "docs/readme.md", verdict: "clean", findingIds: [] },
     ] satisfies FileVerdict[];
-    expect(
-      filterFindings(findings, { ...ALL_FINDINGS, verdict: "clean" }, files),
-    ).toEqual([findings[1], findings[2]]);
-    expect(
-      filterFindings(findings, { ...ALL_FINDINGS, verdict: "flagged" }, files),
-    ).toEqual([findings[0]]);
+    expect(filterFindings(findings, { ...ALL_FINDINGS, verdict: "clean" }, files)).toEqual([
+      findings[1],
+      findings[2],
+    ]);
+    expect(filterFindings(findings, { ...ALL_FINDINGS, verdict: "flagged" }, files)).toEqual([
+      findings[0],
+    ]);
   });
 
   it("filters by directory across all paths", () => {
     const multi = makeFinding({ id: "9", paths: ["src/a.ts", "docs/a.md"] });
-    expect(
-      filterFindings([multi], { ...ALL_FINDINGS, directory: "docs" }),
-    ).toEqual([multi]);
+    expect(filterFindings([multi], { ...ALL_FINDINGS, directory: "docs" })).toEqual([multi]);
   });
 });
 
@@ -111,18 +98,13 @@ describe("groupFindings", () => {
 
   it("groups by kind sorted by key", () => {
     const groups = groupFindings(findings, "kind");
-    expect(groups.map((g) => g.key)).toEqual([
-      "credential-secret",
-      "person-name",
-    ]);
+    expect(groups.map((g) => g.key)).toEqual(["credential-secret", "person-name"]);
     expect(groups[1]?.items.map((f) => f.id)).toEqual(["3", "1"]);
   });
 
   it("groups by detector union, severity and directory", () => {
     const byDetector = groupFindings(findings, "detector");
-    expect(byDetector).toEqual([
-      { key: "oss", items: [findings[1], findings[2], findings[0]] },
-    ]);
+    expect(byDetector).toEqual([{ key: "oss", items: [findings[1], findings[2], findings[0]] }]);
     const bySeverity = groupFindings(findings, "severity");
     expect(bySeverity.map((g) => g.key)).toEqual(["high", "low"]);
     const byDirectory = groupFindings(
@@ -152,9 +134,10 @@ describe("groupFiles", () => {
       makeFile({ path: "z/last.ts" }),
       makeFile({ path: "a/first.ts" }),
     ];
-    expect(
-      groupFiles(files, [], ALL_FINDINGS).map((g) => g.file?.path),
-    ).toEqual(["a/first.ts", "z/last.ts"]);
+    expect(groupFiles(files, [], ALL_FINDINGS).map((g) => g.file?.path)).toEqual([
+      "a/first.ts",
+      "z/last.ts",
+    ]);
   });
 });
 
@@ -167,9 +150,7 @@ describe("filterFiles", () => {
 
   it("filters by verdict", () => {
     const filter: FileFilter = { ...ALL_FILES, verdict: "flagged" };
-    expect(filterFiles(files, filter).map((f) => f.path)).toEqual([
-      "src/hr/payroll.ts",
-    ]);
+    expect(filterFiles(files, filter).map((f) => f.path)).toEqual(["src/hr/payroll.ts"]);
   });
 
   it("keeps a file group when q matches its path", () => {
@@ -178,9 +159,9 @@ describe("filterFiles", () => {
       kind: "person-name",
       q: "roster",
     };
-    expect(
-      groupFiles(files, [], filter).map((group) => group.file?.path),
-    ).toEqual(["src/hr/roster.csv"]);
+    expect(groupFiles(files, [], filter).map((group) => group.file?.path)).toEqual([
+      "src/hr/roster.csv",
+    ]);
   });
 });
 

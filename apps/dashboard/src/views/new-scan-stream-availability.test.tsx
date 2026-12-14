@@ -32,12 +32,8 @@ const makeApi = () =>
     streams: vi.fn<DashboardApi["streams"]>().mockResolvedValue({
       options: OPTIONS,
     }),
-    listScans: vi
-      .fn<DashboardApi["listScans"]>()
-      .mockResolvedValue({ scans: [], total: 0 }),
-    createScan: vi
-      .fn<DashboardApi["createScan"]>()
-      .mockResolvedValue({ id: "s-new" }),
+    listScans: vi.fn<DashboardApi["listScans"]>().mockResolvedValue({ scans: [], total: 0 }),
+    createScan: vi.fn<DashboardApi["createScan"]>().mockResolvedValue({ id: "s-new" }),
     scan: vi.fn<DashboardApi["scan"]>(),
     drift: vi.fn<DashboardApi["drift"]>().mockResolvedValue({
       headThen: "same",
@@ -93,25 +89,16 @@ describe("NewScanView stream availability", () => {
   it("falls back to available streams on a URL-requested unavailable stream without poisoning memory", async () => {
     renderNewScan(makeApi(), { streams: ["agw"] });
     await screen.findByRole("checkbox", { name: /AGW service/ });
-    await waitFor(() =>
-      expect(screen.getByText(/deselected: unavailable/)).toBeDefined(),
-    );
-    expect(
-      screen.getByRole("checkbox", { name: /AGW service/ }),
-    ).toHaveProperty("checked", false);
+    await waitFor(() => expect(screen.getByText(/deselected: unavailable/)).toBeDefined());
+    expect(screen.getByRole("checkbox", { name: /AGW service/ })).toHaveProperty("checked", false);
     // External streams stay opt-in: the fallback preselects only oss.
     await waitFor(() =>
-      expect(
-        screen.getByRole("checkbox", { name: /OSS bundle/ }),
-      ).toHaveProperty("checked", true),
+      expect(screen.getByRole("checkbox", { name: /OSS bundle/ })).toHaveProperty("checked", true),
     );
-    expect(screen.getByRole("checkbox", { name: /pi secrets/ })).toHaveProperty(
-      "checked",
-      false,
+    expect(screen.getByRole("checkbox", { name: /pi secrets/ })).toHaveProperty("checked", false);
+    expect(globalThis.localStorage.getItem("codescan.streams.selection.v1") ?? "").not.toContain(
+      "agw",
     );
-    expect(
-      globalThis.localStorage.getItem("codescan.streams.selection.v1") ?? "",
-    ).not.toContain("agw");
   });
 
   it("offers Local only and oss+Pi presets", async () => {
@@ -122,27 +109,22 @@ describe("NewScanView stream availability", () => {
     await waitFor(() => expect(api.createScan).not.toHaveBeenCalled());
     fireEvent.click(screen.getByRole("button", { name: /start scan/i }));
     await waitFor(() =>
-      expect(api.createScan).toHaveBeenCalledWith(
-        expect.objectContaining({ streams: ["oss"] }),
-      ),
+      expect(api.createScan).toHaveBeenCalledWith(expect.objectContaining({ streams: ["oss"] })),
     );
   });
 
   it("shows will-run-without when part of the selection is blocked", async () => {
     const api = makeApi();
     renderNewScan(api, { streams: ["agw", "pi"] });
-    await waitFor(() =>
-      expect(screen.getByText(/will run without: agw/)).toBeDefined(),
+    await waitFor(() => expect(screen.getByText(/will run without: agw/)).toBeDefined());
+    expect(screen.getByRole("button", { name: /start scan/i })).not.toHaveProperty(
+      "disabled",
+      true,
     );
-    expect(
-      screen.getByRole("button", { name: /start scan/i }),
-    ).not.toHaveProperty("disabled", true);
     await fillPath(api, "/repo/erp");
     fireEvent.click(screen.getByRole("button", { name: /start scan/i }));
     await waitFor(() =>
-      expect(api.createScan).toHaveBeenCalledWith(
-        expect.objectContaining({ streams: ["pi"] }),
-      ),
+      expect(api.createScan).toHaveBeenCalledWith(expect.objectContaining({ streams: ["pi"] })),
     );
   });
 
@@ -181,13 +163,8 @@ describe("NewScanView stream availability", () => {
     await waitFor(() => expect(pi).toHaveProperty("checked", true));
     piOk = false;
     fireEvent.click(screen.getByRole("button", { name: /re-check/i }));
-    await waitFor(() =>
-      expect(screen.getByText(/deselected: unavailable/)).toBeDefined(),
-    );
-    expect(screen.getByRole("checkbox", { name: /pi secrets/ })).toHaveProperty(
-      "checked",
-      false,
-    );
+    await waitFor(() => expect(screen.getByText(/deselected: unavailable/)).toBeDefined());
+    expect(screen.getByRole("checkbox", { name: /pi secrets/ })).toHaveProperty("checked", false);
   });
 
   it("names the failing scan in the AGW warning and keeps AGW off", async () => {
@@ -278,9 +255,7 @@ describe("NewScanView stream availability", () => {
       }) as unknown as DashboardApi;
     renderNewScan(okApi(), { streams: ["agw"] });
     expect(await screen.findByText(/available/)).toBeDefined();
-    expect(
-      screen.queryByText(/credentials are checked when the scan starts/),
-    ).toBeNull();
+    expect(screen.queryByText(/credentials are checked when the scan starts/)).toBeNull();
   });
 
   it("keeps an unknown stream selectable with a warning", async () => {
@@ -305,9 +280,7 @@ describe("NewScanView stream availability", () => {
     renderNewScan(api, { streams: ["agw"] });
     const agw = await screen.findByRole("checkbox", { name: /AGW service/ });
     expect(agw).toHaveProperty("disabled", false);
-    expect(
-      await screen.findByText(/Could not reach the anonymization gateway/),
-    ).toBeDefined();
+    expect(await screen.findByText(/Could not reach the anonymization gateway/)).toBeDefined();
   });
 
   it("re-checks with a fresh request", async () => {
@@ -315,9 +288,7 @@ describe("NewScanView stream availability", () => {
     renderNewScan(api);
     await screen.findByRole("checkbox", { name: /AGW service/ });
     fireEvent.click(screen.getByRole("button", { name: /re-check/i }));
-    await waitFor(() =>
-      expect(vi.mocked(api.streams)).toHaveBeenCalledWith(true),
-    );
+    await waitFor(() => expect(vi.mocked(api.streams)).toHaveBeenCalledWith(true));
   });
 
   it("blocks Start with an explanation when nothing is runnable", async () => {
@@ -330,10 +301,7 @@ describe("NewScanView stream availability", () => {
     });
     renderNewScan(api, { streams: ["agw"] });
     await screen.findByText(/deselected: unavailable/);
-    expect(screen.getByRole("button", { name: /start scan/i })).toHaveProperty(
-      "disabled",
-      true,
-    );
+    expect(screen.getByRole("button", { name: /start scan/i })).toHaveProperty("disabled", true);
     expect(screen.getByText(/No available streams selected/)).toBeDefined();
   });
 });

@@ -32,17 +32,14 @@ const readEnabled = (): boolean => {
 const isEditable = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&
   (target.isContentEditable ||
-    target.closest(
-      'input, textarea, select, [contenteditable]:not([contenteditable="false"])',
-    ) !== null);
+    target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])') !==
+      null);
 
 const isInDialog = (target: EventTarget | null): boolean =>
-  target instanceof Element &&
-  target.closest('[role="dialog"], dialog') !== null;
+  target instanceof Element && target.closest('[role="dialog"], dialog') !== null;
 
 const isInTreeOrCard = (target: EventTarget | null): boolean =>
-  target instanceof Element &&
-  target.closest('[role="tree"], [data-finding-card]') !== null;
+  target instanceof Element && target.closest('[role="tree"], [data-finding-card]') !== null;
 
 const shouldIgnore = (event: KeyboardEvent): boolean =>
   event.defaultPrevented ||
@@ -148,11 +145,7 @@ interface CatalogKeysDeps {
   readonly searchRef: React.RefObject<HTMLInputElement | null>;
 }
 
-export const useCatalogKeys = ({
-  drawerOpen,
-  setUrl,
-  searchRef,
-}: CatalogKeysDeps) => {
+export const useCatalogKeys = ({ drawerOpen, setUrl, searchRef }: CatalogKeysDeps) => {
   const [enabled, setEnabledState] = useState(readEnabled);
   const setEnabled = (next: boolean): void => {
     setEnabledState(next);
@@ -171,10 +164,7 @@ export const useCatalogKeys = ({
     const onEscape = (event: KeyboardEvent): void => {
       if (drawerOpen) {
         setUrl({ file: null }, "replace");
-      } else if (
-        isEditable(event.target) &&
-        event.target instanceof HTMLElement
-      ) {
+      } else if (isEditable(event.target) && event.target instanceof HTMLElement) {
         event.target.blur();
       }
     };

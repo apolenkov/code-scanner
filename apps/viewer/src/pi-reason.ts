@@ -17,8 +17,7 @@ const PI_REASON_LABELS = {
 type PiReasonCode = keyof typeof PI_REASON_LABELS;
 
 export const isSafePiReason = (value: unknown): value is PiReasonCode =>
-  typeof value === "string" &&
-  Object.prototype.hasOwnProperty.call(PI_REASON_LABELS, value);
+  typeof value === "string" && Object.prototype.hasOwnProperty.call(PI_REASON_LABELS, value);
 
 export const piReasonLabel = (value: unknown): string =>
   isSafePiReason(value) ? PI_REASON_LABELS[value] : "Unknown Pi reason";
@@ -33,13 +32,8 @@ const PI_REVIEW_REASON_LABELS = {
 
 type PiReviewReasonCode = keyof typeof PI_REVIEW_REASON_LABELS;
 
-export const isSafePiReviewReason = (
-  value: unknown,
-): value is PiReviewReasonCode =>
-  typeof value === "string" &&
-  Object.prototype.hasOwnProperty.call(PI_REVIEW_REASON_LABELS, value);
+export const isSafePiReviewReason = (value: unknown): value is PiReviewReasonCode =>
+  typeof value === "string" && Object.prototype.hasOwnProperty.call(PI_REVIEW_REASON_LABELS, value);
 
 export const piReviewReasonLabel = (value: unknown): string =>
-  isSafePiReviewReason(value)
-    ? PI_REVIEW_REASON_LABELS[value]
-    : "Unknown Pi review reason";
+  isSafePiReviewReason(value) ? PI_REVIEW_REASON_LABELS[value] : "Unknown Pi review reason";

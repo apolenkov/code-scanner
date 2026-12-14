@@ -1,11 +1,4 @@
-import {
-  mkdir,
-  mkdtemp,
-  realpath,
-  rename,
-  rm,
-  symlink,
-} from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rename, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -14,8 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { listUiDirectories } from "./fs.js";
 
 const fsMock = vi.hoisted(() => ({
-  swap: undefined as
-    { readonly at: string; readonly run: () => Promise<void> } | undefined,
+  swap: undefined as { readonly at: string; readonly run: () => Promise<void> } | undefined,
 }));
 
 vi.mock("node:fs/promises", async (importOriginal) => {
@@ -52,10 +44,7 @@ describe("folder browser entry containment during enumeration", () => {
       sandbox = await realpath(await mkdtemp(join(tmpdir(), "ui-fs-race-")));
       const home = join(sandbox, "home");
       const repo = join(home, "repo");
-      const target =
-        destination === "outside"
-          ? join(sandbox, "outside")
-          : join(home, ".ssh");
+      const target = destination === "outside" ? join(sandbox, "outside") : join(home, ".ssh");
       await mkdir(repo, { recursive: true });
       await mkdir(join(target, ".git"), { recursive: true });
       // Resolution reports the original directory, but subsequent metadata

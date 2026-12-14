@@ -16,11 +16,7 @@ class UiFsError extends UiApiError {
 }
 
 export const outsideHome = (): never => {
-  throw new UiFsError(
-    "outside-home",
-    "directory is outside the allowed home tree",
-    HTTP.forbidden,
-  );
+  throw new UiFsError("outside-home", "directory is outside the allowed home tree", HTTP.forbidden);
 };
 
 const isInside = (home: string, path: string): boolean => {
@@ -32,8 +28,7 @@ export const assertInsideHome = (home: string, path: string): void => {
   if (!isInside(home, path)) outsideHome();
 };
 
-export const isSecretName = (name: string): boolean =>
-  SECRET_DIRECTORIES.has(name.toLowerCase());
+export const isSecretName = (name: string): boolean => SECRET_DIRECTORIES.has(name.toLowerCase());
 
 export const isSecretPath = (home: string, path: string): boolean =>
   relative(home, path).split(sep).some(isSecretName);
@@ -57,14 +52,11 @@ const nearestExistingAncestor = async (requested: string): Promise<string> => {
 
 const directoryError = (error: unknown): never => {
   if (error instanceof UiApiError) throw error;
-  const status =
-    fsCode(error) === "ENOENT" ? HTTP.notFound : HTTP.unprocessable;
+  const status = fsCode(error) === "ENOENT" ? HTTP.notFound : HTTP.unprocessable;
   throw new UiFsError("not-directory", "directory is unavailable", status);
 };
 
-export const fsDirectoryOperation = async <T>(
-  operation: () => Promise<T>,
-): Promise<T> => {
+export const fsDirectoryOperation = async <T>(operation: () => Promise<T>): Promise<T> => {
   try {
     return await operation();
   } catch (error) {
@@ -74,11 +66,7 @@ export const fsDirectoryOperation = async <T>(
 
 const assertDirectory = async (path: string): Promise<void> => {
   if (!(await stat(path)).isDirectory()) {
-    throw new UiFsError(
-      "not-directory",
-      "path is not a directory",
-      HTTP.unprocessable,
-    );
+    throw new UiFsError("not-directory", "path is not a directory", HTTP.unprocessable);
   }
 };
 
@@ -87,21 +75,15 @@ export const resolveFsDirectory = async (
   requested: string,
 ): Promise<{ home: string; path: string }> => {
   if (!isAbsolute(requested) || requested.includes("\0")) {
-    throw new UiApiError(
-      "invalid-request",
-      "path must be absolute and contain no NUL",
-    );
+    throw new UiApiError("invalid-request", "path must be absolute and contain no NUL");
   }
   return fsDirectoryOperation(async () => {
     const home = await realpath(homeDir);
     const lexical = resolve(requested);
-    if (!isInside(home, lexical) && !isInside(resolve(homeDir), lexical))
-      outsideHome();
-    if (isSecretPath(home, lexical) || isSecretPath(resolve(homeDir), lexical))
-      outsideHome();
+    if (!isInside(home, lexical) && !isInside(resolve(homeDir), lexical)) outsideHome();
+    if (isSecretPath(home, lexical) || isSecretPath(resolve(homeDir), lexical)) outsideHome();
     const path = await realpath(requested).catch(async (error: unknown) => {
-      if (fsCode(error) !== "ENOENT" && fsCode(error) !== "ENOTDIR")
-        throw error;
+      if (fsCode(error) !== "ENOENT" && fsCode(error) !== "ENOTDIR") throw error;
       assertInsideHome(home, await nearestExistingAncestor(requested));
       throw error;
     });

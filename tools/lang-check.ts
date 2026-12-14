@@ -59,17 +59,14 @@ const trackedFiles = (() => {
       .split("\0")
       .filter((p) => p.length > 0);
   } catch (error) {
-    process.stderr.write(
-      `lang:check: cannot list tracked files: ${String(error)}\n`,
-    );
+    process.stderr.write(`lang:check: cannot list tracked files: ${String(error)}\n`);
     process.exit(1);
   }
 })();
 
 const isSource = (p: string) => /\.(ts|tsx)$/.test(p);
 // docs/en is the English layer: tools/docs-en.ts checks it, so it is exempt here.
-const isDoc = (p: string) =>
-  p.endsWith(".md") && DOC_SCOPE.test(p) && !p.startsWith("docs/en/");
+const isDoc = (p: string) => p.endsWith(".md") && DOC_SCOPE.test(p) && !p.startsWith("docs/en/");
 
 const failures: string[] = [];
 

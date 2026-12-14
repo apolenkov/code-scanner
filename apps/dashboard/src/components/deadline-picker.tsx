@@ -8,8 +8,7 @@ import { deadlinePreview } from "../model/deadline.js";
  * a deadline is set, so the preview cannot go stale in an open form. */
 const TICK_MS = 60_000;
 
-const INPUT_CLASS =
-  "rounded-[2px] border border-control bg-surface px-2 py-1 text-xs text-ink";
+const INPUT_CLASS = "rounded-[2px] border border-control bg-surface px-2 py-1 text-xs text-ink";
 
 /** Current time, re-rendered every minute while `active`. */
 const useMinuteClock = (active: boolean): Date => {
@@ -39,9 +38,7 @@ export const DeadlinePicker = ({
           type="time"
           className={INPUT_CLASS}
           value={value ?? ""}
-          onChange={(event) =>
-            onChange(event.target.value === "" ? null : event.target.value)
-          }
+          onChange={(event) => onChange(event.target.value === "" ? null : event.target.value)}
         />
       </label>
       {preview !== null && (

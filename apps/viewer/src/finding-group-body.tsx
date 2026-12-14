@@ -1,12 +1,7 @@
 /** One group body: optional header row plus one row per finding. */
 
 import type { ExcerptMode } from "./finding-details.js";
-import {
-  findingCountLabel,
-  findingKindLabel,
-  piStatusLabel,
-  streamTag,
-} from "./finding-labels.js";
+import { findingCountLabel, findingKindLabel, piStatusLabel, streamTag } from "./finding-labels.js";
 import { FindingRow } from "./finding-row.js";
 import type { ViewerFinding } from "./model.js";
 import type { FindingGroup, GroupBy } from "./model.js";
@@ -69,10 +64,7 @@ const GroupHeaderRow = ({
       className="max-sm:block bg-zinc-900 px-4 py-1.5 font-mono text-xs text-zinc-300"
     >
       {renderGroupHeader === undefined ? (
-        <DefaultGroupHeader
-          group={group}
-          {...(groupBy === undefined ? {} : { groupBy })}
-        />
+        <DefaultGroupHeader group={group} {...(groupBy === undefined ? {} : { groupBy })} />
       ) : (
         renderGroupHeader(group)
       )}
@@ -92,9 +84,7 @@ const DefaultGroupHeader = ({
   if (group.file !== undefined) {
     return (
       <span className="flex flex-wrap items-center gap-2">
-        <span className="min-w-0 break-all text-zinc-200">
-          {group.file.path}
-        </span>
+        <span className="min-w-0 break-all text-zinc-200">{group.file.path}</span>
         <VerdictBadge verdict={group.file.verdict} />
         {group.file.piStatus !== undefined && (
           <VerdictBadge verdict={piStatusLabel(group.file.piStatus)} />

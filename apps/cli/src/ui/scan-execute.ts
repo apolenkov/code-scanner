@@ -3,19 +3,12 @@
 // scan-prepare.ts.
 
 import type { DiscoveredEntry, ScanConfig } from "@codescan/core";
-import type {
-  ScanDeadline,
-  ScanDeps,
-  StoredDetectorResult,
-} from "@codescan/core";
+import type { ScanDeadline, ScanDeps, StoredDetectorResult } from "@codescan/core";
 import { gitHeadSha } from "@codescan/core";
 import type { ScanRecord } from "@codescan/history";
 
 import type { CentralRun } from "../central/history.js";
-import {
-  buildRequestFingerprint,
-  centralScanInput,
-} from "../request-fingerprint.js";
+import { buildRequestFingerprint, centralScanInput } from "../request-fingerprint.js";
 import type { ResolvedInput } from "../scan-input.js";
 import type { BuiltDetectors } from "../wire-detectors.js";
 import { UiApiError } from "./api.js";
@@ -28,11 +21,7 @@ import {
   storedResultsForScan,
   withoutSkippedResults,
 } from "./resume.js";
-import type {
-  LocalJob,
-  UiRunManagerOptions,
-  UiScanDepsInput,
-} from "./run-operations.js";
+import type { LocalJob, UiRunManagerOptions, UiScanDepsInput } from "./run-operations.js";
 import { createUiScanDeps, executeUiJob } from "./run-operations.js";
 import { deadlineFor, scanConfig } from "./streams.js";
 
@@ -68,9 +57,7 @@ const rebaseOf = (
           configHash: fingerprint.configHash,
           request: {
             ...fingerprint.request,
-            ...(request.deadlineAt === undefined
-              ? {}
-              : { deadlineAt: request.deadlineAt }),
+            ...(request.deadlineAt === undefined ? {} : { deadlineAt: request.deadlineAt }),
           },
         },
       }
@@ -107,18 +94,13 @@ const openScanOrResume = (
   );
 };
 
-const manifestRecorders = (
-  options: UiRunManagerOptions,
-  central: CentralRun,
-) => ({
+const manifestRecorders = (options: UiRunManagerOptions, central: CentralRun) => ({
   recordTrackedManifest:
     options.recordTrackedManifest ??
-    ((scanId, records) =>
-      options.store.recordManifest(scanId, records, central.owner)),
+    ((scanId, records) => options.store.recordManifest(scanId, records, central.owner)),
   recordTrackedHashes:
     options.recordTrackedHashes ??
-    ((scanId, hashes) =>
-      options.store.recordManifestHashes(scanId, hashes, central.owner)),
+    ((scanId, hashes) => options.store.recordManifestHashes(scanId, hashes, central.owner)),
 });
 
 /** Seeds the job-local skipped set from the resumed scan: an ordinary
@@ -147,9 +129,7 @@ const scanDepsInput = (
   now: run.now,
   completed,
   entries: run.entries,
-  ...(run.existing === undefined
-    ? manifestRecorders(run.options, run.central)
-    : {}),
+  ...(run.existing === undefined ? manifestRecorders(run.options, run.central) : {}),
   ...(deadline === undefined ? {} : { deadline }),
   ...(run.retryAttempts <= 0 ? {} : { retryMaxAttempts: run.retryAttempts }),
 });
@@ -162,16 +142,10 @@ const preparedScanDeps = (
   deadline: ScanDeadline | undefined,
 ): ScanDeps => {
   seedSkippedStreams(run);
-  return createUiScanDeps(
-    scanDepsInput(run, config, cacheDir, completed, deadline),
-  );
+  return createUiScanDeps(scanDepsInput(run, config, cacheDir, completed, deadline));
 };
 
-const launchPreparedJob = (
-  run: PreparedRun,
-  config: ScanConfig,
-  deps: ScanDeps,
-): void => {
+const launchPreparedJob = (run: PreparedRun, config: ScanConfig, deps: ScanDeps): void => {
   run.transferred.value = true;
   void executeUiJob({
     id: run.central.scanId,
@@ -194,24 +168,13 @@ const assertNotStopped = (run: PreparedRun): void => {
 
 /** Request fingerprint of the prepared run: built detectors plus the
  * selected oss tools, over the real target dir. */
-const preparedFingerprint = (
-  run: PreparedRun,
-): ReturnType<typeof buildRequestFingerprint> =>
-  buildRequestFingerprint(
-    { ...run.input, targetDir: run.targetDir },
-    run.built,
-    {
-      env: run.env,
-      ...(run.selection.ossTools === undefined
-        ? {}
-        : { ossTools: run.selection.ossTools }),
-    },
-  );
+const preparedFingerprint = (run: PreparedRun): ReturnType<typeof buildRequestFingerprint> =>
+  buildRequestFingerprint({ ...run.input, targetDir: run.targetDir }, run.built, {
+    env: run.env,
+    ...(run.selection.ossTools === undefined ? {} : { ossTools: run.selection.ossTools }),
+  });
 
-export const executePreparedScan = async (
-  run: PreparedRun,
-  cacheDir: string,
-): Promise<void> => {
+export const executePreparedScan = async (run: PreparedRun, cacheDir: string): Promise<void> => {
   const fingerprint = preparedFingerprint(run);
   const deadline = deadlineFor(run.request.deadlineAt, run.now);
   if (run.existing !== undefined) {
@@ -222,11 +185,7 @@ export const executePreparedScan = async (
       run.request,
     );
   }
-  const stored = storedResultsForScan(
-    run.existing,
-    fingerprint,
-    run.options.store,
-  );
+  const stored = storedResultsForScan(run.existing, fingerprint, run.options.store);
   const completed = withoutSkippedResults(
     stored,
     skippedStreamKeys(run.existing, run.selection.ossTools),

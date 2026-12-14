@@ -1,10 +1,5 @@
 import type { ScanStatus, StopReason } from "../api/types.js";
-import {
-  formatClock,
-  formatCount,
-  formatPercent,
-  pluralize,
-} from "../model/format.js";
+import { formatClock, formatCount, formatPercent, pluralize } from "../model/format.js";
 
 /** The night scale — the one loud element (brief §3.4). The progress bar is a
  * time axis: left edge = scan start, right edge = the deadline or an open
@@ -128,22 +123,12 @@ const scaleNumbers = ({
     })(),
     stopped,
     hasDeadline: deadlineMs(deadlineAt) !== undefined,
-    statusLabel: rightLabel(
-      stopped,
-      stopReason,
-      stoppedAt,
-      startedAt,
-      deadlineAt,
-    ),
+    statusLabel: rightLabel(stopped, stopReason, stoppedAt, startedAt, deadlineAt),
     segments,
   };
 };
 
-const renderSegments = (
-  segments: readonly NightScaleSegment[],
-  startMs: number,
-  endMs: number,
-) =>
+const renderSegments = (segments: readonly NightScaleSegment[], startMs: number, endMs: number) =>
   segments.map((segment) => {
     const from = timePosition(segment.from, startMs, endMs);
     const to = timePosition(segment.to, startMs, endMs);
@@ -159,13 +144,9 @@ const renderSegments = (
     );
   });
 
-const Tick = ({
-  percent,
-  className,
-}: {
-  readonly percent: number;
-  readonly className: string;
-}) => <div aria-hidden className={className} style={{ left: `${percent}%` }} />;
+const Tick = ({ percent, className }: { readonly percent: number; readonly className: string }) => (
+  <div aria-hidden className={className} style={{ left: `${percent}%` }} />
+);
 
 /** Big count + percent on the left, the stop/deadline label on the right. */
 const ScaleHeader = ({ scale }: { readonly scale: Scale }) => (
@@ -174,8 +155,7 @@ const ScaleHeader = ({ scale }: { readonly scale: Scale }) => (
       {formatCount(scale.done)}
       <span className="text-[15px] text-ink-2">
         {" "}
-        / {pluralize(scale.total, "file")} ·{" "}
-        {formatPercent(scale.done, scale.total)}
+        / {pluralize(scale.total, "file")} · {formatPercent(scale.done, scale.total)}
       </span>
     </p>
     <p className="font-mono text-xs text-ink-2">{scale.statusLabel}</p>
@@ -216,10 +196,7 @@ const ProgressTrack = ({ scale }: { readonly scale: Scale }) => (
       />
     )}
     {scale.nowPercent !== null && !scale.stopped && (
-      <Tick
-        percent={scale.nowPercent}
-        className="absolute inset-y-[-3px] w-px bg-ink-2"
-      />
+      <Tick percent={scale.nowPercent} className="absolute inset-y-[-3px] w-px bg-ink-2" />
     )}
     {!scale.hasDeadline && (
       <div
@@ -234,10 +211,7 @@ const ProgressTrack = ({ scale }: { readonly scale: Scale }) => (
 const ScaleAxis = ({ scale }: { readonly scale: Scale }) => (
   <div className="mt-1 flex justify-between font-mono text-xs text-ink-2">
     <span>started {formatClock(scale.startedAt)}</span>
-    <span>
-      {deadlineLabel(scale.deadlineAt) ??
-        `now ${formatClock(scale.now.getTime())}`}
-    </span>
+    <span>{deadlineLabel(scale.deadlineAt) ?? `now ${formatClock(scale.now.getTime())}`}</span>
   </div>
 );
 

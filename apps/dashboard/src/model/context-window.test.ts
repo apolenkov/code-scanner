@@ -3,10 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ContextResponse } from "../api/types.js";
 import { extractFoundValue, findMaskWindow } from "./context-window.js";
 
-const responseOf = (
-  lines: readonly string[],
-  hitLine = 12,
-): ContextResponse => ({
+const responseOf = (lines: readonly string[], hitLine = 12): ContextResponse => ({
   hit: { start: hitLine, end: hitLine },
   hitLine,
   fileSha: "a".repeat(64),
@@ -25,9 +22,7 @@ describe("findMaskWindow", () => {
       throw new Error("expected a mask window");
     }
     const chars = Array.from(line);
-    expect(chars.slice(window.start, window.end).join("")).toBe(
-      "Баранов А. В.",
-    );
+    expect(chars.slice(window.start, window.end).join("")).toBe("Баранов А. В.");
   });
 
   it("returns null when the window matches twice", () => {
@@ -54,20 +49,15 @@ describe("findMaskWindow", () => {
 
 describe("extractFoundValue", () => {
   it("returns the unique window text from the hit line", () => {
-    const response = responseOf(
-      ["before", "Contact: Баранов А. В. (x)", "after"],
-      12,
+    const response = responseOf(["before", "Contact: Баранов А. В. (x)", "after"], 12);
+    expect(extractFoundValue("Ба…В. [13]", response, { startLine: 12, endLine: 12 })).toBe(
+      "Баранов А. В.",
     );
-    expect(
-      extractFoundValue("Ба…В. [13]", response, { startLine: 12, endLine: 12 }),
-    ).toBe("Баранов А. В.");
   });
 
   it("returns null when the window matches twice in one line", () => {
     const response = responseOf(["ab123456yz ab876543yz"]);
-    expect(
-      extractFoundValue("ab…yz [10]", response, { startLine: 12, endLine: 12 }),
-    ).toBeNull();
+    expect(extractFoundValue("ab…yz [10]", response, { startLine: 12, endLine: 12 })).toBeNull();
   });
 
   it("returns null when three candidates spread across two lines", () => {
@@ -90,9 +80,7 @@ describe("extractFoundValue", () => {
         { n: 13, text: "Copy: Баранов А. В. (y)", truncated: false },
       ],
     };
-    expect(
-      extractFoundValue("Ба…В. [13]", response, { startLine: 12, endLine: 13 }),
-    ).toBeNull();
+    expect(extractFoundValue("Ба…В. [13]", response, { startLine: 12, endLine: 13 })).toBeNull();
   });
 
   it("does not join lines for a multiline span", () => {
@@ -105,9 +93,7 @@ describe("extractFoundValue", () => {
         { n: 13, text: "ранов А. В. suffix", truncated: false },
       ],
     };
-    expect(
-      extractFoundValue("Ба…В. [13]", response, { startLine: 12, endLine: 13 }),
-    ).toBeNull();
+    expect(extractFoundValue("Ба…В. [13]", response, { startLine: 12, endLine: 13 })).toBeNull();
   });
 
   it("returns null without a span or without the hit line", () => {
@@ -123,9 +109,7 @@ describe("extractFoundValue", () => {
 
   it("keeps short values hidden", () => {
     const response = responseOf(["abWyz"]);
-    expect(
-      extractFoundValue("ab…yz [5]", response, { startLine: 12, endLine: 12 }),
-    ).toBeNull();
+    expect(extractFoundValue("ab…yz [5]", response, { startLine: 12, endLine: 12 })).toBeNull();
   });
 });
 
@@ -136,9 +120,7 @@ describe("narrower masks (mask edge setting)", () => {
     if (window === null) {
       throw new Error("expected a mask window");
     }
-    expect(Array.from(line).slice(window.start, window.end).join("")).toBe(
-      "abcdefghijkl",
-    );
+    expect(Array.from(line).slice(window.start, window.end).join("")).toBe("abcdefghijkl");
   });
 
   it("finds one-point windows by code points around an emoji edge", () => {
@@ -147,9 +129,7 @@ describe("narrower masks (mask edge setting)", () => {
     if (window === null) {
       throw new Error("expected a mask window");
     }
-    expect(Array.from(line).slice(window.start, window.end).join("")).toBe(
-      "😀bcdefghi😎",
-    );
+    expect(Array.from(line).slice(window.start, window.end).join("")).toBe("😀bcdefghi😎");
   });
 
   it("is ambiguous, so unhighlighted, when a one-point mask matches twice", () => {
@@ -162,9 +142,7 @@ describe("narrower masks (mask edge setting)", () => {
     expect(findMaskWindow("… [12]", "abcdefghijkl")).toBeNull();
     expect(findMaskWindow("… [12]", "abcdefghijklmnop")).toBeNull();
     const response = responseOf(["abcdefghijkl"]);
-    expect(
-      extractFoundValue("… [12]", response, { startLine: 12, endLine: 12 }),
-    ).toBeNull();
+    expect(extractFoundValue("… [12]", response, { startLine: 12, endLine: 12 })).toBeNull();
   });
 
   it("rejects masks whose edges are unbalanced or wider than two points", () => {
@@ -176,8 +154,8 @@ describe("narrower masks (mask edge setting)", () => {
 
   it("extracts the found value from a one-point mask", () => {
     const response = responseOf(["before", "key = abcdefghijkl ;", "after"]);
-    expect(
-      extractFoundValue("a…l [12]", response, { startLine: 12, endLine: 12 }),
-    ).toBe("abcdefghijkl");
+    expect(extractFoundValue("a…l [12]", response, { startLine: 12, endLine: 12 })).toBe(
+      "abcdefghijkl",
+    );
   });
 });

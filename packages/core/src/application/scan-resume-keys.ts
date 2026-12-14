@@ -16,10 +16,7 @@ export const newResumeKeys = (
 ): readonly string[] => {
   const keys: string[] = [];
   for (const [id, status] of scan.perStream) {
-    if (
-      status !== "checked" ||
-      (id === "pi" && !canReusePiResult(piProvenance))
-    ) {
+    if (status !== "checked" || (id === "pi" && !canReusePiResult(piProvenance))) {
       continue;
     }
     const pathDependent = pathDependentStreams.has(id);

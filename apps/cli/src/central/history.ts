@@ -2,12 +2,7 @@
 
 import { join } from "node:path";
 
-import type {
-  FileVerdict,
-  GroupCompleted,
-  ResolvedScanConfig,
-  ScanProgress,
-} from "@codescan/core";
+import type { FileVerdict, GroupCompleted, ResolvedScanConfig, ScanProgress } from "@codescan/core";
 import type {
   HistoryStore,
   ScanFinishStatus,
@@ -15,16 +10,9 @@ import type {
   ScanManifestPath,
   ScanRequestSnapshot,
 } from "@codescan/history";
-import {
-  DEFAULT_LOCK_STALE_MS,
-  HistoryOwnershipError,
-  openHistory,
-} from "@codescan/history";
+import { DEFAULT_LOCK_STALE_MS, HistoryOwnershipError, openHistory } from "@codescan/history";
 
-import type {
-  CentralRun as CentralRunState,
-  RunHistorySummary,
-} from "./run.js";
+import type { CentralRun as CentralRunState, RunHistorySummary } from "./run.js";
 
 export type { CentralRun, RunHistorySummary } from "./run.js";
 export { CentralHistoryError, openCentralRun } from "./run.js";
@@ -35,10 +23,7 @@ export interface RunHistory {
   readonly onReadPhaseVerdicts: (files: readonly FileVerdict[]) => void;
   readonly recordManifest: (entries: readonly ScanManifestPath[]) => void;
   readonly recordManifestHashes: (hashes: readonly ScanManifestHash[]) => void;
-  readonly finish: (
-    status: ScanFinishStatus,
-    summary: RunHistorySummary | undefined,
-  ) => void;
+  readonly finish: (status: ScanFinishStatus, summary: RunHistorySummary | undefined) => void;
   readonly close: () => void;
 }
 
@@ -66,10 +51,7 @@ const throwRecordErrors = (errors: readonly unknown[]): void => {
   }
 };
 
-export const combineRunHistory = (
-  central: CentralRunState,
-  local: RunHistory,
-): RunHistory => {
+export const combineRunHistory = (central: CentralRunState, local: RunHistory): RunHistory => {
   const recordBoth = (write: (history: RunHistory) => void): void => {
     central.assertOwned();
     throwRecordErrors(recordInBoth(local, central, write));
@@ -88,12 +70,9 @@ export const combineRunHistory = (
       central.onReadPhaseVerdicts(files);
       local.onReadPhaseVerdicts(files);
     },
-    recordManifest: (entries) =>
-      recordBoth((history) => history.recordManifest(entries)),
-    recordManifestHashes: (hashes) =>
-      recordBoth((history) => history.recordManifestHashes(hashes)),
-    finish: (status, summary) =>
-      recordBoth((history) => history.finish(status, summary)),
+    recordManifest: (entries) => recordBoth((history) => history.recordManifest(entries)),
+    recordManifestHashes: (hashes) => recordBoth((history) => history.recordManifestHashes(hashes)),
+    finish: (status, summary) => recordBoth((history) => history.finish(status, summary)),
     close: () => local.close(),
   };
 };
@@ -111,16 +90,10 @@ interface OpenRunHistoryInput {
 
 /** Acquires the report-local lease and opens the scan row; any failure
  * releases the lease and closes the store. */
-const openLocalScan = (
-  store: HistoryStore,
-  input: OpenRunHistoryInput,
-): number => {
+const openLocalScan = (store: HistoryStore, input: OpenRunHistoryInput): number => {
   let acquired = false;
   try {
-    if (
-      store.acquireRun(input.scanId, input.owner, DEFAULT_LOCK_STALE_MS) ===
-      undefined
-    ) {
+    if (store.acquireRun(input.scanId, input.owner, DEFAULT_LOCK_STALE_MS) === undefined) {
       throw new Error("report history lock is unavailable");
     }
     acquired = true;
@@ -152,10 +125,7 @@ const openLocalScan = (
 };
 
 /** Opens the report-local history with the scan ID and lease from central. */
-export const openRunHistory = (
-  outDir: string,
-  input: OpenRunHistoryInput,
-): RunHistory => {
+export const openRunHistory = (outDir: string, input: OpenRunHistoryInput): RunHistory => {
   const store = openHistory(join(outDir, "findings.db"));
   const runId = openLocalScan(store, input);
   return {
@@ -168,10 +138,8 @@ export const openRunHistory = (
       store.recordGroup(input.scanId, group, { owner: input.owner, runId }),
     onReadPhaseVerdicts: (files) =>
       store.recordReadVerdicts(input.scanId, files, { owner: input.owner }),
-    recordManifest: (entries) =>
-      store.recordManifest(input.scanId, entries, input.owner),
-    recordManifestHashes: (hashes) =>
-      store.recordManifestHashes(input.scanId, hashes, input.owner),
+    recordManifest: (entries) => store.recordManifest(input.scanId, entries, input.owner),
+    recordManifestHashes: (hashes) => store.recordManifestHashes(input.scanId, hashes, input.owner),
     finish: (status, summary) => {
       if (
         !store.finishScan(input.scanId, status, summary, Date.now(), {

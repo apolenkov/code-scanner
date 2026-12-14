@@ -57,11 +57,7 @@ describe("central and report histories", () => {
       },
       timings: { totalWallMs: 12, piCallMs: 3 },
     };
-    const run = beginCentralRun(
-      openHistory(path),
-      new AbortController(),
-      "summary-scan",
-    );
+    const run = beginCentralRun(openHistory(path), new AbortController(), "summary-scan");
     try {
       run.openScan({
         targetDir: "/repo",
@@ -87,8 +83,7 @@ describe("central and report histories", () => {
   });
 
   it("refuses legacy request-v1 clean results before reading stored results", () => {
-    const oldV1Fingerprint =
-      "3b43e7f977287bfee67e4b6fb077ce1221bc4188abc9939fe79de0b723bd7468";
+    const oldV1Fingerprint = "3b43e7f977287bfee67e4b6fb077ce1221bc4188abc9939fe79de0b723bd7468";
     const current = fingerprint(activeEnv);
     const legacyScan: ScanRecord = {
       id: "legacy-v1-scan",
@@ -122,11 +117,7 @@ describe("central and report histories", () => {
   it("resumes an existing scan with the same scan id and a new run id", async () => {
     const root = await mkdtemp(join(tmpdir(), "codescan-central-resume-"));
     const path = join(root, "history.db");
-    const first = beginCentralRun(
-      openHistory(path),
-      new AbortController(),
-      "resume-scan",
-    );
+    const first = beginCentralRun(openHistory(path), new AbortController(), "resume-scan");
     let firstRunId: number;
     try {
       firstRunId = first.openScan({
@@ -143,11 +134,7 @@ describe("central and report histories", () => {
       first.close();
     }
 
-    const resumed = beginCentralRun(
-      openHistory(path),
-      new AbortController(),
-      "resume-scan",
-    );
+    const resumed = beginCentralRun(openHistory(path), new AbortController(), "resume-scan");
     try {
       const resumedRunId = resumed.resumeScan({ startedAt: 200 });
       expect(resumed.scanId).toBe(first.scanId);
@@ -176,11 +163,7 @@ describe("central and report histories", () => {
     // The dead writer's clock is pinned in the past, so its heartbeat is
     // already stale for the next owner — no waiting on the lease timeout.
     const deadStore = openHistory(path, { now: () => 1000 });
-    const first = beginCentralRun(
-      deadStore,
-      new AbortController(),
-      "crash-scan",
-    );
+    const first = beginCentralRun(deadStore, new AbortController(), "crash-scan");
     const firstRunId = first.openScan({
       targetDir: "/repo",
       streams: ["oss"],
@@ -194,11 +177,7 @@ describe("central and report histories", () => {
     // SIGKILL: the handle dies mid-run without finish or lease release.
     deadStore.close();
 
-    const resumed = beginCentralRun(
-      openHistory(path),
-      new AbortController(),
-      "crash-scan",
-    );
+    const resumed = beginCentralRun(openHistory(path), new AbortController(), "crash-scan");
     try {
       const resumedRunId = resumed.resumeScan({ startedAt: 200 });
       expect(resumed.scanId).toBe(first.scanId);
@@ -279,11 +258,7 @@ describe("central and report histories", () => {
         errors: 0,
       },
     });
-    const initial = beginCentralRun(
-      openHistory(path),
-      new AbortController(),
-      "stream-scan",
-    );
+    const initial = beginCentralRun(openHistory(path), new AbortController(), "stream-scan");
     try {
       initial.openScan({
         targetDir: "/repo",
@@ -300,11 +275,7 @@ describe("central and report histories", () => {
       initial.close();
     }
 
-    const added = beginCentralRun(
-      openHistory(path),
-      new AbortController(),
-      "stream-scan",
-    );
+    const added = beginCentralRun(openHistory(path), new AbortController(), "stream-scan");
     let completedRunId: number;
     try {
       completedRunId = added.openStreamRun({
@@ -319,11 +290,7 @@ describe("central and report histories", () => {
       added.close();
     }
 
-    const stopped = beginCentralRun(
-      openHistory(path),
-      new AbortController(),
-      "stream-scan",
-    );
+    const stopped = beginCentralRun(openHistory(path), new AbortController(), "stream-scan");
     try {
       stopped.openStreamRun({
         streamKey: "pi",
@@ -343,9 +310,7 @@ describe("central and report histories", () => {
         streams: ["oss", "agw"],
         summary: { usage: summary(7).usage },
       });
-      expect(reader.files("stream-scan")[0]?.streams.get("agw")).toBe(
-        "skipped",
-      );
+      expect(reader.files("stream-scan")[0]?.streams.get("agw")).toBe("skipped");
       expect(reader.scanRuns("stream-scan")).toMatchObject([
         { kind: "scan", status: "completed" },
         {
@@ -373,11 +338,7 @@ describe("central and report histories", () => {
       { streamKey: "custom-http", coverage: "custom-http" },
     ] as const;
     const startScan = (scanId: string, withExistingFile = false): void => {
-      const run = beginCentralRun(
-        openHistory(path),
-        new AbortController(),
-        scanId,
-      );
+      const run = beginCentralRun(openHistory(path), new AbortController(), scanId);
       try {
         run.openScan({
           targetDir: "/repo",
@@ -401,11 +362,7 @@ describe("central and report histories", () => {
       for (const [index, item] of cases.entries()) {
         const scanId = `stream-key-${index}`;
         startScan(scanId, item.streamKey === "oss:fio");
-        const streamRun = beginCentralRun(
-          openHistory(path),
-          new AbortController(),
-          scanId,
-        );
+        const streamRun = beginCentralRun(openHistory(path), new AbortController(), scanId);
         let runId: number;
         try {
           runId = streamRun.openStreamRun({

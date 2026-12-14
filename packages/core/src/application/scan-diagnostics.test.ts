@@ -23,9 +23,7 @@ const BASE_CONFIG: ScanConfig = {
   configHash: "cfg",
 };
 
-const detector = (
-  behavior: () => DetectorResult | Promise<DetectorResult>,
-): Detector => ({
+const detector = (behavior: () => DetectorResult | Promise<DetectorResult>): Detector => ({
   id: "oss",
   version: "oss@test",
   scan: async () => behavior(),
@@ -34,10 +32,7 @@ const detector = (
 const depsFor = (d: Detector): ScanDeps => ({
   detectors: [d],
   discovery: {
-    list: () =>
-      Promise.resolve([
-        { path: "a.ts", absPath: "/repo/a.ts", mode: 0o10_0644 },
-      ]),
+    list: () => Promise.resolve([{ path: "a.ts", absPath: "/repo/a.ts", mode: 0o10_0644 }]),
   },
   fileSource: {
     read: () =>
@@ -99,27 +94,24 @@ describe("detector diagnostics sanitization", () => {
     "agw-submit-rejected",
     "agw-verification-required",
     "pi-context-exceeded",
-  ])(
-    "keeps allowlisted error code %s but not the adapter message",
-    async (code) => {
-      const out = await runScan(
-        BASE_CONFIG,
-        depsFor(
-          detector(() => ({
-            status: "error",
-            code,
-            message: `gitleaks stderr: ${SECRET}`,
-          })),
-        ),
-      );
-      expect(out.files[0]).toMatchObject({
-        verdict: "error",
-        code,
-      });
-      expect(out.diagnostics).toEqual([expect.objectContaining({ code })]);
-      expect(JSON.stringify(out)).not.toContain(SECRET);
-    },
-  );
+  ])("keeps allowlisted error code %s but not the adapter message", async (code) => {
+    const out = await runScan(
+      BASE_CONFIG,
+      depsFor(
+        detector(() => ({
+          status: "error",
+          code,
+          message: `gitleaks stderr: ${SECRET}`,
+        })),
+      ),
+    );
+    expect(out.files[0]).toMatchObject({
+      verdict: "error",
+      code,
+    });
+    expect(out.diagnostics).toEqual([expect.objectContaining({ code })]);
+    expect(JSON.stringify(out)).not.toContain(SECRET);
+  });
 
   it("keeps allowlisted secondary diagnostics on an error result", async () => {
     const out = await runScan(
@@ -197,19 +189,13 @@ describe("detector diagnostics sanitization", () => {
   it("never forwards a thrown exception's message", async () => {
     const out = await runScan(
       BASE_CONFIG,
-      depsFor(
-        detector(() =>
-          Promise.reject(new Error(`spawn died on chunk: ${SECRET}`)),
-        ),
-      ),
+      depsFor(detector(() => Promise.reject(new Error(`spawn died on chunk: ${SECRET}`)))),
     );
     expect(out.files[0]).toMatchObject({
       verdict: "error",
       code: "detector-unhandled",
     });
-    expect(out.diagnostics).toEqual([
-      expect.objectContaining({ code: "detector-unhandled" }),
-    ]);
+    expect(out.diagnostics).toEqual([expect.objectContaining({ code: "detector-unhandled" })]);
     expect(JSON.stringify(out)).not.toContain(SECRET);
   });
 });

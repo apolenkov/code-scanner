@@ -62,19 +62,13 @@ beforeEach(() => {
   mocks.access.mockReset().mockResolvedValue(undefined);
   mocks.runPreflight.mockReset().mockResolvedValue({ issues: [] });
   mocks.readConfigFile.mockReset().mockResolvedValue(undefined);
-  mocks.summarizeDemoRun
-    .mockReset()
-    .mockImplementation((input: unknown) => input);
+  mocks.summarizeDemoRun.mockReset().mockImplementation((input: unknown) => input);
 });
 
 afterEach(async () => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
-  await Promise.all(
-    ownedRoots
-      .splice(0)
-      .map((path) => rm(path, { recursive: true, force: true })),
-  );
+  await Promise.all(ownedRoots.splice(0).map((path) => rm(path, { recursive: true, force: true })));
 });
 
 const tempRoot = async (): Promise<string> => {
@@ -145,9 +139,7 @@ describe("preflightDemo", () => {
   it("joins the preflight issues into one error", async () => {
     mocks.runPreflight.mockResolvedValue({ issues: ["git missing", "no pi"] });
 
-    await expect(preflightDemo("full", FULL_ENV)).rejects.toThrow(
-      "git missing\nno pi",
-    );
+    await expect(preflightDemo("full", FULL_ENV)).rejects.toThrow("git missing\nno pi");
   });
 });
 
@@ -226,9 +218,7 @@ describe("executeDemoScan", () => {
     ]);
     expect(options.cwd).toBe(dirs.repoDir);
     expect(options.shell).toBe(false);
-    expect(options.env.CODESCAN_HISTORY_PATH).toBe(
-      join(dirs.root, "history.db"),
-    );
+    expect(options.env.CODESCAN_HISTORY_PATH).toBe(join(dirs.root, "history.db"));
     expect(options.env.TEST_PI_API_KEY).toBeUndefined();
     expect(summary).toMatchObject({
       mode: "local",
@@ -269,9 +259,7 @@ describe("executeDemoScan", () => {
     vi.stubEnv("no_proxy", ".lower.example");
     spawnEnding({ code: 0, signal: null });
 
-    await executeDemoScan(
-      input(dirs, { mode: "full", configPath: "/synthetic/config.yml" }),
-    );
+    await executeDemoScan(input(dirs, { mode: "full", configPath: "/synthetic/config.yml" }));
 
     const [, , options] = mocks.spawn.mock.calls[0] as [
       string,
@@ -289,9 +277,7 @@ describe("executeDemoScan", () => {
     }
     spawnEnding({ code: 0, signal: null });
 
-    await executeDemoScan(
-      input(dirs, { mode: "full", configPath: "/synthetic/config.yml" }),
-    );
+    await executeDemoScan(input(dirs, { mode: "full", configPath: "/synthetic/config.yml" }));
 
     const [, args, options] = mocks.spawn.mock.calls[0] as [
       string,
@@ -299,11 +285,7 @@ describe("executeDemoScan", () => {
       { env: Record<string, string> },
     ];
     expect(args).toEqual(
-      expect.arrayContaining([
-        "agw,oss,pi",
-        "--config",
-        "/synthetic/config.yml",
-      ]),
+      expect.arrayContaining(["agw,oss,pi", "--config", "/synthetic/config.yml"]),
     );
     expect(options.env).toMatchObject(FULL_ENV);
   });
@@ -320,9 +302,7 @@ describe("executeDemoScan", () => {
     });
     spawnEnding({ code: 0, signal: null });
 
-    await executeDemoScan(
-      input(dirs, { mode: "full", configPath: "/synthetic/config.yml" }),
-    );
+    await executeDemoScan(input(dirs, { mode: "full", configPath: "/synthetic/config.yml" }));
 
     const [, , options] = mocks.spawn.mock.calls[0] as [
       string,
@@ -356,9 +336,7 @@ describe("executeDemoScan", () => {
     await rm(join(dirs.reportDir, "summary.json"));
     spawnEnding({ code: 0, signal: null });
 
-    await expect(executeDemoScan(input(dirs))).rejects.toThrow(
-      /cannot read .*summary\.json/,
-    );
+    await expect(executeDemoScan(input(dirs))).rejects.toThrow(/cannot read .*summary\.json/);
   });
 
   it("names the report that is not valid JSON", async () => {
@@ -366,8 +344,6 @@ describe("executeDemoScan", () => {
     await writeFile(join(dirs.reportDir, "findings.json"), "{broken");
     spawnEnding({ code: 0, signal: null });
 
-    await expect(executeDemoScan(input(dirs))).rejects.toThrow(
-      /findings\.json is not valid JSON/,
-    );
+    await expect(executeDemoScan(input(dirs))).rejects.toThrow(/findings\.json is not valid JSON/);
   });
 });

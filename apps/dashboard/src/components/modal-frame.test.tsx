@@ -66,13 +66,9 @@ describe("ModalFrame", () => {
     );
 
     const dialog = screen.getByRole("dialog", { name: "Add stream" });
-    expect(
-      screen.getByRole("heading", { level: 2, name: title }).textContent,
-    ).toBe(title);
+    expect(screen.getByRole("heading", { level: 2, name: title }).textContent).toBe(title);
     expect(dialog.classList.contains("wrap-anywhere")).toBe(true);
-    expect(document.activeElement).toBe(
-      screen.getByRole("button", { name: "Cancel" }),
-    );
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel" }));
   });
 
   it.each([
@@ -105,48 +101,42 @@ describe("ModalFrame", () => {
   it.each([
     { shiftKey: false, destination: "first" },
     { shiftKey: true, destination: "last" },
-  ])(
-    "recovers focus from outside the dialog (shift=$shiftKey)",
-    ({ shiftKey, destination }) => {
-      render(<Host />);
-      const opener = screen.getByText("opener");
-      fireEvent.click(opener);
-      opener.focus();
-      const event = new KeyboardEvent("keydown", {
-        key: "Tab",
-        shiftKey,
-        bubbles: true,
-        cancelable: true,
-      });
-      opener.dispatchEvent(event);
+  ])("recovers focus from outside the dialog (shift=$shiftKey)", ({ shiftKey, destination }) => {
+    render(<Host />);
+    const opener = screen.getByText("opener");
+    fireEvent.click(opener);
+    opener.focus();
+    const event = new KeyboardEvent("keydown", {
+      key: "Tab",
+      shiftKey,
+      bubbles: true,
+      cancelable: true,
+    });
+    opener.dispatchEvent(event);
 
-      expect(event.defaultPrevented).toBe(true);
-      expect(document.activeElement).toBe(screen.getByText(destination));
-    },
-  );
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(screen.getByText(destination));
+  });
 
-  it.each([false, true])(
-    "cancels Tab when no focusable elements exist (shift=%s)",
-    (shiftKey) => {
-      render(
-        <ModalFrame label="Empty" onClose={() => undefined}>
-          <p>No actions</p>
-        </ModalFrame>,
-      );
-      const dialog = screen.getByRole("dialog");
-      expect(document.activeElement).toBe(dialog);
-      const event = new KeyboardEvent("keydown", {
-        key: "Tab",
-        shiftKey,
-        bubbles: true,
-        cancelable: true,
-      });
-      dialog.dispatchEvent(event);
+  it.each([false, true])("cancels Tab when no focusable elements exist (shift=%s)", (shiftKey) => {
+    render(
+      <ModalFrame label="Empty" onClose={() => undefined}>
+        <p>No actions</p>
+      </ModalFrame>,
+    );
+    const dialog = screen.getByRole("dialog");
+    expect(document.activeElement).toBe(dialog);
+    const event = new KeyboardEvent("keydown", {
+      key: "Tab",
+      shiftKey,
+      bubbles: true,
+      cancelable: true,
+    });
+    dialog.dispatchEvent(event);
 
-      expect(event.defaultPrevented).toBe(true);
-      expect(document.activeElement).toBe(dialog);
-    },
-  );
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(dialog);
+  });
 
   it.each([
     { shiftKey: true, destination: "last" },
@@ -191,8 +181,7 @@ describe("ModalFrame", () => {
     expect(dialog.closest("[inert]")).toBeNull();
     let restoredBeforeFocus = false;
     opener.addEventListener("focus", () => {
-      restoredBeforeFocus =
-        !container.hasAttribute("inert") && !sibling.hasAttribute("inert");
+      restoredBeforeFocus = !container.hasAttribute("inert") && !sibling.hasAttribute("inert");
     });
     fireEvent.keyDown(dialog, { key: "Escape" });
     expect(restoredBeforeFocus).toBe(true);

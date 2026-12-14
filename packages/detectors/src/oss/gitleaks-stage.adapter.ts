@@ -87,8 +87,7 @@ export const stageScanDir = (dir: string, repoRootRaw: string): ScanStage => {
 };
 
 /** `staged` holds the names the file was copied to (see stageOne). */
-type StageOutcome =
-  { readonly staged: readonly string[] } | "skipped" | "collision";
+type StageOutcome = { readonly staged: readonly string[] } | "skipped" | "collision";
 
 const stagePath = (
   root: string,
@@ -157,9 +156,7 @@ const recordStaged = (
  * staged name, and the rest (twins of an earlier path) in input order. Twins
  * would race for the same staging leaf — on a case-insensitive volume, or
  * when a rename makes `x.docx` and a tracked `x.docx.zip` share one. */
-const splitTwins = (
-  paths: readonly string[],
-): { leaders: number[]; twins: number[] } => {
+const splitTwins = (paths: readonly string[]): { leaders: number[]; twins: number[] } => {
   const seen = new Set<string>();
   const split: { leaders: number[]; twins: number[] } = {
     leaders: [],
@@ -216,8 +213,7 @@ export const stageTrackedGitleaksFiles = async (
   const failure =
     (await runPool(leaders.length, stop, pool, STAGE_CONCURRENCY, (i) =>
       stageAt(leaders[i] ?? 0),
-    )) ??
-    (await runPool(twins.length, stop, pool, 1, (i) => stageAt(twins[i] ?? 0)));
+    )) ?? (await runPool(twins.length, stop, pool, 1, (i) => stageAt(twins[i] ?? 0)));
   // An abort — even one landing right after the last file — must stop the
   // run here, before the caller spawns the process.
   signal?.throwIfAborted();

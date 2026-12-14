@@ -30,11 +30,7 @@ const PI_DISABLED: PiReportData = {
   piProvenance: null,
 };
 
-const makeFinding = (
-  path: string,
-  raw: Partial<RawFindingInput> = {},
-  reveal = false,
-): Finding =>
+const makeFinding = (path: string, raw: Partial<RawFindingInput> = {}, reveal = false): Finding =>
   normalizeFinding(
     {
       kind: "credential-secret",
@@ -88,11 +84,7 @@ describe("renderSarif", () => {
   });
 
   it("re-masks excerpts when the report is built from a reveal scan", () => {
-    const finding = makeFinding(
-      "src/leak.ts",
-      { span: { startLine: 1, endLine: 1 } },
-      true,
-    );
+    const finding = makeFinding("src/leak.ts", { span: { startLine: 1, endLine: 1 } }, true);
     const [result] = results({
       findings: [finding],
       target: "/repo",
@@ -107,24 +99,17 @@ describe("renderSarif", () => {
     [2, "su…23 [17]"],
     [1, "s…3 [17]"],
     [0, "… [17]"],
-  ] as const)(
-    "re-masks a reveal scan at width %s as %j",
-    (maskEdge, expected) => {
-      const finding = makeFinding(
-        "src/leak.ts",
-        { span: { startLine: 1, endLine: 1 } },
-        true,
-      );
-      const [result] = results({
-        findings: [finding],
-        target: "/repo",
-        reveal: true,
-        ...(maskEdge === undefined ? {} : { maskEdge }),
-        pi: PI_DISABLED,
-      });
-      expect(result?.message.text).toBe(`src/leak.ts:L1-L1 — ${expected}`);
-    },
-  );
+  ] as const)("re-masks a reveal scan at width %s as %j", (maskEdge, expected) => {
+    const finding = makeFinding("src/leak.ts", { span: { startLine: 1, endLine: 1 } }, true);
+    const [result] = results({
+      findings: [finding],
+      target: "/repo",
+      reveal: true,
+      ...(maskEdge === undefined ? {} : { maskEdge }),
+      pi: PI_DISABLED,
+    });
+    expect(result?.message.text).toBe(`src/leak.ts:L1-L1 — ${expected}`);
+  });
 
   it("leaves a default-mode excerpt as the pipeline masked it, at any width", () => {
     const finding = makeFinding("src/leak.ts", {
@@ -144,10 +129,7 @@ describe("renderSarif", () => {
 
   it("carries the finding kind into result properties", () => {
     const [result, newKind] = results({
-      findings: [
-        makeFinding("a.ts"),
-        makeFinding("b.ts", { kind: "personal-data" }),
-      ],
+      findings: [makeFinding("a.ts"), makeFinding("b.ts", { kind: "personal-data" })],
       target: "/repo",
       reveal: false,
       pi: PI_DISABLED,
@@ -191,9 +173,7 @@ describe("renderSarif", () => {
       pi: PI_DISABLED,
     });
     expect(
-      doc.runs[0]?.results.map(
-        (r) => r.locations[0]?.physicalLocation.artifactLocation.uri,
-      ),
+      doc.runs[0]?.results.map((r) => r.locations[0]?.physicalLocation.artifactLocation.uri),
     ).toEqual(["a.ts", "b.ts"]);
     expect(doc.runs[0]?.tool.driver.version).toBe(TOOL_VERSION);
   });
@@ -208,9 +188,7 @@ describe("renderSarif", () => {
       reveal: false,
       pi: PI_DISABLED,
     });
-    const uri =
-      doc.runs[0]?.results[0]?.locations[0]?.physicalLocation.artifactLocation
-        .uri;
+    const uri = doc.runs[0]?.results[0]?.locations[0]?.physicalLocation.artifactLocation.uri;
     const root = doc.runs[0]?.originalUriBaseIds.SCANROOT.uri;
     expect(uri).toBe("dir/a%20b%25c%23d.ts");
     expect(root).toBe(`${pathToFileURL("/repo dir#x").href}/`);
@@ -279,20 +257,9 @@ describe("renderSarif", () => {
     const reviews = run?.results[0]?.properties.piReviews;
     expect(reviews).toEqual([review]);
     expect(Object.keys(reviews?.[0] ?? {}).sort()).toEqual(
-      [
-        "sourceId",
-        "findingId",
-        "sourceDetector",
-        "verdict",
-        "reason",
-        "span",
-        "provenance",
-      ].sort(),
+      ["sourceId", "findingId", "sourceDetector", "verdict", "reason", "span", "provenance"].sort(),
     );
-    expect(Object.keys(run?.properties ?? {}).sort()).toEqual([
-      "piCoverage",
-      "piProvenance",
-    ]);
+    expect(Object.keys(run?.properties ?? {}).sort()).toEqual(["piCoverage", "piProvenance"]);
   });
 
   it("always emits run properties — null piProvenance marks a Pi-disabled run", () => {
@@ -325,9 +292,7 @@ describe("renderSarif", () => {
       expect(rule.name.length).toBeGreaterThan(0);
       expect(rule.shortDescription.text).toBe(rule.name);
     }
-    expect(rules.find((rule) => rule.id === "personal-data")?.name).toBe(
-      "Other personal data",
-    );
+    expect(rules.find((rule) => rule.id === "personal-data")?.name).toBe("Other personal data");
     expect(rules.find((rule) => rule.id === "corporate-sensitive")?.name).toBe(
       "Sensitive corporate information",
     );
@@ -340,13 +305,10 @@ describe("renderSarif", () => {
       reveal: false,
       pi: PI_DISABLED,
     });
-    expect(doc.runs[0]?.originalUriBaseIds.SCANROOT.uri).toBe(
-      pathToFileURL("/repo/").href,
-    );
+    expect(doc.runs[0]?.originalUriBaseIds.SCANROOT.uri).toBe(pathToFileURL("/repo/").href);
     expect(
       new URL(
-        doc.runs[0]?.results[0]?.locations[0]?.physicalLocation.artifactLocation
-          .uri ?? "",
+        doc.runs[0]?.results[0]?.locations[0]?.physicalLocation.artifactLocation.uri ?? "",
         doc.runs[0]?.originalUriBaseIds.SCANROOT.uri,
       ).href,
     ).toBe(pathToFileURL("/repo/a.ts").href);
@@ -363,8 +325,7 @@ describe("artifact URI file identity", () => {
       pi: PI_DISABLED,
     });
     const run = doc.runs[0];
-    const uri =
-      run?.results[0]?.locations[0]?.physicalLocation.artifactLocation.uri;
+    const uri = run?.results[0]?.locations[0]?.physicalLocation.artifactLocation.uri;
     expect(new URL(uri ?? "", run?.originalUriBaseIds.SCANROOT.uri).href).toBe(
       pathToFileURL(`/repo/${path}`).href,
     );
@@ -384,8 +345,6 @@ describe("SARIF span validation", () => {
       reveal: false,
       pi: PI_DISABLED,
     });
-    expect(
-      doc.runs[0]?.results[0]?.locations[0]?.physicalLocation.region,
-    ).toBeUndefined();
+    expect(doc.runs[0]?.results[0]?.locations[0]?.physicalLocation.region).toBeUndefined();
   });
 });

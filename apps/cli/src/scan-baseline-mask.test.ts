@@ -14,22 +14,16 @@ import {
 } from "./test-utils/scan-baseline.fixture.js";
 
 vi.mock("@codescan/history", async (importOriginal) =>
-  (await import("./test-utils/scan-baseline-mocks.fixture.js")).historyMock(
-    importOriginal,
-  ),
+  (await import("./test-utils/scan-baseline-mocks.fixture.js")).historyMock(importOriginal),
 );
 vi.mock("@codescan/detectors", async (importOriginal) =>
-  (await import("./test-utils/scan-baseline-mocks.fixture.js")).detectorsMock(
-    importOriginal,
-  ),
+  (await import("./test-utils/scan-baseline-mocks.fixture.js")).detectorsMock(importOriginal),
 );
 vi.mock("./preflight.js", async () =>
   (await import("./test-utils/scan-baseline-mocks.fixture.js")).preflightMock(),
 );
 vi.mock("./viewer-template.js", async () =>
-  (
-    await import("./test-utils/scan-baseline-mocks.fixture.js")
-  ).viewerTemplateMock(),
+  (await import("./test-utils/scan-baseline-mocks.fixture.js")).viewerTemplateMock(),
 );
 
 afterEach(cleanupFixtures);
@@ -42,9 +36,7 @@ describe("scan --baseline: excerpt mask width", () => {
     async () => {
       const fixture = await makeRepo(TWO);
       const base = join(fixture.root, "base0.json");
-      expect(
-        (await scan(fixture, { writeBaselinePath: base, maskEdge: 0 })).code,
-      ).toBe(1);
+      expect((await scan(fixture, { writeBaselinePath: base, maskEdge: 0 })).code).toBe(1);
 
       const same = await scan(fixture, { baselinePath: base, maskEdge: 0 });
       expect(same.code).toBe(0);
@@ -138,9 +130,7 @@ describe("scan --baseline: excerpt mask width", () => {
         key: OTHER_KEY,
         maskEdge: 2,
       });
-      const lines = wrong.err
-        .split("\n")
-        .filter((line) => /^(warning|note):/.test(line));
+      const lines = wrong.err.split("\n").filter((line) => /^(warning|note):/.test(line));
       expect(lines).toEqual([
         "warning: 0 of 2 baseline keys matched; was the baseline built with another CODESCAN_BASELINE_KEY?",
       ]);
@@ -192,10 +182,7 @@ describe("scan --mask-edge: report artifacts", () => {
           "fix-request.md",
           "findings.sarif",
           "index.html",
-        ].map(
-          async (name) =>
-            [name, await readFile(join(outDir, name), "utf8")] as const,
-        ),
+        ].map(async (name) => [name, await readFile(join(outDir, name), "utf8")] as const),
       ),
     );
 
@@ -222,9 +209,7 @@ describe("scan --mask-edge: report artifacts", () => {
     async () => {
       const fixture = await makeRepo(ONE);
       const byDefault = await scan(fixture);
-      expect((await findingsOf(byDefault.outDir))[0]?.excerpt).toBe(
-        "al…01 [17]",
-      );
+      expect((await findingsOf(byDefault.outDir))[0]?.excerpt).toBe("al…01 [17]");
       const explicit = await scan(fixture, { maskEdge: 2 });
       const one = await scan(fixture, { maskEdge: 1 });
       expect((await findingsOf(one.outDir))[0]?.excerpt).toBe("a…1 [17]");
@@ -243,13 +228,11 @@ describe("scan --mask-edge: report artifacts", () => {
       const clock = new Set(["generatedAt", "durationMs", "timings"]);
       const summaryOf = (text: string | undefined): unknown =>
         Object.fromEntries(
-          Object.entries(
-            JSON.parse(text ?? "{}") as Record<string, unknown>,
-          ).filter(([key]) => !clock.has(key)),
+          Object.entries(JSON.parse(text ?? "{}") as Record<string, unknown>).filter(
+            ([key]) => !clock.has(key),
+          ),
         );
-      expect(summaryOf(b["summary.json"])).toEqual(
-        summaryOf(a["summary.json"]),
-      );
+      expect(summaryOf(b["summary.json"])).toEqual(summaryOf(a["summary.json"]));
     },
     REAL_SCAN_TIMEOUT_MS,
   );
@@ -263,22 +246,14 @@ describe("scan --mask-edge: report artifacts", () => {
       // findings.json keeps the raw value under --reveal ...
       expect((await findingsOf(revealed.outDir))[0]?.excerpt).toBe(VALUE);
       // ... the artifacts that may leave the perimeter never do.
-      for (const name of [
-        "remediation-plan.md",
-        "fix-request.md",
-        "findings.sarif",
-      ]) {
+      for (const name of ["remediation-plan.md", "fix-request.md", "findings.sarif"]) {
         expect(docs[name], name).not.toContain(VALUE);
         expect(docs[name], name).not.toContain("al_");
         expect(docs[name], name).toContain("… [17]");
       }
       const wide = await scan(fixture, { reveal: true });
       const wideDocs = await artifacts(wide.outDir);
-      for (const name of [
-        "remediation-plan.md",
-        "fix-request.md",
-        "findings.sarif",
-      ]) {
+      for (const name of ["remediation-plan.md", "fix-request.md", "findings.sarif"]) {
         expect(wideDocs[name], name).toContain("al…01 [17]");
       }
     },

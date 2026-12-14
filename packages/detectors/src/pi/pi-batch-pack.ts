@@ -34,9 +34,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 const asPositiveInt = (value: unknown): number | undefined =>
-  typeof value === "number" && Number.isSafeInteger(value) && value > 0
-    ? value
-    : undefined;
+  typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : undefined;
 
 /** `contextWindow`/`maxTokens` of the configured model from the profile
  * rendered for `provider` — `{}` on any read or shape failure, never
@@ -52,11 +50,8 @@ export const readPiModelLimits = async (
   if (!isRecord(parsed) || !isRecord(parsed.providers)) {
     return {};
   }
-  const models: unknown[] = Object.values(parsed.providers).flatMap(
-    (provider) =>
-      isRecord(provider) && Array.isArray(provider.models)
-        ? (provider.models as unknown[])
-        : [],
+  const models: unknown[] = Object.values(parsed.providers).flatMap((provider) =>
+    isRecord(provider) && Array.isArray(provider.models) ? (provider.models as unknown[]) : [],
   );
   const model = models.find((m) => isRecord(m) && m.id === modelId);
   if (!isRecord(model)) {
@@ -78,19 +73,12 @@ const CHARS_PER_TOKEN = 3.5;
 const TOKENS_PER_LINE = 1.5;
 
 /** ASCII digits in `text` (`\d` matches only 0–9). */
-export const countDigits = (text: string): number =>
-  text.match(/\d/gu)?.length ?? 0;
+export const countDigits = (text: string): number => text.match(/\d/gu)?.length ?? 0;
 
 /** The estimate from counts, so an incremental packer can grow a window
  * line by line without re-scanning it. */
-export const estimateFromCounts = (
-  chars: number,
-  digits: number,
-  lines: number,
-): number =>
-  Math.round(
-    (chars - digits) / CHARS_PER_TOKEN + digits + lines * TOKENS_PER_LINE,
-  );
+export const estimateFromCounts = (chars: number, digits: number, lines: number): number =>
+  Math.round((chars - digits) / CHARS_PER_TOKEN + digits + lines * TOKENS_PER_LINE);
 
 /** Input-token estimate of one file. */
 export const estimateTokens = (text: string): number =>
@@ -119,9 +107,7 @@ const memberLimit = (limits: PiBatchPackLimits): number =>
     ? limits.maxFiles
     : Math.min(
         limits.maxFiles,
-        Math.floor(
-          (OUTPUT_HEADROOM * limits.maxTokens) / PI_BATCH_OUTPUT_RESERVE_TOKENS,
-        ),
+        Math.floor((OUTPUT_HEADROOM * limits.maxTokens) / PI_BATCH_OUTPUT_RESERVE_TOKENS),
       );
 
 /**
@@ -152,10 +138,7 @@ export const packBatchMembers = (
       groups.push([index]);
       return;
     }
-    if (
-      current.length >= kLimit ||
-      sum + est > inputCeiling(current.length + 1, limits)
-    ) {
+    if (current.length >= kLimit || sum + est > inputCeiling(current.length + 1, limits)) {
       close();
     }
     current.push(index);

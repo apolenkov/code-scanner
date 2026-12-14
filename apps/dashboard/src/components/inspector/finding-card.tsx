@@ -3,11 +3,7 @@
  * details. Context lines live in hook memory plus a file-view session map —
  * collapsing the card resets them out of the DOM. */
 
-import {
-  findingKindLabel,
-  SeverityBadge,
-  type ViewerFinding,
-} from "@codescan/viewer";
+import { findingKindLabel, SeverityBadge, type ViewerFinding } from "@codescan/viewer";
 import { useState } from "react";
 
 import { explainKind } from "../../model/finding-explain.js";
@@ -16,8 +12,7 @@ import { ContextPart, type FindingContextDeps } from "./context-part.js";
 import { TechnicalDetails } from "./finding-technical.js";
 import { FoundLine } from "./found-line.js";
 
-const lineOf = (finding: ViewerFinding): number | undefined =>
-  finding.span?.startLine;
+const lineOf = (finding: ViewerFinding): number | undefined => finding.span?.startLine;
 
 const lineLabel = (finding: ViewerFinding): string =>
   finding.span === undefined
@@ -26,19 +21,12 @@ const lineLabel = (finding: ViewerFinding): string =>
       ? `L${finding.span.startLine}`
       : `L${finding.span.startLine}–L${finding.span.endLine}`;
 
-const targetPath = (
-  finding: ViewerFinding,
-  selected: string | undefined,
-): string => selected ?? finding.paths[0] ?? "unknown file";
+const targetPath = (finding: ViewerFinding, selected: string | undefined): string =>
+  selected ?? finding.paths[0] ?? "unknown file";
 
-const copyTarget = (
-  finding: ViewerFinding,
-  selected: string | undefined,
-): string => {
+const copyTarget = (finding: ViewerFinding, selected: string | undefined): string => {
   const path = targetPath(finding, selected);
-  return finding.span === undefined
-    ? path
-    : `${path}:${finding.span.startLine}`;
+  return finding.span === undefined ? path : `${path}:${finding.span.startLine}`;
 };
 
 const COPY_MESSAGES = {
@@ -62,9 +50,7 @@ const CardSummary = ({ finding }: { readonly finding: ViewerFinding }) => (
     className="flex cursor-pointer flex-wrap items-center gap-x-2 gap-y-1"
   >
     <SeverityBadge severity={finding.severity} />
-    <span className="text-xs font-medium text-ink">
-      {findingKindLabel(finding.kind)}
-    </span>
+    <span className="text-xs font-medium text-ink">{findingKindLabel(finding.kind)}</span>
     <span className="font-mono text-xs text-ink-2">{lineLabel(finding)}</span>
     <span className="rounded-full border border-rule px-1.5 py-px text-xs text-ink-2">
       {finding.confidence} confidence
@@ -187,22 +173,13 @@ const CardContent = ({
       <CardSummary finding={finding} />
       <p className="mt-1 text-[13px] text-ink">{explained.why}</p>
       {context !== undefined && lineOf(finding) !== undefined ? (
-        <CardContext
-          finding={finding}
-          selectedPath={selectedPath}
-          context={context}
-          open={open}
-        />
+        <CardContext finding={finding} selectedPath={selectedPath} context={context} open={open} />
       ) : (
         <FoundLine finding={finding} value={null} loaded={false} />
       )}
       <DoLine text={explained.fix} />
       <TechnicalDetails finding={finding} />
-      <CopyPathLineButton
-        finding={finding}
-        selectedPath={selectedPath}
-        onCopied={onCopied}
-      />
+      <CopyPathLineButton finding={finding} selectedPath={selectedPath} onCopied={onCopied} />
     </>
   );
 };

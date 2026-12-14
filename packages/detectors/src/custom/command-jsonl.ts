@@ -34,20 +34,13 @@ const isFindingKind = (value: unknown): value is FindingKind =>
   typeof value === "string" && KIND_SET.has(value);
 
 const isOptionalLine = (value: unknown): value is number | undefined =>
-  value === undefined ||
-  (typeof value === "number" && Number.isInteger(value) && value >= 1);
+  value === undefined || (typeof value === "number" && Number.isInteger(value) && value >= 1);
 
-const isOptionalConfidence = (
-  value: unknown,
-): value is Confidence | undefined =>
-  value === undefined ||
-  (typeof value === "string" && CONFIDENCE_SET.has(value));
+const isOptionalConfidence = (value: unknown): value is Confidence | undefined =>
+  value === undefined || (typeof value === "string" && CONFIDENCE_SET.has(value));
 
 const toWireFinding = (value: unknown): CustomWireFinding | undefined => {
-  if (
-    !isRecord(value) ||
-    !Object.keys(value).every((key) => WIRE_KEYS.has(key))
-  ) {
+  if (!isRecord(value) || !Object.keys(value).every((key) => WIRE_KEYS.has(key))) {
     return undefined;
   }
   const { kind, excerpt, line, confidence } = value;

@@ -26,9 +26,8 @@ const WhatItMeans = ({ row }: { readonly row: ApiFileRow }) => {
   const words = errorWordsFor(row.errorCode);
   return (
     <p className="mt-1 text-xs text-ink">
-      What it means:{" "}
-      {errorStreamLabel(errorStreamOf(row.streams, row.errorCode))} {words.what}{" "}
-      — {words.why}. {words.fix}{" "}
+      What it means: {errorStreamLabel(errorStreamOf(row.streams, row.errorCode))} {words.what} —{" "}
+      {words.why}. {words.fix}{" "}
       <code className="font-mono text-[11px] text-ink-2">{row.errorCode}</code>
     </p>
   );

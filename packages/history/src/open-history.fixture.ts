@@ -3,19 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import type {
-  DetectorId,
-  Finding,
-  GroupCompleted,
-  PiFindingReview,
-} from "@codescan/core";
+import type { DetectorId, Finding, GroupCompleted, PiFindingReview } from "@codescan/core";
 import { afterEach, vi } from "vitest";
 
-import type {
-  GroupStreamStatus,
-  HistoryStore,
-  OpenScanInput,
-} from "./history-store.js";
+import type { GroupStreamStatus, HistoryStore, OpenScanInput } from "./history-store.js";
 import { openHistory } from "./index.js";
 
 const dirs: string[] = [];
@@ -100,9 +91,7 @@ export const completedGroup = (spec: GroupSpec = {}): GroupCompleted => {
           sizeBytes: 10,
         })),
         paths,
-        ...(spec.skippedReason === undefined
-          ? {}
-          : { skippedReason: spec.skippedReason }),
+        ...(spec.skippedReason === undefined ? {} : { skippedReason: spec.skippedReason }),
       },
       findings: spec.findings ?? [],
       errorCode: spec.errorCode,
@@ -120,9 +109,7 @@ export const completedGroup = (spec: GroupSpec = {}): GroupCompleted => {
   };
 };
 
-export const scanInput = (
-  over: Partial<OpenScanInput> = {},
-): OpenScanInput => ({
+export const scanInput = (over: Partial<OpenScanInput> = {}): OpenScanInput => ({
   id: "scan-1",
   targetDir: "/repo",
   streams: ["oss", "pi"],

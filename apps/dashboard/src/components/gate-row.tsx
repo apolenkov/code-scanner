@@ -5,11 +5,7 @@
 import type { GateDto, ScanStatus } from "../api/types.js";
 import type { GateActions, GateRowUi } from "../hooks/use-gate-actions.js";
 import { pluralize } from "../model/format.js";
-import {
-  canSkipStream,
-  type GateLane,
-  gateLaneOf,
-} from "../model/gate-lanes.js";
+import { canSkipStream, type GateLane, gateLaneOf } from "../model/gate-lanes.js";
 
 const GATE_BUTTON_CLASS =
   "rounded-[2px] border border-control px-2 py-1 text-xs text-ink hover:bg-surface";
@@ -29,9 +25,7 @@ const failedTitle = (failed: GateRowUi["failed"]): string =>
 const waitingOf = (lane: GateLane): string | null => {
   if (
     lane.pendingFiles <= 0 ||
-    (lane.state !== "running" &&
-      lane.state !== "retrying" &&
-      lane.state !== "awaiting-finish")
+    (lane.state !== "running" && lane.state !== "retrying" && lane.state !== "awaiting-finish")
   ) {
     return null;
   }
@@ -67,33 +61,19 @@ interface PairProps {
   readonly onSkip: () => void;
 }
 
-const RetrySkipPair = ({
-  lane,
-  skippable,
-  row,
-  onRetry,
-  onSkip,
-}: PairProps) => {
+const RetrySkipPair = ({ lane, skippable, row, onRetry, onSkip }: PairProps) => {
   if (!lane.canRetry && !skippable) {
     return null;
   }
   return (
     <p className="flex flex-wrap gap-2">
       {lane.canRetry && (
-        <GateActionButton
-          busy={row.mode === "retrying"}
-          busyLabel="Retrying…"
-          onClick={onRetry}
-        >
+        <GateActionButton busy={row.mode === "retrying"} busyLabel="Retrying…" onClick={onRetry}>
           Retry
         </GateActionButton>
       )}
       {skippable && (
-        <GateActionButton
-          busy={row.mode === "skipping"}
-          busyLabel="Skipping…"
-          onClick={onSkip}
-        >
+        <GateActionButton busy={row.mode === "skipping"} busyLabel="Skipping…" onClick={onSkip}>
           Skip
         </GateActionButton>
       )}
@@ -102,13 +82,7 @@ const RetrySkipPair = ({
 };
 
 const RowButtons = ({ lane, skippable, row, onRetry, onSkip }: PairProps) => (
-  <RetrySkipPair
-    lane={lane}
-    skippable={skippable}
-    row={row}
-    onRetry={onRetry}
-    onSkip={onSkip}
-  />
+  <RetrySkipPair lane={lane} skippable={skippable} row={row} onRetry={onRetry} onSkip={onSkip} />
 );
 
 export interface GateRowProps {
@@ -141,9 +115,7 @@ export const GateRow = ({
         {stalled && <span className="text-ink-2">· stalled</span>}
       </p>
       {waiting !== null && <p className="tabular-nums text-ink-2">{waiting}</p>}
-      {lane.detail !== undefined && (
-        <p className="text-xs text-ink">{lane.detail}</p>
-      )}
+      {lane.detail !== undefined && <p className="text-xs text-ink">{lane.detail}</p>}
       <RowButtons
         lane={lane}
         skippable={canSkipStream(gate, status, stalled, interrupted)}
@@ -177,11 +149,7 @@ export const FinishBlock = ({
   return (
     <>
       <p className="mt-1 flex flex-wrap items-center gap-2">
-        <GateActionButton
-          busy={finishing}
-          busyLabel="Finishing…"
-          onClick={onFinish}
-        >
+        <GateActionButton busy={finishing} busyLabel="Finishing…" onClick={onFinish}>
           {label}
         </GateActionButton>
       </p>

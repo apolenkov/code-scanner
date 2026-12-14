@@ -50,23 +50,15 @@ const findingOf = (raw: unknown): ObservedFinding => {
   };
 };
 
-export const parseLiveReport = (
-  findingsJson: string,
-  summaryJson: string,
-): LiveReport => {
-  const rawFindings = asRecord(
-    JSON.parse(findingsJson),
-    "findings.json",
-  ).findings;
+export const parseLiveReport = (findingsJson: string, summaryJson: string): LiveReport => {
+  const rawFindings = asRecord(JSON.parse(findingsJson), "findings.json").findings;
   if (!Array.isArray(rawFindings)) {
     throw new TypeError("findings.json: findings is not an array");
   }
   const summary = asRecord(JSON.parse(summaryJson), "summary.json");
   const coverage = asRecord(summary.piCoverage ?? {}, "piCoverage");
   const provenance =
-    summary.piProvenance == null
-      ? undefined
-      : asRecord(summary.piProvenance, "piProvenance");
+    summary.piProvenance == null ? undefined : asRecord(summary.piProvenance, "piProvenance");
   const facts = [
     `model=${asText(provenance?.modelId, "none")}@${asText(provenance?.modelRevision, "none")}`,
     `detector=${asText(provenance?.detectorVersion, "none")}`,

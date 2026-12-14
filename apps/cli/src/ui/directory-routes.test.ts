@@ -17,9 +17,7 @@ const stores: HistoryStore[] = [];
 const handles: UiServerHandle[] = [];
 
 const serve = async (token?: string) => {
-  const dir = await realpath(
-    await mkdtemp(join(tmpdir(), "ui-directory-http-")),
-  );
+  const dir = await realpath(await mkdtemp(join(tmpdir(), "ui-directory-http-")));
   dirs.push(dir);
   const home = join(dir, "home");
   await mkdir(home);
@@ -40,8 +38,7 @@ const serve = async (token?: string) => {
 afterEach(async () => {
   for (const handle of handles.splice(0)) await handle.close();
   for (const store of stores.splice(0)) store.close();
-  for (const dir of dirs.splice(0))
-    await rm(dir, { recursive: true, force: true });
+  for (const dir of dirs.splice(0)) await rm(dir, { recursive: true, force: true });
 });
 
 interface RawResponse {
@@ -56,24 +53,19 @@ const raw = (
   method = "GET",
 ): Promise<RawResponse> =>
   new Promise((resolveResponse, rejectResponse) => {
-    const req = request(
-      { host: "127.0.0.1", port, path, headers, method },
-      (res) => {
-        const chunks: Buffer[] = [];
-        res.on("data", (chunk: Buffer) => chunks.push(chunk));
-        res.on("end", () => {
-          try {
-            const body: unknown = JSON.parse(
-              Buffer.concat(chunks).toString("utf8"),
-            );
-            resolveResponse({ status: res.statusCode ?? 0, body });
-          } catch (error) {
-            rejectResponse(error);
-          }
-        });
-        res.on("aborted", () => rejectResponse(new Error("response aborted")));
-      },
-    );
+    const req = request({ host: "127.0.0.1", port, path, headers, method }, (res) => {
+      const chunks: Buffer[] = [];
+      res.on("data", (chunk: Buffer) => chunks.push(chunk));
+      res.on("end", () => {
+        try {
+          const body: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+          resolveResponse({ status: res.statusCode ?? 0, body });
+        } catch (error) {
+          rejectResponse(error);
+        }
+      });
+      res.on("aborted", () => rejectResponse(new Error("response aborted")));
+    });
     req.on("error", rejectResponse);
     req.end();
   });
@@ -116,9 +108,7 @@ describe("directory and planned API over HTTP", () => {
 
   it("refuses folder browsing when the server runs without a token", async () => {
     const { port, home } = await serve();
-    expect(
-      await raw(port, `/api/fs?path=${encodeURIComponent(home)}`),
-    ).toMatchObject({
+    expect(await raw(port, `/api/fs?path=${encodeURIComponent(home)}`)).toMatchObject({
       status: 403,
       body: { error: { code: "auth-required" } },
     });
@@ -142,9 +132,7 @@ describe("directory and planned API over HTTP", () => {
   it("routes the frozen scan manifest, an unfinished manifest and an unknown scan", async () => {
     const { port, store } = await serve();
     store.openScan(scanInput({ id: "frozen" }));
-    store.recordManifest("frozen", [
-      { path: "src/pending.ts", mode: 0o10_0644 },
-    ]);
+    store.recordManifest("frozen", [{ path: "src/pending.ts", mode: 0o10_0644 }]);
     store.openScan(scanInput({ id: "incomplete" }));
     expect(await raw(port, "/api/scans/frozen/planned")).toEqual({
       status: 200,

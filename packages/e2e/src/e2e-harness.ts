@@ -83,8 +83,7 @@ interface CorpusRule {
 }
 
 /** 1-based line of a char index — split count, no scan state. */
-const lineOf = (text: string, index: number): number =>
-  text.slice(0, index).split("\n").length;
+const lineOf = (text: string, index: number): number => text.slice(0, index).split("\n").length;
 
 const spanOf = (text: string, index: number, length: number): FindingSpan => ({
   startLine: lineOf(text, index),
@@ -93,10 +92,7 @@ const spanOf = (text: string, index: number, length: number): FindingSpan => ({
 
 /** Runs the rule table over decoded text — the whole file, exactly the
  * decoded form detectors see after the cp1251/binary pipeline. */
-const scanText = (
-  text: string,
-  rules: readonly CorpusRule[],
-): readonly RawFindingInput[] =>
+const scanText = (text: string, rules: readonly CorpusRule[]): readonly RawFindingInput[] =>
   rules.flatMap((rule) =>
     [...text.matchAll(rule.pattern)].map((match) => ({
       kind: rule.kind,
@@ -107,10 +103,7 @@ const scanText = (
     })),
   );
 
-const regexDetector = (
-  id: DetectorId,
-  rules: readonly CorpusRule[],
-): Detector => ({
+const regexDetector = (id: DetectorId, rules: readonly CorpusRule[]): Detector => ({
   id,
   version: E2E_DETECTOR_VERSION,
   scan: (input: DetectorInput): Promise<DetectorResult> =>
@@ -229,9 +222,7 @@ export const writeScanReport = async (
       exitReason: run.outcome.status === "completed" ? "completed" : "aborted",
       reveal: run.config.reveal,
       configHash: run.config.configHash,
-      detectorVersions: E2E_STREAMS.map(
-        (id) => `${id}@${E2E_DETECTOR_VERSION}`,
-      ),
+      detectorVersions: E2E_STREAMS.map((id) => `${id}@${E2E_DETECTOR_VERSION}`),
       outcome: run.outcome,
       pi: E2E_PI_DISABLED,
     }),

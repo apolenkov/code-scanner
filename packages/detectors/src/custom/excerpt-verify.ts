@@ -62,9 +62,7 @@ const normalizedMatch = (
   }
   const pattern = new RegExp(tokens.map(escapeRegExp).join(String.raw`\s+`));
   const found = pattern.exec(source);
-  return found === null
-    ? undefined
-    : { offset: found.index, length: found[0].length };
+  return found === null ? undefined : { offset: found.index, length: found[0].length };
 };
 
 /** Char range → 1-based inclusive line span. */
@@ -77,11 +75,8 @@ export const spanFor = (
   endLine: lineAt(starts, offset + Math.max(0, length - 1)),
 });
 
-const excerptOnLine = (
-  excerpt: string,
-  lines: readonly string[],
-  line: number,
-): boolean => lines[line - 1]?.includes(excerpt) ?? false;
+const excerptOnLine = (excerpt: string, lines: readonly string[], line: number): boolean =>
+  lines[line - 1]?.includes(excerpt) ?? false;
 
 /**
  * Command-transport verification: a claimed line pins the excerpt to
@@ -96,12 +91,10 @@ export const verifyCommandExcerpt = (
 ): { readonly span: FindingSpan } | undefined => {
   if (claimedLine !== undefined) {
     const lines = text.split("\n");
-    const hit = [claimedLine, claimedLine - 1, claimedLine + LINE_DRIFT].find(
-      (line) => excerptOnLine(excerpt, lines, line),
+    const hit = [claimedLine, claimedLine - 1, claimedLine + LINE_DRIFT].find((line) =>
+      excerptOnLine(excerpt, lines, line),
     );
-    return hit === undefined
-      ? undefined
-      : { span: { startLine: hit, endLine: hit } };
+    return hit === undefined ? undefined : { span: { startLine: hit, endLine: hit } };
   }
   const offset = text.indexOf(excerpt);
   if (offset === -1) {
@@ -140,10 +133,7 @@ const claimVerbatim = (
     return undefined;
   }
   const reserved = consumed.get(original) ?? new Set<number>();
-  const offset =
-    offsets.find((candidate) => !reserved.has(candidate)) ??
-    offsets.at(-1) ??
-    0;
+  const offset = offsets.find((candidate) => !reserved.has(candidate)) ?? offsets.at(-1) ?? 0;
   reserved.add(offset);
   consumed.set(original, reserved);
   return {
@@ -170,12 +160,7 @@ export const locateHttpEntity = (
   text: string,
   consumed: Map<string, Set<number>>,
 ): LocatedExcerpt => {
-  const claimedStart = verifiedRangeStart(
-    entity.original,
-    entity.start,
-    entity.end,
-    text,
-  );
+  const claimedStart = verifiedRangeStart(entity.original, entity.start, entity.end, text);
   if (claimedStart !== undefined) {
     const reserved = consumed.get(entity.original) ?? new Set<number>();
     reserved.add(claimedStart);

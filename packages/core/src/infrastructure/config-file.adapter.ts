@@ -31,18 +31,12 @@ export interface ConfigFileDeps {
 const MAX_CONFIG_BYTES = 1_048_576;
 
 const readBounded = (path: string): Promise<string> =>
-  readBoundedText(
-    path,
-    MAX_CONFIG_BYTES,
-    "config file must be a regular file up to 1 MiB",
-  );
+  readBoundedText(path, MAX_CONFIG_BYTES, "config file must be a regular file up to 1 MiB");
 
 const nodeDeps: ConfigFileDeps = { read: readBounded };
 
 const isEnoent = (error: unknown): boolean =>
-  typeof error === "object" &&
-  error !== null &&
-  (error as { code?: unknown }).code === "ENOENT";
+  typeof error === "object" && error !== null && (error as { code?: unknown }).code === "ENOENT";
 
 const describeError = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);

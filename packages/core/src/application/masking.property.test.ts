@@ -74,13 +74,8 @@ describe("maskSecret width properties", () => {
     expect(() =>
       fc.assert(
         fc.property(longValue, (value) => {
-          const head = (width: 0 | 1 | 2): string =>
-            maskSecret(value, width).split("…")[0] ?? "";
-          return (
-            head(2).startsWith(head(1)) &&
-            head(1).startsWith(head(0)) &&
-            head(0) === ""
-          );
+          const head = (width: 0 | 1 | 2): string => maskSecret(value, width).split("…")[0] ?? "";
+          return head(2).startsWith(head(1)) && head(1).startsWith(head(0)) && head(0) === "";
         }),
         PARAMS,
       ),
@@ -92,10 +87,7 @@ describe("maskSecret width properties", () => {
       fc.assert(
         fc.property(fc.string({ unit: "grapheme", maxLength: 40 }), (value) => {
           const length = [...value].length;
-          return (
-            maskSecret(value, 0) ===
-            (length <= 8 ? "…" : `… [${String(length)}]`)
-          );
+          return maskSecret(value, 0) === (length <= 8 ? "…" : `… [${String(length)}]`);
         }),
         PARAMS,
       ),

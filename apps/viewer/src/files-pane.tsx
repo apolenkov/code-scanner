@@ -9,13 +9,7 @@ import type { SelectSpec } from "./filters.js";
 import { FilterBar, FilterSelect, selectField } from "./filters.js";
 import { excerptModeOf } from "./finding-details.js";
 import type { FileFilter, ReportData, ViewerFile } from "./model.js";
-import {
-  ALL_FILES,
-  distinct,
-  fileDirectories,
-  filterFiles,
-  findingsForFile,
-} from "./model.js";
+import { ALL_FILES, distinct, fileDirectories, filterFiles, findingsForFile } from "./model.js";
 
 const fileFilterSpecs = (
   report: ReportData,
@@ -28,11 +22,8 @@ const fileFilterSpecs = (
     distinct(report.files.map((file) => file.verdict)),
     (verdict) => onFilter({ ...filter, verdict }),
   ),
-  selectField(
-    "Directory",
-    filter.directory,
-    fileDirectories(report.files),
-    (directory) => onFilter({ ...filter, directory }),
+  selectField("Directory", filter.directory, fileDirectories(report.files), (directory) =>
+    onFilter({ ...filter, directory }),
   ),
 ];
 
@@ -47,9 +38,7 @@ const FlaggedOnly = ({
     <input
       type="checkbox"
       checked={filter.flagged === true}
-      onChange={(event) =>
-        onFilter({ ...filter, flagged: event.target.checked ? true : null })
-      }
+      onChange={(event) => onFilter({ ...filter, flagged: event.target.checked ? true : null })}
     />
     Flagged Only
   </label>
@@ -101,16 +90,8 @@ export const FilesPane = ({ report }: { readonly report: ReportData }) => {
     <section>
       <FileFilterBar report={report} filter={filter} onFilter={setFilter} />
       <ReportCatalogSummary report={report} />
-      <FilesTable
-        files={files}
-        selectedPath={selected?.path ?? null}
-        onSelect={onSelect}
-      />
-      <SelectedFileDrawer
-        report={report}
-        file={selected}
-        onClose={() => setSelected(null)}
-      />
+      <FilesTable files={files} selectedPath={selected?.path ?? null} onSelect={onSelect} />
+      <SelectedFileDrawer report={report} file={selected} onClose={() => setSelected(null)} />
     </section>
   );
 };

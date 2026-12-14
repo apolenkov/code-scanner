@@ -46,9 +46,7 @@ export const streamDetectorFingerprint = (
   fingerprint: RequestFingerprint,
   detectorId: string,
 ): string => {
-  const detector = fingerprint.detectors.find((value) =>
-    value.startsWith(`${detectorId}@`),
-  );
+  const detector = fingerprint.detectors.find((value) => value.startsWith(`${detectorId}@`));
   if (detector === undefined) {
     throw new UiApiError(RESUME_MISMATCH, "requested detector is unavailable", {
       reason: "detector-unavailable",
@@ -63,24 +61,15 @@ export interface ScanSelection {
   readonly ossTools: readonly OssTool[] | undefined;
 }
 
-const existingScan = (
-  request: StartScanRequest,
-  store: HistoryStore,
-): ScanRecord | undefined => {
-  const existing =
-    request.resumeFrom === undefined
-      ? undefined
-      : store.getScan(request.resumeFrom);
+const existingScan = (request: StartScanRequest, store: HistoryStore): ScanRecord | undefined => {
+  const existing = request.resumeFrom === undefined ? undefined : store.getScan(request.resumeFrom);
   if (request.resumeFrom !== undefined && existing === undefined) {
     throw new UiApiError("not-found", "scan to resume was not found");
   }
   return existing;
 };
 
-export const selectScanInputs = (
-  request: StartScanRequest,
-  store: HistoryStore,
-): ScanSelection => {
+export const selectScanInputs = (request: StartScanRequest, store: HistoryStore): ScanSelection => {
   const existing = existingScan(request, store);
   const savedRequest = existing?.request;
   if (savedRequest?.judge === "jev") {
@@ -92,18 +81,11 @@ export const selectScanInputs = (
   }
   assertNoRemovedFeatures(savedRequest);
   if (existing !== undefined && savedRequest === undefined) {
-    throw new UiApiError(
-      "resume-mismatch",
-      "saved scan inputs are unavailable",
-      {
-        reason: REQUEST_UNAVAILABLE,
-      },
-    );
+    throw new UiApiError("resume-mismatch", "saved scan inputs are unavailable", {
+      reason: REQUEST_UNAVAILABLE,
+    });
   }
-  if (
-    existing?.reveal === true ||
-    (request.reveal === true && existing !== undefined)
-  ) {
+  if (existing?.reveal === true || (request.reveal === true && existing !== undefined)) {
     throw new UiApiError(REVEAL_SCAN, "reveal scans cannot be resumed", {
       reason: REVEAL_SCAN,
     });
@@ -118,9 +100,7 @@ export const selectScanInputs = (
 export const readTrackedManifestForScan = (
   scanId: string,
   store: HistoryStore,
-  read?: (
-    id: string,
-  ) => readonly { readonly path: string; readonly mode: number }[] | undefined,
+  read?: (id: string) => readonly { readonly path: string; readonly mode: number }[] | undefined,
 ): readonly { readonly path: string; readonly mode: number }[] => {
   const manifest = read === undefined ? store.manifest(scanId) : read(scanId);
   if (manifest === undefined) {
@@ -152,37 +132,24 @@ export const storedResultsForScan = (
   }));
   const merged = new Map<string, StoredDetectorResult>();
   for (const { detectorId, streamKey } of streamKeys) {
-    for (const [key, result] of store.storedResultsForStream(
-      existing.id,
-      streamKey,
-      {
-        inputFp: existing.configHash,
-        detectorFp: streamDetectorFingerprint(current, detectorId),
-      },
-    )) {
+    for (const [key, result] of store.storedResultsForStream(existing.id, streamKey, {
+      inputFp: existing.configHash,
+      detectorFp: streamDetectorFingerprint(current, detectorId),
+    })) {
       merged.set(key, result);
     }
   }
   return merged;
 };
 
-const requestedStreamKeys = (
-  request: ScanRequestSnapshot | undefined,
-): readonly string[] =>
-  (request?.streams ?? []).map((stream) =>
-    streamKeyOf(stream, ossToolsOf(request?.ossTools)),
-  );
+const requestedStreamKeys = (request: ScanRequestSnapshot | undefined): readonly string[] =>
+  (request?.streams ?? []).map((stream) => streamKeyOf(stream, ossToolsOf(request?.ossTools)));
 
-const coveredKeys = (
-  scan: ScanRecord,
-  runs: readonly ScanRunRecord[],
-): ReadonlySet<string> =>
+const coveredKeys = (scan: ScanRecord, runs: readonly ScanRunRecord[]): ReadonlySet<string> =>
   new Set([
     ...requestedStreamKeys(scan.request),
     ...runs.flatMap((run) =>
-      run.kind === "stream" &&
-      run.status === "completed" &&
-      run.streamKey !== undefined
+      run.kind === "stream" && run.status === "completed" && run.streamKey !== undefined
         ? [run.streamKey]
         : [],
     ),
@@ -197,10 +164,7 @@ export const coveredByScan = (
   const covered = coveredKeys(scan, runs);
   const requested = streamKeyOf(detectorId, ossTools);
   if (requested === "oss") {
-    return (
-      covered.has("oss") ||
-      OSS_TOOLS.every((tool) => covered.has(`oss:${tool}`))
-    );
+    return covered.has("oss") || OSS_TOOLS.every((tool) => covered.has(`oss:${tool}`));
   }
   // An `oss:<tools>` subset key is covered by a full `oss` run or by the
   // same subset — checked through the shared stream-key gate.
@@ -217,11 +181,7 @@ export const skippedStreamKeys = (
   scan: ScanRecord | undefined,
   ossTools?: readonly OssTool[],
 ): ReadonlySet<string> =>
-  new Set(
-    (scan?.streamState?.skipped ?? []).map((stream) =>
-      streamKeyOf(stream, ossTools),
-    ),
-  );
+  new Set((scan?.streamState?.skipped ?? []).map((stream) => streamKeyOf(stream, ossTools)));
 
 const resumeStreamKey = (resumeKey: string): string =>
   resumeKey.slice(resumeKey.lastIndexOf("|") + 1);
@@ -254,9 +214,7 @@ export const hasStreamTails = (
   const ledgered = skipped.includes(stream);
   const rows = store.files(scanId);
   if (rows.length === 0) {
-    return (
-      record?.status === "running" || (store.manifest(scanId)?.length ?? 0) > 0
-    );
+    return record?.status === "running" || (store.manifest(scanId)?.length ?? 0) > 0;
   }
   const tails = rows.some((row) => {
     const status = row.streams.get(stream);
@@ -267,8 +225,5 @@ export const hasStreamTails = (
   });
   if (tails) return true;
   const represented = new Set(rows.map((row) => row.path));
-  return (
-    store.manifest(scanId)?.some((entry) => !represented.has(entry.path)) ??
-    false
-  );
+  return store.manifest(scanId)?.some((entry) => !represented.has(entry.path)) ?? false;
 };

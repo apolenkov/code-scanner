@@ -78,15 +78,9 @@ const ContextButton = ({
       onClick={onToggle}
       className="min-h-8 rounded-[2px] border border-control px-2 py-0.5 text-xs text-ink hover:bg-surface"
     >
-      {status === "loading"
-        ? "Reading…"
-        : status === "idle"
-          ? "Show in context"
-          : "Hide context"}
+      {status === "loading" ? "Reading…" : status === "idle" ? "Show in context" : "Hide context"}
     </button>
-    {status === "idle" && (
-      <p className="mt-0.5 text-xs text-ink-2">{rangeLabel}</p>
-    )}
+    {status === "idle" && <p className="mt-0.5 text-xs text-ink-2">{rangeLabel}</p>}
     {status === "loaded" && (
       <p role="status" className="mt-0.5 text-xs text-ink-2">
         Context loaded, {lineCount} lines
@@ -136,9 +130,7 @@ export const ContextSwitch = (props: ContextSwitchProps) => {
     return block;
   }
   if (props.gateOpen && !props.confirmed) {
-    return (
-      <ConfirmGate onShow={props.onConfirm} onCancel={props.onCancelGate} />
-    );
+    return <ConfirmGate onShow={props.onConfirm} onCancel={props.onCancelGate} />;
   }
   return (
     <ContextButton

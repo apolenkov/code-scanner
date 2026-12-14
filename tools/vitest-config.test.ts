@@ -20,14 +20,8 @@ describe("shared test resolution", () => {
       },
     ];
     for (const [index, { conditions, selected }] of cases.entries()) {
-      const root = await realpath(
-        await mkdtemp(join(tmpdir(), "vitest-resolution-")),
-      );
-      const packageDir = join(
-        root,
-        "node_modules",
-        `synthetic-package-${index}`,
-      );
+      const root = await realpath(await mkdtemp(join(tmpdir(), "vitest-resolution-")));
+      const packageDir = join(root, "node_modules", `synthetic-package-${index}`);
       try {
         await mkdir(packageDir, { recursive: true });
         await writeFile(
@@ -39,21 +33,14 @@ describe("shared test resolution", () => {
           }),
         );
         for (const filename of ["source.ts", "node.js", "default.js"]) {
-          await writeFile(
-            join(packageDir, filename),
-            'export const value = "synthetic";',
-          );
+          await writeFile(join(packageDir, filename), 'export const value = "synthetic";');
         }
-        const runner = await createVitest(
-          { root, config: false, watch: false },
-          baseConfig,
-        );
+        const runner = await createVitest({ root, config: false, watch: false }, baseConfig);
         try {
-          const resolved =
-            await runner.vite.environments.ssr.pluginContainer.resolveId(
-              `synthetic-package-${index}`,
-              join(root, "consumer.test.ts"),
-            );
+          const resolved = await runner.vite.environments.ssr.pluginContainer.resolveId(
+            `synthetic-package-${index}`,
+            join(root, "consumer.test.ts"),
+          );
           expect(resolved?.id).toBe(join(packageDir, selected));
         } finally {
           await runner.close();

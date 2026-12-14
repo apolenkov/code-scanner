@@ -25,11 +25,7 @@ import { type Io, nodeIo } from "./io.js";
 import { runScanCommand } from "./scan-command.js";
 import { serveReport } from "./serve.js";
 import { uiReadStoreFrom } from "./ui/read.js";
-import {
-  createUiDriftProbe,
-  createUiRunManager,
-  type UiRunManager,
-} from "./ui/run-manager.js";
+import { createUiDriftProbe, createUiRunManager, type UiRunManager } from "./ui/run-manager.js";
 import { createUiServer } from "./ui/server.js";
 import { resolveUiStaticDir } from "./ui/static.js";
 
@@ -44,14 +40,10 @@ const serveCommand = async (
       ...(token === undefined ? {} : { token }),
     });
     const suffix = generated === true ? `?token=${token ?? ""}` : "";
-    io.out(
-      `serving ${parsed.reportDir} at ${handle.url}${suffix} — Ctrl+C to stop\n`,
-    );
+    io.out(`serving ${parsed.reportDir} at ${handle.url}${suffix} — Ctrl+C to stop\n`);
     return EXIT_CLEAN;
   } catch (error) {
-    io.err(
-      `serve error: ${error instanceof Error ? error.message : String(error)}\n`,
-    );
+    io.err(`serve error: ${error instanceof Error ? error.message : String(error)}\n`);
     return EXIT_ERROR;
   }
 };
@@ -101,9 +93,7 @@ const installUiShutdown = (
         try {
           await step();
         } catch (error) {
-          io.err(
-            `ui shutdown error: ${error instanceof Error ? error.message : String(error)}\n`,
-          );
+          io.err(`ui shutdown error: ${error instanceof Error ? error.message : String(error)}\n`);
         }
       }
       store.close();
@@ -125,9 +115,7 @@ const uiCommand = async (
       store,
       historyPath,
       env: io.env,
-      ...(parsed.configPath === undefined
-        ? {}
-        : { inputDeps: { configPath: parsed.configPath } }),
+      ...(parsed.configPath === undefined ? {} : { inputDeps: { configPath: parsed.configPath } }),
       warn: (line) => io.err(`${line}\n`),
     });
     const handle = await createUiServer({
@@ -147,9 +135,7 @@ const uiCommand = async (
     return EXIT_CLEAN;
   } catch (error) {
     store.close();
-    io.err(
-      `ui error: ${error instanceof Error ? error.message : String(error)}\n`,
-    );
+    io.err(`ui error: ${error instanceof Error ? error.message : String(error)}\n`);
     return EXIT_ERROR;
   }
 };
@@ -172,10 +158,7 @@ const dispatch = async (parsed: ParsedArgs, io: Io): Promise<number> => {
 };
 
 /** Entry point — maps argv to an exit code. Injectable Io for tests. */
-export const main = async (
-  argv: readonly string[],
-  io: Io = nodeIo,
-): Promise<number> => {
+export const main = async (argv: readonly string[], io: Io = nodeIo): Promise<number> => {
   try {
     return await dispatch(parseCliArgs(argv), io);
   } catch (error) {
@@ -186,9 +169,7 @@ export const main = async (
     // Infra/runtime failure (discovery, fs, config, adapter throws): the
     // contract is a concise message + exit 2 — rethrowing would surface a
     // stack as an unhandled rejection with exit 1 (the findings code).
-    io.err(
-      `error: ${error instanceof Error ? error.message : String(error)}\n`,
-    );
+    io.err(`error: ${error instanceof Error ? error.message : String(error)}\n`);
     return EXIT_ERROR;
   }
 };

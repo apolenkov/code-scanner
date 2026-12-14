@@ -1,10 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type {
-  FileVerdict,
-  RawFindingInput,
-  StoredDetectorResult,
-} from "../index.js";
+import type { FileVerdict, RawFindingInput, StoredDetectorResult } from "../index.js";
 import type { CacheStore } from "./cache.port.js";
 import {
   BASE_CONFIG,
@@ -23,18 +19,13 @@ describe("runScan", () => {
     const files = new Map([["a.ts", { text: "t" }]]);
     const getSpy = vi.fn(() => undefined);
     const setSpy = vi.fn();
-    const oss = detectorStub("oss", () =>
-      okResult([rawFinding("internal-domain", 1, "oss@test")]),
-    );
+    const oss = detectorStub("oss", () => okResult([rawFinding("internal-domain", 1, "oss@test")]));
     const cache: CacheStore = {
       get: getSpy,
       set: setSpy,
       flush: () => Promise.resolve(),
     };
-    await runScan(
-      { ...BASE_CONFIG, streams: ["oss"] },
-      depsFor(files, [oss], cache),
-    );
+    await runScan({ ...BASE_CONFIG, streams: ["oss"] }, depsFor(files, [oss], cache));
     expect(getSpy).toHaveBeenCalledTimes(1);
     expect(setSpy).toHaveBeenCalledTimes(1);
 
@@ -42,10 +33,7 @@ describe("runScan", () => {
     // internally; a mis-wired composer cannot poison the cache.
     getSpy.mockClear();
     setSpy.mockClear();
-    await runScan(
-      { ...BASE_CONFIG, streams: ["oss"], reveal: true },
-      depsFor(files, [oss], cache),
-    );
+    await runScan({ ...BASE_CONFIG, streams: ["oss"], reveal: true }, depsFor(files, [oss], cache));
     expect(getSpy).not.toHaveBeenCalled();
     expect(setSpy).not.toHaveBeenCalled();
     // cacheEnabled=false → same structural bypass.
@@ -110,10 +98,7 @@ describe("runScan", () => {
       ...deps,
       discovery: { list: () => Promise.resolve([entry("link.ts", 0o12_0000)]) },
     };
-    const out = await runScan(
-      { ...BASE_CONFIG, streams: ["oss"] },
-      symlinkDeps,
-    );
+    const out = await runScan({ ...BASE_CONFIG, streams: ["oss"] }, symlinkDeps);
     expect(out.files[0]).toMatchObject({
       verdict: "skipped",
       reason: "symlink",
@@ -129,11 +114,7 @@ describe("runScan", () => {
       ...depsFor(new Map([["ok.ts", { text: "x" }]]), [oss]),
       discovery: {
         list: () =>
-          Promise.resolve([
-            entry("gone.txt"),
-            entry("link.ts", 0o12_0000),
-            entry("ok.ts"),
-          ]),
+          Promise.resolve([entry("gone.txt"), entry("link.ts", 0o12_0000), entry("ok.ts")]),
       },
       fileSource: {
         read: (e) => {
@@ -180,11 +161,7 @@ describe("runScan", () => {
     // group-completed event, no resume keys.
     expect(oss.calls).toEqual(["ok.ts"]);
     expect(completed.map((g) => g.paths)).toEqual([["ok.ts"]]);
-    expect(out.files.map((f) => f.path)).toEqual([
-      "gone.txt",
-      "link.ts",
-      "ok.ts",
-    ]);
+    expect(out.files.map((f) => f.path)).toEqual(["gone.txt", "link.ts", "ok.ts"]);
   });
 
   it("a throwing file source becomes that file's error verdict", async () => {
@@ -233,9 +210,7 @@ describe("runScan", () => {
     };
     // openRun arms the timer before validating streams and runs outside
     // runScan's try/finally, so this throw must still dispose the controller.
-    await expect(
-      runScan({ ...BASE_CONFIG, streams: ["oss"] }, deps),
-    ).rejects.toThrow();
+    await expect(runScan({ ...BASE_CONFIG, streams: ["oss"] }, deps)).rejects.toThrow();
     expect(cancelled).toEqual([5000]);
   });
 
@@ -255,9 +230,9 @@ describe("runScan", () => {
         throw new Error("history write failed");
       },
     };
-    await expect(
-      runScan({ ...BASE_CONFIG, streams: ["oss"] }, deps),
-    ).rejects.toThrow("history write failed");
+    await expect(runScan({ ...BASE_CONFIG, streams: ["oss"] }, deps)).rejects.toThrow(
+      "history write failed",
+    );
     expect(cancelled).toEqual([5000]);
     // The throw lands before the group fanout — nothing is dispatched.
     expect(oss.calls).toEqual([]);

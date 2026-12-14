@@ -42,10 +42,7 @@ const SubtoolLine = ({
     return (
       <p>
         {name} — {lane.word} (via oss:{" "}
-        {tool === "gitleaks"
-          ? "one pass over the repo"
-          : "no per-file progress yet"}
-        )
+        {tool === "gitleaks" ? "one pass over the repo" : "no per-file progress yet"})
       </p>
     );
   }

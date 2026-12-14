@@ -37,10 +37,8 @@ interface StreamRunFingerprint {
   readonly inputFp: string;
 }
 
-const INPUTS_DRIFT_MESSAGE =
-  "stream inputs changed; its saved results cannot be resumed";
-const DETECTOR_DRIFT_MESSAGE =
-  "stream detector changed; its saved results cannot be resumed";
+const INPUTS_DRIFT_MESSAGE = "stream inputs changed; its saved results cannot be resumed";
+const DETECTOR_DRIFT_MESSAGE = "stream detector changed; its saved results cannot be resumed";
 const DETECTOR_FINGERPRINT_REASON = "detector-fingerprint";
 
 /** The latest stream-run is a retry candidate, including completed runs with error tails. Its keys are read only
@@ -121,8 +119,7 @@ export const completedResultsForAdd =
       runs,
       streamKey,
       { streamKey, detectorFp, inputFp },
-      (key, fingerprint) =>
-        store.storedResultsForStream(scanId, key, fingerprint),
+      (key, fingerprint) => store.storedResultsForStream(scanId, key, fingerprint),
     );
 
 /** Tail-retry resume: the latest stream run owns its results, even when
@@ -147,13 +144,7 @@ export const completedResultsForRetry = (
         baseInputFp: scan.configHash,
       });
     }
-    return tailsResultsForRetry(
-      store,
-      scan,
-      savedDetectors,
-      streamKey,
-      detectorFp,
-    );
+    return tailsResultsForRetry(store, scan, savedDetectors, streamKey, detectorFp);
   };
 };
 /** Tail retry without an interrupted stream run (error tails of a

@@ -97,9 +97,7 @@ describe("createHttpApi", () => {
     );
     await expect(api.scan("x")).rejects.toMatchObject({
       code: "unauthorized",
-      message: expect.stringMatching(
-        /link printed.*code-scanner ui/i,
-      ) as unknown,
+      message: expect.stringMatching(/link printed.*code-scanner ui/i) as unknown,
     });
   });
 
@@ -122,9 +120,7 @@ describe("createHttpApi", () => {
       ossTools: undefined,
     } as unknown as AddStreamRequest;
     await api.addStream("s1", request);
-    expect(jsonBody(fetchMock.mock.calls[0]?.[1]?.body)).toBe(
-      '{"detectorId":"agw"}',
-    );
+    expect(jsonBody(fetchMock.mock.calls[0]?.[1]?.body)).toBe('{"detectorId":"agw"}');
   });
 
   it("rejects a scan list whose rows are not summaries", async () => {
@@ -298,9 +294,7 @@ describe("createHttpApi", () => {
       { startLine: 2, endLine: "4" },
     ];
     for (const span of malformed) {
-      const api = createHttpApi(
-        makeFetch({ items: [{ ...makeFinding(), span }], total: 1 }),
-      );
+      const api = createHttpApi(makeFetch({ items: [{ ...makeFinding(), span }], total: 1 }));
       await expect(api.findings("s1", {})).rejects.toMatchObject({
         code: "invalid-response",
       });
@@ -317,9 +311,7 @@ describe("createHttpApi", () => {
     await expect(spanned.findings("s1", {})).resolves.toMatchObject({
       total: 1,
     });
-    const fileLevel = createHttpApi(
-      makeFetch({ items: [makeFinding()], total: 1 }),
-    );
+    const fileLevel = createHttpApi(makeFetch({ items: [makeFinding()], total: 1 }));
     await expect(fileLevel.findings("s1", {})).resolves.toMatchObject({
       total: 1,
     });
@@ -353,9 +345,9 @@ describe("createHttpApi", () => {
       code: "invalid-response",
     });
     const streamed = createHttpApi(makeFetch({ job: "s1-agw" }, 202));
-    await expect(
-      streamed.addStream("s1", { detectorId: "agw" }),
-    ).rejects.toMatchObject({ code: "invalid-response" });
+    await expect(streamed.addStream("s1", { detectorId: "agw" })).rejects.toMatchObject({
+      code: "invalid-response",
+    });
     const exported = createHttpApi(makeFetch({ files: ["a.md"] }, 201));
     await expect(exported.exportReport("s1", "/out")).rejects.toMatchObject({
       code: "invalid-response",
@@ -372,9 +364,7 @@ describe("createHttpApi", () => {
 
 describe("createHttpApi transport errors", () => {
   it("maps a rejected fetch to the API error type", async () => {
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockRejectedValue(new TypeError("fetch failed"));
+    const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("fetch failed"));
     const api = createHttpApi(fetchMock);
 
     // A transport failure has no HTTP status: callers must still get one
@@ -411,10 +401,7 @@ describe("createHttpApi planned", () => {
   });
 
   it("returns null when the server has no planned endpoint", async () => {
-    const fetchMock = makeFetch(
-      { error: { code: "not-found", message: "nope" } },
-      404,
-    );
+    const fetchMock = makeFetch({ error: { code: "not-found", message: "nope" } }, 404);
     const api = createHttpApi(fetchMock);
     await expect(api.planned("s1")).resolves.toBeNull();
   });

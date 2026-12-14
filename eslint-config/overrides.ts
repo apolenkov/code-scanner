@@ -56,10 +56,7 @@ export const overrideConfig: Linter.Config[] = [
 
       // jsx-a11y accessibility rules (recommended preset).
       ...jsxA11y.configs.recommended.rules,
-      "jsx-a11y/no-noninteractive-tabindex": [
-        "error",
-        { roles: ["group", "region"] },
-      ],
+      "jsx-a11y/no-noninteractive-tabindex": ["error", { roles: ["group", "region"] }],
       // Full v7 recommended preset: the classic two rules plus the
       // React-Compiler-powered diagnostics (purity, set-state-in-effect,
       // immutability, refs, …).
@@ -96,13 +93,7 @@ export const overrideConfig: Linter.Config[] = [
   // Tests keep type-aware safety and correctness checks, but product-only
   // structure/style budgets must not steer test design or product delivery.
   {
-    files: [
-      "**/*.test.ts",
-      "**/*.test.tsx",
-      "**/*.spec.ts",
-      "**/*.spec.tsx",
-      "**/__tests__/**",
-    ],
+    files: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx", "**/__tests__/**"],
     // jsx-a11y is registered here because the relaxations below reference its
     // rules by name even outside apps/viewer.
     plugins: { vitest, "jsx-a11y": jsxA11y },
@@ -132,10 +123,7 @@ export const overrideConfig: Linter.Config[] = [
       "vitest/valid-describe-callback": "error",
       "vitest/valid-expect-in-promise": "error",
       ...Object.fromEntries(
-        Object.keys(jsxA11y.configs.recommended.rules).map((rule) => [
-          rule,
-          "off",
-        ]),
+        Object.keys(jsxA11y.configs.recommended.rules).map((rule) => [rule, "off"]),
       ),
       // Tests have no size, function-length or complexity budgets. Their
       // quality is behavioral: useful assertions, deterministic isolation and

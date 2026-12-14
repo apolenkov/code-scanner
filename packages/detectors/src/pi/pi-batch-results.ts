@@ -7,10 +7,7 @@ import type { DetectorResult, ScanDiagnostic } from "@codescan/core";
 
 import { PI_DIAGNOSTICS } from "./pi.constants.js";
 import { splitUsage } from "./pi-batch-pack.js";
-import type {
-  BatchMemberVerification,
-  PiBatchEntry,
-} from "./pi-batch-verdict.js";
+import type { BatchMemberVerification, PiBatchEntry } from "./pi-batch-verdict.js";
 import { excerptDiagnostics, toFinding } from "./pi-verdict-result.js";
 
 export type BatchResultSlots = (DetectorResult | undefined)[];
@@ -57,9 +54,7 @@ const FALLBACK_DIAGNOSTIC: ScanDiagnostic = {
 };
 
 /** Tags a per-file fallback result of a failed package's member. */
-export const withFallbackDiagnostic = (
-  result: DetectorResult,
-): DetectorResult => ({
+export const withFallbackDiagnostic = (result: DetectorResult): DetectorResult => ({
   ...result,
   diagnostics: [...(result.diagnostics ?? []), FALLBACK_DIAGNOSTIC],
 });
@@ -101,18 +96,9 @@ export const distribute = (
     const verification = verifications[index];
     const memberSlot = members[entry.file - 1];
     const share = shares[entry.file - 1];
-    if (
-      verification === undefined ||
-      memberSlot === undefined ||
-      share === undefined
-    ) {
+    if (verification === undefined || memberSlot === undefined || share === undefined) {
       return;
     }
-    slots[memberSlot] = memberResult(
-      verification,
-      share,
-      entry.file === 1,
-      version,
-    );
+    slots[memberSlot] = memberResult(verification, share, entry.file === 1, version);
   });
 };

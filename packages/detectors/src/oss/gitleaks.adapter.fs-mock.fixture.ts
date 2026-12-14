@@ -22,10 +22,7 @@ export const mockNodeFs = async (importOriginal: <T>() => Promise<T>) => {
       data: Parameters<typeof mod.writeFileSync>[1],
       options?: Parameters<typeof mod.writeFileSync>[2],
     ) => {
-      if (
-        fsMock.configWriteFail &&
-        String(path).endsWith("corp-gitleaks.toml")
-      ) {
+      if (fsMock.configWriteFail && String(path).endsWith("corp-gitleaks.toml")) {
         throw new Error("config write failed");
       }
       mod.writeFileSync(path, data, options);
@@ -42,9 +39,7 @@ export const mockNodeFs = async (importOriginal: <T>() => Promise<T>) => {
   };
 };
 
-export const mockNodeFsPromises = async (
-  importOriginal: <T>() => Promise<T>,
-) => {
+export const mockNodeFsPromises = async (importOriginal: <T>() => Promise<T>) => {
   const mod = await importOriginal<typeof import("node:fs/promises")>();
   return {
     ...mod,
@@ -55,10 +50,7 @@ export const mockNodeFsPromises = async (
     ) => {
       // A staging leaf that already exists — what a case/NFC-colliding
       // tracked twin produces on a case-insensitive volume.
-      if (
-        fsMock.collideLeaf !== "" &&
-        String(path).endsWith(`/repo/${fsMock.collideLeaf}`)
-      ) {
+      if (fsMock.collideLeaf !== "" && String(path).endsWith(`/repo/${fsMock.collideLeaf}`)) {
         throw Object.assign(new Error("EEXIST"), { code: "EEXIST" });
       }
       const handle = await mod.open(path, flags, mode);
@@ -72,22 +64,13 @@ export const mockNodeFsPromises = async (
                     get: (statTarget, statKey) =>
                       statKey === "size"
                         ? 0
-                        : (Reflect.get(
-                            statTarget,
-                            statKey,
-                            statTarget,
-                          ) as unknown),
+                        : (Reflect.get(statTarget, statKey, statTarget) as unknown),
                   })
                 : stat;
             };
           }
           if (key === "read") {
-            return (
-              buffer: Buffer,
-              offset: number,
-              length: number,
-              position: number | null,
-            ) => {
+            return (buffer: Buffer, offset: number, length: number, position: number | null) => {
               fsMock.readRequested += length;
               return target.read(buffer, offset, length, position);
             };

@@ -4,10 +4,7 @@
 import type { ScanDiagnostic } from "@codescan/core";
 
 import type { DepthSkip, ErrSkip } from "./gitleaks-depth.js";
-import {
-  incompleteArchivesFromDepth,
-  incompletePathsFromErr,
-} from "./gitleaks-depth.js";
+import { incompleteArchivesFromDepth, incompletePathsFromErr } from "./gitleaks-depth.js";
 
 const DIAG_COLLISION = "oss-gitleaks-stage-collision";
 

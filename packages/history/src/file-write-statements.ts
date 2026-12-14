@@ -10,16 +10,13 @@ import { FINDING_ENGINE_IDS, FINDING_RULE_IDS } from "@codescan/core";
 // decoder validates against the same lists, so a new id is kept by the
 // conflict-merge here instead of being filtered out by a stale literal.
 // Package constants only — never user input in SQL text.
-const sqlInList = (ids: readonly string[]): string =>
-  ids.map((id) => `'${id}'`).join(", ");
+const sqlInList = (ids: readonly string[]): string => ids.map((id) => `'${id}'`).join(", ");
 
 const ENGINE_ID_LIST = sqlInList(FINDING_ENGINE_IDS);
 const RULE_ID_LIST = sqlInList(FINDING_RULE_IDS);
 
 /** Every prepared statement createFileWrites' methods close over. */
-export type FileWriteStatements = Readonly<
-  ReturnType<typeof prepareFileWriteStatements>
->;
+export type FileWriteStatements = Readonly<ReturnType<typeof prepareFileWriteStatements>>;
 
 // Separate OSS substreams can share a stable finding id; union their safe engines.
 const INSERT_FINDING_SQL = `INSERT INTO findings (scan_id, finding_id, kind, severity,
@@ -96,9 +93,7 @@ const SUPERSEDE_SQL = `UPDATE findings SET superseded = 1
 
 const prepareFindings = (db: DatabaseSync) => ({
   insertFinding: db.prepare(INSERT_FINDING_SQL),
-  runStreamKey: db.prepare(
-    "SELECT detector_id FROM scan_runs WHERE id = ? AND kind = 'stream'",
-  ),
+  runStreamKey: db.prepare("SELECT detector_id FROM scan_runs WHERE id = ? AND kind = 'stream'"),
   supersedeFindings: db.prepare(SUPERSEDE_SQL),
   pathFlagged: db.prepare(PATH_FLAGGED_SQL),
 });
@@ -157,9 +152,7 @@ const prepareRunRows = (db: DatabaseSync) => ({
        AND substr(resume_key, -length(?) - 1) = '|' || ?
        AND resume_key <> ?`,
   ),
-  activeRunById: db.prepare(
-    "SELECT scan_id, status FROM scan_runs WHERE id = ?",
-  ),
+  activeRunById: db.prepare("SELECT scan_id, status FROM scan_runs WHERE id = ?"),
 });
 
 /** All statements createFileWrites' methods close over. */

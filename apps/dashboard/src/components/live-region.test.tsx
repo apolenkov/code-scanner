@@ -19,8 +19,7 @@ describe("useLiveText", () => {
 
   it("announces an external note at once, without waiting for a tick", () => {
     const { result, rerender } = renderHook(
-      ({ candidate, external }: Props) =>
-        useLiveText(candidate, false, external),
+      ({ candidate, external }: Props) => useLiveText(candidate, false, external),
       { initialProps: { candidate: "10 of 100 files", external: "" } },
     );
     expect(result.current).toBe("10 of 100 files");
@@ -33,8 +32,7 @@ describe("useLiveText", () => {
 
   it("does not bring a sticky note back once progress has moved on", () => {
     const { result, rerender } = renderHook(
-      ({ candidate, external }: Props) =>
-        useLiveText(candidate, false, external),
+      ({ candidate, external }: Props) => useLiveText(candidate, false, external),
       { initialProps: { candidate: "10 of 100 files", external: "" } },
     );
     rerender({ candidate: "10 of 100 files", external: "Copied" });
@@ -57,8 +55,7 @@ describe("useLiveText", () => {
 
   it("publishes the latest progress while candidates change every half second", () => {
     const { result, rerender } = renderHook(
-      ({ candidate, external }: Props) =>
-        useLiveText(candidate, false, external),
+      ({ candidate, external }: Props) => useLiveText(candidate, false, external),
       {
         initialProps: { candidate: "0 of 100 files", external: "" },
         reactStrictMode: true,
@@ -78,13 +75,8 @@ describe("useLiveText", () => {
 
   it("keeps a pending lane announcement when only progress changes before delivery", async () => {
     const { result, rerender } = renderHook(
-      ({
-        candidate,
-        eventKey,
-      }: {
-        readonly candidate: string;
-        readonly eventKey: string;
-      }) => useLiveText(candidate, false, "", eventKey),
+      ({ candidate, eventKey }: { readonly candidate: string; readonly eventKey: string }) =>
+        useLiveText(candidate, false, "", eventKey),
       {
         initialProps: {
           candidate: "10 of 100 files, running",

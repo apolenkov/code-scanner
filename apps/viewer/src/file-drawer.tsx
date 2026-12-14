@@ -34,8 +34,7 @@ const ERROR_LABELS: Readonly<Record<string, string>> = {
   "file-stat-failed": "File metadata could not be read",
   "file-changed": "File changed during the scan",
   "detector-error": "A detector could not check this file",
-  "pi-context-exceeded":
-    "A window of this file exceeds the model's context window",
+  "pi-context-exceeded": "A window of this file exceeds the model's context window",
 };
 
 /** Never display arbitrary report text as an outcome explanation. */
@@ -55,9 +54,7 @@ const outcomeReason = (file: ViewerFile): string | null => {
 
 const FileOutcome = ({ file }: { readonly file: ViewerFile }) => {
   const reason = outcomeReason(file);
-  return reason === null ? null : (
-    <p className="mt-2 text-xs text-zinc-400">{reason}</p>
-  );
+  return reason === null ? null : <p className="mt-2 text-xs text-zinc-400">{reason}</p>;
 };
 
 const FileIdentity = ({
@@ -72,9 +69,7 @@ const FileIdentity = ({
       {file.path}
     </span>
     <VerdictBadge verdict={file.verdict} />
-    {file.piStatus !== undefined && (
-      <VerdictBadge verdict={piStatusLabel(file.piStatus)} />
-    )}
+    {file.piStatus !== undefined && <VerdictBadge verdict={piStatusLabel(file.piStatus)} />}
     <button
       type="button"
       onClick={onClose}

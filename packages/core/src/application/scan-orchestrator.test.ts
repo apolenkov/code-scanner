@@ -84,9 +84,11 @@ describe("runScan", () => {
     const firstPiCall = calls.findIndex((call) => call.startsWith("pi:"));
     expect(firstPiCall).toBe(files.size);
     expect(calls.slice(firstPiCall)).toEqual(["pi:a.ts", "pi:b.ts", "pi:c.ts"]);
-    expect(out.files.map(({ piSelectionReason }) => piSelectionReason)).toEqual(
-      ["full-mode", "full-mode", "full-mode"],
-    );
+    expect(out.files.map(({ piSelectionReason }) => piSelectionReason)).toEqual([
+      "full-mode",
+      "full-mode",
+      "full-mode",
+    ]);
   });
 
   it("captures the sorted file manifest before reading and hashes before dispatch", async () => {
@@ -112,9 +114,7 @@ describe("runScan", () => {
       onDiscoveredEntries: (entries) => {
         events.push("manifest");
         expect(entries.map(({ path }) => path)).toEqual(["a.ts", "b.ts"]);
-        expect(
-          entries.every((entry) => entry.absPath.startsWith("/repo/")),
-        ).toBe(true);
+        expect(entries.every((entry) => entry.absPath.startsWith("/repo/"))).toBe(true);
       },
       onReadPhaseHashes: (entries) => {
         events.push("hashes");
@@ -129,18 +129,8 @@ describe("runScan", () => {
 
     // Pass 1 reads all files before the hash snapshot; each group then
     // re-reads its file right before the detector call (interleaved).
-    expect(events.slice(0, 4)).toEqual([
-      "manifest",
-      "read:a.ts",
-      "read:b.ts",
-      "hashes",
-    ]);
-    expect([...events.slice(4)].sort()).toEqual([
-      "detector",
-      "detector",
-      "read:a.ts",
-      "read:b.ts",
-    ]);
+    expect(events.slice(0, 4)).toEqual(["manifest", "read:a.ts", "read:b.ts", "hashes"]);
+    expect([...events.slice(4)].sort()).toEqual(["detector", "detector", "read:a.ts", "read:b.ts"]);
   });
 
   it("records the manifest and read hashes when stop prevents detector dispatch", async () => {
@@ -209,9 +199,8 @@ describe("runScan", () => {
     const error = new Error("snapshot failed");
     const oss = detectorStub("oss", () => okResult([]));
     const base = depsFor(files, [oss]);
-    const read = vi.fn(
-      (discovered: DiscoveredEntry, options: ReadFileItemOptions) =>
-        base.fileSource.read(discovered, options),
+    const read = vi.fn((discovered: DiscoveredEntry, options: ReadFileItemOptions) =>
+      base.fileSource.read(discovered, options),
     );
     const deps = {
       ...base,
@@ -251,13 +240,8 @@ describe("runScan", () => {
       ["b.ts", { text: "b" }],
       ["a.ts", { text: "a" }],
     ]);
-    const oss = detectorStub("oss", () =>
-      okResult([rawFinding("internal-domain", 1, "oss@test")]),
-    );
-    const out = await runScan(
-      { ...BASE_CONFIG, streams: ["oss"] },
-      depsFor(files, [oss]),
-    );
+    const oss = detectorStub("oss", () => okResult([rawFinding("internal-domain", 1, "oss@test")]));
+    const out = await runScan({ ...BASE_CONFIG, streams: ["oss"] }, depsFor(files, [oss]));
     expect(out.files.map((f) => f.path)).toEqual(["a.ts", "b.ts"]);
     expect(out.files.every((f) => f.verdict === "flagged")).toBe(true);
     expect(out.findings).toHaveLength(2);
@@ -274,14 +258,9 @@ describe("runScan", () => {
       ["good.ts", { text: "y" }],
     ]);
     const oss = detectorStub("oss", (input) =>
-      input.item.path === "bad.ts"
-        ? { status: "error", code: "oss-boom" }
-        : okResult([]),
+      input.item.path === "bad.ts" ? { status: "error", code: "oss-boom" } : okResult([]),
     );
-    const out = await runScan(
-      { ...BASE_CONFIG, streams: ["oss"] },
-      depsFor(files, [oss]),
-    );
+    const out = await runScan({ ...BASE_CONFIG, streams: ["oss"] }, depsFor(files, [oss]));
     const bad = out.files.find((f) => f.path === "bad.ts");
     const good = out.files.find((f) => f.path === "good.ts");
     expect(bad?.verdict).toBe("error");
@@ -295,19 +274,11 @@ describe("runScan", () => {
       ["a/x.ts", { text: "same", sha: "dupsha" }],
       ["b/y.ts", { text: "same", sha: "dupsha" }],
     ]);
-    const oss = detectorStub("oss", () =>
-      okResult([rawFinding("internal-domain", 1, "oss@test")]),
-    );
-    const out = await runScan(
-      { ...BASE_CONFIG, streams: ["oss"] },
-      depsFor(files, [oss]),
-    );
+    const oss = detectorStub("oss", () => okResult([rawFinding("internal-domain", 1, "oss@test")]));
+    const out = await runScan({ ...BASE_CONFIG, streams: ["oss"] }, depsFor(files, [oss]));
     expect(oss.calls).toHaveLength(1);
     const f = out.findings[0];
-    expect([...(f?.paths ?? [])].sort((a, b) => a.localeCompare(b))).toEqual([
-      "a/x.ts",
-      "b/y.ts",
-    ]);
+    expect([...(f?.paths ?? [])].sort((a, b) => a.localeCompare(b))).toEqual(["a/x.ts", "b/y.ts"]);
     expect(out.files.every((v) => v.verdict === "flagged")).toBe(true);
     // Coverage counts files, not dedupe groups: one scan covered both paths.
     expect(out.coverage.oss).toEqual({ checked: 2, skipped: 0, errors: 0 });
@@ -323,23 +294,16 @@ describe("runScan", () => {
       flush: () => Promise.resolve(),
     };
     const oss = detectorStub("oss", () => okResult([]));
-    const out = await runScan(
-      { ...BASE_CONFIG, streams: ["oss"] },
-      depsFor(files, [oss], cache),
-    );
+    const out = await runScan({ ...BASE_CONFIG, streams: ["oss"] }, depsFor(files, [oss], cache));
     expect(oss.calls).toHaveLength(0);
     expect(setSpy).not.toHaveBeenCalled();
     // id and paths are recomputed for the current group (a.ts, not old.ts).
     expect(out.findings[0]?.paths).toEqual(["a.ts"]);
-    expect(out.findings[0]?.id).toBe(
-      finding("a.ts", "internal-domain", 3, "oss").id,
-    );
+    expect(out.findings[0]?.id).toBe(finding("a.ts", "internal-domain", 3, "oss").id);
   });
 
   it("rechecks an empty OSS cache entry after its detector version changes", async () => {
-    const files = new Map([
-      ["a.ts", { text: "same content", sha: "same-content-sha" }],
-    ]);
+    const files = new Map([["a.ts", { text: "same content", sha: "same-content-sha" }]]);
     const values = new Map<string, StoredDetectorResult>();
     const cache: CacheStore = {
       get: (key) => values.get(key),
@@ -358,9 +322,7 @@ describe("runScan", () => {
     expect([...values.values()]).toEqual([{ findings: [] }]);
 
     const current = {
-      ...detectorStub("oss", () =>
-        okResult([rawFinding("internal-domain", 1, "oss@0.1.1")]),
-      ),
+      ...detectorStub("oss", () => okResult([rawFinding("internal-domain", 1, "oss@0.1.1")])),
       version: "oss@0.1.1",
     };
     const second = await runScan(
@@ -369,9 +331,7 @@ describe("runScan", () => {
     );
 
     expect(current.calls).toEqual(["a.ts"]);
-    expect(second.findings.map((entry) => entry.kind)).toEqual([
-      "internal-domain",
-    ]);
+    expect(second.findings.map((entry) => entry.kind)).toEqual(["internal-domain"]);
     expect(values.size).toBe(2);
   });
 });

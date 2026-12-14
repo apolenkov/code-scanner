@@ -5,18 +5,13 @@
 // (exhausted) retry round; absent when unknown.
 
 import type { DetectorId } from "@codescan/core";
-import type {
-  HistoryFileRow,
-  HistoryScanStatus,
-  ScanRunRecord,
-} from "@codescan/history";
+import type { HistoryFileRow, HistoryScanStatus, ScanRunRecord } from "@codescan/history";
 
 import { neverRead, statusForCoverage } from "./read-coverage.js";
 import type { RunManager } from "./run-operations.js";
 
 export interface GateDto {
-  readonly state:
-    "running" | "ok" | "errors" | "skipped" | "awaiting-finish" | "retrying";
+  readonly state: "running" | "ok" | "errors" | "skipped" | "awaiting-finish" | "retrying";
   readonly errors: number;
   readonly pendingFiles: number;
   readonly attempt?: number;
@@ -57,8 +52,7 @@ const tallyFor = (
   let retryable = 0;
   for (const row of files) {
     const stored = row.streams.get(stream);
-    if (stored === undefined || statusForCoverage(row, stored) !== "error")
-      continue;
+    if (stored === undefined || statusForCoverage(row, stored) !== "error") continue;
     errors += 1;
     retryable += Number(stored === "error");
     if (row.errorCode !== undefined) {
@@ -76,11 +70,7 @@ const tallyFor = (
   };
 };
 
-const isTailRow = (
-  row: HistoryFileRow,
-  stream: string,
-  skipped: readonly string[],
-): boolean => {
+const isTailRow = (row: HistoryFileRow, stream: string, skipped: readonly string[]): boolean => {
   // A known read failure produced no stream verdict at all: no retry can
   // pick it up, so it is an error in coverage but never a pending tail —
   // not even for a stream missing from the row (spec dashboard-history-gates).
@@ -103,16 +93,12 @@ const pendingFor = (
   return tails + Math.max(0, total - files.length);
 };
 
-const retryRunActive = (
-  runs: readonly ScanRunRecord[],
-  stream: string,
-): boolean =>
+const retryRunActive = (runs: readonly ScanRunRecord[], stream: string): boolean =>
   runs.some(
     (run) =>
       run.kind === "stream" &&
       run.status === "running" &&
-      (run.streamKey === stream ||
-        (stream === "oss" && run.streamKey?.startsWith("oss") === true)),
+      (run.streamKey === stream || (stream === "oss" && run.streamKey?.startsWith("oss") === true)),
   );
 
 const gateState = (args: {
@@ -139,8 +125,7 @@ const gateAttempt = (
   retryAttempts: ReadonlyMap<string, number> | undefined,
 ): Pick<GateDto, "attempt" | "maxAttempts"> => {
   const round = retryAttempts?.get(stream);
-  const budget =
-    maxAttempts === undefined || maxAttempts <= 0 ? undefined : maxAttempts;
+  const budget = maxAttempts === undefined || maxAttempts <= 0 ? undefined : maxAttempts;
   if (round !== undefined) {
     return {
       attempt: round,
@@ -170,12 +155,7 @@ export const computeGates = (input: GatesInput): Record<string, GateDto> => {
   const gates = Object.create(null) as Record<string, GateDto>;
   for (const stream of streams) {
     const { errors, retryable, lastError } = tallyFor(input.files, stream);
-    const pendingFiles = pendingFor(
-      input.files,
-      stream,
-      input.skipped,
-      input.manifestTotal,
-    );
+    const pendingFiles = pendingFor(input.files, stream, input.skipped, input.manifestTotal);
     gates[stream] = {
       state: gateState({
         skipped: input.skipped.includes(stream),
@@ -200,15 +180,10 @@ export const computeGates = (input: GatesInput): Record<string, GateDto> => {
 interface GatesStore {
   readonly consolidatedFiles: (scanId: string) => readonly HistoryFileRow[];
   readonly scanRuns: (scanId: string) => readonly ScanRunRecord[];
-  readonly manifest?: (
-    scanId: string,
-  ) => readonly { readonly path: string }[] | undefined;
+  readonly manifest?: (scanId: string) => readonly { readonly path: string }[] | undefined;
 }
 
-type GatesManager = Pick<
-  RunManager,
-  "progress" | "retryAttempts" | "retryMaxAttempts"
->;
+type GatesManager = Pick<RunManager, "progress" | "retryAttempts" | "retryMaxAttempts">;
 
 interface GatesRecord {
   readonly id: string;
@@ -236,9 +211,7 @@ export const gatesForScan = (
     status: record.status,
     skipped: record.streamState?.skipped ?? [],
     live: live !== undefined,
-    ...(manager?.retryMaxAttempts === undefined
-      ? {}
-      : { maxAttempts: manager.retryMaxAttempts }),
+    ...(manager?.retryMaxAttempts === undefined ? {} : { maxAttempts: manager.retryMaxAttempts }),
     ...(attempts === undefined ? {} : { retryAttempts: attempts }),
     ...(manifest === undefined ? {} : { manifestTotal: manifest.length }),
   });

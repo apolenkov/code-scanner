@@ -50,14 +50,9 @@ describe("several batching streams", () => {
     const files = small(2);
     const cache = memoryCache();
     // f001 already has a agw result; only the second stream still needs it.
-    cache.set(
-      cacheKey(
-        `sha-f001.txt-${files.get("f001.txt") ?? ""}`,
-        "agw@test",
-        "cfg",
-      ),
-      { findings: [] },
-    );
+    cache.set(cacheKey(`sha-f001.txt-${files.get("f001.txt") ?? ""}`, "agw@test", "cfg"), {
+      findings: [],
+    });
     const agw = batchDetector();
     const oss = batchDetector({ id: "oss" });
     await twoPhaseOne(files, agw, oss, {}, { cache });
@@ -151,10 +146,7 @@ describe("pi stream batching", () => {
     const changed = new Map(small(8));
     changed.set("f005.txt", "SECRET changed");
     const second = batchDetector({ id: "pi", provenance: PINNED_PI });
-    const outcome = await runScan(
-      PI_CONFIG,
-      depsFor(changed, second.detector, { cache }),
-    );
+    const outcome = await runScan(PI_CONFIG, depsFor(changed, second.detector, { cache }));
     // A one-member unit takes the ordinary path — cache isolation is per
     // file. Cache hits still count as checked coverage.
     expect(second.batches).toEqual([]);

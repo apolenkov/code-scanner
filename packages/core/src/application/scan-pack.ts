@@ -19,17 +19,12 @@ import type { DispatchScope } from "./scan-dispatch.js";
 import type { BatchStream } from "./scan-pack-plan.js";
 import { needsBatchScan } from "./scan-pack-plan.js";
 import { abortedOutcome, rereadGroup } from "./scan-pipeline.js";
-import {
-  batchSafely,
-  isStreamAborted,
-  signalForStream,
-} from "./scan-stream-control.js";
+import { batchSafely, isStreamAborted, signalForStream } from "./scan-stream-control.js";
 import { readFailureOutcome } from "./scan-stream-resume.js";
 import type { DedupeGroup, GroupScan } from "./scan-types.js";
 import type { Semaphore } from "./semaphore.js";
 
-const aborted = (scope: DispatchScope): boolean =>
-  scope.runDeps.signal?.aborted === true;
+const aborted = (scope: DispatchScope): boolean => scope.runDeps.signal?.aborted === true;
 
 /** A stream skipped mid-run must not start its shared call: without
  * this gate the ordinary per-group path would still record it, but the
@@ -70,16 +65,12 @@ const readMembers = async (
   out: Prescanned,
 ): Promise<readonly ReadMember[]> => {
   const reads = await Promise.all(
-    groups.map((group) =>
-      rereadGroup(group, scope.config, scope.runDeps, filesSem),
-    ),
+    groups.map((group) => rereadGroup(group, scope.config, scope.runDeps, filesSem)),
   );
   return reads.flatMap(({ item, failure }, index): ReadMember[] => {
     const group = groups[index];
     if (group === undefined) return [];
-    const neededBy = streams.filter((stream) =>
-      needsBatchScan(group, stream, piEligible, scope),
-    );
+    const neededBy = streams.filter((stream) => needsBatchScan(group, stream, piEligible, scope));
     if (item !== undefined) {
       return neededBy.length === 0 ? [] : [{ group, item, streams: neededBy }];
     }
@@ -103,14 +94,8 @@ const memberCacheKey = (
   stream: BatchStream,
   scope: DispatchScope,
 ): string | undefined =>
-  stream.detector.id !== "pi" ||
-  canReusePiResult(stream.detector.piReviewProvenance)
-    ? cacheKeyFor(
-        group.canonical.sha256,
-        stream.detector,
-        scope.config.configHash,
-        group.paths,
-      )
+  stream.detector.id !== "pi" || canReusePiResult(stream.detector.piReviewProvenance)
+    ? cacheKeyFor(group.canonical.sha256, stream.detector, scope.config.configHash, group.paths)
     : undefined;
 
 /** A member's stream outcome from the shared result. The cache write is
@@ -152,8 +137,7 @@ const callBatch = async (
   members: readonly ReadMember[],
   scope: DispatchScope,
 ): Promise<
-  | { readonly results: readonly DetectorResult[]; readonly elapsed: number }
-  | undefined
+  { readonly results: readonly DetectorResult[]; readonly elapsed: number } | undefined
 > => {
   if (aborted(scope) || scope.stop.check() !== undefined) return undefined;
   const started = monotonicNow(scope.runDeps);
@@ -186,13 +170,7 @@ const prescanStream = async (
       out,
       member.group,
       stream,
-      memberOutcome(
-        member,
-        result,
-        stream,
-        scope,
-        timed.elapsed / subset.length,
-      ),
+      memberOutcome(member, result, stream, scope, timed.elapsed / subset.length),
     );
   }
 };
@@ -212,14 +190,7 @@ const prescanPack = async (
   filesSem: Semaphore,
 ): Promise<Prescanned> => {
   const out: Prescanned = new Map();
-  const members = await readMembers(
-    groups,
-    streams,
-    piEligible,
-    scope,
-    filesSem,
-    out,
-  );
+  const members = await readMembers(groups, streams, piEligible, scope, filesSem, out);
   for (const stream of streams) {
     await prescanStream(members, stream, scope, out);
   }
@@ -252,25 +223,14 @@ export const runUnit = async (
   run: RunMember,
   filesSem: Semaphore,
 ): Promise<Settled[]> => {
-  const gated =
-    scope.hasFailed() ||
-    scope.hasSinkFailed() ||
-    scope.stop.check() !== undefined;
+  const gated = scope.hasFailed() || scope.hasSinkFailed() || scope.stop.check() !== undefined;
   if (streams.length === 0 || members.length === 1 || gated) {
     return Promise.all(members.map((group) => settle(run(group))));
   }
   try {
-    const shared = await prescanPack(
-      members,
-      streams,
-      piEligible,
-      scope,
-      filesSem,
-    );
+    const shared = await prescanPack(members, streams, piEligible, scope, filesSem);
     return await Promise.all(
-      members.map((group) =>
-        settle(run(group, shared.get(group.canonical.sha256))),
-      ),
+      members.map((group) => settle(run(group, shared.get(group.canonical.sha256)))),
     );
   } catch (error) {
     scope.failFast.error ??= error;

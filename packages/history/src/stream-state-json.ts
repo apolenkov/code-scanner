@@ -22,10 +22,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 /** Strict decoder for scans.stream_state_json: NULL means no skipped
  * stream. Unknown top-level keys are ignored (forward compatibility);
  * anything else throws. */
-export const decodeStreamState = (
-  raw: SQLOutputValue,
-  ctx: string,
-): StreamState | undefined => {
+export const decodeStreamState = (raw: SQLOutputValue, ctx: string): StreamState | undefined => {
   if (raw === null) {
     return undefined;
   }
@@ -37,8 +34,7 @@ export const decodeStreamState = (
   if (
     skipped.length !== parsed.skipped.length ||
     !skipped.every(
-      (entry): entry is string =>
-        typeof entry === "string" && SAFE_STREAM_ID.test(entry),
+      (entry): entry is string => typeof entry === "string" && SAFE_STREAM_ID.test(entry),
     )
   ) {
     throw new Error(`history: ${ctx} holds invalid stream_state_json`);

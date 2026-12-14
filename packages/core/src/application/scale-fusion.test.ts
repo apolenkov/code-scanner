@@ -31,7 +31,5 @@ it("fuses a very long list of one file and kind in seconds", () => {
   const merged = fuseFindings(members);
 
   expect(performance.now() - started).toBeLessThan(LIMIT_MS);
-  expect(merged.map((finding) => finding.span)).toEqual([
-    { startLine: 1, endLine: FINDINGS + 1 },
-  ]);
+  expect(merged.map((finding) => finding.span)).toEqual([{ startLine: 1, endLine: FINDINGS + 1 }]);
 });

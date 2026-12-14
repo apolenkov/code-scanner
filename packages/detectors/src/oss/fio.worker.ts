@@ -31,9 +31,7 @@ interface OutMatch {
 
 // Tinypool reserves workerData[0] for itself; user data comes via the getter.
 const init = Tinypool.workerData as WorkerInit;
-const patterns = init.patterns.map(
-  (spec) => new RegExp(spec.source, spec.flags),
-);
+const patterns = init.patterns.map((spec) => new RegExp(spec.source, spec.flags));
 const stoplist = new Set(init.stoplist);
 const rosterKeys = new Set(init.rosterKeys);
 
@@ -74,9 +72,7 @@ const keyOf = (words: readonly string[]): string | undefined => {
     return undefined;
   }
   const nameInitial =
-    full.length > 1 && initials.length === 0
-      ? (full[0] ?? "").slice(0, SINGLE_CHAR)
-      : "";
+    full.length > 1 && initials.length === 0 ? (full[0] ?? "").slice(0, SINGLE_CHAR) : "";
   return `${surname}|${(initials + nameInitial).split("").sort(compareChars).join("")}`;
 };
 
@@ -100,8 +96,7 @@ const toMatch = (
     excerpt,
     startLine: lineAt(starts, start),
     endLine: lineAt(starts, start + excerpt.length),
-    confidence:
-      candidate !== undefined && rosterKeys.has(candidate) ? "high" : "low",
+    confidence: candidate !== undefined && rosterKeys.has(candidate) ? "high" : "low",
   };
 };
 

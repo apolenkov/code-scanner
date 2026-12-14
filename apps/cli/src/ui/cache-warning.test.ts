@@ -27,10 +27,7 @@ describe("UI cache permission warning", { timeout: 30_000 }, () => {
   it("sends one notice per run and keeps capture failures nonfatal", async () => {
     const f = await queueFixture();
     fixtures.push(f);
-    const real =
-      await vi.importActual<typeof import("node:fs/promises")>(
-        "node:fs/promises",
-      );
+    const real = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
     const cacheDir = join(f.root, "cache");
     vi.mocked(chmod).mockImplementation((path, mode) =>
       typeof path === "string" && path.startsWith(cacheDir)
@@ -81,15 +78,10 @@ describe("UI cache permission warning", { timeout: 30_000 }, () => {
         join(f.repo, "code-scanner.config.json"),
         JSON.stringify({ cache: { enabled: true, dir: cacheDir } }),
       );
-      const real =
-        await vi.importActual<typeof import("node:fs/promises")>(
-          "node:fs/promises",
-        );
+      const real = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
       vi.mocked(chmod).mockImplementation((path, mode) =>
         path === cacheDir
-          ? Promise.reject(
-              Object.assign(new Error("synthetic-private-error"), { code }),
-            )
+          ? Promise.reject(Object.assign(new Error("synthetic-private-error"), { code }))
           : real.chmod(path, mode),
       );
       const warn = vi.fn();
@@ -102,33 +94,23 @@ describe("UI cache permission warning", { timeout: 30_000 }, () => {
       });
       await vi.waitFor(() => expect(f.waiting).toHaveLength(1));
       f.waiting[0]?.();
-      await vi.waitFor(() =>
-        expect(f.store.getScan(id)?.status).toBe("completed"),
-      );
+      await vi.waitFor(() => expect(f.store.getScan(id)?.status).toBe("completed"));
       expect(warn).toHaveBeenCalledExactlyOnceWith(
         "Cache directory permissions could not be restricted to 0700. Check the cache directory permissions.",
       );
-      expect(
-        decodeScanSummary(f.store.getScan(id)?.summary).cachePermissionsWarning,
-      ).toBe(true);
+      expect(decodeScanSummary(f.store.getScan(id)?.summary).cachePermissionsWarning).toBe(true);
       const scan = f.store.getScan(id);
       if (scan === undefined) throw new Error("expected completed scan");
-      expect(
-        buildScanDetail(uiReadStoreFrom(f.store), manager, scan)
-          .cachePermissionsWarning,
-      ).toBe(true);
+      expect(buildScanDetail(uiReadStoreFrom(f.store), manager, scan).cachePermissionsWarning).toBe(
+        true,
+      );
       const reopened = openHistory(f.historyPath);
       try {
-        expect(
-          decodeScanSummary(reopened.getScan(id)?.summary)
-            .cachePermissionsWarning,
-        ).toBe(true);
+        expect(decodeScanSummary(reopened.getScan(id)?.summary).cachePermissionsWarning).toBe(true);
         expect(JSON.stringify(reopened.getScan(id)?.summary)).not.toMatch(
           /synthetic-cache-sensitive-path|synthetic-private-error|EPERM|EACCES/,
         );
-        expect(JSON.stringify(reopened.getScan(id)?.summary)).not.toContain(
-          f.root,
-        );
+        expect(JSON.stringify(reopened.getScan(id)?.summary)).not.toContain(f.root);
       } finally {
         reopened.close();
       }

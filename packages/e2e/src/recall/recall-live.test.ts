@@ -55,13 +55,7 @@ const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
 const ENV_KEYS = ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "NO_PROXY"];
 
 describe.skipIf(
-  !(
-    LIVE &&
-    PI_PROVIDER_ID !== "" &&
-    PI_MODEL_ID !== "" &&
-    PI_KEY !== undefined &&
-    PI_KEY !== ""
-  ),
+  !(LIVE && PI_PROVIDER_ID !== "" && PI_MODEL_ID !== "" && PI_KEY !== undefined && PI_KEY !== ""),
 )("recall corpus — live Pi measurement", () => {
   let corpus: WrittenRecallCorpus;
   let domainsFile: string;
@@ -136,9 +130,7 @@ describe.skipIf(
     );
     const recall = computeRecallReport({
       labels: corpus.labels,
-      cleanPaths: corpus.files
-        .filter((file) => file.clean)
-        .map((file) => file.path),
+      cleanPaths: corpus.files.filter((file) => file.clean).map((file) => file.path),
       findings: report.findings,
       streams: metricStreams,
     });
@@ -158,9 +150,7 @@ describe.skipIf(
     expect(report.piChecked).toBeGreaterThan(0);
   };
 
-  it("--streams pi", { timeout: SCAN_TIMEOUT_MS }, async () =>
-    measure("pi", ["pi"]),
-  );
+  it("--streams pi", { timeout: SCAN_TIMEOUT_MS }, async () => measure("pi", ["pi"]));
 
   it("--streams oss,pi", { timeout: SCAN_TIMEOUT_MS }, async () =>
     measure("oss,pi", ["oss", "pi", "merged"]),

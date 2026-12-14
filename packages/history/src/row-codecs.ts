@@ -28,15 +28,11 @@ export const asInt = (value: SQLOutputValue, ctx: string): number => {
   return value;
 };
 
-export const optString = (
-  value: SQLOutputValue,
-  ctx: string,
-): string | undefined => (value === null ? undefined : asString(value, ctx));
+export const optString = (value: SQLOutputValue, ctx: string): string | undefined =>
+  value === null ? undefined : asString(value, ctx);
 
-export const optInt = (
-  value: SQLOutputValue,
-  ctx: string,
-): number | undefined => (value === null ? undefined : asInt(value, ctx));
+export const optInt = (value: SQLOutputValue, ctx: string): number | undefined =>
+  value === null ? undefined : asInt(value, ctx);
 
 export const parseJson = (raw: string, ctx: string): unknown => {
   try {
@@ -46,30 +42,18 @@ export const parseJson = (raw: string, ctx: string): unknown => {
   }
 };
 
-export const asStringList = (
-  value: unknown,
-  ctx: string,
-): readonly string[] => {
-  if (
-    !Array.isArray(value) ||
-    !value.every((item) => typeof item === "string")
-  ) {
+export const asStringList = (value: unknown, ctx: string): readonly string[] => {
+  if (!Array.isArray(value) || !value.every((item) => typeof item === "string")) {
     throw new Error(`history: ${ctx} is not a string array`);
   }
   return value;
 };
 
 /** Narrows a stored string to a supported enum member. */
-export const oneOf = <T extends string>(
-  value: string,
-  allowed: readonly T[],
-  ctx: string,
-): T => {
+export const oneOf = <T extends string>(value: string, allowed: readonly T[], ctx: string): T => {
   const hit = allowed.find((candidate) => candidate === value);
   if (hit === undefined) {
-    throw new Error(
-      `history: ${ctx} holds unexpected ${JSON.stringify(value)}`,
-    );
+    throw new Error(`history: ${ctx} holds unexpected ${JSON.stringify(value)}`);
   }
   return hit;
 };

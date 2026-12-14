@@ -10,6 +10,4 @@ export const isForeignKeyEnv = (
   customDetectors: readonly CustomDetectorSpec[],
 ): boolean =>
   SCANNER_ENV.test(name) ||
-  customDetectors.some((spec) =>
-    Object.values(spec.headersEnv ?? {}).includes(name),
-  );
+  customDetectors.some((spec) => Object.values(spec.headersEnv ?? {}).includes(name));

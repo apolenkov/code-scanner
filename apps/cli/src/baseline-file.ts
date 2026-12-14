@@ -22,8 +22,7 @@ export class BaselineFileError extends Error {
   override readonly name = "BaselineFileError";
 }
 
-const codeOf = (error: unknown): string =>
-  (error as NodeJS.ErrnoException).code ?? "error";
+const codeOf = (error: unknown): string => (error as NodeJS.ErrnoException).code ?? "error";
 
 const NOT_REGULAR = "must be a regular file (no symlink) up to 4 MiB";
 
@@ -63,9 +62,7 @@ const parseKeys = (text: string, path: string): ReadonlyMap<string, number> => {
 };
 
 /** Regular non-symlink file up to 4 MiB (shared bounded read of core). */
-export const readBaselineFile = async (
-  path: string,
-): Promise<ReadonlyMap<string, number>> => {
+export const readBaselineFile = async (path: string): Promise<ReadonlyMap<string, number>> => {
   const abs = resolve(path);
   const text = await readBoundedText(
     abs,
@@ -74,10 +71,9 @@ export const readBaselineFile = async (
   ).catch((error: unknown) => {
     throw error instanceof NotBoundedFileError
       ? new BaselineFileError(error.message, { cause: error })
-      : new BaselineFileError(
-          `cannot read baseline file ${abs}: ${codeOf(error)}`,
-          { cause: error },
-        );
+      : new BaselineFileError(`cannot read baseline file ${abs}: ${codeOf(error)}`, {
+          cause: error,
+        });
   });
   return parseKeys(text, abs);
 };
@@ -100,10 +96,7 @@ const syncDirectory = async (dir: string): Promise<void> => {
 /** Same-directory temp file (exclusive, 0600) + rename: a crash leaves the
  * old file intact, and rename replaces a link at the destination instead of
  * writing through it. */
-export const writeBaselineFile = async (
-  path: string,
-  keys: Iterable<string>,
-): Promise<void> => {
+export const writeBaselineFile = async (path: string, keys: Iterable<string>): Promise<void> => {
   const abs = resolve(path);
   const tmp = `${abs}.${process.pid}.${randomUUID()}.tmp`;
   const body = `${JSON.stringify({
@@ -127,9 +120,8 @@ export const writeBaselineFile = async (
     await syncDirectory(dirname(abs));
   } catch (error) {
     if (created) await unlink(tmp).catch(() => undefined);
-    throw new BaselineFileError(
-      `cannot write baseline file ${abs}: ${codeOf(error)}`,
-      { cause: error },
-    );
+    throw new BaselineFileError(`cannot write baseline file ${abs}: ${codeOf(error)}`, {
+      cause: error,
+    });
   }
 };

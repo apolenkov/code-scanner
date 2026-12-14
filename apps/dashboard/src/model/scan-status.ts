@@ -9,5 +9,4 @@ const RESUMABLE_STATUSES: ReadonlySet<ScanStatus> = new Set([
 ]);
 
 /** A scan in a terminal stopped/failed state can be resumed. */
-export const isResumableStatus = (status: ScanStatus): boolean =>
-  RESUMABLE_STATUSES.has(status);
+export const isResumableStatus = (status: ScanStatus): boolean => RESUMABLE_STATUSES.has(status);

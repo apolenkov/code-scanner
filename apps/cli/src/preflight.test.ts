@@ -1,12 +1,5 @@
 import { execFileSync } from "node:child_process";
-import {
-  chmod,
-  mkdir,
-  mkdtemp,
-  readFile,
-  rm,
-  writeFile,
-} from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -152,13 +145,10 @@ describe("runPreflight", () => {
     const report = await runPreflight(
       baseInput({
         streams: ["http-check"],
-        customDetectors: [
-          { id: "http-check", kind: "http", endpoint, kindMap: {} },
-        ],
+        customDetectors: [{ id: "http-check", kind: "http", endpoint, kindMap: {} }],
       }),
       baseDeps({
-        probeUrl: () =>
-          Promise.resolve({ ok: false, detail: `SYNTHETIC_CAUSE ${endpoint}` }),
+        probeUrl: () => Promise.resolve({ ok: false, detail: `SYNTHETIC_CAUSE ${endpoint}` }),
       }),
     );
     expect(report.issues).toHaveLength(1);
@@ -170,16 +160,11 @@ describe("runPreflight", () => {
   it("passes cleanly when everything is available", async () => {
     const report = await runPreflight(baseInput(), baseDeps());
     expect(report.issues).toEqual([]);
-    expect(report.notes).toEqual([
-      "internal domains: 3 (seed + --domains-file + NO_PROXY)",
-    ]);
+    expect(report.notes).toEqual(["internal domains: 3 (seed + --domains-file + NO_PROXY)"]);
   });
 
   it("notes that unpinned pi results are not reused, without pin values", async () => {
-    const report = await runPreflight(
-      baseInput({ piPinned: false }),
-      baseDeps(),
-    );
+    const report = await runPreflight(baseInput({ piPinned: false }), baseDeps());
     const note = report.notes.find((line) => line.startsWith("pi results"));
     expect(note).toContain("modelRevision");
     expect(note).toContain("routeFingerprint");
@@ -187,15 +172,9 @@ describe("runPreflight", () => {
   });
 
   it("stays quiet about pins when pi is pinned, off, or unspecified", async () => {
-    for (const over of [
-      { piPinned: true },
-      { piPinned: false, streams: ["oss"] },
-      {},
-    ]) {
+    for (const over of [{ piPinned: true }, { piPinned: false, streams: ["oss"] }, {}]) {
       const report = await runPreflight(baseInput(over), baseDeps());
-      expect(report.notes.some((line) => line.startsWith("pi results"))).toBe(
-        false,
-      );
+      expect(report.notes.some((line) => line.startsWith("pi results"))).toBe(false);
     }
   });
 
@@ -265,8 +244,7 @@ describe("runPreflight", () => {
     const report = await runPreflight(
       baseInput(),
       baseDeps({
-        exec: (cmd) =>
-          Promise.resolve(cmd === "git" ? failed("not a git repository") : ok),
+        exec: (cmd) => Promise.resolve(cmd === "git" ? failed("not a git repository") : ok),
       }),
     );
     expect(report.issues[0]).toContain("not a readable git repository");
@@ -277,10 +255,7 @@ describe("runPreflight", () => {
     const report = await runPreflight(
       baseInput({ streams: ["oss"] }),
       baseDeps({
-        exec: (cmd) =>
-          Promise.resolve(
-            cmd === "gitleaks" ? notFound("spawn gitleaks ENOENT") : ok,
-          ),
+        exec: (cmd) => Promise.resolve(cmd === "gitleaks" ? notFound("spawn gitleaks ENOENT") : ok),
       }),
     );
     expect(report.issues).toEqual([
@@ -296,9 +271,7 @@ describe("runPreflight", () => {
         exec: (cmd, args) => {
           calls.push([cmd, ...args]);
           return Promise.resolve(
-            cmd === "gitleaks" && args[0] === "dir"
-              ? failed("unknown command dir")
-              : ok,
+            cmd === "gitleaks" && args[0] === "dir" ? failed("unknown command dir") : ok,
           );
         },
       }),
@@ -306,9 +279,7 @@ describe("runPreflight", () => {
 
     expect(calls).toContainEqual(["gitleaks", "--version"]);
     expect(calls).toContainEqual(["gitleaks", "dir", "--help"]);
-    expect(report.issues).toContainEqual(
-      expect.stringContaining("supports gitleaks dir"),
-    );
+    expect(report.issues).toContainEqual(expect.stringContaining("supports gitleaks dir"));
   });
 
   it("FIO-only OSS selection does not require gitleaks", async () => {
@@ -318,9 +289,7 @@ describe("runPreflight", () => {
       baseDeps({
         exec: (cmd) => {
           calls.push(cmd);
-          return Promise.resolve(
-            cmd === "gitleaks" ? notFound("spawn gitleaks ENOENT") : ok,
-          );
+          return Promise.resolve(cmd === "gitleaks" ? notFound("spawn gitleaks ENOENT") : ok);
         },
       }),
     );
@@ -333,24 +302,21 @@ describe("runPreflight", () => {
   it.each([
     { tools: [], message: "at least one" },
     { tools: ["gitleaks", "typo"], message: 'unknown OSS tool "typo"' },
-  ])(
-    "rejects invalid OSS tool selection $tools",
-    async ({ tools, message }) => {
-      const calls: string[] = [];
-      const report = await runPreflight(
-        baseInput({ streams: ["oss"], ossTools: tools }),
-        baseDeps({
-          exec: (cmd) => {
-            calls.push(cmd);
-            return Promise.resolve(ok);
-          },
-        }),
-      );
+  ])("rejects invalid OSS tool selection $tools", async ({ tools, message }) => {
+    const calls: string[] = [];
+    const report = await runPreflight(
+      baseInput({ streams: ["oss"], ossTools: tools }),
+      baseDeps({
+        exec: (cmd) => {
+          calls.push(cmd);
+          return Promise.resolve(ok);
+        },
+      }),
+    );
 
-      expect(report.issues).toContainEqual(expect.stringContaining(message));
-      expect(calls).not.toContain("gitleaks");
-    },
-  );
+    expect(report.issues).toContainEqual(expect.stringContaining(message));
+    expect(calls).not.toContain("gitleaks");
+  });
 
   it("disabled streams are not checked", async () => {
     const report = await runPreflight(
@@ -364,26 +330,14 @@ describe("runPreflight", () => {
   });
 
   it("missing AGW env vars are named and actionable", async () => {
-    const report = await runPreflight(
-      baseInput({ streams: ["agw"] }),
-      baseDeps({ env: {} }),
-    );
-    expect(report.issues).toContainEqual(
-      expect.stringContaining("export AGW_API_KEY"),
-    );
-    expect(report.issues).toContainEqual(
-      expect.stringContaining("export AGW_USER_ID"),
-    );
+    const report = await runPreflight(baseInput({ streams: ["agw"] }), baseDeps({ env: {} }));
+    expect(report.issues).toContainEqual(expect.stringContaining("export AGW_API_KEY"));
+    expect(report.issues).toContainEqual(expect.stringContaining("export AGW_USER_ID"));
   });
 
   it("the configured key variable is named for the pi stream", async () => {
-    const report = await runPreflight(
-      baseInput({ streams: ["pi"] }),
-      baseDeps({ env: {} }),
-    );
-    expect(report.issues).toContainEqual(
-      expect.stringContaining("export TEST_PI_API_KEY"),
-    );
+    const report = await runPreflight(baseInput({ streams: ["pi"] }), baseDeps({ env: {} }));
+    expect(report.issues).toContainEqual(expect.stringContaining("export TEST_PI_API_KEY"));
   });
 
   it("names every missing pi provider field and runs and probes nothing", async () => {
@@ -405,10 +359,7 @@ describe("runPreflight", () => {
     const none = await runPreflight(noSection, deps);
     expect(none.issues).toHaveLength(1);
     expect(none.issues[0]).toContain("providerId, apiKeyEnv, modelId");
-    const partial = await runPreflight(
-      { ...noSection, piProvider: { providerId: "p" } },
-      deps,
-    );
+    const partial = await runPreflight({ ...noSection, piProvider: { providerId: "p" } }, deps);
     expect(partial.issues).toHaveLength(1);
     expect(partial.issues[0]).toMatch(/missing: apiKeyEnv, modelId$/u);
     expect(commands.filter((cmd) => cmd === "pi")).toEqual([]);
@@ -440,10 +391,7 @@ describe("runPreflight", () => {
   });
 
   it("missing external-stream keys suggest the local --streams oss run once, outside the issues", async () => {
-    const report = await runPreflight(
-      baseInput({ streams: ["agw", "pi"] }),
-      baseDeps({ env: {} }),
-    );
+    const report = await runPreflight(baseInput({ streams: ["agw", "pi"] }), baseDeps({ env: {} }));
     expect(report.hints).toEqual([expect.stringContaining("--streams oss")]);
     expect(report.issues.join("\n")).not.toContain("--streams oss");
   });
@@ -452,8 +400,7 @@ describe("runPreflight", () => {
     const report = await runPreflight(
       baseInput({ streams: ["pi"] }),
       baseDeps({
-        exec: (cmd) =>
-          Promise.resolve(cmd === "pi" ? notFound("spawn pi ENOENT") : ok),
+        exec: (cmd) => Promise.resolve(cmd === "pi" ? notFound("spawn pi ENOENT") : ok),
       }),
     );
     const text = report.issues.join("\n");
@@ -469,10 +416,7 @@ describe("runPreflight", () => {
       baseInput({ streams: ["oss"] }),
       baseDeps({
         env: {},
-        exec: (cmd) =>
-          Promise.resolve(
-            cmd === "gitleaks" ? notFound("spawn gitleaks ENOENT") : ok,
-          ),
+        exec: (cmd) => Promise.resolve(cmd === "gitleaks" ? notFound("spawn gitleaks ENOENT") : ok),
       }),
     );
     expect(report.issues).not.toEqual([]);
@@ -486,9 +430,7 @@ describe("runPreflight", () => {
         exists: (path) => Promise.resolve(!path.endsWith("models.json")),
       }),
     );
-    expect(report.issues).toContainEqual(
-      expect.stringContaining("models.json"),
-    );
+    expect(report.issues).toContainEqual(expect.stringContaining("models.json"));
   });
 
   it("AGW health probe failure is an issue", async () => {
@@ -498,9 +440,7 @@ describe("runPreflight", () => {
         probeUrl: () => Promise.resolve({ ok: false, detail: "ETIMEDOUT" }),
       }),
     );
-    expect(report.issues).toContainEqual(
-      expect.stringContaining("AGW health check failed"),
-    );
+    expect(report.issues).toContainEqual(expect.stringContaining("AGW health check failed"));
   });
 
   it("custom detector: missing headersEnv var names var + id", async () => {
@@ -515,9 +455,7 @@ describe("runPreflight", () => {
       baseInput({ streams: ["extcheck"], customDetectors: [spec] }),
       baseDeps({ env: {} }),
     );
-    expect(report.issues).toContainEqual(
-      expect.stringContaining("EXTCHECK_API_KEY"),
-    );
+    expect(report.issues).toContainEqual(expect.stringContaining("EXTCHECK_API_KEY"));
     expect(report.issues).toContainEqual(expect.stringContaining("extcheck"));
   });
 
@@ -531,28 +469,21 @@ describe("runPreflight", () => {
     const missing = await runPreflight(
       baseInput({ streams: ["linter"], customDetectors: [spec] }),
       baseDeps({
-        exec: (cmd) =>
-          Promise.resolve(cmd === "corp-lint" ? notFound("ENOENT") : ok),
+        exec: (cmd) => Promise.resolve(cmd === "corp-lint" ? notFound("ENOENT") : ok),
       }),
     );
-    expect(missing.issues).toContainEqual(
-      expect.stringContaining('"corp-lint" not found'),
-    );
+    expect(missing.issues).toContainEqual(expect.stringContaining('"corp-lint" not found'));
     const present = await runPreflight(
       baseInput({ streams: ["linter"], customDetectors: [spec] }),
       baseDeps({
-        exec: (cmd) =>
-          Promise.resolve(cmd === "corp-lint" ? failed("exit 1") : ok),
+        exec: (cmd) => Promise.resolve(cmd === "corp-lint" ? failed("exit 1") : ok),
       }),
     );
     expect(present.issues).toEqual([]);
   });
 
   it("OSS preflight does not require external judge credentials", async () => {
-    const report = await runPreflight(
-      baseInput({ streams: ["oss"] }),
-      baseDeps({ env: {} }),
-    );
+    const report = await runPreflight(baseInput({ streams: ["oss"] }), baseDeps({ env: {} }));
     expect(report.issues).toEqual([]);
   });
 

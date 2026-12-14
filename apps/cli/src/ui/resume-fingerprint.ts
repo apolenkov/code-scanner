@@ -16,10 +16,7 @@ const JUDGE_DEFERRED = "judge-deferred";
 const TRIAGE_REMOVED = "triage-removed";
 const LAYA_REMOVED = "laya-removed";
 
-const sameValues = (
-  left: readonly string[],
-  right: readonly string[],
-): boolean => {
+const sameValues = (left: readonly string[], right: readonly string[]): boolean => {
   const a = sortedStrings(left);
   const b = sortedStrings(right);
   return a.length === b.length && a.every((value, index) => value === b[index]);
@@ -27,9 +24,7 @@ const sameValues = (
 
 /** Scans from removed features (ADR 0009) stay readable but never resume
  * or receive another stream. */
-export const assertNoRemovedFeatures = (
-  request: ScanRequestSnapshot | undefined,
-): void => {
+export const assertNoRemovedFeatures = (request: ScanRequestSnapshot | undefined): void => {
   if (request?.piMode === "triage") {
     throw new UiApiError(
       TRIAGE_REMOVED,
@@ -84,14 +79,9 @@ const fingerprintMismatch = (
  * a scan under the new default would silently recompute its evidence in
  * the other mode, so the mismatch refuses with an opt-out hint instead of
  * rebasing like an ordinary Pi-knob drift. */
-const batchDefaultJump = (
-  request: ScanRequestSnapshot,
-  current: RequestFingerprint,
-): boolean =>
+const batchDefaultJump = (request: ScanRequestSnapshot, current: RequestFingerprint): boolean =>
   request.piMode !== undefined &&
-  request.detectors.some(
-    (id) => id.startsWith("pi@") && !id.endsWith(PI_BATCH_VERSION_SUFFIX),
-  ) &&
+  request.detectors.some((id) => id.startsWith("pi@") && !id.endsWith(PI_BATCH_VERSION_SUFFIX)) &&
   sameValues(
     request.detectors.map((id) =>
       id.startsWith("pi@") && !id.endsWith(PI_BATCH_VERSION_SUFFIX)
@@ -121,10 +111,7 @@ const piKnobs = (request: ScanRequestSnapshot): string =>
  * stay as written. (Laya and triage scans never get here: they are rejected
  * earlier, ADR 0009.) A hash mismatch the snapshots do not explain (an older
  * request epoch, changed inputs) keeps the hard reject. */
-export const incompatibleResume = (
-  scan: ScanRecord,
-  current: RequestFingerprint,
-): boolean => {
+export const incompatibleResume = (scan: ScanRecord, current: RequestFingerprint): boolean => {
   const request = usableRequest(scan);
   return (
     !batchDefaultJump(request, current) &&
@@ -141,10 +128,7 @@ export const assertResumeFingerprint = (
   const request = usableRequest(scan);
   const reason = fingerprintMismatch(scan, request, current);
   if (reason !== undefined) {
-    throw mismatch(
-      reason,
-      batchDefaultJump(request, current) ? "pi-batch" : undefined,
-    );
+    throw mismatch(reason, batchDefaultJump(request, current) ? "pi-batch" : undefined);
   }
   return request;
 };

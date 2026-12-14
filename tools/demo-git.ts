@@ -41,9 +41,7 @@ const git = (repoDir: string, args: readonly string[]): Promise<string> =>
           : // The raw execFile error drops what the command printed: keep the
             // captured streams so a fixture failure is diagnosable.
             rejectGit(
-              new Error(
-                `git ${args.join(" ")} failed: ${error.message}\n${stderr.trim()}`,
-              ),
+              new Error(`git ${args.join(" ")} failed: ${error.message}\n${stderr.trim()}`),
             ),
     );
   });

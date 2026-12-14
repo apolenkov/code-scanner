@@ -83,12 +83,7 @@ const exportSeededScan = async (arm: () => void): Promise<void> => {
   });
   store.close();
   arm();
-  await createPortableHistory(
-    "scan-1",
-    staging ?? "",
-    scratch ?? "",
-    historyPath,
-  );
+  await createPortableHistory("scan-1", staging ?? "", scratch ?? "", historyPath);
 };
 
 describe("createPortableHistory", () => {

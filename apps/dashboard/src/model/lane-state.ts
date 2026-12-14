@@ -3,13 +3,7 @@
  * still runs. */
 
 export type LaneStatus =
-  | "waiting"
-  | "running"
-  | "stalled"
-  | "done"
-  | "failed"
-  | "done-with-errors"
-  | "stopped-short";
+  "waiting" | "running" | "stalled" | "done" | "failed" | "done-with-errors" | "stopped-short";
 
 interface LaneInput {
   readonly settled: number;

@@ -12,11 +12,7 @@ import {
   PI_UNKNOWN_REASON,
 } from "@codescan/core";
 import { OSS_TOOLS } from "@codescan/core";
-import {
-  AGW_BASE_URL_ENV,
-  piProfileDir,
-  validateAgwBaseUrl,
-} from "@codescan/detectors";
+import { AGW_BASE_URL_ENV, piProfileDir, validateAgwBaseUrl } from "@codescan/detectors";
 
 import type { PreflightDeps } from "../preflight.js";
 import { runPreflight } from "../preflight.js";
@@ -72,10 +68,7 @@ const withTimeout = async <T>(
   return result;
 };
 
-const issuesFor = (
-  check: CheckInput,
-  deps: PreflightDeps,
-): Promise<readonly string[] | null> =>
+const issuesFor = (check: CheckInput, deps: PreflightDeps): Promise<readonly string[] | null> =>
   withTimeout(
     runPreflight(inputFor(check, deps.env), withFixedProbeDetail(deps)).then(
       (report) => report.issues,
@@ -113,28 +106,17 @@ export const okVerdict = (at: number, reason?: string): Verdict => ({
 const verdictOf = (issues: readonly string[] | null, at: number): Verdict => {
   if (issues === null) return unknown(COULD_NOT_CHECK, at);
   const reason = reasonOf(issues);
-  return reason === undefined
-    ? { ok: true, state: "ok", checkedAt: at }
-    : unavailable(reason, at);
+  return reason === undefined ? { ok: true, state: "ok", checkedAt: at } : unavailable(reason, at);
 };
 
-const toolVerdict = (
-  tool: OssTool,
-  deps: PreflightDeps,
-  at: number,
-): Promise<Verdict> =>
-  issuesFor({ stream: "oss", ossTools: [tool] }, deps).then((issues) =>
-    verdictOf(issues, at),
-  );
+const toolVerdict = (tool: OssTool, deps: PreflightDeps, at: number): Promise<Verdict> =>
+  issuesFor({ stream: "oss", ossTools: [tool] }, deps).then((issues) => verdictOf(issues, at));
 
 interface OssResult extends Verdict {
   readonly tools: Record<string, Verdict>;
 }
 
-export const checkedOss = async (
-  deps: PreflightDeps,
-  at: number,
-): Promise<OssResult> => {
+export const checkedOss = async (deps: PreflightDeps, at: number): Promise<OssResult> => {
   const entries = await Promise.all(
     OSS_TOOLS.map(async (tool) => ({
       tool,
@@ -158,15 +140,8 @@ export const checkedOss = async (
 
 /** Live AGW verdict: missing keys never touch the network; otherwise one
  * minimal authed ping decides auth (unavailable) vs ok vs unknown. */
-const checkedAgw = async (
-  env: NodeJS.ProcessEnv,
-  ping: AgwPing,
-  at: number,
-): Promise<Verdict> => {
-  if (
-    (env.AGW_API_KEY ?? "").trim() === "" ||
-    (env.AGW_USER_ID ?? "").trim() === ""
-  ) {
+const checkedAgw = async (env: NodeJS.ProcessEnv, ping: AgwPing, at: number): Promise<Verdict> => {
+  if ((env.AGW_API_KEY ?? "").trim() === "" || (env.AGW_USER_ID ?? "").trim() === "") {
     return unavailable(AGW_NO_KEY_REASON, at);
   }
   if (validateAgwBaseUrl(env[AGW_BASE_URL_ENV]) === undefined) {
@@ -184,9 +159,7 @@ const checkedPi = async (deps: PreflightDeps, at: number): Promise<Verdict> => {
   const issues = await issuesFor({ stream: "pi" }, deps);
   if (issues === null) return unknown(COULD_NOT_CHECK, at);
   const reason = reasonOf(issues);
-  return reason === undefined
-    ? unknown(PI_UNKNOWN_REASON, at)
-    : unavailable(reason, at);
+  return reason === undefined ? unknown(PI_UNKNOWN_REASON, at) : unavailable(reason, at);
 };
 
 export const checkedStream = (

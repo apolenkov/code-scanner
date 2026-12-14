@@ -32,10 +32,7 @@ import { reportMarkdown } from "./recall-report.js";
 
 const execFileAsync = promisify(execFile);
 
-const BASELINE_PATH = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "oss-baseline.json",
-);
+const BASELINE_PATH = join(dirname(fileURLToPath(import.meta.url)), "oss-baseline.json");
 const REQUIRE_GITLEAKS = process.env.CODESCAN_REQUIRE_GITLEAKS === "1";
 const UPDATE_BASELINE = process.env.RECALL_UPDATE === "1";
 const SCAN_TIMEOUT_MS = 120_000;
@@ -58,10 +55,7 @@ interface OssBaseline {
 const compareText = (left: string, right: string): number =>
   left === right ? 0 : left < right ? -1 : 1;
 
-const baselineOf = (
-  corpus: WrittenRecallCorpus,
-  metrics: StreamMetrics,
-): OssBaseline => {
+const baselineOf = (corpus: WrittenRecallCorpus, metrics: StreamMetrics): OssBaseline => {
   const missed = new Set(metrics.missed);
   return {
     schemaVersion: 1,
@@ -69,10 +63,7 @@ const baselineOf = (
     cases: Object.fromEntries(
       corpus.labels
         .filter((label) => label.truth === "pos")
-        .map((label): [string, boolean] => [
-          label.caseId,
-          !missed.has(label.caseId),
-        ])
+        .map((label): [string, boolean] => [label.caseId, !missed.has(label.caseId)])
         .sort(([left], [right]) => compareText(left, right)),
     ),
     falsePositives: metrics.falsePositives,
@@ -83,8 +74,7 @@ const diffLines = (before: OssBaseline, after: OssBaseline): string[] => [
   ...Object.entries(after.cases)
     .filter(([caseId, found]) => before.cases[caseId] !== found)
     .map(
-      ([caseId, found]) =>
-        `case ${caseId}: ${String(before.cases[caseId])} -> ${String(found)}`,
+      ([caseId, found]) => `case ${caseId}: ${String(before.cases[caseId])} -> ${String(found)}`,
     ),
   ...after.falsePositives
     .filter((item) => !before.falsePositives.includes(item))
@@ -110,9 +100,7 @@ describe.runIf(gitleaksBin)("recall corpus — oss offline gate", () => {
     const outcome = await scanOss(corpus.repoDir);
     const report = computeRecallReport({
       labels: corpus.labels,
-      cleanPaths: corpus.files
-        .filter((file) => file.clean)
-        .map((file) => file.path),
+      cleanPaths: corpus.files.filter((file) => file.clean).map((file) => file.path),
       findings: outcome.findings,
       streams: ["oss"],
     });
@@ -122,15 +110,9 @@ describe.runIf(gitleaksBin)("recall corpus — oss offline gate", () => {
     process.stdout.write(`${reportMarkdown(report)}\n`);
     actual = baselineOf(corpus, oss);
     if (UPDATE_BASELINE) {
-      baseline = JSON.parse(
-        await readFile(BASELINE_PATH, "utf8"),
-      ) as OssBaseline;
+      baseline = JSON.parse(await readFile(BASELINE_PATH, "utf8")) as OssBaseline;
       process.stdout.write(`${diffLines(baseline, actual).join("\n")}\n`);
-      await writeFile(
-        BASELINE_PATH,
-        `${JSON.stringify(actual, null, JSON_INDENT)}\n`,
-        "utf8",
-      );
+      await writeFile(BASELINE_PATH, `${JSON.stringify(actual, null, JSON_INDENT)}\n`, "utf8");
     }
     baseline = JSON.parse(await readFile(BASELINE_PATH, "utf8")) as OssBaseline;
   }, SCAN_TIMEOUT_MS);
@@ -152,9 +134,7 @@ describe.runIf(gitleaksBin)("recall corpus — oss offline gate", () => {
   });
 
   it("keeps false positives inside the baseline", () => {
-    const fresh = actual.falsePositives.filter(
-      (item) => !baseline.falsePositives.includes(item),
-    );
+    const fresh = actual.falsePositives.filter((item) => !baseline.falsePositives.includes(item));
     expect(fresh).toEqual([]);
   });
 

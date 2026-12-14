@@ -41,8 +41,7 @@ const GroupFiles = ({
 }) => (
   <details className="mt-1">
     <summary className="cursor-pointer font-mono text-xs text-ink-2">
-      {group.files.length} {group.files.length === 1 ? "file" : "files"} — show
-      in the tree below
+      {group.files.length} {group.files.length === 1 ? "file" : "files"} — show in the tree below
     </summary>
     <ul className="mt-1 space-y-1">
       {group.files.map((row) => (
@@ -82,9 +81,7 @@ const useAgwAuthFlag = (
     if (total === 0) return;
     const allAgwAuth = groups.some(
       (group) =>
-        group.stream === "agw" &&
-        group.code === "agw-auth" &&
-        group.files.length === total,
+        group.stream === "agw" && group.code === "agw-auth" && group.files.length === total,
     );
     // The flag names the scan it came from: a fresher scan without
     // agw-auth clears a stale one instead of inheriting its warning.
@@ -106,11 +103,7 @@ const SpotGroupList = ({
 }) => (
   <ul className="mt-2 space-y-3">
     {groups.map((group) => (
-      <SpotGroupRow
-        key={`${group.stream}␟${group.code}`}
-        group={group}
-        setUrl={setUrl}
-      />
+      <SpotGroupRow key={`${group.stream}␟${group.code}`} group={group} setUrl={setUrl} />
     ))}
   </ul>
 );

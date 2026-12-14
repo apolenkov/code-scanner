@@ -3,12 +3,7 @@ import { describe, expect, it } from "vitest";
 import { makeScanSummary } from "../test-utils/fixtures.js";
 import { deltaLabel, groupByProject } from "./projects.js";
 
-const scan = (
-  id: string,
-  targetDir: string,
-  startedAt: number,
-  findings: number,
-) =>
+const scan = (id: string, targetDir: string, startedAt: number, findings: number) =>
   makeScanSummary({
     id,
     targetDir,

@@ -17,14 +17,11 @@ import { createUiRunManager } from "./run-manager.js";
 
 const readSseUntilClose = (port: number, path: string): Promise<string> =>
   new Promise((resolveSse, rejectSse) => {
-    const req = request(
-      { host: "127.0.0.1", port, path, headers: SSE_HEADERS },
-      (res) => {
-        const chunks: Buffer[] = [];
-        res.on("data", (c: Buffer) => chunks.push(c));
-        res.on("end", () => resolveSse(Buffer.concat(chunks).toString("utf8")));
-      },
-    );
+    const req = request({ host: "127.0.0.1", port, path, headers: SSE_HEADERS }, (res) => {
+      const chunks: Buffer[] = [];
+      res.on("data", (c: Buffer) => chunks.push(c));
+      res.on("end", () => resolveSse(Buffer.concat(chunks).toString("utf8")));
+    });
     req.on("error", rejectSse);
     req.end();
   });
@@ -35,10 +32,7 @@ describe("GET /api/scans/:id/progress (SSE)", () => {
   it("enriches subscribed progress with current gate state and retry attempts", async () => {
     const store = storeWith((s) => {
       s.openScan(scanInput());
-      s.recordGroup(
-        "scan-1",
-        completedGroup({ perStream: [["agw", "error"]] }),
-      );
+      s.recordGroup("scan-1", completedGroup({ perStream: [["agw", "error"]] }));
       s.finishScan("scan-1", "completed", null, 2000);
     });
     const progress = {
@@ -114,19 +108,14 @@ describe("GET /api/scans/:id/progress (SSE)", () => {
     );
     stream.end();
     try {
-      await vi.waitFor(() =>
-        expect(observed.body).toContain('"checkedByAll":0'),
-      );
+      await vi.waitFor(() => expect(observed.body).toContain('"checkedByAll":0'));
       const snapshot = store.getScan("scan-1")?.progress;
-      store.recordGroup(
-        "scan-1",
-        completedGroup({ perStream: [["agw", "checked"]] }),
-        { owner, runId },
-      );
+      store.recordGroup("scan-1", completedGroup({ perStream: [["agw", "checked"]] }), {
+        owner,
+        runId,
+      });
       expect(store.getScan("scan-1")?.progress).toEqual(snapshot);
-      await vi.waitFor(() =>
-        expect(observed.body.match(/event: progress/gu)).toHaveLength(2),
-      );
+      await vi.waitFor(() => expect(observed.body.match(/event: progress/gu)).toHaveLength(2));
       const gateOnly = observed.body
         .split("\n")
         .filter((line) => line.startsWith("data: "))
@@ -141,23 +130,14 @@ describe("GET /api/scans/:id/progress (SSE)", () => {
         status: "completed",
         markStream: active.stream,
       });
-      active.runId = store.openStreamRun(
-        "scan-1",
-        "oss",
-        "oss@1",
-        "oss-subset-fp",
-        { owner },
-      );
+      active.runId = store.openStreamRun("scan-1", "oss", "oss@1", "oss-subset-fp", { owner });
       active.stream = "oss";
-      store.recordGroup(
-        "scan-1",
-        completedGroup({ perStream: [["oss", "checked"]] }),
-        { owner, runId: active.runId },
-      );
+      store.recordGroup("scan-1", completedGroup({ perStream: [["oss", "checked"]] }), {
+        owner,
+        runId: active.runId,
+      });
       expect(store.getScan("scan-1")?.progress).toEqual(snapshot);
-      await vi.waitFor(() =>
-        expect(observed.body).toContain('"checkedByAll":1'),
-      );
+      await vi.waitFor(() => expect(observed.body).toContain('"checkedByAll":1'));
       expect(observed.body.match(/event: progress/gu)).toHaveLength(3);
       expect(observed.body).not.toContain("src/hr/payroll.ts");
     } finally {
@@ -211,19 +191,14 @@ describe("GET /api/scans/:id/progress (SSE)", () => {
           res.on("data", (c: Buffer) => {
             chunks.push(c);
             const text = Buffer.concat(chunks).toString("utf8");
-            if (
-              text.includes("event: progress") &&
-              !text.includes("event: done")
-            ) {
+            if (text.includes("event: progress") && !text.includes("event: done")) {
               manager.emit("scan-1", {
                 type: "done",
                 data: { status: "stopped-manual", at: 999 },
               });
             }
           });
-          res.on("end", () =>
-            resolveSse(Buffer.concat(chunks).toString("utf8")),
-          );
+          res.on("end", () => resolveSse(Buffer.concat(chunks).toString("utf8")));
         },
       );
       req.on("error", rejectSse);
@@ -233,10 +208,7 @@ describe("GET /api/scans/:id/progress (SSE)", () => {
     expect(body).toContain('"done":5');
     expect(body).toContain("event: done");
     expect(body).toContain('"status":"stopped-manual"');
-    expect(manager.subscribe).toHaveBeenCalledWith(
-      "scan-1",
-      expect.any(Function),
-    );
+    expect(manager.subscribe).toHaveBeenCalledWith("scan-1", expect.any(Function));
   });
 
   it("foreign-owned running scan → snapshot progress from store counters", async () => {
@@ -257,9 +229,7 @@ describe("GET /api/scans/:id/progress (SSE)", () => {
           const chunks: Buffer[] = [];
           res.on("data", (c: Buffer) => {
             chunks.push(c);
-            if (
-              Buffer.concat(chunks).toString("utf8").includes("event: progress")
-            ) {
+            if (Buffer.concat(chunks).toString("utf8").includes("event: progress")) {
               req.destroy();
               resolveSse(Buffer.concat(chunks).toString("utf8"));
             }

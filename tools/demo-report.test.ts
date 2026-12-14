@@ -4,20 +4,14 @@ import { assertStableDemoModels, summarizeDemoRun } from "./demo-report.js";
 
 const paths = Array.from({ length: 26 }, (_, index) => `file-${index}.txt`);
 const pathHashes = Object.fromEntries(
-  paths.map((path, index) => [
-    path,
-    index < 2 ? "duplicate-sha" : `sha-${index}`,
-  ]),
+  paths.map((path, index) => [path, index < 2 ? "duplicate-sha" : `sha-${index}`]),
 );
 const fullReports = () => ({
   summary: {
     exitReason: "completed",
     counts: { files: 26, findings: 2 },
     coverage: Object.fromEntries(
-      ["agw", "oss"].map((stream) => [
-        stream,
-        { checked: 26, skipped: 0, errors: 0 },
-      ]),
+      ["agw", "oss"].map((stream) => [stream, { checked: 26, skipped: 0, errors: 0 }]),
     ),
     usage: { piTokens: { input: 10, output: 5 }, piCalls: 25 },
     detectorVersions: ["pi@test"],
@@ -58,9 +52,7 @@ const fullReports = () => ({
         detectors: ["oss"],
         engines: ["fio"],
         excerpt: "must not be copied into comparison output",
-        piReviews: [
-          { sourceId: "fio-1", verdict: "confirm", modelRevision: "unknown" },
-        ],
+        piReviews: [{ sourceId: "fio-1", verdict: "confirm", modelRevision: "unknown" }],
       },
       {
         id: "gitleaks-1",
@@ -146,12 +138,10 @@ describe("summarizeDemoRun", () => {
           ),
         },
       };
-      expect(() =>
-        summarizeDemoRun({ ...input, requireOssHits: true }),
-      ).toThrow("demo findings do not confirm both FIO and Gitleaks engines");
-      expect(() =>
-        summarizeDemoRun({ ...input, requireOssHits: false }),
-      ).not.toThrow();
+      expect(() => summarizeDemoRun({ ...input, requireOssHits: true })).toThrow(
+        "demo findings do not confirm both FIO and Gitleaks engines",
+      );
+      expect(() => summarizeDemoRun({ ...input, requireOssHits: false })).not.toThrow();
     },
   );
 
@@ -305,9 +295,7 @@ describe("summarizeDemoRun", () => {
         findingsDocument: {
           ...reports.findingsDocument,
           files: reports.findingsDocument.files.map((file, index) =>
-            index === 2
-              ? { ...file, piStatus: "not-selected", piReason: undefined }
-              : file,
+            index === 2 ? { ...file, piStatus: "not-selected", piReason: undefined } : file,
           ),
         },
       }),

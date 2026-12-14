@@ -26,9 +26,7 @@ export const findStale = (
       const start = line;
       line += para.split("\n").length + 1;
       const hit = terms.find((t) => t.test(para));
-      return hit && !/ADR/.test(para)
-        ? [`${path}:${start}  ${hit.source}`]
-        : [];
+      return hit && !/ADR/.test(para) ? [`${path}:${start}  ${hit.source}`] : [];
     });
   });
 
@@ -45,13 +43,8 @@ export const main = (root = "."): number => {
         .filter((f) => f.endsWith(".md"))
         .map((f) => (d === "." ? f : `${d}/${f}`)),
     );
-  const files = Object.fromEntries(
-    tracked.map((p) => [p, readFileSync(join(root, p), "utf8")]),
-  );
-  const stale = findStale(
-    files,
-    parseTerms(readFileSync(join(root, TERMS_FILE), "utf8")),
-  );
+  const files = Object.fromEntries(tracked.map((p) => [p, readFileSync(join(root, p), "utf8")]));
+  const stale = findStale(files, parseTerms(readFileSync(join(root, TERMS_FILE), "utf8")));
   for (const s of stale) console.error(`removed term without ADR: ${s}`);
   if (stale.length > 0) return 1;
   console.log(`docs-stale-terms: ok (${tracked.length} files)`);

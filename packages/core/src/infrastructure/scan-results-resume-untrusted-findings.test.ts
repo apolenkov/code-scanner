@@ -71,9 +71,7 @@ describe("untrusted finding fields", () => {
         resume: {
           completed: new Map(
             firstEvents.flatMap((group) =>
-              group.resumeKeys.map(
-                (key) => [key, { findings: group.scan.findings }] as const,
-              ),
+              group.resumeKeys.map((key) => [key, { findings: group.scan.findings }] as const),
             ),
           ),
         },
@@ -143,9 +141,7 @@ describe("untrusted finding fields", () => {
     const previousKey = sha256Hex(
       JSON.stringify([fileSha, detectorVersion, BASE_CONFIG.configHash]),
     );
-    const cacheDir = mkdtempSync(
-      join(tmpdir(), "code-scanner-cache-v1-resume-"),
-    );
+    const cacheDir = mkdtempSync(join(tmpdir(), "code-scanner-cache-v1-resume-"));
     writeFileSync(
       join(cacheDir, `${previousKey}.json`),
       JSON.stringify({ schemaVersion: 1, findings: [] }),
@@ -194,10 +190,7 @@ describe("untrusted finding fields", () => {
         return calls === 1
           ? {
               status: "ok",
-              findings: [
-                bad as RawFindingInput,
-                rawFinding("internal-domain", 3, "oss@test"),
-              ],
+              findings: [bad as RawFindingInput, rawFinding("internal-domain", 3, "oss@test")],
             }
           : okResult([]);
       });
@@ -241,9 +234,7 @@ describe("untrusted finding fields", () => {
           resume: {
             completed: new Map(
               firstEvents.flatMap((group) =>
-                group.resumeKeys.map(
-                  (key) => [key, { findings: group.scan.findings }] as const,
-                ),
+                group.resumeKeys.map((key) => [key, { findings: group.scan.findings }] as const),
               ),
             ),
           },
@@ -265,10 +256,7 @@ describe("untrusted finding fields", () => {
     const oss = detectorStub("oss", () =>
       okResult([{ ...rawFinding("internal-domain", 1, hostile) }]),
     );
-    const out = await runScan(
-      { ...BASE_CONFIG, streams: ["oss"] },
-      depsFor(files, [oss]),
-    );
+    const out = await runScan({ ...BASE_CONFIG, streams: ["oss"] }, depsFor(files, [oss]));
     expect(out.findings[0]?.detectorVersion).toBe("unknown");
   });
 });

@@ -44,16 +44,12 @@ const ToolCheckbox = ({
             onChange({
               ...value,
               ossTools: toggle(value.ossTools, tool).filter(
-                (id) =>
-                  id === tool ||
-                  (enabled && option.toolPreflight?.[id]?.ok !== false),
+                (id) => id === tool || (enabled && option.toolPreflight?.[id]?.ok !== false),
               ),
             })
           }
         />
-        <span className="font-mono text-xs">
-          {tool === "fio" ? "fio names" : tool}
-        </span>
+        <span className="font-mono text-xs">{tool === "fio" ? "fio names" : tool}</span>
       </label>
     </li>
   );
@@ -97,8 +93,7 @@ const toggledSelection = (
 ): StreamSelection => ({
   ...value,
   streams: toggle(value.streams, option.id),
-  ossTools:
-    option.id === "oss" ? (checked ? [] : [...availableTools]) : value.ossTools,
+  ossTools: option.id === "oss" ? (checked ? [] : [...availableTools]) : value.ossTools,
 });
 
 /** The stream's own checkbox row: label + id, disabled when preflight
@@ -149,9 +144,7 @@ const DetectorNotes = ({
 }) => {
   const reason = option.preflight?.reason;
   if (!available) {
-    return (
-      <p className="pl-6 text-xs text-ink-2">✕ {reason ?? "unavailable"}</p>
-    );
+    return <p className="pl-6 text-xs text-ink-2">✕ {reason ?? "unavailable"}</p>;
   }
   if (option.preflight?.state === "unknown" && reason !== undefined) {
     return <p className="pl-6 text-xs text-ink-2">… {reason}</p>;
@@ -169,18 +162,14 @@ const DetectorRow = ({ option, value, onChange }: DetectorRowProps) => {
   const checked = value.streams.includes(option.id);
   const available = option.preflight?.ok !== false;
   const ossTools = option.tools ?? [];
-  const availableTools = ossTools.filter(
-    (tool) => option.toolPreflight?.[tool]?.ok !== false,
-  );
+  const availableTools = ossTools.filter((tool) => option.toolPreflight?.[tool]?.ok !== false);
   return (
     <li>
       <DetectorLabel
         option={option}
         checked={checked}
         available={available}
-        onToggle={() =>
-          onChange(toggledSelection(option, value, checked, availableTools))
-        }
+        onToggle={() => onChange(toggledSelection(option, value, checked, availableTools))}
       />
       <DetectorNotes option={option} available={available} />
       {ossTools.length > 0 && (
@@ -211,12 +200,7 @@ export const StreamCheckboxes = ({
         <legend className="text-xs text-ink-2">Streams</legend>
         <ul>
           {options.map((option) => (
-            <DetectorRow
-              key={option.id}
-              option={option}
-              value={value}
-              onChange={onChange}
-            />
+            <DetectorRow key={option.id} option={option} value={value} onChange={onChange} />
           ))}
         </ul>
       </fieldset>

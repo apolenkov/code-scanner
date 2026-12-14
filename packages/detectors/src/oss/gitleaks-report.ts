@@ -6,11 +6,7 @@
 import { closeSync, fstatSync, openSync, readSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 
-import type {
-  FindingKind,
-  FindingRuleId,
-  ScanDiagnostic,
-} from "@codescan/core";
+import type { FindingKind, FindingRuleId, ScanDiagnostic } from "@codescan/core";
 import { isFindingRuleId } from "@codescan/core";
 
 import { GITLEAKS_RULE_KIND } from "./corp-toml.js";
@@ -87,10 +83,7 @@ const toFileFinding = (
   ...(archiveMember === undefined ? {} : { archiveMember }),
 });
 
-const scanRelativePath = (
-  scanRoot: string,
-  file: string,
-): string | undefined => {
+const scanRelativePath = (scanRoot: string, file: string): string | undefined => {
   const treeRoot = resolve(scanRoot, TREE_DIR);
   const path = resolve(scanRoot, file);
   const staged = [treeRoot, resolve(scanRoot, TEXT_DIR)].some((root) =>
@@ -153,9 +146,7 @@ export type StagedPathResolver = (reported: string) => {
  * directory on a case-insensitive volume and gitleaks reports the spelling
  * on disk; any other case mismatch is not a staged file and stays
  * unmatched. Several folded candidates are ambiguous: no path, flagged. */
-export const stagedPathResolver = (
-  staged: ReadonlySet<string>,
-): StagedPathResolver => {
+export const stagedPathResolver = (staged: ReadonlySet<string>): StagedPathResolver => {
   const spellings = new Map<string, Set<string>>();
   for (const path of staged) {
     for (const dir of ancestors(path)) {
@@ -165,12 +156,7 @@ export const stagedPathResolver = (
   }
   const byFolded = new Map<string, string[]>();
   for (const path of staged) {
-    if (
-      !ancestors(path).some(
-        (dir) => (spellings.get(foldKey(dir))?.size ?? 0) > 1,
-      )
-    )
-      continue;
+    if (!ancestors(path).some((dir) => (spellings.get(foldKey(dir))?.size ?? 0) > 1)) continue;
     const key = foldKey(path);
     byFolded.set(key, [...(byFolded.get(key) ?? []), path]);
   }
@@ -231,10 +217,7 @@ const reportedCandidates = (
 ];
 
 /** Safe cut count for `reportedCandidates` over the whole staged set. */
-export const reportedCutLimit = (
-  stagedPaths: ReadonlySet<string>,
-  scanRoot: string,
-): number =>
+export const reportedCutLimit = (stagedPaths: ReadonlySet<string>, scanRoot: string): number =>
   // reduce, not a spread: one argument per staged path overflows the stack.
   [...stagedPaths].reduce((most, path) => Math.max(most, bangCount(path)), 0) +
   bangCount(scanRoot) +
@@ -250,14 +233,10 @@ export const reportedMatches = (
 ) =>
   reportedCandidates(file, maxCuts)
     .map(({ head, member }) => {
-      const reported = hasDotDotSegment(head)
-        ? ""
-        : (scanRelativePath(scanRoot, head) ?? "");
+      const reported = hasDotDotSegment(head) ? "" : (scanRelativePath(scanRoot, head) ?? "");
       return { reported, member, ...resolveStaged(reported) };
     })
-    .filter(
-      ({ path, ambiguous: isAmbiguous }) => path !== undefined || isAmbiguous,
-    );
+    .filter(({ path, ambiguous: isAmbiguous }) => path !== undefined || isAmbiguous);
 
 /** The report path rule: the first staged reading, the outermost archive. */
 const matchReportedPath = (...reported: Parameters<typeof reportedMatches>) =>

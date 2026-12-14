@@ -41,8 +41,7 @@ const CONTROL_CHARS = /[\x00-\x08\x0B-\x1F\x7F-\x9F]/g;
 /** Unicode format/bidi controls: invisible, but they reorder or disguise
  * the text around them (RLO/LRO overrides, isolates, zero-width joiners) —
  * the C0/C1 strip leaves them intact. */
-const FORMAT_CONTROLS =
-  /[\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g;
+const FORMAT_CONTROLS = /[\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g;
 
 export const stripTerminalControl = (text: string): string =>
   text

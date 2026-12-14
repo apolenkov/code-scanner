@@ -27,9 +27,7 @@ const NONE: StreamSelection = { streams: [], ossTools: [] };
 
 const renderBoxes = (value: StreamSelection = NONE) => {
   const onChange = vi.fn();
-  render(
-    <StreamCheckboxes options={OPTIONS} value={value} onChange={onChange} />,
-  );
+  render(<StreamCheckboxes options={OPTIONS} value={value} onChange={onChange} />);
   return onChange;
 };
 
@@ -70,9 +68,7 @@ describe("StreamCheckboxes unavailable tools", () => {
 describe("StreamCheckboxes touch targets", () => {
   it("gives nested oss tool labels at least 24px of height", () => {
     renderBoxes({ streams: ["oss"], ossTools: [] });
-    const label = screen
-      .getByRole("checkbox", { name: "gitleaks" })
-      .closest("label");
+    const label = screen.getByRole("checkbox", { name: "gitleaks" }).closest("label");
     expect(label?.className).toContain("min-h-6");
   });
 });
@@ -96,14 +92,8 @@ describe("StreamCheckboxes", () => {
 
   it("keeps oss tools off until the oss stream is on", () => {
     renderBoxes(NONE);
-    expect(screen.getByRole("checkbox", { name: "gitleaks" })).toHaveProperty(
-      "disabled",
-      true,
-    );
-    expect(screen.getByRole("checkbox", { name: "fio names" })).toHaveProperty(
-      "disabled",
-      true,
-    );
+    expect(screen.getByRole("checkbox", { name: "gitleaks" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("checkbox", { name: "fio names" })).toHaveProperty("disabled", true);
   });
 
   it("selecting oss enables both tools by default", () => {
@@ -137,10 +127,7 @@ describe("StreamCheckboxes", () => {
       streams: ["oss"],
       ossTools: ["fio"],
     });
-    expect(screen.getByRole("checkbox", { name: "gitleaks" })).toHaveProperty(
-      "disabled",
-      true,
-    );
+    expect(screen.getByRole("checkbox", { name: "gitleaks" })).toHaveProperty("disabled", true);
   });
 
   it("can narrow oss to a single tool", () => {
@@ -166,9 +153,7 @@ describe("StreamCheckboxes", () => {
       preflight: { ok: false, reason: "AGW_ENDPOINT unset" },
     } as StreamOption;
     const onChange = vi.fn();
-    render(
-      <StreamCheckboxes options={[missing]} value={NONE} onChange={onChange} />,
-    );
+    render(<StreamCheckboxes options={[missing]} value={NONE} onChange={onChange} />);
     const box = screen.getByRole("checkbox", { name: /AGW service/ });
     expect(box).toHaveProperty("disabled", true);
     expect(screen.getByText(/AGW_ENDPOINT unset/)).toBeDefined();
@@ -178,9 +163,7 @@ describe("StreamCheckboxes", () => {
 describe("StreamCheckboxes stream rows", () => {
   it("gives stream labels at least 24px of height", () => {
     renderBoxes();
-    const label = screen
-      .getByRole("checkbox", { name: /AGW service/ })
-      .closest("label");
+    const label = screen.getByRole("checkbox", { name: /AGW service/ }).closest("label");
     expect(label?.className).toContain("min-h-6");
   });
 });

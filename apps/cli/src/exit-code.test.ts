@@ -22,15 +22,12 @@ import { main } from "./main.js";
 import { exitCodeFor } from "./scan-baseline.js";
 
 vi.mock("./viewer-template.js", () => ({
-  loadHtmlTemplate: () =>
-    Promise.resolve("<!doctype html><script>__REPORT_JSON__</script>"),
+  loadHtmlTemplate: () => Promise.resolve("<!doctype html><script>__REPORT_JSON__</script>"),
 }));
 
 const REAL_SCAN_TIMEOUT_MS = 30_000;
 
-const config = (
-  overrides: Partial<ResolvedScanConfig> = {},
-): ResolvedScanConfig => ({
+const config = (overrides: Partial<ResolvedScanConfig> = {}): ResolvedScanConfig => ({
   streams: ["oss"],
   maxFileBytes: 1024 * 1024,
   concurrency: { agw: 1, pi: 1, oss: 1, files: 1 },
@@ -73,18 +70,12 @@ const skippedFile = (): FileVerdict => ({
   findingIds: [],
 });
 
-const coverageWith = (
-  skipped: Readonly<Record<string, number>>,
-): ScanOutcome["coverage"] =>
+const coverageWith = (skipped: Readonly<Record<string, number>>): ScanOutcome["coverage"] =>
   Object.fromEntries(
-    Object.entries(skipped).map(([id, count]) => [
-      id,
-      { checked: 0, skipped: count, errors: 0 },
-    ]),
+    Object.entries(skipped).map(([id, count]) => [id, { checked: 0, skipped: count, errors: 0 }]),
   ) as ScanOutcome["coverage"];
 
-const coverageOf = (skipped = 0): ScanOutcome["coverage"] =>
-  coverageWith({ oss: skipped });
+const coverageOf = (skipped = 0): ScanOutcome["coverage"] => coverageWith({ oss: skipped });
 
 const outcome = (
   findings: readonly Finding[],
@@ -115,8 +106,7 @@ const ioOf = (): TestIo => {
   };
 };
 
-const digest: KeyDigest = (message) =>
-  createHash("sha256").update(message).digest("hex");
+const digest: KeyDigest = (message) => createHash("sha256").update(message).digest("hex");
 
 const roots: string[] = [];
 
@@ -187,9 +177,7 @@ describe("exitCodeFor: findings x check errors x flags", () => {
       );
       expect(code).toBe(row.code);
       expect(io.stderr).toEqual(
-        row.skipped === 0
-          ? []
-          : [`warning: files were skipped (oss: ${row.skipped})\n`],
+        row.skipped === 0 ? [] : [`warning: files were skipped (oss: ${row.skipped})\n`],
       );
     },
   );
@@ -204,9 +192,7 @@ describe("exitCodeFor: findings x check errors x flags", () => {
       io,
     );
     expect(code).toBe(3);
-    expect(io.stderr).toEqual([
-      "warning: files were skipped (oss: 1, pi: 2)\n",
-    ]);
+    expect(io.stderr).toEqual(["warning: files were skipped (oss: 1, pi: 2)\n"]);
   });
 
   it("keeps an existing check-error 3 under fail-on-skip", async () => {
@@ -269,10 +255,7 @@ describe("exitCodeFor: findings x check errors x flags", () => {
     const io = ioOf();
     await exitCodeFor(
       config({ allowCheckErrors: true }),
-      outcome(
-        [],
-        [errorFile("oss-fio-timeout"), errorFile("file-read-failed")],
-      ),
+      outcome([], [errorFile("oss-fio-timeout"), errorFile("file-read-failed")]),
       undefined,
       0,
       io,
@@ -284,25 +267,11 @@ describe("exitCodeFor: findings x check errors x flags", () => {
 
   it("uses the singular noun for one file and warns without errors not at all", async () => {
     const one = ioOf();
-    await exitCodeFor(
-      config(),
-      outcome([], [errorFile("oss-fio-timeout")]),
-      undefined,
-      0,
-      one,
-    );
-    expect(one.stderr).toEqual([
-      "warning: 1 file could not be checked (oss-fio-timeout: 1)\n",
-    ]);
+    await exitCodeFor(config(), outcome([], [errorFile("oss-fio-timeout")]), undefined, 0, one);
+    expect(one.stderr).toEqual(["warning: 1 file could not be checked (oss-fio-timeout: 1)\n"]);
 
     const none = ioOf();
-    await exitCodeFor(
-      config(),
-      outcome([], [skippedFile()]),
-      undefined,
-      0,
-      none,
-    );
+    await exitCodeFor(config(), outcome([], [skippedFile()]), undefined, 0, none);
     expect(none.stderr).toEqual([]);
   });
 });
@@ -378,10 +347,7 @@ describe("main: scan check-error exit codes", () => {
   it(
     "exits 0 for a clean run",
     async () => {
-      const run = await runScan(
-        { "clean.ts": "export const a = 1;\n" },
-        { schemaVersion: 1 },
-      );
+      const run = await runScan({ "clean.ts": "export const a = 1;\n" }, { schemaVersion: 1 });
       expect(run.code).toBe(0);
       expect(run.stderr).not.toContain("could not be checked");
     },
@@ -399,9 +365,7 @@ describe("main: scan check-error exit codes", () => {
       expect(without.code).toBe(0);
       expect(without.stderr).not.toContain("skipped");
 
-      const withFlag = await runScan(files, { schemaVersion: 1 }, [
-        "--fail-on-skip",
-      ]);
+      const withFlag = await runScan(files, { schemaVersion: 1 }, ["--fail-on-skip"]);
       expect(withFlag.code).toBe(3);
       expect(withFlag.stderr).toContain("warning: files were skipped (oss: 1)");
     },
@@ -413,12 +377,8 @@ describe("main: scan check-error exit codes", () => {
     async () => {
       const run = await runScan(personOnly, timeoutConfig);
       expect(run.code).toBe(3);
-      const warning = run.stderr
-        .split("\n")
-        .find((line) => line.includes("could not be checked"));
-      expect(warning).toBe(
-        "warning: 1 file could not be checked (oss-fio-timeout: 1)",
-      );
+      const warning = run.stderr.split("\n").find((line) => line.includes("could not be checked"));
+      expect(warning).toBe("warning: 1 file could not be checked (oss-fio-timeout: 1)");
       expect(warning).not.toContain("config.ts");
     },
     REAL_SCAN_TIMEOUT_MS,
@@ -436,9 +396,7 @@ describe("main: scan check-error exit codes", () => {
   it(
     "exits 0 under --allow-check-errors",
     async () => {
-      const run = await runScan(personOnly, timeoutConfig, [
-        "--allow-check-errors",
-      ]);
+      const run = await runScan(personOnly, timeoutConfig, ["--allow-check-errors"]);
       expect(run.code).toBe(0);
     },
     REAL_SCAN_TIMEOUT_MS,
@@ -454,20 +412,15 @@ describe("main: scan check-error exit codes", () => {
       git(repo, ["init", "-q"]);
       const missing = join(root, "missing.json");
       const io = ioOf();
-      const code = await main(
-        ["scan", repo, "--config", missing, "--out", join(root, "report")],
-        {
-          ...io,
-          env: {
-            PATH: process.env.PATH,
-            CODESCAN_HISTORY_PATH: join(root, "history.db"),
-          },
+      const code = await main(["scan", repo, "--config", missing, "--out", join(root, "report")], {
+        ...io,
+        env: {
+          PATH: process.env.PATH,
+          CODESCAN_HISTORY_PATH: join(root, "history.db"),
         },
-      );
+      });
       expect(code).toBe(2);
-      expect(io.stderr.join("")).toContain(
-        `config error: config file not found: ${missing}`,
-      );
+      expect(io.stderr.join("")).toContain(`config error: config file not found: ${missing}`);
     },
     REAL_SCAN_TIMEOUT_MS,
   );

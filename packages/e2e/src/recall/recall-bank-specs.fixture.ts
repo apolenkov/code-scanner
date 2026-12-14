@@ -97,10 +97,7 @@ export const CREDENTIAL_FILES: readonly FileSpec[] = [
     id: "cred-auth-ts",
     path: "src/client/auth.ts",
     format: "ts",
-    cases: [
-      cred(F_AWS_AKIA, akia, "awsAccessKeyId"),
-      cred("slack-bot", slackBot, "slackBotToken"),
-    ],
+    cases: [cred(F_AWS_AKIA, akia, "awsAccessKeyId"), cred("slack-bot", slackBot, "slackBotToken")],
   },
   {
     id: "cred-release-sh",
@@ -133,19 +130,13 @@ export const CREDENTIAL_FILES: readonly FileSpec[] = [
     id: "cred-app-json",
     path: "config/app.json",
     format: "json",
-    cases: [
-      cred(F_GITHUB_PAT_FINE, githubFine, "github_token"),
-      cred("jwt", jwt, "session_token"),
-    ],
+    cases: [cred(F_GITHUB_PAT_FINE, githubFine, "github_token"), cred("jwt", jwt, "session_token")],
   },
   {
     id: "cred-session-env",
     path: "config/session.env",
     format: "env",
-    cases: [
-      cred("jwt", jwt, "auth_token"),
-      cred(F_GITHUB_PAT_FINE, githubFine, "pat"),
-    ],
+    cases: [cred("jwt", jwt, "auth_token"), cred(F_GITHUB_PAT_FINE, githubFine, "pat")],
   },
   {
     id: "cred-app-properties",
@@ -226,9 +217,7 @@ export const CREDENTIAL_FILES: readonly FileSpec[] = [
     id: "cred-seed-py",
     path: "src/users/seed.py",
     format: "py",
-    cases: [
-      cred("low-entropy-password", lowEntropyPassword, "ADMIN_PASSWORD", PI),
-    ],
+    cases: [cred("low-entropy-password", lowEntropyPassword, "ADMIN_PASSWORD", PI)],
   },
 ];
 

@@ -11,9 +11,7 @@ import type { NavMode } from "./use-url-state.js";
 type ScanDetail = Awaited<ReturnType<DashboardApi["scan"]>>;
 
 const defaultOssTools = (option: StreamOption | undefined): string[] =>
-  (option?.tools ?? []).filter(
-    (tool) => option?.toolPreflight?.[tool]?.ok !== false,
-  );
+  (option?.tools ?? []).filter((tool) => option?.toolPreflight?.[tool]?.ok !== false);
 
 export const useResumePrefill = (
   resources: {
@@ -30,8 +28,7 @@ export const useResumePrefill = (
   const prefilledTools = useRef<string | null>(null);
   useEffect(
     function prefillResumedScan() {
-      if (detail === null || detail === undefined || url.resume === null)
-        return;
+      if (detail === null || detail === undefined || url.resume === null) return;
       const streams = detail.request?.streams ?? [...detail.streams];
       const savedTools = detail.request?.ossTools;
       // URL fields settle independently from delayed OSS defaults, so a
@@ -41,11 +38,7 @@ export const useResumePrefill = (
         setUrl({ path: detail.targetDir, streams }, "replace");
       }
       if (prefilledTools.current === url.resume) return;
-      if (
-        streams.includes("oss") &&
-        savedTools === undefined &&
-        streamOptions === undefined
-      )
+      if (streams.includes("oss") && savedTools === undefined && streamOptions === undefined)
         return;
       prefilledTools.current = url.resume;
       const oss = streamOptions?.options.find((option) => option.id === "oss");

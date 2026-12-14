@@ -21,17 +21,12 @@ import type {
  * absent, collapses to bare `oss`: a historical `sha|oss` key always
  * meant full OSS coverage. `:` is a safe marker — custom detector ids
  * validate to `^[A-Za-z0-9_-]+$` and can never contain one. */
-export const streamKeyOf = (
-  stream: DetectorId,
-  ossTools?: readonly OssTool[],
-): string => {
+export const streamKeyOf = (stream: DetectorId, ossTools?: readonly OssTool[]): string => {
   if (stream !== "oss") {
     return stream;
   }
   const tools = [...new Set(ossTools ?? OSS_TOOLS)].sort(compareStrings);
-  const full =
-    tools.length === OSS_TOOLS.length &&
-    OSS_TOOLS.every((tool) => tools.includes(tool));
+  const full = tools.length === OSS_TOOLS.length && OSS_TOOLS.every((tool) => tools.includes(tool));
   return full ? "oss" : `oss:${tools.join("+")}`;
 };
 
@@ -53,8 +48,7 @@ export const resumeKey = (
   if (group.skippedReason !== undefined) {
     return `${PATH_GROUP_KEY_PREFIX}${group.canonical.path}|${streamKey}`;
   }
-  const pathWitness =
-    paths === undefined ? "" : `paths:${pathSetFingerprint(paths)}|`;
+  const pathWitness = paths === undefined ? "" : `paths:${pathSetFingerprint(paths)}|`;
   return `${group.canonical.sha256}|${pathWitness}${streamKey}`;
 };
 
@@ -68,15 +62,11 @@ export interface ResumeKeyParts {
 }
 
 /** Decodes the content-key grammar shared by history reads and writes. */
-export const parseContentResumeKey = (
-  key: string,
-): ResumeKeyParts | undefined => {
+export const parseContentResumeKey = (key: string): ResumeKeyParts | undefined => {
   const match = /^([0-9a-f]{64})\|(paths:[0-9a-f]{64}\|)?([^|]+)$/.exec(key);
   const sha256 = match?.[1];
   const streamKey = match?.[3];
-  return sha256 === undefined || streamKey === undefined
-    ? undefined
-    : { sha256, streamKey };
+  return sha256 === undefined || streamKey === undefined ? undefined : { sha256, streamKey };
 };
 
 export interface ProgressTracker {
@@ -104,11 +94,7 @@ interface Counter {
   errors: number;
 }
 
-const bump = (
-  counter: Counter,
-  status: "checked" | "skipped" | "error",
-  files: number,
-) => {
+const bump = (counter: Counter, status: "checked" | "skipped" | "error", files: number) => {
   if (status === "checked") {
     counter.checked += files;
   } else if (status === "error") {
@@ -132,9 +118,10 @@ const emitProgress = (
   state: TrackerState,
   onProgress: ((progress: ScanProgress) => void) | undefined,
 ): ScanProgress => {
-  const perStream = Object.fromEntries(
-    [...counters].map(([id, c]) => [id, { ...c }]),
-  ) as Record<DetectorId, StreamCoverage>;
+  const perStream = Object.fromEntries([...counters].map(([id, c]) => [id, { ...c }])) as Record<
+    DetectorId,
+    StreamCoverage
+  >;
   const snapshot: ScanProgress = Object.freeze({
     done: state.done,
     total: state.total,
@@ -167,8 +154,7 @@ const updateGroupStatus = (
 
 /** A final Pi decision that needs no Pi call: a read-phase exclusion (spec
  * scan-orchestration-pi: pi coverage). */
-const piDecidedWithoutCall = (scan: GroupScan): boolean =>
-  scan.piReason === "file-excluded";
+const piDecidedWithoutCall = (scan: GroupScan): boolean => scan.piReason === "file-excluded";
 
 /** True when every stream of the group finished (Pi may be decided without
  * a call). Evaluated per group so `complete()` stays O(streams) instead of
@@ -177,10 +163,7 @@ const isGroupComplete = (
   streams: readonly DetectorId[],
   completed: ReadonlyMap<DetectorId, StreamStatus>,
   piDecided: boolean,
-): boolean =>
-  streams.every(
-    (id) => completed.get(id) === "checked" || (id === "pi" && piDecided),
-  );
+): boolean => streams.every((id) => completed.get(id) === "checked" || (id === "pi" && piDecided));
 
 const recordPiStatus = (
   scan: GroupScan,
@@ -192,11 +175,7 @@ const recordPiStatus = (
   const counter = counters.get("pi");
   if (counter === undefined) return;
   const status: StreamStatus =
-    scan.piStatus === "checked"
-      ? "checked"
-      : scan.piStatus === "error"
-        ? "error"
-        : "skipped";
+    scan.piStatus === "checked" ? "checked" : scan.piStatus === "error" ? "error" : "skipped";
   updateGroupStatus(scan.group, counter, statuses, "pi", status, files);
 };
 
@@ -211,18 +190,10 @@ const completeGroup = (
 ): ScanProgress => {
   const key = scan.group.canonical.path;
   const files = scan.group.paths.length;
-  const statuses =
-    groupStatuses.get(key) ?? new Map<DetectorId, StreamStatus>();
+  const statuses = groupStatuses.get(key) ?? new Map<DetectorId, StreamStatus>();
   const wasComplete = isGroupComplete(streams, statuses, piDecided.has(key));
   for (const [id, status] of scan.perStream) {
-    updateGroupStatus(
-      scan.group,
-      counters.get(id),
-      statuses,
-      id,
-      status,
-      files,
-    );
+    updateGroupStatus(scan.group, counters.get(id), statuses, id, status, files);
   }
   recordPiStatus(scan, counters, statuses, files);
   groupStatuses.set(key, statuses);
@@ -262,14 +233,6 @@ export const createProgressTracker = (
       return emit();
     },
     complete: (scan) =>
-      completeGroup(
-        scan,
-        streams,
-        counters,
-        groupStatuses,
-        piDecided,
-        state,
-        emit,
-      ),
+      completeGroup(scan, streams, counters, groupStatuses, piDecided, state, emit),
   };
 };

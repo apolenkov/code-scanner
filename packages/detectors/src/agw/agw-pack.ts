@@ -52,8 +52,7 @@ export const packTexts = (
   for (const { index, text } of items) {
     const gap = open.parts.length === 0 ? 0 : AGW_PACK_SEPARATOR.length;
     if (open.length + gap + text.length > limit) flush();
-    const start =
-      open.parts.length === 0 ? 0 : open.length + AGW_PACK_SEPARATOR.length;
+    const start = open.parts.length === 0 ? 0 : open.length + AGW_PACK_SEPARATOR.length;
     open.parts.push(text);
     open.members.push({ index, start, end: start + text.length });
     open.length = start + text.length;
@@ -86,19 +85,10 @@ export const splitPackedEntities = (
     const { offset } = entity;
     if (offset === undefined) return undefined;
     const end = offset + entity.length;
-    const touched = request.members.filter(
-      (member) => member.start < end && offset < member.end,
-    );
+    const touched = request.members.filter((member) => member.start < end && offset < member.end);
     const [only] = touched;
-    if (
-      only !== undefined &&
-      touched.length === 1 &&
-      offset >= only.start &&
-      end <= only.end
-    ) {
-      byMember
-        .get(only.index)
-        ?.push({ ...entity, offset: offset - only.start });
+    if (only !== undefined && touched.length === 1 && offset >= only.start && end <= only.end) {
+      byMember.get(only.index)?.push({ ...entity, offset: offset - only.start });
     } else {
       for (const member of touched) rescan.add(member.index);
     }

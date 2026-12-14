@@ -65,10 +65,7 @@ const decodeEntries = <T>(
   return out;
 };
 
-const topRecord = (
-  raw: SQLOutputValue,
-  ctx: string,
-): Record<string, unknown> => {
+const topRecord = (raw: SQLOutputValue, ctx: string): Record<string, unknown> => {
   const parsed: unknown = parseJson(asString(raw, ctx), ctx);
   if (!isObjectRecord(parsed)) {
     throw new Error(`history: ${ctx} holds invalid progress_json`);

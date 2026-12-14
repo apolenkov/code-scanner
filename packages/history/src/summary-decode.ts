@@ -54,9 +54,7 @@ const decodeTimings = (value: unknown): ScanTimings | undefined => {
     : undefined;
 };
 
-const decodeCounts = (
-  value: Record<string, unknown>,
-): PiCoverageCounts | undefined => {
+const decodeCounts = (value: Record<string, unknown>): PiCoverageCounts | undefined => {
   const { eligible, selected, checked, notSelected } = value;
   const { errors, technicalSkipped, calls } = value;
   if (
@@ -104,9 +102,7 @@ const decodePi = (value: unknown): DecodedScanSummary["pi"] => {
   if (!isRecord(value)) return undefined;
   const piCoverage = decodeCoverage(value.piCoverage);
   const piProvenance =
-    value.piProvenance === null
-      ? null
-      : parsePiReviewProvenance(value.piProvenance);
+    value.piProvenance === null ? null : parsePiReviewProvenance(value.piProvenance);
   return {
     ...(piCoverage === undefined ? {} : { piCoverage }),
     ...(piProvenance === undefined ? {} : { piProvenance }),

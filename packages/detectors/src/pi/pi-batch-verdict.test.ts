@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  batchClosers,
-  parsePiBatchVerdict,
-  verifyBatchMember,
-} from "./pi-batch-verdict.js";
+import { batchClosers, parsePiBatchVerdict, verifyBatchMember } from "./pi-batch-verdict.js";
 
 const FINDING = {
   kind: "person-name",
@@ -29,12 +25,9 @@ describe("batchClosers", () => {
     '{"files":[{"file":1', // three open — beyond the repair budget
     '{"a":]}', // a closing bracket of the wrong kind
     String.raw`{"a":"x\"`, // escaped quote keeps the string open
-  ])(
-    "returns an empty string when repair is impossible or needless: %j",
-    (text) => {
-      expect(batchClosers(text)).toBe("");
-    },
-  );
+  ])("returns an empty string when repair is impossible or needless: %j", (text) => {
+    expect(batchClosers(text)).toBe("");
+  });
 
   it("ignores brackets inside string literals", () => {
     expect(batchClosers('{"a":"}]"')).toBe("}");
@@ -109,10 +102,7 @@ describe("parsePiBatchVerdict", () => {
 });
 
 describe("verifyBatchMember", () => {
-  const texts = [
-    "// Автор: Иван Петров\nconst a = 1;",
-    "const b = 2;\nconst c = 3;",
-  ];
+  const texts = ["// Автор: Иван Петров\nconst a = 1;", "const b = 2;\nconst c = 3;"];
 
   it("verifies an excerpt on its claimed line", () => {
     const result = verifyBatchMember(
@@ -178,11 +168,7 @@ describe("verifyBatchMember", () => {
   });
 
   it("empty findings verify trivially", () => {
-    const result = verifyBatchMember(
-      { file: 1, findings: [] },
-      texts[0] ?? "",
-      texts,
-    );
+    const result = verifyBatchMember({ file: 1, findings: [] }, texts[0] ?? "", texts);
     expect(result.verified).toEqual([]);
     expect(result.unverifiable).toBe(false);
   });

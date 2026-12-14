@@ -10,11 +10,7 @@
 // INN/SNILS with a wrong checksum, a fictional phone prefix, a GitHub token
 // with a wrong CRC, names from a pool of the most frequent surnames.
 
-import {
-  CLEAN_FILES,
-  HARD_NEG_FILES,
-  SOLO_FILES,
-} from "./recall-bank-coverage.fixture.js";
+import { CLEAN_FILES, HARD_NEG_FILES, SOLO_FILES } from "./recall-bank-coverage.fixture.js";
 import type { FileSpec } from "./recall-bank-formats.fixture.js";
 import {
   AXIS_FILES,
@@ -29,24 +25,11 @@ export {
   innValid,
   snilsValid,
 } from "./recall-bank-alphabets.fixture.js";
-export type {
-  CaseSpec,
-  FileLayout,
-  FileSpec,
-  FormatSpec,
-} from "./recall-bank-formats.fixture.js";
+export type { CaseSpec, FileLayout, FileSpec, FormatSpec } from "./recall-bank-formats.fixture.js";
 /** @public */
 export type { FormatName } from "./recall-bank-formats.fixture.js";
-export {
-  FILLER_KEYS,
-  FILLER_VALUES,
-  FORMATS,
-} from "./recall-bank-formats.fixture.js";
-export {
-  FIRST_NAMES,
-  PATRONYMICS,
-  SURNAMES,
-} from "./recall-bank-names.fixture.js";
+export { FILLER_KEYS, FILLER_VALUES, FORMATS } from "./recall-bank-formats.fixture.js";
+export { FIRST_NAMES, PATRONYMICS, SURNAMES } from "./recall-bank-names.fixture.js";
 
 export const FILE_SPECS: readonly FileSpec[] = [
   ...CREDENTIAL_FILES,

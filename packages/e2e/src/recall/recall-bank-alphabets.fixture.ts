@@ -15,8 +15,7 @@ export const [DOMAIN_A = "", DOMAIN_B = "", DOMAIN_C = ""] = CORPUS_DOMAINS;
 export const VENDOR_HOST = "vendor.invalid";
 
 export const ALPHA_B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-export const ALPHA_B62 =
-  "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+export const ALPHA_B62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 export const ALPHA_B64URL = `${ALPHA_B62}-_`;
 export const ALPHA_PEM = `${ALPHA_B62}+/`;
 export const ALPHA_HEX = "0123456789abcdef";
@@ -31,18 +30,13 @@ export const githubTokenCrc = (body: string): string => {
   const crc = crc32(body);
   return Array.from({ length: BASE62_WIDTH }, (_, i) =>
     ALPHA_B62.charAt(
-      Math.floor(crc / ALPHA_B62.length ** (BASE62_WIDTH - 1 - i)) %
-        ALPHA_B62.length,
+      Math.floor(crc / ALPHA_B62.length ** (BASE62_WIDTH - 1 - i)) % ALPHA_B62.length,
     ),
   ).join("");
 };
 
-const weightedCheck = (
-  digits: readonly number[],
-  weights: readonly number[],
-): number =>
-  (digits.reduce((sum, digit, i) => sum + digit * (weights[i] ?? 0), 0) % 11) %
-  10;
+const weightedCheck = (digits: readonly number[], weights: readonly number[]): number =>
+  (digits.reduce((sum, digit, i) => sum + digit * (weights[i] ?? 0), 0) % 11) % 10;
 
 const INN12_W1 = [7, 2, 4, 10, 3, 5, 9, 4, 6, 8];
 const INN12_W2 = [3, 7, 2, 4, 10, 3, 5, 9, 4, 6, 8];
@@ -75,20 +69,13 @@ export const snilsValid = (digits: string): boolean => {
 };
 
 /** Redraws until `accept` holds (the accepted set is large, so it is shallow). */
-export const drawUntil = (
-  draw: () => string,
-  accept: (value: string) => boolean,
-): string => {
+export const drawUntil = (draw: () => string, accept: (value: string) => boolean): string => {
   const value = draw();
   return accept(value) ? value : drawUntil(draw, accept);
 };
 
 /** Random digit strings whose checksum is WRONG. */
-export const wrongDigits = (
-  r: Rng,
-  length: number,
-  valid: (digits: string) => boolean,
-): string =>
+export const wrongDigits = (r: Rng, length: number, valid: (digits: string) => boolean): string =>
   drawUntil(
     () => r.str(ALPHA_DIGITS, length),
     (digits) => !valid(digits),

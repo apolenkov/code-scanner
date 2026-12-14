@@ -24,8 +24,7 @@ const OUTSIDE = "outside-secret-marker-9f3c";
 // the window where a replaced leaf or ancestor escapes the containment
 // check the caller already ran on the returned string.
 const fsMock = vi.hoisted(() => ({
-  swap: undefined as
-    { readonly at: string; readonly run: () => Promise<void> } | undefined,
+  swap: undefined as { readonly at: string; readonly run: () => Promise<void> } | undefined,
 }));
 
 vi.mock("node:fs/promises", async (importOriginal) => {

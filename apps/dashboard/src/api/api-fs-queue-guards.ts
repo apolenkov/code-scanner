@@ -3,13 +3,7 @@
  * Split from api-guards.ts so the route-guard file stays in lint budget. */
 
 import { ensure } from "./api-context-guards.js";
-import {
-  isArrayOf,
-  isBoolean,
-  isNumber,
-  isRecord,
-  isString,
-} from "./api-predicates.js";
+import { isArrayOf, isBoolean, isNumber, isRecord, isString } from "./api-predicates.js";
 import type { CreateScanResult, ScanCreated } from "./dashboard-api.js";
 import type {
   FsEntry,
@@ -22,10 +16,8 @@ import type {
 
 /** Exact wire keys: the fs listing must never smuggle file metadata
  * (sizes, times, modes) past the guard into the model. */
-const hasOnly = (
-  v: Record<string, unknown>,
-  keys: readonly string[],
-): boolean => Object.keys(v).every((key) => keys.includes(key));
+const hasOnly = (v: Record<string, unknown>, keys: readonly string[]): boolean =>
+  Object.keys(v).every((key) => keys.includes(key));
 
 const isFsEntry = (v: unknown): v is FsEntry =>
   isRecord(v) &&
@@ -58,17 +50,10 @@ const isQueueActive = (v: unknown): v is QueueActive =>
   isString(v.repoName);
 
 const isQueueSnapshot = (v: unknown): v is QueueSnapshot =>
-  isRecord(v) &&
-  isArrayOf(v.items, isQueueItem) &&
-  (v.active === null || isQueueActive(v.active));
+  isRecord(v) && isArrayOf(v.items, isQueueItem) && (v.active === null || isQueueActive(v.active));
 
-const isTicketError = (
-  v: unknown,
-): v is Extract<QueueTicket, { state: "failed" }>["error"] =>
-  isRecord(v) &&
-  hasOnly(v, ["code", "message"]) &&
-  isString(v.code) &&
-  isString(v.message);
+const isTicketError = (v: unknown): v is Extract<QueueTicket, { state: "failed" }>["error"] =>
+  isRecord(v) && hasOnly(v, ["code", "message"]) && isString(v.code) && isString(v.message);
 
 const isQueueTicket = (v: unknown): v is QueueTicket => {
   if (!isRecord(v) || !isString(v.state)) {
@@ -101,8 +86,7 @@ const isQueuedScan = (v: unknown): v is CreateScanResult =>
 const isCreateScanResult = (v: unknown): v is CreateScanResult =>
   isScanCreated(v) || isQueuedScan(v);
 
-export const asFsListing = (body: unknown): FsListing =>
-  ensure(body, isFsListing, "GET /fs");
+export const asFsListing = (body: unknown): FsListing => ensure(body, isFsListing, "GET /fs");
 
 export const asQueue = (body: unknown): QueueSnapshot =>
   ensure(body, isQueueSnapshot, "GET /queue");

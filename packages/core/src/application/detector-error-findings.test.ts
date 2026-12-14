@@ -47,10 +47,7 @@ const harness = (result: DetectorResult | (() => DetectorResult)) => {
   const deps: ScanDeps = {
     detectors: [detector],
     discovery: {
-      list: () =>
-        Promise.resolve([
-          { path: "a.ts", absPath: "/repo/a.ts", mode: 0o10_0644 },
-        ]),
+      list: () => Promise.resolve([{ path: "a.ts", absPath: "/repo/a.ts", mode: 0o10_0644 }]),
     },
     fileSource: {
       read: () =>
@@ -102,9 +99,7 @@ describe("detector error with findings", () => {
       failingWith([FINDING]),
       { status: "error", code: "oss-fio-worker" },
     ];
-    const { deps } = harness(
-      () => results.shift() ?? { status: "error", code: "oss-fio-worker" },
-    );
+    const { deps } = harness(() => results.shift() ?? { status: "error", code: "oss-fio-worker" });
     const out = await runScan(CONFIG, {
       ...deps,
       streamRetry: { maxAttempts: 1 },
@@ -124,8 +119,7 @@ describe("detector error with findings", () => {
       { status: "skipped", reason: "oss-scan-aborted" },
     ];
     const { deps } = harness(
-      () =>
-        results.shift() ?? { status: "skipped", reason: "oss-scan-aborted" },
+      () => results.shift() ?? { status: "skipped", reason: "oss-scan-aborted" },
     );
     const out = await runScan(CONFIG, {
       ...deps,
@@ -138,20 +132,13 @@ describe("detector error with findings", () => {
       verdict: "error",
       code: "oss-fio-timeout",
     });
-    expect(out.diagnostics.map((entry) => entry.code)).toEqual([
-      "oss-fio-timeout",
-    ]);
+    expect(out.diagnostics.map((entry) => entry.code)).toEqual(["oss-fio-timeout"]);
     expect(out.coverage.oss).toMatchObject({ errors: 1, skipped: 0 });
   });
 
   it("a successful retry replaces the findings of the failed attempt", async () => {
-    const results: DetectorResult[] = [
-      failingWith([FINDING]),
-      { status: "ok", findings: [] },
-    ];
-    const { deps } = harness(
-      () => results.shift() ?? { status: "ok", findings: [] },
-    );
+    const results: DetectorResult[] = [failingWith([FINDING]), { status: "ok", findings: [] }];
+    const { deps } = harness(() => results.shift() ?? { status: "ok", findings: [] });
     const out = await runScan(CONFIG, {
       ...deps,
       streamRetry: { maxAttempts: 1 },

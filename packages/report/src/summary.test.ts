@@ -1,9 +1,4 @@
-import type {
-  FileVerdict,
-  PiCoverageSummary,
-  PiReportData,
-  ScanOutcome,
-} from "@codescan/core";
+import type { FileVerdict, PiCoverageSummary, PiReportData, ScanOutcome } from "@codescan/core";
 import { normalizeFinding } from "@codescan/core";
 import { describe, expect, it } from "vitest";
 

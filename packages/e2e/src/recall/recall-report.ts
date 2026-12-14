@@ -25,8 +25,7 @@ const sortKeys = (value: unknown): unknown => {
 export const reportJson = (report: RecallReport): string =>
   `${JSON.stringify(sortKeys(report), null, JSON_INDENT)}\n`;
 
-const cell = (value: number | null): string =>
-  value === null ? "-" : String(value);
+const cell = (value: number | null): string => (value === null ? "-" : String(value));
 
 const row = (name: string, counts: Counts, contract: string): string =>
   `| ${name} | ${counts.tp} | ${counts.fn} | ${counts.fp} | ${cell(counts.recall)} | ${cell(counts.precision)} | ${contract} |`;
@@ -39,16 +38,13 @@ const table = (
 ): string[] => [
   `| ${header} | TP | FN | FP | recall | precision | contract recall |`,
   "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
-  ...Object.entries(rows).map(([key, counts]) =>
-    row(key, counts, contract(key)),
-  ),
+  ...Object.entries(rows).map(([key, counts]) => row(key, counts, contract(key))),
   row("total", total, contract("")),
 ];
 
 const streamSection = (name: string, metrics: StreamMetrics): string[] => {
   const contractCell = (key: string): string => {
-    const found =
-      key === "" ? metrics.contract.total : metrics.contract.byKind[key];
+    const found = key === "" ? metrics.contract.total : metrics.contract.byKind[key];
     return found === undefined ? "-" : cell(found.recall);
   };
   return [
@@ -69,16 +65,11 @@ export const reportMarkdown = (report: RecallReport): string =>
   [
     `labels: ${report.labels.positive} positive, ${report.labels.hardNeg} hard-negative, ${report.labels.cleanFiles} clean files`,
     "",
-    ...Object.entries(report.streams).flatMap(([name, metrics]) =>
-      streamSection(name, metrics),
-    ),
+    ...Object.entries(report.streams).flatMap(([name, metrics]) => streamSection(name, metrics)),
   ].join("\n");
 
 /** Writes `recall-report.json` into `dir` and returns its path. */
-export const writeRecallReport = async (
-  dir: string,
-  report: RecallReport,
-): Promise<string> => {
+export const writeRecallReport = async (dir: string, report: RecallReport): Promise<string> => {
   const path = join(dir, REPORT_FILE);
   await writeFile(path, reportJson(report), "utf8");
   return path;
@@ -93,10 +84,7 @@ export const missedLabelLines = (
 ): string[] => {
   const ids = new Set(missed);
   return labels
-    .filter(
-      (label) =>
-        label.truth === "pos" && label.kind === kind && ids.has(label.caseId),
-    )
+    .filter((label) => label.truth === "pos" && label.kind === kind && ids.has(label.caseId))
     .map((label) => `${label.caseId} ${label.path}:${label.span.startLine}`)
     .sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
 };

@@ -28,8 +28,7 @@ const ENGINE_LABELS: Readonly<Record<string, string>> = {
   fio: "FIO name matcher",
 };
 
-export const findingKindLabel = (kind: string): string =>
-  KIND_LABELS[kind] ?? kind;
+export const findingKindLabel = (kind: string): string => KIND_LABELS[kind] ?? kind;
 
 export const piStatusLabel = (status: string): string =>
   PI_STATUS_LABELS[status] ?? `Pi status unknown (${status})`;
@@ -39,8 +38,7 @@ export const detectorStreamLabel = (stream: string): string =>
     ? (STREAM_LABELS[stream] ?? stream)
     : `Custom stream (${stream})`;
 
-export const findingEngineLabel = (engine: string): string =>
-  ENGINE_LABELS[engine] ?? engine;
+export const findingEngineLabel = (engine: string): string => ENGINE_LABELS[engine] ?? engine;
 
 const STREAM_TAGS: Readonly<Record<string, string>> = {
   agw: "Anonymization gateway",

@@ -8,12 +8,10 @@
 // names that differ only by case/NFC as one leaf, as a case-insensitive
 // volume does, on any host filesystem.
 export const fsMock = {
-  delayOpen: undefined as
-    { readonly path: string; readonly ms: number } | undefined,
+  delayOpen: undefined as { readonly path: string; readonly ms: number } | undefined,
   foldTargets: false,
   claimed: new Set<string>(),
-  fifoSwap: undefined as
-    { readonly target: string; readonly mkfifo: string } | undefined,
+  fifoSwap: undefined as { readonly target: string; readonly mkfifo: string } | undefined,
   openFlags: [] as number[],
   afterOpen: undefined as ((path: string) => void) | undefined,
   /** Holds one lstat back until the returned promise settles. */
@@ -21,9 +19,7 @@ export const fsMock = {
   lstatCalls: 0,
 };
 
-export const mockNodeFsPromises = async (
-  importOriginal: <T>() => Promise<T>,
-) => {
+export const mockNodeFsPromises = async (importOriginal: <T>() => Promise<T>) => {
   const mod = await importOriginal<typeof import("node:fs/promises")>();
   const { execFileSync: execSync } = await import("node:child_process");
   return {
@@ -51,9 +47,7 @@ export const mockNodeFsPromises = async (
         }
       }
       if (String(path) === fsMock.delayOpen?.path) {
-        await new Promise((resolve) =>
-          setTimeout(resolve, fsMock.delayOpen?.ms),
-        );
+        await new Promise((resolve) => setTimeout(resolve, fsMock.delayOpen?.ms));
       }
       if (fsMock.foldTargets && (Number(flags) & mod.constants.O_EXCL) !== 0) {
         const key = String(path).normalize("NFC").toLowerCase();

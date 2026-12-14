@@ -19,9 +19,7 @@ import { resolveGitleaksBinary } from "./gitleaks-binary.js";
 const tmpRoots: string[] = [];
 
 afterEach(() => {
-  tmpRoots
-    .splice(0)
-    .forEach((dir) => rmSync(dir, { recursive: true, force: true }));
+  tmpRoots.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true }));
 });
 
 const makeTmp = (): string => {
@@ -40,8 +38,7 @@ const fakeBin = (dir: string, bytes: string, name = "gitleaks"): string => {
   return path;
 };
 
-const sha256Of = (text: string): string =>
-  createHash("sha256").update(text).digest("hex");
+const sha256Of = (text: string): string => createHash("sha256").update(text).digest("hex");
 
 describe("resolveGitleaksBinary", () => {
   it("resolves a PATH hit to its realpath and the sha256 of its bytes", () => {
@@ -134,9 +131,7 @@ describe("resolveGitleaksBinary", () => {
   it("posix does not pick up gitleaks.exe (name mismatch)", () => {
     const dir = makeTmp();
     fakeBin(dir, "windows bytes", "gitleaks.exe");
-    expect(
-      resolveGitleaksBinary({ pathEnv: dir, platform: "linux" }),
-    ).toBeUndefined();
+    expect(resolveGitleaksBinary({ pathEnv: dir, platform: "linux" })).toBeUndefined();
   });
 
   it("a chosen file whose bytes cannot be hashed fails closed (undefined) — later PATH entries are not consulted", () => {

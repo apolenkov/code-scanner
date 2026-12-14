@@ -30,24 +30,21 @@ describe("ScanHeader", () => {
     { staleFindings: 0, label: null },
     { staleFindings: 1, label: "1 stale finding excluded" },
     { staleFindings: 2, label: "2 stale findings excluded" },
-  ])(
-    "agrees with $staleFindings excluded findings",
-    ({ staleFindings, label }) => {
-      render(
-        <ScanHeader
-          scan={makeScanDetail({ staleFindings })}
-          onResume={() => undefined}
-          onAddStream={() => undefined}
-          onExport={() => undefined}
-        />,
-      );
-      if (label === null) {
-        expect(screen.queryByText(/stale findings? excluded/)).toBeNull();
-      } else {
-        expect(screen.getByText(label)).toBeDefined();
-      }
-    },
-  );
+  ])("agrees with $staleFindings excluded findings", ({ staleFindings, label }) => {
+    render(
+      <ScanHeader
+        scan={makeScanDetail({ staleFindings })}
+        onResume={() => undefined}
+        onAddStream={() => undefined}
+        onExport={() => undefined}
+      />,
+    );
+    if (label === null) {
+      expect(screen.queryByText(/stale findings? excluded/)).toBeNull();
+    } else {
+      expect(screen.getByText(label)).toBeDefined();
+    }
+  });
 
   it("reads the live total for a running scan opened mid-scan", () => {
     render(
@@ -88,9 +85,7 @@ describe("ScanHeader", () => {
 
     // A pointer click in Safari need not focus a button before its handler.
     fireEvent.click(opener);
-    expect(document.activeElement).toBe(
-      screen.getByRole("button", { name: "Choose stream" }),
-    );
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Choose stream" }));
     fireEvent.keyDown(document.activeElement ?? document, { key: "Escape" });
 
     expect(screen.queryByRole("dialog")).toBeNull();

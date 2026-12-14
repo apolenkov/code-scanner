@@ -41,10 +41,7 @@ export class FakeIntersectionObserver implements IntersectionObserver {
   }
 
   trigger(): void {
-    this.callback(
-      [{ isIntersecting: true } as IntersectionObserverEntry],
-      this,
-    );
+    this.callback([{ isIntersecting: true } as IntersectionObserverEntry], this);
   }
 }
 

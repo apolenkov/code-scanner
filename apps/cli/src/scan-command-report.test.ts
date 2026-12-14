@@ -37,36 +37,26 @@ import {
 } from "./test-utils/scan-command-mocks.fixture.js";
 
 vi.mock("@codescan/history", async (importOriginal) =>
-  (await import("./test-utils/scan-command-mocks.fixture.js")).historyMock(
-    importOriginal,
-  ),
+  (await import("./test-utils/scan-command-mocks.fixture.js")).historyMock(importOriginal),
 );
 vi.mock("@codescan/detectors", async (importOriginal) =>
-  (await import("./test-utils/scan-command-mocks.fixture.js")).detectorsMock(
-    importOriginal,
-  ),
+  (await import("./test-utils/scan-command-mocks.fixture.js")).detectorsMock(importOriginal),
 );
 vi.mock("./preflight.js", async (importOriginal) =>
-  (await import("./test-utils/scan-command-mocks.fixture.js")).preflightMock(
-    importOriginal,
-  ),
+  (await import("./test-utils/scan-command-mocks.fixture.js")).preflightMock(importOriginal),
 );
 vi.mock("./report-paths.js", async (importOriginal) =>
-  (await import("./test-utils/scan-command-mocks.fixture.js")).reportPathsMock(
-    importOriginal,
-  ),
+  (await import("./test-utils/scan-command-mocks.fixture.js")).reportPathsMock(importOriginal),
 );
 vi.mock("./viewer-template.js", async () =>
-  (
-    await import("./test-utils/scan-command-mocks.fixture.js")
-  ).viewerTemplateMock(),
+  (await import("./test-utils/scan-command-mocks.fixture.js")).viewerTemplateMock(),
 );
 
 /** Repo-relative paths the run actually discovered (findings.json). */
 const scannedPaths = async (outDir: string): Promise<readonly string[]> => {
-  const doc = JSON.parse(
-    await readFile(join(outDir, "findings.json"), "utf8"),
-  ) as { files: readonly { path: string }[] };
+  const doc = JSON.parse(await readFile(join(outDir, "findings.json"), "utf8")) as {
+    files: readonly { path: string }[];
+  };
   return doc.files.map((file) => file.path);
 };
 
@@ -77,9 +67,9 @@ describe("runScanCommand: report-dir boundary", () => {
     const { repo } = await makeRepo();
     setHistoryPath(repo);
     const outDir = join(repo, "report");
-    await expect(
-      runScanCommand(scanArgs(repo, outDir), ioOf()),
-    ).rejects.toThrow("report directory must be outside the scan target");
+    await expect(runScanCommand(scanArgs(repo, outDir), ioOf())).rejects.toThrow(
+      "report directory must be outside the scan target",
+    );
     await expect(access(join(outDir, "findings.json"))).rejects.toThrow();
   });
 
@@ -89,9 +79,9 @@ describe("runScanCommand: report-dir boundary", () => {
     const parent = join(repo, "reports");
     const outDir = join(parent, "2026", "run");
 
-    await expect(
-      runScanCommand(scanArgs(repo, outDir), ioOf()),
-    ).rejects.toThrow("report directory must be outside the scan target");
+    await expect(runScanCommand(scanArgs(repo, outDir), ioOf())).rejects.toThrow(
+      "report directory must be outside the scan target",
+    );
     await expect(access(parent)).rejects.toThrow();
   });
 
@@ -142,9 +132,9 @@ describe("runScanCommand: report-dir boundary", () => {
     await symlink(repo, alias, "dir");
     const outDir = join(repo, "new-report", "nested");
 
-    await expect(
-      runScanCommand(scanArgs(alias, outDir), ioOf()),
-    ).rejects.toThrow("report directory must be outside the scan target");
+    await expect(runScanCommand(scanArgs(alias, outDir), ioOf())).rejects.toThrow(
+      "report directory must be outside the scan target",
+    );
     await expect(access(join(repo, "new-report"))).rejects.toThrow();
   });
 
@@ -157,9 +147,9 @@ describe("runScanCommand: report-dir boundary", () => {
     await symlink(targetParent, alias, "dir");
     const outDir = join(alias, "nested");
 
-    await expect(
-      runScanCommand(scanArgs(repo, outDir), ioOf()),
-    ).rejects.toThrow("report directory must be outside the scan target");
+    await expect(runScanCommand(scanArgs(repo, outDir), ioOf())).rejects.toThrow(
+      "report directory must be outside the scan target",
+    );
     await expect(access(join(targetParent, "nested"))).rejects.toThrow();
   });
 
@@ -171,9 +161,9 @@ describe("runScanCommand: report-dir boundary", () => {
     reportPathRace.ancestor = parent;
     reportPathRace.target = repo;
 
-    await expect(
-      runScanCommand(scanArgs(repo, outDir), ioOf()),
-    ).rejects.toThrow("report directory must be outside the scan target");
+    await expect(runScanCommand(scanArgs(repo, outDir), ioOf())).rejects.toThrow(
+      "report directory must be outside the scan target",
+    );
     await expect(access(join(outDir, "findings.json"))).rejects.toThrow();
   });
 
@@ -186,9 +176,9 @@ describe("runScanCommand: report-dir boundary", () => {
     await symlink(join(targetParent, "run"), alias, "dir");
     const outDir = join(alias, "nested");
 
-    await expect(
-      runScanCommand(scanArgs(repo, outDir), ioOf()),
-    ).rejects.toThrow("report directory contains an unresolved symlink");
+    await expect(runScanCommand(scanArgs(repo, outDir), ioOf())).rejects.toThrow(
+      "report directory contains an unresolved symlink",
+    );
     await expect(access(join(targetParent, "run"))).rejects.toThrow();
   });
 
@@ -199,9 +189,7 @@ describe("runScanCommand: report-dir boundary", () => {
     await symlink(loop, loop, "dir");
     const outDir = join(loop, "nested");
 
-    await expect(
-      runScanCommand(scanArgs(repo, outDir), ioOf()),
-    ).rejects.toMatchObject({
+    await expect(runScanCommand(scanArgs(repo, outDir), ioOf())).rejects.toMatchObject({
       code: "ELOOP",
     });
     await expect(access(outDir)).rejects.toThrow();
@@ -273,9 +261,9 @@ describe("runScanCommand: findings.db covers every reported file", () => {
       "warning: 1 file could not be checked (file-read-failed: 1)",
     );
 
-    const doc = JSON.parse(
-      await readFile(join(outDir, "findings.json"), "utf8"),
-    ) as { files: readonly FileVerdict[] };
+    const doc = JSON.parse(await readFile(join(outDir, "findings.json"), "utf8")) as {
+      files: readonly FileVerdict[];
+    };
     const store = openHistory(join(outDir, "findings.db"));
     try {
       const scan = store.listScans({ limit: 1, offset: 0 })[0];
@@ -285,18 +273,14 @@ describe("runScanCommand: findings.db covers every reported file", () => {
       const rows = new Map(store.files(scan.id).map((row) => [row.path, row]));
       // Every verdict the report lists must have a matching files row —
       // read-phase rejects included (they never reached a group).
-      expect([...rows.keys()].sort()).toEqual(
-        doc.files.map((file) => file.path).sort(),
-      );
+      expect([...rows.keys()].sort()).toEqual(doc.files.map((file) => file.path).sort());
       for (const file of doc.files) {
         const row = rows.get(file.path);
         expect(row?.verdict, file.path).toBe(file.verdict);
         expect(row?.skipReason, file.path).toBe(
           file.verdict === "skipped" ? file.reason : undefined,
         );
-        expect(row?.errorCode, file.path).toBe(
-          file.verdict === "error" ? file.code : undefined,
-        );
+        expect(row?.errorCode, file.path).toBe(file.verdict === "error" ? file.code : undefined);
       }
       expect(rows.get("link.ts")).toMatchObject({
         verdict: "skipped",
@@ -346,9 +330,9 @@ describe("runScanCommand: read-phase exclusions under Pi", () => {
 
     expect(code).toBe(0);
     expect(detectorControls.calls).toEqual(["src/a.ts"]);
-    const summary = JSON.parse(
-      await readFile(join(outDir, "summary.json"), "utf8"),
-    ) as { piCoverage: unknown };
+    const summary = JSON.parse(await readFile(join(outDir, "summary.json"), "utf8")) as {
+      piCoverage: unknown;
+    };
     expect(summary.piCoverage).toEqual({
       mode: "full",
       eligible: 1,
@@ -360,9 +344,9 @@ describe("runScanCommand: read-phase exclusions under Pi", () => {
       calls: 1,
     });
     const excluded = { piStatus: "technical-skip", piReason: "file-excluded" };
-    const doc = JSON.parse(
-      await readFile(join(outDir, "findings.json"), "utf8"),
-    ) as { files: readonly FileVerdict[] };
+    const doc = JSON.parse(await readFile(join(outDir, "findings.json"), "utf8")) as {
+      files: readonly FileVerdict[];
+    };
     const files = new Map(doc.files.map((file) => [file.path, file]));
     expect(files.get("blob.bin")).toMatchObject({
       verdict: "skipped",

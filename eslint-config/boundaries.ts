@@ -76,8 +76,7 @@ const domainZones = [
   {
     target: "packages/core/src/domain",
     from: "apps",
-    message:
-      "domain/ must not import application code from apps/ (module-import-boundaries).",
+    message: "domain/ must not import application code from apps/ (module-import-boundaries).",
   },
 ];
 
@@ -207,9 +206,7 @@ export const boundaryConfig: Linter.Config[] = [
   // specifiers and deps stay banned — with a single carve-out for the test
   // runner itself: without `vitest` a test file inside domain/ cannot exist.
   {
-    files: TEST_CONTOUR_IGNORES.map(
-      (pattern) => `packages/core/src/domain/${pattern}`,
-    ),
+    files: TEST_CONTOUR_IGNORES.map((pattern) => `packages/core/src/domain/${pattern}`),
     rules: {
       "@typescript-eslint/no-restricted-imports": [
         "error",
@@ -260,10 +257,7 @@ export const boundaryConfig: Linter.Config[] = [
   // (they are ambient). Ports inject env and transport — the layer must
   // never reach them directly.
   {
-    files: [
-      "packages/core/src/domain/**/*.ts",
-      "packages/core/src/application/**/*.ts",
-    ],
+    files: ["packages/core/src/domain/**/*.ts", "packages/core/src/application/**/*.ts"],
     ignores: [...TEST_CONTOUR_IGNORES],
     rules: {
       "no-restricted-globals": [
@@ -300,10 +294,7 @@ export const boundaryConfig: Linter.Config[] = [
     files: ["packages/detectors/**/*.{ts,tsx}"],
     plugins: { "import-x": importX },
     rules: {
-      "import-x/no-restricted-paths": [
-        "error",
-        { zones: detectorPackageZones },
-      ],
+      "import-x/no-restricted-paths": ["error", { zones: detectorPackageZones }],
     },
   },
   // Detector stream isolation: agw/pi/oss/custom are independent adapters.
@@ -315,11 +306,7 @@ export const boundaryConfig: Linter.Config[] = [
       "import-x/no-restricted-paths": [
         "error",
         {
-          zones: [
-            ...detectorPackageZones,
-            ...detectorStreamZones,
-            ...detectorSharedZones,
-          ],
+          zones: [...detectorPackageZones, ...detectorStreamZones, ...detectorSharedZones],
         },
       ],
     },

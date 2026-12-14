@@ -46,9 +46,7 @@ export const rawFinding = (
   detectorVersion: version,
 });
 
-export const okResult = (
-  findings: readonly RawFindingInput[],
-): DetectorResult => ({
+export const okResult = (findings: readonly RawFindingInput[]): DetectorResult => ({
   status: "ok",
   findings,
 });

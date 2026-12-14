@@ -96,9 +96,7 @@ const createBatching = (
 export const createPiDetector = (options: PiDetectorOptions): Detector => {
   const batch = options.batch === true;
   const version = piDetectorVersion(options.provider.modelId, batch);
-  const domainHint = piDomainHintLine(
-    selectPiDomains(options.internalDomains ?? []).domains,
-  );
+  const domainHint = piDomainHintLine(selectPiDomains(options.internalDomains ?? []).domains);
   const context: PiMessageContext = {
     timeoutMs: options.timeoutMs ?? DEFAULT_PI_TIMEOUT_MS,
     profileDir: options.profileDir ?? piProfileDir(),
@@ -107,9 +105,7 @@ export const createPiDetector = (options: PiDetectorOptions): Detector => {
     ...(options.thinking === undefined ? {} : { thinking: options.thinking }),
     ...(domainHint === undefined ? {} : { domainHint }),
     ...(options.envImpl === undefined ? {} : { envImpl: options.envImpl }),
-    ...(options.spawnImpl === undefined
-      ? {}
-      : { spawnImpl: options.spawnImpl }),
+    ...(options.spawnImpl === undefined ? {} : { spawnImpl: options.spawnImpl }),
   };
   const fileOptions = {
     version,
@@ -122,8 +118,6 @@ export const createPiDetector = (options: PiDetectorOptions): Detector => {
     id: PI_DETECTOR_ID,
     version,
     scan: scanFile,
-    ...(batch
-      ? { batching: createBatching(options, context, scanFile, version) }
-      : {}),
+    ...(batch ? { batching: createBatching(options, context, scanFile, version) } : {}),
   };
 };

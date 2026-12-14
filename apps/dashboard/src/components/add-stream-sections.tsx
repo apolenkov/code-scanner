@@ -1,39 +1,32 @@
 import type { RefObject } from "react";
 
 import type { DriftInfo, StreamOption } from "../api/types.js";
-import type {
-  AddStreamView,
-  ConfirmStep,
-  DialogState,
-} from "../hooks/use-add-stream.js";
+import type { AddStreamView, ConfirmStep, DialogState } from "../hooks/use-add-stream.js";
 import { hasDrift } from "../model/scan-request.js";
 
 /** Presentational steps of the add-stream dialog: the stream picker, the
  * drift confirm panel and the starting/error notices. Stateless — every
  * prop comes from the useAddStream state machine. */
 
-const ACTION_CLASS =
-  "rounded-[2px] border border-rule px-2 py-1 text-xs text-ink hover:bg-surface";
+const ACTION_CLASS = "rounded-[2px] border border-rule px-2 py-1 text-xs text-ink hover:bg-surface";
 
 const DriftSummary = ({ drift }: { readonly drift: DriftInfo }) =>
   !hasDrift(drift) ? (
     <p className="text-xs text-ink-2">
-      The worktree matches the scan — HEAD is still{" "}
-      {drift.headThen ?? "unknown"}.
+      The worktree matches the scan — HEAD is still {drift.headThen ?? "unknown"}.
     </p>
   ) : (
     <div className="text-xs text-ink-2">
       <p>
-        The worktree drifted since this scan: HEAD {drift.headThen ?? "unknown"}{" "}
-        → {drift.headNow ?? "unknown"}.
+        The worktree drifted since this scan: HEAD {drift.headThen ?? "unknown"} →{" "}
+        {drift.headNow ?? "unknown"}.
       </p>
       <p className="mt-1 font-mono">
-        +{drift.filesAdded} added · −{drift.filesRemoved} removed ·{" "}
-        {drift.filesModified} modified
+        +{drift.filesAdded} added · −{drift.filesRemoved} removed · {drift.filesModified} modified
       </p>
       <p className="mt-1">
-        The stream runs against the scan's stored file set using current file
-        content. Findings from older content are excluded.
+        The stream runs against the scan's stored file set using current file content. Findings from
+        older content are excluded.
       </p>
     </div>
   );
@@ -46,19 +39,12 @@ interface ConfirmPanelProps {
   readonly onBack: () => void;
 }
 
-const ConfirmPanel = ({
-  pending,
-  busy,
-  confirmRef,
-  onConfirm,
-  onBack,
-}: ConfirmPanelProps) => {
+const ConfirmPanel = ({ pending, busy, confirmRef, onConfirm, onBack }: ConfirmPanelProps) => {
   const drifted = pending.drift !== null && hasDrift(pending.drift);
   return (
     <div className="mt-3">
       <p className="text-xs text-ink">
-        {pending.option.label} will run on this scan's stored file set and merge
-        into the catalog.
+        {pending.option.label} will run on this scan's stored file set and merge into the catalog.
       </p>
       {pending.drift !== null && (
         <div className="mt-2 border border-dashed border-accent p-2">
@@ -112,9 +98,7 @@ const PickStep = ({
       </li>
     ))}
     {options.length === 0 && (
-      <li className="text-xs text-ink-2">
-        Every stream already ran on this scan.
-      </li>
+      <li className="text-xs text-ink-2">Every stream already ran on this scan.</li>
     )}
   </ul>
 );
@@ -129,11 +113,7 @@ const StepBody = ({
 }: Omit<DialogBodyProps, "onClose" | "onOpenScan">) => (
   <>
     {state.step.name === "pick" && (
-      <PickStep
-        options={options}
-        busy={state.busy}
-        onPick={(option) => void pick(option)}
-      />
+      <PickStep options={options} busy={state.busy} onPick={(option) => void pick(option)} />
     )}
     {state.step.name === "confirm" && (
       <ConfirmPanel
@@ -145,9 +125,7 @@ const StepBody = ({
       />
     )}
     {state.step.name === "starting" && (
-      <p className="mt-3 text-xs text-ink-2">
-        starting {state.step.option.label}…
-      </p>
+      <p className="mt-3 text-xs text-ink-2">starting {state.step.option.label}…</p>
     )}
   </>
 );
@@ -195,10 +173,7 @@ const OpenItLink = ({
   </>
 );
 
-const DialogError = ({
-  state,
-  onOpenScan,
-}: Pick<DialogBodyProps, "state" | "onOpenScan">) => {
+const DialogError = ({ state, onOpenScan }: Pick<DialogBodyProps, "state" | "onOpenScan">) => {
   if (state.error === null) {
     return null;
   }
@@ -206,20 +181,12 @@ const DialogError = ({
   return (
     <p role="alert" className="mt-3 text-xs text-accent">
       {state.error}
-      {scanId === null ? (
-        "."
-      ) : (
-        <OpenItLink scanId={scanId} onOpenScan={onOpenScan} />
-      )}
+      {scanId === null ? "." : <OpenItLink scanId={scanId} onOpenScan={onOpenScan} />}
     </p>
   );
 };
 
-export const DialogBody = ({
-  onClose,
-  onOpenScan,
-  ...body
-}: DialogBodyProps) => (
+export const DialogBody = ({ onClose, onOpenScan, ...body }: DialogBodyProps) => (
   <>
     <StepBody {...body} />
     <DialogError state={body.state} onOpenScan={onOpenScan} />

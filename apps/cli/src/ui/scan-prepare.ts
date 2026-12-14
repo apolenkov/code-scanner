@@ -19,10 +19,7 @@ import type { PreparedRun } from "./scan-execute.js";
 import { executePreparedScan } from "./scan-execute.js";
 import { checkUiPreflight, resolveUiInput } from "./streams.js";
 
-const assertTarget = (
-  existing: ScanRecord | undefined,
-  targetDir: string,
-): void => {
+const assertTarget = (existing: ScanRecord | undefined, targetDir: string): void => {
   if (existing !== undefined && targetDir !== existing.targetDir) {
     throw new UiApiError("resume-mismatch", "scan target changed", {
       reason: "target-dir",
@@ -49,9 +46,11 @@ const manifestEntries = async (
   targetDir: string,
   existing: PreparedInput["selection"]["existing"],
 ): Promise<readonly DiscoveredEntry[]> =>
-  (await trackedEntriesForScan(options, targetDir, existing)).map(
-    ({ path, absPath, mode }) => ({ path, absPath, mode }),
-  );
+  (await trackedEntriesForScan(options, targetDir, existing)).map(({ path, absPath, mode }) => ({
+    path,
+    absPath,
+    mode,
+  }));
 
 const resolvePreparedInput = async (
   dependencies: UiPrepareOperationOptions,
@@ -74,9 +73,7 @@ const resolvePreparedInput = async (
   await checkUiPreflight(input, preflight, {
     targetDir,
     streams: input.config.streams,
-    ...(selection.ossTools === undefined
-      ? {}
-      : { ossTools: selection.ossTools }),
+    ...(selection.ossTools === undefined ? {} : { ossTools: selection.ossTools }),
     ...(options.warn === undefined ? {} : { warn: options.warn }),
   });
   warnUiEgress(input.config, options.warn);
@@ -138,15 +135,7 @@ const runPreparedScan = async (
 ): Promise<void> => {
   const built = buildPreparedDetectors(dependencies, prepared);
   const transferred = { value: false };
-  const run = toPreparedRun(
-    dependencies,
-    prepared,
-    request,
-    central,
-    job,
-    built,
-    transferred,
-  );
+  const run = toPreparedRun(dependencies, prepared, request, central, job, built, transferred);
   try {
     await executePreparedScan(run, prepared.input.config.cacheDir);
   } catch (error) {
@@ -177,18 +166,9 @@ interface UiPrepareOperationOptions {
 
 export const createUiPrepareOperation = (
   dependencies: UiPrepareOperationOptions,
-): ((
-  request: StartScanRequest,
-  central: CentralRun,
-  job: LocalJob,
-) => Promise<void>) => {
+): ((request: StartScanRequest, central: CentralRun, job: LocalJob) => Promise<void>) => {
   return async (request, central, job) => {
-    const prepared = await resolvePreparedInput(
-      dependencies,
-      request,
-      central,
-      job,
-    );
+    const prepared = await resolvePreparedInput(dependencies, request, central, job);
     await runPreparedScan(dependencies, prepared, request, central, job);
   };
 };

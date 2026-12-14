@@ -88,10 +88,7 @@ const titleOf = (
     case "checked":
       return `${name} checked this file${via}`;
     case "error": {
-      if (
-        errorCode === undefined ||
-        !errorCodeMatchesStream(errorCode, stream)
-      ) {
+      if (errorCode === undefined || !errorCodeMatchesStream(errorCode, stream)) {
         return `${name} couldn't check this file${via}`;
       }
       const words = errorWordsFor(errorCode);
@@ -115,9 +112,7 @@ const chipFromTools = (
 ): ToolChip => {
   const raw = chip.subtool === undefined ? undefined : tools[chip.subtool];
   const state =
-    raw === "checked" || raw === "error" || raw === "skipped"
-      ? raw
-      : ("unselected" as const);
+    raw === "checked" || raw === "error" || raw === "skipped" ? raw : ("unselected" as const);
   return {
     tool: chip.tool,
     label: chip.label,
@@ -140,9 +135,7 @@ const chipFromStreams = (
   const streamPicked = picked.has(chip.stream);
   const isPicked =
     streamPicked &&
-    (chip.subtool === undefined ||
-      ossTools === undefined ||
-      ossTools.includes(chip.subtool));
+    (chip.subtool === undefined || ossTools === undefined || ossTools.includes(chip.subtool));
   const state =
     chip.subtool !== undefined && !isPicked
       ? ("unselected" as const)
@@ -178,12 +171,7 @@ export const toolChipsFor = (
       : chipFromStreams(chip, streams, errorCode, picked, ossTools),
   );
   const [agw, pi, gitleaks, fio] = chips;
-  if (
-    agw === undefined ||
-    pi === undefined ||
-    gitleaks === undefined ||
-    fio === undefined
-  ) {
+  if (agw === undefined || pi === undefined || gitleaks === undefined || fio === undefined) {
     throw new Error("tool chip table lost a tool");
   }
   return [agw, pi, gitleaks, fio];

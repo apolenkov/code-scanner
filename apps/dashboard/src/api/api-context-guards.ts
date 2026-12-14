@@ -26,8 +26,7 @@ const isContextHit = (v: unknown): v is ContextResponse["hit"] => {
   return isContextLineNumber(start) && isContextLineNumber(end) && end >= start;
 };
 
-const isFileSha = (v: unknown): v is string =>
-  isString(v) && /^[0-9a-f]{64}$/.test(v);
+const isFileSha = (v: unknown): v is string => isString(v) && /^[0-9a-f]{64}$/.test(v);
 
 const isContextResponse = (v: unknown): v is ContextResponse =>
   isRecord(v) &&
@@ -38,11 +37,7 @@ const isContextResponse = (v: unknown): v is ContextResponse =>
   v.lines.length > 0 &&
   v.lines.every(isContextLine);
 
-export const ensure = <T>(
-  body: unknown,
-  is: (v: unknown) => v is T,
-  route: string,
-): T => {
+export const ensure = <T>(body: unknown, is: (v: unknown) => v is T, route: string): T => {
   if (!is(body)) {
     throw new TypeError(`${route}: unexpected response payload`);
   }

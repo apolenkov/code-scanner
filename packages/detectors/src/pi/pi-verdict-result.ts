@@ -1,8 +1,4 @@
-import type {
-  DetectorResult,
-  RawFindingInput,
-  ScanDiagnostic,
-} from "@codescan/core";
+import type { DetectorResult, RawFindingInput, ScanDiagnostic } from "@codescan/core";
 
 import type { PiAssistantMessage } from "./jsonl-parse.js";
 import { PI_DIAGNOSTICS } from "./pi.constants.js";
@@ -10,10 +6,7 @@ import { isPiStopReasonOk, piStopReasonCode } from "./pi-message.js";
 import type { PiVerdictFinding } from "./verdict-schema.js";
 import { parsePiVerdict, verifyVerdictFindings } from "./verdict-schema.js";
 
-export const toFinding = (
-  verdict: PiVerdictFinding,
-  version: string,
-): RawFindingInput => ({
+export const toFinding = (verdict: PiVerdictFinding, version: string): RawFindingInput => ({
   kind: verdict.kind,
   span: { startLine: verdict.line, endLine: verdict.line },
   excerpt: verdict.excerpt,
@@ -21,9 +14,7 @@ export const toFinding = (
   detectorVersion: version,
 });
 
-export const excerptDiagnostics = (
-  dropped: number,
-): readonly ScanDiagnostic[] =>
+export const excerptDiagnostics = (dropped: number): readonly ScanDiagnostic[] =>
   dropped === 0
     ? []
     : [
@@ -59,10 +50,7 @@ export const verdictResult = (
   if (verdict === undefined) {
     return invalidFindingResult(usage);
   }
-  const { verified, dropped } = verifyVerdictFindings(
-    verdict.findings,
-    sourceText,
-  );
+  const { verified, dropped } = verifyVerdictFindings(verdict.findings, sourceText);
   if (verified.length === 0 && dropped > 0) {
     return invalidFindingResult(usage);
   }
@@ -78,9 +66,7 @@ export const verdictResult = (
 export const EMPTY_FILE_RESULT: DetectorResult = {
   status: "skipped",
   reason: PI_DIAGNOSTICS.emptyFile,
-  diagnostics: [
-    { code: PI_DIAGNOSTICS.emptyFile, message: "empty file — nothing to scan" },
-  ],
+  diagnostics: [{ code: PI_DIAGNOSTICS.emptyFile, message: "empty file — nothing to scan" }],
 };
 
 export const fileTooLargeResult = (maxFileBytes: number): DetectorResult => ({

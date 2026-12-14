@@ -121,11 +121,7 @@ export const useStopRequest = (
   onSent?: () => void,
   jobId?: number,
 ): StopRequest => {
-  const [state, dispatch] = useReducer(
-    reduceStop,
-    `${scanId}:initial`,
-    freshStop,
-  );
+  const [state, dispatch] = useReducer(reduceStop, `${scanId}:initial`, freshStop);
   // A failed detail refresh can temporarily hide run metadata. Keep the
   // current job identity until a known new job or scan replaces it.
   const scope =

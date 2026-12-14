@@ -11,9 +11,8 @@ import { zipStore } from "./recall-zip.js";
 
 export type ArchiveLayout = Extract<FileLayout, "zip" | "docx">;
 
-export const isArchiveLayout = (
-  layout: FileLayout | undefined,
-): layout is ArchiveLayout => layout === "zip" || layout === "docx";
+export const isArchiveLayout = (layout: FileLayout | undefined): layout is ArchiveLayout =>
+  layout === "zip" || layout === "docx";
 
 /** No XML namespace: the corpus must not name a real host. */
 const CONTENT_TYPES = "<Types/>";

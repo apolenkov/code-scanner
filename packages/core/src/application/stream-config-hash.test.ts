@@ -53,9 +53,7 @@ describe("streamConfigHash pi window", () => {
     const legacy = streamConfigHash({ ...base });
     const narrow = streamConfigHash({ ...base, piWindowTokens: 30_000 });
     expect(narrow).not.toBe(legacy);
-    expect(streamConfigHash({ ...base, piWindowTokens: 64_000 })).not.toBe(
-      narrow,
-    );
+    expect(streamConfigHash({ ...base, piWindowTokens: 64_000 })).not.toBe(narrow);
   });
 });
 

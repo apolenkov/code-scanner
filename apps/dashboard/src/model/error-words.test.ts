@@ -1,8 +1,4 @@
-import {
-  AGW_AUTH_REJECTED_REASON,
-  AGW_AUTH_WHAT,
-  AGW_AUTH_WHY,
-} from "@codescan/core";
+import { AGW_AUTH_REJECTED_REASON, AGW_AUTH_WHAT, AGW_AUTH_WHY } from "@codescan/core";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -66,18 +62,14 @@ describe("errorWordsFor", () => {
     expect(`${words.what} ${words.why} ${words.fix}`).toContain(
       "may have been removed or the key expired",
     );
-    expect(`${words.what} ${words.why} ${words.fix}`).not.toContain(
-      "key missing",
-    );
+    expect(`${words.what} ${words.why} ${words.fix}`).not.toContain("key missing");
   });
 
   it("matches the shared stream-check rejection phrase", () => {
     const words = errorWordsFor("agw-auth");
     expect(words.what).toBe(AGW_AUTH_WHAT);
     expect(words.why).toBe(AGW_AUTH_WHY);
-    expect(`Anonymization gateway ${words.what} — ${words.why}`).toBe(
-      AGW_AUTH_REJECTED_REASON,
-    );
+    expect(`Anonymization gateway ${words.what} — ${words.why}`).toBe(AGW_AUTH_REJECTED_REASON);
   });
 
   it("falls back to safe text for an unknown code", () => {
@@ -97,12 +89,8 @@ describe("errorWordsFor", () => {
   });
 
   it("blames the code's stream instead of the first error", () => {
-    expect(errorStreamOf({ pi: "error", agw: "error" }, "agw-auth")).toBe(
-      "agw",
-    );
-    expect(errorStreamOf({ agw: "error", pi: "error" }, "pi-timeout")).toBe(
-      "pi",
-    );
+    expect(errorStreamOf({ pi: "error", agw: "error" }, "agw-auth")).toBe("agw");
+    expect(errorStreamOf({ agw: "error", pi: "error" }, "pi-timeout")).toBe("pi");
     expect(errorStreamOf({ pi: "error" }, "agw-auth")).toBe("pi");
     expect(errorStreamOf({ oss: "checked" }, "agw-auth")).toBe("tool");
   });

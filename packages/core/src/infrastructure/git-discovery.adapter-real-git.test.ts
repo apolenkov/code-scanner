@@ -19,11 +19,7 @@ import {
   tempDir,
   writeRepoFile,
 } from "./git-discovery.adapter.fixture.js";
-import {
-  gitHeadSha,
-  listTrackedFiles,
-  worktreeStatus,
-} from "./git-discovery.adapter.js";
+import { gitHeadSha, listTrackedFiles, worktreeStatus } from "./git-discovery.adapter.js";
 
 registerCleanup();
 
@@ -66,10 +62,7 @@ describe("worktreeStatus", { timeout: REAL_GIT_TIMEOUT_MS }, () => {
     writeRepoFile(dir, "nested target/a.ts", "edited");
     rmSync(join(dir, "nested target/b.ts"));
     writeRepoFile(dir, "a.ts", "outside edited");
-    const status = await worktreeStatus(join(dir, "nested target"), [
-      "a.ts",
-      "b.ts",
-    ]);
+    const status = await worktreeStatus(join(dir, "nested target"), ["a.ts", "b.ts"]);
     expect(status).toEqual({
       filesAdded: [],
       filesRemoved: ["b.ts"],
@@ -155,11 +148,7 @@ describe("worktreeStatus", { timeout: REAL_GIT_TIMEOUT_MS }, () => {
     const dir = await makeRepo({ "a.ts": "1\n" });
     const marker = join(tempDir(), "filter-ran");
     writeRepoFile(dir, ".gitattributes", "* filter=evil\n");
-    await fixtureGit(dir, [
-      "config",
-      "filter.evil.clean",
-      `touch ${marker}; cat`,
-    ]);
+    await fixtureGit(dir, ["config", "filter.evil.clean", `touch ${marker}; cat`]);
     await fixtureGit(dir, ["config", "filter.evil.process", `touch ${marker}`]);
     // A stat-dirty file makes git status re-hash it through the filter.
     const future = new Date(Date.now() + 60_000);
@@ -173,11 +162,7 @@ describe("worktreeStatus", { timeout: REAL_GIT_TIMEOUT_MS }, () => {
     const dir = await makeRepo({ "a.ts": "1\n" });
     const marker = join(tempDir(), "filter-ran");
     writeRepoFile(dir, ".gitattributes", "* filter=lfs\n");
-    await fixtureGit(dir, [
-      "config",
-      "filter.lfs.clean",
-      `touch ${marker}; cat`,
-    ]);
+    await fixtureGit(dir, ["config", "filter.lfs.clean", `touch ${marker}; cat`]);
     await fixtureGit(dir, ["config", "filter.lfs.required", "true"]);
     const future = new Date(Date.now() + 60_000);
     utimesSync(join(dir, "a.ts"), future, future);
@@ -190,11 +175,7 @@ describe("worktreeStatus", { timeout: REAL_GIT_TIMEOUT_MS }, () => {
     const dir = await makeRepo({ "a.ts": "1\n" });
     const marker = join(tempDir(), "filter-ran");
     writeRepoFile(dir, ".gitattributes", "* filter=a=b\n");
-    await fixtureGit(dir, [
-      "config",
-      "filter.a=b.clean",
-      `touch ${marker}; cat`,
-    ]);
+    await fixtureGit(dir, ["config", "filter.a=b.clean", `touch ${marker}; cat`]);
     const future = new Date(Date.now() + 60_000);
     utimesSync(join(dir, "a.ts"), future, future);
     await expect(worktreeStatus(dir, ["a.ts"])).rejects.toMatchObject({
@@ -220,11 +201,7 @@ describe("worktreeStatus", { timeout: REAL_GIT_TIMEOUT_MS }, () => {
     ]);
     await fixtureGit(dir, ["commit", "--quiet", "-m", "add sm"]);
     const marker = join(tempDir(), "filter-ran");
-    await fixtureGit(join(dir, "sm"), [
-      "config",
-      "filter.x.clean",
-      `touch ${marker}; cat`,
-    ]);
+    await fixtureGit(join(dir, "sm"), ["config", "filter.x.clean", `touch ${marker}; cat`]);
     const future = new Date(Date.now() + 60_000);
     utimesSync(join(dir, "sm", "s.ts"), future, future);
     await worktreeStatus(dir, ["a.ts", "sm"]);
@@ -321,52 +298,43 @@ describe("worktreeStatus", { timeout: REAL_GIT_TIMEOUT_MS }, () => {
   });
 });
 
-describe(
-  "conflicting index (real git)",
-  { timeout: REAL_GIT_TIMEOUT_MS },
-  () => {
-    /** Two branches diverge on the same file; `git merge` exits non-zero on
-     * the conflict and leaves unmerged stages 1-3 in the real index. */
-    const makeConflictedRepo = async (): Promise<string> => {
-      const dir = await makeRepo({ "base.ts": "v1\n", "conflict.ts": "a\n" });
-      await fixtureGit(dir, ["checkout", "-b", "side"]);
-      writeRepoFile(dir, "conflict.ts", "side\n");
-      await fixtureGit(dir, ["commit", "--quiet", "-am", "side change"]);
-      await fixtureGit(dir, ["checkout", "main"]);
-      writeRepoFile(dir, "conflict.ts", "main\n");
-      await fixtureGit(dir, ["commit", "--quiet", "-am", "main change"]);
-      await fixtureGit(dir, ["merge", "side"]).catch(() => undefined);
-      return dir;
-    };
+describe("conflicting index (real git)", { timeout: REAL_GIT_TIMEOUT_MS }, () => {
+  /** Two branches diverge on the same file; `git merge` exits non-zero on
+   * the conflict and leaves unmerged stages 1-3 in the real index. */
+  const makeConflictedRepo = async (): Promise<string> => {
+    const dir = await makeRepo({ "base.ts": "v1\n", "conflict.ts": "a\n" });
+    await fixtureGit(dir, ["checkout", "-b", "side"]);
+    writeRepoFile(dir, "conflict.ts", "side\n");
+    await fixtureGit(dir, ["commit", "--quiet", "-am", "side change"]);
+    await fixtureGit(dir, ["checkout", "main"]);
+    writeRepoFile(dir, "conflict.ts", "main\n");
+    await fixtureGit(dir, ["commit", "--quiet", "-am", "main change"]);
+    await fixtureGit(dir, ["merge", "side"]).catch(() => undefined);
+    return dir;
+  };
 
-    it("collapses real unmerged stages 1-3 into one entry", async () => {
-      const dir = await makeConflictedRepo();
-      // Fixture sanity: the index really carries three stage records.
-      const lsFiles = await fixtureGit(dir, ["ls-files", "-s", "-z"]);
-      const stages = lsFiles
-        .split("\0")
-        .filter((rec) => rec.endsWith("\tconflict.ts"))
-        .map((rec) => rec.split("\t")[0]?.split(" ")[2]);
-      expect(stages).toEqual(["1", "2", "3"]);
+  it("collapses real unmerged stages 1-3 into one entry", async () => {
+    const dir = await makeConflictedRepo();
+    // Fixture sanity: the index really carries three stage records.
+    const lsFiles = await fixtureGit(dir, ["ls-files", "-s", "-z"]);
+    const stages = lsFiles
+      .split("\0")
+      .filter((rec) => rec.endsWith("\tconflict.ts"))
+      .map((rec) => rec.split("\t")[0]?.split(" ")[2]);
+    expect(stages).toEqual(["1", "2", "3"]);
 
-      const entries = await listTrackedFiles(dir);
-      expect(entries.map((entry) => entry.path)).toEqual([
-        "base.ts",
-        "conflict.ts",
-      ]);
-      expect(entries.find((entry) => entry.path === "conflict.ts")?.mode).toBe(
-        0o10_0644,
-      );
+    const entries = await listTrackedFiles(dir);
+    expect(entries.map((entry) => entry.path)).toEqual(["base.ts", "conflict.ts"]);
+    expect(entries.find((entry) => entry.path === "conflict.ts")?.mode).toBe(0o10_0644);
+  });
+
+  it("reports the conflicted path as modified in worktreeStatus (UU record)", async () => {
+    const dir = await makeConflictedRepo();
+    const status = await worktreeStatus(dir, ["base.ts", "conflict.ts"]);
+    expect(status).toEqual({
+      filesAdded: [],
+      filesRemoved: [],
+      filesModified: ["conflict.ts"],
     });
-
-    it("reports the conflicted path as modified in worktreeStatus (UU record)", async () => {
-      const dir = await makeConflictedRepo();
-      const status = await worktreeStatus(dir, ["base.ts", "conflict.ts"]);
-      expect(status).toEqual({
-        filesAdded: [],
-        filesRemoved: [],
-        filesModified: ["conflict.ts"],
-      });
-    });
-  },
-);
+  });
+});

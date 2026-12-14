@@ -16,6 +16,5 @@ export const gateRoutes = (
     postJson(`/scans/${seg(id)}/streams/${seg(stream)}/skip`, {}, asSkipAck),
   retryStream: (id, stream) =>
     postJson(`/scans/${seg(id)}/streams/${seg(stream)}/retry`, {}, asStreamJob),
-  finishSkipped: (id) =>
-    postJson(`/scans/${seg(id)}/finish-skipped`, {}, asStreamJob),
+  finishSkipped: (id) => postJson(`/scans/${seg(id)}/finish-skipped`, {}, asStreamJob),
 });

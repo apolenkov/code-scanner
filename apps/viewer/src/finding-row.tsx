@@ -13,13 +13,7 @@ import { SeverityBadge } from "./severity-badge.js";
 const lineSuffix = (finding: ViewerFinding): string =>
   finding.span === undefined ? "" : `:${finding.span.startLine}`;
 
-const LocationPath = ({
-  path,
-  line,
-}: {
-  readonly path: string;
-  readonly line: string;
-}) => {
+const LocationPath = ({ path, line }: { readonly path: string; readonly line: string }) => {
   const slash = path.lastIndexOf("/");
   const dir = slash === -1 ? "" : path.slice(0, slash + 1);
   const base = slash === -1 ? path : path.slice(slash + 1);
@@ -74,9 +68,7 @@ const ExcerptCell = ({
 );
 
 const SourceCell = ({ finding }: { readonly finding: ViewerFinding }) => {
-  const streams = [...finding.detectors].sort((left, right) =>
-    left.localeCompare(right, "en"),
-  );
+  const streams = [...finding.detectors].sort((left, right) => left.localeCompare(right, "en"));
   const engines = [...(finding.engines ?? [])].sort((left, right) =>
     left.localeCompare(right, "en"),
   );
@@ -93,9 +85,7 @@ const SourceCell = ({ finding }: { readonly finding: ViewerFinding }) => {
         <span className="flex flex-wrap gap-1">
           {streams.length === 0
             ? "Stream unknown"
-            : streams.map((stream) => (
-                <StreamTag key={stream} stream={stream} />
-              ))}
+            : streams.map((stream) => <StreamTag key={stream} stream={stream} />)}
         </span>
       </div>
     </td>

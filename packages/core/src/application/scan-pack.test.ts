@@ -21,9 +21,7 @@ describe("runScan packing of small files", () => {
     const probe = batchDetector();
     const outcome = await runScan(CONFIG, depsFor(files, probe.detector));
     expect(probe.singles).toEqual([]);
-    expect(probe.batches.flat().toSorted()).toEqual(
-      [...files.keys()].toSorted(),
-    );
+    expect(probe.batches.flat().toSorted()).toEqual([...files.keys()].toSorted());
     expect(probe.batches.length).toBeLessThan(files.size / 3);
     expect(outcome.findings.map((f) => f.paths)).toEqual([["f007.txt"]]);
     expect(outcome.coverage.agw).toEqual({
@@ -50,10 +48,7 @@ describe("runScan packing of small files", () => {
     expect(sorted(second)).toEqual(sorted(first));
     expect(first.singles).toEqual(["big.txt"]);
     for (const batch of first.batches) {
-      const bytes = batch.reduce(
-        (sum, path) => sum + Buffer.byteLength(files.get(path) ?? ""),
-        0,
-      );
+      const bytes = batch.reduce((sum, path) => sum + Buffer.byteLength(files.get(path) ?? ""), 0);
       expect(bytes).toBeLessThanOrEqual(MAX_BATCH);
     }
   });
@@ -74,10 +69,7 @@ describe("runScan packing of small files", () => {
     const changed = new Map(small(20));
     changed.set("f005.txt", "SECRET changed");
     const second = batchDetector();
-    const outcome = await runScan(
-      CONFIG,
-      depsFor(changed, second.detector, { cache }),
-    );
+    const outcome = await runScan(CONFIG, depsFor(changed, second.detector, { cache }));
     expect(second.batches).toEqual([]);
     expect(second.singles).toEqual(["f005.txt"]);
     expect(outcome.findings.map((f) => f.paths)).toEqual([["f005.txt"]]);
@@ -91,8 +83,7 @@ describe("runScan packing of small files", () => {
       CONFIG,
       depsFor(files, first.detector, {
         onGroupCompleted: (group) => {
-          for (const key of group.resumeKeys)
-            persisted.set(key, { findings: [] });
+          for (const key of group.resumeKeys) persisted.set(key, { findings: [] });
         },
       }),
     );
@@ -128,9 +119,7 @@ describe("runScan packing of small files", () => {
     const probe = batchDetector({ batch: () => Promise.resolve([]) });
     const outcome = await runScan(CONFIG, depsFor(small(10), probe.detector));
     expect(outcome.coverage.agw.errors).toBe(10);
-    expect(
-      outcome.diagnostics.every((d) => d.code === "detector-unhandled"),
-    ).toBe(true);
+    expect(outcome.diagnostics.every((d) => d.code === "detector-unhandled")).toBe(true);
   });
 
   it("a throwing scanBatch does not kill the run", async () => {
@@ -202,9 +191,7 @@ describe("runScan packing of small files", () => {
     const probe = batchDetector({
       batch: (inputs) => {
         clock = 2000;
-        return Promise.resolve(
-          inputs.map((input) => hasSecret(input.item.text)),
-        );
+        return Promise.resolve(inputs.map((input) => hasSecret(input.item.text)));
       },
     });
     const outcome = await runScan(
@@ -228,9 +215,7 @@ describe("runScan packing of small files", () => {
     const probe = batchDetector({
       batch: (inputs) => {
         clock = 2000;
-        return Promise.resolve(
-          inputs.map((input) => hasSecret(input.item.text)),
-        );
+        return Promise.resolve(inputs.map((input) => hasSecret(input.item.text)));
       },
     });
     const oss: Detector = {

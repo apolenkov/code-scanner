@@ -1,8 +1,5 @@
 import type { ApiFileRow } from "../api/types.js";
-import {
-  type PanelModelProps,
-  usePanelModel,
-} from "../hooks/use-running-panel.js";
+import { type PanelModelProps, usePanelModel } from "../hooks/use-running-panel.js";
 import { PanelBody } from "./running-panel-body.js";
 import { liveEta, ScaleBlock } from "./running-panel-scale.js";
 
@@ -26,12 +23,7 @@ const ScaleSection = ({ props, model }: PanelSectionsProps) => (
     stoppedAt={model.feed.terminal?.at ?? model.scan.finishedAt}
     liveText={model.liveText}
     pendingJobId={props.pendingJobId}
-    etaMs={liveEta(
-      model.feed,
-      model.derived.total,
-      model.now,
-      model.summary.hasStalledOrFailed,
-    )}
+    etaMs={liveEta(model.feed, model.derived.total, model.now, model.summary.hasStalledOrFailed)}
   />
 );
 

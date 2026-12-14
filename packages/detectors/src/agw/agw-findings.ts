@@ -17,9 +17,8 @@ import type { PositionedEntity } from "./agw-position.js";
 // (fix-agw-limits-and-errors design D6, pack-small-files-agw design).
 export const AGW_DETECTOR_VERSION = "agw@0.1.1:returnAnonymizedMapping";
 
-const confidenceFor = (
-  quality: PositionedEntity["matchQuality"],
-): "medium" | "low" => (quality === "verbatim" ? "medium" : "low");
+const confidenceFor = (quality: PositionedEntity["matchQuality"]): "medium" | "low" =>
+  quality === "verbatim" ? "medium" : "low";
 
 export const toFindings = (
   positioned: readonly PositionedEntity[],

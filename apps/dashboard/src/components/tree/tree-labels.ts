@@ -36,10 +36,7 @@ interface NameRun {
 }
 
 /** Split a name into plain/highlighted runs (case-insensitive, no HTML). */
-export const splitHighlight = (
-  name: string,
-  query: string,
-): readonly NameRun[] => {
+export const splitHighlight = (name: string, query: string): readonly NameRun[] => {
   const needle = query.trim().toLowerCase();
   if (needle === "") {
     return [{ start: 0, text: name, hit: false }];

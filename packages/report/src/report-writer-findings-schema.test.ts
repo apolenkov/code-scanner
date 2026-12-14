@@ -20,9 +20,7 @@ import {
 import { REPORT_JSON_MARKER, writeReport } from "./report-writer.js";
 
 vi.mock("node:fs/promises", async (importOriginal) =>
-  (await import("./report-writer.fs-mock.fixture.js")).mockNodeFsPromises(
-    importOriginal,
-  ),
+  (await import("./report-writer.fs-mock.fixture.js")).mockNodeFsPromises(importOriginal),
 );
 registerCleanup();
 
@@ -49,9 +47,10 @@ describe("findings.json schema v2", () => {
   const embeddedJson = (html: string): Record<string, unknown> => {
     const open = "<script>";
     const close = "</script>";
-    return JSON.parse(
-      html.slice(html.indexOf(open) + open.length, html.indexOf(close)),
-    ) as Record<string, unknown>;
+    return JSON.parse(html.slice(html.indexOf(open) + open.length, html.indexOf(close))) as Record<
+      string,
+      unknown
+    >;
   };
 
   it("retains piCoverage, piProvenance, per-file pi state and piReviews verbatim", async () => {
@@ -115,9 +114,7 @@ describe("findings.json schema v2", () => {
       pi: { piCoverage, piProvenance },
     });
 
-    const doc = JSON.parse(
-      await readFile(join(dir, "findings.json"), "utf8"),
-    ) as {
+    const doc = JSON.parse(await readFile(join(dir, "findings.json"), "utf8")) as {
       schemaVersion: number;
       findings: { piReviews?: readonly PiFindingReview[] }[];
       files: { piStatus?: string; piReason?: string }[];
@@ -141,9 +138,7 @@ describe("findings.json schema v2", () => {
       ["error", "pi-error"],
     ]);
 
-    const summary = JSON.parse(
-      await readFile(join(dir, "summary.json"), "utf8"),
-    ) as {
+    const summary = JSON.parse(await readFile(join(dir, "summary.json"), "utf8")) as {
       piCoverage: PiCoverageSummary;
       piProvenance: PiReviewProvenance | null;
     };
@@ -151,9 +146,7 @@ describe("findings.json schema v2", () => {
     expect(summary.piProvenance).toEqual(piProvenance);
 
     // The embedded viewer payload carries the same v2 fields.
-    const embedded = embeddedJson(
-      await readFile(join(dir, "index.html"), "utf8"),
-    );
+    const embedded = embeddedJson(await readFile(join(dir, "index.html"), "utf8"));
     expect(embedded.schemaVersion).toBe(2);
     expect(embedded.piCoverage).toEqual(piCoverage);
     expect(embedded).not.toHaveProperty("layaAssessments");
@@ -174,9 +167,10 @@ describe("findings.json schema v2", () => {
       pi: PI_DISABLED,
     });
 
-    const doc = JSON.parse(
-      await readFile(join(dir, "findings.json"), "utf8"),
-    ) as Record<string, unknown>;
+    const doc = JSON.parse(await readFile(join(dir, "findings.json"), "utf8")) as Record<
+      string,
+      unknown
+    >;
     // Present and null — not omitted: provenance is a required v2 field
     // whose only legal absence marker is the Pi-disabled null.
     expect(Object.hasOwn(doc, "piProvenance")).toBe(true);
@@ -184,15 +178,11 @@ describe("findings.json schema v2", () => {
     expect(doc.piCoverage).toEqual(PI_DISABLED.piCoverage);
     expect(doc).not.toHaveProperty("layaAssessments");
 
-    const embedded = embeddedJson(
-      await readFile(join(dir, "index.html"), "utf8"),
-    );
+    const embedded = embeddedJson(await readFile(join(dir, "index.html"), "utf8"));
     expect(Object.hasOwn(embedded, "piProvenance")).toBe(true);
     expect(embedded.piProvenance).toBeNull();
 
-    const sarif = JSON.parse(
-      await readFile(join(dir, "findings.sarif"), "utf8"),
-    ) as {
+    const sarif = JSON.parse(await readFile(join(dir, "findings.sarif"), "utf8")) as {
       runs: { properties?: { piProvenance?: unknown } }[];
     };
     expect(sarif.runs[0]?.properties?.piProvenance).toBeNull();

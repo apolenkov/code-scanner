@@ -6,18 +6,13 @@ import type {
   ScanUsage,
   Verdict,
 } from "@codescan/core";
-import type {
-  PiCoverageSummary,
-  PiProvenanceSummary,
-  ViewerFinding,
-} from "@codescan/viewer";
+import type { PiCoverageSummary, PiProvenanceSummary, ViewerFinding } from "@codescan/viewer";
 
 /** Frozen UI↔server contract (spec dashboard-history). Kept in step with the server DTOs in `apps/cli/src/ui/dto.ts`
  * by the type-level check in `contract-sync.test.ts` (`pnpm typecheck` fails
  * on drift); runtime shapes are checked by `api-guards.ts`. */
 
-export type ScanStatus =
-  "running" | "completed" | "stopped-manual" | "stopped-deadline" | "failed";
+export type ScanStatus = "running" | "completed" | "stopped-manual" | "stopped-deadline" | "failed";
 
 export type StopReason = "deadline" | "manual";
 
@@ -91,8 +86,7 @@ export interface ScanRequest {
  * runs, `awaiting-finish` once it ended with the stream skipped,
  * `retrying` while a retry job is live or tails wait for one. */
 export interface GateDto {
-  readonly state:
-    "running" | "ok" | "errors" | "skipped" | "awaiting-finish" | "retrying";
+  readonly state: "running" | "ok" | "errors" | "skipped" | "awaiting-finish" | "retrying";
   readonly errors: number;
   readonly pendingFiles: number;
   readonly attempt?: number;

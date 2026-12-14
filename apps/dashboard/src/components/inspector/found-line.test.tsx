@@ -24,9 +24,7 @@ describe("FoundLine", () => {
   });
 
   it("shows the value after a unique load", () => {
-    render(
-      <FoundLine finding={{ ...finding }} value="Водород" loaded={true} />,
-    );
+    render(<FoundLine finding={{ ...finding }} value="Водород" loaded={true} />);
     expect(screen.getByText("Водород").tagName).toBe("CODE");
     expect(screen.getByText(/read from your repository/)).toBeDefined();
     expect(screen.queryByText(/Во…рь/)).toBeNull();
@@ -39,13 +37,7 @@ describe("FoundLine", () => {
   });
 
   it("keeps short values hidden after load", () => {
-    render(
-      <FoundLine
-        finding={{ ...finding, excerpt: "…" }}
-        value="x"
-        loaded={true}
-      />,
-    );
+    render(<FoundLine finding={{ ...finding, excerpt: "…" }} value="x" loaded={true} />);
     expect(screen.getByText(/short value, fully hidden/)).toBeDefined();
     expect(screen.queryByText(/read from your repository/)).toBeNull();
   });

@@ -19,9 +19,7 @@ const row = (
   verdict: "clean",
   skipReason: undefined,
   errorCode,
-  streams: new Map(
-    Object.entries(streams) as [DetectorId, "checked" | "skipped" | "error"][],
-  ),
+  streams: new Map(Object.entries(streams) as [DetectorId, "checked" | "skipped" | "error"][]),
 });
 
 const input = (over: Partial<GatesInput> = {}): GatesInput => ({
@@ -73,14 +71,12 @@ describe("computeGates", () => {
 
   it("marks skipped running versus finished scans", () => {
     const files = [row("a.ts", { oss: "checked", pi: "skipped" })];
-    expect(
-      computeGates(input({ files, status: "running", skipped: ["pi"] })).pi
-        ?.state,
-    ).toBe("skipped");
-    expect(
-      computeGates(input({ files, status: "completed", skipped: ["pi"] })).pi
-        ?.state,
-    ).toBe("awaiting-finish");
+    expect(computeGates(input({ files, status: "running", skipped: ["pi"] })).pi?.state).toBe(
+      "skipped",
+    );
+    expect(computeGates(input({ files, status: "completed", skipped: ["pi"] })).pi?.state).toBe(
+      "awaiting-finish",
+    );
   });
 
   it("marks live retry jobs and terminal tails as retrying", () => {
@@ -101,9 +97,7 @@ describe("computeGates", () => {
       ...row("locked.txt", { oss: "skipped" }, "file-read-failed"),
       verdict: "error",
     };
-    const gates = computeGates(
-      input({ files: [unread], streams: ["oss", "pi"], maxAttempts: 2 }),
-    );
+    const gates = computeGates(input({ files: [unread], streams: ["oss", "pi"], maxAttempts: 2 }));
     // Nothing to retry and no retry round was spent on it.
     expect(gates.oss).toEqual({
       state: "errors",
@@ -197,9 +191,7 @@ describe("computeGates", () => {
       }),
     );
     expect(gates.oss).toMatchObject({ attempt: 2, maxAttempts: 2 });
-    const unbounded = computeGates(
-      input({ files: [row("a.ts", { oss: "error" }, "flaky")] }),
-    );
+    const unbounded = computeGates(input({ files: [row("a.ts", { oss: "error" }, "flaky")] }));
     expect(unbounded.oss).not.toHaveProperty("attempt");
     expect(unbounded.oss).not.toHaveProperty("maxAttempts");
   });
@@ -244,9 +236,7 @@ describe("computeGates", () => {
 
   it("rejects retry of a routine skipped binary with invalid-request", () => {
     const files = [row("a.ts", { oss: "skipped" })];
-    const gates = computeGates(
-      input({ files, streams: ["oss"], status: "completed" }),
-    );
+    const gates = computeGates(input({ files, streams: ["oss"], status: "completed" }));
     expect(gates.oss?.state).toBe("ok");
     const scan = {
       id: "s1",
@@ -281,14 +271,7 @@ describe("computeGates", () => {
       manifest: () => [{ path: "a.ts" }],
     } as unknown as Parameters<typeof assertStreamRequest>[0];
     expect(() =>
-      assertStreamRequest(
-        store,
-        "s1",
-        scan,
-        [],
-        { detectorId: "oss" },
-        "retry",
-      ),
+      assertStreamRequest(store, "s1", scan, [], { detectorId: "oss" }, "retry"),
     ).toThrow(expect.objectContaining({ code: "invalid-request" }));
   });
 });

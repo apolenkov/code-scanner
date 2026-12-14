@@ -31,18 +31,10 @@ import {
   warnOnce,
   writeJsonAtomic,
 } from "./cache-disk.js";
-import {
-  CACHE_SCHEMA_VERSION,
-  type CacheFileEnvelope,
-  parseEnvelope,
-} from "./cache-envelope.js";
+import { CACHE_SCHEMA_VERSION, type CacheFileEnvelope, parseEnvelope } from "./cache-envelope.js";
 
 export type { CacheStore } from "../application/cache.port.js";
-export {
-  cacheKey,
-  createNullCacheStore,
-  DEFAULT_CACHE_DIR,
-} from "../application/cache.port.js";
+export { cacheKey, createNullCacheStore, DEFAULT_CACHE_DIR } from "../application/cache.port.js";
 
 const readDisk = (
   memory: Map<string, StoredDetectorResult | null>,
@@ -82,10 +74,7 @@ const writeEntry = async (
  * is still untrusted input — the schema version, the allowlisted key
  * sets and finding vocabularies are all checked; broken, foreign or rider-carrying JSON reads as a miss.
  */
-export const createFileCacheStore = (
-  cacheDir: string,
-  warn?: CacheWarn,
-): CacheStore => {
+export const createFileCacheStore = (cacheDir: string, warn?: CacheWarn): CacheStore => {
   const notice = warnOnce(warn);
   // null — a known miss: no repeated disk read on every get.
   const memory = new Map<string, StoredDetectorResult | null>();
@@ -94,9 +83,7 @@ export const createFileCacheStore = (
   return {
     get: (key) => {
       const hit = memory.get(key);
-      return hit === undefined
-        ? readDisk(memory, cacheDir, key)
-        : (hit ?? undefined);
+      return hit === undefined ? readDisk(memory, cacheDir, key) : (hit ?? undefined);
     },
     set: (key, result) => {
       memory.set(key, result);
@@ -112,9 +99,7 @@ export const createFileCacheStore = (
       }
       try {
         await ensureCacheDir(cacheDir, notice);
-        await Promise.all(
-          batch.map((key) => writeEntry(memory, cacheDir, key)),
-        );
+        await Promise.all(batch.map((key) => writeEntry(memory, cacheDir, key)));
       } catch (error) {
         // A failed flush retains the batch for retry — writes racing in
         // during the failure are already dirty again on their own.

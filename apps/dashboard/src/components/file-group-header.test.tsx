@@ -36,9 +36,7 @@ describe("FileGroupHeader narrow layout", () => {
     );
 
     const pathButton = screen.getByRole("button", { name: path });
-    expect
-      .soft(pathButton.parentElement?.classList.contains("flex-wrap"))
-      .toBe(true);
+    expect.soft(pathButton.parentElement?.classList.contains("flex-wrap")).toBe(true);
     for (const token of ["min-w-0", "break-all", "max-sm:w-full"]) {
       expect.soft(pathButton.classList.contains(token)).toBe(true);
     }

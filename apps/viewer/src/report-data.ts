@@ -1,9 +1,4 @@
-import type {
-  FileVerdict,
-  Finding,
-  PiCoverageSummary,
-  StreamCoverage,
-} from "@codescan/core";
+import type { FileVerdict, Finding, PiCoverageSummary, StreamCoverage } from "@codescan/core";
 
 // Shapes the portable report shares with the scanner are the core types,
 // re-exported so viewer consumers keep one import surface.
@@ -13,8 +8,7 @@ export type CatalogCoverage = StreamCoverage;
 
 export type CoverageByStream = Readonly<Record<string, CatalogCoverage>>;
 
-export type PiFileStatus =
-  "checked" | "not-selected" | "error" | "technical-skip";
+export type PiFileStatus = "checked" | "not-selected" | "error" | "technical-skip";
 
 export interface PiProvenanceSummary {
   readonly providerId: string;

@@ -10,11 +10,7 @@
 import type { DetectorInput, DetectorResult } from "@codescan/core";
 
 import { PI_DIAGNOSTICS } from "./pi.constants.js";
-import type {
-  PiBatchLimits,
-  PiBatchPackLimits,
-  PiModelLimits,
-} from "./pi-batch-pack.js";
+import type { PiBatchLimits, PiBatchPackLimits, PiModelLimits } from "./pi-batch-pack.js";
 import { estimateTokens, packBatchMembers } from "./pi-batch-pack.js";
 import type { BatchResultSlots } from "./pi-batch-results.js";
 import {
@@ -26,11 +22,7 @@ import {
 import type { PiBatchEntry } from "./pi-batch-verdict.js";
 import { parsePiBatchVerdict, verifyBatchMember } from "./pi-batch-verdict.js";
 import type { PiMessageContext } from "./pi-message.js";
-import {
-  isPiStopReasonOk,
-  piStopReasonCode,
-  runPiMessage,
-} from "./pi-message.js";
+import { isPiStopReasonOk, piStopReasonCode, runPiMessage } from "./pi-message.js";
 import { buildPiBatchSkillInvocation } from "./skill-invocation.js";
 
 export interface PiBatchPorts {
@@ -141,14 +133,7 @@ const runSubBatch = async (
     await fallbackMembers(slots, inputs, members, outcome.usage, ports);
     return;
   }
-  distribute(
-    slots,
-    members,
-    outcome.entries,
-    verifications,
-    outcome.usage,
-    ports.version,
-  );
+  distribute(slots, members, outcome.entries, verifications, outcome.usage, ports.version);
 };
 
 /** Each planned group: a singleton answers through the ordinary per-file
@@ -189,9 +174,7 @@ const fillOrdinary = async (
   for (const index of inputs.keys()) {
     const input = inputs[index];
     if (slots[index] === undefined && input !== undefined) {
-      slots[index] = input.signal.aborted
-        ? BATCH_CANCELLED
-        : await scanFile(input);
+      slots[index] = input.signal.aborted ? BATCH_CANCELLED : await scanFile(input);
     }
   }
 };
@@ -203,14 +186,10 @@ const fillOrdinary = async (
  */
 export const createPiBatchScan = (
   ports: PiBatchPorts,
-): ((
-  inputs: readonly DetectorInput[],
-) => Promise<readonly DetectorResult[]>) => {
+): ((inputs: readonly DetectorInput[]) => Promise<readonly DetectorResult[]>) => {
   let cached: Promise<PiBatchPackLimits> | undefined;
   const resolvedLimits = (): Promise<PiBatchPackLimits> => {
-    cached ??= ports
-      .modelLimits()
-      .then((model) => ({ ...ports.limits, ...model }));
+    cached ??= ports.modelLimits().then((model) => ({ ...ports.limits, ...model }));
     return cached;
   };
 
@@ -220,9 +199,7 @@ export const createPiBatchScan = (
       const packable = inputs.flatMap((input, index) =>
         input.item.text.length === 0 || input.signal.aborted ? [] : [index],
       );
-      const estimates = packable.map((index) =>
-        estimateTokens(inputs[index]?.item.text ?? ""),
-      );
+      const estimates = packable.map((index) => estimateTokens(inputs[index]?.item.text ?? ""));
       const groups = packBatchMembers(estimates, await resolvedLimits());
       await runGroups(slots, inputs, groups, packable, ports);
       await fillOrdinary(slots, inputs, ports.scanFile);
@@ -231,9 +208,6 @@ export const createPiBatchScan = (
         slots[index] ??= { status: "error", code: "pi-error" };
       }
     }
-    return inputs.map(
-      (_, index) =>
-        slots[index] ?? { status: "error" as const, code: "pi-error" },
-    );
+    return inputs.map((_, index) => slots[index] ?? { status: "error" as const, code: "pi-error" });
   };
 };

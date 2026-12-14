@@ -6,10 +6,7 @@ import { immutabilityConfig } from "./eslint-config/immutability.ts";
 import { jsdocConfig } from "./eslint-config/jsdoc.ts";
 import { overrideConfig } from "./eslint-config/overrides.ts";
 import { sonarjsConfig } from "./eslint-config/sonarjs.ts";
-import {
-  suppressionConfig,
-  typeDirectiveConfig,
-} from "./eslint-config/suppressions.ts";
+import { suppressionConfig, typeDirectiveConfig } from "./eslint-config/suppressions.ts";
 
 const eslintConfig: Linter.Config[] = [
   ...coreConfig,

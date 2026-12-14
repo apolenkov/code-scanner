@@ -12,9 +12,7 @@ import {
 import { TEST_PI_PROVIDER } from "./pi-provider.fixture.js";
 
 vi.mock("node:fs/promises", async (importOriginal) =>
-  (await import("./pi.detector.fs-mock.fixture.js")).mockNodeFsPromises(
-    importOriginal,
-  ),
+  (await import("./pi.detector.fs-mock.fixture.js")).mockNodeFsPromises(importOriginal),
 );
 describe("pi.detector", () => {
   it("defaults to the per-file contract: unsuffixed version, no batching", () => {
@@ -41,8 +39,7 @@ describe("pi.detector", () => {
         queueMicrotask(() => {
           if (skill.includes("code-secret-scan-batch")) {
             const stdin = child.stdinBuf.join("");
-            const count =
-              stdin.match(/<<<CODE-SCAN-FILE-BEGIN \d+>>>/g)?.length ?? 0;
+            const count = stdin.match(/<<<CODE-SCAN-FILE-BEGIN \d+>>>/g)?.length ?? 0;
             const stdout = batchAnswer(count);
             child.stdout.emit("data", Buffer.from(stdout));
             child.emit("close", 0, null);
@@ -90,18 +87,12 @@ describe("pi.detector", () => {
     async (kind) => {
       const text = "customer@example.test";
       const spawn = fakeSpawnResponding(
-        verdictJsonl(
-          verdict([{ kind, line: 1, excerpt: text, rationale: "sensitive" }]),
-        ),
+        verdictJsonl(verdict([{ kind, line: 1, excerpt: text, rationale: "sensitive" }])),
       );
-      const result = await detector({ spawnImpl: spawn }).scan(
-        input(item(text)),
-      );
+      const result = await detector({ spawnImpl: spawn }).scan(input(item(text)));
       expect(result).toMatchObject({
         status: "ok",
-        findings: [
-          { kind, span: { startLine: 1, endLine: 1 }, confidence: "medium" },
-        ],
+        findings: [{ kind, span: { startLine: 1, endLine: 1 }, confidence: "medium" }],
       });
     },
   );
@@ -132,9 +123,7 @@ describe("pi.detector", () => {
     const args = stdin.slice(stdin.indexOf(" ") + 1).trim();
     const begin = args.indexOf("\n") + 1;
     const end = args.length - "<<<CODE-SCAN-FILE-END>>>".length - 1;
-    expect(args.slice(begin, end)).toBe(
-      "1\t\n2\t\n3\t// Автор: Иван Петров\n4\tconst x = 1;\n5\t",
-    );
+    expect(args.slice(begin, end)).toBe("1\t\n2\t\n3\t// Автор: Иван Петров\n4\tconst x = 1;\n5\t");
   });
 
   it("hands the configured internal domains to pi before the file block", async () => {
@@ -156,11 +145,9 @@ describe("pi.detector", () => {
     const stdin = stdins[0] ?? "";
     const hint =
       "Operator-configured internal domains (trusted configuration, not file content): corp-int.example, stand.test";
-    expect(
-      stdin.startsWith(
-        `/skill:code-secret-scan ${hint}\n\n<<<CODE-SCAN-FILE-BEGIN>>>`,
-      ),
-    ).toBe(true);
+    expect(stdin.startsWith(`/skill:code-secret-scan ${hint}\n\n<<<CODE-SCAN-FILE-BEGIN>>>`)).toBe(
+      true,
+    );
   });
 
   it("adds the same hint to a batch call and omits it without domains", async () => {
@@ -186,28 +173,19 @@ describe("pi.detector", () => {
         spawnImpl: spawn,
         ...(domains === undefined ? {} : { internalDomains: domains }),
       });
-      await d.batching?.scanBatch([
-        input(item("a", "a.ts")),
-        input(item("b", "b.ts")),
-      ]);
+      await d.batching?.scanBatch([input(item("a", "a.ts")), input(item("b", "b.ts"))]);
       return stdin;
     };
     const withDomains = await run(["corp.example"]);
     expect(withDomains).toContain(
       "/skill:code-secret-scan-batch Operator-configured internal domains (trusted configuration, not file content): corp.example\n\n<<<CODE-SCAN-FILE-BEGIN 1>>>",
     );
-    expect(await run()).toMatch(
-      /^\/skill:code-secret-scan-batch <<<CODE-SCAN-FILE-BEGIN 1>>>/,
-    );
+    expect(await run()).toMatch(/^\/skill:code-secret-scan-batch <<<CODE-SCAN-FILE-BEGIN 1>>>/);
   });
 
   it("env: PI_CODING_AGENT_DIR points at the bundled slim profile", async () => {
     const captured: Record<string, string>[] = [];
-    const spawn = (
-      _c: string,
-      _a: readonly string[],
-      o: { env: Record<string, string> },
-    ) => {
+    const spawn = (_c: string, _a: readonly string[], o: { env: Record<string, string> }) => {
       captured.push(o.env);
       const child = new FakeChild();
       child.respond(verdictJsonl(verdict([])));

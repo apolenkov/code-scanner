@@ -84,10 +84,7 @@ export const TargetPicker = ({
   const invalid = error?.field === "targetDir";
   return (
     <div className="space-y-1">
-      <label
-        htmlFor="target-directory"
-        className="block space-y-1 text-xs text-ink-2"
-      >
+      <label htmlFor="target-directory" className="block space-y-1 text-xs text-ink-2">
         <span>Target directory</span>
         <TargetInput
           inputRef={inputRef}

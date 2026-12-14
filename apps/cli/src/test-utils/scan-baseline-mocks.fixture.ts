@@ -2,16 +2,12 @@ export const historyPath = { value: "" };
 
 export const detectorBuilds = { count: 0 };
 
-export const historyMock = async (
-  importOriginal: <M = unknown>() => Promise<M>,
-) => {
+export const historyMock = async (importOriginal: <M = unknown>() => Promise<M>) => {
   const actual = await importOriginal<typeof import("@codescan/history")>();
   return { ...actual, defaultHistoryPath: () => historyPath.value };
 };
 
-export const detectorsMock = async (
-  importOriginal: <M = unknown>() => Promise<M>,
-) => {
+export const detectorsMock = async (importOriginal: <M = unknown>() => Promise<M>) => {
   const actual = await importOriginal<typeof import("@codescan/detectors")>();
   return {
     ...actual,
@@ -50,6 +46,5 @@ export const preflightMock = () => ({
 });
 
 export const viewerTemplateMock = () => ({
-  loadHtmlTemplate: () =>
-    Promise.resolve("<!doctype html><script>__REPORT_JSON__</script>"),
+  loadHtmlTemplate: () => Promise.resolve("<!doctype html><script>__REPORT_JSON__</script>"),
 });

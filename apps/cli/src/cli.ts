@@ -36,8 +36,6 @@ try {
 } catch (error) {
   // A module-evaluation failure would otherwise surface as an unhandled
   // rejection with a stack instead of the contract's exit code 2.
-  process.stderr.write(
-    `error: ${error instanceof Error ? error.message : String(error)}\n`,
-  );
+  process.stderr.write(`error: ${error instanceof Error ? error.message : String(error)}\n`);
   process.exitCode = 2;
 }

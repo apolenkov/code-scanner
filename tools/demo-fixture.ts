@@ -28,13 +28,9 @@ export const demoNames = fixtureValues.names.map((parts) =>
 );
 
 /** Copy the fixture templates and fill the synthetic fields in the copy. */
-export const materializeDemoFixture = async (
-  destination: string,
-): Promise<void> => {
+export const materializeDemoFixture = async (destination: string): Promise<void> => {
   const replacements = {
-    ...Object.fromEntries(
-      demoNames.map((name, i) => [`@@DEMO_NAME_${i + 1}@@`, name]),
-    ),
+    ...Object.fromEntries(demoNames.map((name, i) => [`@@DEMO_NAME_${i + 1}@@`, name])),
     "@@DEMO_GITHUB_TOKEN@@": `ghp_${fixtureValues.githubProbe}`,
   };
   await cp(DEMO_FIXTURE_DIR, destination, { recursive: true });
@@ -52,15 +48,11 @@ export const materializeDemoFixture = async (
 };
 
 /** Sorted POSIX-relative paths of every file under `dir`, recursively. */
-export const listFixturePaths = async (
-  dir: string,
-): Promise<readonly string[]> => {
+export const listFixturePaths = async (dir: string): Promise<readonly string[]> => {
   const entries = await readdir(dir, { recursive: true, withFileTypes: true });
   return entries
     .filter((entry) => entry.isFile())
-    .map((entry) =>
-      join(relative(dir, entry.parentPath), entry.name).split(sep).join("/"),
-    )
+    .map((entry) => join(relative(dir, entry.parentPath), entry.name).split(sep).join("/"))
     .sort((a, b) => a.localeCompare(b));
 };
 

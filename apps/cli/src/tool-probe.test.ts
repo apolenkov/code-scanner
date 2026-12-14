@@ -13,30 +13,22 @@ const listen = (handler: Parameters<typeof createServer>[1]): Promise<number> =>
   new Promise((resolveListen) => {
     const server = createServer(handler);
     servers.push(server);
-    server.listen(0, "127.0.0.1", () =>
-      resolveListen((server.address() as AddressInfo).port),
-    );
+    server.listen(0, "127.0.0.1", () => resolveListen((server.address() as AddressInfo).port));
   });
 
 afterEach(async () => {
-  await Promise.all(
-    servers
-      .splice(0)
-      .map((server) => new Promise((done) => server.close(done))),
-  );
+  await Promise.all(servers.splice(0).map((server) => new Promise((done) => server.close(done))));
 });
 
 describe("execProbe", () => {
   const probe = execProbe({ PATH: "" });
 
   it("reports a missing command as not-found", async () => {
-    await expect(probe("codescan-no-such-tool", [], tmpdir())).resolves.toEqual(
-      {
-        ok: false,
-        reason: "not-found",
-        detail: "codescan-no-such-tool not found",
-      },
-    );
+    await expect(probe("codescan-no-such-tool", [], tmpdir())).resolves.toEqual({
+      ok: false,
+      reason: "not-found",
+      detail: "codescan-no-such-tool not found",
+    });
   });
 
   it("reports a non-zero exit as failed", async () => {
@@ -59,9 +51,7 @@ describe("execProbe", () => {
       tmpdir(),
     );
     expect(result).toMatchObject({ ok: false, reason: "failed" });
-    expect((result as { detail: string }).detail.length).toBeLessThanOrEqual(
-      300,
-    );
+    expect((result as { detail: string }).detail.length).toBeLessThanOrEqual(300);
   });
 
   it("SIGKILLs a probe that ignores SIGTERM at its deadline", async () => {
@@ -77,9 +67,7 @@ describe("execProbe", () => {
   }, 10_000);
 
   it("reports a zero exit as ok", async () => {
-    await expect(
-      probe(process.execPath, ["-e", ""], tmpdir()),
-    ).resolves.toEqual({ ok: true });
+    await expect(probe(process.execPath, ["-e", ""], tmpdir())).resolves.toEqual({ ok: true });
   });
 });
 
@@ -113,26 +101,22 @@ describe("httpProbeOnce", () => {
       res.writeHead(302, { location: "/elsewhere" });
       res.end();
     });
-    await expect(
-      httpProbeOnce(`http://127.0.0.1:${port}/`),
-    ).resolves.toMatchObject({ ok: false });
+    await expect(httpProbeOnce(`http://127.0.0.1:${port}/`)).resolves.toMatchObject({ ok: false });
   });
 
   it("gives up on a server that never answers", async () => {
     const port = await listen(() => {
       // Never respond: only the probe deadline ends the request.
     });
-    await expect(
-      httpProbeOnce(`http://127.0.0.1:${port}/`, 50),
-    ).resolves.toMatchObject({ ok: false });
+    await expect(httpProbeOnce(`http://127.0.0.1:${port}/`, 50)).resolves.toMatchObject({
+      ok: false,
+    });
   });
 
   it("reports a closed port as not ok", async () => {
     const port = await listen((_req, res) => res.end());
     await new Promise((done) => servers.pop()?.close(done));
-    await expect(
-      httpProbeOnce(`http://127.0.0.1:${port}/`),
-    ).resolves.toMatchObject({ ok: false });
+    await expect(httpProbeOnce(`http://127.0.0.1:${port}/`)).resolves.toMatchObject({ ok: false });
   });
 });
 
@@ -144,9 +128,10 @@ describe("httpProbeOnce server errors", () => {
       res.writeHead(503);
       res.end("unavailable");
     });
-    await expect(
-      httpProbeOnce(`http://127.0.0.1:${port}/`),
-    ).resolves.toMatchObject({ ok: false, detail: "HTTP 503" });
+    await expect(httpProbeOnce(`http://127.0.0.1:${port}/`)).resolves.toMatchObject({
+      ok: false,
+      detail: "HTTP 503",
+    });
   });
 });
 

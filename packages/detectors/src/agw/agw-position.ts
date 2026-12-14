@@ -130,11 +130,7 @@ export const recoverPositions = (
   entities: readonly AgwEntity[],
 ): readonly PositionedEntity[] =>
   entities.flatMap((entity) =>
-    positionsOfEntity(
-      source,
-      entity,
-      offsetsOf(anonymizedText, entity.placeholder).length,
-    ),
+    positionsOfEntity(source, entity, offsetsOf(anonymizedText, entity.placeholder).length),
   );
 
 /**

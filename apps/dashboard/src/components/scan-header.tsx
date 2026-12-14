@@ -54,9 +54,7 @@ const TitleRow = ({
       <span className="ml-2 text-xs text-ink-2">{scan.targetDir}</span>
     </h1>
     <CopyPath path={scan.targetDir} />
-    {scan.head !== undefined && (
-      <span className="font-mono text-xs text-ink-2">{scan.head}</span>
-    )}
+    {scan.head !== undefined && <span className="font-mono text-xs text-ink-2">{scan.head}</span>}
     <OutcomeBadge outcome={outcomeOf(scan, primaryError)} />
     {scan.reveal && (
       <span
@@ -94,9 +92,7 @@ const ActionButton = ({
             onClick();
           }
     }
-    className={
-      accent ? `${ACTION_CLASS} border-accent text-accent` : ACTION_CLASS
-    }
+    className={accent ? `${ACTION_CLASS} border-accent text-accent` : ACTION_CLASS}
   >
     {children}
   </button>
@@ -133,9 +129,7 @@ const ScanActions = ({
 const headerState = (
   scan: ApiScanDetail,
 ): { readonly jobAlive: boolean; readonly resumable: boolean } => ({
-  jobAlive:
-    scan.activeJob !== null ||
-    (scan.status === "running" && scan.interrupted !== true),
+  jobAlive: scan.activeJob !== null || (scan.status === "running" && scan.interrupted !== true),
   resumable: isResumableStatus(scan.status) || scan.interrupted === true,
 });
 
@@ -168,11 +162,7 @@ const OutcomeLine = ({
   readonly primaryError?: string;
 }) => {
   const outcome = outcomeOf(scan, primaryError);
-  return (
-    <p className="mt-2 font-mono text-xs tabular-nums text-ink">
-      {outcome.headline}
-    </p>
-  );
+  return <p className="mt-2 font-mono text-xs tabular-nums text-ink">{outcome.headline}</p>;
 };
 
 export const ScanHeader = ({
@@ -194,10 +184,7 @@ export const ScanHeader = ({
   return (
     <header className="border-b border-rule py-3 wrap-anywhere">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <TitleRow
-          scan={scan}
-          {...(primaryError === undefined ? {} : { primaryError })}
-        />
+        <TitleRow scan={scan} {...(primaryError === undefined ? {} : { primaryError })} />
         <ScanActions
           resumable={resumable}
           jobAlive={jobAlive}
@@ -208,10 +195,7 @@ export const ScanHeader = ({
         />
       </div>
       <CountsLine scan={scan} />
-      <OutcomeLine
-        scan={scan}
-        {...(primaryError === undefined ? {} : { primaryError })}
-      />
+      <OutcomeLine scan={scan} {...(primaryError === undefined ? {} : { primaryError })} />
     </header>
   );
 };

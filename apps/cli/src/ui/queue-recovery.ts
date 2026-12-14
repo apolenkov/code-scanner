@@ -12,8 +12,7 @@ export const recoverQueueTargets = async (
     if (closed()) return;
     if (
       ticket.request === undefined ||
-      (ticket.scanId !== undefined &&
-        store.lockState(ticket.scanId, staleMs)?.live === true)
+      (ticket.scanId !== undefined && store.lockState(ticket.scanId, staleMs)?.live === true)
     )
       continue;
     try {

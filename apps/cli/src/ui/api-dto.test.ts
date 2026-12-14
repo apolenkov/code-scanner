@@ -1,11 +1,7 @@
 import type { HistoryScanStatus, ScanRequestSnapshot } from "@codescan/history";
 import { afterEach, describe, expect, it } from "vitest";
 
-import {
-  cleanupFixtures,
-  finding,
-  openStore,
-} from "../test-utils/ui-api.fixture.js";
+import { cleanupFixtures, finding, openStore } from "../test-utils/ui-api.fixture.js";
 import { completedGroup, scanInput } from "../test-utils/ui-fixtures.js";
 import { UiApiError } from "./api.js";
 import type { ApiScanRun, ApiScanSummary } from "./dto.js";
@@ -46,9 +42,9 @@ describe("DTO mappers", () => {
       finishedAt: 2000,
     };
     expect(run.runId).toBe(7);
-    expect(
-      assertExact<ApiScanRun["status"], HistoryScanStatus>(run.status),
-    ).toBe("stopped-deadline");
+    expect(assertExact<ApiScanRun["status"], HistoryScanStatus>(run.status)).toBe(
+      "stopped-deadline",
+    );
   });
 
   it("toApiScanSummary maps a ScanRecord to the frozen shape", () => {
@@ -212,11 +208,7 @@ describe("buildScanDetail", () => {
     store.openScan(scanInput());
     store.recordGroup("scan-1", completedGroup({ findings: [finding()] }));
     const reader = uiReadStoreFrom(store);
-    const detail = buildScanDetail(
-      reader,
-      undefined,
-      requireValue(reader.getScan("scan-1")),
-    );
+    const detail = buildScanDetail(reader, undefined, requireValue(reader.getScan("scan-1")));
     expect(detail.status).toBe("running");
     expect(detail.coverage).toEqual({
       agw: { checked: 1, skipped: 0, errors: 0 },
@@ -240,9 +232,7 @@ describe("buildScanDetail", () => {
       },
       detectors: ["agw@1.0.0", "oss@0.1.0+gl:0123456789abcdef"],
     };
-    store.openScan(
-      scanInput({ streams: ["agw", "oss"], request: requestSnapshot }),
-    );
+    store.openScan(scanInput({ streams: ["agw", "oss"], request: requestSnapshot }));
     store.recordGroup(
       "scan-1",
       completedGroup({

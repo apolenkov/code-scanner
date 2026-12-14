@@ -31,12 +31,8 @@ describe("security gate over HTTP", () => {
   it("rejects foreign Host, wrong port and missing Host before any handler", async () => {
     const manager = fakeManager();
     const { port } = await serve({ runManager: manager });
-    expect((await raw(port, { headers: { host: "evil.com" } })).status).toBe(
-      403,
-    );
-    expect(
-      (await raw(port, { headers: { host: `127.0.0.1:${port + 1}` } })).status,
-    ).toBe(403);
+    expect((await raw(port, { headers: { host: "evil.com" } })).status).toBe(403);
+    expect((await raw(port, { headers: { host: `127.0.0.1:${port + 1}` } })).status).toBe(403);
     const denied = await raw(port, { headers: { host: "evil.com" } });
     expect(errorCode(denied)).toBe("forbidden");
     // No CORS headers anywhere — the server never grants cross-origin.
@@ -128,9 +124,7 @@ describe("security gate over HTTP", () => {
     const { port } = await serve({ token: "tok-1" });
     expect((await raw(port, { path: "/api/health" })).status).toBe(403);
     expect((await raw(port, { path: "/" })).status).toBe(403);
-    expect((await raw(port, { path: "/api/health?token=tok-1" })).status).toBe(
-      200,
-    );
+    expect((await raw(port, { path: "/api/health?token=tok-1" })).status).toBe(200);
     expect(
       (
         await raw(port, {
@@ -168,9 +162,7 @@ describe("token-mode browser handoff", () => {
     expect(line).toContain("Path=/");
     expect(line).not.toContain("Domain=");
     const cookie = sessionCookieOf(boot);
-    expect(cookie).toMatch(
-      new RegExp(String.raw`^codescan-ui-${String(port)}=\S+$`),
-    );
+    expect(cookie).toMatch(new RegExp(String.raw`^codescan-ui-${String(port)}=\S+$`));
     expect(cookie).not.toContain(TOKEN);
 
     // The cookie alone authenticates HTML assets, JSON api and SSE.
@@ -180,9 +172,7 @@ describe("token-mode browser handoff", () => {
     });
     expect(asset.status).toBe(200);
     expect(asset.body).toBe("console.log(1)");
-    expect(
-      (await raw(port, { path: "/api/health", headers: { cookie } })).status,
-    ).toBe(200);
+    expect((await raw(port, { path: "/api/health", headers: { cookie } })).status).toBe(200);
     const sse = await raw(port, {
       path: "/api/scans/scan-1/progress",
       headers: { ...SSE_HEADERS, cookie },
@@ -238,14 +228,8 @@ describe("token-mode browser handoff", () => {
     const boot = await raw(first.port, { path: `/?token=${TOKEN}` });
     expect(boot.headers.location).toBe("/");
     const cookie = sessionCookieOf(boot);
-    expect(
-      (await raw(first.port, { path: "/api/health", headers: { cookie } }))
-        .status,
-    ).toBe(200);
-    expect(
-      (await raw(second.port, { path: "/api/health", headers: { cookie } }))
-        .status,
-    ).toBe(403);
+    expect((await raw(first.port, { path: "/api/health", headers: { cookie } })).status).toBe(200);
+    expect((await raw(second.port, { path: "/api/health", headers: { cookie } })).status).toBe(403);
   });
 });
 
@@ -256,9 +240,7 @@ describe("static + api composition", () => {
     const { port } = await serve();
     const res = await raw(port, { path: "/" });
     expect(res.status).toBe(200);
-    expect(res.headers["content-security-policy"]).toContain(
-      "default-src 'self'",
-    );
+    expect(res.headers["content-security-policy"]).toContain("default-src 'self'");
     expect(res.body).toBe(INDEX_HTML);
   });
 

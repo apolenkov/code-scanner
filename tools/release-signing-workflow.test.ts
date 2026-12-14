@@ -33,9 +33,7 @@ describe("release signature workflow", () => {
   });
 
   it("installs a pinned cosign", () => {
-    expect(workflow).toMatch(
-      /sigstore\/cosign-installer@[0-9a-f]{40} # v\d+\.\d+\.\d+/,
-    );
+    expect(workflow).toMatch(/sigstore\/cosign-installer@[0-9a-f]{40} # v\d+\.\d+\.\d+/);
     expect(workflow).toMatch(/cosign-release: v\d+\.\d+\.\d+/);
   });
 
@@ -48,9 +46,7 @@ describe("release signature workflow", () => {
     );
     expect(workflow).toContain('--certificate-identity "$identity"');
     expect(workflow).toContain('--certificate-oidc-issuer "$SIGNER_ISSUER"');
-    expect(workflow).toContain(
-      "SIGNER_ISSUER: https://token.actions.githubusercontent.com",
-    );
+    expect(workflow).toContain("SIGNER_ISSUER: https://token.actions.githubusercontent.com");
   });
 
   it("publishes only the verified bundle and checks it after upload", () => {
@@ -60,9 +56,7 @@ describe("release signature workflow", () => {
       `release/code-scanner-${shellVar("RELEASE_VERSION")}.tgz.sigstore.json`,
     );
     expect(workflow.indexOf("cmp ", uploadAt)).toBeGreaterThan(uploadAt);
-    expect(workflow.indexOf("Verify the published bundle")).toBeGreaterThan(
-      uploadAt,
-    );
+    expect(workflow.indexOf("Verify the published bundle")).toBeGreaterThan(uploadAt);
   });
 
   it("pins the repository for gh without a checkout", () => {

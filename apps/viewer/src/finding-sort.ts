@@ -6,14 +6,9 @@ import type { Finding } from "@codescan/core";
 
 export type FindingSortBy = "severity" | "file" | "source";
 
-const SEVERITY_ORDER: readonly Finding["severity"][] = [
-  "high",
-  "medium",
-  "low",
-];
+const SEVERITY_ORDER: readonly Finding["severity"][] = ["high", "medium", "low"];
 
-export const compareText = (a: string, b: string): number =>
-  a < b ? -1 : a > b ? 1 : 0;
+export const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /** Rank inside SEVERITY_ORDER; a wire value outside the union sorts last,
  * not first via indexOf(-1). */
@@ -41,16 +36,11 @@ const compareFile = (a: Finding, b: Finding): number => {
 
 const sourceKey = (finding: Finding): string =>
   JSON.stringify([
-    [...finding.detectors].sort((left, right) =>
-      left.localeCompare(right, "en"),
-    ),
-    [...(finding.engines ?? [])].sort((left, right) =>
-      left.localeCompare(right, "en"),
-    ),
+    [...finding.detectors].sort((left, right) => left.localeCompare(right, "en")),
+    [...(finding.engines ?? [])].sort((left, right) => left.localeCompare(right, "en")),
   ]);
 
-const compareSource = (a: Finding, b: Finding): number =>
-  compareText(sourceKey(a), sourceKey(b));
+const compareSource = (a: Finding, b: Finding): number => compareText(sourceKey(a), sourceKey(b));
 
 const compareStableTail = (a: Finding, b: Finding): number =>
   compareText(a.id, b.id) ||
@@ -61,15 +51,9 @@ const compareStableTail = (a: Finding, b: Finding): number =>
   compareText(a.excerpt, b.excerpt);
 
 type FindingComparator = (a: Finding, b: Finding) => number;
-type FindingComparatorOrder = readonly [
-  FindingComparator,
-  FindingComparator,
-  FindingComparator,
-];
+type FindingComparatorOrder = readonly [FindingComparator, FindingComparator, FindingComparator];
 
-const SORT_COMPARATORS: Readonly<
-  Record<FindingSortBy, FindingComparatorOrder>
-> = {
+const SORT_COMPARATORS: Readonly<Record<FindingSortBy, FindingComparatorOrder>> = {
   severity: [compareSeverity, compareFile, compareSource],
   file: [compareFile, compareSeverity, compareSource],
   source: [compareSource, compareSeverity, compareFile],
@@ -81,16 +65,10 @@ export const compareFindings = (
   sortBy: FindingSortBy = "severity",
 ): number => {
   const [primary, secondary, tertiary] = SORT_COMPARATORS[sortBy];
-  return (
-    primary(a, b) ||
-    secondary(a, b) ||
-    tertiary(a, b) ||
-    compareStableTail(a, b)
-  );
+  return primary(a, b) || secondary(a, b) || tertiary(a, b) || compareStableTail(a, b);
 };
 
 export const sortFindings = (
   findings: readonly Finding[],
   sortBy: FindingSortBy = "severity",
-): readonly Finding[] =>
-  [...findings].sort((a, b) => compareFindings(a, b, sortBy));
+): readonly Finding[] => [...findings].sort((a, b) => compareFindings(a, b, sortBy));

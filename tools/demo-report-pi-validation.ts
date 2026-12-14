@@ -22,12 +22,9 @@ const assertPiPartition = (
     technicalSkipped === undefined ||
     selected === undefined ||
     selected !== counts.checked + counts.errors + technicalSkipped ||
-    counts.checked + counts.notSelected + counts.errors + technicalSkipped !==
-      expectedFileCount
+    counts.checked + counts.notSelected + counts.errors + technicalSkipped !== expectedFileCount
   ) {
-    throw new Error(
-      "demo Pi coverage must partition every eligible file by its final status",
-    );
+    throw new Error("demo Pi coverage must partition every eligible file by its final status");
   }
 };
 
@@ -48,9 +45,7 @@ const validatePiShape = (
     errors === undefined ||
     technicalSkipped === undefined
   ) {
-    throw new Error(
-      "demo Pi coverage must partition every eligible file by its final status",
-    );
+    throw new Error("demo Pi coverage must partition every eligible file by its final status");
   }
   assertPiPartition(coverage, expectedFileCount, {
     checked,
@@ -78,13 +73,9 @@ const validatePiCalls = (
     [...filesByPath.entries()]
       .filter(([, file]) => file.piStatus === PI_CHECKED)
       .map(([path]) => {
-        const sha256 = Object.hasOwn(input.pathHashes, path)
-          ? input.pathHashes[path]
-          : undefined;
+        const sha256 = Object.hasOwn(input.pathHashes, path) ? input.pathHashes[path] : undefined;
         if (typeof sha256 !== "string" || sha256.length === 0) {
-          throw new Error(
-            "demo checked Pi file is missing its content-group hash",
-          );
+          throw new Error("demo checked Pi file is missing its content-group hash");
         }
         return sha256;
       }),
@@ -122,10 +113,7 @@ const validateLocalPi = (
   ) {
     throw new Error("OSS-only demo unexpectedly contains Pi coverage");
   }
-  if (
-    findingsDocument.piProvenance !== null &&
-    findingsDocument.piProvenance !== undefined
-  ) {
+  if (findingsDocument.piProvenance !== null && findingsDocument.piProvenance !== undefined) {
     throw new Error("OSS-only demo unexpectedly contains Pi provenance");
   }
   if (reportNumber(usage.piCalls) !== 0) {
@@ -148,17 +136,11 @@ const validateFullModePi = (
   const piCoverage = reportRecord(findingsDocument.piCoverage);
   if (piCoverage === undefined) throw new Error("demo Pi coverage is missing");
   const piProvenance = validatePiProvenance(findingsDocument.piProvenance);
-  const { checked, notSelected } = validatePiShape(
-    input,
-    piCoverage,
-    expectedFileCount,
-  );
+  const { checked, notSelected } = validatePiShape(input, piCoverage, expectedFileCount);
   validatePathCounters(filesByPath, piCoverage, checked, notSelected);
   validatePiCalls(input, piCoverage, filesByPath);
   if (reportNumber(usage.piCalls) !== reportNumber(piCoverage.calls)) {
-    throw new Error(
-      "demo Pi usage does not match the number of Pi group calls",
-    );
+    throw new Error("demo Pi usage does not match the number of Pi group calls");
   }
   return { piCoverage, piProvenance };
 };
@@ -173,8 +155,7 @@ const validatePathCounters = (
     statusCount(filesByPath, PI_CHECKED) !== checked ||
     statusCount(filesByPath, PI_NOT_SELECTED) !== notSelected ||
     statusCount(filesByPath, "error") !== reportNumber(coverage.errors) ||
-    statusCount(filesByPath, "technical-skip") !==
-      reportNumber(coverage.technicalSkipped)
+    statusCount(filesByPath, "technical-skip") !== reportNumber(coverage.technicalSkipped)
   ) {
     throw new Error("demo Pi path statuses do not match Pi coverage counters");
   }
@@ -190,11 +171,5 @@ export const validatePi = (
   const tokenUsage = validatePiTokenUsage(usage);
   return input.mode === "local"
     ? validateLocalPi(findingsDocument, usage, tokenUsage)
-    : validateFullModePi(
-        input,
-        findingsDocument,
-        filesByPath,
-        usage,
-        expectedFileCount,
-      );
+    : validateFullModePi(input, findingsDocument, filesByPath, usage, expectedFileCount);
 };

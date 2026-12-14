@@ -17,15 +17,8 @@ import {
   snilsValid,
   SURNAMES,
 } from "./recall-bank.fixture.js";
-import type {
-  BuiltRecallCorpus,
-  WrittenRecallCorpus,
-} from "./recall-corpus.js";
-import {
-  buildRecallCorpus,
-  RECALL_DEFAULT_SEED,
-  writeRecallCorpus,
-} from "./recall-corpus.js";
+import type { BuiltRecallCorpus, WrittenRecallCorpus } from "./recall-corpus.js";
+import { buildRecallCorpus, RECALL_DEFAULT_SEED, writeRecallCorpus } from "./recall-corpus.js";
 import type { RecallLabel } from "./recall-types.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -58,10 +51,7 @@ const trimLines = (text: string): string =>
 const shaByPath = (corpus: BuiltRecallCorpus): Map<string, string> =>
   new Map(corpus.files.map((file) => [file.path, file.sha256]));
 
-const plantedOf = (
-  corpus: BuiltRecallCorpus,
-  family: string,
-): readonly string[] =>
+const plantedOf = (corpus: BuiltRecallCorpus, family: string): readonly string[] =>
   corpus.labels
     .filter((label) => label.family === family)
     .map((label) => corpus.planted.get(label.caseId) ?? "");
@@ -106,18 +96,14 @@ describe("recall corpus", () => {
         kindsByPath.set(label.path, kinds);
       }
       const piOnly = [...kindsByPath.values()].filter((kinds) =>
-        [...kinds].every(
-          (kind) => kind === "personal-data" || kind === "corporate-sensitive",
-        ),
+        [...kinds].every((kind) => kind === "personal-data" || kind === "corporate-sensitive"),
       );
       expect(piOnly.length).toBeGreaterThanOrEqual(20);
     });
 
     it("represents every format axis", () => {
       const placements = new Set(corpus.labels.map((label) => label.placement));
-      const encodings = new Set<string>(
-        corpus.labels.map((label) => label.encoding),
-      );
+      const encodings = new Set<string>(corpus.labels.map((label) => label.encoding));
       for (const placement of [
         "header",
         "footer",
@@ -135,9 +121,7 @@ describe("recall corpus", () => {
       }
       const sizes = corpus.files.map((file) => file.bytes.length);
       expect(sizes.some((size) => size > DEFAULT_MAX_FILE_BYTES)).toBe(true);
-      expect(
-        sizes.some((size) => size >= 100 * 1024 && size <= 200 * 1024),
-      ).toBe(true);
+      expect(sizes.some((size) => size >= 100 * 1024 && size <= 200 * 1024)).toBe(true);
       const longLine = corpus.files.some((file) =>
         file.bytes
           .toString("utf8")
@@ -145,9 +129,7 @@ describe("recall corpus", () => {
           .some((line) => line.length > 10_000),
       );
       expect(longLine).toBe(true);
-      const bomFile = corpus.files.find((file) =>
-        file.bytes.toString("utf8").startsWith(BOM),
-      );
+      const bomFile = corpus.files.find((file) => file.bytes.toString("utf8").startsWith(BOM));
       expect(bomFile?.bytes.toString("utf8")).toContain("\r\n");
     });
 
@@ -187,9 +169,7 @@ describe("recall corpus", () => {
           expect(row.expectedBy, row.caseId).toEqual(["oss"]);
         }
       }
-      expect(hardNegs.every((label) => label.expectedBy.length === 0)).toBe(
-        true,
-      );
+      expect(hardNegs.every((label) => label.expectedBy.length === 0)).toBe(true);
     });
   });
 
@@ -209,9 +189,7 @@ describe("recall corpus", () => {
 
   describe("labels", () => {
     it("have unique caseIds and a span that contains the planted value", () => {
-      expect(new Set(corpus.labels.map((label) => label.caseId)).size).toBe(
-        corpus.labels.length,
-      );
+      expect(new Set(corpus.labels.map((label) => label.caseId)).size).toBe(corpus.labels.length);
       for (const label of corpus.labels) {
         const file = byPath.get(label.path);
         expect(file, label.caseId).toBeDefined();
@@ -234,22 +212,13 @@ describe("recall corpus", () => {
     it("keep every file SHA unique except the intentional duplicate pair", () => {
       const groups = new Map<string, string[]>();
       for (const file of corpus.files) {
-        groups.set(file.sha256, [
-          ...(groups.get(file.sha256) ?? []),
-          file.path,
-        ]);
+        groups.set(file.sha256, [...(groups.get(file.sha256) ?? []), file.path]);
       }
-      const duplicated = [...groups.values()].filter(
-        (paths) => paths.length > 1,
-      );
+      const duplicated = [...groups.values()].filter((paths) => paths.length > 1);
       expect(duplicated).toHaveLength(1);
       expect(duplicated[0]).toHaveLength(2);
-      const dupLabels = corpus.labels.filter(
-        (label) => label.placement === "dup",
-      );
-      expect(new Set(dupLabels.map((label) => label.path))).toEqual(
-        new Set(duplicated[0]),
-      );
+      const dupLabels = corpus.labels.filter((label) => label.placement === "dup");
+      expect(new Set(dupLabels.map((label) => label.path))).toEqual(new Set(duplicated[0]));
     });
 
     it("never label a clean file", () => {
@@ -264,8 +233,7 @@ describe("recall corpus", () => {
     it("uses reserved hosts and addresses only", () => {
       const hostLike = /\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b/gi;
       const domainFamilies = corpus.labels.filter(
-        (label) =>
-          label.kind === "internal-domain" || label.family === "pd-email",
+        (label) => label.kind === "internal-domain" || label.family === "pd-email",
       );
       expect(domainFamilies.length).toBeGreaterThan(0);
       for (const label of domainFamilies) {
@@ -273,8 +241,7 @@ describe("recall corpus", () => {
         for (const host of planted.match(hostLike) ?? []) {
           const tld = host.toLowerCase().split(".").at(-1) ?? "";
           expect(
-            ALLOWED_TLDS.has(tld) ||
-              PUBLIC_EXAMPLE_HOSTS.test(host.toLowerCase()),
+            ALLOWED_TLDS.has(tld) || PUBLIC_EXAMPLE_HOSTS.test(host.toLowerCase()),
             `${label.caseId} ${host}`,
           ).toBe(true);
         }
@@ -283,16 +250,11 @@ describe("recall corpus", () => {
         if (file.bytes.length > 300_000) continue;
         const text = file.bytes.toString("latin1");
         for (const host of text.match(REAL_TLD_HOST) ?? []) {
-          expect(
-            PUBLIC_EXAMPLE_HOSTS.test(host.toLowerCase()),
-            `${file.path} ${host}`,
-          ).toBe(true);
+          expect(PUBLIC_EXAMPLE_HOSTS.test(host.toLowerCase()), `${file.path} ${host}`).toBe(true);
         }
       }
       expect(
-        CORPUS_DOMAINS.every((domain) =>
-          ALLOWED_TLDS.has(domain.split(".").at(-1) ?? ""),
-        ),
+        CORPUS_DOMAINS.every((domain) => ALLOWED_TLDS.has(domain.split(".").at(-1) ?? "")),
       ).toBe(true);
     });
 
@@ -329,13 +291,10 @@ describe("recall corpus", () => {
         expect(phone).toMatch(/^\+7 \(000\) 555-01-\d{2}$/);
       }
       const poolWords = new Set(
-        [...SURNAMES, ...FIRST_NAMES, ...PATRONYMICS].map((word) =>
-          word.toLowerCase(),
-        ),
+        [...SURNAMES, ...FIRST_NAMES, ...PATRONYMICS].map((word) => word.toLowerCase()),
       );
       const fio = corpus.labels.filter(
-        (label) =>
-          label.family.startsWith("fio-") && label.family !== "fio-latin",
+        (label) => label.family.startsWith("fio-") && label.family !== "fio-latin",
       );
       expect(fio.length).toBeGreaterThanOrEqual(20);
       for (const label of fio) {
@@ -343,10 +302,7 @@ describe("recall corpus", () => {
           .split(/[\s.-]+/)
           .filter((word) => word.length > 1);
         for (const word of words) {
-          expect(
-            poolWords.has(word.toLowerCase()),
-            `${label.caseId} ${word}`,
-          ).toBe(true);
+          expect(poolWords.has(word.toLowerCase()), `${label.caseId} ${word}`).toBe(true);
         }
       }
     });
@@ -393,11 +349,9 @@ describe("recall corpus", () => {
       expect(dirname(labelsPath)).toBe(root);
       const underRepo = walk(repoDir);
       expect(underRepo).toHaveLength(corpus.files.length);
-      expect(
-        underRepo.some((file) =>
-          /labels|manifest/.test(file.slice(repoDir.length)),
-        ),
-      ).toBe(false);
+      expect(underRepo.some((file) => /labels|manifest/.test(file.slice(repoDir.length)))).toBe(
+        false,
+      );
       const rows = readFileSync(labelsPath, "utf8")
         .trim()
         .split("\n")
@@ -414,10 +368,7 @@ describe("recall corpus", () => {
     it("materializes exactly the generated bytes", () => {
       const { repoDir } = disk();
       for (const file of corpus.files) {
-        expect(
-          readFileSync(join(repoDir, file.path)).equals(file.bytes),
-          file.path,
-        ).toBe(true);
+        expect(readFileSync(join(repoDir, file.path)).equals(file.bytes), file.path).toBe(true);
       }
     });
   });

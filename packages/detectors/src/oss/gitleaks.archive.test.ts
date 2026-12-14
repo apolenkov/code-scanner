@@ -19,9 +19,7 @@ import { DEFAULT_TIMEOUT_MS } from "./gitleaks-exec.js";
 
 const roots: string[] = [];
 afterEach(() => {
-  roots
-    .splice(0)
-    .forEach((dir) => rmSync(dir, { recursive: true, force: true }));
+  roots.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true }));
 });
 
 const makeTmp = (): string => {
@@ -44,11 +42,9 @@ const writeBasics = (root: string): void => {
 const argValue = (args: readonly string[], flag: string): string | undefined =>
   args[args.indexOf(flag) + 1];
 
-const reportPathOf = (args: readonly string[]): string =>
-  argValue(args, "--report-path") ?? "";
+const reportPathOf = (args: readonly string[]): string => argValue(args, "--report-path") ?? "";
 
-const hasDepth = (args: readonly string[]): boolean =>
-  args.includes("--max-archive-depth");
+const hasDepth = (args: readonly string[]): boolean => args.includes("--max-archive-depth");
 
 const entry = (File: string, RuleID = "aws-access-token") => ({
   RuleID,
@@ -76,8 +72,7 @@ const killedByTimeout = (): Error =>
     code: null,
   });
 
-const sleep = (ms: number): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 const base = (repo: string, exec: OssExecFileFn) => ({
   repoRoot: repo,
@@ -113,9 +108,7 @@ describe("gitleaks archive depth", () => {
     writeRepoFile(repo, "docs/x.docx");
     const result = await runGitleaksScan(
       base(repo, (_file, args, options) => {
-        expect(existsSync(join(options.cwd, "repo/docs/x.docx.zip"))).toBe(
-          true,
-        );
+        expect(existsSync(join(options.cwd, "repo/docs/x.docx.zip"))).toBe(true);
         writeReport(args, options, ["docs/x.docx.zip!word/document.xml"]);
         return Promise.resolve(OK_OUTPUT);
       }),
@@ -123,9 +116,7 @@ describe("gitleaks archive depth", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect([...result.byFile.keys()]).toEqual(["docs/x.docx"]);
-    expect(result.byFile.get("docs/x.docx")?.[0]?.archiveMember).toBe(
-      "word/document.xml",
-    );
+    expect(result.byFile.get("docs/x.docx")?.[0]?.archiveMember).toBe("word/document.xml");
   });
 
   it("a decompression bomb: the archive run times out, the plain run keeps the coverage", async () => {
@@ -152,12 +143,8 @@ describe("gitleaks archive depth", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect([...result.byFile.keys()]).toEqual(["src/a.ts"]);
-    expect(result.diagnostics?.map((d) => d.code)).toEqual([
-      "oss-gitleaks-incomplete",
-    ]);
-    expect(result.diagnostics?.[0]?.message).toContain(
-      "archives were not opened",
-    );
+    expect(result.diagnostics?.map((d) => d.code)).toEqual(["oss-gitleaks-incomplete"]);
+    expect(result.diagnostics?.[0]?.message).toContain("archives were not opened");
   });
 
   it("a partial report of the killed run never leaks into the plain run", async () => {
@@ -281,9 +268,7 @@ describe("gitleaks archive depth", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect([...result.byFile.keys()]).toEqual(["src/a.ts"]);
-    expect(result.diagnostics?.map((d) => d.code)).toEqual([
-      "oss-gitleaks-incomplete",
-    ]);
+    expect(result.diagnostics?.map((d) => d.code)).toEqual(["oss-gitleaks-incomplete"]);
     expect(result.diagnostics?.[0]?.message).toContain("size limit");
     // The attacker-controlled archive name is not echoed.
     expect(result.diagnostics?.[0]?.message).not.toContain("big.zip");
@@ -296,9 +281,7 @@ describe("gitleaks archive depth", () => {
     const result = await runGitleaksScan(
       base(repo, (_file, args) => {
         calls.push(hasDepth(args));
-        return Promise.reject(
-          Object.assign(new Error("ENOENT"), { code: "ENOENT" }),
-        );
+        return Promise.reject(Object.assign(new Error("ENOENT"), { code: "ENOENT" }));
       }),
     );
     expect(result).toEqual({ ok: false, code: "oss-gitleaks-spawn" });
@@ -311,9 +294,7 @@ describe("gitleaks archive depth", () => {
     const result = await runGitleaksScan(
       base(repo, (file, args, options) => {
         if (file === "/bin/sh") {
-          return Promise.reject(
-            Object.assign(new Error("ENOENT"), { code: "ENOENT" }),
-          );
+          return Promise.reject(Object.assign(new Error("ENOENT"), { code: "ENOENT" }));
         }
         writeReport(args, options, ["src/a.ts"]);
         return Promise.resolve(OK_OUTPUT);
@@ -340,9 +321,7 @@ describe("gitleaks archive depth", () => {
         archiveFileLimitBlocks,
       });
       expect(files).not.toContain("/bin/sh");
-      expect(result.ok && result.diagnostics?.[0]?.message).toContain(
-        "archive scan failed",
-      );
+      expect(result.ok && result.diagnostics?.[0]?.message).toContain("archive scan failed");
     },
   );
 
@@ -360,9 +339,7 @@ describe("gitleaks archive depth", () => {
     expect(unknown.ok && unknown.diagnostics?.map((d) => d.message)).toEqual([
       "a nested archive could not be unpacked (size limit or read error)",
     ]);
-    const warning = await run(
-      "7:48AM WRN skipping archive: exceeds max archive depth path=x",
-    );
+    const warning = await run("7:48AM WRN skipping archive: exceeds max archive depth path=x");
     expect(warning.ok && warning.diagnostics?.map((d) => d.message)).toEqual([
       "archive deeper than 2 not scanned",
     ]);
@@ -400,8 +377,7 @@ describe("gitleaks archive depth", () => {
         writeReport(args, options, ["src/a.ts"]);
         return Promise.resolve({
           stdout: "",
-          stderr:
-            "WRN skipping archive: exceeds max archive depth path=repo/deep.zip\n",
+          stderr: "WRN skipping archive: exceeds max archive depth path=repo/deep.zip\n",
         });
       }),
     );
@@ -409,9 +385,7 @@ describe("gitleaks archive depth", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect([...result.byFile.keys()]).toEqual(["src/a.ts"]);
-    expect(result.diagnostics?.map((d) => d.code)).toEqual([
-      "oss-gitleaks-incomplete",
-    ]);
+    expect(result.diagnostics?.map((d) => d.code)).toEqual(["oss-gitleaks-incomplete"]);
     expect(result.diagnostics?.[0]?.message).toContain("deeper than 2");
   });
 });

@@ -1,15 +1,7 @@
 import type { FileRef, SkipReason } from "../domain/file-item.js";
-import type {
-  Finding,
-  PiFindingReview,
-  PiReviewProvenance,
-} from "../domain/finding.js";
+import type { Finding, PiFindingReview, PiReviewProvenance } from "../domain/finding.js";
 import type { DetectorId, OssTool } from "../domain/finding-kind.js";
-import type {
-  FileVerdict,
-  PiPathReason,
-  PiPathStatus,
-} from "../domain/verdict.js";
+import type { FileVerdict, PiPathReason, PiPathStatus } from "../domain/verdict.js";
 import type { CacheStore } from "./cache.port.js";
 import type {
   Detector,
@@ -253,10 +245,7 @@ export interface PiCoverageCounts {
 /** New scans always write `full`. The `triage` variant (with its threshold)
  * exists only to read summaries stored before ADR 0009 removed the mode. */
 export type PiCoverageSummary = PiCoverageCounts &
-  (
-    | { readonly mode: "full" }
-    | { readonly mode: "triage"; readonly threshold: number }
-  );
+  ({ readonly mode: "full" } | { readonly mode: "triage"; readonly threshold: number });
 
 /** Stable portable/backend Pi fields shared by the viewer and reports. */
 export interface PiReportData {

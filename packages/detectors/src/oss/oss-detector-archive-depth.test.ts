@@ -1,10 +1,4 @@
-import {
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 
@@ -63,18 +57,12 @@ const reportEntry = (
 };
 
 const execOf =
-  (
-    names: readonly string[],
-    depthPath: (deepRelative: string) => string,
-  ): OssExecFileFn =>
+  (names: readonly string[], depthPath: (deepRelative: string) => string): OssExecFileFn =>
   (_file, args, options) => {
     const { cwd } = options;
     const reportIndex = args.indexOf("--report-path");
     const reportPath = args[reportIndex + 1] ?? "";
-    writeFileSync(
-      reportPath,
-      JSON.stringify(names.map((name) => reportEntry(cwd, name))),
-    );
+    writeFileSync(reportPath, JSON.stringify(names.map((name) => reportEntry(cwd, name))));
     const deep = reportEntry(cwd, "deep.zip");
     const deepRelative = deep.File.includes("!")
       ? deep.File.slice(0, deep.File.indexOf("!"))
@@ -85,10 +73,7 @@ const execOf =
     return Promise.resolve({ stdout: "", stderr: log });
   };
 
-const scan = async (
-  detector: ReturnType<typeof createOssDetector>,
-  path: string,
-) =>
+const scan = async (detector: ReturnType<typeof createOssDetector>, path: string) =>
   detector.scan({
     signal: new AbortController().signal,
     item: { path, text: "" },
@@ -174,8 +159,7 @@ describe("oss detector archive depth", () => {
         );
         return Promise.resolve({
           stdout: "",
-          stderr:
-            "7:48AM ERR could not copy archive file path=repo/x.tar.gz!big.zip",
+          stderr: "7:48AM ERR could not copy archive file path=repo/x.tar.gz!big.zip",
         });
       },
     });
@@ -189,9 +173,9 @@ describe("oss detector archive depth", () => {
       status: "error",
       code: "oss-gitleaks-incomplete",
     });
-    expect(named.status === "skipped" ? [] : (named.diagnostics ?? [])).toEqual(
-      [expect.objectContaining({ code: "oss-gitleaks-incomplete" })],
-    );
+    expect(named.status === "skipped" ? [] : (named.diagnostics ?? [])).toEqual([
+      expect.objectContaining({ code: "oss-gitleaks-incomplete" }),
+    ]);
     expect(other).toMatchObject({ status: "ok" });
     expect(other).not.toHaveProperty("diagnostics");
     expect(plain).toMatchObject({ status: "ok" });

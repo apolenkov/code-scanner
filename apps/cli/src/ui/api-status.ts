@@ -52,5 +52,4 @@ const STATUS_BY_CODE: Readonly<Record<string, number>> = {
   "static-unavailable": HTTP.unavailable,
 };
 
-export const statusForCode = (code: string): number =>
-  STATUS_BY_CODE[code] ?? HTTP.internal;
+export const statusForCode = (code: string): number => STATUS_BY_CODE[code] ?? HTTP.internal;

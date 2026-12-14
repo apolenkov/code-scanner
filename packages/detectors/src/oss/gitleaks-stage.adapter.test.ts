@@ -29,9 +29,7 @@ import { fsMock } from "./gitleaks-stage.adapter.fs-mock.fixture.js";
 import { stageTrackedGitleaksFiles } from "./gitleaks-stage.adapter.js";
 
 vi.mock("node:fs/promises", async (importOriginal) =>
-  (
-    await import("./gitleaks-stage.adapter.fs-mock.fixture.js")
-  ).mockNodeFsPromises(importOriginal),
+  (await import("./gitleaks-stage.adapter.fs-mock.fixture.js")).mockNodeFsPromises(importOriginal),
 );
 /** mkfifo(1) for FIFO cases — resolved from PATH; supported POSIX hosts
  * always ship it. */
@@ -268,9 +266,7 @@ describe("stageTrackedGitleaksFiles", () => {
     }
 
     expect([...staged]).toEqual(["tracked.txt"]);
-    expect(readFileSync(join(scanRoot, "tracked.txt"), "utf8")).toBe(
-      "original synthetic text\n",
-    );
+    expect(readFileSync(join(scanRoot, "tracked.txt"), "utf8")).toBe("original synthetic text\n");
   });
 
   it("does not copy a file whose directory was swapped to an outside symlink after the first file", async () => {
@@ -338,13 +334,7 @@ describe("stageTrackedGitleaksFiles", () => {
     };
     try {
       await expect(
-        stageTrackedGitleaksFiles(
-          repo,
-          scanRoot,
-          new Set(["big.bin"]),
-          1024,
-          controller.signal,
-        ),
+        stageTrackedGitleaksFiles(repo, scanRoot, new Set(["big.bin"]), 1024, controller.signal),
       ).rejects.toThrow(/abort/i);
     } finally {
       fsMock.afterOpen = undefined;

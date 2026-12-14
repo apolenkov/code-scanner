@@ -15,11 +15,7 @@ import { CUSTOM_DIAG } from "./custom.errors.js";
 import type { CustomHttpConfig } from "./custom-config.js";
 import { diag, errorResult, toRaw } from "./custom-result.js";
 import type { LocatedExcerpt } from "./excerpt-verify.js";
-import {
-  lineStartOffsets,
-  locateHttpEntity,
-  spanFor,
-} from "./excerpt-verify.js";
+import { lineStartOffsets, locateHttpEntity, spanFor } from "./excerpt-verify.js";
 import type { CustomFetch, CustomHttpEntity } from "./http.adapter.js";
 import { runCustomHttp } from "./http.adapter.js";
 
@@ -27,9 +23,7 @@ const locatedToSpan = (
   located: LocatedExcerpt,
   starts: readonly number[],
 ): RawFindingInput["span"] =>
-  located.offset === undefined
-    ? undefined
-    : spanFor(starts, located.offset, located.length);
+  located.offset === undefined ? undefined : spanFor(starts, located.offset, located.length);
 
 interface HttpEntityCtx {
   readonly kindMap: CustomHttpConfig["kindMap"];
@@ -47,9 +41,7 @@ const entityToFinding = (
   // type string like "toString" or "constructor" would otherwise map to
   // an inherited member. An own "*" stays the wildcard fallback.
   const kind =
-    (Object.hasOwn(ctx.kindMap, entity.type)
-      ? ctx.kindMap[entity.type]
-      : undefined) ??
+    (Object.hasOwn(ctx.kindMap, entity.type) ? ctx.kindMap[entity.type] : undefined) ??
     (Object.hasOwn(ctx.kindMap, "*") ? ctx.kindMap["*"] : undefined);
   if (kind === undefined) {
     return undefined;
@@ -64,10 +56,7 @@ const entityToFinding = (
   );
 };
 
-const httpDiagnostics = (
-  invalidEntities: number,
-  unmapped: number,
-): ScanDiagnostic[] => {
+const httpDiagnostics = (invalidEntities: number, unmapped: number): ScanDiagnostic[] => {
   const diagnostics: ScanDiagnostic[] = [];
   if (invalidEntities > 0) {
     diagnostics.push(
@@ -79,10 +68,7 @@ const httpDiagnostics = (
   }
   if (unmapped > 0) {
     diagnostics.push(
-      diag(
-        CUSTOM_DIAG.kindUnmapped,
-        `${unmapped} entit(y/ies) dropped: no kindMap key and no "*"`,
-      ),
+      diag(CUSTOM_DIAG.kindUnmapped, `${unmapped} entit(y/ies) dropped: no kindMap key and no "*"`),
     );
   }
   return diagnostics;
@@ -120,16 +106,9 @@ export const scanHttp = async (
       input.signal,
     );
     const ctx = entityCtx(config, input, version);
-    const mapped = result.entities.map((entity) =>
-      entityToFinding(entity, ctx),
-    );
-    const findings = mapped.filter(
-      (finding): finding is RawFindingInput => finding !== undefined,
-    );
-    const diagnostics = httpDiagnostics(
-      result.invalidEntities,
-      mapped.length - findings.length,
-    );
+    const mapped = result.entities.map((entity) => entityToFinding(entity, ctx));
+    const findings = mapped.filter((finding): finding is RawFindingInput => finding !== undefined);
+    const diagnostics = httpDiagnostics(result.invalidEntities, mapped.length - findings.length);
     return {
       status: "ok",
       findings,

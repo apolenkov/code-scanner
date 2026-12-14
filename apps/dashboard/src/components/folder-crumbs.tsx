@@ -8,14 +8,8 @@ interface Crumb {
   readonly path: string | null;
 }
 
-export const crumbsFor = (
-  listing: FsListing,
-  home: string | null,
-): readonly Crumb[] => {
-  if (
-    home !== null &&
-    (listing.path === home || listing.path.startsWith(`${home}/`))
-  ) {
+export const crumbsFor = (listing: FsListing, home: string | null): readonly Crumb[] => {
+  if (home !== null && (listing.path === home || listing.path.startsWith(`${home}/`))) {
     const rest = listing.path
       .slice(home.length)
       .split("/")

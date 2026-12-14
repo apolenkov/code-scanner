@@ -76,9 +76,7 @@ export const loadDotenv = (
   return blocked;
 };
 
-const parseEnvFile = (
-  path: string,
-): Record<string, string | undefined> | undefined => {
+const parseEnvFile = (path: string): Record<string, string | undefined> | undefined => {
   try {
     const fd = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK);
     try {
@@ -88,8 +86,7 @@ const parseEnvFile = (
       let total = 0;
       while (total <= MAX_ENV_BYTES) {
         const count = readSync(fd, buffer, total, buffer.length - total, null);
-        if (count === 0)
-          return parseEnv(buffer.subarray(0, total).toString("utf8"));
+        if (count === 0) return parseEnv(buffer.subarray(0, total).toString("utf8"));
         total += count;
       }
       return undefined;

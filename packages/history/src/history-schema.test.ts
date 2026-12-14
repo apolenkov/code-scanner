@@ -2,10 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import {
-  createHistorySchema,
-  HISTORY_SCHEMA_VERSION,
-} from "./history-schema.js";
+import { createHistorySchema, HISTORY_SCHEMA_VERSION } from "./history-schema.js";
 
 /** The schema of a new database. Stored databases carry exactly this shape
  * under the same version, so a change here needs a new version and a
@@ -65,11 +62,7 @@ const EXPECTED = {
     checks: [],
   },
   groups_done: {
-    columns: [
-      "scan_id TEXT NOT NULL PK1",
-      "resume_key TEXT NOT NULL PK2",
-      "run_id INTEGER",
-    ],
+    columns: ["scan_id TEXT NOT NULL PK1", "resume_key TEXT NOT NULL PK2", "run_id INTEGER"],
     foreignKeys: ["scan_id -> scans.id"],
     indexes: [
       "idx_groups_done_scan_run (scan_id, run_id)",
@@ -146,9 +139,7 @@ const EXPECTED = {
     ],
     foreignKeys: ["scan_id -> scans.id"],
     indexes: ["sqlite_autoindex_scan_manifest_1 (scan_id, path) unique"],
-    checks: [
-      "sha256 IS NULL OR (length(sha256) = 64 AND sha256 NOT GLOB '*[^0-9a-f]*')",
-    ],
+    checks: ["sha256 IS NULL OR (length(sha256) = 64 AND sha256 NOT GLOB '*[^0-9a-f]*')"],
   },
   scan_runs: {
     columns: [
@@ -219,11 +210,7 @@ afterEach(() => {
 });
 
 const squash = (sql: string): string =>
-  sql
-    .replaceAll(/\s+/g, " ")
-    .replaceAll("( ", "(")
-    .replaceAll(" )", ")")
-    .trim();
+  sql.replaceAll(/\s+/g, " ").replaceAll("( ", "(").replaceAll(" )", ")").trim();
 
 /** The expression of every CHECK in a CREATE TABLE text. */
 const checksOf = (sql: string): readonly string[] =>
@@ -281,23 +268,15 @@ describe("createHistorySchema", () => {
     const db = memoryDb();
     createHistorySchema(db);
     const tables = db
-      .prepare(
-        "SELECT name, sql FROM sqlite_schema WHERE type = 'table' ORDER BY name",
-      )
+      .prepare("SELECT name, sql FROM sqlite_schema WHERE type = 'table' ORDER BY name")
       .all()
-      .map((row) => [
-        String(row.name),
-        describeTable(db, String(row.name), String(row.sql)),
-      ]);
+      .map((row) => [String(row.name), describeTable(db, String(row.name), String(row.sql))]);
     expect(Object.fromEntries(tables)).toEqual(EXPECTED);
     expect(versionOf(db)).toBe(HISTORY_SCHEMA_VERSION);
     expect(HISTORY_SCHEMA_VERSION).toBe(12);
     expect(
-      db
-        .prepare(
-          "SELECT COUNT(*) AS n FROM sqlite_schema WHERE type IN ('view', 'trigger')",
-        )
-        .get()?.n,
+      db.prepare("SELECT COUNT(*) AS n FROM sqlite_schema WHERE type IN ('view', 'trigger')").get()
+        ?.n,
     ).toBe(0);
   });
 
@@ -318,9 +297,7 @@ describe("createHistorySchema", () => {
       "history: schema v13 is unsupported; no changes made",
     );
     expect(db.isTransaction).toBe(false);
-    expect(db.prepare("SELECT COUNT(*) AS n FROM sqlite_schema").get()?.n).toBe(
-      0,
-    );
+    expect(db.prepare("SELECT COUNT(*) AS n FROM sqlite_schema").get()?.n).toBe(0);
   });
 
   it("reports the definition failure when ROLLBACK also fails", () => {

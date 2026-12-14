@@ -49,8 +49,7 @@ export class UiPersistentScanQueue implements UiScanQueue {
   }
 
   async submit(request: StartScanRequest): Promise<StartScanResult> {
-    if (this.closed)
-      throw new UiApiError(UNAVAILABLE, "the run manager is shutting down");
+    if (this.closed) throw new UiApiError(UNAVAILABLE, "the run manager is shutting down");
     if (request.resumeFrom !== undefined) return this.deps.start(request);
     const waiting = this.refresh();
     const deferred = waiting.length > 0 || this.launching || this.busy();
@@ -58,10 +57,7 @@ export class UiPersistentScanQueue implements UiScanQueue {
     if (deferred) return this.queued(ticket.ticketId);
     this.launching = true;
     try {
-      const { id } = await this.deps.start(
-        request,
-        this.hooks(ticket.ticketId),
-      );
+      const { id } = await this.deps.start(request, this.hooks(ticket.ticketId));
       return { id };
     } catch (error) {
       return this.startFailure(ticket.ticketId, error);
@@ -73,8 +69,7 @@ export class UiPersistentScanQueue implements UiScanQueue {
 
   snapshot(): ApiQueue {
     const run = this.deps.store.currentRun(this.deps.staleMs);
-    const scan =
-      run === undefined ? undefined : this.deps.store.getScan(run.scanId);
+    const scan = run === undefined ? undefined : this.deps.store.getScan(run.scanId);
     return {
       items: this.refresh().flatMap((ticket, index) =>
         ticket.request === undefined
@@ -103,8 +98,7 @@ export class UiPersistentScanQueue implements UiScanQueue {
   ticket(ticketId: string): ApiQueueTicket {
     this.deps.store.scanQueue.recover(ticketId, this.deps.staleMs);
     const ticket = this.requireTicket(ticketId);
-    if (ticket.state === "queued")
-      return { state: "queued", position: this.position(ticketId) };
+    if (ticket.state === "queued") return { state: "queued", position: this.position(ticketId) };
     if (ticket.state === "started" && ticket.scanId !== undefined)
       return { state: "started", scanId: ticket.scanId };
     if (ticket.state === "failed") {
@@ -144,16 +138,11 @@ export class UiPersistentScanQueue implements UiScanQueue {
   }
   private requireTicket(id: string): QueuedScanRecord {
     const ticket = this.deps.store.scanQueue.get(id);
-    if (ticket === undefined)
-      throw new UiApiError("not-found", "queue ticket not found");
+    if (ticket === undefined) throw new UiApiError("not-found", "queue ticket not found");
     return ticket;
   }
   private position(id: string): number {
-    return (
-      this.deps.store.scanQueue
-        .pending()
-        .findIndex((ticket) => ticket.ticketId === id) + 1
-    );
+    return this.deps.store.scanQueue.pending().findIndex((ticket) => ticket.ticketId === id) + 1;
   }
   private queued(id: string): StartScanResult {
     return { ticketId: id, queued: true, position: this.position(id) };
@@ -189,8 +178,7 @@ export class UiPersistentScanQueue implements UiScanQueue {
     };
   }
   private fail(id: string, error: unknown): void {
-    if (this.closed || (error instanceof UiApiError && error.code === BUSY))
-      return;
+    if (this.closed || (error instanceof UiApiError && error.code === BUSY)) return;
     this.deps.store.scanQueue.recover(
       id,
       this.deps.staleMs,
@@ -214,11 +202,7 @@ export class UiPersistentScanQueue implements UiScanQueue {
       throw error;
     if (completed.state === "cancelled" || completed.state === "failed")
       throw queueTerminalError(completed);
-    if (
-      error instanceof UiApiError &&
-      error.code === BUSY &&
-      completed.state === "queued"
-    )
+    if (error instanceof UiApiError && error.code === BUSY && completed.state === "queued")
       return this.queued(id);
     this.fail(id, error);
     throw error;
@@ -234,19 +218,9 @@ export class UiPersistentScanQueue implements UiScanQueue {
   private async pump(): Promise<void> {
     if (this.closed) return;
     try {
-      await recoverQueueTargets(
-        this.deps.store,
-        this.deps.staleMs,
-        () => this.closed,
-      );
+      await recoverQueueTargets(this.deps.store, this.deps.staleMs, () => this.closed);
       const ticket = this.refresh()[0];
-      if (
-        this.isClosed() ||
-        this.launching ||
-        this.busy() ||
-        ticket?.request === undefined
-      )
-        return;
+      if (this.isClosed() || this.launching || this.busy() || ticket?.request === undefined) return;
       this.launching = true;
       try {
         await this.deps.start(ticket.request, this.hooks(ticket.ticketId));

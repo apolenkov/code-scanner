@@ -2,11 +2,7 @@ import { compareStrings } from "./compare.js";
 import type { Detector } from "./detector.port.js";
 import type { DispatchScope } from "./scan-dispatch.js";
 import { emitIfFresh, runGroups } from "./scan-dispatch.js";
-import {
-  mergeSelections,
-  PI_STREAM_ID,
-  type PiGroupSelection,
-} from "./scan-two-phase-merge.js";
+import { mergeSelections, PI_STREAM_ID, type PiGroupSelection } from "./scan-two-phase-merge.js";
 import type { DedupeGroup, GroupScan, ScanConfig } from "./scan-types.js";
 
 const emptyGroupScan = (group: DedupeGroup): GroupScan => ({
@@ -30,9 +26,7 @@ const selectPiGroups = (
 ): readonly PiGroupSelection[] => {
   const ordered = scans
     .slice()
-    .sort((left, right) =>
-      compareStrings(left.group.canonical.path, right.group.canonical.path),
-    );
+    .sort((left, right) => compareStrings(left.group.canonical.path, right.group.canonical.path));
   const cap = config.piMaxFiles ?? Number.MAX_SAFE_INTEGER;
   const capped = new Set(
     ordered
@@ -108,13 +102,10 @@ const completedFirstPass = (
   detectors: readonly Detector[],
   scope: DispatchScope,
 ): GroupScan[] => {
-  if (detectors.length > 0 || scope.stop.check() === undefined)
-    return firstPass;
+  if (detectors.length > 0 || scope.stop.check() === undefined) return firstPass;
   const admitted = new Set(piScans.map((scan) => scan.group.canonical.path));
   return firstPass.filter(
-    (scan) =>
-      scan.group.skippedReason !== undefined ||
-      admitted.has(scan.group.canonical.path),
+    (scan) => scan.group.skippedReason !== undefined || admitted.has(scan.group.canonical.path),
   );
 };
 
@@ -122,25 +113,16 @@ export const runTwoPhaseGroups = async (
   groups: readonly DedupeGroup[],
   scope: DispatchScope,
 ): Promise<GroupScan[]> => {
-  const firstPhaseDetectors = scope.enabled.filter(
-    (detector) => detector.id !== PI_STREAM_ID,
-  );
+  const firstPhaseDetectors = scope.enabled.filter((detector) => detector.id !== PI_STREAM_ID);
   const firstPass = await runFirstPhase(groups, scope, firstPhaseDetectors);
-  const piDetector = scope.enabled.find(
-    (detector) => detector.id === PI_STREAM_ID,
-  );
+  const piDetector = scope.enabled.find((detector) => detector.id === PI_STREAM_ID);
   if (piDetector === undefined) {
     return finishGroups(firstPass, firstPhaseDetectors, scope);
   }
   const selections = selectPiGroups(firstPass, scope.config);
   const selected = selections.filter((selection) => selection.dispatch);
   const piScans = await runPiPhase(selected, piDetector, scope);
-  const processedFirstPass = completedFirstPass(
-    firstPass,
-    piScans,
-    firstPhaseDetectors,
-    scope,
-  );
+  const processedFirstPass = completedFirstPass(firstPass, piScans, firstPhaseDetectors, scope);
   const completed = mergeSelections(processedFirstPass, selections, piScans);
   finishGroups(completed, [], scope);
   return completed;

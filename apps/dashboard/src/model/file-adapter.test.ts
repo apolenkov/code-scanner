@@ -30,9 +30,7 @@ describe("toViewerFileVerdicts", () => {
     ];
 
     expect(
-      toViewerFileVerdicts(rows, [
-        makeFinding({ id: "f1", paths: ["src/a.ts", "src/c.ts"] }),
-      ]),
+      toViewerFileVerdicts(rows, [makeFinding({ id: "f1", paths: ["src/a.ts", "src/c.ts"] })]),
     ).toEqual([
       {
         path: "src/a.ts",
@@ -66,10 +64,7 @@ describe("toViewerFileVerdicts", () => {
       streams: { oss: "error" },
     };
     expect(
-      toViewerFileVerdicts(
-        [row],
-        [makeFinding({ id: "f1", paths: ["src/b.ts"] })],
-      )[0]?.findingIds,
+      toViewerFileVerdicts([row], [makeFinding({ id: "f1", paths: ["src/b.ts"] })])[0]?.findingIds,
     ).toEqual(["f1"]);
   });
 
@@ -141,10 +136,7 @@ describe("toViewerFileVerdicts", () => {
     } as unknown as ApiFileRow;
 
     expect(
-      toViewerFileVerdicts(
-        [row],
-        [makeFinding({ id: "f-person", paths: [row.path] })],
-      ),
+      toViewerFileVerdicts([row], [makeFinding({ id: "f-person", paths: [row.path] })]),
     ).toEqual([
       {
         path: row.path,

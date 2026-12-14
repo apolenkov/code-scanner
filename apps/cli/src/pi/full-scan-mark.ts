@@ -20,10 +20,7 @@ const FILE = "pi-full-scan.json";
 
 /** The one-line warning, or undefined when the last full scan is recent
  * enough. No pin values, keys or addresses go into it. */
-export const staleFullScanNote = (
-  now: number,
-  mark: number | undefined,
-): string | undefined => {
+export const staleFullScanNote = (now: number, mark: number | undefined): string | undefined => {
   if (mark !== undefined && now - mark <= MAX_AGE_MS) return undefined;
   const last =
     mark === undefined
@@ -33,9 +30,7 @@ export const staleFullScanNote = (
 };
 
 /** Unreadable or malformed file reads as "no mark". */
-export const readFullScanMark = async (
-  dir: string,
-): Promise<number | undefined> => {
+export const readFullScanMark = async (dir: string): Promise<number | undefined> => {
   try {
     const { at } = JSON.parse(await readFile(join(dir, FILE), "utf8")) as {
       at?: unknown;
@@ -46,10 +41,7 @@ export const readFullScanMark = async (
   }
 };
 
-export const writeFullScanMark = async (
-  dir: string,
-  now: number,
-): Promise<void> => {
+export const writeFullScanMark = async (dir: string, now: number): Promise<void> => {
   await mkdir(dir, { recursive: true });
   const path = join(dir, FILE);
   await writeFile(path, JSON.stringify({ at: now }), { mode: FILE_MODE });

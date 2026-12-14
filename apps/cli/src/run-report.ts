@@ -33,9 +33,7 @@ import type { BuiltDetectors } from "./wire-detectors.js";
 
 /** Pure egress-warning list — shared by the CLI scan path and the UI
  * run paths (each emits through its own channel). */
-const enabledEgressWarnings = (
-  config: ResolvedScanConfig,
-): readonly string[] => [
+const enabledEgressWarnings = (config: ResolvedScanConfig): readonly string[] => [
   ...(config.reveal
     ? [
         "warning: --reveal writes raw secret values into the report — handle the output dir as sensitive",
@@ -108,9 +106,7 @@ const scanDepsFrom = (input: ExecuteScanInput): ScanDeps => ({
   detectors: input.built.detectors,
   discovery: {
     list: async (dir) =>
-      (await listTrackedFiles(dir)).filter(
-        (entry) => !isInsideDir(input.outDir, entry.absPath),
-      ),
+      (await listTrackedFiles(dir)).filter((entry) => !isInsideDir(input.outDir, entry.absPath)),
   },
   fileSource: { read: (entry, opts) => readFileItem(entry, opts) },
   cache: input.cache,
@@ -122,9 +118,7 @@ const scanDepsFrom = (input: ExecuteScanInput): ScanDeps => ({
     input.history.onProgress(progress);
   },
   onDiscoveredEntries: (entries) =>
-    input.history.recordManifest(
-      entries.map(({ path, mode }) => ({ path, mode })),
-    ),
+    input.history.recordManifest(entries.map(({ path, mode }) => ({ path, mode }))),
   onReadPhaseHashes: input.history.recordManifestHashes,
   onGroupCompleted: input.history.onGroupCompleted,
   onReadPhaseVerdicts: input.history.onReadPhaseVerdicts,
@@ -142,9 +136,7 @@ export interface ExecutedScan {
   readonly suppressed?: number;
 }
 
-export const executeScan = async (
-  input: ExecuteScanInput,
-): Promise<ExecutedScan> => {
+export const executeScan = async (input: ExecuteScanInput): Promise<ExecutedScan> => {
   const { baseline, config, io } = input;
   const outcome = await runScan(scanConfigFrom(input), scanDepsFrom(input));
   const suppressed = baselineSuppressed(
@@ -183,8 +175,7 @@ interface WriteRunReportInput {
   readonly suppressed?: number;
 }
 
-const countOf = (n: number, noun: string): string =>
-  `${n} ${noun}${n === 1 ? "" : "s"}`;
+const countOf = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
 /** The row central history and findings.db close with. */
 const historySummaryOf = (
@@ -232,10 +223,7 @@ const writeRunReport = async (input: WriteRunReportInput): Promise<void> => {
     pi,
     maskEdge: input.config.maskEdge,
   });
-  input.history.finish(
-    input.outcome.status,
-    historySummaryOf(summary, input.outcome, pi),
-  );
+  input.history.finish(input.outcome.status, historySummaryOf(summary, input.outcome, pi));
   const suppressed =
     input.suppressed === undefined
       ? ""

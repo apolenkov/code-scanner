@@ -1,13 +1,7 @@
 import { sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import type {
-  Finding,
-  MaskEdge,
-  PiFindingReview,
-  PiReportData,
-  Severity,
-} from "@codescan/core";
+import type { Finding, MaskEdge, PiFindingReview, PiReportData, Severity } from "@codescan/core";
 import { FINDING_KINDS, maskExcerpt } from "@codescan/core";
 
 import { KIND_TITLES } from "./remediation.js";
@@ -30,17 +24,11 @@ const LEVEL_OF: Readonly<Record<Severity, string>> = {
   low: "note",
 };
 
-const safeExcerpt = (
-  finding: Finding,
-  reveal: boolean,
-  maskEdge?: MaskEdge,
-): string =>
+const safeExcerpt = (finding: Finding, reveal: boolean, maskEdge?: MaskEdge): string =>
   reveal ? maskExcerpt(finding.excerpt, false, maskEdge) : finding.excerpt;
 
 const spanLabel = (finding: Finding): string =>
-  finding.span === undefined
-    ? "file"
-    : `L${finding.span.startLine}-L${finding.span.endLine}`;
+  finding.span === undefined ? "file" : `L${finding.span.startLine}-L${finding.span.endLine}`;
 
 // artifactLocation.uri is a URI reference — each path segment is
 // percent-encoded while '/' separators stay literal, so a space, '%' or
@@ -101,12 +89,7 @@ const resultProperties = (finding: Finding) => ({
     : { piReviews: finding.piReviews.map(piReviewProperties) }),
 });
 
-const toResult = (
-  finding: Finding,
-  path: string,
-  reveal: boolean,
-  maskEdge?: MaskEdge,
-) => ({
+const toResult = (finding: Finding, path: string, reveal: boolean, maskEdge?: MaskEdge) => ({
   ruleId: finding.kind,
   level: LEVEL_OF[finding.severity],
   message: {
@@ -165,9 +148,7 @@ export const renderSarif = (input: SarifInput) => ({
       // One result per finding×path — a fused finding that spans a dedup
       // group surfaces at every location it occupies.
       results: input.findings.flatMap((finding) =>
-        finding.paths.map((path) =>
-          toResult(finding, path, input.reveal, input.maskEdge),
-        ),
+        finding.paths.map((path) => toResult(finding, path, input.reveal, input.maskEdge)),
       ),
       originalUriBaseIds: {
         SCANROOT: { uri: scanRootUri(input.target) },

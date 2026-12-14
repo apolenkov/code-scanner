@@ -12,10 +12,7 @@ import type {
   ScanRunRecord,
 } from "@codescan/history";
 
-import {
-  applyJudgmentOverlay,
-  historicJevFingerprint,
-} from "../judge-overlay.js";
+import { applyJudgmentOverlay, historicJevFingerprint } from "../judge-overlay.js";
 import type { FilesQuery, FindingsQuery } from "./api.js";
 import type {
   ApiScanCounts,
@@ -27,11 +24,7 @@ import type {
 } from "./dto.js";
 import { isOssStreamKey } from "./dto.js";
 import { gatesForScan } from "./gates.js";
-import {
-  checkedByAllFromFiles,
-  countsFromRows,
-  coverageFromFiles,
-} from "./read-coverage.js";
+import { checkedByAllFromFiles, countsFromRows, coverageFromFiles } from "./read-coverage.js";
 
 export { coverageFromFiles };
 import { snapshotActiveJob } from "./foreign-run.js";
@@ -49,9 +42,7 @@ import type { RunManager } from "./run-operations.js";
 
 const repoNameOf = (targetDir: string): string => basename(targetDir);
 
-const stopReasonOf = (
-  status: HistoryScanStatus,
-): Pick<ApiScanSummary, "stopReason"> =>
+const stopReasonOf = (status: HistoryScanStatus): Pick<ApiScanSummary, "stopReason"> =>
   status === "stopped-manual"
     ? { stopReason: "manual" }
     : status === "stopped-deadline"
@@ -82,10 +73,7 @@ export const toApiScanSummary = (
 /** A row marked running with no live lease is crash residue: the lock
  * outlives a run, so its absence or staleness means the writer is dead.
  * Read-only observation — recovery happens on resume, not here. */
-export const scanInterrupted = (
-  store: UiReadStore,
-  record: ScanRecord,
-): boolean =>
+export const scanInterrupted = (store: UiReadStore, record: ScanRecord): boolean =>
   record.status === "running" && store.lockState(record.id)?.live !== true;
 
 export { selectedOssTools, toApiFileRow } from "./read-tools.js";
@@ -102,9 +90,7 @@ const scanRunDto = (run: ScanRunRecord): ApiScanRun => {
   return {
     runId: run.id,
     kind: run.kind,
-    ...(run.kind === "stream" && isSafeDetectorId(detectorId)
-      ? { detectorId }
-      : {}),
+    ...(run.kind === "stream" && isSafeDetectorId(detectorId) ? { detectorId } : {}),
     ...(ossToolRun ? { streamKey: key } : {}),
     status: run.status,
     startedAt: run.startedAt,
@@ -112,8 +98,7 @@ const scanRunDto = (run: ScanRunRecord): ApiScanRun => {
   };
 };
 
-const runDtos = (runs: readonly ScanRunRecord[]): readonly ApiScanRun[] =>
-  runs.map(scanRunDto);
+const runDtos = (runs: readonly ScanRunRecord[]): readonly ApiScanRun[] => runs.map(scanRunDto);
 
 const addedStreamsFrom = (
   runs: readonly ApiScanRun[],
@@ -153,14 +138,8 @@ export const buildScanDetail = (
   const runs = runDtos(rawRuns);
   const interrupted = scanInterrupted(store, record);
   const activeJob =
-    runManager?.progress(record.id) ??
-    snapshotActiveJob(record, interrupted, Date.now()) ??
-    null;
-  const checkedByAll = checkedByAllFromFiles(
-    files,
-    record.streams,
-    activeJob?.perStream,
-  );
+    runManager?.progress(record.id) ?? snapshotActiveJob(record, interrupted, Date.now()) ?? null;
+  const checkedByAll = checkedByAllFromFiles(files, record.streams, activeJob?.perStream);
   return {
     ...cacheWarningFromSummary(record.summary),
     ...toApiScanSummary(record, counts, interrupted),
@@ -226,8 +205,7 @@ const consolidatedJudgedFindings = (
 ): readonly Finding[] => {
   const record = store.getScan(scanId);
   const judgeFp =
-    record?.request?.judge === "jev" &&
-    record.request.detectors.includes(historicJevFingerprint())
+    record?.request?.judge === "jev" && record.request.detectors.includes(historicJevFingerprint())
       ? historicJevFingerprint()
       : undefined;
   return applyJudgmentOverlay(
@@ -247,20 +225,14 @@ export const uiReadStoreFrom = (store: HistoryStore): UiReadStore => ({
   consolidatedFiles: (scanId) => store.consolidatedFiles(scanId),
   scanCounts: (scanId) => {
     const files = store.consolidatedFiles(scanId);
-    return countsFromRows(
-      consolidatedJudgedFindings(store, scanId, files),
-      files,
-    );
+    return countsFromRows(consolidatedJudgedFindings(store, scanId, files), files);
   },
   scanCard: (record) => {
     // One consolidated-files load feeds judged findings, counts and
     // coverage together — the list path must not re-read rows per scan.
     const files = store.consolidatedFiles(record.id);
     return {
-      counts: countsFromRows(
-        consolidatedJudgedFindings(store, record.id, files),
-        files,
-      ),
+      counts: countsFromRows(consolidatedJudgedFindings(store, record.id, files), files),
       coverage: coverageForRecord(record, files),
     };
   },

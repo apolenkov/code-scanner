@@ -21,13 +21,9 @@ export interface BatchStream {
 /** Every enabled stream that declares the batching capability, in
  * enabled order — several may share one dispatch (e.g. AGW and a custom
  * stream; Pi always runs its own phase). */
-export const batchStreamsOf = (
-  enabled: readonly Detector[],
-): readonly BatchStream[] =>
+export const batchStreamsOf = (enabled: readonly Detector[]): readonly BatchStream[] =>
   enabled.flatMap((detector) =>
-    detector.batching === undefined
-      ? []
-      : [{ detector, batching: detector.batching }],
+    detector.batching === undefined ? [] : [{ detector, batching: detector.batching }],
   );
 
 /** A member this stream still needs fresh: real content, not
@@ -48,18 +44,12 @@ export const needsBatchScan = (
   ) {
     return false;
   }
-  const reusable =
-    detector.id !== "pi" || canReusePiResult(detector.piReviewProvenance);
+  const reusable = detector.id !== "pi" || canReusePiResult(detector.piReviewProvenance);
   return (
     streamResumed(group, detector, scope.config, scope.runDeps) === undefined &&
     (!reusable ||
       scope.runDeps.cache.get(
-        cacheKeyFor(
-          group.canonical.sha256,
-          detector,
-          scope.config.configHash,
-          group.paths,
-        ),
+        cacheKeyFor(group.canonical.sha256, detector, scope.config.configHash, group.paths),
       ) === undefined)
   );
 };
@@ -91,12 +81,8 @@ export const planUnits = (
   scope: DispatchScope,
 ): readonly (readonly number[])[] => {
   if (streams.length === 0) return groups.map((_, index) => [index]);
-  const maxItem = Math.min(
-    ...streams.map(({ batching }) => batching.maxItemBytes),
-  );
-  const maxBatch = Math.min(
-    ...streams.map(({ batching }) => batching.maxBatchBytes),
-  );
+  const maxItem = Math.min(...streams.map(({ batching }) => batching.maxItemBytes));
+  const maxBatch = Math.min(...streams.map(({ batching }) => batching.maxBatchBytes));
   const units: number[][] = [];
   let unit: number[] = [];
   let bytes = 0;
@@ -106,10 +92,7 @@ export const planUnits = (
       continue;
     }
     const { sizeBytes } = group.canonical;
-    if (
-      unit.length > 0 &&
-      (bytes + sizeBytes > maxBatch || unit.length >= MAX_PACK_MEMBERS)
-    ) {
+    if (unit.length > 0 && (bytes + sizeBytes > maxBatch || unit.length >= MAX_PACK_MEMBERS)) {
       unit = [];
       bytes = 0;
     }

@@ -16,10 +16,7 @@ const incompleteFile = (file: ViewerFile): boolean =>
   file.verdict === "error" || file.verdict === "skipped";
 
 const incompleteStreamChecks = (coverage: CoverageByStream): number =>
-  Object.values(coverage).reduce(
-    (total, stream) => total + stream.skipped + stream.errors,
-    0,
-  );
+  Object.values(coverage).reduce((total, stream) => total + stream.skipped + stream.errors, 0);
 
 const incompleteCount = (
   files: readonly ViewerFile[],
@@ -39,23 +36,15 @@ const piWasUsed = (coverage: PiCoverageSummary): boolean =>
     coverage.calls >
   0;
 
-const PiProvenanceLine = ({
-  provenance,
-}: {
-  readonly provenance: PiProvenanceSummary;
-}) => (
+const PiProvenanceLine = ({ provenance }: { readonly provenance: PiProvenanceSummary }) => (
   <p aria-label="Pi model provenance" className="mt-2 text-xs text-zinc-400">
-    Pi model: <code>{provenance.modelId}</code> · revision{" "}
-    <code>{provenance.modelRevision}</code> · contract{" "}
-    <code>{provenance.contractVersion}</code>
+    Pi model: <code>{provenance.modelId}</code> · revision <code>{provenance.modelRevision}</code> ·
+    contract <code>{provenance.contractVersion}</code>
   </p>
 );
 
 const formatTriageThreshold = (value: unknown): string =>
-  typeof value === "number" &&
-  Number.isFinite(value) &&
-  value >= 0 &&
-  value <= 1
+  typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1
     ? value.toFixed(2)
     : "unknown";
 
@@ -72,9 +61,7 @@ const PiEvidenceSummary = ({
         aria-label={`Pi mode: ${coverage.mode}`}
         className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-300"
       >
-        <span className="font-medium text-zinc-200">
-          Pi mode: {coverage.mode}
-        </span>
+        <span className="font-medium text-zinc-200">Pi mode: {coverage.mode}</span>
         <span>Eligible: {coverage.eligible}</span>
         <span>Selected: {coverage.selected}</span>
         <span>Checked: {coverage.checked}</span>
@@ -83,9 +70,7 @@ const PiEvidenceSummary = ({
         <span>Technical skips: {coverage.technicalSkipped}</span>
         <span>Pi calls: {coverage.calls}</span>
         {coverage.mode === "triage" && (
-          <span>
-            Triage threshold: {formatTriageThreshold(coverage.threshold)}
-          </span>
+          <span>Triage threshold: {formatTriageThreshold(coverage.threshold)}</span>
         )}
       </div>
     )}
@@ -133,11 +118,7 @@ const SummaryEvidence = ({
   readonly piProvenance?: PiProvenanceSummary | null;
 }) => (
   <>
-    <EngineCoverage
-      coverage={coverage}
-      files={files}
-      selected={selectedStreams}
-    />
+    <EngineCoverage coverage={coverage} files={files} selected={selectedStreams} />
     <PiEvidenceSummary
       {...(piCoverage === undefined ? {} : { coverage: piCoverage })}
       {...(piProvenance === undefined ? {} : { provenance: piProvenance })}
@@ -164,10 +145,7 @@ export const CatalogSummary = ({
   const incompleteChecks = incompleteCount(files, coverage);
 
   return (
-    <section
-      aria-label="catalog summary"
-      className="border-b border-zinc-800 px-4 py-2"
-    >
+    <section aria-label="catalog summary" className="border-b border-zinc-800 px-4 py-2">
       <CatalogCounts
         filesProcessed={filesProcessed}
         findingCount={findings.length}
@@ -185,22 +163,12 @@ export const CatalogSummary = ({
 };
 
 /** CatalogSummary fed from a whole report (both panes use it). */
-export const ReportCatalogSummary = ({
-  report,
-}: {
-  readonly report: ReportData;
-}) => (
+export const ReportCatalogSummary = ({ report }: { readonly report: ReportData }) => (
   <CatalogSummary
     files={report.files}
     findings={report.findings}
-    {...(report.summary?.coverage === undefined
-      ? {}
-      : { coverage: report.summary.coverage })}
-    {...(report.piCoverage === undefined
-      ? {}
-      : { piCoverage: report.piCoverage })}
-    {...(report.piProvenance === undefined
-      ? {}
-      : { piProvenance: report.piProvenance })}
+    {...(report.summary?.coverage === undefined ? {} : { coverage: report.summary.coverage })}
+    {...(report.piCoverage === undefined ? {} : { piCoverage: report.piCoverage })}
+    {...(report.piProvenance === undefined ? {} : { piProvenance: report.piProvenance })}
   />
 );

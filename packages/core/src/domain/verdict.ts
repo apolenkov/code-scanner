@@ -19,12 +19,7 @@ interface FileVerdictBase {
 }
 
 /** Per-path Pi review state. A Pi error never implies a clean result. */
-export const PI_PATH_STATUSES = [
-  "checked",
-  "not-selected",
-  "error",
-  "technical-skip",
-] as const;
+export const PI_PATH_STATUSES = ["checked", "not-selected", "error", "technical-skip"] as const;
 export type PiPathStatus = (typeof PI_PATH_STATUSES)[number];
 
 export const PI_SELECTION_REASONS = [
@@ -51,12 +46,10 @@ export const PI_PATH_REASONS = [
 export type PiPathReason = (typeof PI_PATH_REASONS)[number];
 
 export const isPiPathStatus = (value: unknown): value is PiPathStatus =>
-  typeof value === "string" &&
-  (PI_PATH_STATUSES as readonly string[]).includes(value);
+  typeof value === "string" && (PI_PATH_STATUSES as readonly string[]).includes(value);
 
 export const isPiPathReason = (value: unknown): value is PiPathReason =>
-  typeof value === "string" &&
-  (PI_PATH_REASONS as readonly string[]).includes(value);
+  typeof value === "string" && (PI_PATH_REASONS as readonly string[]).includes(value);
 
 /** The file has findings. */
 export interface FlaggedFileVerdict extends FileVerdictBase {

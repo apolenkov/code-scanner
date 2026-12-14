@@ -25,15 +25,9 @@ export default defineConfig({
     // tests, not by this timeout.
     testTimeout: 30_000,
     // Throwaway HOME and TMPDIR per run, removed on teardown.
-    globalSetup: [
-      fileURLToPath(new URL("tools/vitest-global-setup.ts", import.meta.url)),
-    ],
+    globalSetup: [fileURLToPath(new URL("tools/vitest-global-setup.ts", import.meta.url))],
     // A test must not reach a non-loopback host through the global fetch.
-    setupFiles: [
-      fileURLToPath(
-        new URL("tools/vitest-no-external-network.ts", import.meta.url),
-      ),
-    ],
+    setupFiles: [fileURLToPath(new URL("tools/vitest-no-external-network.ts", import.meta.url))],
     // Compiled output must never be re-run as tests: packages emit
     // dist/**/*.test.js copies that would double-run suites and go stale.
     exclude: [...configDefaults.exclude, "**/dist/**"],

@@ -12,8 +12,7 @@ const THEME_STORAGE_KEY = "codescan:theme";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 const systemPrefersDark = (): boolean =>
-  typeof window.matchMedia === "function" &&
-  window.matchMedia(DARK_QUERY).matches;
+  typeof window.matchMedia === "function" && window.matchMedia(DARK_QUERY).matches;
 
 /** Change subscription for the OS scheme; a no-op where matchMedia is absent
  * (jsdom, old browsers). Module-level so useSyncExternalStore keeps one
@@ -34,9 +33,7 @@ const THEME_COLORS = { light: "#f6f5f2", dark: "#15171c" } as const;
 /** Keep the browser chrome colour in step with a manual override; "system"
  * restores the per-scheme values that index.html declares by media query. */
 const syncThemeColor = (choice: ThemeChoice): void => {
-  for (const meta of document.querySelectorAll<HTMLMetaElement>(
-    "meta[name=theme-color]",
-  )) {
+  for (const meta of document.querySelectorAll<HTMLMetaElement>("meta[name=theme-color]")) {
     const scheme = choice === "system" ? mediaScheme(meta) : choice;
     meta.content = THEME_COLORS[scheme];
   }
@@ -82,8 +79,7 @@ export const useTheme = (
     }
   };
 
-  const effective: EffectiveTheme =
-    choice === "system" ? (systemDark ? "dark" : "light") : choice;
+  const effective: EffectiveTheme = choice === "system" ? (systemDark ? "dark" : "light") : choice;
 
   return { choice, effective, setChoice };
 };

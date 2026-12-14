@@ -1,22 +1,10 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { DashboardApi } from "../api/dashboard-api.js";
 import type { ScanListPage } from "../api/types.js";
-import {
-  FakeIntersectionObserver,
-  installIntersectionObserver,
-} from "../test-utils/fake-io.js";
-import {
-  makeDefaultUrlState,
-  makeScanSummary,
-} from "../test-utils/fixtures.js";
+import { FakeIntersectionObserver, installIntersectionObserver } from "../test-utils/fake-io.js";
+import { makeDefaultUrlState, makeScanSummary } from "../test-utils/fixtures.js";
 import { HistoryView } from "./history-view.js";
 
 const page = (scans: ScanListPage["scans"], total: number): ScanListPage => ({
@@ -34,13 +22,7 @@ const apiWith = (pages: readonly ScanListPage[]) => {
 
 const renderHistory = (api: DashboardApi, repo: string | null = null) => {
   const setUrl = vi.fn();
-  render(
-    <HistoryView
-      api={api}
-      url={{ ...makeDefaultUrlState(), repo }}
-      setUrl={setUrl}
-    />,
-  );
+  render(<HistoryView api={api} url={{ ...makeDefaultUrlState(), repo }} setUrl={setUrl} />);
   return { setUrl };
 };
 
@@ -65,9 +47,7 @@ describe("HistoryView", () => {
     renderHistory(api);
     expect(await screen.findByText("erp-monolith")).toBeDefined();
     expect(screen.getByText("billing-api")).toBeDefined();
-    expect(api.listScans).toHaveBeenCalledWith(
-      expect.objectContaining({ limit: 100, offset: 0 }),
-    );
+    expect(api.listScans).toHaveBeenCalledWith(expect.objectContaining({ limit: 100, offset: 0 }));
   });
 
   it("appends the next page when the sentinel intersects", async () => {
@@ -84,9 +64,7 @@ describe("HistoryView", () => {
     FakeIntersectionObserver.last?.trigger();
     expect(await screen.findByText("billing")).toBeDefined();
     await waitFor(() =>
-      expect(api.listScans).toHaveBeenLastCalledWith(
-        expect.objectContaining({ offset: 1 }),
-      ),
+      expect(api.listScans).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 1 })),
     );
   });
 
@@ -106,9 +84,7 @@ describe("HistoryView", () => {
     const api = apiWith([page([], 0)]);
     renderHistory(api, "erp");
     await waitFor(() =>
-      expect(api.listScans).toHaveBeenCalledWith(
-        expect.objectContaining({ repo: "erp" }),
-      ),
+      expect(api.listScans).toHaveBeenCalledWith(expect.objectContaining({ repo: "erp" })),
     );
   });
 

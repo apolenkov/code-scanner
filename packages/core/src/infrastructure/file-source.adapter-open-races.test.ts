@@ -1,11 +1,5 @@
 import { O_NOFOLLOW, O_NONBLOCK } from "node:constants";
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import {
   lstat as nodeLstat,
   mkdir,
@@ -21,12 +15,7 @@ import { join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  entry,
-  MAX_FILE_BYTES,
-  mkfifo,
-  withTempRepo,
-} from "./file-source.adapter.fixture.js";
+import { entry, MAX_FILE_BYTES, mkfifo, withTempRepo } from "./file-source.adapter.fixture.js";
 import type { FileSourceDeps } from "./file-source.adapter.js";
 import { readFileItem } from "./file-source.adapter.js";
 
@@ -40,12 +29,8 @@ const nodeDeps = (onOpen?: (path: string, flags: number) => void) => ({
     const handle = await openFile(path, flags);
     return {
       stat: () => handle.stat(),
-      read: (
-        buffer: Buffer,
-        offset: number,
-        length: number,
-        position: number | null,
-      ) => handle.read(buffer, offset, length, position),
+      read: (buffer: Buffer, offset: number, length: number, position: number | null) =>
+        handle.read(buffer, offset, length, position),
       close: () => handle.close(),
     };
   },
@@ -166,10 +151,9 @@ describe("readFileItem", () => {
           // Fail fast instead of letting a missing O_NONBLOCK leave a
           // blocked, uncancellable open(2) on the writerless FIFO.
           if ((flags & O_NONBLOCK) === 0) {
-            throw Object.assign(
-              new Error("test guard: FIFO open requires O_NONBLOCK"),
-              { code: "ETESTGUARD" },
-            );
+            throw Object.assign(new Error("test guard: FIFO open requires O_NONBLOCK"), {
+              code: "ETESTGUARD",
+            });
           }
           return deps.open(path, flags);
         },
@@ -203,11 +187,7 @@ describe("readFileItem", () => {
           // resolves through an outward symlink — O_NOFOLLOW only guards
           // the leaf, so the opened inode differs from the pinned one.
           await rm(join(repoDir, "nested"), { recursive: true, force: true });
-          await symlink(
-            join(outsideDir, "nested"),
-            join(repoDir, "nested"),
-            "dir",
-          );
+          await symlink(join(outsideDir, "nested"), join(repoDir, "nested"), "dir");
           return deps.open(path, flags);
         },
       };

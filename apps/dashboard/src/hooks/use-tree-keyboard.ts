@@ -20,10 +20,7 @@ interface TreeKeyboardDeps {
 const rowIndexOf = (rows: readonly VisibleRow[], key: string | null): number =>
   key === null ? -1 : rows.findIndex((row) => rowKey(row) === key);
 
-const targetKeyOf = (
-  event: React.KeyboardEvent,
-  fallback: string | null,
-): string | null => {
+const targetKeyOf = (event: React.KeyboardEvent, fallback: string | null): string | null => {
   if (!(event.target instanceof HTMLElement)) {
     return fallback;
   }
@@ -35,10 +32,7 @@ const targetKeyOf = (
 };
 
 /** Nearest visible ancestor: first earlier row one level up. */
-const parentKeyOf = (
-  rows: readonly VisibleRow[],
-  index: number,
-): string | null => {
+const parentKeyOf = (rows: readonly VisibleRow[], index: number): string | null => {
   const level = rows[index]?.level ?? 1;
   for (let at = index - 1; at >= 0; at -= 1) {
     const row = rows[at];
@@ -135,17 +129,8 @@ const applyHit = (deps: TreeKeyboardDeps, hit: string): void => {
   deps.focusElement(hit);
 };
 
-const maybeTypeAhead = (
-  ahead: TypeAhead,
-  event: React.KeyboardEvent,
-  index: number,
-): void => {
-  if (
-    event.key.length === 1 &&
-    !event.ctrlKey &&
-    !event.metaKey &&
-    !event.altKey
-  ) {
+const maybeTypeAhead = (ahead: TypeAhead, event: React.KeyboardEvent, index: number): void => {
+  if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
     ahead.advance(event.key, index);
   }
 };

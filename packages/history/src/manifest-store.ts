@@ -15,12 +15,7 @@ const REGULAR_MODE = 0o10_0644;
 const EXECUTABLE_MODE = 0o10_0755;
 const SYMLINK_MODE = 0o12_0000;
 const GITLINK_MODE = 0o16_0000;
-const GIT_MODES = new Set([
-  REGULAR_MODE,
-  EXECUTABLE_MODE,
-  SYMLINK_MODE,
-  GITLINK_MODE,
-]);
+const GIT_MODES = new Set([REGULAR_MODE, EXECUTABLE_MODE, SYMLINK_MODE, GITLINK_MODE]);
 const SHA256_PATTERN = /^[a-f\d]{64}$/;
 
 const assertPath = (path: string): void => {
@@ -29,9 +24,7 @@ const assertPath = (path: string): void => {
     path.length === 0 ||
     path.startsWith("/") ||
     path.includes("\0") ||
-    segments.some(
-      (segment) => segment.length === 0 || segment === "." || segment === "..",
-    )
+    segments.some((segment) => segment.length === 0 || segment === "." || segment === "..")
   ) {
     throw new TypeError("history: invalid manifest path");
   }
@@ -51,9 +44,7 @@ const assertSha256 = (sha256: string): void => {
 
 const prepareManifestStatements = (db: DatabaseSync) => ({
   scanState: db.prepare("SELECT manifest_complete FROM scans WHERE id = ?"),
-  insertPath: db.prepare(
-    "INSERT INTO scan_manifest (scan_id, path, mode) VALUES (?, ?, ?)",
-  ),
+  insertPath: db.prepare("INSERT INTO scan_manifest (scan_id, path, mode) VALUES (?, ?, ?)"),
   markComplete: db.prepare(
     "UPDATE scans SET manifest_complete = 1 WHERE id = ? AND manifest_complete = 0",
   ),
@@ -84,10 +75,7 @@ interface ManifestCtx {
   readonly lock: RunLock;
 }
 
-const requireScan = (
-  stmts: ManifestStatements,
-  scanId: string,
-): Record<string, unknown> => {
+const requireScan = (stmts: ManifestStatements, scanId: string): Record<string, unknown> => {
   const row = stmts.scanState.get(scanId);
   if (row === undefined) {
     throw new Error(`history: unknown scan ${JSON.stringify(scanId)}`);
@@ -133,17 +121,13 @@ const fencedRecordManifestHashes = (
   }
 };
 
-const entryFromRow = (
-  row: Record<string, SQLOutputValue>,
-): ScanManifestEntry | undefined =>
+const entryFromRow = (row: Record<string, SQLOutputValue>): ScanManifestEntry | undefined =>
   row.path === null || row.path === undefined
     ? undefined
     : {
         path: String(row.path),
         mode: Number(row.mode),
-        ...(row.sha256 === null || row.sha256 === undefined
-          ? {}
-          : { sha256: String(row.sha256) }),
+        ...(row.sha256 === null || row.sha256 === undefined ? {} : { sha256: String(row.sha256) }),
       };
 
 const readManifestEntries = (
@@ -181,10 +165,7 @@ const readManifestEntry = (
 export const createManifestStore = (
   db: DatabaseSync,
   lock: RunLock,
-): Pick<
-  HistoryStore,
-  "recordManifest" | "recordManifestHashes" | "manifest" | "manifestEntry"
-> => {
+): Pick<HistoryStore, "recordManifest" | "recordManifestHashes" | "manifest" | "manifestEntry"> => {
   const ctx: ManifestCtx = {
     db,
     stmts: prepareManifestStatements(db),
@@ -192,13 +173,9 @@ export const createManifestStore = (
   };
   return {
     recordManifest: (scanId, entries, owner) =>
-      inWriteTransaction(db, () =>
-        fencedRecordManifest(ctx, scanId, entries, owner),
-      ),
+      inWriteTransaction(db, () => fencedRecordManifest(ctx, scanId, entries, owner)),
     recordManifestHashes: (scanId, hashes, owner) =>
-      inWriteTransaction(db, () =>
-        fencedRecordManifestHashes(ctx, scanId, hashes, owner),
-      ),
+      inWriteTransaction(db, () => fencedRecordManifestHashes(ctx, scanId, hashes, owner)),
     manifest: (scanId, limit) => readManifestEntries(ctx, scanId, limit),
     manifestEntry: (scanId, path) => readManifestEntry(ctx, scanId, path),
   };

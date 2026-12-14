@@ -1,10 +1,6 @@
 import type { FileVerdict, Finding } from "@codescan/core";
 
-import type {
-  ApiFileRow,
-  ApiScanDetail,
-  ApiScanSummary,
-} from "../api/types.js";
+import type { ApiFileRow, ApiScanDetail, ApiScanSummary } from "../api/types.js";
 import type { UrlState } from "../model/url-state.js";
 
 /** Shared fixtures for dashboard tests — plain factories, no I/O. */
@@ -60,9 +56,7 @@ export const makeApiFile = (
   ...overrides,
 });
 
-export const makeScanSummary = (
-  overrides: Partial<ApiScanSummary> = {},
-): ApiScanSummary => ({
+export const makeScanSummary = (overrides: Partial<ApiScanSummary> = {}): ApiScanSummary => ({
   id: "scan-1",
   targetDir: "/home/op/erp-monolith",
   repoName: "erp-monolith",
@@ -75,9 +69,7 @@ export const makeScanSummary = (
   ...overrides,
 });
 
-export const makeScanDetail = (
-  overrides: Partial<ApiScanDetail> = {},
-): ApiScanDetail => ({
+export const makeScanDetail = (overrides: Partial<ApiScanDetail> = {}): ApiScanDetail => ({
   ...makeScanSummary(),
   coverage: {},
   usage: null,

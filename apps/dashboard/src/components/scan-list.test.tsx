@@ -1,10 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  FakeIntersectionObserver,
-  installIntersectionObserver,
-} from "../test-utils/fake-io.js";
+import { FakeIntersectionObserver, installIntersectionObserver } from "../test-utils/fake-io.js";
 import { makeScanSummary } from "../test-utils/fixtures.js";
 import { ScanList } from "./scan-list.js";
 
@@ -65,12 +62,7 @@ describe("ScanList", () => {
     installIntersectionObserver();
     const onLoadMore = vi.fn();
     render(
-      <ScanList
-        scans={scans}
-        hasMore={true}
-        onLoadMore={onLoadMore}
-        onOpen={() => undefined}
-      />,
+      <ScanList scans={scans} hasMore={true} onLoadMore={onLoadMore} onOpen={() => undefined} />,
     );
     FakeIntersectionObserver.last?.trigger();
     expect(onLoadMore).toHaveBeenCalledTimes(1);
@@ -80,12 +72,7 @@ describe("ScanList", () => {
     installIntersectionObserver();
     const onLoadMore = vi.fn();
     render(
-      <ScanList
-        scans={scans}
-        hasMore={false}
-        onLoadMore={onLoadMore}
-        onOpen={() => undefined}
-      />,
+      <ScanList scans={scans} hasMore={false} onLoadMore={onLoadMore} onOpen={() => undefined} />,
     );
     expect(FakeIntersectionObserver.last).toBeNull();
   });
@@ -93,14 +80,7 @@ describe("ScanList", () => {
   it("opens a scan on row activation", () => {
     installIntersectionObserver();
     const onOpen = vi.fn();
-    render(
-      <ScanList
-        scans={scans}
-        hasMore={false}
-        onLoadMore={() => undefined}
-        onOpen={onOpen}
-      />,
-    );
+    render(<ScanList scans={scans} hasMore={false} onLoadMore={() => undefined} onOpen={onOpen} />);
     fireEvent.click(screen.getByText("erp-monolith"));
     expect(onOpen).toHaveBeenCalledWith("s1");
   });
@@ -114,14 +94,7 @@ describe("ScanList", () => {
   ])("leaves a $name click on a row to the browser", ({ init }) => {
     installIntersectionObserver();
     const onOpen = vi.fn();
-    render(
-      <ScanList
-        scans={scans}
-        hasMore={false}
-        onLoadMore={() => undefined}
-        onOpen={onOpen}
-      />,
-    );
+    render(<ScanList scans={scans} hasMore={false} onLoadMore={() => undefined} onOpen={onOpen} />);
     fireEvent.click(screen.getByText("erp-monolith"), init);
     expect(onOpen).not.toHaveBeenCalled();
   });
@@ -182,9 +155,7 @@ describe("ScanList", () => {
         onResume={() => undefined}
       />,
     );
-    expect(
-      screen.getByRole("button", { name: /^Resume scan erp / }),
-    ).toBeDefined();
+    expect(screen.getByRole("button", { name: /^Resume scan erp / })).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Load more" }));
     expect(onLoadMore).toHaveBeenCalledTimes(1);
   });

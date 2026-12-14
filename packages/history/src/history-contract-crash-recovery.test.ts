@@ -57,14 +57,7 @@ describe("crash recovery of an interrupted run", () => {
     `;
     const child = spawn(
       process.execPath,
-      [
-        "--import",
-        "tsx",
-        "--conditions=source",
-        "--input-type=module",
-        "-e",
-        source,
-      ],
+      ["--import", "tsx", "--conditions=source", "--input-type=module", "-e", source],
       {
         cwd: REPO_ROOT,
         env: { ...process.env, CODESCAN_HISTORY_DB: dbPath },
@@ -79,9 +72,7 @@ describe("crash recovery of an interrupted run", () => {
       await once(child, "exit");
 
       // The dead owner's heartbeat is stale — the lease can be stolen.
-      expect(store.acquireRun("scan-crash", "owner-parent", 10_000)).toBe(
-        "owner-parent",
-      );
+      expect(store.acquireRun("scan-crash", "owner-parent", 10_000)).toBe("owner-parent");
       const resumedRunId = store.resumeScan("scan-crash", {
         owner: "owner-parent",
       });
@@ -132,9 +123,10 @@ describe("crash recovery of an interrupted run", () => {
           owner: "owner-parent",
         }),
       ).toBe(true);
-      expect(store.consolidatedFindings("scan-crash").map((f) => f.id)).toEqual(
-        ["committed", "later"],
-      );
+      expect(store.consolidatedFindings("scan-crash").map((f) => f.id)).toEqual([
+        "committed",
+        "later",
+      ]);
       expect(store.consolidatedFiles("scan-crash").map((f) => f.path)).toEqual([
         "a.ts",
         "b.ts",
@@ -161,20 +153,13 @@ describe("crash recovery of an interrupted run", () => {
       HistoryOwnershipError,
     );
     // The contender that steals the lease is the one allowed to recover.
-    expect(store.acquireRun("scan-1", "owner-rival", STALE)).toBe(
-      "owner-rival",
-    );
+    expect(store.acquireRun("scan-1", "owner-rival", STALE)).toBe("owner-rival");
     expect(store.acquireRun("scan-1", "owner-a", STALE)).toBeUndefined();
-    expect(() => store.resumeScan("scan-1", { owner: "owner-a" })).toThrow(
-      HistoryOwnershipError,
-    );
+    expect(() => store.resumeScan("scan-1", { owner: "owner-a" })).toThrow(HistoryOwnershipError);
 
     const runId = store.resumeScan("scan-1", { owner: "owner-rival" });
     expect(runId).not.toBe(deadRunId);
-    expect(store.scanRuns("scan-1").map((run) => run.status)).toEqual([
-      "failed",
-      "running",
-    ]);
+    expect(store.scanRuns("scan-1").map((run) => run.status)).toEqual(["failed", "running"]);
   });
 
   it("keeps a live owner's running scan unrecoverable", () => {

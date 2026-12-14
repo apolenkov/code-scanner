@@ -1,9 +1,4 @@
-import type {
-  ApiFileRow,
-  ApiScanDetail,
-  ProgressDto,
-  ScanStatus,
-} from "../api/types.js";
+import type { ApiFileRow, ApiScanDetail, ProgressDto, ScanStatus } from "../api/types.js";
 import { errorStreamOf, errorWordsFor } from "./error-words.js";
 import { hasPendingGateWork } from "./gate-lanes.js";
 import { type LaneStatus, laneStatusOf } from "./lane-state.js";
@@ -82,10 +77,7 @@ const dominantCodeOf = (
   }
   const counts = new Map<string, number>();
   for (const row of fileRows) {
-    if (
-      row.errorCode !== undefined &&
-      errorStreamOf(row.streams, row.errorCode) === stream
-    ) {
+    if (row.errorCode !== undefined && errorStreamOf(row.streams, row.errorCode) === stream) {
       counts.set(row.errorCode, (counts.get(row.errorCode) ?? 0) + 1);
     }
   }
@@ -100,10 +92,7 @@ const dominantCodeOf = (
   return top;
 };
 
-const reasonOf = (
-  stream: string,
-  code: string | undefined,
-): string | undefined => {
+const reasonOf = (stream: string, code: string | undefined): string | undefined => {
   if (code === undefined) {
     return undefined;
   }
@@ -160,8 +149,7 @@ const glyphOf = (status: LaneStatus): string => {
   }
 };
 
-const laneTotal = (input: ToolsInput): number =>
-  input.liveTotal ?? input.totalFiles;
+const laneTotal = (input: ToolsInput): number => input.liveTotal ?? input.totalFiles;
 
 const errorInfoOf = (
   input: ToolsInput,
@@ -197,8 +185,7 @@ const buildLane = (
   const skipped = coverage?.skipped ?? 0;
   const errors = coverage?.errors ?? 0;
   const settled = settledForStream(coverage, total);
-  const isStalled =
-    stalled.has(stream) && hasPendingWork(input, stream, settled, total);
+  const isStalled = stalled.has(stream) && hasPendingWork(input, stream, settled, total);
   const status = laneStatusOf({
     settled,
     total,
@@ -231,13 +218,7 @@ export const summarizeTools = (input: ToolsInput): ToolsSummary => {
   const total = laneTotal(input);
   const names = orderedStreams(input.perStream, input.selected);
   const stalled = new Set(
-    stalledStreams(
-      input.streamActivity,
-      input.now,
-      input.status,
-      names,
-      input.sinceAt,
-    ),
+    stalledStreams(input.streamActivity, input.now, input.status, names, input.sinceAt),
   );
   const lanes = names.map((stream) => buildLane(input, stream, total, stalled));
   const byStream = new Map(lanes.map((lane) => [lane.stream, lane]));

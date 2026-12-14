@@ -1,11 +1,4 @@
-import {
-  chmodSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  statSync,
-} from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -57,9 +50,7 @@ const inspect = (dbPath: string) => {
     return {
       version: db.prepare("PRAGMA user_version").get()?.user_version,
       objects: db
-        .prepare(
-          "SELECT name FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' ORDER BY name",
-        )
+        .prepare("SELECT name FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' ORDER BY name")
         .all()
         .map((row) => row.name),
     };
@@ -83,8 +74,7 @@ const expectRefusal = (dbPath: string, message: string): void => {
 
 afterEach(() => {
   vi.restoreAllMocks();
-  for (const dir of dirs.splice(0))
-    rmSync(dir, { recursive: true, force: true });
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
 const UNSUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13];
@@ -102,10 +92,7 @@ describe("openHistory with another schema version", () => {
       ] as const) {
         chmodSync(dirname(dbPath), directoryMode);
         chmodSync(dbPath, fileMode);
-        expectRefusal(
-          dbPath,
-          `history: schema v${version} is unsupported; no changes made`,
-        );
+        expectRefusal(dbPath, `history: schema v${version} is unsupported; no changes made`);
       }
       expect(inspect(dbPath)).toEqual({ version, objects: ["scans"] });
     },
@@ -117,10 +104,7 @@ describe("openHistory with another schema version", () => {
       const dbPath = join(freshHome(), "elsewhere", "history.db");
       seed(dbPath, version);
       chmodSync(dbPath, 0o644);
-      expectRefusal(
-        dbPath,
-        `history: schema v${version} is unsupported; no changes made`,
-      );
+      expectRefusal(dbPath, `history: schema v${version} is unsupported; no changes made`);
     },
   );
 
@@ -129,10 +113,7 @@ describe("openHistory with another schema version", () => {
     const dbPath = defaultHistoryPath();
     seed(dbPath, 0);
     chmodSync(dbPath, 0o644);
-    expectRefusal(
-      dbPath,
-      "history: unversioned database is not empty; no changes made",
-    );
+    expectRefusal(dbPath, "history: unversioned database is not empty; no changes made");
   });
 });
 
@@ -165,9 +146,7 @@ describe("openHistory creating a new database", () => {
     vi.restoreAllMocks();
 
     // The failure struck midway: earlier definitions had already run.
-    expect(executed.some((sql) => sql.startsWith("CREATE TABLE scans"))).toBe(
-      true,
-    );
+    expect(executed.some((sql) => sql.startsWith("CREATE TABLE scans"))).toBe(true);
     expect(inspect(dbPath)).toEqual({ version: 0, objects: [] });
     openHistory(dbPath).close();
     expect(inspect(dbPath).version).toBe(12);

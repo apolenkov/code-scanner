@@ -56,9 +56,9 @@ describe("ToolsPanel", () => {
         mode="poll"
       />,
     );
-    const items = within(
-      screen.getByRole("list", { name: "tool states" }),
-    ).getAllByRole("listitem");
+    const items = within(screen.getByRole("list", { name: "tool states" })).getAllByRole(
+      "listitem",
+    );
     const head = items.map((item) => item.textContent);
     expect(head[0]).toContain("Anonymization gateway");
     expect(head[2]).toContain("oss");

@@ -15,9 +15,7 @@ describe("decodeFile", () => {
   });
 
   it("flags NUL inside the first 8 KiB as binary", () => {
-    const result = decodeFile(
-      Buffer.concat([utf8("abc"), Buffer.from([0]), utf8("def")]),
-    );
+    const result = decodeFile(Buffer.concat([utf8("abc"), Buffer.from([0]), utf8("def")]));
     expect(result).toEqual({ ok: false, reason: "binary" });
   });
 
@@ -27,10 +25,7 @@ describe("decodeFile", () => {
   });
 
   it("does not flag NUL beyond the 8 KiB sniff window", () => {
-    const buf = Buffer.concat([
-      Buffer.alloc(BINARY_SNIFF_BYTES, 0x61),
-      Buffer.from([0]),
-    ]);
+    const buf = Buffer.concat([Buffer.alloc(BINARY_SNIFF_BYTES, 0x61), Buffer.from([0])]);
     const result = decodeFile(buf);
     expect(result.ok).toBe(true);
   });

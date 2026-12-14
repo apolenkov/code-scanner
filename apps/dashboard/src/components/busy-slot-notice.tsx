@@ -11,14 +11,8 @@ import type { UrlState } from "../model/url-state.js";
 
 /** A modified or non-primary click belongs to the browser (new tab, new
  * window): only a plain left click becomes an in-app navigation. */
-const isBrowserNavigation = (
-  event: React.MouseEvent<HTMLAnchorElement>,
-): boolean =>
-  event.button !== 0 ||
-  event.metaKey ||
-  event.ctrlKey ||
-  event.shiftKey ||
-  event.altKey;
+const isBrowserNavigation = (event: React.MouseEvent<HTMLAnchorElement>): boolean =>
+  event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 
 export const BusySlotNotice = ({
   api,
@@ -27,9 +21,7 @@ export const BusySlotNotice = ({
   readonly api: DashboardApi;
   readonly setUrl: (patch: Partial<UrlState>, mode: NavMode) => void;
 }) => {
-  const active = useResource(
-    useCallback(() => api.queue().then((queue) => queue.active), [api]),
-  );
+  const active = useResource(useCallback(() => api.queue().then((queue) => queue.active), [api]));
   const target = active.data;
   return (
     <p role="alert" className="text-sm text-sev-high">

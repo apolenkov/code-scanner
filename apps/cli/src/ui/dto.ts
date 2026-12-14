@@ -57,8 +57,7 @@ export interface UiScanQueue {
 /** ISO-8601 instant with an explicit timezone: `Date.parse` alone accepts
  * "2026", "12/31/2026" and locale strings, so a timestamp from a request or
  * a snapshot is validated by shape before parsing. */
-const ISO_INSTANT =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
 export const isIsoInstant = (value: unknown): value is string =>
   typeof value === "string" && ISO_INSTANT.test(value);
@@ -266,22 +265,13 @@ export interface UiReadStore {
   readonly getScan: (scanId: string) => ScanRecord | undefined;
   /** Scan-time tracked-file inventory (path, git mode, content sha256);
    * undefined for records written before the manifest existed. */
-  readonly manifest: (
-    scanId: string,
-  ) => readonly ScanManifestEntry[] | undefined;
+  readonly manifest: (scanId: string) => readonly ScanManifestEntry[] | undefined;
   /** Point lookup: undefined = no complete manifest, null = path absent. */
-  readonly manifestEntry: (
-    scanId: string,
-    path: string,
-  ) => ScanManifestEntry | null | undefined;
+  readonly manifestEntry: (scanId: string, path: string) => ScanManifestEntry | null | undefined;
   readonly consolidatedFindings: (scanId: string) => readonly Finding[];
-  readonly consolidatedFiles: (
-    scanId: string,
-  ) => readonly ConsolidatedFileRow[];
+  readonly consolidatedFiles: (scanId: string) => readonly ConsolidatedFileRow[];
   readonly scanCounts: (scanId: string) => ApiScanCounts;
-  readonly scanCard: (
-    record: ScanRecord,
-  ) => Pick<ApiScanSummary, "counts" | "coverage">;
+  readonly scanCard: (record: ScanRecord) => Pick<ApiScanSummary, "counts" | "coverage">;
   readonly scanRuns: (scanId: string) => readonly ScanRunRecord[];
   readonly staleFindingsCount: (scanId: string) => number;
   readonly lockState: (scanId: string) => RunLockSnapshot | undefined;
@@ -290,11 +280,7 @@ export interface UiReadStore {
 /** Worktree drift probe (gitHeadSha + worktreeStatus). */
 export type DriftProbe = (scan: ScanRecord) => Promise<DriftInfo>;
 
-export type {
-  ApiContextLine,
-  ApiContextResponse,
-  ApiHealth,
-} from "./context-dto.js";
+export type { ApiContextLine, ApiContextResponse, ApiHealth } from "./context-dto.js";
 
 /** Static catalog plus probed `?check=1` variant: without `check` no
  * probing; with `?check=1[&fresh=1]` live verdicts (`state` + reason +

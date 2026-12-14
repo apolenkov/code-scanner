@@ -2,11 +2,7 @@
 
 import type { FindingKind } from "@codescan/core";
 
-import type {
-  CasePlacement,
-  CaseSpec,
-  Mode,
-} from "./recall-bank-formats.fixture.js";
+import type { CasePlacement, CaseSpec, Mode } from "./recall-bank-formats.fixture.js";
 import { BOTH, NONE } from "./recall-bank-formats.fixture.js";
 import type { Recipe } from "./recall-bank-recipes.fixture.js";
 import type { ExpectedStream, RecallEncoding } from "./recall-types.js";
@@ -74,11 +70,8 @@ export const hardNeg = (
   mode: Mode,
   options: CaseOptions = {},
 ): CaseSpec => mk(family, kind, NONE, value, mode, options);
-export const domain = (
-  family: string,
-  value: Recipe,
-  template: string,
-): CaseSpec => mk(family, K_DOMAIN, BOTH, value, M_PROSE, { template });
+export const domain = (family: string, value: Recipe, template: string): CaseSpec =>
+  mk(family, K_DOMAIN, BOTH, value, M_PROSE, { template });
 export const marker = (
   family: string,
   text: string,

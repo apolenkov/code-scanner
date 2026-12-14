@@ -26,9 +26,7 @@ it("retains both outer bounds for nested ranges in either input order", () => {
     [outer, inner],
     [inner, outer],
   ]) {
-    expect(fuseFindings(members).map((item) => item.span)).toEqual([
-      outer.span,
-    ]);
+    expect(fuseFindings(members).map((item) => item.span)).toEqual([outer.span]);
   }
 });
 
@@ -36,9 +34,7 @@ it("retains both outer bounds for nested ranges in either input order", () => {
 // 125,000 findings. A list that long takes 20 s to fuse, so the test checks
 // the cause on a shorter one: no call may receive the whole list.
 it("merges many overlapping ranges without one call over all of them", () => {
-  const members = Array.from({ length: 10_000 }, (_, index) =>
-    makeFinding(index + 1, index + 2),
-  );
+  const members = Array.from({ length: 10_000 }, (_, index) => makeFinding(index + 1, index + 2));
   const spies = [vi.spyOn(Math, "min"), vi.spyOn(Math, "max")];
   let merged: ReturnType<typeof fuseFindings> = [];
   let calls: readonly (readonly unknown[])[] = [];
@@ -51,8 +47,6 @@ it("merges many overlapping ranges without one call over all of them", () => {
     }
   }
 
-  expect(merged.map((item) => item.span)).toEqual([
-    { startLine: 1, endLine: 10_001 },
-  ]);
+  expect(merged.map((item) => item.span)).toEqual([{ startLine: 1, endLine: 10_001 }]);
   expect(calls.every((args) => args.length < members.length)).toBe(true);
 });

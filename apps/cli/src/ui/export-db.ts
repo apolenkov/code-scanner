@@ -40,18 +40,12 @@ const tableSchemas = (source: DatabaseSync): readonly TableSchema[] =>
     .filter((row) => typeof row.sql === "string")
     .map((row) => ({ name: String(row.name), sql: String(row.sql) }))
     .sort((left, right) =>
-      left.name === "scans"
-        ? -1
-        : right.name === "scans"
-          ? 1
-          : left.name.localeCompare(right.name),
+      left.name === "scans" ? -1 : right.name === "scans" ? 1 : left.name.localeCompare(right.name),
     );
 
 const indexStatements = (source: DatabaseSync): readonly string[] =>
   source
-    .prepare(
-      "SELECT sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL ORDER BY name",
-    )
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL ORDER BY name")
     .all()
     .map((row) => String(row.sql));
 
@@ -63,9 +57,7 @@ const copySelectedRows = (
 ): void => {
   const tables = tableSchemas(source);
   const indexes = indexStatements(source);
-  destination.exec(
-    "PRAGMA foreign_keys = ON; PRAGMA journal_mode = DELETE; BEGIN",
-  );
+  destination.exec("PRAGMA foreign_keys = ON; PRAGMA journal_mode = DELETE; BEGIN");
   try {
     for (const table of tables) destination.exec(table.sql);
     for (const table of tables) {
@@ -83,11 +75,8 @@ const copySelectedRows = (
     rollbackQuietly(destination, error);
     throw error;
   }
-  const integrity = destination
-    .prepare("PRAGMA integrity_check")
-    .get()?.integrity_check;
-  if (integrity !== "ok")
-    throw new Error("export: portable findings.db failed integrity check");
+  const integrity = destination.prepare("PRAGMA integrity_check").get()?.integrity_check;
+  if (integrity !== "ok") throw new Error("export: portable findings.db failed integrity check");
 };
 
 const makePrivateFile = async (path: string): Promise<void> => {
@@ -103,25 +92,17 @@ const copySnapshotIntoPortable = (
   const snapshot = new DatabaseSync(snapshotPath, { readOnly: true });
   try {
     if (
-      Number(snapshot.prepare("PRAGMA user_version").get()?.user_version) !==
-      HISTORY_SCHEMA_VERSION
+      Number(snapshot.prepare("PRAGMA user_version").get()?.user_version) !== HISTORY_SCHEMA_VERSION
     ) {
       throw new Error("export: unsupported history schema version");
     }
-    const scan = snapshot
-      .prepare("SELECT reveal FROM scans WHERE id = ?")
-      .get(scanId);
+    const scan = snapshot.prepare("SELECT reveal FROM scans WHERE id = ?").get(scanId);
     if (scan === undefined) {
       throw new ReportExportError("scan-not-found", "history: scan not found");
     }
     const destination = new DatabaseSync(portablePath);
     try {
-      copySelectedRows(
-        snapshot,
-        destination,
-        scanId,
-        Number(scan.reveal) === 1,
-      );
+      copySelectedRows(snapshot, destination, scanId, Number(scan.reveal) === 1);
     } finally {
       destination.close();
     }
@@ -150,11 +131,7 @@ export const createPortableHistory = async (
   return portablePath;
 };
 
-export const persistPortableSummary = (
-  dbPath: string,
-  scanId: string,
-  summary: unknown,
-): void => {
+export const persistPortableSummary = (dbPath: string, scanId: string, summary: unknown): void => {
   const db = new DatabaseSync(dbPath);
   try {
     db.prepare("UPDATE scans SET summary_json = ? WHERE id = ?").run(

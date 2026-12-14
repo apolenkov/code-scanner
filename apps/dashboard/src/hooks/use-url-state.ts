@@ -1,11 +1,7 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 import type { UrlState } from "../model/url-state.js";
-import {
-  parseUrlState,
-  patchUrlState,
-  serializeUrlState,
-} from "../model/url-state.js";
+import { parseUrlState, patchUrlState, serializeUrlState } from "../model/url-state.js";
 
 /** Owner of the dashboard's query string. pushState/replaceState don't emit
  * popstate, so navigations dispatch a private event that subscribers merge

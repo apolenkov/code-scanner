@@ -14,9 +14,7 @@ describe("createHttpApi context", () => {
   it("GETs the context window with the request marker header", async () => {
     const fetchMock = makeFetch(contextBody);
     const api = createHttpApi(fetchMock);
-    await expect(api.context("s1", "docs/CONTEXT.md", 433, 3)).resolves.toEqual(
-      contextBody,
-    );
+    await expect(api.context("s1", "docs/CONTEXT.md", 433, 3)).resolves.toEqual(contextBody);
     const [input, init] = fetchMock.mock.calls[0] ?? [];
     const url = requestUrl(input);
     expect(url.pathname).toBe("/api/scans/s1/context");
@@ -38,10 +36,7 @@ describe("createHttpApi context", () => {
 
   it("keeps the envelope code for a refused context", async () => {
     const api = createHttpApi(
-      makeFetch(
-        { error: { code: "context-refused", message: "refused" } },
-        422,
-      ),
+      makeFetch({ error: { code: "context-refused", message: "refused" } }, 422),
     );
     await expect(api.context("s1", "id_rsa", 1)).rejects.toMatchObject({
       name: "ApiError",
@@ -96,10 +91,7 @@ describe("createHttpApi folder browser", () => {
 
   it("keeps the outside-home envelope code", async () => {
     const api = createHttpApi(
-      makeFetch(
-        { error: { code: "outside-home", message: "outside home" } },
-        403,
-      ),
+      makeFetch({ error: { code: "outside-home", message: "outside home" } }, 403),
     );
     await expect(api.fs("/etc")).rejects.toMatchObject({
       name: "ApiError",
@@ -110,10 +102,7 @@ describe("createHttpApi folder browser", () => {
 
   it("keeps the not-directory envelope code", async () => {
     const api = createHttpApi(
-      makeFetch(
-        { error: { code: "not-directory", message: "no such directory" } },
-        404,
-      ),
+      makeFetch({ error: { code: "not-directory", message: "no such directory" } }, 404),
     );
     await expect(api.fs("/home/op/missing")).rejects.toMatchObject({
       name: "ApiError",
@@ -130,16 +119,11 @@ describe("createHttpApi queue", () => {
     const fetchMock = makeFetch(snapshot);
     const api = createHttpApi(fetchMock);
     await expect(api.queue()).resolves.toEqual(snapshot);
-    expect(requestUrl(fetchMock.mock.calls[0]?.[0]).pathname).toBe(
-      "/api/queue",
-    );
+    expect(requestUrl(fetchMock.mock.calls[0]?.[0]).pathname).toBe("/api/queue");
   });
 
   it("returns an empty snapshot when the server has no queue", async () => {
-    const fetchMock = makeFetch(
-      { error: { code: "not-found", message: "nope" } },
-      404,
-    );
+    const fetchMock = makeFetch({ error: { code: "not-found", message: "nope" } }, 404);
     const api = createHttpApi(fetchMock);
     await expect(api.queue()).resolves.toEqual({ items: [], active: null });
   });
@@ -149,18 +133,14 @@ describe("createHttpApi queue", () => {
     const fetchMock = makeFetch(ticket);
     const api = createHttpApi(fetchMock);
     await expect(api.queueTicket("t1")).resolves.toEqual(ticket);
-    expect(requestUrl(fetchMock.mock.calls[0]?.[0]).pathname).toBe(
-      "/api/queue/t1",
-    );
+    expect(requestUrl(fetchMock.mock.calls[0]?.[0]).pathname).toBe("/api/queue/t1");
   });
 
   it("encodes a ticket id interpolated into the path", async () => {
     const fetchMock = makeFetch({ state: "cancelled" });
     const api = createHttpApi(fetchMock);
     await api.queueTicket("a/b?c");
-    expect(requestUrl(fetchMock.mock.calls[0]?.[0]).pathname).toBe(
-      "/api/queue/a%2Fb%3Fc",
-    );
+    expect(requestUrl(fetchMock.mock.calls[0]?.[0]).pathname).toBe("/api/queue/a%2Fb%3Fc");
   });
 
   it("POSTs the cancel route with the CSRF header and accepts {}", async () => {
@@ -175,10 +155,7 @@ describe("createHttpApi queue", () => {
 
   it("keeps the not-queued envelope code on a repeated cancel", async () => {
     const api = createHttpApi(
-      makeFetch(
-        { error: { code: "not-queued", message: "already started" } },
-        409,
-      ),
+      makeFetch({ error: { code: "not-queued", message: "already started" } }, 409),
     );
     await expect(api.cancelQueued("t1")).rejects.toMatchObject({
       code: "not-queued",
@@ -187,22 +164,21 @@ describe("createHttpApi queue", () => {
   });
 
   it("accepts a 202 queued answer from createScan", async () => {
-    const fetchMock = makeFetch(
-      { ticketId: "t1", queued: true, position: 2 },
-      202,
-    );
+    const fetchMock = makeFetch({ ticketId: "t1", queued: true, position: 2 }, 202);
     const api = createHttpApi(fetchMock);
-    await expect(
-      api.createScan({ targetDir: "/repo", streams: ["oss"] }),
-    ).resolves.toEqual({ ticketId: "t1", queued: true, position: 2 });
+    await expect(api.createScan({ targetDir: "/repo", streams: ["oss"] })).resolves.toEqual({
+      ticketId: "t1",
+      queued: true,
+      position: 2,
+    });
   });
 
   it("still accepts a 201 immediate answer from createScan", async () => {
     const fetchMock = makeFetch({ id: "s1" }, 201);
     const api = createHttpApi(fetchMock);
-    await expect(
-      api.createScan({ targetDir: "/repo", streams: ["oss"] }),
-    ).resolves.toEqual({ id: "s1" });
+    await expect(api.createScan({ targetDir: "/repo", streams: ["oss"] })).resolves.toEqual({
+      id: "s1",
+    });
   });
 });
 
@@ -265,10 +241,7 @@ describe("createHttpApi gate control", () => {
 
   it("keeps the stream-not-skippable envelope code on a repeated skip", async () => {
     const api = createHttpApi(
-      makeFetch(
-        { error: { code: "stream-not-skippable", message: "already skipped" } },
-        409,
-      ),
+      makeFetch({ error: { code: "stream-not-skippable", message: "already skipped" } }, 409),
     );
     await expect(api.skipStream("s1", "agw")).rejects.toMatchObject({
       code: "stream-not-skippable",

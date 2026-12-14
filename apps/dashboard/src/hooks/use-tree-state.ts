@@ -7,11 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FileTreeNode } from "../model/file-tree.js";
 import type { FailedTool, TreeFilter } from "../model/tree-visible.js";
 import { problemPaths } from "../model/tree-visible.js";
-import {
-  type SetOpen,
-  useAncestorExpand,
-  useShown,
-} from "./use-tree-expand.js";
+import { type SetOpen, useAncestorExpand, useShown } from "./use-tree-expand.js";
 
 /** Entries kept per scan; hard cap so a huge manual opening never
  * evicts the rest of the origin's quota. */
@@ -24,8 +20,7 @@ const CONFIRM_LIMIT = 500;
 const treeStorageKey = (scanId: string): string => `cs.tree.${scanId}`;
 
 const isStringArray = (value: unknown): value is string[] =>
-  Array.isArray(value) &&
-  value.every((item): item is string => typeof item === "string");
+  Array.isArray(value) && value.every((item): item is string => typeof item === "string");
 
 const readStored = (key: string): Set<string> | null => {
   try {
@@ -46,10 +41,7 @@ const readStored = (key: string): Set<string> | null => {
 
 const writeStored = (key: string, open: ReadonlySet<string>): void => {
   try {
-    window.localStorage.setItem(
-      key,
-      JSON.stringify({ open: [...open].slice(0, STORAGE_LIMIT) }),
-    );
+    window.localStorage.setItem(key, JSON.stringify({ open: [...open].slice(0, STORAGE_LIMIT) }));
   } catch {
     // Private mode or a full quota: the tree keeps working in memory.
   }
@@ -102,9 +94,7 @@ const useStoredOpen = (
 } => {
   const key = treeStorageKey(scanId);
   const [initial] = useState(() => readStored(key));
-  const [open, setRawOpen] = useState<ReadonlySet<string>>(
-    () => initial ?? problemPaths(root),
-  );
+  const [open, setRawOpen] = useState<ReadonlySet<string>>(() => initial ?? problemPaths(root));
   // Files load after the first render: seed the problem-first default once the
   // tree has content, unless a stored or user-made choice already exists.
   const seeded = useRef(initial !== null || root.files > 0);
@@ -191,10 +181,7 @@ const useExpandActions = (
 };
 
 /** Open folders that still exist after catalog ticks. */
-const useOpenCount = (
-  open: ReadonlySet<string>,
-  folders: readonly string[],
-): number =>
+const useOpenCount = (open: ReadonlySet<string>, folders: readonly string[]): number =>
   useMemo(() => {
     const known = new Set(folders);
     return [...open].filter((path) => known.has(path)).length;
@@ -214,13 +201,7 @@ export const useTreeState = ({
   const [focused, setFocused] = useState<string | null>(null);
   const folders = useMemo(() => collectFolders(root), [root]);
   const basic = useBasicOpen(setOpen, root);
-  const ancestors = useAncestorExpand(
-    open,
-    setOpen,
-    folders,
-    root,
-    ensureShown,
-  );
+  const ancestors = useAncestorExpand(open, setOpen, folders, root, ensureShown);
   const expand = useExpandActions(setOpen, folders);
   const openCount = useOpenCount(open, folders);
   return {

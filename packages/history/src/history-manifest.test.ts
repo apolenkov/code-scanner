@@ -22,8 +22,7 @@ const dbPath = (): string => {
 };
 
 const openStore = (path: string, now?: () => number): HistoryStore => {
-  const store =
-    now === undefined ? openHistory(path) : openHistory(path, { now });
+  const store = now === undefined ? openHistory(path) : openHistory(path, { now });
   stores.push(store);
   return store;
 };
@@ -74,11 +73,9 @@ describe("scan manifest", () => {
     expect(store.manifest("empty")).toEqual([]);
     expect(store.files("empty")).toEqual([]);
     const raw = new DatabaseSync(path);
-    expect(
-      raw
-        .prepare("SELECT manifest_complete FROM scans WHERE id = 'empty'")
-        .get(),
-    ).toEqual({ manifest_complete: 1 });
+    expect(raw.prepare("SELECT manifest_complete FROM scans WHERE id = 'empty'").get()).toEqual({
+      manifest_complete: 1,
+    });
     expect(raw.prepare("SELECT * FROM scan_manifest").all()).toEqual([]);
     raw.close();
     expect(() => store.recordManifest("empty", [])).toThrow(/manifest/i);
@@ -92,9 +89,7 @@ describe("scan manifest", () => {
       { path: "src/a.ts", mode: REGULAR_MODE },
       { path: "bin/tool", mode: EXECUTABLE_MODE },
     ]);
-    store.recordManifestHashes("scan-1", [
-      { path: "src/a.ts", sha256: sha("a") },
-    ]);
+    store.recordManifestHashes("scan-1", [{ path: "src/a.ts", sha256: sha("a") }]);
 
     expect(store.manifestEntry("scan-1", "src/a.ts")).toEqual({
       path: "src/a.ts",
@@ -163,9 +158,7 @@ describe("scan manifest", () => {
     const original = [{ path: "src/a.ts", mode: REGULAR_MODE }];
     store.recordManifest("scan-1", original);
     expect(() =>
-      store.recordManifest("scan-1", [
-        { path: "src/other.ts", mode: REGULAR_MODE },
-      ]),
+      store.recordManifest("scan-1", [{ path: "src/other.ts", mode: REGULAR_MODE }]),
     ).toThrow(/manifest/i);
     expect(store.manifest("scan-1")).toEqual(original);
   });
@@ -195,9 +188,7 @@ describe("scan manifest", () => {
       { path: "src/a.ts", sha256: sha("a") },
       { path: "src/unknown.ts", sha256: sha("f") },
     ]);
-    expect(
-      store.finishScan("scan-1", "stopped-manual", { stopped: true }, 200),
-    ).toBe(true);
+    expect(store.finishScan("scan-1", "stopped-manual", { stopped: true }, 200)).toBe(true);
     store.resumeScan("scan-1", { startedAt: 300 });
     store.recordManifestHashes("scan-1", [
       { path: "src/a.ts", sha256: sha("b") },
@@ -230,31 +221,15 @@ describe("scan manifest", () => {
       throw new Error("expected owner-b lock");
     }
     expect(() =>
-      store.recordManifest(
-        "scan-1",
-        [{ path: "src/a.ts", mode: REGULAR_MODE }],
-        ownerA,
-      ),
+      store.recordManifest("scan-1", [{ path: "src/a.ts", mode: REGULAR_MODE }], ownerA),
     ).toThrow(HistoryOwnershipError);
     expect(store.manifest("scan-1")).toBeUndefined();
 
-    store.recordManifest(
-      "scan-1",
-      [{ path: "src/a.ts", mode: REGULAR_MODE }],
-      ownerB,
-    );
+    store.recordManifest("scan-1", [{ path: "src/a.ts", mode: REGULAR_MODE }], ownerB);
     expect(() =>
-      store.recordManifestHashes(
-        "scan-1",
-        [{ path: "src/a.ts", sha256: sha("a") }],
-        ownerA,
-      ),
+      store.recordManifestHashes("scan-1", [{ path: "src/a.ts", sha256: sha("a") }], ownerA),
     ).toThrow(HistoryOwnershipError);
-    store.recordManifestHashes(
-      "scan-1",
-      [{ path: "src/a.ts", sha256: sha("a") }],
-      ownerB,
-    );
+    store.recordManifestHashes("scan-1", [{ path: "src/a.ts", sha256: sha("a") }], ownerB);
     expect(store.manifest("scan-1")).toEqual([
       { path: "src/a.ts", mode: REGULAR_MODE, sha256: sha("a") },
     ]);

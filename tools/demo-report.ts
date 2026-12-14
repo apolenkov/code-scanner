@@ -38,10 +38,7 @@ const PI_VERSION_FIELDS = [
   "contractVersion",
 ] as const;
 
-const countBy = (
-  items: readonly JsonRecord[],
-  key: string,
-): Record<string, number> => {
+const countBy = (items: readonly JsonRecord[], key: string): Record<string, number> => {
   const counts: Record<string, number> = {};
   for (const item of items) {
     for (const value of new Set(reportStrings(item[key]))) {
@@ -56,19 +53,11 @@ const countBy = (
 const projectFindings = (findings: readonly JsonRecord[]) =>
   findings.map((finding) => ({
     ...(reportString(finding.id) === undefined ? {} : { id: finding.id }),
-    ...(reportStrings(finding.paths).length === 0
-      ? {}
-      : { paths: reportStrings(finding.paths) }),
+    ...(reportStrings(finding.paths).length === 0 ? {} : { paths: reportStrings(finding.paths) }),
     ...(reportString(finding.kind) === undefined ? {} : { kind: finding.kind }),
-    ...(reportString(finding.ruleId) === undefined
-      ? {}
-      : { ruleId: finding.ruleId }),
-    ...(reportString(finding.severity) === undefined
-      ? {}
-      : { severity: finding.severity }),
-    ...(reportString(finding.confidence) === undefined
-      ? {}
-      : { confidence: finding.confidence }),
+    ...(reportString(finding.ruleId) === undefined ? {} : { ruleId: finding.ruleId }),
+    ...(reportString(finding.severity) === undefined ? {} : { severity: finding.severity }),
+    ...(reportString(finding.confidence) === undefined ? {} : { confidence: finding.confidence }),
     detectors: reportStrings(finding.detectors),
     engines: reportStrings(finding.engines),
     ...projectFindingEvidence(finding),
@@ -83,26 +72,17 @@ const projectFiles = (filesByPath: ReadonlyMap<string, JsonRecord>) =>
     })
     .map((file) => ({
       ...(reportString(file.path) === undefined ? {} : { path: file.path }),
-      ...(reportString(file.verdict) === undefined
-        ? {}
-        : { verdict: file.verdict }),
+      ...(reportString(file.verdict) === undefined ? {} : { verdict: file.verdict }),
       findingIds: reportStrings(file.findingIds),
-      ...(reportString(file.piStatus) === undefined
-        ? {}
-        : { piStatus: file.piStatus }),
-      ...(reportString(file.piReason) === undefined
-        ? {}
-        : { piReason: file.piReason }),
+      ...(reportString(file.piStatus) === undefined ? {} : { piStatus: file.piStatus }),
+      ...(reportString(file.piReason) === undefined ? {} : { piReason: file.piReason }),
       ...(reportString(file.piSelectionReason) === undefined
         ? {}
         : { piSelectionReason: file.piSelectionReason }),
     }));
 
 /** A single demo process uses one Pi configuration for both scans. */
-export const assertStableDemoModels = (
-  before: DemoRunSummary,
-  after: DemoRunSummary,
-): void => {
+export const assertStableDemoModels = (before: DemoRunSummary, after: DemoRunSummary): void => {
   if (before.mode !== after.mode) {
     throw new Error("demo mode changed between scans");
   }
@@ -113,19 +93,14 @@ export const assertStableDemoModels = (
   const beforePi = before.piProvenance;
   const afterPi = after.piProvenance;
   if (beforePi !== null && afterPi !== null) {
-    const piChanged = PI_VERSION_FIELDS.some(
-      (key) => beforePi[key] !== afterPi[key],
-    );
-    if (piChanged)
-      throw new Error("demo Pi model provenance changed between scans");
+    const piChanged = PI_VERSION_FIELDS.some((key) => beforePi[key] !== afterPi[key]);
+    if (piChanged) throw new Error("demo Pi model provenance changed between scans");
   }
 };
 
 /** Validates coverage before publishing a comparison and omits all excerpts
  * and raw scan context from the projected results. */
-export const summarizeDemoRun = (
-  input: DemoRunSummaryInput,
-): DemoRunSummary => {
+export const summarizeDemoRun = (input: DemoRunSummaryInput): DemoRunSummary => {
   const validated = validateDemoReport(input);
   const detectorCounts = countBy(validated.fileFindings, "detectors");
   const engineCounts = countBy(validated.fileFindings, "engines");
@@ -134,18 +109,14 @@ export const summarizeDemoRun = (
     mode: input.mode,
     counts: validated.counts,
     coverage: validated.coverage,
-    ...(validated.piCoverage === undefined
-      ? {}
-      : { piCoverage: validated.piCoverage }),
+    ...(validated.piCoverage === undefined ? {} : { piCoverage: validated.piCoverage }),
     piProvenance: validated.piProvenance,
     files: projectFiles(validated.filesByPath),
     findings: projectFindings(validated.fileFindings),
     sources: { detectors: detectorCounts, engines: engineCounts },
     usage: validated.usage,
     detectorVersions: validated.detectorVersions,
-    ...(validated.configHash === undefined
-      ? {}
-      : { configHash: validated.configHash }),
+    ...(validated.configHash === undefined ? {} : { configHash: validated.configHash }),
     deduplication: {
       eligiblePaths: input.expectedPaths.length,
       contentGroups: input.contentGroupCount,

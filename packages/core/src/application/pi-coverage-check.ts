@@ -9,10 +9,7 @@ import type { FileVerdict } from "../domain/verdict.js";
 import type { PiCoverageCounts } from "./scan-types.js";
 
 /** Per-path Pi state as findings.json files and history rows carry it. */
-export type PiPathState = Pick<
-  FileVerdict,
-  "piStatus" | "piReason" | "piSelectionReason"
->;
+export type PiPathState = Pick<FileVerdict, "piStatus" | "piReason" | "piSelectionReason">;
 
 const PATH_KEYS = [
   "eligible",
@@ -28,8 +25,7 @@ const COUNT_KEYS = [...PATH_KEYS, "calls"] as const;
 type PathCounts = Pick<PiCoverageCounts, (typeof PATH_KEYS)[number]>;
 
 /** A read-phase exclusion never entered Pi selection. */
-const isExcluded = (path: PiPathState): boolean =>
-  path.piReason === "file-excluded";
+const isExcluded = (path: PiPathState): boolean => path.piReason === "file-excluded";
 
 /** An exclusion is a technical skip without a selection reason; every
  * other path of a Pi run carries a full Pi stamp (status and reason).
@@ -53,9 +49,7 @@ const countEligible = (paths: readonly PiPathState[]): PathCounts => {
     // no selection reason, so a path carrying one cannot sit in this bucket
     // (spec scan-orchestration-pi: pi coverage).
     notSelected: count(
-      (path) =>
-        path.piStatus === "not-selected" &&
-        path.piSelectionReason === undefined,
+      (path) => path.piStatus === "not-selected" && path.piSelectionReason === undefined,
     ),
     errors: count((path) => path.piStatus === "error"),
     technicalSkipped: count((path) => path.piStatus === "technical-skip"),
@@ -79,8 +73,7 @@ export const piCoverageMatchesPaths = (
   return (
     PATH_KEYS.every((key) => coverage[key] === byPath[key]) &&
     coverage.eligible === coverage.selected + coverage.notSelected &&
-    coverage.selected ===
-      coverage.checked + coverage.errors + coverage.technicalSkipped &&
+    coverage.selected === coverage.checked + coverage.errors + coverage.technicalSkipped &&
     coverage.calls === piCalls &&
     coverage.calls <= coverage.selected
   );

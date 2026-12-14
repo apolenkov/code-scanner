@@ -17,13 +17,7 @@
 // are hashed, never logged or stored — only the digest leaves this module.
 
 import { createHash } from "node:crypto";
-import {
-  accessSync,
-  constants,
-  readFileSync,
-  realpathSync,
-  statSync,
-} from "node:fs";
+import { accessSync, constants, readFileSync, realpathSync, statSync } from "node:fs";
 import { delimiter, join } from "node:path";
 
 const GITLEAKS_BIN = "gitleaks";
@@ -75,9 +69,7 @@ const candidateNames = (
   pathExt: string | undefined,
 ): readonly string[] =>
   platform === "win32"
-    ? (pathExt ?? DEFAULT_PATHEXT)
-        .split(";")
-        .map((ext) => `${GITLEAKS_BIN}${ext.toLowerCase()}`)
+    ? (pathExt ?? DEFAULT_PATHEXT).split(";").map((ext) => `${GITLEAKS_BIN}${ext.toLowerCase()}`)
     : [GITLEAKS_BIN];
 
 /** First executable regular file matching the binary name in PATH order.

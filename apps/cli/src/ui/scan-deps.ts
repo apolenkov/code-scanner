@@ -129,10 +129,7 @@ export interface UiScanDepsInput {
     scanId: string,
     entries: readonly TrackedManifestEntry[],
   ) => void;
-  readonly recordTrackedHashes?: (
-    scanId: string,
-    entries: readonly TrackedManifestHash[],
-  ) => void;
+  readonly recordTrackedHashes?: (scanId: string, entries: readonly TrackedManifestHash[]) => void;
   readonly deadline?: ScanDeadline;
   /** Post-pass retry rounds for errored streams (0/absent disables).
    * Resolved once from CODE_SCANNER_RETRY_ATTEMPTS by the manager. */
@@ -153,9 +150,7 @@ const seedStreamControllers = (job: LocalJob, config: ScanConfig): void => {
   }
 };
 
-const progressForwarder = (
-  input: UiScanDepsInput,
-): NonNullable<ScanDeps["onProgress"]> => {
+const progressForwarder = (input: UiScanDepsInput): NonNullable<ScanDeps["onProgress"]> => {
   const tracker = createActivityTracker();
   return (progress) => {
     const at = input.now();
@@ -212,8 +207,7 @@ export const createUiScanDeps = (input: UiScanDepsInput): ScanDeps => {
         input.scanId,
         entries.map(({ path, mode }) => ({ path, mode })),
       ),
-    onReadPhaseHashes: (entries) =>
-      input.recordTrackedHashes?.(input.scanId, entries),
+    onReadPhaseHashes: (entries) => input.recordTrackedHashes?.(input.scanId, entries),
     resume: { completed: input.completed },
     ...(input.deadline === undefined ? {} : { deadline: input.deadline }),
     setTimer: timerFor(),

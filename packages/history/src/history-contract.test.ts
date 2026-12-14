@@ -41,8 +41,7 @@ describe("scan run metadata", () => {
 
     const raw = new DatabaseSync(dbPath);
     const encoded = String(
-      raw.prepare("SELECT request_json FROM scans WHERE id = 'scan-1'").get()
-        ?.request_json,
+      raw.prepare("SELECT request_json FROM scans WHERE id = 'scan-1'").get()?.request_json,
     );
     raw.close();
     expect(encoded).not.toContain("SENTINEL");
@@ -95,12 +94,7 @@ describe("scan run metadata", () => {
       piTokens: { input: piCalls * 10, output: piCalls },
     });
     store.openScan(scanInput());
-    store.finishScan(
-      "scan-1",
-      "stopped-manual",
-      { usage: usage(2), durationMs: 123 },
-      2000,
-    );
+    store.finishScan("scan-1", "stopped-manual", { usage: usage(2), durationMs: 123 }, 2000);
     store.resumeScan("scan-1", { startedAt: 3000 });
     store.finishScan("scan-1", "completed", { usage: usage(3) }, 4000);
     const streamRun = store.openStreamRun("scan-1", "pi", "pi@test", "cfg-1");
@@ -206,10 +200,7 @@ describe("consolidated content versions", () => {
       }),
     );
 
-    store.recordGroup(
-      "scan-1",
-      completedGroup({ paths: ["a.ts"], sha256: "b".repeat(64) }),
-    );
+    store.recordGroup("scan-1", completedGroup({ paths: ["a.ts"], sha256: "b".repeat(64) }));
 
     expect(store.consolidatedFindings("scan-1")).toEqual([
       expect.objectContaining({ id: "shared", paths: ["b.ts"] }),
@@ -294,11 +285,9 @@ describe("backupTo", () => {
       }),
     );
 
-    expect(
-      snapshot
-        .prepare("SELECT finding_id FROM findings ORDER BY finding_id")
-        .all(),
-    ).toEqual([{ finding_id: "0123456789abcdef" }]);
+    expect(snapshot.prepare("SELECT finding_id FROM findings ORDER BY finding_id").all()).toEqual([
+      { finding_id: "0123456789abcdef" },
+    ]);
     snapshot.close();
   });
 });
@@ -312,18 +301,13 @@ describe("terminal writes are one-shot", () => {
   it("a repeated finishScan throws and mutates nothing", () => {
     const store = openStore(dbPathIn(tempDir()));
     store.openScan(scanInput());
-    store.finishScan(
-      "scan-1",
-      "completed",
-      { usage: usage(3), counts: { findings: 1 } },
-      2000,
-    );
+    store.finishScan("scan-1", "completed", { usage: usage(3), counts: { findings: 1 } }, 2000);
     const scanBefore = store.getScan("scan-1");
     const runsBefore = store.scanRuns("scan-1");
 
-    expect(() =>
-      store.finishScan("scan-1", "failed", { usage: usage(9) }, 3000),
-    ).toThrow(/already finished/);
+    expect(() => store.finishScan("scan-1", "failed", { usage: usage(9) }, 3000)).toThrow(
+      /already finished/,
+    );
 
     // Status, streams and usage stay exactly what the first finish left.
     expect(store.getScan("scan-1")).toEqual(scanBefore);
@@ -351,8 +335,6 @@ describe("terminal writes are one-shot", () => {
     ).toThrow(/already finished/);
 
     expect(store.getScan("scan-1")).toEqual(scanBefore);
-    expect(store.scanRuns("scan-1").find((run) => run.id === runId)).toEqual(
-      runBefore,
-    );
+    expect(store.scanRuns("scan-1").find((run) => run.id === runId)).toEqual(runBefore);
   });
 });

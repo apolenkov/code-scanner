@@ -21,8 +21,7 @@ describe("storedResultsForStream", () => {
     const sha = "e".repeat(64);
     const pathsA = ["package-lock.json"];
     const pathsB = ["package-lock.json", "zeta.json"];
-    const keyFor = (paths: readonly string[]) =>
-      `${sha}|paths:${pathSetFingerprint(paths)}|oss`;
+    const keyFor = (paths: readonly string[]) => `${sha}|paths:${pathSetFingerprint(paths)}|oss`;
     const fp = { inputFp: "cfg-1" };
 
     store.recordGroup(
@@ -39,9 +38,7 @@ describe("storedResultsForStream", () => {
       }),
       { runId },
     );
-    expect([
-      ...store.storedResultsForStream("scan-1", "oss", fp).keys(),
-    ]).toEqual([keyFor(pathsA)]);
+    expect([...store.storedResultsForStream("scan-1", "oss", fp).keys()]).toEqual([keyFor(pathsA)]);
 
     store.recordGroup(
       "scan-1",
@@ -53,16 +50,11 @@ describe("storedResultsForStream", () => {
       }),
       { runId },
     );
-    expect([
-      ...store.storedResultsForStream("scan-1", "oss", fp).keys(),
-    ]).toEqual([keyFor(pathsB)]);
-    expect(store.completedKeys("scan-1")).toEqual(
-      new Set([keyFor(pathsB), `${sha}|pi`]),
+    expect([...store.storedResultsForStream("scan-1", "oss", fp).keys()]).toEqual([keyFor(pathsB)]);
+    expect(store.completedKeys("scan-1")).toEqual(new Set([keyFor(pathsB), `${sha}|pi`]));
+    expect(store.storedResultsForStream("scan-1", "oss", fp).get(keyFor(pathsB))?.findings).toEqual(
+      [],
     );
-    expect(
-      store.storedResultsForStream("scan-1", "oss", fp).get(keyFor(pathsB))
-        ?.findings,
-    ).toEqual([]);
 
     store.recordGroup(
       "scan-1",
@@ -76,9 +68,7 @@ describe("storedResultsForStream", () => {
     );
     const restored = store.storedResultsForStream("scan-1", "oss", fp);
     expect([...restored.keys()]).toEqual([keyFor(pathsA)]);
-    expect(restored.get(keyFor(pathsA))?.findings).toEqual([
-      finding({ paths: pathsA }),
-    ]);
+    expect(restored.get(keyFor(pathsA))?.findings).toEqual([finding({ paths: pathsA })]);
     expect(store.completedKeys("scan-1")).toContain(`${sha}|pi`);
 
     const legacyKey = `${sha}|oss`;
@@ -92,9 +82,7 @@ describe("storedResultsForStream", () => {
       }),
       { runId },
     );
-    expect([
-      ...store.storedResultsForStream("scan-1", "oss", fp).keys(),
-    ]).toEqual([legacyKey]);
+    expect([...store.storedResultsForStream("scan-1", "oss", fp).keys()]).toEqual([legacyKey]);
 
     store.recordGroup(
       "scan-1",
@@ -106,9 +94,7 @@ describe("storedResultsForStream", () => {
       }),
       { runId },
     );
-    expect([
-      ...store.storedResultsForStream("scan-1", "oss", fp).keys(),
-    ]).toEqual([keyFor(pathsA)]);
+    expect([...store.storedResultsForStream("scan-1", "oss", fp).keys()]).toEqual([keyFor(pathsA)]);
     expect(store.completedKeys("scan-1")).toContain(`${sha}|pi`);
   });
 
@@ -141,9 +127,10 @@ describe("storedResultsForStream", () => {
       detectorFp: "oss@1",
       baseInputFp: "cfg-1",
     };
-    expect(
-      [...store.storedResultsForStream("scan-1", "oss", fp).keys()].sort(),
-    ).toEqual([`${"a".repeat(64)}|oss`, `${"b".repeat(64)}|oss`]);
+    expect([...store.storedResultsForStream("scan-1", "oss", fp).keys()].sort()).toEqual([
+      `${"a".repeat(64)}|oss`,
+      `${"b".repeat(64)}|oss`,
+    ]);
     expect(
       store.storedResultsForStream("scan-1", "oss", {
         inputFp: fp.inputFp,
@@ -190,14 +177,9 @@ describe("storedResultsForStream", () => {
     const results = store.storedResultsForStream("scan-1", "oss", {
       inputFp: "cfg-1",
     });
-    expect([...results.keys()].sort()).toEqual([
-      `${SHA_A}|oss`,
-      `${SHA_B}|oss`,
-    ]);
+    expect([...results.keys()].sort()).toEqual([`${SHA_A}|oss`, `${SHA_B}|oss`]);
     // The stored findings come back rehydrated — the run reports them.
-    expect(results.get(`${SHA_A}|oss`)?.findings).toEqual([
-      finding({ engines: ["fio"] }),
-    ]);
+    expect(results.get(`${SHA_A}|oss`)?.findings).toEqual([finding({ engines: ["fio"] })]);
     // findings:[] is a checked-and-clean proof — present in the map.
     expect(results.get(`${SHA_B}|oss`)?.findings).toEqual([]);
   });
@@ -243,9 +225,10 @@ describe("storedResultsForStream", () => {
     const fio = store.storedResultsForStream("scan-1", "oss:fio", {
       inputFp: "cfg-1",
     });
-    expect(
-      fio.get(`${SHA_A}|oss:fio`)?.findings.map((f: Finding) => f.id),
-    ).toEqual(["fio-1", "mixed-1"]);
+    expect(fio.get(`${SHA_A}|oss:fio`)?.findings.map((f: Finding) => f.id)).toEqual([
+      "fio-1",
+      "mixed-1",
+    ]);
     // A known finding from another engine is filtered; it does not make
     // the fio result ambiguous or turn the key into a miss.
     expect(fio.get(`${SHA_B}|oss:fio`)).toEqual({ findings: [] });
@@ -254,14 +237,9 @@ describe("storedResultsForStream", () => {
     const pi = store.storedResultsForStream("scan-1", "pi", {
       inputFp: "cfg-1",
     });
-    expect(pi.get(`${SHA_A}|pi`)?.findings.map((f: Finding) => f.id)).toEqual([
-      "pi-1",
-    ]);
+    expect(pi.get(`${SHA_A}|pi`)?.findings.map((f: Finding) => f.id)).toEqual(["pi-1"]);
     // A fingerprint mismatch yields nothing.
-    expect(
-      store.storedResultsForStream("scan-1", "oss:fio", { inputFp: "other" })
-        .size,
-    ).toBe(0);
+    expect(store.storedResultsForStream("scan-1", "oss:fio", { inputFp: "other" }).size).toBe(0);
   });
 
   it.each([

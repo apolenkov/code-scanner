@@ -24,10 +24,7 @@ export const isMaskEdge = (value: unknown): value is MaskEdge =>
  * length (edge 0: "… [N]"). Values of length ≤ 8 are masked entirely to the
  * ellipsis at any width: showing edges would reveal nearly the whole value.
  */
-export const maskSecret = (
-  value: string,
-  edge: MaskEdge = DEFAULT_MASK_EDGE,
-): string => {
+export const maskSecret = (value: string, edge: MaskEdge = DEFAULT_MASK_EDGE): string => {
   // Iterate code points, not UTF-16 units: emoji/astral characters at the
   // edges must not produce a broken surrogate in the report, and [N]
   // counts characters, not units.

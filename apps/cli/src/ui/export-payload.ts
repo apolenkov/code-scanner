@@ -13,18 +13,13 @@ import type { ConsolidatedFileRow, ScanRecord } from "@codescan/history";
 import { decodeScanSummary, openHistory } from "@codescan/history";
 import { buildSummary } from "@codescan/report";
 
-import {
-  applyJudgmentOverlay,
-  historicJevFingerprint,
-} from "../judge-overlay.js";
+import { applyJudgmentOverlay, historicJevFingerprint } from "../judge-overlay.js";
 import { ReportExportError } from "./export-db.js";
 import { reportPiData } from "./export-pi.js";
 import { verdictsOf } from "./export-verdicts.js";
 import { coverageFromFiles } from "./read.js";
 
-const validatedUsage = (
-  persisted: unknown,
-): NonNullable<ScanOutcome["usage"]> => {
+const validatedUsage = (persisted: unknown): NonNullable<ScanOutcome["usage"]> => {
   const usage = decodeScanSummary(persisted).usage;
   if (usage === undefined) {
     throw new ReportExportError(
@@ -39,9 +34,7 @@ const persistedOf = (scan: ScanRecord): Record<string, unknown> =>
   isRecord(scan.summary) ? scan.summary : {};
 
 const safeNumber = (value: unknown): number | undefined =>
-  typeof value === "number" && Number.isFinite(value) && value >= 0
-    ? value
-    : undefined;
+  typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined;
 
 const outcomeStatus = (status: ScanRecord["status"]): ScanOutcome["status"] =>
   status === "completed"
@@ -50,14 +43,8 @@ const outcomeStatus = (status: ScanRecord["status"]): ScanOutcome["status"] =>
       ? "stopped-deadline"
       : "stopped-manual";
 
-const exitReason = (
-  status: ScanRecord["status"],
-): "completed" | "failed" | "aborted" =>
-  status === "completed"
-    ? "completed"
-    : status === "failed"
-      ? "failed"
-      : "aborted";
+const exitReason = (status: ScanRecord["status"]): "completed" | "failed" | "aborted" =>
+  status === "completed" ? "completed" : status === "failed" ? "failed" : "aborted";
 
 const findingsOf = (
   findings: readonly Finding[],
@@ -66,8 +53,7 @@ const findingsOf = (
   judgments: ReturnType<ReturnType<typeof openHistory>["judgments"]>,
 ): readonly Finding[] => {
   const expectedJudgeFp =
-    scan.request?.judge === "jev" &&
-    scan.request.detectors.includes(historicJevFingerprint())
+    scan.request?.judge === "jev" && scan.request.detectors.includes(historicJevFingerprint())
       ? historicJevFingerprint()
       : undefined;
   return applyJudgmentOverlay(findings, files, judgments, expectedJudgeFp);
@@ -83,8 +69,7 @@ const outcomeOf = (
   fileVerdicts: readonly FileVerdict[],
 ): ScanOutcome => {
   const end = scan.finishedAt ?? Date.now();
-  const durationMs =
-    safeNumber(persisted.durationMs) ?? Math.max(0, end - scan.startedAt);
+  const durationMs = safeNumber(persisted.durationMs) ?? Math.max(0, end - scan.startedAt);
   return {
     findings,
     files: fileVerdicts,
@@ -104,15 +89,11 @@ const outcomeOf = (
   };
 };
 
-const detectorVersionsOf = (
-  scan: ScanRecord,
-  findings: readonly Finding[],
-): readonly string[] =>
+const detectorVersionsOf = (scan: ScanRecord, findings: readonly Finding[]): readonly string[] =>
   scan.request === undefined
     ? [...new Set(findings.map((finding) => finding.detectorVersion))]
     : scan.request.detectors.filter(
-        (version) =>
-          scan.request?.judge !== "jev" || version !== historicJevFingerprint(),
+        (version) => scan.request?.judge !== "jev" || version !== historicJevFingerprint(),
       );
 
 const summaryOf = (
@@ -132,22 +113,11 @@ const summaryOf = (
     excerptMode: scan.reveal ? "not-stored" : "masked",
     configHash: scan.configHash,
     detectorVersions: detectorVersionsOf(scan, findings),
-    outcome: outcomeOf(
-      scan,
-      persistedOf(scan),
-      coverage,
-      usage,
-      timings,
-      findings,
-      files,
-    ),
+    outcome: outcomeOf(scan, persistedOf(scan), coverage, usage, timings, findings, files),
     pi,
   });
 
-const buildPortableSummary = (
-  store: ReturnType<typeof openHistory>,
-  scanId: string,
-) => {
+const buildPortableSummary = (store: ReturnType<typeof openHistory>, scanId: string) => {
   const scan = store.getScan(scanId);
   if (scan === undefined) {
     throw new ReportExportError("scan-not-found", "history: scan not found");
@@ -155,9 +125,7 @@ const buildPortableSummary = (
   const persisted = persistedOf(scan);
   const usage = validatedUsage(persisted);
   const files = store.consolidatedFiles(scanId);
-  const coverage = coverageFromFiles(files) as Readonly<
-    Record<DetectorId, StreamCoverage>
-  >;
+  const coverage = coverageFromFiles(files) as Readonly<Record<DetectorId, StreamCoverage>>;
   const findings = findingsOf(
     store.consolidatedFindings(scanId),
     files,
@@ -166,15 +134,7 @@ const buildPortableSummary = (
   );
   const { pi, timings } = reportPiData(scan, persisted, files, findings, usage);
   const fileVerdicts = verdictsOf(files, findings);
-  const summary = summaryOf(
-    scan,
-    findings,
-    fileVerdicts,
-    coverage,
-    usage,
-    timings,
-    pi,
-  );
+  const summary = summaryOf(scan, findings, fileVerdicts, coverage, usage, timings, pi);
   return { scan, findings, files: fileVerdicts, summary, pi };
 };
 

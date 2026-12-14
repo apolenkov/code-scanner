@@ -4,11 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { DashboardApi } from "../api/dashboard-api.js";
 import { ApiError } from "../api/http-api.js";
 import type { ScanDetail } from "../hooks/use-scan-detail.js";
-import {
-  makeApiFile,
-  makeDefaultUrlState,
-  makeScanDetail,
-} from "../test-utils/fixtures.js";
+import { makeApiFile, makeDefaultUrlState, makeScanDetail } from "../test-utils/fixtures.js";
 import { MasterDetail } from "./scan-master-detail.js";
 
 const finding = {
@@ -78,22 +74,16 @@ describe("MasterDetail context wiring", () => {
     if (toggle.textContent === "Show in context") {
       fireEvent.click(toggle);
     }
-    await waitFor(() =>
-      expect(screen.getByText(/not in scan commit unknown/)).toBeDefined(),
-    );
+    await waitFor(() => expect(screen.getByText(/not in scan commit unknown/)).toBeDefined());
     expect(screen.queryByText(/zzz999/)).toBeNull();
   });
 
   it("hides context until health confirms it", () => {
     let resolveHealth!: (value: { ok: boolean; context?: boolean }) => void;
-    const pending = new Promise<{ ok: boolean; context?: boolean }>(
-      (resolve) => {
-        resolveHealth = resolve;
-      },
-    );
-    const api = apiOf(pending, () =>
-      Promise.reject(new Error("must not be called")),
-    );
+    const pending = new Promise<{ ok: boolean; context?: boolean }>((resolve) => {
+      resolveHealth = resolve;
+    });
+    const api = apiOf(pending, () => Promise.reject(new Error("must not be called")));
     render(
       <MasterDetail
         api={api}
@@ -107,9 +97,7 @@ describe("MasterDetail context wiring", () => {
       />,
     );
     expect(screen.getByText(/Context is off/)).toBeDefined();
-    expect(
-      screen.queryByRole("button", { name: "Show in context" }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show in context" })).toBeNull();
     resolveHealth({ ok: true, context: true });
   });
 });

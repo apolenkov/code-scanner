@@ -112,10 +112,7 @@ describe("computeRecallReport", () => {
   it("reports hard-negative hits, false positives in clean files and the FP list", () => {
     expect(oss?.hardNeg).toEqual({ total: 1, hit: 1, rate: 1 });
     expect(oss?.falsePositivesInClean).toBe(1);
-    expect(oss?.falsePositives).toEqual([
-      "clean.ts:1:credential-secret",
-      "e.ts:5:internal-domain",
-    ]);
+    expect(oss?.falsePositives).toEqual(["clean.ts:1:credential-secret", "e.ts:5:internal-domain"]);
     expect(pi?.hardNeg).toEqual({ total: 1, hit: 0, rate: 0 });
   });
 
@@ -192,8 +189,7 @@ describe("recall report rendering", () => {
         ? true
         : Array.isArray(value)
           ? value.every(keysSorted)
-          : Object.keys(value).join() ===
-              [...Object.keys(value)].sort().join() &&
+          : Object.keys(value).join() === [...Object.keys(value)].sort().join() &&
             Object.values(value).every(keysSorted);
     expect(keysSorted(JSON.parse(reportJson(report)))).toBe(true);
     expect(reportJson(report).endsWith("\n")).toBe(true);
@@ -204,9 +200,7 @@ describe("recall report rendering", () => {
     expect(markdown).toContain("### oss");
     expect(markdown).toContain("### pi");
     expect(markdown).toContain("### merged");
-    expect(markdown).toMatch(
-      /\| credential-secret \| 1 \| 1 \| 1 \| 0\.5 \| 0\.5 \|/,
-    );
+    expect(markdown).toMatch(/\| credential-secret \| 1 \| 1 \| 1 \| 0\.5 \| 0\.5 \|/);
     expect(markdown).toContain("hard-negatives hit: 1/1");
   });
 
@@ -226,13 +220,10 @@ describe("oracle over the generated corpus", () => {
     .map((row) => ({
       paths: [row.path],
       kind: row.kind,
-      detectors:
-        row.expectedBy.length === 2 ? ["oss", "pi"] : [...row.expectedBy],
+      detectors: row.expectedBy.length === 2 ? ["oss", "pi"] : [...row.expectedBy],
       span: row.span,
     }));
-  const cleanPaths = corpus.files
-    .filter((file) => file.clean)
-    .map((file) => file.path);
+  const cleanPaths = corpus.files.filter((file) => file.clean).map((file) => file.path);
 
   it("a detector that reports exactly the labels scores 1.0 and finds no false positive", () => {
     const report = computeRecallReport({
@@ -274,9 +265,10 @@ describe("missedLabelLines", () => {
       label("C1", "c.ts", 2),
       label("N1", "e.ts", 5, { truth: "hard-neg", kind: "internal-domain" }),
     ];
-    expect(
-      missedLabelLines(rows, ["D1", "D2", "C1", "N1"], "internal-domain"),
-    ).toEqual(["D1 a.ts:4", "D2 z.ts:9"]);
+    expect(missedLabelLines(rows, ["D1", "D2", "C1", "N1"], "internal-domain")).toEqual([
+      "D1 a.ts:4",
+      "D2 z.ts:9",
+    ]);
     expect(missedLabelLines(rows, [], "internal-domain")).toEqual([]);
   });
 });

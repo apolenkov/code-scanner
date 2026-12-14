@@ -1,10 +1,4 @@
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-} from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -35,11 +29,9 @@ describe("report tabs", () => {
     const panel = screen.getByRole("tabpanel");
     expect(main.contains(panel)).toBe(true);
     expect(panel.getAttribute("aria-labelledby")).toBe("tab-findings");
-    expect(
-      screen
-        .getByRole("tab", { name: "Findings" })
-        .getAttribute("aria-controls"),
-    ).toBe(panel.id);
+    expect(screen.getByRole("tab", { name: "Findings" }).getAttribute("aria-controls")).toBe(
+      panel.id,
+    );
   });
 
   it("uses roving tabindex and arrow/Home/End focus with manual activation", () => {

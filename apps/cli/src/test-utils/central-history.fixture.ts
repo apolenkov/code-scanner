@@ -28,9 +28,7 @@ const findingsFor = (excerpt: string): readonly Finding[] => [
 export const completedGroup = (excerpt: string): GroupCompleted => {
   const sha256 = "a".repeat(64);
   const findings = findingsFor(excerpt);
-  const perStream = new Map<DetectorId, "checked" | "skipped" | "error">([
-    ["oss", "checked"],
-  ]);
+  const perStream = new Map<DetectorId, "checked" | "skipped" | "error">([["oss", "checked"]]);
   return {
     sha256,
     paths: ["src/a.ts"],
@@ -95,10 +93,7 @@ export const customHttpSpec: Extract<CustomDetectorSpec, { kind: "http" }> = {
   headersEnv: { Authorization: HTTP_HEADER_ENV },
 };
 
-export const customCommandSpec: Extract<
-  CustomDetectorSpec,
-  { kind: "command" }
-> = {
+export const customCommandSpec: Extract<CustomDetectorSpec, { kind: "command" }> = {
   id: CUSTOM_COMMAND_ID,
   kind: "command",
   command: "codescan-custom-command",
@@ -106,10 +101,7 @@ export const customCommandSpec: Extract<
   headersEnv: { Authorization: COMMAND_HEADER_ENV },
 };
 
-const customSpecs: readonly CustomDetectorSpec[] = [
-  customHttpSpec,
-  customCommandSpec,
-];
+const customSpecs: readonly CustomDetectorSpec[] = [customHttpSpec, customCommandSpec];
 
 export const fingerprintResolved: ResolvedInput = {
   config: {

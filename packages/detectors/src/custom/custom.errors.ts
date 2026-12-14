@@ -56,5 +56,4 @@ export const CUSTOM_DIAG = {
   entityInvalid: "custom-entity-invalid",
 } as const;
 
-export type CustomDiagnosticCode =
-  (typeof CUSTOM_DIAG)[keyof typeof CUSTOM_DIAG];
+export type CustomDiagnosticCode = (typeof CUSTOM_DIAG)[keyof typeof CUSTOM_DIAG];

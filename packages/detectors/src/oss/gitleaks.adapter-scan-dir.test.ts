@@ -26,14 +26,10 @@ import type { OssExecFileFn } from "./gitleaks.adapter.js";
 import { runGitleaksScan } from "./gitleaks.adapter.js";
 
 vi.mock("node:fs", async (importOriginal) =>
-  (await import("./gitleaks.adapter.fs-mock.fixture.js")).mockNodeFs(
-    importOriginal,
-  ),
+  (await import("./gitleaks.adapter.fs-mock.fixture.js")).mockNodeFs(importOriginal),
 );
 vi.mock("node:fs/promises", async (importOriginal) =>
-  (await import("./gitleaks.adapter.fs-mock.fixture.js")).mockNodeFsPromises(
-    importOriginal,
-  ),
+  (await import("./gitleaks.adapter.fs-mock.fixture.js")).mockNodeFsPromises(importOriginal),
 );
 registerCleanup();
 
@@ -230,9 +226,7 @@ describe("runGitleaksScan", () => {
       exec: fakeExecWriting([]),
       tmpDir: tmp,
     });
-    const leftovers = readdirSync(tmp).filter((name) =>
-      name.startsWith("code-scanner-gitleaks-"),
-    );
+    const leftovers = readdirSync(tmp).filter((name) => name.startsWith("code-scanner-gitleaks-"));
     expect(leftovers).toEqual([]);
   });
 
@@ -247,11 +241,9 @@ describe("runGitleaksScan", () => {
       exec: () => Promise.reject(new Error("boom")),
       tmpDir: tmp,
     });
-    expect(
-      readdirSync(tmp).filter((name) =>
-        name.startsWith("code-scanner-gitleaks-"),
-      ),
-    ).toEqual([]);
+    expect(readdirSync(tmp).filter((name) => name.startsWith("code-scanner-gitleaks-"))).toEqual(
+      [],
+    );
   });
 
   it("sweeps an orphaned temp dir left by a killed run, keeps a fresh one", async () => {

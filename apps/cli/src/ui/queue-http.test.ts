@@ -83,16 +83,18 @@ describe("scan queue over HTTP", { timeout: 30_000 }, () => {
         status: 200,
         body: { state: "queued", position: 1 },
       });
-      expect(
-        await queueRequest(url, `api/queue/${thirdId}/cancel`, {}),
-      ).toEqual({ status: 200, body: {} });
+      expect(await queueRequest(url, `api/queue/${thirdId}/cancel`, {})).toEqual({
+        status: 200,
+        body: {},
+      });
       expect(await queueRequest(url, `api/queue/${thirdId}`)).toEqual({
         status: 200,
         body: { state: "cancelled" },
       });
-      expect(
-        await queueRequest(url, `api/queue/${thirdId}/cancel`, {}),
-      ).toMatchObject({ status: 409, body: { error: { code: "not-queued" } } });
+      expect(await queueRequest(url, `api/queue/${thirdId}/cancel`, {})).toMatchObject({
+        status: 409,
+        body: { error: { code: "not-queued" } },
+      });
       fixture.waiting[0]?.();
       await vi.waitFor(async () => {
         expect(await queueRequest(url, `api/queue/${secondId}`)).toMatchObject({
@@ -103,9 +105,10 @@ describe("scan queue over HTTP", { timeout: 30_000 }, () => {
       expect((await queueRequest(url, "api/queue")).body).toMatchObject({
         items: [],
       });
-      expect(
-        await queueRequest(url, `api/queue/${secondId}/cancel`, {}),
-      ).toMatchObject({ status: 409, body: { error: { code: "not-queued" } } });
+      expect(await queueRequest(url, `api/queue/${secondId}/cancel`, {})).toMatchObject({
+        status: 409,
+        body: { error: { code: "not-queued" } },
+      });
     });
   });
 

@@ -187,10 +187,7 @@ export const coreConfig: Linter.Config[] = [
       // disable.
       "@typescript-eslint/require-await": "error",
       "@typescript-eslint/no-empty-function": "error",
-      "@typescript-eslint/no-extraneous-class": [
-        "error",
-        { allowWithDecorator: true },
-      ],
+      "@typescript-eslint/no-extraneous-class": ["error", { allowWithDecorator: true }],
       // Promise values must not leak into void or boolean positions.
       "@typescript-eslint/no-misused-promises": "error",
       // Numbers and booleans interpolate safely; unknown, nullish, never, and
@@ -219,10 +216,7 @@ export const coreConfig: Linter.Config[] = [
       "@typescript-eslint/no-base-to-string": "error",
       // Arrow-shorthand void expressions are idiomatic handlers;
       // no-misused-promises still rejects Promise-returning handlers.
-      "@typescript-eslint/no-confusing-void-expression": [
-        "error",
-        { ignoreArrowShorthand: true },
-      ],
+      "@typescript-eslint/no-confusing-void-expression": ["error", { ignoreArrowShorthand: true }],
       // Keep the complete strict any-flow family enabled.
       "@typescript-eslint/no-unsafe-argument": "error",
       "@typescript-eslint/no-unsafe-assignment": "error",
@@ -260,18 +254,12 @@ export const coreConfig: Linter.Config[] = [
       // only (skipBlankLines + skipComments); `complexity` uses the ESLint
       // default of 20; cognitive complexity is owned by sonarjs. Only tests,
       // test harnesses and config files are exempt (overrides.ts).
-      "max-lines": [
-        "error",
-        { max: 250, skipBlankLines: true, skipComments: true },
-      ],
+      "max-lines": ["error", { max: 250, skipBlankLines: true, skipComments: true }],
       // Function budget: 40 real code lines. Big enough for a focused
       // function with a typed signature, small enough to force splitting
       // mixed concerns. Exemptions need a named override block with a
       // comment explaining why the function cannot reasonably split.
-      "max-lines-per-function": [
-        "error",
-        { max: 40, skipBlankLines: true, skipComments: true },
-      ],
+      "max-lines-per-function": ["error", { max: 40, skipBlankLines: true, skipComments: true }],
       complexity: ["error", 20],
     },
   },

@@ -54,17 +54,13 @@ const VERSION_HASH_HEX = 16;
 
 /** Env var names the detector needs (headersEnv values), sorted — the
  * preflight checklist for the composition root. */
-export const requiredEnvVars = (
-  config: CustomDetectorConfig,
-): readonly string[] =>
+export const requiredEnvVars = (config: CustomDetectorConfig): readonly string[] =>
   sortedStrings([...new Set(Object.values(config.headersEnv ?? {}))]);
 
 const sortedRecord = (
   record: Readonly<Record<string, string>> | undefined,
 ): Record<string, string> =>
-  Object.fromEntries(
-    [...Object.entries(record ?? {})].sort(([a], [b]) => compareStrings(a, b)),
-  );
+  Object.fromEntries([...Object.entries(record ?? {})].sort(([a], [b]) => compareStrings(a, b)));
 
 /**
  * Detector.version for a custom stream: adapter version + config id +

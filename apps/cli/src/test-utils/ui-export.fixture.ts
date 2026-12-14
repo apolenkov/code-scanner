@@ -4,12 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import type {
-  DetectorId,
-  Finding,
-  GroupCompleted,
-  PiFindingReview,
-} from "@codescan/core";
+import type { DetectorId, Finding, GroupCompleted, PiFindingReview } from "@codescan/core";
 import { defaultHistoryPath, openHistory } from "@codescan/history";
 import { vi } from "vitest";
 
@@ -50,8 +45,7 @@ export const storedRequestJson = (dbPath: string, scanId: string): string => {
   const db = new DatabaseSync(dbPath);
   try {
     return String(
-      db.prepare("SELECT request_json FROM scans WHERE id = ?").get(scanId)
-        ?.request_json,
+      db.prepare("SELECT request_json FROM scans WHERE id = ?").get(scanId)?.request_json,
     );
   } finally {
     db.close();
@@ -65,10 +59,7 @@ export const setStoredRequestJson = (
 ): void => {
   const db = new DatabaseSync(dbPath);
   try {
-    db.prepare("UPDATE scans SET request_json = ? WHERE id = ?").run(
-      json,
-      scanId,
-    );
+    db.prepare("UPDATE scans SET request_json = ? WHERE id = ?").run(json, scanId);
   } finally {
     db.close();
   }
@@ -133,29 +124,21 @@ export const recordGroup = (
           ...testFinding(id, path, excerpt),
           detectors: [detector],
           detectorVersion: `${detector}@1.0.0`,
-          ...(evidence.piReviews === undefined
-            ? {}
-            : { piReviews: evidence.piReviews }),
+          ...(evidence.piReviews === undefined ? {} : { piReviews: evidence.piReviews }),
         },
       ],
       errorCode: undefined,
       diagnostics: [],
       usageByDetector: new Map(),
       piCalled: evidence.piStatus === "checked",
-      ...(evidence.piStatus === undefined
-        ? {}
-        : { piStatus: evidence.piStatus }),
-      ...(evidence.piReason === undefined
-        ? {}
-        : { piReason: evidence.piReason }),
+      ...(evidence.piStatus === undefined ? {} : { piStatus: evidence.piStatus }),
+      ...(evidence.piReason === undefined ? {} : { piReason: evidence.piReason }),
       ...(evidence.piSelectionReason === undefined
         ? {}
         : { piSelectionReason: evidence.piSelectionReason }),
       perStream: new Map<DetectorId, "checked">([
         [detector, "checked"],
-        ...(evidence.piStatus === "checked"
-          ? ([["pi", "checked"]] as const)
-          : []),
+        ...(evidence.piStatus === "checked" ? ([["pi", "checked"]] as const) : []),
       ]),
     },
     resumeKeys: [`${sha256}|${detector}`],
@@ -203,13 +186,7 @@ export const recordScan = (
       ],
     },
   });
-  recordGroup(
-    store,
-    input.id,
-    `finding-${input.id}`,
-    `${input.id}.ts`,
-    input.excerpt,
-  );
+  recordGroup(store, input.id, `finding-${input.id}`, `${input.id}.ts`, input.excerpt);
   store.finishScan(
     input.id,
     "completed",

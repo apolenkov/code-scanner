@@ -74,8 +74,7 @@ interface Ctx {
   readonly planted: Map<string, string>;
 }
 
-const sha256 = (bytes: Buffer): string =>
-  createHash("sha256").update(bytes).digest("hex");
+const sha256 = (bytes: Buffer): string => createHash("sha256").update(bytes).digest("hex");
 
 const labelOf = (
   spec: FileSpec,
@@ -87,10 +86,7 @@ const labelOf = (
   caseId,
   family: item.family,
   path,
-  truth:
-    item.expectedBy.length === 0 && item.knownGap === undefined
-      ? "hard-neg"
-      : "pos",
+  truth: item.expectedBy.length === 0 && item.knownGap === undefined ? "hard-neg" : "pos",
   kind: item.kind,
   span,
   expectedBy: item.expectedBy,
@@ -118,9 +114,7 @@ const emitCase = (ctx: Ctx, item: CaseSpec, index: number): void => {
   };
   const targets = [
     { id: caseId, path: spec.path },
-    ...(spec.copyPath === undefined
-      ? []
-      : [{ id: `${caseId}@copy`, path: spec.copyPath }]),
+    ...(spec.copyPath === undefined ? [] : [{ id: `${caseId}@copy`, path: spec.copyPath }]),
   ];
   for (const target of targets) {
     ctx.planted.set(target.id, value);
@@ -157,10 +151,7 @@ const buildTextFile = (spec: FileSpec, seed: string): BuiltSpecFile => {
   const at = (placement: string): typeof indexed =>
     indexed.filter(({ item }) => (item.placement ?? "inline") === placement);
   for (const { item, index } of at("header")) emitCase(ctx, item, index);
-  ctx.lines.push(
-    ...fmt.open,
-    fmt.assign("build_serial", ctx.rng.str(DIGITS, SERIAL_DIGITS)),
-  );
+  ctx.lines.push(...fmt.open, fmt.assign("build_serial", ctx.rng.str(DIGITS, SERIAL_DIGITS)));
   const bulk = bulkTarget(spec.layout);
   if (bulk === undefined) {
     addFiller(ctx, FILLER_MIN + ctx.rng.int(FILLER_SPREAD));
@@ -184,14 +175,11 @@ const buildTextFile = (spec: FileSpec, seed: string): BuiltSpecFile => {
 const buildBinaryFile = (spec: FileSpec, seed: string): BuiltSpecFile => {
   const rng = createRng(`${seed}/${spec.id}`);
   const item = spec.cases[0];
-  if (item === undefined)
-    throw new Error(`${spec.id}: binary file needs a case`);
+  if (item === undefined) throw new Error(`${spec.id}: binary file needs a case`);
   const value = valueOf(item, rng);
   const caseId = `${spec.id}.0`;
   // Archive: the lines are those of the text file INSIDE the archive.
-  const archive = isArchiveLayout(spec.layout)
-    ? archiveOf(spec.layout, item, value)
-    : undefined;
+  const archive = isArchiveLayout(spec.layout) ? archiveOf(spec.layout, item, value) : undefined;
   const span = archive
     ? { startLine: archive.first + 1, endLine: archive.last + 1 }
     : { startLine: 1, endLine: 1 };
@@ -214,14 +202,12 @@ export const buildRecallCorpus = (seed: string): BuiltRecallCorpus => {
   }));
   return {
     files: built.flatMap(({ spec, file }) =>
-      [spec.path, ...(spec.copyPath === undefined ? [] : [spec.copyPath])].map(
-        (path) => ({
-          path,
-          bytes: file.bytes,
-          sha256: sha256(file.bytes),
-          clean: spec.cases.length === 0,
-        }),
-      ),
+      [spec.path, ...(spec.copyPath === undefined ? [] : [spec.copyPath])].map((path) => ({
+        path,
+        bytes: file.bytes,
+        sha256: sha256(file.bytes),
+        clean: spec.cases.length === 0,
+      })),
     ),
     labels: built.flatMap(({ file }) => file.labels),
     planted: new Map(built.flatMap(({ file }) => [...file.planted])),
@@ -261,10 +247,6 @@ export const writeRecallCorpus = async (
     `${built.labels.map((label) => JSON.stringify(label)).join("\n")}\n`,
     "utf8",
   );
-  await writeFile(
-    manifestPath,
-    `${JSON.stringify(manifest, null, JSON_INDENT)}\n`,
-    "utf8",
-  );
+  await writeFile(manifestPath, `${JSON.stringify(manifest, null, JSON_INDENT)}\n`, "utf8");
   return { ...built, root, repoDir, labelsPath, manifestPath };
 };

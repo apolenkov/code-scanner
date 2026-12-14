@@ -31,9 +31,7 @@ const isPreflight = (v: unknown): v is NonNullable<StreamOption["preflight"]> =>
   opt(v.reason, isString) &&
   opt(v.checkedAt, isNumber);
 
-const isToolPreflight = (
-  v: unknown,
-): v is NonNullable<StreamOption["toolPreflight"]> =>
+const isToolPreflight = (v: unknown): v is NonNullable<StreamOption["toolPreflight"]> =>
   isRecord(v) && Object.values(v).every(isPreflight);
 
 const isStreamOption = (v: unknown): v is StreamOption =>

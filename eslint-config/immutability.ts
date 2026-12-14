@@ -36,28 +36,17 @@ export const immutabilityConfig: Linter.Config[] = [
   },
   // Keep both policies when flat config replaces the generic let-ban options.
   {
-    files: [
-      "packages/core/src/{domain,application}/**/*.ts",
-      "packages/detectors/src/**/*.ts",
-    ],
+    files: ["packages/core/src/{domain,application}/**/*.ts", "packages/detectors/src/**/*.ts"],
     ignores: [...TEST_CONTOUR_IGNORES],
     rules: {
-      "no-restricted-syntax": [
-        "error",
-        mutableBindingRestriction,
-        ...importExpressionRestrictions,
-      ],
+      "no-restricted-syntax": ["error", mutableBindingRestriction, ...importExpressionRestrictions],
     },
   },
   {
     files: ["apps/cli/src/{central,pi}/**/*.ts"],
     ignores: [...TEST_CONTOUR_IGNORES],
     rules: {
-      "no-restricted-syntax": [
-        "error",
-        mutableBindingRestriction,
-        ...cliImportFormRestrictions,
-      ],
+      "no-restricted-syntax": ["error", mutableBindingRestriction, ...cliImportFormRestrictions],
     },
   },
   // Functional immutability applies to the pure domain layer. Application

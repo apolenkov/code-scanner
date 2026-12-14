@@ -1,10 +1,4 @@
-import {
-  cleanup,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DashboardApi } from "../api/dashboard-api.js";
@@ -40,10 +34,7 @@ describe("ScanDetailView", () => {
     const api = makeApi();
     vi.mocked(api.scan).mockRejectedValue(new Error("scan unavailable"));
     renderDetail(api);
-    expect(await screen.findByRole("alert")).toHaveProperty(
-      "textContent",
-      "scan unavailable",
-    );
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "scan unavailable");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
@@ -53,10 +44,7 @@ describe("ScanDetailView", () => {
       undefined as unknown as Awaited<ReturnType<DashboardApi["scan"]>>,
     );
     renderDetail(api);
-    expect(await screen.findByRole("alert")).toHaveProperty(
-      "textContent",
-      "scan not found",
-    );
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "scan not found");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
@@ -64,13 +52,9 @@ describe("ScanDetailView", () => {
     const api = makeApi(makeScanDetail({ id: "s1", status: "running" }));
     renderDetail(api, {}, () => () => undefined);
     fireEvent.click(await panelStopButton());
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Keep running" }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: "Keep running" }));
     expect(api.stopScan).not.toHaveBeenCalled();
-    expect(
-      await screen.findByRole("button", { name: /stop scan/i }),
-    ).toBeDefined();
+    expect(await screen.findByRole("button", { name: /stop scan/i })).toBeDefined();
   });
 
   it("renders the header and the catalog", async () => {
@@ -90,9 +74,7 @@ describe("ScanDetailView", () => {
         makeApi(
           makeScanDetail({
             id: "s1",
-            ...(marker === undefined
-              ? {}
-              : { cachePermissionsWarning: marker }),
+            ...(marker === undefined ? {} : { cachePermissionsWarning: marker }),
           }),
         ),
       );
@@ -109,33 +91,25 @@ describe("ScanDetailView", () => {
 
   it("keeps the findings table in a closed block until a filter opens it", async () => {
     renderDetail(makeApi());
-    const closed = (await screen.findByText("All findings (table)")).closest(
-      "details",
-    );
+    const closed = (await screen.findByText("All findings (table)")).closest("details");
     expect(closed?.open).toBe(false);
     cleanup();
     renderDetail(makeApi(), { severity: "high" });
-    const open = (await screen.findByText("All findings (table)")).closest(
-      "details",
-    );
+    const open = (await screen.findByText("All findings (table)")).closest("details");
     expect(open?.open).toBe(true);
   });
 
   it("places the file tree above the findings catalog", async () => {
     const { container } = renderDetail(makeApi());
     await screen.findByRole("tree", { name: "File tree" });
-    const section = container.querySelector(
-      'section[aria-label="scan detail"]',
-    );
+    const section = container.querySelector('section[aria-label="scan detail"]');
     if (section === null) throw new Error("scan detail not rendered");
-    const order = [...section.querySelectorAll("section[aria-label]")].map(
-      (node) => node.getAttribute("aria-label"),
+    const order = [...section.querySelectorAll("section[aria-label]")].map((node) =>
+      node.getAttribute("aria-label"),
     );
     expect(order).toContain("Files");
     expect(order).toContain("findings catalog");
-    expect(order.indexOf("Files")).toBeLessThan(
-      order.indexOf("findings catalog"),
-    );
+    expect(order.indexOf("Files")).toBeLessThan(order.indexOf("findings catalog"));
   });
 
   it("sends problem-spots overflow into the tree Errors filter", async () => {
@@ -157,11 +131,9 @@ describe("ScanDetailView", () => {
         name: /show errors in the file tree/,
       }),
     );
-    expect(
-      screen
-        .getByRole("button", { name: "Errors" })
-        .getAttribute("aria-pressed"),
-    ).toBe("true");
+    expect(screen.getByRole("button", { name: "Errors" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
   });
 
   it("routes the tree search through the tq url parameter", async () => {
@@ -177,9 +149,7 @@ describe("ScanDetailView", () => {
     const repoName = "synthetic-repository".repeat(12);
     const targetDir = `/synthetic/${"nested-directory/".repeat(12)}${repoName}`;
     const head = "a".repeat(64);
-    const api = makeApi(
-      makeScanDetail({ id: "s1", repoName, targetDir, head }),
-    );
+    const api = makeApi(makeScanDetail({ id: "s1", repoName, targetDir, head }));
     renderDetail(api);
     await screen.findByText(targetDir);
 
@@ -191,9 +161,7 @@ describe("ScanDetailView", () => {
     expect(within(header).getByText(head).textContent).toBe(head);
     expect(header.classList.contains("wrap-anywhere")).toBe(true);
 
-    fireEvent.click(
-      within(header).getByRole("button", { name: "Export report" }),
-    );
+    fireEvent.click(within(header).getByRole("button", { name: "Export report" }));
     await waitFor(() => expect(api.exportReport).toHaveBeenCalledWith("s1"));
   });
 

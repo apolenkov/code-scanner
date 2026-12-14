@@ -7,10 +7,7 @@ import type { ViewerFinding } from "@codescan/viewer";
 import { useEffect, useRef, useState } from "react";
 
 import type { DashboardApi } from "../../api/dashboard-api.js";
-import {
-  type ContextSession,
-  useFindingContext,
-} from "../../hooks/use-finding-context.js";
+import { type ContextSession, useFindingContext } from "../../hooks/use-finding-context.js";
 import { extractFoundValue } from "../../model/context-window.js";
 import { ContextSwitch } from "./context-switch.js";
 import { FoundLine } from "./found-line.js";
@@ -108,18 +105,11 @@ const useFound = (
   finding: ViewerFinding,
   ctx: Ctx,
 ): { readonly value: string | null; readonly loaded: boolean } => ({
-  value:
-    ctx.data === undefined
-      ? null
-      : extractFoundValue(finding.excerpt, ctx.data, finding.span),
+  value: ctx.data === undefined ? null : extractFoundValue(finding.excerpt, ctx.data, finding.span),
   loaded: ctx.status === "loaded",
 });
 
-const useToggle = (
-  finding: ViewerFinding,
-  ctx: Ctx,
-  gate: Gate,
-): (() => void) => {
+const useToggle = (finding: ViewerFinding, ctx: Ctx, gate: Gate): (() => void) => {
   const confirmed = gate.confirmed;
   return () => {
     if (ctx.status !== "idle") {
@@ -177,20 +167,8 @@ interface ContextPartProps {
   readonly open: boolean;
 }
 
-export const ContextPart = ({
-  deps,
-  finding,
-  path,
-  line,
-  open,
-}: ContextPartProps) => {
-  const ctx = useFindingContext(
-    deps.api,
-    deps.scanId,
-    path,
-    line,
-    deps.session,
-  );
+export const ContextPart = ({ deps, finding, path, line, open }: ContextPartProps) => {
+  const ctx = useFindingContext(deps.api, deps.scanId, path, line, deps.session);
   const gate = useGate(ctx.load);
   useResetOnClose(open, ctx.reset);
   useAutoLoad(open, deps.available, finding, ctx.status, ctx.load);

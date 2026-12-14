@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  candidateKey,
-  FIO_STOPLIST,
-  rosterKeysOf,
-  scanTextForNames,
-} from "./fio-rules.js";
+import { candidateKey, FIO_STOPLIST, rosterKeysOf, scanTextForNames } from "./fio-rules.js";
 
 const excerpts = (text: string): readonly string[] =>
   scanTextForNames(text).map((match) => match.excerpt);
@@ -20,9 +15,7 @@ describe("scanTextForNames: three pattern families", () => {
   });
 
   it("catches 'I. O. Surname'", () => {
-    expect(excerpts("Ревью от И. П. Сидоров получено")).toContain(
-      "И. П. Сидоров",
-    );
+    expect(excerpts("Ревью от И. П. Сидоров получено")).toContain("И. П. Сидоров");
   });
 
   it("catches 'Name Surname'", () => {
@@ -30,9 +23,7 @@ describe("scanTextForNames: three pattern families", () => {
   });
 
   it("catches a hyphenated surname", () => {
-    expect(excerpts("Контакт: Салтыков-Щедрин М. Е.")).toContain(
-      "Салтыков-Щедрин М. Е.",
-    );
+    expect(excerpts("Контакт: Салтыков-Щедрин М. Е.")).toContain("Салтыков-Щедрин М. Е.");
   });
 
   it("does not catch a name inside a latin word (boundary)", () => {
@@ -70,10 +61,7 @@ describe("scanTextForNames: dedup span", () => {
     // of current patterns can produce the same span — surname-initials
     // excerpts end with '.', the others with a word — so the key exists
     // defensively for future patterns; this pins the overlap contract.)
-    expect(excerpts("Иван Смирнов Петров")).toEqual([
-      "Иван Смирнов",
-      "Смирнов Петров",
-    ]);
+    expect(excerpts("Иван Смирнов Петров")).toEqual(["Иван Смирнов", "Смирнов Петров"]);
   });
 });
 

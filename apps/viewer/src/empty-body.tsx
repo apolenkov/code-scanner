@@ -7,10 +7,7 @@ export const EmptyBody = ({
 }) => (
   <tbody className="max-sm:block">
     <tr className="max-sm:block">
-      <td
-        colSpan={columns}
-        className="max-sm:block px-4 py-8 text-center text-sm text-zinc-300"
-      >
+      <td colSpan={columns} className="max-sm:block px-4 py-8 text-center text-sm text-zinc-300">
         No findings match the filter.
         {onClearFilters !== undefined && (
           <>

@@ -13,11 +13,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import {
-  defaultHistoryPath,
-  HISTORY_SCHEMA_VERSION,
-  openHistory,
-} from "./index.js";
+import { defaultHistoryPath, HISTORY_SCHEMA_VERSION, openHistory } from "./index.js";
 import {
   completedGroup,
   dbPathIn,
@@ -33,9 +29,7 @@ registerCleanup();
 
 describe("defaultHistoryPath", () => {
   it("points at ~/.code-scanner/history.db", () => {
-    expect(defaultHistoryPath()).toBe(
-      join(homedir(), ".code-scanner", "history.db"),
-    );
+    expect(defaultHistoryPath()).toBe(join(homedir(), ".code-scanner", "history.db"));
   });
 });
 
@@ -123,9 +117,7 @@ describe("history path safety", () => {
     mkdirSync(realDir, { recursive: true });
     symlinkSync(realDir, join(dir, "link"), "dir");
 
-    expect(() => openHistory(join(dir, "link", "history.db"))).toThrow(
-      /unsafe/,
-    );
+    expect(() => openHistory(join(dir, "link", "history.db"))).toThrow(/unsafe/);
     // The guard must fire before anything is created in the link target.
     expect(readdirSync(realDir)).toEqual([]);
   });
@@ -253,9 +245,7 @@ describe("completedKeys", () => {
     stores.splice(0);
 
     const second = openStore(dbPath);
-    expect(second.completedKeys("scan-1")).toEqual(
-      new Set(["h|oss", "h|pi", "path:x.bin|oss"]),
-    );
+    expect(second.completedKeys("scan-1")).toEqual(new Set(["h|oss", "h|pi", "path:x.bin|oss"]));
   });
 });
 
@@ -286,9 +276,7 @@ describe("updateProgress / finishScan", () => {
       perStream: { agw: { checked: 1, skipped: 0, errors: 0 } },
       streamActivity: { agw: 42 },
     });
-    expect(store.updateProgress("scan-1", 1, 3, undefined, snapshot)).toBe(
-      true,
-    );
+    expect(store.updateProgress("scan-1", 1, 3, undefined, snapshot)).toBe(true);
     expect(store.getScan("scan-1")?.progress).toEqual(JSON.parse(snapshot));
   });
 
@@ -325,13 +313,8 @@ describe("listScans", () => {
     store.openScan(scanInput({ id: "s2", startedAt: 2000 }));
     store.openScan(scanInput({ id: "s3", startedAt: 3000 }));
 
-    expect(store.listScans({ limit: 2, offset: 0 }).map((s) => s.id)).toEqual([
-      "s3",
-      "s2",
-    ]);
-    expect(store.listScans({ limit: 2, offset: 2 }).map((s) => s.id)).toEqual([
-      "s1",
-    ]);
+    expect(store.listScans({ limit: 2, offset: 0 }).map((s) => s.id)).toEqual(["s3", "s2"]);
+    expect(store.listScans({ limit: 2, offset: 2 }).map((s) => s.id)).toEqual(["s1"]);
   });
 
   it("filters by targetDir", () => {

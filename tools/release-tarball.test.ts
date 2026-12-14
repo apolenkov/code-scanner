@@ -22,14 +22,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { checkTarHeaders, RELEASE_TAR_FLAGS } from "./release-archive-check.js";
 import { tarArchive, tarHeader } from "./release-tar.fixture.js";
-import {
-  checkVersions,
-  cli,
-  main,
-  RELEASE_DIR,
-  releaseName,
-  verify,
-} from "./release-tarball.js";
+import { checkVersions, cli, main, RELEASE_DIR, releaseName, verify } from "./release-tarball.js";
 
 // Only pnpm deploy, git and the built CLI are stubbed; tar is the real one.
 const exec = vi.hoisted(() => vi.fn());
@@ -41,9 +34,7 @@ vi.mock("node:child_process", async (importOriginal) => ({
 describe("the script under plain node", () => {
   it("resolves its imports without a bundler", async () => {
     const { spawnSync: spawn } =
-      await vi.importActual<typeof import("node:child_process")>(
-        "node:child_process",
-      );
+      await vi.importActual<typeof import("node:child_process")>("node:child_process");
     const run = spawn(
       process.execPath,
       [join(import.meta.dirname, "release-tarball.ts"), "verify", "x.tgz"],
@@ -97,8 +88,7 @@ const OLD_TIME = 1_600_000_000;
 /** Sets atime and mtime on a tree, as the release script does before packing. */
 const stamp = (path: string, seconds: number): void => {
   const stat = lstatSync(path);
-  if (stat.isDirectory())
-    for (const entry of readdirSync(path)) stamp(join(path, entry), seconds);
+  if (stat.isDirectory()) for (const entry of readdirSync(path)) stamp(join(path, entry), seconds);
   const time = new Date(seconds * 1000);
   if (stat.isSymbolicLink()) lutimesSync(path, time, time);
   else utimesSync(path, time, time);
@@ -120,8 +110,7 @@ const entryMtimes = (archive: Buffer): number[] => {
     const header = tar.subarray(offset, offset + 512);
     if (header.every((byte) => byte === 0)) break;
     const type = header.toString("ascii", 156, 157);
-    if (!["x", "g", "L", "K"].includes(type))
-      times.push(octalField(header, 136, 148));
+    if (!["x", "g", "L", "K"].includes(type)) times.push(octalField(header, 136, 148));
     const size = octalField(header, 124, 136);
     offset += 512 + Math.ceil(size / 512) * 512;
   }
@@ -129,11 +118,7 @@ const entryMtimes = (archive: Buffer): number[] => {
 };
 
 /** Synthetic stand-in for the built CLI: reports `version`, finds one secret. */
-const fakeCli = (
-  version: string,
-  scanExit = 1,
-  scanOut = "1 finding",
-): string =>
+const fakeCli = (version: string, scanExit = 1, scanOut = "1 finding"): string =>
   `#!/bin/sh
 case "$1" in
   --version) echo ${version} ;;
@@ -256,8 +241,7 @@ describe("release archive", () => {
           pack({
             ...good,
             "dist/home/components/a.js": "x\n",
-            "node_modules/.pnpm/@codescan+core@file++++tmp+nursing-home+core_x/a.js":
-              "x\n",
+            "node_modules/.pnpm/@codescan+core@file++++tmp+nursing-home+core_x/a.js": "x\n",
           }),
         );
       }).not.toThrow();
@@ -306,14 +290,8 @@ describe("release archive", () => {
     const makeRepo = (cliVersion = VERSION, rootVersion = VERSION): string => {
       const repo = join(tmp, "repo");
       mkdirSync(join(repo, "apps/cli"), { recursive: true });
-      writeFileSync(
-        join(repo, "package.json"),
-        JSON.stringify({ version: rootVersion }),
-      );
-      writeFileSync(
-        join(repo, "apps/cli/package.json"),
-        JSON.stringify({ version: cliVersion }),
-      );
+      writeFileSync(join(repo, "package.json"), JSON.stringify({ version: rootVersion }));
+      writeFileSync(join(repo, "apps/cli/package.json"), JSON.stringify({ version: cliVersion }));
       return repo;
     };
 
@@ -328,50 +306,48 @@ describe("release archive", () => {
       commitSeconds = COMMIT_TIME,
       commitError?: Error,
     ): void => {
-      exec.mockImplementation(
-        (file: string, args: string[], options?: object): string => {
-          if (file === "git") {
-            if (args[0] === "log") {
-              if (commitError !== undefined) throw commitError;
-              return `${String(commitSeconds)}\n`;
-            }
-            if (tag === null) throw new Error("no tag on HEAD");
-            return `${tag}\n`;
+      exec.mockImplementation((file: string, args: string[], options?: object): string => {
+        if (file === "git") {
+          if (args[0] === "log") {
+            if (commitError !== undefined) throw commitError;
+            return `${String(commitSeconds)}\n`;
           }
-          if (file === "pnpm") {
-            const root = String(args.at(-1));
-            mkdirSync(join(root, "dist/apps/cli/src"), { recursive: true });
-            mkdirSync(join(root, "node_modules/.pnpm"), { recursive: true });
-            writeFileSync(
-              join(root, "dist/apps/cli/src/cli.js"),
-              `const [cmd] = process.argv.slice(2);
+          if (tag === null) throw new Error("no tag on HEAD");
+          return `${tag}\n`;
+        }
+        if (file === "pnpm") {
+          const root = String(args.at(-1));
+          mkdirSync(join(root, "dist/apps/cli/src"), { recursive: true });
+          mkdirSync(join(root, "node_modules/.pnpm"), { recursive: true });
+          writeFileSync(
+            join(root, "dist/apps/cli/src/cli.js"),
+            `const [cmd] = process.argv.slice(2);
 if (cmd === "--version") console.log("${VERSION}");
 else { console.log("1 finding"); process.exitCode = 1; }
 `,
-            );
-            writeFileSync(
-              join(root, "package.json"),
-              JSON.stringify({ name: "cli", dependencies: { a: "file:/x" } }),
-            );
-            for (const junk of [
-              "pnpm-lock.yaml",
-              "pnpm-workspace.yaml",
-              "node_modules/.modules.yaml",
-              "node_modules/.pnpm/lock.yaml",
-            ])
-              writeFileSync(join(root, junk), "junk\n");
-            symlinkSync("package.json", join(root, "linked.json"));
-            stamp(root, OLD_TIME);
-            return "";
-          }
-          if (file === "tar") {
-            const r = spawnSync(file, args, options);
-            if (r.status !== 0) throw new Error("tar failed");
-            return "";
-          }
-          return `${printedVersion}\n`;
-        },
-      );
+          );
+          writeFileSync(
+            join(root, "package.json"),
+            JSON.stringify({ name: "cli", dependencies: { a: "file:/x" } }),
+          );
+          for (const junk of [
+            "pnpm-lock.yaml",
+            "pnpm-workspace.yaml",
+            "node_modules/.modules.yaml",
+            "node_modules/.pnpm/lock.yaml",
+          ])
+            writeFileSync(join(root, junk), "junk\n");
+          symlinkSync("package.json", join(root, "linked.json"));
+          stamp(root, OLD_TIME);
+          return "";
+        }
+        if (file === "tar") {
+          const r = spawnSync(file, args, options);
+          if (r.status !== 0) throw new Error("tar failed");
+          return "";
+        }
+        return `${printedVersion}\n`;
+      });
     };
 
     it("stages a trimmed release and packs an archive that verify accepts", () => {
@@ -395,17 +371,13 @@ else { console.log("1 finding"); process.exitCode = 1; }
       expect(readFileSync(join(staged, "VERSION"), "utf8")).toBe("1.2.3\n");
       for (const junk of ["pnpm-lock.yaml", "pnpm-workspace.yaml"])
         expect(existsSync(join(staged, junk))).toBe(false);
-      expect(existsSync(join(staged, "node_modules/.pnpm/lock.yaml"))).toBe(
-        false,
-      );
-      expect(
-        JSON.parse(readFileSync(join(staged, "package.json"), "utf8")),
-      ).toEqual({ name: "cli" });
+      expect(existsSync(join(staged, "node_modules/.pnpm/lock.yaml"))).toBe(false);
+      expect(JSON.parse(readFileSync(join(staged, "package.json"), "utf8"))).toEqual({
+        name: "cli",
+      });
 
       const archive = join(repo, RELEASE_DIR, `${NAME}.tgz`);
-      expect(vi.mocked(console.log)).toHaveBeenCalledWith(
-        `release-tarball: ${archive}`,
-      );
+      expect(vi.mocked(console.log)).toHaveBeenCalledWith(`release-tarball: ${archive}`);
       verify(archive);
     });
 
@@ -488,12 +460,7 @@ else { console.log("1 finding"); process.exitCode = 1; }
 
     it("fails when git cannot report the commit time", () => {
       const repo = makeRepo();
-      stubTools(
-        VERSION,
-        `v${VERSION}`,
-        COMMIT_TIME,
-        new Error("git log failed"),
-      );
+      stubTools(VERSION, `v${VERSION}`, COMMIT_TIME, new Error("git log failed"));
       expect(() => {
         main(repo);
       }).toThrow("git log failed");
@@ -531,10 +498,7 @@ else { console.log("1 finding"); process.exitCode = 1; }
       });
       const repo = join(tmp, "repo");
       mkdirSync(join(repo, "apps/cli"), { recursive: true });
-      writeFileSync(
-        join(repo, "apps/cli/package.json"),
-        JSON.stringify({ version: VERSION }),
-      );
+      writeFileSync(join(repo, "apps/cli/package.json"), JSON.stringify({ version: VERSION }));
       expect(cli([], repo)).toBe(1);
       expect(errors()).toContain("release-tarball: stubbed pnpm failed");
     });
@@ -545,10 +509,7 @@ else { console.log("1 finding"); process.exitCode = 1; }
       });
       const repo = join(tmp, "repo");
       mkdirSync(join(repo, "apps/cli"), { recursive: true });
-      writeFileSync(
-        join(repo, "apps/cli/package.json"),
-        JSON.stringify({ version: VERSION }),
-      );
+      writeFileSync(join(repo, "apps/cli/package.json"), JSON.stringify({ version: VERSION }));
       expect(cli([], repo)).toBe(1);
       expect(errors()).toContain("release-tarball: boom");
     });

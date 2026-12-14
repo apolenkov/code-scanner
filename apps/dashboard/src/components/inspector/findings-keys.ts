@@ -6,8 +6,7 @@
 const CARD_SELECTOR = "[data-finding-card]";
 const SUMMARY_SELECTOR = "summary[data-finding-summary]";
 const CONTEXT_BUTTON_SELECTOR = "button[data-context-button]";
-const EXPANDED_BUTTON_SELECTOR =
-  'button[data-context-button][aria-expanded="true"]';
+const EXPANDED_BUTTON_SELECTOR = 'button[data-context-button][aria-expanded="true"]';
 const EDITABLE_SELECTOR =
   'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 
@@ -23,11 +22,7 @@ const focusedSummary = (target: Element): HTMLElement | null => {
   return card?.querySelector<HTMLElement>(SUMMARY_SELECTOR) ?? null;
 };
 
-const focusSummary = (
-  container: HTMLElement,
-  target: Element,
-  step: number,
-): boolean => {
+const focusSummary = (container: HTMLElement, target: Element, step: number): boolean => {
   const summaries = findingSummaries(container);
   const focused = focusedSummary(target);
   const at = focused === null ? -1 : summaries.indexOf(focused);
@@ -47,8 +42,7 @@ const pressButton = (
   target: Element,
   selector: string,
 ): HTMLButtonElement | null => {
-  const card =
-    target.closest(CARD_SELECTOR) ?? container.querySelector(CARD_SELECTOR);
+  const card = target.closest(CARD_SELECTOR) ?? container.querySelector(CARD_SELECTOR);
   return card?.querySelector<HTMLButtonElement>(selector) ?? null;
 };
 
@@ -93,10 +87,7 @@ const KEY_ACTIONS: Readonly<Record<string, typeof showContext>> = {
 };
 
 /** Container key handler (native listener): handles one key, else ignores. */
-export const handleFindingsKeyDown = (
-  container: HTMLElement,
-  event: KeyboardEvent,
-): void => {
+export const handleFindingsKeyDown = (container: HTMLElement, event: KeyboardEvent): void => {
   if (!isPlainKey(event) || isEditableTarget(event.target)) {
     return;
   }

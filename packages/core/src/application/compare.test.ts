@@ -36,9 +36,15 @@ describe("compareStrings", () => {
 
 describe("sortedStrings", () => {
   it("returns the values in code-unit order", () => {
-    expect(sortedStrings(["b", "я", "a", "Z", "ё", "\u{1F600}", "～"])).toEqual(
-      ["Z", "a", "b", "я", "ё", "\u{1F600}", "～"],
-    );
+    expect(sortedStrings(["b", "я", "a", "Z", "ё", "\u{1F600}", "～"])).toEqual([
+      "Z",
+      "a",
+      "b",
+      "я",
+      "ё",
+      "\u{1F600}",
+      "～",
+    ]);
   });
 
   it("returns a sorted copy and leaves the input untouched", () => {

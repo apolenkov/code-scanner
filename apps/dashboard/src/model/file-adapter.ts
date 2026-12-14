@@ -18,12 +18,9 @@ const KNOWN_SKIP_REASONS: Readonly<Record<SkipReason, true>> = {
   untracked: true,
 };
 
-const VALID_SKIP_REASONS: ReadonlySet<string> = new Set(
-  Object.keys(KNOWN_SKIP_REASONS),
-);
+const VALID_SKIP_REASONS: ReadonlySet<string> = new Set(Object.keys(KNOWN_SKIP_REASONS));
 
-const isSkipReason = (value: string): value is SkipReason =>
-  VALID_SKIP_REASONS.has(value);
+const isSkipReason = (value: string): value is SkipReason => VALID_SKIP_REASONS.has(value);
 
 const skipReasonFor = (value: string | undefined): SkipReason => {
   if (value === undefined) {
@@ -43,30 +40,20 @@ export const toViewerFileVerdicts = (
   const findingIdsByPath = new Map<string, string[]>();
   for (const finding of findings) {
     for (const path of finding.paths) {
-      findingIdsByPath.set(path, [
-        ...(findingIdsByPath.get(path) ?? []),
-        finding.id,
-      ]);
+      findingIdsByPath.set(path, [...(findingIdsByPath.get(path) ?? []), finding.id]);
     }
   }
 
-  return rows.map((row) =>
-    mapFileRow(row, findingIdsByPath.get(row.path) ?? []),
-  );
+  return rows.map((row) => mapFileRow(row, findingIdsByPath.get(row.path) ?? []));
 };
 
-const mapFileRow = (
-  row: ApiFileRow,
-  findingIds: readonly string[],
-): ViewerFile => {
+const mapFileRow = (row: ApiFileRow, findingIds: readonly string[]): ViewerFile => {
   const common = {
     path: row.path,
     sha256: row.sha256,
     ...(row.piStatus === undefined ? {} : { piStatus: row.piStatus }),
     ...(row.piReason === undefined ? {} : { piReason: row.piReason }),
-    ...(row.piSelectionReason === undefined
-      ? {}
-      : { piSelectionReason: row.piSelectionReason }),
+    ...(row.piSelectionReason === undefined ? {} : { piSelectionReason: row.piSelectionReason }),
   };
   switch (row.verdict) {
     case "flagged":

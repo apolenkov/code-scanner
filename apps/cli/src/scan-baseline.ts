@@ -12,32 +12,12 @@ import { createHmac } from "node:crypto";
 import { realpath } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 
-import type {
-  Finding,
-  KeyDigest,
-  MaskEdge,
-  ResolvedScanConfig,
-  ScanOutcome,
-} from "@codescan/core";
-import {
-  baselineKeysOf,
-  DEFAULT_MASK_EDGE,
-  maskSecret,
-  suppressedFindings,
-} from "@codescan/core";
+import type { Finding, KeyDigest, MaskEdge, ResolvedScanConfig, ScanOutcome } from "@codescan/core";
+import { baselineKeysOf, DEFAULT_MASK_EDGE, maskSecret, suppressedFindings } from "@codescan/core";
 
 import type { ScanArgs } from "./args.js";
-import {
-  BaselineFileError,
-  readBaselineFile,
-  writeBaselineFile,
-} from "./baseline-file.js";
-import {
-  EXIT_CHECK_ERRORS,
-  EXIT_CLEAN,
-  EXIT_ERROR,
-  EXIT_FINDINGS,
-} from "./exit-codes.js";
+import { BaselineFileError, readBaselineFile, writeBaselineFile } from "./baseline-file.js";
+import { EXIT_CHECK_ERRORS, EXIT_CLEAN, EXIT_ERROR, EXIT_FINDINGS } from "./exit-codes.js";
 import type { Io } from "./io.js";
 import { isInsideDir } from "./report-paths.js";
 import { warnCheckErrors, warnSkippedFiles } from "./scan-check-errors.js";
@@ -72,14 +52,8 @@ const digestFromEnv = (io: Io): KeyDigest | undefined => {
 /** Under `--reveal` the excerpt is the raw value: keys are taken from its
  * masked form at the run's mask width, so they match a normal run of that
  * width and never hash the plaintext. */
-const maskedForBaseline = (
-  finding: Finding,
-  reveal: boolean,
-  maskEdge?: MaskEdge,
-): Finding =>
-  reveal
-    ? { ...finding, excerpt: maskSecret(finding.excerpt, maskEdge) }
-    : finding;
+const maskedForBaseline = (finding: Finding, reveal: boolean, maskEdge?: MaskEdge): Finding =>
+  reveal ? { ...finding, excerpt: maskSecret(finding.excerpt, maskEdge) } : finding;
 
 /** How many findings the accepted keys cover. Decided once per run: every
  * match spends an accepted occurrence, so the report line and the exit code
@@ -133,9 +107,7 @@ export const prepareBaseline = async (
   return {
     digest,
     ...(accepted === undefined ? {} : { accepted }),
-    ...(args.writeBaselinePath === undefined
-      ? {}
-      : { writePath: args.writeBaselinePath }),
+    ...(args.writeBaselinePath === undefined ? {} : { writePath: args.writeBaselinePath }),
   };
 };
 
@@ -181,23 +153,14 @@ export const baselineSuppressed = (
     baseline.digest,
     maskEdge,
   );
-  warnUnmatchedBaseline(
-    baseline.accepted,
-    suppressed,
-    findings.length,
-    io,
-    maskEdge,
-  );
+  warnUnmatchedBaseline(baseline.accepted, suppressed, findings.length, io, maskEdge);
   return suppressed;
 };
 
 /** A baseline inside the scanned tree can be edited by whoever edits the
  * code, so it can hide findings: warn, never fail. Best effort: an
  * unresolvable path is reported by the read or write itself. */
-export const warnBaselineInsideTree = async (
-  args: ScanArgs,
-  io: Io,
-): Promise<void> => {
+export const warnBaselineInsideTree = async (args: ScanArgs, io: Io): Promise<void> => {
   const target = await realpath(resolve(args.target)).catch(() => undefined);
   for (const path of [args.baselinePath, args.writeBaselinePath]) {
     if (path === undefined || target === undefined) continue;
@@ -259,12 +222,7 @@ export const exitCodeFor = async (
   warnCheckErrors(outcome.files, io);
   const skipped = warnSkippedFiles(outcome.coverage, config.failOnSkip, io);
   if (
-    !(await recordBaseline(
-      baseline?.writePath,
-      baseline?.digest,
-      { ...outcome, findings },
-      io,
-    ))
+    !(await recordBaseline(baseline?.writePath, baseline?.digest, { ...outcome, findings }, io))
   ) {
     return EXIT_ERROR;
   }
@@ -272,7 +230,6 @@ export const exitCodeFor = async (
   if (open && !config.noFail) return EXIT_FINDINGS;
   const unchecked =
     outcome.status !== "completed" ||
-    (!config.allowCheckErrors &&
-      outcome.files.some((file) => file.verdict === "error"));
+    (!config.allowCheckErrors && outcome.files.some((file) => file.verdict === "error"));
   return unchecked || skipped ? EXIT_CHECK_ERRORS : EXIT_CLEAN;
 };

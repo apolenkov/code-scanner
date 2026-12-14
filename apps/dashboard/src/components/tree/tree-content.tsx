@@ -31,17 +31,13 @@ const EmptyTreeContent = () => (
   </p>
 );
 
-const EmptyFilter = () => (
-  <p className="py-8 text-sm text-ink-2">No files match this filter.</p>
-);
+const EmptyFilter = () => <p className="py-8 text-sm text-ink-2">No files match this filter.</p>;
 
 const bodyExtrasOf = (props: TreeContentProps) => ({
   ...(props.plannedByFolder === undefined || props.plannedByFolder === null
     ? {}
     : { plannedByFolder: props.plannedByFolder }),
-  ...(props.selectedStreams === undefined
-    ? {}
-    : { selectedStreams: props.selectedStreams }),
+  ...(props.selectedStreams === undefined ? {} : { selectedStreams: props.selectedStreams }),
   ...(props.ossTools === undefined ? {} : { ossTools: props.ossTools }),
 });
 

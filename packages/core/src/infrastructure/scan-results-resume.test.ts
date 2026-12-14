@@ -9,10 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { Detector } from "../application/detector.port.js";
 import type { FileItemResult } from "../application/file-source.port.js";
 import { normalizeFinding } from "../application/fusion.service.js";
-import type {
-  GroupCompleted,
-  ScanDeps,
-} from "../application/scan-orchestrator.js";
+import type { GroupCompleted, ScanDeps } from "../application/scan-orchestrator.js";
 import { runScan } from "../application/scan-orchestrator.js";
 import type { Finding } from "../domain/finding.js";
 import type { DetectorId } from "../domain/finding-kind.js";
@@ -47,9 +44,7 @@ describe("stored detector results", () => {
       ["b.ts", { text: "b" }],
     ]);
     const stored = finding("a.ts", "internal-domain", 2, "oss");
-    const oss = detectorStub("oss", () =>
-      okResult([rawFinding("internal-domain", 1, "oss@test")]),
-    );
+    const oss = detectorStub("oss", () => okResult([rawFinding("internal-domain", 1, "oss@test")]));
     const out = await runScan(
       { ...BASE_CONFIG, streams: ["oss"] },
       {
@@ -72,9 +67,7 @@ describe("stored detector results", () => {
 
   it("a stored empty findings array is confirmed-clean evidence — no detector call", async () => {
     const files = new Map([["a.ts", { text: "a" }]]);
-    const oss = detectorStub("oss", () =>
-      okResult([rawFinding("internal-domain", 1, "oss@test")]),
-    );
+    const oss = detectorStub("oss", () => okResult([rawFinding("internal-domain", 1, "oss@test")]));
     const out = await runScan(
       { ...BASE_CONFIG, streams: ["oss"] },
       {
@@ -89,9 +82,7 @@ describe("stored detector results", () => {
 
   it("a missing stored result is not clean evidence — the detector re-runs", async () => {
     const files = new Map([["a.ts", { text: "a" }]]);
-    const oss = detectorStub("oss", () =>
-      okResult([rawFinding("internal-domain", 1, "oss@test")]),
-    );
+    const oss = detectorStub("oss", () => okResult([rawFinding("internal-domain", 1, "oss@test")]));
     const out = await runScan(
       { ...BASE_CONFIG, streams: ["oss"] },
       {
@@ -112,8 +103,7 @@ describe("stored detector results", () => {
         ...base,
         detectors: [oss],
         fileSource: {
-          read: (): Promise<FileItemResult> =>
-            Promise.resolve({ ok: false, reason: "size" }),
+          read: (): Promise<FileItemResult> => Promise.resolve({ ok: false, reason: "size" }),
         },
         resume: {
           completed: resumeMap([["path:large.bin|oss", []]]),
@@ -226,10 +216,7 @@ describe("active-group re-read", () => {
             reads.set(e.path, count);
             if (count === 1) return base.fileSource.read(e, o);
             activeSecondPassReads += 1;
-            maxSecondPassReads = Math.max(
-              maxSecondPassReads,
-              activeSecondPassReads,
-            );
+            maxSecondPassReads = Math.max(maxSecondPassReads, activeSecondPassReads);
             await new Promise((resolve) => setTimeout(resolve, 1));
             const result = await base.fileSource.read(e, o);
             activeSecondPassReads -= 1;
@@ -385,18 +372,14 @@ describe("deterministic ordering", () => {
       { ...BASE_CONFIG, streams: ["oss"] },
       mkDeps(
         entries,
-        detectorStub("oss", () =>
-          okResult([rawFinding("internal-domain", 1, "oss@test")]),
-        ),
+        detectorStub("oss", () => okResult([rawFinding("internal-domain", 1, "oss@test")])),
       ),
     );
     const two = await runScan(
       { ...BASE_CONFIG, streams: ["oss"] },
       mkDeps(
         [...entries].reverse(),
-        detectorStub("oss", () =>
-          okResult([rawFinding("internal-domain", 1, "oss@test")]),
-        ),
+        detectorStub("oss", () => okResult([rawFinding("internal-domain", 1, "oss@test")])),
       ),
     );
     expect(one.files).toEqual(two.files);

@@ -29,12 +29,7 @@ const EXTCHECK_OPTION: StreamOption = {
   label: "extcheck",
   kind: "detector",
 };
-const OPTIONS: readonly StreamOption[] = [
-  AGW_OPTION,
-  PI_OPTION,
-  OSS_OPTION,
-  EXTCHECK_OPTION,
-];
+const OPTIONS: readonly StreamOption[] = [AGW_OPTION, PI_OPTION, OSS_OPTION, EXTCHECK_OPTION];
 
 const idsOf = (options: readonly StreamOption[]): readonly string[] =>
   options.map((option) => option.id);
@@ -192,10 +187,7 @@ describe("findMissingStreams", () => {
       streams: ["agw"],
       request: { streams: ["agw"] },
       addedStreams: [{ detectorId: "oss", at: 110 }],
-      runs: [
-        baseRun(),
-        streamRun(2, "failed", { detectorId: "oss", streamKey: "oss:fio" }),
-      ],
+      runs: [baseRun(), streamRun(2, "failed", { detectorId: "oss", streamKey: "oss:fio" })],
     });
     expect(idsOf(findMissingStreams(scan, OPTIONS))).toEqual(
       expect.arrayContaining(["oss:gitleaks", "oss:fio"]),
@@ -275,10 +267,7 @@ describe("findMissingStreams", () => {
     const scan = makeScanDetail({
       streams: ["agw", "extcheck"],
       request: { streams: ["agw"] },
-      runs: [
-        baseRun(),
-        { runId: 2, kind: "stream", status: "completed", startedAt: 102 },
-      ],
+      runs: [baseRun(), { runId: 2, kind: "stream", status: "completed", startedAt: 102 }],
     });
     expect(idsOf(findMissingStreams(scan, OPTIONS))).not.toContain("extcheck");
   });

@@ -10,8 +10,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const renderTheme = (systemDark: boolean) =>
-  renderHook(() => useTheme(() => systemDark));
+const renderTheme = (systemDark: boolean) => renderHook(() => useTheme(() => systemDark));
 
 describe("useTheme", () => {
   it("uses the system theme when storage reads throw", () => {
@@ -37,14 +36,14 @@ describe("useTheme", () => {
       '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f5f2"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15171c">';
     const { result } = renderTheme(false);
     act(() => result.current.setChoice("dark"));
-    const colors = [...document.querySelectorAll("meta[name=theme-color]")].map(
-      (meta) => meta.getAttribute("content"),
+    const colors = [...document.querySelectorAll("meta[name=theme-color]")].map((meta) =>
+      meta.getAttribute("content"),
     );
     expect(colors).toEqual(["#15171c", "#15171c"]);
     act(() => result.current.setChoice("system"));
-    const restored = [
-      ...document.querySelectorAll("meta[name=theme-color]"),
-    ].map((meta) => meta.getAttribute("content"));
+    const restored = [...document.querySelectorAll("meta[name=theme-color]")].map((meta) =>
+      meta.getAttribute("content"),
+    );
     expect(restored).toEqual(["#f6f5f2", "#15171c"]);
   });
 

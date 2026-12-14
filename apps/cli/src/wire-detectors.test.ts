@@ -9,10 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 import { TEST_PI_PROVIDER } from "./pi/provider.fixture.js";
 import type { ResolvedInput } from "./scan-input.js";
 import * as detectorWiring from "./wire-detectors.js";
-import {
-  buildDetectors,
-  detectorInput as detectorInputOf,
-} from "./wire-detectors.js";
+import { buildDetectors, detectorInput as detectorInputOf } from "./wire-detectors.js";
 
 const detectorsMock = vi.hoisted(() => ({
   createPiDetector: vi.fn(),
@@ -94,16 +91,12 @@ describe("buildDetectors", () => {
   });
 
   it("refuses the removed laya stream", () => {
-    expect(() =>
-      buildDetectors({ ...detectorInput(), streams: ["laya"] }),
-    ).toThrow(/laya/);
+    expect(() => buildDetectors({ ...detectorInput(), streams: ["laya"] })).toThrow(/laya/);
   });
 
   it("refuses the pi stream without provider settings, naming no default", () => {
     const { piProvider: _omitted, ...withoutProvider } = detectorInput();
-    expect(() =>
-      buildDetectors({ ...withoutProvider, streams: ["pi"] }),
-    ).toThrow(/"pi" section/);
+    expect(() => buildDetectors({ ...withoutProvider, streams: ["pi"] })).toThrow(/"pi" section/);
   });
 
   it("takes provider and model of the pi provenance from the configuration", async () => {
@@ -142,9 +135,7 @@ describe("buildDetectors", () => {
     expect(built.detectors[0]?.id).toBe("pi");
     const provenance = built.detectors[0]?.piReviewProvenance;
     expect(provenance?.modelRevision).toBe("rev-pinned");
-    expect(provenance?.routeFingerprint).toMatch(
-      /^gateway:route-9\+skill\.[0-9a-f]{12}$/,
-    );
+    expect(provenance?.routeFingerprint).toMatch(/^gateway:route-9\+skill\.[0-9a-f]{12}$/);
     await built.close();
   });
 
@@ -210,9 +201,7 @@ describe("buildDetectors", () => {
     });
     expect(on.detectors[0]?.version).toMatch(/\+batch$/);
     expect(on.detectors[0]?.batching).toBeDefined();
-    expect(on.detectors[0]?.piReviewProvenance?.detectorVersion).toMatch(
-      /\+batch$/,
-    );
+    expect(on.detectors[0]?.piReviewProvenance?.detectorVersion).toMatch(/\+batch$/);
     await on.close();
 
     const off = buildDetectors({ ...detectorInput(), streams: ["pi"] });
@@ -229,9 +218,7 @@ describe("buildDetectors", () => {
     });
     expect(optedOut.detectors[0]?.batching).toBeUndefined();
     expect(optedOut.detectors[0]?.version).not.toMatch(/\+batch/);
-    expect(
-      optedOut.detectors[0]?.piReviewProvenance?.detectorVersion,
-    ).not.toMatch(/\+batch/);
+    expect(optedOut.detectors[0]?.piReviewProvenance?.detectorVersion).not.toMatch(/\+batch/);
     await optedOut.close();
   });
 
@@ -266,12 +253,8 @@ describe("buildDetectors", () => {
       roster: [],
       inputNotices: [],
     });
-    expect(detectorInputOf(resolved(true), ["pi"], new Set(), {}).piBatch).toBe(
-      true,
-    );
-    expect(
-      detectorInputOf(resolved(false), ["pi"], new Set(), {}).piBatch,
-    ).toBe(false);
+    expect(detectorInputOf(resolved(true), ["pi"], new Set(), {}).piBatch).toBe(true);
+    expect(detectorInputOf(resolved(false), ["pi"], new Set(), {}).piBatch).toBe(false);
   });
 });
 

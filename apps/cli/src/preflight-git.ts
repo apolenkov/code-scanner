@@ -9,8 +9,7 @@ export const gitTargetIssue = async (
   targetDir: string,
   deps: Pick<PreflightDeps, "exec" | "exists">,
 ): Promise<string | undefined> => {
-  if (!(await deps.exists(targetDir)))
-    return `preflight: "${targetDir}" does not exist`;
+  if (!(await deps.exists(targetDir))) return `preflight: "${targetDir}" does not exist`;
   const git = await deps.exec(
     "git",
     ["-c", "core.fsmonitor=false", "rev-parse", "--is-inside-work-tree"],

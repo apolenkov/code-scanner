@@ -11,12 +11,7 @@ describe("local artifact exclusions", () => {
   it("ignores SQLite files and sidecars even in nested directories", async () => {
     for (const suffix of [".db", ".db-shm", ".db-wal"]) {
       const path = `tools/synthetic-state/history${suffix}`;
-      const { stdout } = await execFileAsync("git", [
-        "check-ignore",
-        "--no-index",
-        "--",
-        path,
-      ]);
+      const { stdout } = await execFileAsync("git", ["check-ignore", "--no-index", "--", path]);
       expect(stdout.trim()).toBe(path);
     }
   });
@@ -29,16 +24,13 @@ describe("local artifact exclusions", () => {
     ".rpiv/synthetic-entry.ts",
     "examples/.demo-work/synthetic-entry.ts",
     "tools/synthetic.tsbuildinfo",
-  ])(
-    "keeps Prettier out of %s through its default ignore files",
-    async (path) => {
-      const { stdout } = await execFileAsync(process.execPath, [
-        require.resolve("prettier/bin/prettier.cjs"),
-        "--file-info",
-        path,
-      ]);
-      const info: unknown = JSON.parse(stdout);
-      expect(info).toMatchObject({ ignored: true });
-    },
-  );
+  ])("keeps Prettier out of %s through its default ignore files", async (path) => {
+    const { stdout } = await execFileAsync(process.execPath, [
+      require.resolve("prettier/bin/prettier.cjs"),
+      "--file-info",
+      path,
+    ]);
+    const info: unknown = JSON.parse(stdout);
+    expect(info).toMatchObject({ ignored: true });
+  });
 });

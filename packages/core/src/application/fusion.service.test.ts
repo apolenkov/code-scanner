@@ -63,9 +63,7 @@ describe("normalizeFinding", () => {
       detector: "oss",
       reveal: false,
     });
-    expect(result.id).toBe(
-      stableFindingId("src/config.ts", "credential-secret", 7, "oss"),
-    );
+    expect(result.id).toBe(stableFindingId("src/config.ts", "credential-secret", 7, "oss"));
     expect(result.paths).toEqual(["src/config.ts"]);
     expect(result.detectors).toEqual(["oss"]);
     expect(result.engines).toEqual(["gitleaks"]);
@@ -97,9 +95,7 @@ describe("normalizeFinding", () => {
       { path: "src/config.ts", detector: "oss", reveal: false },
     );
     expect(result.ruleId).toBe("corp-internal-domain");
-    expect(result.id).toBe(
-      stableFindingId("src/config.ts", "credential-secret", 7, "oss"),
-    );
+    expect(result.id).toBe(stableFindingId("src/config.ts", "credential-secret", 7, "oss"));
 
     const unsafe = normalizeFinding(
       { ...RAW, ruleId: "third-party-rule" },
@@ -132,9 +128,7 @@ describe("normalizeFinding", () => {
       reveal: false,
     });
     expect("span" in result).toBe(false);
-    expect(result.id).toBe(
-      stableFindingId("src/b.ts", "credential-secret", 0, "pi"),
-    );
+    expect(result.id).toBe(stableFindingId("src/b.ts", "credential-secret", 0, "pi"));
   });
 
   // detectorVersion is adapter-controlled text that persists — a
@@ -145,10 +139,11 @@ describe("normalizeFinding", () => {
     ["an overlong value", `v${"x".repeat(300)}`],
     ["a non-string", 7],
   ])("clamps detectorVersion carrying %s to 'unknown'", (_label, version) => {
-    const result = normalizeFinding(
-      { ...RAW, detectorVersion: version } as RawFindingInput,
-      { path: "src/a.ts", detector: "oss", reveal: false },
-    );
+    const result = normalizeFinding({ ...RAW, detectorVersion: version } as RawFindingInput, {
+      path: "src/a.ts",
+      detector: "oss",
+      reveal: false,
+    });
     expect(result.detectorVersion).toBe("unknown");
   });
 });
@@ -189,9 +184,7 @@ describe("fuseFindings", () => {
     // medium, not max(low,low).
     expect(merged?.severity).toBe("medium");
     expect(merged?.detectorVersion).toBe("oss@1.0.0+pi@0.87.0");
-    expect(merged?.id).toBe(
-      stableFindingId("src/a.ts", "person-name", 3, "oss"),
-    );
+    expect(merged?.id).toBe(stableFindingId("src/a.ts", "person-name", 3, "oss"));
   });
 
   it("unions known engines in sorted order without guessing missing provenance", () => {
@@ -208,10 +201,7 @@ describe("fuseFindings", () => {
       span: { startLine: 3, endLine: 3 },
     });
 
-    expect(fuseFindings([fio, legacy, gitleaks])[0]?.engines).toEqual([
-      "fio",
-      "gitleaks",
-    ]);
+    expect(fuseFindings([fio, legacy, gitleaks])[0]?.engines).toEqual(["fio", "gitleaks"]);
     expect(fuseFindings([legacy])[0]?.engines).toBeUndefined();
   });
 
@@ -225,9 +215,7 @@ describe("fuseFindings", () => {
       ruleId: "corp-internal-domain",
     };
     const legacy = { ...base, id: "legacy-rule" };
-    expect(fuseFindings([legacy, withRule])[0]?.ruleId).toBe(
-      "corp-internal-domain",
-    );
+    expect(fuseFindings([legacy, withRule])[0]?.ruleId).toBe("corp-internal-domain");
 
     const conflict: Finding = {
       ...base,
@@ -355,9 +343,7 @@ describe("fuseFindings", () => {
     const forward = fuseFindings([a, b, c, d]);
     const reverse = fuseFindings([d, c, b, a]);
     expect(forward).toEqual(reverse);
-    expect(forward.map((f) => f.paths[0])).toEqual(
-      [...forward.map((f) => f.paths[0])].sort(),
-    );
+    expect(forward.map((f) => f.paths[0])).toEqual([...forward.map((f) => f.paths[0])].sort());
   });
 
   it("does not mutate the input array or findings", () => {
@@ -421,9 +407,7 @@ describe("isValidRawFinding", () => {
 
   it("accepts a well-formed raw finding with and without a span", () => {
     expect(isValidRawFinding(VALID)).toBe(true);
-    expect(
-      isValidRawFinding({ ...VALID, span: { startLine: 2, endLine: 4 } }),
-    ).toBe(true);
+    expect(isValidRawFinding({ ...VALID, span: { startLine: 2, endLine: 4 } })).toBe(true);
   });
 
   it("rejects non-objects without throwing", () => {
@@ -448,12 +432,8 @@ describe("isValidRawFinding", () => {
   });
 
   it("rejects a malformed span but not an absent one", () => {
-    expect(
-      isValidRawFinding({ ...VALID, span: { startLine: 0, endLine: 1 } }),
-    ).toBe(false);
-    expect(
-      isValidRawFinding({ ...VALID, span: { startLine: 5, endLine: 2 } }),
-    ).toBe(false);
+    expect(isValidRawFinding({ ...VALID, span: { startLine: 0, endLine: 1 } })).toBe(false);
+    expect(isValidRawFinding({ ...VALID, span: { startLine: 5, endLine: 2 } })).toBe(false);
     expect(isValidRawFinding({ ...VALID, span: null })).toBe(false);
     expect(isValidRawFinding({ ...VALID, span: undefined })).toBe(true);
   });
@@ -513,9 +493,7 @@ describe("fuseFindings boundaries", () => {
         span: { startLine: 2, endLine: 2 },
       }),
     ]);
-    expect(merged?.id).toBe(
-      stableFindingId("src/a.ts", "person-name", 2, "agw"),
-    );
+    expect(merged?.id).toBe(stableFindingId("src/a.ts", "person-name", 2, "agw"));
   });
 
   it("omits engines and piReviews from a merge that has none", () => {
@@ -567,13 +545,7 @@ describe("fuseFindings boundaries", () => {
   it("sorts a spanless finding before a spanned one regardless of input order", () => {
     const spanned = finding({ id: "s", span: { startLine: 5, endLine: 6 } });
     const spanless = finding({ id: "z" });
-    expect(fuseFindings([spanned, spanless]).map((f) => f.id)).toEqual([
-      "z",
-      "s",
-    ]);
-    expect(fuseFindings([spanless, spanned]).map((f) => f.id)).toEqual([
-      "z",
-      "s",
-    ]);
+    expect(fuseFindings([spanned, spanless]).map((f) => f.id)).toEqual(["z", "s"]);
+    expect(fuseFindings([spanless, spanned]).map((f) => f.id)).toEqual(["z", "s"]);
   });
 });

@@ -21,14 +21,10 @@ async function ruleIds(
   engine: ESLint = eslint,
 ): Promise<(string | null)[]> {
   const results = await engine.lintText(text, { filePath });
-  expect(
-    results.flatMap((result) =>
-      result.messages.filter((message) => message.fatal),
-    ),
-  ).toEqual([]);
-  return results.flatMap((result) =>
-    result.messages.map((message) => message.ruleId),
+  expect(results.flatMap((result) => result.messages.filter((message) => message.fatal))).toEqual(
+    [],
   );
+  return results.flatMap((result) => result.messages.map((message) => message.ruleId));
 }
 
 // The first lintText call builds the type-aware ESLint program; on the shared
@@ -47,10 +43,7 @@ describe("architecture lint policy", { timeout: 90_000 }, () => {
     [application, 'export { DatabaseSync } from "node:sqlite";'],
     [application, 'export type { Module } from "node:module";'],
     [application, 'export { normalizeAll } from "@codescan/core";'],
-    [
-      "packages/core/src/domain/finding.test.ts",
-      'export { readFileSync } from "node:fs";',
-    ],
+    ["packages/core/src/domain/finding.test.ts", 'export { readFileSync } from "node:fs";'],
   ])("rejects forbidden imports in %s: %s", async (filePath, text) => {
     expect(await ruleIds(text, filePath)).toContain(restriction);
   });
@@ -62,15 +55,15 @@ describe("architecture lint policy", { timeout: 90_000 }, () => {
         "packages/core/src/domain/finding.test.ts",
       ),
     ).not.toContain(restriction);
-    expect(
-      await ruleIds('export { sha256 } from "./sha256.js";', domain),
-    ).not.toContain(restriction);
+    expect(await ruleIds('export { sha256 } from "./sha256.js";', domain)).not.toContain(
+      restriction,
+    );
   });
 
   it("allows application-local ports and its test runner", async () => {
-    expect(
-      await ruleIds('export { cacheKey } from "./cache.port.js";', application),
-    ).not.toContain(restriction);
+    expect(await ruleIds('export { cacheKey } from "./cache.port.js";', application)).not.toContain(
+      restriction,
+    );
     expect(
       await ruleIds(
         'export { describe } from "vitest";',
@@ -81,10 +74,7 @@ describe("architecture lint policy", { timeout: 90_000 }, () => {
 
   it("allows application imports from its domain layer", async () => {
     expect(
-      await ruleIds(
-        'export type { Finding } from "../domain/finding.js";',
-        application,
-      ),
+      await ruleIds('export type { Finding } from "../domain/finding.js";', application),
     ).not.toContain(restriction);
   });
 
@@ -95,10 +85,7 @@ describe("architecture lint policy", { timeout: 90_000 }, () => {
     'export { performance } from "node:perf_hooks";',
   ])("allows platform imports in infrastructure: %s", async (text) => {
     expect(
-      await ruleIds(
-        text,
-        "packages/core/src/infrastructure/git-discovery.adapter.ts",
-      ),
+      await ruleIds(text, "packages/core/src/infrastructure/git-discovery.adapter.ts"),
     ).not.toContain(restriction);
   });
 
@@ -111,9 +98,9 @@ describe("architecture lint policy", { timeout: 90_000 }, () => {
     "globalThis.crypto",
     "module",
   ])("rejects ambient platform access: %s", async (text) => {
-    expect(
-      await ruleIds(`export const value = ${text};`, application),
-    ).toContain("no-restricted-globals");
+    expect(await ruleIds(`export const value = ${text};`, application)).toContain(
+      "no-restricted-globals",
+    );
   });
 
   it("rejects runtime cycles in TSX modules", async () => {
@@ -127,9 +114,7 @@ describe("architecture lint policy", { timeout: 90_000 }, () => {
   });
 
   it("rejects unused native JavaScript bindings", async () => {
-    expect(await ruleIds("const unused = 42;", "tools/example.mjs")).toContain(
-      "no-unused-vars",
-    );
+    expect(await ruleIds("const unused = 42;", "tools/example.mjs")).toContain("no-unused-vars");
   });
 });
 
@@ -139,16 +124,14 @@ describe("lint suppression policy", { timeout: 90_000 }, () => {
     "// @ts-nocheck\nexport const value: string = 42;",
     "// @ts-expect-error -- hide a production type error\nexport const value: string = 42;",
   ])("rejects production type suppressions: %s", async (text) => {
-    expect(await ruleIds(text, domain, guard)).toContain(
-      "@typescript-eslint/ban-ts-comment",
-    );
+    expect(await ruleIds(text, domain, guard)).toContain("@typescript-eslint/ban-ts-comment");
   });
   it("retains explained negative type assertions only in tests", async () => {
     const text =
       "// @ts-expect-error -- verifies rejection of an invalid string assignment\nexport const value: string = 42;";
-    expect(
-      await ruleIds(text, "packages/core/src/domain/finding.test.ts", guard),
-    ).not.toContain("@typescript-eslint/ban-ts-comment");
+    expect(await ruleIds(text, "packages/core/src/domain/finding.test.ts", guard)).not.toContain(
+      "@typescript-eslint/ban-ts-comment",
+    );
     expect(
       await ruleIds(
         "// @ts-expect-error\nexport const value: string = 42;",
@@ -162,9 +145,7 @@ describe("lint suppression policy", { timeout: 90_000 }, () => {
       "// eslint-disable-next-line @typescript-eslint/ban-ts-comment -- bypass\n// @ts-ignore -- hide a compiler error\nexport const value: string = 42;";
     const ids = await ruleIds(text, domain, guard);
     expect(ids).toContain("@typescript-eslint/ban-ts-comment");
-    expect(ids).toContain(
-      "@eslint-community/eslint-comments/no-restricted-disable",
-    );
+    expect(ids).toContain("@eslint-community/eslint-comments/no-restricted-disable");
   });
   it.each([
     'export const platform = import("node:fs");',
@@ -172,15 +153,10 @@ describe("lint suppression policy", { timeout: 90_000 }, () => {
     'export type Platform = typeof import("../infrastructure/cache.adapter.js");',
   ])("rejects imports that bypass static declarations: %s", async (text) => {
     expect(await ruleIds(text, domain)).toContain("no-restricted-syntax");
-    expect(await ruleIds(text, domain, guard)).toContain(
-      "no-restricted-syntax",
-    );
+    expect(await ruleIds(text, domain, guard)).toContain("no-restricted-syntax");
   });
   it.each([
-    [
-      "packages/core/src/domain/finding.test.ts",
-      'export const platform = import("./sha256.js");',
-    ],
+    ["packages/core/src/domain/finding.test.ts", 'export const platform = import("./sha256.js");'],
     [
       "packages/core/src/domain/finding.test.ts",
       'export type Platform = typeof import("./sha256.js");',
@@ -193,23 +169,16 @@ describe("lint suppression policy", { timeout: 90_000 }, () => {
       "packages/core/src/application/scan-config.test.ts",
       'export type Platform = typeof import("./cache.port.js");',
     ],
-  ])(
-    "keeps core test imports statically checked in %s: %s",
-    async (filePath, text) => {
-      for (const engine of [eslint, guard]) {
-        expect(await ruleIds(text, filePath, engine)).toContain(
-          "no-restricted-syntax",
-        );
-      }
-    },
-  );
+  ])("keeps core test imports statically checked in %s: %s", async (filePath, text) => {
+    for (const engine of [eslint, guard]) {
+      expect(await ruleIds(text, filePath, engine)).toContain("no-restricted-syntax");
+    }
+  });
 
   it("does not let a counter exception hide a dynamic import", async () => {
     const text =
       '// eslint-disable-next-line no-restricted-syntax -- bounded lifecycle assignment\nlet platform = import("node:fs"); platform = import("node:fs");\nexport { platform };';
-    expect(await ruleIds(text, application, guard)).toContain(
-      "no-restricted-syntax",
-    );
+    expect(await ruleIds(text, application, guard)).toContain("no-restricted-syntax");
   });
   it("rejects inline rule configuration", async () => {
     expect(
@@ -243,12 +212,8 @@ describe("lint suppression policy", { timeout: 90_000 }, () => {
       "// eslint-disable-next-line no-restricted-syntax -- bounded counter for streamed chunks\nlet count = 0;\ncount += 1;\nexport { count };",
       application,
     );
-    expect(ids).not.toContain(
-      "@eslint-community/eslint-comments/no-restricted-disable",
-    );
-    expect(ids).not.toContain(
-      "@eslint-community/eslint-comments/require-description",
-    );
+    expect(ids).not.toContain("@eslint-community/eslint-comments/no-restricted-disable");
+    expect(ids).not.toContain("@eslint-community/eslint-comments/require-description");
     expect(ids).not.toContain("no-restricted-syntax");
   });
 
@@ -258,8 +223,6 @@ describe("lint suppression policy", { timeout: 90_000 }, () => {
     "/* eslint-disable @eslint-community/eslint-comments/no-restricted-disable -- bypass */\n/* eslint-disable -- bypass */\nexport type Value = any;",
   ])("rejects attempts to disable the independent guard: %s", async (text) => {
     const ids = await ruleIds(text, domain, guard);
-    expect(
-      ids.some((id) => id?.startsWith("@eslint-community/eslint-comments/")),
-    ).toBe(true);
+    expect(ids.some((id) => id?.startsWith("@eslint-community/eslint-comments/"))).toBe(true);
   });
 });

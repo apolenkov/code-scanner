@@ -12,9 +12,7 @@ import type { ResolvedInput } from "./scan-input.js";
 import { assertResumeFingerprint } from "./ui/resume-fingerprint.js";
 import type { BuiltDetectors } from "./wire-detectors.js";
 
-const config = (
-  streams: ResolvedScanConfig["streams"],
-): ResolvedScanConfig => ({
+const config = (streams: ResolvedScanConfig["streams"]): ResolvedScanConfig => ({
   streams,
   maxFileBytes: 1_048_576,
   concurrency: { files: 1, agw: 1, pi: 1, oss: 1 },
@@ -69,9 +67,7 @@ describe("request fingerprint golden values", () => {
     const fp = buildRequestFingerprint(resolved(["oss"]), built(["oss"]), {
       env,
     });
-    expect(fp.configHash).toBe(
-      "9ebd9b67b1d09117ffea33b1991641dfcdb42ba149238dd8a1b3a1f06aa39306",
-    );
+    expect(fp.configHash).toBe("9ebd9b67b1d09117ffea33b1991641dfcdb42ba149238dd8a1b3a1f06aa39306");
   });
 
   it("pins full mode with agw, pi and oss, and its snapshot", () => {
@@ -80,9 +76,7 @@ describe("request fingerprint golden values", () => {
       built(["agw", "pi", "oss"]),
       { env },
     );
-    expect(fp.configHash).toBe(
-      "441d8268bea10d54864b42abe406bf17ccf48b50f50f83f19ef627ef319df018",
-    );
+    expect(fp.configHash).toBe("441d8268bea10d54864b42abe406bf17ccf48b50f50f83f19ef627ef319df018");
     expect(fp.request).toMatchObject({
       v: 1,
       streams: ["agw", "oss", "pi"],
@@ -107,15 +101,12 @@ describe("request fingerprint golden values", () => {
       finishedAt: 2,
       status: "stopped-manual",
       streams: ["agw", "oss", "pi"],
-      configHash:
-        "441d8268bea10d54864b42abe406bf17ccf48b50f50f83f19ef627ef319df018",
+      configHash: "441d8268bea10d54864b42abe406bf17ccf48b50f50f83f19ef627ef319df018",
       reveal: false,
       progressDone: 1,
       progressTotal: 2,
       summary: null,
-      request: JSON.parse(
-        JSON.stringify(current.request),
-      ) as ScanRecord["request"],
+      request: JSON.parse(JSON.stringify(current.request)) as ScanRecord["request"],
       progress: undefined,
       streamState: undefined,
     };
