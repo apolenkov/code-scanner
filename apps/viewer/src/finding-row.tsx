@@ -1,6 +1,5 @@
-// One findings-table row: kind with severity glyph, dim dir + bold
-// file:line, masked excerpt chip, stream source. Split from
-// findings-table.tsx so the table module stays focused on grouping,
+// One findings-table row with location, excerpt, source and details.
+// Split from findings-table.tsx so the table module stays focused on grouping,
 // headers and the empty state.
 
 import { StreamTag } from "./engine-coverage.js";
@@ -11,7 +10,7 @@ import type { ViewerFinding } from "./model.js";
 import { SeverityBadge } from "./severity-badge.js";
 
 const lineSuffix = (finding: ViewerFinding): string =>
-  finding.span === undefined ? "" : `:${finding.span.startLine}`;
+  finding.span === undefined ? "" : `:${String(finding.span.startLine)}`;
 
 const LocationPath = ({ path, line }: { readonly path: string; readonly line: string }) => {
   const slash = path.lastIndexOf("/");
@@ -92,17 +91,19 @@ const SourceCell = ({ finding }: { readonly finding: ViewerFinding }) => {
   );
 };
 
+interface FindingRowProps {
+  readonly finding: ViewerFinding;
+  readonly showId: boolean;
+  readonly excerptMode: ExcerptMode;
+  readonly onOpenInspector?: (finding: ViewerFinding) => void;
+}
+
 export const FindingRow = ({
   finding,
   showId,
   excerptMode,
   onOpenInspector,
-}: {
-  readonly finding: ViewerFinding;
-  readonly showId: boolean;
-  readonly excerptMode: ExcerptMode;
-  readonly onOpenInspector?: (finding: ViewerFinding) => void;
-}) => (
+}: FindingRowProps): React.JSX.Element => (
   <tr className="border-b border-zinc-800 align-top hover:bg-zinc-900 max-sm:grid max-sm:grid-cols-[auto_1fr] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-1 max-sm:px-4 max-sm:py-3">
     <td className="px-4 py-1.5 text-xs max-sm:order-1 max-sm:col-span-2 max-sm:p-0">
       <span className="flex flex-wrap items-center gap-2">

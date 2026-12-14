@@ -1,3 +1,4 @@
+// File table with verdicts, directories and optional Pi status.
 import { piStatusLabel } from "./finding-labels.js";
 import type { ViewerFile } from "./model.js";
 import { directoryOf } from "./model.js";
@@ -35,17 +36,19 @@ const PiStatusCell = ({ file }: { readonly file: ViewerFile }) => (
   </td>
 );
 
+interface FileRowProps {
+  readonly file: ViewerFile;
+  readonly onSelect: (file: ViewerFile) => void;
+  readonly selectedPath: string | null;
+  readonly showPiStatus: boolean;
+}
+
 const FileRow = ({
   file,
   onSelect,
   selectedPath,
   showPiStatus,
-}: {
-  readonly file: ViewerFile;
-  readonly onSelect: (file: ViewerFile) => void;
-  readonly selectedPath: string | null;
-  readonly showPiStatus: boolean;
-}) => (
+}: FileRowProps): React.JSX.Element => (
   <tr
     onClick={(event) => {
       event.currentTarget.querySelector("button")?.focus();
@@ -138,7 +141,7 @@ export const FilesTable = ({
   readonly files: readonly ViewerFile[];
   readonly onSelect: (file: ViewerFile) => void;
   readonly selectedPath: string | null;
-}) => {
+}): React.JSX.Element => {
   const hasPiStatus = files.some((file) => file.piStatus !== undefined);
   const columns = BASE_FILE_COLUMNS + (hasPiStatus ? PI_STATUS_COLUMN : 0);
   return (

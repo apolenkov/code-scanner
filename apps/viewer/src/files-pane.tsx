@@ -16,15 +16,18 @@ const fileFilterSpecs = (
   filter: FileFilter,
   onFilter: (next: FileFilter) => void,
 ): readonly SelectSpec[] => [
-  selectField(
-    "Verdict",
-    filter.verdict,
-    distinct(report.files.map((file) => file.verdict)),
-    (verdict) => onFilter({ ...filter, verdict }),
-  ),
-  selectField("Directory", filter.directory, fileDirectories(report.files), (directory) =>
-    onFilter({ ...filter, directory }),
-  ),
+  selectField({
+    label: "Verdict",
+    value: filter.verdict,
+    options: distinct(report.files.map((file) => file.verdict)),
+    onChange: (verdict) => onFilter({ ...filter, verdict }),
+  }),
+  selectField({
+    label: "Directory",
+    value: filter.directory,
+    options: fileDirectories(report.files),
+    onChange: (directory) => onFilter({ ...filter, directory }),
+  }),
 ];
 
 const FlaggedOnly = ({
@@ -79,7 +82,7 @@ const SelectedFileDrawer = ({
     />
   );
 
-export const FilesPane = ({ report }: { readonly report: ReportData }) => {
+export const FilesPane = ({ report }: { readonly report: ReportData }): React.JSX.Element => {
   const [filter, setFilter] = useState<FileFilter>(ALL_FILES);
   const [selected, setSelected] = useState<ViewerFile | null>(null);
   const files = filterFiles(report.files, filter);

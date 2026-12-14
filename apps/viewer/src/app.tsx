@@ -1,8 +1,10 @@
+// Root component of the portable report viewer.
 import { useMemo, useState } from "react";
 
 import { FilesPane } from "./files-pane.js";
 import { findingCountLabel } from "./finding-labels.js";
 import { readHash, useHashState } from "./hash-state.js";
+import type { ViewerFile } from "./model.js";
 import { loadReport } from "./model.js";
 import { FindingsPane } from "./panes.js";
 
@@ -34,16 +36,21 @@ const formatGeneratedAt = (iso: string): string => {
 const NEXT_STEP =
   "Next: open each flagged file at the reported line to verify it, then fix and re-run the scan.";
 
+const flaggedHeadline = (files: readonly ViewerFile[], flagged: number): string => {
+  if (flagged === 0) return "No files flagged";
+  const noun = files.length === 1 ? "file" : "files";
+  return `${String(flagged)} of ${String(files.length)} ${noun} flagged`;
+};
+
+interface SummaryLineProps {
+  readonly report: ReturnType<typeof loadReport>;
+}
+
 const SummaryLine = ({
   report: { files, findings, summary },
-}: {
-  readonly report: ReturnType<typeof loadReport>;
-}) => {
+}: SummaryLineProps): React.JSX.Element => {
   const flagged = files.filter((f) => f.verdict === "flagged").length;
-  const headline =
-    flagged === 0
-      ? "No files flagged"
-      : `${flagged} of ${files.length} ${files.length === 1 ? "file" : "files"} flagged`;
+  const headline = flaggedHeadline(files, flagged);
   return (
     <header className="border-b border-zinc-800 px-4 py-3 wrap-anywhere">
       <p className="font-mono text-xs text-zinc-400">code-scanner report</p>
@@ -130,7 +137,7 @@ const skipToResults = (event: React.MouseEvent<HTMLAnchorElement>): void => {
   }
 };
 
-export const App = () => {
+export const App = (): React.JSX.Element => {
   const report = useMemo(() => loadReport(), []);
   const [tab, setTab] = useState<Tab>(initialTab);
   useHashState({ tab: tab === "findings" ? "" : tab });

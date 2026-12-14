@@ -1,3 +1,4 @@
+// Display labels and short tags for finding kinds, Pi statuses and streams.
 const KIND_LABELS: Readonly<Record<string, string>> = {
   "person-name": "Person name",
   "internal-domain": "Internal domain",
@@ -56,4 +57,4 @@ export const BUILTIN_STREAMS: readonly string[] = ["agw", "oss", "pi"];
 
 /** "1 finding" / "N findings". */
 export const findingCountLabel = (count: number): string =>
-  `${count} finding${count === 1 ? "" : "s"}`;
+  `${String(count)} finding${count === 1 ? "" : "s"}`;

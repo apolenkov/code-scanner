@@ -102,26 +102,32 @@ const catalogFilterSpecs = (
   url: UrlState,
   patchFilter: (patch: Partial<UrlState>) => void,
 ) => [
-  selectField(
-    "Kind",
-    url.kind,
-    distinct(findings.map((f) => f.kind)),
-    (kind) => patchFilter({ kind }),
-    findingKindLabel,
-  ),
-  selectField(
-    "Source",
-    url.detector,
-    distinct(findings.flatMap((f) => [...f.detectors])),
-    (detector) => patchFilter({ detector }),
-    streamTag,
-  ),
-  selectField("Severity", url.severity, distinct(findings.map((f) => f.severity)), (severity) =>
-    patchFilter({ severity }),
-  ),
-  selectField("Verdict", url.verdict, distinct(files.map((f) => f.verdict)), (verdict) =>
-    patchFilter({ verdict }),
-  ),
+  selectField({
+    label: "Kind",
+    value: url.kind,
+    options: distinct(findings.map((f) => f.kind)),
+    onChange: (kind) => patchFilter({ kind }),
+    formatOption: findingKindLabel,
+  }),
+  selectField({
+    label: "Source",
+    value: url.detector,
+    options: distinct(findings.flatMap((f) => [...f.detectors])),
+    onChange: (detector) => patchFilter({ detector }),
+    formatOption: streamTag,
+  }),
+  selectField({
+    label: "Severity",
+    value: url.severity,
+    options: distinct(findings.map((f) => f.severity)),
+    onChange: (severity) => patchFilter({ severity }),
+  }),
+  selectField({
+    label: "Verdict",
+    value: url.verdict,
+    options: distinct(files.map((f) => f.verdict)),
+    onChange: (verdict) => patchFilter({ verdict }),
+  }),
 ];
 
 const SearchInput = ({

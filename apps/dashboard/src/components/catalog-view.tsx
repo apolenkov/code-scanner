@@ -62,8 +62,12 @@ const catalogData = (
   } as const;
   const groups =
     url.group === "file"
-      ? groupFiles(files, findings, filter, url.sort)
-      : groupFindings(filterFindings(findings, filter, files, url.sort), url.group, url.sort);
+      ? groupFiles(files, findings, { filter, sortBy: url.sort })
+      : groupFindings(
+          filterFindings(findings, filter, { files, sortBy: url.sort }),
+          url.group,
+          url.sort,
+        );
   return { groups };
 };
 

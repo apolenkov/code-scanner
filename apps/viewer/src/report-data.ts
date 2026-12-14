@@ -1,3 +1,4 @@
+// Types shared by the portable report and the viewer model.
 import type { FileVerdict, Finding, PiCoverageSummary, StreamCoverage } from "@codescan/core";
 
 // Shapes the portable report shares with the scanner are the core types,

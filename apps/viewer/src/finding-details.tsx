@@ -1,3 +1,4 @@
+// Expandable finding details with provenance, streams and Pi reviews.
 import { StreamTag } from "./engine-coverage.js";
 import { detectorStreamLabel, findingEngineLabel, findingKindLabel } from "./finding-labels.js";
 import type { ViewerFinding } from "./model.js";
@@ -18,22 +19,30 @@ export const excerptModeOf = (
     | undefined,
 ): ExcerptMode => summary?.excerptMode ?? (summary?.reveal === true ? "revealed" : "masked");
 
-const findingSpanLabel = (finding: ViewerFinding): string => {
-  if (finding.span === undefined) {
-    return "File-level";
+interface LineSpan {
+  readonly startLine: number;
+  readonly endLine: number;
+}
+
+const lineSpanLabel = (span: LineSpan): string => {
+  const start = `L${String(span.startLine)}`;
+  if (span.startLine === span.endLine) return start;
+  return `${start}–L${String(span.endLine)}`;
+};
+
+const findingSpanLabel = (finding: ViewerFinding): string =>
+  finding.span === undefined ? "File-level" : lineSpanLabel(finding.span);
+
+const guidanceLine = (finding: ViewerFinding): string => {
+  if (finding.span === undefined) return "the file";
+  if (finding.span.startLine === finding.span.endLine) {
+    return `line ${String(finding.span.startLine)}`;
   }
-  return finding.span.startLine === finding.span.endLine
-    ? `L${finding.span.startLine}`
-    : `L${finding.span.startLine}–L${finding.span.endLine}`;
+  return `lines ${String(finding.span.startLine)}–${String(finding.span.endLine)}`;
 };
 
 const guidance = (finding: ViewerFinding, excerptMode: ExcerptMode): string => {
-  const line =
-    finding.span === undefined
-      ? "the file"
-      : finding.span.startLine === finding.span.endLine
-        ? `line ${finding.span.startLine}`
-        : `lines ${finding.span.startLine}–${finding.span.endLine}`;
+  const line = guidanceLine(finding);
   const verify = `Open the source file at ${line} to verify.`;
   if (excerptMode === "revealed") {
     return `This report used --reveal and may contain the complete matched value. A finding is a signal, not proof of a secret. ${verify}`;
@@ -92,10 +101,7 @@ const PiReviews = ({ finding }: { readonly finding: ViewerFinding }) =>
               <code>{review.sourceId}</code>
             </p>
             <p>
-              Original finding <code>{review.findingId}</code> ·{" "}
-              {review.span.startLine === review.span.endLine
-                ? `L${review.span.startLine}`
-                : `L${review.span.startLine}–L${review.span.endLine}`}
+              Original finding <code>{review.findingId}</code> · {lineSpanLabel(review.span)}
               {" · reason "}
               <code>{piReviewReasonLabel(review.reason)}</code>
             </p>
@@ -111,11 +117,18 @@ const PiReviews = ({ finding }: { readonly finding: ViewerFinding }) =>
     </div>
   );
 
-const DetailGrid = ({ finding }: { readonly finding: ViewerFinding }) => {
-  const streams = [...finding.detectors].sort((left, right) => left.localeCompare(right, "en"));
-  const engines = [...(finding.engines ?? [])].sort((left, right) =>
-    left.localeCompare(right, "en"),
-  );
+const sortedTexts = (values: readonly string[]): readonly string[] =>
+  [...values].sort((left, right) => left.localeCompare(right, "en"));
+
+const findingSources = (
+  finding: ViewerFinding,
+): { readonly streams: readonly string[]; readonly engines: readonly string[] } => ({
+  streams: sortedTexts(finding.detectors),
+  engines: sortedTexts(finding.engines ?? []),
+});
+
+const DetailGrid = ({ finding }: { readonly finding: ViewerFinding }): React.JSX.Element => {
+  const { streams, engines } = findingSources(finding);
   return (
     <dl className="mt-2 grid gap-x-4 gap-y-1 border-l-2 border-zinc-700 pl-3 sm:grid-cols-[auto_1fr]">
       <DetailRow label="Path" mono>
@@ -150,7 +163,7 @@ export const FindingDetails = ({
 }: {
   readonly finding: ViewerFinding;
   readonly excerptMode: ExcerptMode;
-}) => {
+}): React.JSX.Element => {
   const primaryPath = finding.paths[0] ?? "unknown file";
   return (
     <details className="mt-1 text-xs text-zinc-300">

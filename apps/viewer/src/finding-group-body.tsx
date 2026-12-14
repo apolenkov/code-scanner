@@ -1,3 +1,4 @@
+// One group body: optional header row plus one row per finding.
 /** One group body: optional header row plus one row per finding. */
 
 import type { ExcerptMode } from "./finding-details.js";
@@ -6,6 +7,17 @@ import { FindingRow } from "./finding-row.js";
 import type { ViewerFinding } from "./model.js";
 import type { FindingGroup, GroupBy } from "./model.js";
 import { VerdictBadge } from "./severity-badge.js";
+
+interface GroupBodyProps {
+  readonly group: FindingGroup;
+  readonly grouped: boolean;
+  readonly columns: number;
+  readonly renderGroupHeader?: (group: FindingGroup) => React.ReactNode;
+  readonly showId: boolean;
+  readonly groupBy?: GroupBy;
+  readonly excerptMode: ExcerptMode;
+  readonly onOpenInspector?: (finding: ViewerFinding) => void;
+}
 
 export const GroupBody = ({
   group,
@@ -16,16 +28,7 @@ export const GroupBody = ({
   groupBy,
   excerptMode,
   onOpenInspector,
-}: {
-  readonly group: FindingGroup;
-  readonly grouped: boolean;
-  readonly columns: number;
-  readonly renderGroupHeader?: (group: FindingGroup) => React.ReactNode;
-  readonly showId: boolean;
-  readonly groupBy?: GroupBy;
-  readonly excerptMode: ExcerptMode;
-  readonly onOpenInspector?: (finding: ViewerFinding) => void;
-}) => (
+}: GroupBodyProps): React.JSX.Element => (
   <tbody className="max-sm:block">
     {grouped && (
       <GroupHeaderRow
@@ -74,13 +77,18 @@ const GroupHeaderRow = ({
 
 /** Default group header: file groups get the file path, its verdict badge
  * and the live finding count; key-based groups keep "key · count". */
-const DefaultGroupHeader = ({
-  group,
-  groupBy,
-}: {
+const groupLabel = (group: FindingGroup, groupBy: GroupBy | undefined): string => {
+  if (groupBy === "kind") return findingKindLabel(group.key);
+  if (groupBy === "detector") return group.key.split("+").map(streamTag).join(" + ");
+  return group.key;
+};
+
+interface DefaultGroupHeaderProps {
   readonly group: FindingGroup;
   readonly groupBy?: GroupBy;
-}) => {
+}
+
+const DefaultGroupHeader = ({ group, groupBy }: DefaultGroupHeaderProps): React.JSX.Element => {
   if (group.file !== undefined) {
     return (
       <span className="flex flex-wrap items-center gap-2">
@@ -93,12 +101,7 @@ const DefaultGroupHeader = ({
       </span>
     );
   }
-  const label =
-    groupBy === "kind"
-      ? findingKindLabel(group.key)
-      : groupBy === "detector"
-        ? group.key.split("+").map(streamTag).join(" + ")
-        : group.key;
+  const label = groupLabel(group, groupBy);
   return (
     <>
       {label} · {group.items.length}

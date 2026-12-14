@@ -1,3 +1,4 @@
+// Pure viewer report model: filters, groupings and report loading.
 import type { FindingSortBy } from "./finding-sort.js";
 import { compareFindings, compareText, sortFindings } from "./finding-sort.js";
 import type { ReportData, ViewerFile, ViewerFinding } from "./report-data.js";
@@ -113,14 +114,16 @@ interface VerdictIndex {
  * finding carries a verdict when any file it is attributed to — by path or
  * by findingIds — has it. */
 const verdictIndex = (files: readonly ViewerFile[]): VerdictIndex => {
-  const byPath = new Map<string, string>();
-  const byId = new Map<string, Set<string>>();
-  for (const file of files) {
-    byPath.set(file.path, file.verdict);
-    for (const id of file.findingIds) {
-      byId.set(id, (byId.get(id) ?? new Set<string>()).add(file.verdict));
-    }
-  }
+  const byPath = new Map(files.map((file) => [file.path, file.verdict] as const));
+  const idVerdicts = files.flatMap((file) =>
+    file.findingIds.map((id) => [id, file.verdict] as const),
+  );
+  const byId = new Map(
+    Array.from(
+      Map.groupBy(idVerdicts, ([id]) => id),
+      ([id, pairs]) => [id, new Set(pairs.map(([, verdict]) => verdict))],
+    ),
+  );
   return { byPath, byId };
 };
 
@@ -128,12 +131,17 @@ const verdictMatch = (finding: ViewerFinding, verdict: string, index: VerdictInd
   finding.paths.some((path) => index.byPath.get(path) === verdict) ||
   (index.byId.get(finding.id)?.has(verdict) ?? false);
 
+export interface FindingQueryOptions {
+  readonly files?: readonly ViewerFile[];
+  readonly sortBy?: FindingSortBy;
+}
+
 export const filterFindings = (
   findings: readonly ViewerFinding[],
   filter: FindingFilter,
-  files: readonly ViewerFile[] = [],
-  sortBy: FindingSortBy = "severity",
+  options: FindingQueryOptions = {},
 ): readonly ViewerFinding[] => {
+  const files = options.files ?? [];
   const query = queryOf(filter.q);
   const verdict = filter.verdict;
   const index = verdict === null ? null : verdictIndex(files);
@@ -145,7 +153,7 @@ export const filterFindings = (
           finding.paths.some((path) => directoryOf(path) === filter.directory)) &&
         (verdict === null || (index !== null && verdictMatch(finding, verdict, index))),
     ),
-    sortBy,
+    options.sortBy ?? "severity",
   );
 };
 
@@ -186,11 +194,7 @@ export const groupFindings = (
   if (by === "none") {
     return [{ key: "", items: ordered }];
   }
-  const groups = new Map<string, ViewerFinding[]>();
-  for (const finding of ordered) {
-    const key = findingGroupKey(finding, by);
-    groups.set(key, [...(groups.get(key) ?? []), finding]);
-  }
+  const groups = Map.groupBy(ordered, (finding) => findingGroupKey(finding, by));
   return [...groups.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, items]) => ({ key, items }));
@@ -205,36 +209,57 @@ export const groupFindings = (
  * group; a group emptied this way survives only while the file path itself
  * matches a non-empty query — otherwise a kind filter would drown the view
  * in empty rows. */
+export interface GroupFilesOptions {
+  readonly filter: FindingFilter;
+  readonly sortBy?: FindingSortBy;
+}
+
+interface FileGroupContext {
+  readonly filter: FindingFilter;
+  readonly query: string;
+  readonly findingFiltered: boolean;
+  readonly sortBy: FindingSortBy;
+}
+
+const fileAllowed = (file: ViewerFile, filter: FindingFilter): boolean =>
+  (filter.verdict === null || file.verdict === filter.verdict) &&
+  (filter.directory === null || directoryOf(file.path) === filter.directory);
+
+const hasFindingFilter = (filter: FindingFilter, query: string): boolean =>
+  filter.kind !== null || filter.detector !== null || filter.severity !== null || query !== "";
+
+const fileGroupFor = (
+  file: ViewerFile,
+  findings: readonly ViewerFinding[],
+  context: FileGroupContext,
+): readonly FindingGroup[] => {
+  if (!fileAllowed(file, context.filter)) return [];
+  const items = sortFindings(
+    findingsForFile(findings, file).filter((finding) =>
+      findingFieldMatch(finding, context.filter, context.query),
+    ),
+    context.sortBy,
+  );
+  const pathHit = context.query !== "" && file.path.toLowerCase().includes(context.query);
+  if (items.length === 0 && context.findingFiltered && !pathHit) return [];
+  return [{ key: file.path, file, items }];
+};
+
 export const groupFiles = (
   files: readonly ViewerFile[],
   findings: readonly ViewerFinding[],
-  filter: FindingFilter,
-  sortBy: FindingSortBy = "severity",
+  options: GroupFilesOptions,
 ): readonly FindingGroup[] => {
-  const query = queryOf(filter.q);
-  const findingFiltered =
-    filter.kind !== null || filter.detector !== null || filter.severity !== null || query !== "";
+  const query = queryOf(options.filter.q);
+  const context: FileGroupContext = {
+    filter: options.filter,
+    query,
+    findingFiltered: hasFindingFilter(options.filter, query),
+    sortBy: options.sortBy ?? "severity",
+  };
   return [...files]
     .sort((a, b) => compareText(a.path, b.path))
-    .flatMap((file) => {
-      if (filter.verdict !== null && file.verdict !== filter.verdict) {
-        return [];
-      }
-      if (filter.directory !== null && directoryOf(file.path) !== filter.directory) {
-        return [];
-      }
-      const items = sortFindings(
-        findingsForFile(findings, file).filter((finding) =>
-          findingFieldMatch(finding, filter, query),
-        ),
-        sortBy,
-      );
-      const pathHit = query !== "" && file.path.toLowerCase().includes(query);
-      if (items.length === 0 && findingFiltered && !pathHit) {
-        return [];
-      }
-      return [{ key: file.path, file, items }];
-    });
+    .flatMap((file) => fileGroupFor(file, findings, context));
 };
 
 /** Unique values of a field for building filter selects. */

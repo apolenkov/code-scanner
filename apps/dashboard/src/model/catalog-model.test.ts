@@ -68,11 +68,11 @@ describe("filterFindings", () => {
       { path: "src/hr/roster.csv", verdict: "clean", findingIds: [] },
       { path: "docs/readme.md", verdict: "clean", findingIds: [] },
     ] satisfies FileVerdict[];
-    expect(filterFindings(findings, { ...ALL_FINDINGS, verdict: "clean" }, files)).toEqual([
+    expect(filterFindings(findings, { ...ALL_FINDINGS, verdict: "clean" }, { files })).toEqual([
       findings[1],
       findings[2],
     ]);
-    expect(filterFindings(findings, { ...ALL_FINDINGS, verdict: "flagged" }, files)).toEqual([
+    expect(filterFindings(findings, { ...ALL_FINDINGS, verdict: "flagged" }, { files })).toEqual([
       findings[0],
     ]);
   });
@@ -122,7 +122,7 @@ describe("groupFiles", () => {
       makeFile({ path: "src/a.ts", findingIds: ["f1"] }),
       { path: "src/b.ts", verdict: "clean", findingIds: [] },
     ];
-    const groups = groupFiles(files, [finding], ALL_FINDINGS);
+    const groups = groupFiles(files, [finding], { filter: ALL_FINDINGS });
     expect(groups).toHaveLength(2);
     expect(groups[0]?.file?.path).toBe("src/a.ts");
     expect(groups[0]?.items).toEqual([finding]);
@@ -134,7 +134,7 @@ describe("groupFiles", () => {
       makeFile({ path: "z/last.ts" }),
       makeFile({ path: "a/first.ts" }),
     ];
-    expect(groupFiles(files, [], ALL_FINDINGS).map((g) => g.file?.path)).toEqual([
+    expect(groupFiles(files, [], { filter: ALL_FINDINGS }).map((g) => g.file?.path)).toEqual([
       "a/first.ts",
       "z/last.ts",
     ]);
@@ -159,7 +159,7 @@ describe("filterFiles", () => {
       kind: "person-name",
       q: "roster",
     };
-    expect(groupFiles(files, [], filter).map((group) => group.file?.path)).toEqual([
+    expect(groupFiles(files, [], { filter }).map((group) => group.file?.path)).toEqual([
       "src/hr/roster.csv",
     ]);
   });

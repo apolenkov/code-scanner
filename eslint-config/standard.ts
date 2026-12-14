@@ -49,6 +49,12 @@ export const standardConfig = defineConfig(
     },
   },
   {
+    files: ["apps/viewer/src/test-utils/stub-scroll.ts"],
+    // Exception (functional/immutable-data): jsdom has no scrollIntoView, so a test can only add it
+    // to Element.prototype.
+    rules: { "functional/immutable-data": "off" },
+  },
+  {
     files: ["**/*.config.ts", "eslint-config/suppression-guard.ts", ".dependency-cruiser.ts"],
     // Exception (import-x/no-default-export): these tools load a config only by its default export.
     rules: { "import-x/no-default-export": "off" },

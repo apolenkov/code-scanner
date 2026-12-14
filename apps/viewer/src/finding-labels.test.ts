@@ -1,3 +1,4 @@
+// Tests for finding-kind, Pi-status and stream label helpers.
 import { describe, expect, it } from "vitest";
 
 import { findingKindLabel, piStatusLabel } from "./finding-labels.js";

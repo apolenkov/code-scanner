@@ -1,5 +1,6 @@
+// Regression tests for low-priority viewer UI fixes.
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "./app.js";
 import { EngineCoverage } from "./engine-coverage.js";
@@ -27,307 +28,349 @@ const report: ReportData = {
   ],
 };
 
+const closeWays = ["Close", "Escape"] as const;
+const pureSkipReasons = ["missing", "symlink", "submodule", "untracked"] as const;
+const globalSkipReasons = ["size", "binary", "encoding"] as const;
+const arbitraryReasons = ["detector-skip", "pi-not-selected"] as const;
+const ossCheckedVerdicts = ["clean", "flagged"] as const;
+
+const verifiedPiSkipFiles: ViewerFile[] = [
+  {
+    path: "src/a.ts",
+    verdict: "clean",
+    findingIds: [],
+    piStatus: "technical-skip",
+    piReason: "detector-skip",
+  },
+  {
+    path: "src/b.ts",
+    verdict: "clean",
+    findingIds: [],
+    piStatus: "not-selected",
+    piReason: "pi-not-selected",
+  },
+];
+
+const setReport = (value: ReportData): void => {
+  vi.stubGlobal("__SCAN_REPORT__", value);
+};
+
 afterEach(() => {
   cleanup();
   window.history.replaceState(null, "", "/");
 });
 
+const testWrapsSummaryPath = (): void => {
+  const target = `/repo/${"long-directory/".repeat(20)}project`;
+  const generatedAt = "2026-09-29T12:34:00Z";
+  setReport({
+    ...report,
+    summary: { target, generatedAt },
+  });
+  render(<App />);
+  const header = screen.getByRole("banner");
+  const time = header.querySelector("time");
+  expect(time?.getAttribute("datetime")).toBe(generatedAt);
+  expect(time?.closest(".break-all")).toBeNull();
+  expect(within(header).getByText(target).classList.contains("break-all")).toBe(true);
+};
+
+const testTitleCaseControls = (): void => {
+  render(<FindingsPane report={report} />);
+  expect(screen.getByRole("searchbox", { name: "Search" })).toBeDefined();
+  expect(screen.getByRole("combobox", { name: "Sort Findings By" })).toBeDefined();
+  expect(screen.getByRole("combobox", { name: "Group" })).toBeDefined();
+  ["Finding", "Location", "Masked Excerpt", "Source", "ID"].forEach((name) => {
+    expect(screen.getByRole("columnheader", { name })).toBeDefined();
+  });
+};
+
+const testReturnsFocusAfterClose = (close: (typeof closeWays)[number]): void => {
+  render(<FilesPane report={report} />);
+  const opener = screen.getByRole("button", { name: "src/a.ts" });
+  screen.getByRole("checkbox").focus();
+  fireEvent.click(opener);
+  const drawer = screen.getByRole("complementary");
+  if (close === "Close") fireEvent.click(within(drawer).getByRole("button", { name: /close/i }));
+  else fireEvent.keyDown(drawer, { key: "Escape" });
+  expect(screen.queryByRole("complementary")).toBeNull();
+  expect(document.activeElement).toBe(opener);
+};
+
+const testReturnsFocusToRecentFile = (close: (typeof closeWays)[number]): void => {
+  render(<FilesPane report={report} />);
+  fireEvent.click(screen.getByRole("button", { name: "src/a.ts" }));
+  const opener = screen.getByRole("button", { name: "src/b.ts" });
+  fireEvent.click(opener);
+  const drawer = screen.getByRole("complementary");
+  if (close === "Close") fireEvent.click(within(drawer).getByRole("button", { name: /close/i }));
+  else fireEvent.keyDown(drawer, { key: "Escape" });
+  expect(document.activeElement).toBe(opener);
+};
+
+const testAttributesPureSkip = (reason: (typeof pureSkipReasons)[number]): void => {
+  render(
+    <EngineCoverage
+      coverage={{
+        oss: { checked: 0, skipped: 1, errors: 0 },
+        pi: { checked: 0, skipped: 1, errors: 0 },
+      }}
+      files={[
+        {
+          path: "excluded.dat",
+          verdict: "skipped",
+          reason,
+          findingIds: [],
+          piStatus: "technical-skip",
+          piReason: "file-excluded",
+        },
+      ]}
+    />,
+  );
+  const list = screen.getByRole("list", { name: "Coverage by engine" });
+  expect(within(list).getAllByText(`skipped 1 (${reason} 1)`)).toHaveLength(2);
+  expect(list.textContent).not.toContain("excluded from Pi review");
+};
+
+const testGlobalSkipReason = (reason: (typeof globalSkipReasons)[number]): void => {
+  render(
+    <EngineCoverage
+      coverage={{ oss: { checked: 1, skipped: 1, errors: 0 } }}
+      files={[
+        {
+          path: "checked.dat",
+          verdict: "skipped",
+          reason,
+          findingIds: [],
+        },
+        {
+          path: "src/skipped.ts",
+          verdict: "skipped",
+          reason: "detector-skip",
+          findingIds: [],
+        },
+      ]}
+    />,
+  );
+  const oss = screen.getByText("OSS", { selector: "abbr" }).closest("li");
+  expect(oss?.textContent).toContain("1 checked");
+  expect(oss?.textContent).toContain("skipped 1 (Skip reasons not recorded)");
+  expect(oss?.textContent).not.toContain(`${reason} 1`);
+};
+
+const testPiExclusionBinary = (): void => {
+  // spec scan-orchestration-pi: a read-phase exclusion is a Pi technical
+  // skip with the safe reason file-excluded, never "not selected".
+  render(
+    <EngineCoverage
+      coverage={{ pi: { checked: 1, skipped: 1, errors: 0 } }}
+      files={[
+        {
+          path: "src/a.ts",
+          verdict: "clean",
+          findingIds: [],
+          piStatus: "checked",
+          piReason: "full-mode",
+        },
+        {
+          path: "blob.bin",
+          verdict: "skipped",
+          reason: "binary",
+          findingIds: [],
+          piStatus: "technical-skip",
+          piReason: "file-excluded",
+        },
+      ]}
+    />,
+  );
+  const pi = screen.getByText("Pi", { selector: "abbr" }).closest("li");
+  expect(pi?.textContent).toContain("skipped 1 (The file was excluded from Pi review 1)");
+  expect(pi?.textContent).not.toContain("Skip reasons not recorded");
+};
+
+const testHidesExcessReasons = (): void => {
+  render(
+    <EngineCoverage
+      coverage={{ oss: { checked: 0, skipped: 1, errors: 0 } }}
+      files={[
+        {
+          path: "missing-a.ts",
+          verdict: "skipped",
+          reason: "missing",
+          findingIds: [],
+        },
+        {
+          path: "missing-b.ts",
+          verdict: "skipped",
+          reason: "missing",
+          findingIds: [],
+        },
+      ]}
+    />,
+  );
+  const oss = screen.getByText("OSS", { selector: "abbr" }).closest("li");
+  expect(oss?.textContent).toContain("skipped 1 (Skip reasons not recorded)");
+  expect(oss?.textContent).not.toContain("missing 2");
+};
+
+const testDoesNotAttributeArbitraryReason = (reason: (typeof arbitraryReasons)[number]): void => {
+  render(
+    <EngineCoverage
+      coverage={{ oss: { checked: 0, skipped: 1, errors: 0 } }}
+      files={[
+        {
+          path: "src/a.ts",
+          verdict: "skipped",
+          reason,
+          findingIds: [],
+        },
+      ]}
+    />,
+  );
+  const list = screen.getByRole("list", { name: "Coverage by engine" });
+  expect(list.textContent).not.toContain(reason);
+  expect(within(list).getByText(/skipped 1 \(Skip reasons not recorded\)/)).toBeDefined();
+};
+
+const testPiDetectorSkip = (verdict: (typeof ossCheckedVerdicts)[number]): void => {
+  render(
+    <EngineCoverage
+      coverage={{
+        pi: { checked: 0, skipped: 1, errors: 0 },
+        oss: { checked: 1, skipped: 0, errors: 0 },
+      }}
+      files={[
+        {
+          path: "src/a.ts",
+          verdict,
+          findingIds: verdict === "flagged" ? ["f1"] : [],
+          piStatus: "technical-skip",
+          piReason: "detector-skip",
+        },
+      ]}
+    />,
+  );
+  const list = screen.getByRole("list", { name: "Coverage by engine" });
+  const pi = screen.getByText("Pi", { selector: "abbr" }).closest("li");
+  const oss = screen.getByText("OSS", { selector: "abbr" }).closest("li");
+  expect(pi?.textContent).toContain("Pi detector skipped the file 1");
+  expect(list.textContent).not.toContain("first-stage");
+  expect(oss?.textContent).not.toContain("Pi detector skipped the file");
+  expect(oss?.textContent).toContain("skipped 0");
+  expect(oss?.textContent).not.toContain("Skip reasons not recorded");
+};
+
+const testUntrustedPiReason = (): void => {
+  const file = {
+    path: "src/a.ts",
+    verdict: "clean",
+    findingIds: [],
+    piStatus: "technical-skip",
+    piReason: "token=synthetic-secret",
+  } as unknown as ViewerFile;
+  render(
+    <EngineCoverage coverage={{ pi: { checked: 0, skipped: 1, errors: 0 } }} files={[file]} />,
+  );
+  const pi = screen.getByText("Pi", { selector: "abbr" }).closest("li");
+  expect(pi?.textContent).toContain("skipped 1 (Skip reasons not recorded)");
+  expect(pi?.textContent).not.toContain("token=synthetic-secret");
+};
+
+const testVerifiedPiReasons = (): void => {
+  render(
+    <EngineCoverage
+      coverage={{
+        pi: { checked: 0, skipped: 2, errors: 0 },
+        oss: { checked: 1, skipped: 1, errors: 0 },
+      }}
+      files={verifiedPiSkipFiles}
+    />,
+  );
+  const pi = screen.getByText("Pi", { selector: "abbr" }).closest("li");
+  const oss = screen.getByText("OSS", { selector: "abbr" }).closest("li");
+  expect(pi?.textContent).toContain("Pi detector skipped the file 1");
+  expect(pi?.textContent).toContain("Skip reasons not recorded");
+  expect(pi?.textContent).not.toContain("pi-not-selected");
+  expect(oss?.textContent).not.toContain("Pi detector skipped the file");
+  expect(oss?.textContent).toContain("Skip reasons not recorded");
+};
+
+const testShownCountVisible = (): void => {
+  render(<FindingsPane report={report} />);
+  const status = screen.getByText("1 of 1 finding shown");
+  expect(status.getAttribute("role")).toBe("status");
+  expect(status.classList.contains("sr-only")).toBe(false);
+};
+
+const testDoesNotTickZeroChecks = (): void => {
+  render(
+    <EngineCoverage
+      coverage={{
+        laya: { checked: 0, skipped: 2, errors: 0 },
+        oss: { checked: 3, skipped: 0, errors: 0 },
+      }}
+      files={[]}
+      selected={["laya", "oss"]}
+    />,
+  );
+  const items = screen.getAllByRole("listitem");
+  const ticks = (name: string) =>
+    items.find((item) => item.textContent.includes(name))?.textContent;
+  expect(ticks("0 checked")).not.toContain("✓");
+  expect(ticks("3 checked")).toContain("✓");
+};
+
 describe("UI low-priority regressions", () => {
-  it("wraps the summary path without breaking timestamp digits", () => {
-    const target = `/repo/${"long-directory/".repeat(20)}project`;
-    const generatedAt = "2026-09-29T12:34:00Z";
-    window.__SCAN_REPORT__ = {
-      ...report,
-      summary: { target, generatedAt },
-    };
-    render(<App />);
-    const header = screen.getByRole("banner");
-    const time = header.querySelector("time");
-    expect(time?.getAttribute("datetime")).toBe(generatedAt);
-    expect(time?.closest(".break-all")).toBeNull();
-    expect(within(header).getByText(target).classList.contains("break-all")).toBe(true);
-  });
+  it("wraps the summary path without breaking timestamp digits", testWrapsSummaryPath);
 
-  it("uses Title Case for viewer controls and table headers", () => {
-    render(<FindingsPane report={report} />);
-    expect(screen.getByRole("searchbox", { name: "Search" })).toBeDefined();
-    expect(screen.getByRole("combobox", { name: "Sort Findings By" })).toBeDefined();
-    expect(screen.getByRole("combobox", { name: "Group" })).toBeDefined();
-    for (const name of ["Finding", "Location", "Masked Excerpt", "Source", "ID"]) {
-      expect(screen.getByRole("columnheader", { name })).toBeDefined();
-    }
-  });
+  it("uses Title Case for viewer controls and table headers", testTitleCaseControls);
 
-  it.each(["Close", "Escape"])(
+  it.each(closeWays)(
     "returns focus to the clicked file after %s without automatic click focus",
-    (close) => {
-      render(<FilesPane report={report} />);
-      const opener = screen.getByRole("button", { name: "src/a.ts" });
-      screen.getByRole("checkbox").focus();
-      fireEvent.click(opener);
-      const drawer = screen.getByRole("complementary");
-      if (close === "Close")
-        fireEvent.click(within(drawer).getByRole("button", { name: /close/i }));
-      else fireEvent.keyDown(drawer, { key: "Escape" });
-      expect(screen.queryByRole("complementary")).toBeNull();
-      expect(document.activeElement).toBe(opener);
-    },
+    testReturnsFocusAfterClose,
   );
 
-  it.each(["Close", "Escape"])(
+  it.each(closeWays)(
     "returns focus to the most recent file when switching drawers then using %s",
-    (close) => {
-      render(<FilesPane report={report} />);
-      fireEvent.click(screen.getByRole("button", { name: "src/a.ts" }));
-      const opener = screen.getByRole("button", { name: "src/b.ts" });
-      fireEvent.click(opener);
-      const drawer = screen.getByRole("complementary");
-      if (close === "Close")
-        fireEvent.click(within(drawer).getByRole("button", { name: /close/i }));
-      else fireEvent.keyDown(drawer, { key: "Escape" });
-      expect(document.activeElement).toBe(opener);
-    },
+    testReturnsFocusToRecentFile,
   );
 
-  it.each(["missing", "symlink", "submodule", "untracked"] as const)(
+  it.each(pureSkipReasons)(
     "attributes a pure %s skip before detection to every stream",
-    (reason) => {
-      render(
-        <EngineCoverage
-          coverage={{
-            oss: { checked: 0, skipped: 1, errors: 0 },
-            pi: { checked: 0, skipped: 1, errors: 0 },
-          }}
-          files={[
-            {
-              path: "excluded.dat",
-              verdict: "skipped",
-              reason,
-              findingIds: [],
-              piStatus: "technical-skip",
-              piReason: "file-excluded",
-            },
-          ]}
-        />,
-      );
-      const list = screen.getByRole("list", { name: "Coverage by engine" });
-      expect(within(list).getAllByText(`skipped 1 (${reason} 1)`)).toHaveLength(2);
-      expect(list.textContent).not.toContain("excluded from Pi review");
-    },
+    testAttributesPureSkip,
   );
 
-  it.each(["size", "binary", "encoding"] as const)(
+  it.each(globalSkipReasons)(
     "does not attribute a global %s reason to the separate OSS skip",
-    (reason) => {
-      render(
-        <EngineCoverage
-          coverage={{ oss: { checked: 1, skipped: 1, errors: 0 } }}
-          files={[
-            {
-              path: "checked.dat",
-              verdict: "skipped",
-              reason,
-              findingIds: [],
-            },
-            {
-              path: "src/skipped.ts",
-              verdict: "skipped",
-              reason: "detector-skip",
-              findingIds: [],
-            },
-          ]}
-        />,
-      );
-      const oss = screen.getByText("OSS", { selector: "abbr" }).closest("li");
-      expect(oss?.textContent).toContain("1 checked");
-      expect(oss?.textContent).toContain("skipped 1 (Skip reasons not recorded)");
-      expect(oss?.textContent).not.toContain(`${reason} 1`);
-    },
+    testGlobalSkipReason,
   );
 
-  it("names the Pi exclusion of a binary file as its Pi skip reason", () => {
-    // spec scan-orchestration-pi: a read-phase exclusion is a Pi technical
-    // skip with the safe reason file-excluded, never "not selected".
-    render(
-      <EngineCoverage
-        coverage={{ pi: { checked: 1, skipped: 1, errors: 0 } }}
-        files={[
-          {
-            path: "src/a.ts",
-            verdict: "clean",
-            findingIds: [],
-            piStatus: "checked",
-            piReason: "full-mode",
-          },
-          {
-            path: "blob.bin",
-            verdict: "skipped",
-            reason: "binary",
-            findingIds: [],
-            piStatus: "technical-skip",
-            piReason: "file-excluded",
-          },
-        ]}
-      />,
-    );
-    const pi = screen.getByText("Pi", { selector: "abbr" }).closest("li");
-    expect(pi?.textContent).toContain("skipped 1 (The file was excluded from Pi review 1)");
-    expect(pi?.textContent).not.toContain("Skip reasons not recorded");
-  });
+  it("names the Pi exclusion of a binary file as its Pi skip reason", testPiExclusionBinary);
 
-  it("hides recorded reasons when their count exceeds skipped coverage", () => {
-    render(
-      <EngineCoverage
-        coverage={{ oss: { checked: 0, skipped: 1, errors: 0 } }}
-        files={[
-          {
-            path: "missing-a.ts",
-            verdict: "skipped",
-            reason: "missing",
-            findingIds: [],
-          },
-          {
-            path: "missing-b.ts",
-            verdict: "skipped",
-            reason: "missing",
-            findingIds: [],
-          },
-        ]}
-      />,
-    );
-    const oss = screen.getByText("OSS", { selector: "abbr" }).closest("li");
-    expect(oss?.textContent).toContain("skipped 1 (Skip reasons not recorded)");
-    expect(oss?.textContent).not.toContain("missing 2");
-  });
+  it("hides recorded reasons when their count exceeds skipped coverage", testHidesExcessReasons);
+});
 
-  it.each(["detector-skip", "pi-not-selected"] as const)(
+describe("UI low-priority regressions coverage", () => {
+  it.each(arbitraryReasons)(
     "does not attribute a %s reason to arbitrary streams",
-    (reason) => {
-      render(
-        <EngineCoverage
-          coverage={{ oss: { checked: 0, skipped: 1, errors: 0 } }}
-          files={[
-            {
-              path: "src/a.ts",
-              verdict: "skipped",
-              reason,
-              findingIds: [],
-            },
-          ]}
-        />,
-      );
-      const list = screen.getByRole("list", { name: "Coverage by engine" });
-      expect(list.textContent).not.toContain(reason);
-      expect(within(list).getByText(/skipped 1 \(Skip reasons not recorded\)/)).toBeDefined();
-    },
+    testDoesNotAttributeArbitraryReason,
   );
 
-  it.each(["clean", "flagged"] as const)(
+  it.each(ossCheckedVerdicts)(
     "attributes a Pi detector skip to Pi for a %s file checked by OSS",
-    (verdict) => {
-      render(
-        <EngineCoverage
-          coverage={{
-            pi: { checked: 0, skipped: 1, errors: 0 },
-            oss: { checked: 1, skipped: 0, errors: 0 },
-          }}
-          files={[
-            {
-              path: "src/a.ts",
-              verdict,
-              findingIds: verdict === "flagged" ? ["f1"] : [],
-              piStatus: "technical-skip",
-              piReason: "detector-skip",
-            },
-          ]}
-        />,
-      );
-      const list = screen.getByRole("list", { name: "Coverage by engine" });
-      const pi = screen.getByText("Pi", { selector: "abbr" }).closest("li");
-      const oss = screen.getByText("OSS", { selector: "abbr" }).closest("li");
-      expect(pi?.textContent).toContain("Pi detector skipped the file 1");
-      expect(list.textContent).not.toContain("first-stage");
-      expect(oss?.textContent).not.toContain("Pi detector skipped the file");
-      expect(oss?.textContent).toContain("skipped 0");
-      expect(oss?.textContent).not.toContain("Skip reasons not recorded");
-    },
+    testPiDetectorSkip,
   );
 
-  it("does not expose an untrusted Pi technical-skip reason", () => {
-    const file = {
-      path: "src/a.ts",
-      verdict: "clean",
-      findingIds: [],
-      piStatus: "technical-skip",
-      piReason: "token=synthetic-secret",
-    } as unknown as ViewerFile;
-    render(
-      <EngineCoverage coverage={{ pi: { checked: 0, skipped: 1, errors: 0 } }} files={[file]} />,
-    );
-    const pi = screen.getByText("Pi", { selector: "abbr" }).closest("li");
-    expect(pi?.textContent).toContain("skipped 1 (Skip reasons not recorded)");
-    expect(pi?.textContent).not.toContain("token=synthetic-secret");
-  });
+  it("does not expose an untrusted Pi technical-skip reason", testUntrustedPiReason);
 
-  it("shows verified Pi technical-skip reasons only on Pi and marks partial missing reasons", () => {
-    const files: ViewerFile[] = [
-      {
-        path: "src/a.ts",
-        verdict: "clean",
-        findingIds: [],
-        piStatus: "technical-skip",
-        piReason: "detector-skip",
-      },
-      {
-        path: "src/b.ts",
-        verdict: "clean",
-        findingIds: [],
-        piStatus: "not-selected",
-        piReason: "pi-not-selected",
-      },
-    ];
-    render(
-      <EngineCoverage
-        coverage={{
-          pi: { checked: 0, skipped: 2, errors: 0 },
-          oss: { checked: 1, skipped: 1, errors: 0 },
-        }}
-        files={files}
-      />,
-    );
-    const pi = screen.getByText("Pi", { selector: "abbr" }).closest("li");
-    const oss = screen.getByText("OSS", { selector: "abbr" }).closest("li");
-    expect(pi?.textContent).toContain("Pi detector skipped the file 1");
-    expect(pi?.textContent).toContain("Skip reasons not recorded");
-    expect(pi?.textContent).not.toContain("pi-not-selected");
-    expect(oss?.textContent).not.toContain("Pi detector skipped the file");
-    expect(oss?.textContent).toContain("Skip reasons not recorded");
-  });
+  it(
+    "shows verified Pi technical-skip reasons only on Pi and marks partial missing reasons",
+    testVerifiedPiReasons,
+  );
 });
 
 describe("UI minor-review regressions", () => {
-  it("shows the shown-findings count as visible text in the report", () => {
-    render(<FindingsPane report={report} />);
-    const status = screen.getByText("1 of 1 finding shown");
-    expect(status.getAttribute("role")).toBe("status");
-    expect(status.classList.contains("sr-only")).toBe(false);
-  });
+  it("shows the shown-findings count as visible text in the report", testShownCountVisible);
 
-  it("does not tick an engine that checked nothing", () => {
-    render(
-      <EngineCoverage
-        coverage={{
-          laya: { checked: 0, skipped: 2, errors: 0 },
-          oss: { checked: 3, skipped: 0, errors: 0 },
-        }}
-        files={[]}
-        selected={["laya", "oss"]}
-      />,
-    );
-    const items = screen.getAllByRole("listitem");
-    const ticks = (name: string) =>
-      items.find((item) => item.textContent.includes(name))?.textContent;
-    expect(ticks("0 checked")).not.toContain("✓");
-    expect(ticks("3 checked")).toContain("✓");
-  });
+  it("does not tick an engine that checked nothing", testDoesNotTickZeroChecks);
 });

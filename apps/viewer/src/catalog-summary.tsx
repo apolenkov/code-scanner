@@ -1,3 +1,4 @@
+// Catalog summary panel with counts, coverage and Pi evidence.
 import { EngineCoverage } from "./engine-coverage.js";
 import { PiPinStatus } from "./pin-status.js";
 import type {
@@ -126,6 +127,15 @@ const SummaryEvidence = ({
   </>
 );
 
+interface CatalogSummaryProps {
+  readonly selectedStreams?: readonly string[];
+  readonly files: readonly ViewerFile[];
+  readonly findings: readonly ViewerFinding[];
+  readonly coverage?: CoverageByStream;
+  readonly piCoverage?: PiCoverageSummary;
+  readonly piProvenance?: PiProvenanceSummary | null;
+}
+
 export const CatalogSummary = ({
   files,
   findings,
@@ -133,14 +143,7 @@ export const CatalogSummary = ({
   piCoverage,
   piProvenance,
   selectedStreams,
-}: {
-  readonly selectedStreams?: readonly string[];
-  readonly files: readonly ViewerFile[];
-  readonly findings: readonly ViewerFinding[];
-  readonly coverage?: CoverageByStream;
-  readonly piCoverage?: PiCoverageSummary;
-  readonly piProvenance?: PiProvenanceSummary | null;
-}) => {
+}: CatalogSummaryProps): React.JSX.Element => {
   const filesProcessed = files.filter(checkedVerdict).length;
   const incompleteChecks = incompleteCount(files, coverage);
 
@@ -163,7 +166,11 @@ export const CatalogSummary = ({
 };
 
 /** CatalogSummary fed from a whole report (both panes use it). */
-export const ReportCatalogSummary = ({ report }: { readonly report: ReportData }) => (
+export const ReportCatalogSummary = ({
+  report,
+}: {
+  readonly report: ReportData;
+}): React.JSX.Element => (
   <CatalogSummary
     files={report.files}
     findings={report.findings}

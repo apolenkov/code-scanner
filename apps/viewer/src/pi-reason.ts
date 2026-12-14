@@ -1,4 +1,4 @@
-/** Browser-safe labels for Pi path and review reason display. */
+// Browser-safe labels for Pi path and review reason display.
 const PI_REASON_LABELS = {
   "full-mode": "Full Pi review",
   "agw-oss-finding": "AGW or OSS found a finding",

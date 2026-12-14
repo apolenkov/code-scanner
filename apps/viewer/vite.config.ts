@@ -1,3 +1,4 @@
+// Vite build configuration for the single-file portable viewer.
 import { isBuiltin } from "node:module";
 
 import tailwindcss from "@tailwindcss/vite";
@@ -12,8 +13,9 @@ const noNodeBuiltins: Plugin = {
   name: "no-node-builtins",
   enforce: "pre",
   resolveId(id, importer) {
-    if (isBuiltin(id))
-      this.error(`browser bundle imports Node built-in "${id}" from ${importer ?? "entry"}`);
+    if (isBuiltin(id)) {
+      throw new Error(`browser bundle imports Node built-in "${id}" from ${importer ?? "entry"}`);
+    }
     return null;
   },
 };

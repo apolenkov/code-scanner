@@ -1,3 +1,4 @@
+// Filter bar, select controls and finding sort selector.
 import { useEffect, useState } from "react";
 
 import type { FindingSortBy } from "./model.js";
@@ -12,15 +13,23 @@ export interface SelectSpec {
   readonly onChange: (value: string | null) => void;
 }
 
+export interface SelectFieldOptions {
+  readonly label: string;
+  readonly value: string | null;
+  readonly options: readonly string[];
+  readonly onChange: (value: string | null) => void;
+  readonly formatOption?: (value: string) => string;
+}
+
 /** Builds a SelectSpec; the optional formatter lands only when present so
  * the object stays exactOptionalPropertyTypes-clean. */
-export const selectField = (
-  label: string,
-  value: string | null,
-  options: readonly string[],
-  onChange: (value: string | null) => void,
-  formatOption?: (value: string) => string,
-): SelectSpec => ({
+export const selectField = ({
+  label,
+  value,
+  options,
+  onChange,
+  formatOption,
+}: SelectFieldOptions): SelectSpec => ({
   label,
   value,
   options,
@@ -28,7 +37,7 @@ export const selectField = (
   ...(formatOption === undefined ? {} : { formatOption }),
 });
 
-export const FilterSelect = ({ spec }: { readonly spec: SelectSpec }) => (
+export const FilterSelect = ({ spec }: { readonly spec: SelectSpec }): React.JSX.Element => (
   <label className="flex items-center gap-2 text-xs text-zinc-400">
     {spec.label}
     <select
@@ -55,7 +64,11 @@ const isWide = (): boolean =>
 
 /** Filters sit in a disclosure that starts closed on phones, so results are
  * the first thing on a 375px screen; wide screens show them open. */
-export const FilterBar = ({ children }: { readonly children: React.ReactNode }) => {
+export const FilterBar = ({
+  children,
+}: {
+  readonly children: React.ReactNode;
+}): React.JSX.Element => {
   const [open, setOpen] = useState(isWide);
   // The summary is hidden from sm up, so a panel closed on a phone would
   // stay unreachable after the window widens: reopen it on that transition.
@@ -94,7 +107,7 @@ export const FindingSortSelect = ({
 }: {
   readonly value: FindingSortBy;
   readonly onChange: (value: FindingSortBy) => void;
-}) => (
+}): React.JSX.Element => (
   <label className="flex items-center gap-2 text-xs text-zinc-400">
     Sort Findings By
     <select

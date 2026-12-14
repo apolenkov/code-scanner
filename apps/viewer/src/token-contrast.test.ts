@@ -1,3 +1,4 @@
+// Contrast tests for the viewer design tokens.
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 
@@ -7,13 +8,15 @@ const css = readFileSync(new URL("./tokens.css", import.meta.url), "utf8");
 const blocks = css.split("}").map((block) => block.split("{"));
 const tokens = (selector: string): Readonly<Record<string, string>> => {
   const body = blocks.find((block) => block.at(-2)?.trim().endsWith(selector))?.at(-1) ?? "";
-  const palette: Record<string, string> = {};
-  for (const match of body.matchAll(/--([\w-]{1,32}):\s{0,8}(#[0-9a-f]{6})/g)) {
-    const name = match[1];
-    const color = match[2];
-    if (name !== undefined && color !== undefined) palette[name] = color;
-  }
-  return palette;
+  const matches = Array.from(body.matchAll(/--([\w-]{1,32}):\s{0,8}(#[0-9a-f]{6})/g), (match) => ({
+    name: match[1],
+    color: match[2],
+  }));
+  const valid = matches.filter(
+    (match): match is { readonly name: string; readonly color: string } =>
+      match.name !== undefined && match.color !== undefined,
+  );
+  return Object.fromEntries(valid.map(({ name, color }) => [name, color]));
 };
 const luminance = (hex: string): number => {
   const channels = [1, 3, 5].map((offset) => {

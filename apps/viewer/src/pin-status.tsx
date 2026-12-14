@@ -1,3 +1,4 @@
+// Scan-level Pi revision-pin banner shared by viewer and dashboard.
 import type { PiProvenanceSummary } from "./report-data.js";
 
 /** Scan-level Pi revision-pin banner shared by the portable report and the
@@ -19,7 +20,7 @@ export const PiPinStatus = ({
   provenance,
 }: {
   readonly provenance: PiProvenanceSummary | null | undefined;
-}) => {
+}): React.JSX.Element | null => {
   if (provenance === null || provenance === undefined) return null;
   return isPinned(provenance) ? (
     <p aria-label="Pi pin status" className="mt-2 text-xs text-zinc-400">

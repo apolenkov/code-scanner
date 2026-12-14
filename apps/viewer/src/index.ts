@@ -1,3 +1,4 @@
+// Public entry point that exports the portable viewer components and model.
 export { App } from "./app.js";
 export { CatalogSummary } from "./catalog-summary.js";
 export { EngineCoverage, StreamTag } from "./engine-coverage.js";

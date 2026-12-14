@@ -1,3 +1,4 @@
+// Group-by selector for findings.
 import type { GroupBy } from "./model.js";
 
 const GROUP_OPTIONS: readonly { value: GroupBy; label: string }[] = [
@@ -17,7 +18,7 @@ export const GroupBySelect = ({
 }: {
   readonly value: GroupBy;
   readonly onChange: (value: GroupBy) => void;
-}) => (
+}): React.JSX.Element => (
   <label className="flex items-center gap-2 text-xs text-zinc-400">
     Group
     <select

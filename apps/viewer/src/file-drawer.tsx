@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+// Per-file details drawer shared by the portable report and dashboard.
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import type { ExcerptMode } from "./finding-details.js";
 import { piStatusLabel } from "./finding-labels.js";
@@ -37,18 +38,16 @@ const ERROR_LABELS: Readonly<Record<string, string>> = {
   "pi-context-exceeded": "A window of this file exceeds the model's context window",
 };
 
+const labelFor = (
+  labels: Readonly<Record<string, string>>,
+  key: string,
+  fallback: string,
+): string => (Object.hasOwn(labels, key) ? (labels[key] ?? fallback) : fallback);
+
 /** Never display arbitrary report text as an outcome explanation. */
 const outcomeReason = (file: ViewerFile): string | null => {
-  if (file.verdict === "skipped") {
-    return Object.hasOwn(SKIP_LABELS, file.reason)
-      ? (SKIP_LABELS[file.reason] ?? "Unknown skip reason")
-      : "Unknown skip reason";
-  }
-  if (file.verdict === "error") {
-    return Object.hasOwn(ERROR_LABELS, file.code)
-      ? (ERROR_LABELS[file.code] ?? "Unknown failure reason")
-      : "Unknown failure reason";
-  }
+  if (file.verdict === "skipped") return labelFor(SKIP_LABELS, file.reason, "Unknown skip reason");
+  if (file.verdict === "error") return labelFor(ERROR_LABELS, file.code, "Unknown failure reason");
   return null;
 };
 
@@ -91,14 +90,11 @@ const FileAnalysis = ({ file }: { readonly file: ViewerFile }) =>
  * or another file) return focus to whatever opened it. */
 const useDrawerFocus = (path: string) => {
   const ref = useRef<HTMLElement>(null);
-  const opener = useRef<Element | null>(null);
-  useEffect(() => {
-    const target = opener;
-    return () => {
-      const el = target.current;
-      if (el instanceof HTMLElement && el.isConnected) el.focus();
-    };
-  }, []);
+  const [opener, setOpener] = useState<Element | null>(null);
+  const restoreFocus = useEffectEvent(() => {
+    if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+  });
+  useEffect(() => restoreFocus, []);
   useEffect(() => {
     const el = ref.current;
     const active = document.activeElement;
@@ -107,7 +103,7 @@ const useDrawerFocus = (path: string) => {
     // would lose the original trigger for good (focus restore then targets a
     // detached element and does nothing).
     if (active instanceof HTMLElement && !el?.contains(active)) {
-      opener.current = active;
+      setOpener(active);
     }
     if (el === null) return;
     if ("scrollIntoView" in el) el.scrollIntoView({ block: "start" });
@@ -116,31 +112,35 @@ const useDrawerFocus = (path: string) => {
   return ref;
 };
 
+const handleDrawerKeyDown = (event: React.KeyboardEvent, onClose: () => void): void => {
+  if (event.key === "Escape") {
+    // The dashboard also listens for Escape at window level: closing
+    // the drawer must not close the surrounding dialog too.
+    event.stopPropagation();
+    onClose();
+  }
+};
+
+interface FileDrawerProps {
+  readonly file: ViewerFile;
+  readonly findings: readonly ViewerFinding[];
+  readonly excerptMode: ExcerptMode;
+  readonly onClose: () => void;
+}
+
 /** Per-file detail drawer used by both the portable report and dashboard. */
 export const FileDrawer = ({
   file,
   findings,
   excerptMode,
   onClose,
-}: {
-  readonly file: ViewerFile;
-  readonly findings: readonly ViewerFinding[];
-  readonly excerptMode: ExcerptMode;
-  readonly onClose: () => void;
-}) => {
+}: FileDrawerProps): React.JSX.Element => {
   const ref = useDrawerFocus(file.path);
   return (
     <aside
       ref={ref}
       tabIndex={-1}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          // The dashboard also listens for Escape at window level: closing
-          // the drawer must not close the surrounding dialog too.
-          event.stopPropagation();
-          onClose();
-        }
-      }}
+      onKeyDown={(event) => handleDrawerKeyDown(event, onClose)}
       aria-label={`findings for ${file.path}`}
       className="border-t border-zinc-800 px-4 py-3 scroll-mt-16"
     >

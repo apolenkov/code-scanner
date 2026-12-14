@@ -1,5 +1,5 @@
-// Finding ordering — the comparator stack behind sortFindings. Pure and
-// DOM-free like the rest of the viewer model; split from model.ts so each
+// Finding ordering comparators and sort helpers for the viewer model.
+// Pure and DOM-free like the rest of the viewer model; split from model.ts so each
 // module stays inside the file-size budget.
 
 import type { Finding } from "@codescan/core";
@@ -8,7 +8,11 @@ export type FindingSortBy = "severity" | "file" | "source";
 
 const SEVERITY_ORDER: readonly Finding["severity"][] = ["high", "medium", "low"];
 
-export const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+export const compareText = (a: string, b: string): number => {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+};
 
 /** Rank inside SEVERITY_ORDER; a wire value outside the union sorts last,
  * not first via indexOf(-1). */
@@ -22,16 +26,20 @@ const compareSeverity = (a: Finding, b: Finding): number =>
 
 /** Element-wise path comparison: serializing the arrays compares their JSON
  * punctuation, so ["a"] would sort *after* ["a","b"] ("]" > ","). */
+const comparePathLists = (left: readonly string[], right: readonly string[]): number => {
+  const mismatch = left
+    .map((path, index) => {
+      const other = right[index];
+      return other === undefined ? 1 : compareText(path, other);
+    })
+    .find((order) => order !== 0);
+  return mismatch ?? (left.length === right.length ? 0 : -1);
+};
+
 const compareFile = (a: Finding, b: Finding): number => {
   const left = [...a.paths].sort((x, y) => x.localeCompare(y, "en"));
   const right = [...b.paths].sort((x, y) => x.localeCompare(y, "en"));
-  for (const [index, path] of left.entries()) {
-    const other = right[index];
-    if (other === undefined) return 1;
-    const order = compareText(path, other);
-    if (order !== 0) return order;
-  }
-  return left.length === right.length ? 0 : -1;
+  return comparePathLists(left, right);
 };
 
 const sourceKey = (finding: Finding): string =>

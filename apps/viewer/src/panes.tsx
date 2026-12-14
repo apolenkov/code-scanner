@@ -24,41 +24,61 @@ import {
 
 type Report = ReportData;
 
-const findingFilterSpecs = (
-  report: Report,
-  filter: FindingFilter,
-  onFilter: (next: FindingFilter) => void,
-  directories: readonly string[],
-): readonly SelectSpec[] => [
-  selectField(
-    "Kind",
-    filter.kind,
-    distinct(report.findings.map((finding) => finding.kind)),
-    (kind) => onFilter({ ...filter, kind }),
-    findingKindLabel,
-  ),
-  selectField(
-    "Source",
-    filter.detector,
-    distinct(report.findings.flatMap((finding) => finding.detectors)),
-    (detector) => onFilter({ ...filter, detector }),
-    streamTag,
-  ),
-  selectField(
-    "Severity",
-    filter.severity,
-    distinct(report.findings.map((finding) => finding.severity)),
-    (severity) => onFilter({ ...filter, severity }),
-  ),
-  selectField("Directory", filter.directory, directories, (directory) =>
-    onFilter({ ...filter, directory }),
-  ),
-  selectField(
-    "Verdict",
-    filter.verdict,
-    distinct(report.files.map((file) => file.verdict)),
-    (verdict) => onFilter({ ...filter, verdict }),
-  ),
+interface FilterSpecInput {
+  readonly report: Report;
+  readonly filter: FindingFilter;
+  readonly onFilter: (next: FindingFilter) => void;
+  readonly directories: readonly string[];
+}
+
+const kindSpec = (input: FilterSpecInput): SelectSpec =>
+  selectField({
+    label: "Kind",
+    value: input.filter.kind,
+    options: distinct(input.report.findings.map((finding) => finding.kind)),
+    onChange: (kind) => input.onFilter({ ...input.filter, kind }),
+    formatOption: findingKindLabel,
+  });
+
+const sourceSpec = (input: FilterSpecInput): SelectSpec =>
+  selectField({
+    label: "Source",
+    value: input.filter.detector,
+    options: distinct(input.report.findings.flatMap((finding) => finding.detectors)),
+    onChange: (detector) => input.onFilter({ ...input.filter, detector }),
+    formatOption: streamTag,
+  });
+
+const severitySpec = (input: FilterSpecInput): SelectSpec =>
+  selectField({
+    label: "Severity",
+    value: input.filter.severity,
+    options: distinct(input.report.findings.map((finding) => finding.severity)),
+    onChange: (severity) => input.onFilter({ ...input.filter, severity }),
+  });
+
+const directorySpec = (input: FilterSpecInput): SelectSpec =>
+  selectField({
+    label: "Directory",
+    value: input.filter.directory,
+    options: input.directories,
+    onChange: (directory) => input.onFilter({ ...input.filter, directory }),
+  });
+
+const verdictSpec = (input: FilterSpecInput): SelectSpec =>
+  selectField({
+    label: "Verdict",
+    value: input.filter.verdict,
+    options: distinct(input.report.files.map((file) => file.verdict)),
+    onChange: (verdict) => input.onFilter({ ...input.filter, verdict }),
+  });
+
+const findingFilterSpecs = (input: FilterSpecInput): readonly SelectSpec[] => [
+  kindSpec(input),
+  sourceSpec(input),
+  severitySpec(input),
+  directorySpec(input),
+  verdictSpec(input),
 ];
 
 const SearchInput = ({
@@ -104,7 +124,7 @@ const FindingsFilterBar = ({
   readonly directories: readonly string[];
 }) => (
   <FilterBar>
-    {findingFilterSpecs(report, filter, onFilter, directories).map((spec) => (
+    {findingFilterSpecs({ report, filter, onFilter, directories }).map((spec) => (
       <FilterSelect key={spec.label} spec={spec} />
     ))}
     <FindingSortSelect value={sortBy} onChange={onSortBy} />
@@ -113,15 +133,21 @@ const FindingsFilterBar = ({
   </FilterBar>
 );
 
-const groupsOf = (
-  report: Report,
-  filter: FindingFilter,
-  groupBy: GroupBy,
-  sortBy: FindingSortBy,
-) =>
+interface GroupsOfOptions {
+  readonly report: Report;
+  readonly filter: FindingFilter;
+  readonly groupBy: GroupBy;
+  readonly sortBy: FindingSortBy;
+}
+
+const groupsOf = ({ report, filter, groupBy, sortBy }: GroupsOfOptions) =>
   groupBy === "file"
-    ? groupFiles(report.files, report.findings, filter, sortBy)
-    : groupFindings(filterFindings(report.findings, filter, report.files, sortBy), groupBy, sortBy);
+    ? groupFiles(report.files, report.findings, { filter, sortBy })
+    : groupFindings(
+        filterFindings(report.findings, filter, { files: report.files, sortBy }),
+        groupBy,
+        sortBy,
+      );
 
 const directoriesOf = (report: Report, groupBy: GroupBy): readonly string[] =>
   groupBy === "file"
@@ -168,38 +194,78 @@ const useFindingsView = () => {
   return { filter, setFilter, groupBy, setGroupBy, sortBy, setSortBy };
 };
 
-export const FindingsPane = ({ report }: { readonly report: Report }) => {
+interface FindingsViewModel {
+  readonly filter: FindingFilter;
+  readonly setFilter: (next: FindingFilter) => void;
+  readonly groupBy: GroupBy;
+  readonly setGroupBy: (groupBy: GroupBy) => void;
+  readonly sortBy: FindingSortBy;
+  readonly setSortBy: (sortBy: FindingSortBy) => void;
+  readonly groups: ReturnType<typeof groupsOf>;
+  readonly directories: readonly string[];
+  readonly filtered: boolean;
+  readonly shown: number;
+}
+
+const useFindingsViewModel = (report: Report): FindingsViewModel => {
   const { filter, setFilter, groupBy, setGroupBy, sortBy, setSortBy } = useFindingsView();
-  const groups = groupsOf(report, filter, groupBy, sortBy);
+  const groups = groupsOf({ report, filter, groupBy, sortBy });
   const directories = directoriesOf(report, groupBy);
   const filtered = FILTER_KEYS.some((key) => filter[key] !== null);
   const shown = countShownFindings(groups);
+  return {
+    filter,
+    setFilter,
+    groupBy,
+    setGroupBy,
+    sortBy,
+    setSortBy,
+    groups,
+    directories,
+    filtered,
+    shown,
+  };
+};
 
+const FindingsControls = ({
+  report,
+  view,
+}: {
+  readonly report: Report;
+  readonly view: FindingsViewModel;
+}): React.JSX.Element => (
+  <>
+    <FindingsFilterBar
+      report={report}
+      filter={view.filter}
+      onFilter={view.setFilter}
+      sortBy={view.sortBy}
+      onSortBy={view.setSortBy}
+      groupBy={view.groupBy}
+      onGroupBy={view.setGroupBy}
+      directories={view.directories}
+    />
+    <p role="status" className="px-4 py-1 text-xs text-zinc-400">
+      {view.shown} of {findingCountLabel(report.findings.length)} shown
+    </p>
+  </>
+);
+
+export const FindingsPane = ({ report }: { readonly report: Report }): React.JSX.Element => {
+  const view = useFindingsViewModel(report);
   return (
     <section aria-labelledby="findings-heading">
       <h2 id="findings-heading" className="sr-only">
         Findings
       </h2>
-      <FindingsFilterBar
-        report={report}
-        filter={filter}
-        onFilter={setFilter}
-        sortBy={sortBy}
-        onSortBy={setSortBy}
-        groupBy={groupBy}
-        onGroupBy={setGroupBy}
-        directories={directories}
-      />
-      <p role="status" className="px-4 py-1 text-xs text-zinc-400">
-        {shown} of {findingCountLabel(report.findings.length)} shown
-      </p>
+      <FindingsControls report={report} view={view} />
       <ReportCatalogSummary report={report} />
       <FindingsTable
-        groups={groups}
-        grouped={groupBy !== "none"}
-        groupBy={groupBy}
+        groups={view.groups}
+        grouped={view.groupBy !== "none"}
+        groupBy={view.groupBy}
         excerptMode={excerptModeOf(report.summary)}
-        {...(filtered ? { onClearFilters: () => setFilter(ALL_FINDINGS) } : {})}
+        {...(view.filtered ? { onClearFilters: () => view.setFilter(ALL_FINDINGS) } : {})}
       />
     </section>
   );

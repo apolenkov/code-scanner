@@ -1,3 +1,4 @@
+// Browser entry point that mounts the portable viewer app.
 import "./index.css";
 
 import { StrictMode } from "react";

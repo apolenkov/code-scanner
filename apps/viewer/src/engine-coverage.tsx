@@ -1,3 +1,4 @@
+// Per-stream coverage list and stream tag shared across reports.
 import { BUILTIN_STREAMS, detectorStreamLabel, streamTag } from "./finding-labels.js";
 import { isSafePiReason, piReasonLabel } from "./pi-reason.js";
 import type { CoverageByStream, ViewerFile } from "./report-data.js";
@@ -11,31 +12,30 @@ import type { CoverageByStream, ViewerFile } from "./report-data.js";
  * encoding files can still be checked by scansSkipped detectors. */
 const ALL_STREAM_SKIP_REASONS = new Set(["missing", "symlink", "submodule", "untracked"]);
 
+const pureSkipReason = (file: ViewerFile): string | null =>
+  file.verdict === "skipped" && ALL_STREAM_SKIP_REASONS.has(file.reason) ? file.reason : null;
+
+const piSkipReason = (file: ViewerFile, stream: string): string | null =>
+  stream === "pi" && file.piStatus === "technical-skip" && isSafePiReason(file.piReason)
+    ? piReasonLabel(file.piReason)
+    : null;
+
+const skipReasonOf = (file: ViewerFile, stream: string): string | null =>
+  pureSkipReason(file) ?? piSkipReason(file, stream);
+
 const skipReasons = (files: readonly ViewerFile[], stream: string, skipped: number): string => {
   if (skipped === 0) return "";
-  const counts: Record<string, number> = {};
-  const bump = (reason: string) => {
-    counts[reason] = (counts[reason] ?? 0) + 1;
-  };
-  for (const file of files) {
-    if (file.verdict === "skipped" && ALL_STREAM_SKIP_REASONS.has(file.reason)) {
-      bump(file.reason);
-    } else if (
-      stream === "pi" &&
-      file.piStatus === "technical-skip" &&
-      isSafePiReason(file.piReason)
-    ) {
-      bump(piReasonLabel(file.piReason));
-    }
-  }
-  const labels = Object.entries(counts).map(([reason, count]) => `${reason} ${count}`);
-  const recorded = Object.values(counts).reduce((sum, n) => sum + n, 0);
-  if (recorded > skipped) return "Skip reasons not recorded";
-  if (recorded < skipped) labels.push("Skip reasons not recorded");
+  const reasons = files
+    .map((file) => skipReasonOf(file, stream))
+    .filter((reason): reason is string => reason !== null);
+  const counts = Map.groupBy(reasons, (reason) => reason);
+  const labels = Array.from(counts, ([reason, entries]) => `${reason} ${String(entries.length)}`);
+  if (reasons.length > skipped) return "Skip reasons not recorded";
+  if (reasons.length < skipped) return [...labels, "Skip reasons not recorded"].join(", ");
   return labels.join(", ");
 };
 
-export const StreamTag = ({ stream }: { readonly stream: string }) => (
+export const StreamTag = ({ stream }: { readonly stream: string }): React.JSX.Element => (
   <abbr
     title={detectorStreamLabel(stream)}
     className="rounded-[3px] border border-control px-1.5 py-0.5 font-mono text-xs font-medium text-ink no-underline"
@@ -88,7 +88,7 @@ export const EngineCoverage = ({
   readonly files: readonly ViewerFile[];
   /** Streams the scan was asked to run; defaults to those with coverage. */
   readonly selected?: readonly string[] | undefined;
-}) => {
+}): React.JSX.Element | null => {
   const chosen = selectedEngines(coverage, selected);
   const custom = [...new Set([...chosen, ...Object.keys(coverage ?? {})])].filter(
     (s) => !BUILTIN_STREAMS.includes(s),

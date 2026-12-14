@@ -1,3 +1,4 @@
+// Tests for grouping options.
 import { describe, expect, it } from "vitest";
 
 import { GROUP_VALUES } from "./group-by.js";

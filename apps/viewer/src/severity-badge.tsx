@@ -1,3 +1,4 @@
+// Severity and verdict badges shared by the viewer and dashboard.
 /** Severity/verdict badges — the single visual encoding shared by the viewer
  * and the dashboard. Colours come from the shared tokens (tokens.css); shape
  * and glyph carry the meaning too, so nothing depends on colour alone:
@@ -54,10 +55,10 @@ const Badge = ({
   );
 };
 
-export const SeverityBadge = ({ severity }: { readonly severity: string }) => (
+export const SeverityBadge = ({ severity }: { readonly severity: string }): React.JSX.Element => (
   <Badge label={severity} looks={SEVERITY_LOOKS} />
 );
 
-export const VerdictBadge = ({ verdict }: { readonly verdict: string }) => (
+export const VerdictBadge = ({ verdict }: { readonly verdict: string }): React.JSX.Element => (
   <Badge label={verdict} looks={VERDICT_LOOKS} />
 );

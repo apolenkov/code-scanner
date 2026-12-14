@@ -1,3 +1,4 @@
+// Findings table with grouping, captions and keyboard-accessible details.
 import { EmptyBody } from "./empty-body.js";
 import type { ExcerptMode } from "./finding-details.js";
 import { GroupBody } from "./finding-group-body.js";
@@ -90,17 +91,7 @@ interface FindingsTableProps {
   readonly onOpenInspector?: (finding: ViewerFinding) => void;
 }
 
-/** One body per group; keys collapse the ungrouped table to one body. */
-const GroupBodies = ({
-  groups,
-  grouped,
-  columns,
-  renderGroupHeader,
-  showId,
-  groupBy,
-  excerptMode,
-  onOpenInspector,
-}: {
+interface GroupBodiesProps {
   readonly groups: readonly FindingGroup[];
   readonly grouped: boolean;
   readonly columns: number;
@@ -109,56 +100,71 @@ const GroupBodies = ({
   readonly groupBy?: GroupBy;
   readonly excerptMode: ExcerptMode;
   readonly onOpenInspector?: (finding: ViewerFinding) => void;
-}) => (
+}
+
+/** One body per group; keys collapse the ungrouped table to one body. */
+const GroupBodies = (props: GroupBodiesProps): React.JSX.Element => (
   <>
-    {groups.map((group) => (
+    {props.groups.map((group) => (
       <GroupBody
         key={group.key === "" ? "__all" : group.key}
         group={group}
-        grouped={grouped}
-        columns={columns}
-        {...(renderGroupHeader === undefined ? {} : { renderGroupHeader })}
-        showId={showId}
-        {...(groupBy === undefined ? {} : { groupBy })}
-        excerptMode={excerptMode}
-        {...(onOpenInspector === undefined ? {} : { onOpenInspector })}
+        grouped={props.grouped}
+        columns={props.columns}
+        {...(props.renderGroupHeader === undefined
+          ? {}
+          : { renderGroupHeader: props.renderGroupHeader })}
+        showId={props.showId}
+        {...(props.groupBy === undefined ? {} : { groupBy: props.groupBy })}
+        excerptMode={props.excerptMode}
+        {...(props.onOpenInspector === undefined ? {} : { onOpenInspector: props.onOpenInspector })}
       />
     ))}
   </>
 );
 
+interface TableOptions {
+  readonly showId: boolean;
+  readonly excerptMode: ExcerptMode;
+  readonly regionLabel: string;
+}
+
+const tableOptions = (props: FindingsTableProps): TableOptions => ({
+  showId: props.showId ?? true,
+  excerptMode: props.excerptMode ?? "masked",
+  regionLabel: props.regionLabel ?? "findings table",
+});
+
+const groupBodiesProps = (
+  props: FindingsTableProps,
+  columns: number,
+  options: TableOptions,
+): GroupBodiesProps => ({
+  groups: props.groups,
+  grouped: props.grouped,
+  columns,
+  showId: options.showId,
+  excerptMode: options.excerptMode,
+  ...(props.renderGroupHeader === undefined ? {} : { renderGroupHeader: props.renderGroupHeader }),
+  ...(props.groupBy === undefined ? {} : { groupBy: props.groupBy }),
+  ...(props.onOpenInspector === undefined ? {} : { onOpenInspector: props.onOpenInspector }),
+});
+
 /** Findings table with readable labels and keyboard-accessible details. */
-export const FindingsTable = ({
-  groups,
-  grouped,
-  renderGroupHeader,
-  showId = true,
-  groupBy,
-  excerptMode = "masked",
-  regionLabel = "findings table",
-  onClearFilters,
-  onOpenInspector,
-}: FindingsTableProps) => {
-  const columns = columnCount(showId);
-  const empty = isEmptyTable(groups, grouped);
+export const FindingsTable = (props: FindingsTableProps): React.JSX.Element => {
+  const options = tableOptions(props);
+  const columns = columnCount(options.showId);
+  const empty = isEmptyTable(props.groups, props.grouped);
+  const clearFilters =
+    props.onClearFilters === undefined ? {} : { onClearFilters: props.onClearFilters };
   return (
-    <TableShell regionLabel={regionLabel} excerptMode={excerptMode} showId={showId}>
-      <GroupBodies
-        groups={groups}
-        grouped={grouped}
-        columns={columns}
-        {...(renderGroupHeader === undefined ? {} : { renderGroupHeader })}
-        showId={showId}
-        {...(groupBy === undefined ? {} : { groupBy })}
-        excerptMode={excerptMode}
-        {...(onOpenInspector === undefined ? {} : { onOpenInspector })}
-      />
-      {empty && (
-        <EmptyBody
-          columns={columns}
-          {...(onClearFilters === undefined ? {} : { onClearFilters })}
-        />
-      )}
+    <TableShell
+      regionLabel={options.regionLabel}
+      excerptMode={options.excerptMode}
+      showId={options.showId}
+    >
+      <GroupBodies {...groupBodiesProps(props, columns, options)} />
+      {empty && <EmptyBody columns={columns} {...clearFilters} />}
     </TableShell>
   );
 };

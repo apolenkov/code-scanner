@@ -1,3 +1,4 @@
+// Regression tests for viewer review fixes around grouping counts.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
