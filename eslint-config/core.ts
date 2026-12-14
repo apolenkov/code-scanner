@@ -62,6 +62,7 @@ export const coreConfig: Linter.Config[] = [
         projectService: {
           allowDefaultProject: [
             "*.config.ts",
+            ".dependency-cruiser.ts",
             "*.setup.ts",
             // tools/*.ts ride tools/tsconfig.json via the project service —
             // listing them here double-projects.

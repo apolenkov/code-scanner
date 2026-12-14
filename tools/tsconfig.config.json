@@ -10,6 +10,8 @@
     "../eslint.config.ts",
     "../eslint-config/*.ts",
     "../vitest.base.config.ts",
+    "../eslint.standard.config.ts",
+    "../.dependency-cruiser.ts",
     "types/**/*.d.ts"
   ]
 }
