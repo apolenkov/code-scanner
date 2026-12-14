@@ -41,6 +41,9 @@
     "packages/report": {
       "project": ["**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!", "!src/**/*.fixture.ts!"]
     },
+    "apps/viewer": {
+      "project": ["src/**/*.{ts,tsx,css}!", "!src/test-utils/**!"]
+    },
     "apps/dashboard": {
       "project": ["src/**/*.{ts,tsx,css}!", "!src/test-utils/**!", "!src/**/*.fixture.{ts,tsx}!"]
     }
