@@ -1,3 +1,4 @@
+// Renders the deterministic SARIF 2.1.0 export of scan findings.
 import { sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -28,7 +29,9 @@ const safeExcerpt = (finding: Finding, reveal: boolean, maskEdge?: MaskEdge): st
   reveal ? maskExcerpt(finding.excerpt, false, maskEdge) : finding.excerpt;
 
 const spanLabel = (finding: Finding): string =>
-  finding.span === undefined ? "file" : `L${finding.span.startLine}-L${finding.span.endLine}`;
+  finding.span === undefined
+    ? "file"
+    : `L${String(finding.span.startLine)}-L${String(finding.span.endLine)}`;
 
 // artifactLocation.uri is a URI reference — each path segment is
 // percent-encoded while '/' separators stay literal, so a space, '%' or
@@ -89,11 +92,16 @@ const resultProperties = (finding: Finding) => ({
     : { piReviews: finding.piReviews.map(piReviewProperties) }),
 });
 
-const toResult = (finding: Finding, path: string, reveal: boolean, maskEdge?: MaskEdge) => ({
+interface ResultRenderOptions {
+  readonly reveal: boolean;
+  readonly maskEdge?: MaskEdge | undefined;
+}
+
+const toResult = (finding: Finding, path: string, options: ResultRenderOptions) => ({
   ruleId: finding.kind,
   level: LEVEL_OF[finding.severity],
   message: {
-    text: `${path}:${spanLabel(finding)} — ${safeExcerpt(finding, reveal, maskEdge)}`,
+    text: `${path}:${spanLabel(finding)} — ${safeExcerpt(finding, options.reveal, options.maskEdge)}`,
   },
   locations: [{ physicalLocation: physicalLocation(finding, path) }],
   partialFingerprints: {
@@ -128,7 +136,7 @@ export interface SarifInput {
   readonly pi: PiReportData;
 }
 
-export const renderSarif = (input: SarifInput) => ({
+const buildSarifDocument = (input: SarifInput) => ({
   $schema: SARIF_SCHEMA,
   version: SARIF_VERSION,
   runs: [
@@ -148,7 +156,7 @@ export const renderSarif = (input: SarifInput) => ({
       // One result per finding×path — a fused finding that spans a dedup
       // group surfaces at every location it occupies.
       results: input.findings.flatMap((finding) =>
-        finding.paths.map((path) => toResult(finding, path, input.reveal, input.maskEdge)),
+        finding.paths.map((path) => toResult(finding, path, input)),
       ),
       originalUriBaseIds: {
         SCANROOT: { uri: scanRootUri(input.target) },
@@ -160,3 +168,6 @@ export const renderSarif = (input: SarifInput) => ({
     },
   ],
 });
+
+export const renderSarif = (input: SarifInput): ReturnType<typeof buildSarifDocument> =>
+  buildSarifDocument(input);

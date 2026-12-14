@@ -1,3 +1,4 @@
+// Tests for deterministic SARIF 2.1.0 export and result properties.
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
@@ -45,7 +46,49 @@ const makeFinding = (path: string, raw: Partial<RawFindingInput> = {}, reveal = 
 const results = (input: Parameters<typeof renderSarif>[0]) =>
   renderSarif(input).runs[0]?.results ?? [];
 
-describe("renderSarif", () => {
+const sarifReview = (findingId: string): PiFindingReview => ({
+  sourceId: "pi-0",
+  findingId,
+  sourceDetector: "oss",
+  verdict: "dispute",
+  reason: "false-positive",
+  span: { startLine: 3, endLine: 5 },
+  provenance: {
+    providerId: "gateway",
+    modelId: "pi-model",
+    modelRevision: "unknown",
+    routeFingerprint: "unknown",
+    detectorVersion: "pi@1",
+    contractVersion: "pi-review-v1",
+  },
+});
+
+const sarifPiMetadata = (): {
+  readonly piCoverage: PiCoverageSummary;
+  readonly piProvenance: PiReviewProvenance;
+} => ({
+  piCoverage: {
+    mode: "triage",
+    threshold: 0.3,
+    eligible: 4,
+    selected: 2,
+    checked: 1,
+    notSelected: 2,
+    errors: 0,
+    technicalSkipped: 1,
+    calls: 1,
+  },
+  piProvenance: {
+    providerId: "gateway",
+    modelId: "pi-model",
+    modelRevision: "unknown",
+    routeFingerprint: "route-9f4e",
+    detectorVersion: "pi@1",
+    contractVersion: "pi-review-v1",
+  },
+});
+
+const regionTest = (): void => {
   it("emits a region and L-span message for a spanned finding", () => {
     const finding = makeFinding("src/leak.ts", {
       span: { startLine: 3, endLine: 5 },
@@ -70,7 +113,9 @@ describe("renderSarif", () => {
       ],
     });
   });
+};
 
+const spanlessTest = (): void => {
   it("marks a spanless finding as file-level and omits the region", () => {
     const finding = makeFinding("src/leak.ts");
     const [result] = results({
@@ -82,7 +127,9 @@ describe("renderSarif", () => {
     expect(result?.message.text).toContain("src/leak.ts:file");
     expect(result?.locations[0]?.physicalLocation).not.toHaveProperty("region");
   });
+};
 
+const revealRemaskTest = (): void => {
   it("re-masks excerpts when the report is built from a reveal scan", () => {
     const finding = makeFinding("src/leak.ts", { span: { startLine: 1, endLine: 1 } }, true);
     const [result] = results({
@@ -93,7 +140,9 @@ describe("renderSarif", () => {
     });
     expect(result?.message.text).not.toContain("supersecretkey123");
   });
+};
 
+const revealWidthTest = (): void => {
   it.each([
     [undefined, "su…23 [17]"],
     [2, "su…23 [17]"],
@@ -110,12 +159,14 @@ describe("renderSarif", () => {
     });
     expect(result?.message.text).toBe(`src/leak.ts:L1-L1 — ${expected}`);
   });
+};
 
+const defaultMaskedTest = (): void => {
   it("leaves a default-mode excerpt as the pipeline masked it, at any width", () => {
     const finding = makeFinding("src/leak.ts", {
       span: { startLine: 1, endLine: 1 },
     });
-    for (const maskEdge of [0, 1, 2] as const) {
+    ([0, 1, 2] as const).forEach((maskEdge) => {
       const [result] = results({
         findings: [finding],
         target: "/repo",
@@ -124,9 +175,11 @@ describe("renderSarif", () => {
         pi: PI_DISABLED,
       });
       expect(result?.message.text).toContain("su…23 [17]");
-    }
+    });
   });
+};
 
+const kindPropertyTest = (): void => {
   it("carries the finding kind into result properties", () => {
     const [result, newKind] = results({
       findings: [makeFinding("a.ts"), makeFinding("b.ts", { kind: "personal-data" })],
@@ -138,7 +191,9 @@ describe("renderSarif", () => {
     expect(result?.properties).toMatchObject({ kind: "credential-secret" });
     expect(newKind?.properties).toMatchObject({ kind: "personal-data" });
   });
+};
 
+const enginePropertyTest = (): void => {
   it("carries optional engines and ruleId into result properties", () => {
     const finding = makeFinding("src/leak.ts", {
       engine: "gitleaks",
@@ -155,14 +210,18 @@ describe("renderSarif", () => {
       detectorRuleId: "corp-internal-domain",
     });
   });
+};
 
+const toolVersionManifestTest = (): void => {
   it("keeps TOOL_VERSION equal to the package version", () => {
     const manifest = JSON.parse(
       readFileSync(new URL("../package.json", import.meta.url), "utf8"),
     ) as { version: string };
     expect(TOOL_VERSION).toBe(manifest.version);
   });
+};
 
+const fusedFindingTest = (): void => {
   it("emits one result per path of a fused finding and uses TOOL_VERSION", () => {
     const base = makeFinding("a.ts");
     const fused: Finding = { ...base, paths: ["a.ts", "b.ts"] };
@@ -177,7 +236,9 @@ describe("renderSarif", () => {
     ).toEqual(["a.ts", "b.ts"]);
     expect(doc.runs[0]?.tool.driver.version).toBe(TOOL_VERSION);
   });
+};
 
+const uriEncodingTest = (): void => {
   it("percent-encodes URI segments and resolves them against the file:// SCANROOT", () => {
     // Space, % and # all corrupt a raw path pasted into a URI: "#" cuts
     // a fragment, "%x" mangles the percent, " " is plain invalid.
@@ -198,70 +259,57 @@ describe("renderSarif", () => {
       pathToFileURL("/repo dir#x/dir/a b%c#d.ts").href,
     );
   });
+};
 
+const assertPiProperties = (
+  doc: ReturnType<typeof renderSarif>,
+  review: PiFindingReview,
+  pi: ReturnType<typeof sarifPiMetadata>,
+): void => {
+  const run = doc.runs[0];
+  expect(run?.properties.piCoverage).toEqual(pi.piCoverage);
+  expect(run?.properties).not.toHaveProperty("layaAssessments");
+  // Safe provenance — ids/revision/route only; the literal "unknown"
+  // revision stays "unknown", never coerced to null or guessed.
+  expect(run?.properties.piProvenance).toEqual(pi.piProvenance);
+  expect(run?.properties.piProvenance?.modelRevision).toBe("unknown");
+  // Result-level reviews: every emitted field is an allowlisted
+  // code/id/span/provenance value — no model prose exists in SARIF.
+  const reviews = run?.results[0]?.properties.piReviews;
+  expect(reviews).toEqual([review]);
+  expect(Object.keys(reviews?.[0] ?? {}).toSorted()).toEqual(
+    [
+      "sourceId",
+      "findingId",
+      "sourceDetector",
+      "verdict",
+      "reason",
+      "span",
+      "provenance",
+    ].toSorted(),
+  );
+  expect(Object.keys(run?.properties ?? {}).toSorted()).toEqual(["piCoverage", "piProvenance"]);
+};
+
+const piPropertiesTest = (): void => {
   it("carries allowlisted piReviews in result properties and Pi metadata + provenance in run properties", () => {
     const finding = makeFinding("src/leak.ts", {
       span: { startLine: 3, endLine: 5 },
     });
-    const review: PiFindingReview = {
-      sourceId: "pi-0",
-      findingId: finding.id,
-      sourceDetector: "oss",
-      verdict: "dispute",
-      reason: "false-positive",
-      span: { startLine: 3, endLine: 5 },
-      provenance: {
-        providerId: "gateway",
-        modelId: "pi-model",
-        modelRevision: "unknown",
-        routeFingerprint: "unknown",
-        detectorVersion: "pi@1",
-        contractVersion: "pi-review-v1",
-      },
-    };
+    const review = sarifReview(finding.id);
     const withReview: Finding = { ...finding, piReviews: [review] };
-    const piCoverage: PiCoverageSummary = {
-      mode: "triage",
-      threshold: 0.3,
-      eligible: 4,
-      selected: 2,
-      checked: 1,
-      notSelected: 2,
-      errors: 0,
-      technicalSkipped: 1,
-      calls: 1,
-    };
-    const piProvenance: PiReviewProvenance = {
-      providerId: "gateway",
-      modelId: "pi-model",
-      modelRevision: "unknown",
-      routeFingerprint: "route-9f4e",
-      detectorVersion: "pi@1",
-      contractVersion: "pi-review-v1",
-    };
+    const pi = sarifPiMetadata();
     const doc = renderSarif({
       findings: [withReview],
       target: "/repo",
       reveal: false,
-      pi: { piCoverage, piProvenance },
+      pi,
     });
-    const run = doc.runs[0];
-    expect(run?.properties.piCoverage).toEqual(piCoverage);
-    expect(run?.properties).not.toHaveProperty("layaAssessments");
-    // Safe provenance — ids/revision/route only; the literal "unknown"
-    // revision stays "unknown", never coerced to null or guessed.
-    expect(run?.properties.piProvenance).toEqual(piProvenance);
-    expect(run?.properties.piProvenance?.modelRevision).toBe("unknown");
-    // Result-level reviews: every emitted field is an allowlisted
-    // code/id/span/provenance value — no model prose exists in SARIF.
-    const reviews = run?.results[0]?.properties.piReviews;
-    expect(reviews).toEqual([review]);
-    expect(Object.keys(reviews?.[0] ?? {}).sort()).toEqual(
-      ["sourceId", "findingId", "sourceDetector", "verdict", "reason", "span", "provenance"].sort(),
-    );
-    expect(Object.keys(run?.properties ?? {}).sort()).toEqual(["piCoverage", "piProvenance"]);
+    assertPiProperties(doc, review, pi);
   });
+};
 
+const runPropertiesTest = (): void => {
   it("always emits run properties — null piProvenance marks a Pi-disabled run", () => {
     const doc = renderSarif({
       findings: [makeFinding("a.ts")],
@@ -277,7 +325,9 @@ describe("renderSarif", () => {
     });
     expect(doc.runs[0]?.results[0]?.properties).not.toHaveProperty("piReviews");
   });
+};
 
+const rulesTest = (): void => {
   it("declares a SARIF rule per finding kind — all eight kinds titled", () => {
     const doc = renderSarif({
       findings: [],
@@ -287,17 +337,19 @@ describe("renderSarif", () => {
     });
     const rules = doc.runs[0]?.tool.driver.rules ?? [];
     expect(rules.map((rule) => rule.id)).toEqual([...FINDING_KINDS]);
-    for (const rule of rules) {
+    rules.forEach((rule) => {
       expect(typeof rule.name).toBe("string");
       expect(rule.name.length).toBeGreaterThan(0);
       expect(rule.shortDescription.text).toBe(rule.name);
-    }
+    });
     expect(rules.find((rule) => rule.id === "personal-data")?.name).toBe("Other personal data");
     expect(rules.find((rule) => rule.id === "corporate-sensitive")?.name).toBe(
       "Sensitive corporate information",
     );
   });
+};
 
+const scanRootSlashTest = (): void => {
   it("keeps the SCANROOT a base when the target already ends in a slash", () => {
     const doc = renderSarif({
       findings: [makeFinding("a.ts")],
@@ -313,6 +365,23 @@ describe("renderSarif", () => {
       ).href,
     ).toBe(pathToFileURL("/repo/a.ts").href);
   });
+};
+
+describe("renderSarif", () => {
+  regionTest();
+  spanlessTest();
+  revealRemaskTest();
+  revealWidthTest();
+  defaultMaskedTest();
+  kindPropertyTest();
+  enginePropertyTest();
+  toolVersionManifestTest();
+  fusedFindingTest();
+  uriEncodingTest();
+  piPropertiesTest();
+  runPropertiesTest();
+  rulesTest();
+  scanRootSlashTest();
 });
 
 describe("artifact URI file identity", () => {

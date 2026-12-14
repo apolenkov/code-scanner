@@ -1,3 +1,4 @@
+// Renders fix-request.md with masked findings, steps and verification steps.
 import type { Finding, FindingKind, MaskEdge } from "@codescan/core";
 import { DEFAULT_MASK_EDGE, isMaskEdge } from "@codescan/core";
 
@@ -6,6 +7,7 @@ import {
   KIND_ORDER,
   KIND_STEPS,
   KIND_TITLES,
+  type MaskOptions,
   mdInline,
 } from "./remediation.js";
 
@@ -37,17 +39,23 @@ const LENGTH_SUFFIX = / \[\d+\]$/u;
  * excerpt `head…tail [N]` shows its width itself: the code points before
  * the ellipsis. A scan has one width, so the first such excerpt tells; no
  * long value (all are a bare `…`) means the default. */
-const widthOfMasked = (findings: readonly Finding[]): MaskEdge => {
-  for (const { excerpt } of findings) {
-    const suffix = LENGTH_SUFFIX.exec(excerpt);
-    const parts = suffix === null ? [] : excerpt.slice(0, suffix.index).split("…");
-    const head = Array.from(parts[0] ?? "").length;
-    if (parts.length === 2 && isMaskEdge(head) && Array.from(parts[1] ?? "").length === head) {
-      return head;
-    }
+const maskEdgeOfExcerpt = (excerpt: string): MaskEdge | undefined => {
+  const suffix = LENGTH_SUFFIX.exec(excerpt);
+  if (suffix === null) {
+    return undefined;
   }
-  return DEFAULT_MASK_EDGE;
+  const parts = excerpt.slice(0, suffix.index).split("…");
+  const head = Array.from(parts[0] ?? "").length;
+  const tail = parts[1] ?? "";
+  if (parts.length !== 2 || !isMaskEdge(head) || Array.from(tail).length !== head) {
+    return undefined;
+  }
+  return head;
 };
+
+const widthOfMasked = (findings: readonly Finding[]): MaskEdge =>
+  findings.map(({ excerpt }) => maskEdgeOfExcerpt(excerpt)).find((edge) => edge !== undefined) ??
+  DEFAULT_MASK_EDGE;
 
 const boundaries = (maskEdge: MaskEdge): readonly string[] => [
   "## Boundaries",
@@ -90,12 +98,30 @@ const EXPECTED_OUTPUT = [
 const sectionFor = (
   kind: FindingKind,
   findings: readonly Finding[],
-  reveal: boolean,
-  maskEdge?: MaskEdge,
+  options: MaskOptions,
 ): string => {
   const steps = KIND_STEPS[kind].map((step) => `  - ${step}`).join("\n");
-  const items = findingItemsByPath(findings, reveal, maskEdge);
-  return `### ${KIND_TITLES[kind]} (\`${kind}\`) — ${findings.length}\n\nSteps:\n${steps}\n${items}\n`;
+  const items = findingItemsByPath(findings, options);
+  return `### ${KIND_TITLES[kind]} (\`${kind}\`) — ${String(findings.length)}\n\nSteps:\n${steps}\n${items}\n`;
+};
+
+const introLines = (findings: readonly Finding[], target: string): readonly string[] => [
+  HEADER,
+  "",
+  `Repository scanned: ${mdInline(target)}`,
+  `Total findings: ${String(findings.length)}`,
+  "",
+];
+
+const sectionsOf = (findings: readonly Finding[], options: MaskOptions): string => {
+  const byKind = Map.groupBy(findings, (finding) => finding.kind);
+  return KIND_ORDER.filter((kind) => byKind.has(kind))
+    .map((kind) =>
+      /* v8 ignore next -- kinds are filtered by `has` first: the lookup
+       always hits, so the fallback is unreachable */
+      sectionFor(kind, byKind.get(kind) ?? [], options),
+    )
+    .join("\n");
 };
 
 /** fix-request.md body. Deterministic: the content depends only on the
@@ -103,34 +129,23 @@ const sectionFor = (
 export const renderFixRequest = (
   findings: readonly Finding[],
   target: string,
-  reveal: boolean,
-  maskEdge?: MaskEdge,
+  options: MaskOptions,
 ): string => {
-  const intro = [
-    HEADER,
-    "",
-    `Repository scanned: ${mdInline(target)}`,
-    `Total findings: ${findings.length}`,
-    "",
-  ];
+  const intro = introLines(findings, target);
   if (findings.length === 0) {
     return `${intro.join("\n")}The scan reported no findings — there is nothing to remediate.\n`;
   }
-  const byKind = Map.groupBy(findings, (finding) => finding.kind);
-  const sections = KIND_ORDER.filter((kind) => byKind.has(kind)).map((kind) =>
-    /* v8 ignore next -- kinds are filtered by `has` first: the lookup
-       always hits, so the fallback is unreachable */
-    sectionFor(kind, byKind.get(kind) ?? [], reveal, maskEdge),
-  );
   return [
     ...intro,
     ...TASK_INTRO,
     "",
-    ...boundaries(maskEdge ?? (reveal ? DEFAULT_MASK_EDGE : widthOfMasked(findings))),
+    ...boundaries(
+      options.maskEdge ?? (options.reveal ? DEFAULT_MASK_EDGE : widthOfMasked(findings)),
+    ),
     "",
     "## Findings",
     "",
-    sections.join("\n"),
+    sectionsOf(findings, options),
     "",
     ...WORKFLOW,
     "",

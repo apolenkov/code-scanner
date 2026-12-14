@@ -1,3 +1,4 @@
+// Vitest configuration for the report package test suite.
 import { defineConfig, mergeConfig } from "vitest/config";
 
 import baseConfig from "../../vitest.base.config.ts";

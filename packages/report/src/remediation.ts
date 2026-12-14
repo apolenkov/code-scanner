@@ -1,3 +1,4 @@
+// Renders remediation-plan.md and shared markdown-safe finding formatting.
 import type { Finding, FindingKind, MaskEdge } from "@codescan/core";
 import { maskExcerpt } from "@codescan/core";
 
@@ -118,7 +119,7 @@ const unicodeEscape = (text: string): string =>
     .join("");
 
 const mdLiteral = (text: string): string =>
-  `"${[...text]
+  `"${Array.from(text)
     .map((ch) => {
       const cp = ch.codePointAt(0) ?? 0;
       return FORMAT_UNSAFE.test(ch) || (cp <= BMP_MAX && !LITERAL_SAFE.test(ch))
@@ -136,14 +137,26 @@ const mdLiteral = (text: string): string =>
 export const mdInline = (text: string): string =>
   MD_UNSAFE.test(text) ? mdLiteral(text) : `\`${text}\``;
 
-const itemLine = (finding: Finding, path: string, reveal: boolean, maskEdge?: MaskEdge): string => {
-  const span =
-    finding.span === undefined
-      ? "file"
-      : finding.span.startLine === finding.span.endLine
-        ? `L${finding.span.startLine}`
-        : `L${finding.span.startLine}-L${finding.span.endLine}`;
-  const masked = reveal ? maskExcerpt(finding.excerpt, false, maskEdge) : finding.excerpt;
+export interface MaskOptions {
+  readonly reveal: boolean;
+  readonly maskEdge?: MaskEdge | undefined;
+}
+
+const spanLabelOf = (finding: Finding): string => {
+  const span = finding.span;
+  if (span === undefined) {
+    return "file";
+  }
+  return span.startLine === span.endLine
+    ? `L${String(span.startLine)}`
+    : `L${String(span.startLine)}-L${String(span.endLine)}`;
+};
+
+const itemLine = (finding: Finding, path: string, options: MaskOptions): string => {
+  const span = spanLabelOf(finding);
+  const masked = options.reveal
+    ? maskExcerpt(finding.excerpt, false, options.maskEdge)
+    : finding.excerpt;
   const locator = mdInline(`${path}:${span}`);
   const excerpt = mdInline(masked);
   return `- [ ] ${locator} — ${excerpt} (id \`${finding.id}\`, ${finding.severity}/${finding.confidence}, det: ${finding.detectors.join("+")})`;
@@ -157,28 +170,22 @@ const firstPath = (finding: Finding): string => finding.paths[0] ?? "";
 /** Checkbox items grouped per file — shared by remediation-plan and
  * fix-request: deterministic order (severity desc, then path, then line),
  * one `####` header per path. */
-export const findingItemsByPath = (
-  findings: readonly Finding[],
-  reveal: boolean,
-  maskEdge?: MaskEdge,
-): string => {
-  const ordered = [...findings].sort(
+export const findingItemsByPath = (findings: readonly Finding[], options: MaskOptions): string => {
+  const ordered = findings.toSorted(
     (a, b) =>
       severityRank(a.severity) - severityRank(b.severity) ||
       firstPath(a).localeCompare(firstPath(b)) ||
       (a.span?.startLine ?? 0) - (b.span?.startLine ?? 0),
   );
-  const byPath = new Map<string, Finding[]>();
-  for (const finding of ordered) {
-    for (const path of finding.paths) {
-      byPath.set(path, [...(byPath.get(path) ?? []), finding]);
-    }
-  }
-  return [...byPath.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
+  const byPath = Map.groupBy(
+    ordered.flatMap((finding) => finding.paths.map((path) => ({ path, finding }))),
+    ({ path }) => path,
+  );
+  return Array.from(byPath.entries())
+    .toSorted(([a], [b]) => a.localeCompare(b))
     .map(
-      ([path, list]) =>
-        `\n#### ${mdInline(path)}\n${list.map((f) => itemLine(f, path, reveal, maskEdge)).join("\n")}`,
+      ([path, entries]) =>
+        `\n#### ${mdInline(path)}\n${entries.map(({ finding }) => itemLine(finding, path, options)).join("\n")}`,
     )
     .join("\n");
 };
@@ -186,29 +193,27 @@ export const findingItemsByPath = (
 const sectionFor = (
   kind: FindingKind,
   findings: readonly Finding[],
-  reveal: boolean,
-  maskEdge?: MaskEdge,
+  options: MaskOptions,
 ): string => {
   const steps = KIND_STEPS[kind].map((step) => `  - ${step}`).join("\n");
-  const items = findingItemsByPath(findings, reveal, maskEdge);
-  return `## ${KIND_TITLES[kind]} (\`${kind}\`) — ${findings.length}\n\nSteps:\n${steps}\n${items}\n`;
+  const items = findingItemsByPath(findings, options);
+  return `## ${KIND_TITLES[kind]} (\`${kind}\`) — ${String(findings.length)}\n\nSteps:\n${steps}\n${items}\n`;
 };
 
 export const renderRemediationPlan = (
   findings: readonly Finding[],
   target: string,
-  reveal: boolean,
-  maskEdge?: MaskEdge,
+  options: MaskOptions,
 ): string => {
   const byKind = Map.groupBy(findings, (finding) => finding.kind);
   const sections = KIND_ORDER.filter((kind) => byKind.has(kind)).map((kind) =>
-    sectionFor(kind, byKind.get(kind) ?? [], reveal, maskEdge),
+    sectionFor(kind, byKind.get(kind) ?? [], options),
   );
   const header = [
     "# Trade-secret remediation plan",
     "",
     `Scan target: ${mdInline(target)}`,
-    `Total findings: ${findings.length}`,
+    `Total findings: ${String(findings.length)}`,
     "",
     "> This plan contains no plaintext values: excerpts are masked even for",
     "> runs with `--reveal`. See findings.json (--reveal) or the sources at",

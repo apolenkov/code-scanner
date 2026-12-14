@@ -1,3 +1,4 @@
+// Deterministic JSON serialization with recursive key sorting.
 import { compareStrings } from "@codescan/core";
 
 /** Deterministic JSON serialization (spec catalog-report: "findings.json
@@ -13,7 +14,7 @@ const sortValue = (value: unknown): unknown => {
   if (typeof value === "object" && value !== null) {
     return Object.fromEntries(
       Object.entries(value)
-        .sort(([a], [b]) => compareStrings(a, b))
+        .toSorted(([a], [b]) => compareStrings(a, b))
         .map(([key, inner]) => [key, sortValue(inner)]),
     );
   }
@@ -24,8 +25,8 @@ const sortValue = (value: unknown): unknown => {
  * the lib types claim string, so the result is read through a widening
  * boundary before the fallback. */
 const stringifyOrNull = (value: unknown): string => {
-  const json = JSON.stringify(value, null, 2) as unknown as string | undefined;
-  return json ?? "null";
+  const json: unknown = JSON.stringify(value, null, 2);
+  return typeof json === "string" ? json : "null";
 };
 
 export const stableStringify = (value: unknown): string => `${stringifyOrNull(sortValue(value))}\n`;

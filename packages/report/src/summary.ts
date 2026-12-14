@@ -1,3 +1,4 @@
+// Builds the deterministic summary.json document for a scan report.
 import type { Finding, PiReportData, ScanOutcome } from "@codescan/core";
 
 export type SummaryExcerptMode = "masked" | "revealed" | "not-stored";
@@ -21,23 +22,22 @@ export interface SummaryInput {
 }
 
 const countBy = <T extends string>(values: readonly T[]): Record<T, number> => {
-  const counts = new Map<T, number>();
-  for (const value of values) {
-    counts.set(value, (counts.get(value) ?? 0) + 1);
-  }
-  return Object.fromEntries(counts) as Record<T, number>;
+  const groups = Map.groupBy(values, (value) => value);
+  return Object.fromEntries(
+    Array.from(groups, ([value, group]): [T, number] => [value, group.length]),
+  ) as Record<T, number>;
 };
 
 const verdictOf = (file: { readonly verdict: string }): string => file.verdict;
 
-export const buildSummary = (input: SummaryInput) => ({
+const buildSummaryDocument = (input: SummaryInput) => ({
   target: input.target,
   generatedAt: input.generatedAt,
   exitReason: input.exitReason,
   reveal: input.reveal,
   excerptMode: input.excerptMode ?? (input.reveal ? "revealed" : "masked"),
   configHash: input.configHash,
-  detectorVersions: [...input.detectorVersions].sort((a, b) => a.localeCompare(b)),
+  detectorVersions: input.detectorVersions.toSorted((a, b) => a.localeCompare(b)),
   durationMs: input.outcome.durationMs,
   timings: input.outcome.timings,
   counts: {
@@ -57,3 +57,6 @@ export const buildSummary = (input: SummaryInput) => ({
   piCoverage: input.pi.piCoverage,
   piProvenance: input.pi.piProvenance,
 });
+
+export const buildSummary = (input: SummaryInput): ReturnType<typeof buildSummaryDocument> =>
+  buildSummaryDocument(input);

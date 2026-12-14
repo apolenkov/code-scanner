@@ -1,3 +1,4 @@
+// Writes all report artifacts atomically into the output directory.
 import { randomUUID } from "node:crypto";
 import { chmod, mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -53,12 +54,16 @@ const assertPiMetadataMatchesSummary = (payload: Pick<ReportPayload, "summary" |
  * block; keys and order are deterministic (stableStringify). No
  * timestamps here — byte-identical output across runs would otherwise
  * break (spec "determinism"). */
-export const findingsDocument = (payload: Pick<ReportPayload, "findings" | "files" | "pi">) => ({
+const buildFindingsDocument = (payload: Pick<ReportPayload, "findings" | "files" | "pi">) => ({
   schemaVersion: FINDINGS_SCHEMA_VERSION,
   findings: payload.findings,
   files: payload.files,
   ...payload.pi,
 });
+
+export const findingsDocument = (
+  payload: Pick<ReportPayload, "findings" | "files" | "pi">,
+): ReturnType<typeof buildFindingsDocument> => buildFindingsDocument(payload);
 
 /** Escape every `<` (plus U+2028/U+2029) as a JSON unicode escape — a bare
  * `</script` closes the tag and `<!--<script>` flips the parser into the
@@ -94,36 +99,28 @@ export const renderHtml = (payload: ReportPayload): string =>
 const REPORT_DIR_MODE = 0o700;
 const REPORT_FILE_MODE = 0o600;
 
-const reportDocs = (payload: ReportPayload): readonly (readonly [string, string])[] => [
-  ["findings.json", stableStringify(findingsDocument(payload))],
-  ["summary.json", stableStringify(payload.summary)],
-  [
-    "remediation-plan.md",
-    renderRemediationPlan(
-      payload.findings,
-      payload.target,
-      payload.summary.reveal,
-      payload.maskEdge,
-    ),
-  ],
-  [
-    "fix-request.md",
-    renderFixRequest(payload.findings, payload.target, payload.summary.reveal, payload.maskEdge),
-  ],
-  [
-    "findings.sarif",
-    stableStringify(
-      renderSarif({
-        findings: payload.findings,
-        target: payload.target,
-        reveal: payload.summary.reveal,
-        maskEdge: payload.maskEdge,
-        pi: payload.pi,
-      }),
-    ),
-  ],
-  ["index.html", renderHtml(payload)],
-];
+const reportDocs = (payload: ReportPayload): readonly (readonly [string, string])[] => {
+  const maskOptions = { reveal: payload.summary.reveal, maskEdge: payload.maskEdge };
+  return [
+    ["findings.json", stableStringify(findingsDocument(payload))],
+    ["summary.json", stableStringify(payload.summary)],
+    ["remediation-plan.md", renderRemediationPlan(payload.findings, payload.target, maskOptions)],
+    ["fix-request.md", renderFixRequest(payload.findings, payload.target, maskOptions)],
+    [
+      "findings.sarif",
+      stableStringify(
+        renderSarif({
+          findings: payload.findings,
+          target: payload.target,
+          reveal: payload.summary.reveal,
+          maskEdge: payload.maskEdge,
+          pi: payload.pi,
+        }),
+      ),
+    ],
+    ["index.html", renderHtml(payload)],
+  ];
+};
 
 const writeDoc = async (
   outDir: string,
@@ -137,7 +134,7 @@ const writeDoc = async (
   // symlink at the tmp path is never followed or adopted. The mode is
   // pinned on the tmp before the rename — the published file is never
   // world-readable.
-  const tmp = `${path}.${process.pid}.${randomUUID()}.tmp`;
+  const tmp = `${path}.${String(process.pid)}.${randomUUID()}.tmp`;
   try {
     await writeFile(tmp, content, { flag: "wx", mode: REPORT_FILE_MODE });
     // writeFile.mode applies only at creation — chmod pins the rest.
