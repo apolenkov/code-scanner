@@ -13,12 +13,12 @@ import { existsSync } from "node:fs";
 import { realpath } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, resolve, sep } from "node:path";
-import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 
 import type { ContainedFile } from "../args/contained-file.js";
 import { openContainedFile, orUndefined } from "../args/contained-file.js";
 import { createStateCell } from "../scan-command/state-cell.js";
+import { resolveSafely, sendContainedFile } from "./contained-response.js";
 import { sendUiError, UI_CSP } from "./scan-deps/security.js";
 
 const MIME_TYPES: Readonly<Record<string, string>> = {
@@ -37,6 +37,10 @@ const MIME_TYPES: Readonly<Record<string, string>> = {
   ".webmanifest": "application/manifest+json",
 };
 const MIME_DEFAULT = "application/octet-stream";
+const STATIC_HEADERS = {
+  "content-security-policy": UI_CSP,
+  "x-content-type-options": "nosniff",
+} as const;
 const INDEX_HTML = "index.html";
 const BUNDLE_MISSING = "dashboard bundle not found — build @codescan/dashboard first";
 
@@ -109,40 +113,16 @@ const resolveInside = (root: string, urlPath: string): string | undefined => {
   return abs === resolve(root) || abs.startsWith(resolve(root) + sep) ? abs : undefined;
 };
 
-const resolveSafely = (root: string, urlPath: string): string | undefined => {
-  try {
-    return resolveInside(root, urlPath);
-  } catch {
-    return undefined; // malformed % escapes
-  }
-};
-
 const escapeForbidden = (res: ServerResponse): void => {
   sendUiError(res, HTTP.forbidden, { code: "forbidden", message: "path escapes the bundle" });
 };
 
-const sendFile = async (
-  req: IncomingMessage,
-  res: ServerResponse,
-  file: ContainedFile,
-): Promise<void> => {
-  res.writeHead(HTTP.ok, {
-    "content-type": MIME_TYPES[extname(file.real)] ?? MIME_DEFAULT,
-    "content-length": file.info.size,
-    "cache-control": "no-store",
-    "content-security-policy": UI_CSP,
-    "x-content-type-options": "nosniff",
+const sendFile = (req: IncomingMessage, res: ServerResponse, file: ContainedFile): Promise<void> =>
+  sendContainedFile(req, res, {
+    file,
+    contentType: MIME_TYPES[extname(file.real)] ?? MIME_DEFAULT,
+    extraHeaders: STATIC_HEADERS,
   });
-  if (req.method === "HEAD") {
-    await file.handle.close();
-    res.end();
-    return;
-  }
-  // Streams from the verified fd (autoClose closes the handle).
-  await pipeline(file.handle.createReadStream(), res).catch(() => {
-    res.destroy(); // client disconnected mid-stream — nothing actionable
-  });
-};
 
 const sendIndex = async (
   req: IncomingMessage,
@@ -196,7 +176,7 @@ const openStaticFile = async (
   readonly file: ContainedFile | "missing" | "forbidden";
   readonly canonicalRoot: string | undefined;
 }> => {
-  const abs = resolveSafely(root, pathname);
+  const abs = resolveSafely(root, pathname, resolveInside);
   if (abs === undefined) {
     return { file: "forbidden", canonicalRoot: undefined };
   }

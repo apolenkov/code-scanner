@@ -3,6 +3,8 @@
  * untrusted: the shape is checked strictly and every excerpt is verified
  * verbatim against the text of the file it claims to come from. */
 
+import { isRecord } from "@codescan/core";
+
 import type { PiVerdictFinding } from "../pi-detector/verdict-schema.js";
 import {
   extractJsonCandidate,
@@ -101,9 +103,6 @@ export const batchClosers = (candidate: string): string => {
   }
   return state.stack.toReversed().join("");
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const ENTRY_KEYS = new Set(["file", "findings"]);
 

@@ -6,31 +6,17 @@
 import { performance } from "node:perf_hooks";
 
 import type { ScanConfig, ScanOutcome } from "@codescan/core";
-import {
-  createNullCacheStore,
-  DEFAULT_AGW_CONCURRENCY,
-  DEFAULT_FILES_CONCURRENCY,
-  DEFAULT_MAX_FILE_BYTES,
-  DEFAULT_OSS_CONCURRENCY,
-  DEFAULT_PI_CONCURRENCY,
-  listTrackedFiles,
-  readFileItem,
-  runScan,
-} from "@codescan/core";
+import { DEFAULT_MAX_FILE_BYTES, listTrackedFiles, runScan } from "@codescan/core";
 import { createOssDetector } from "@codescan/detectors";
 
+import { defaultScanConcurrency, defaultScanRuntime } from "../../scan-defaults.js";
 import { CORPUS_DOMAINS } from "../recall-archive/recall-bank.fixture.js";
 
 const ossConfig = (repoDir: string): ScanConfig => ({
   targetDir: repoDir,
   streams: ["oss"],
   maxFileBytes: DEFAULT_MAX_FILE_BYTES,
-  concurrency: {
-    files: DEFAULT_FILES_CONCURRENCY,
-    agw: DEFAULT_AGW_CONCURRENCY,
-    pi: DEFAULT_PI_CONCURRENCY,
-    oss: DEFAULT_OSS_CONCURRENCY,
-  },
+  concurrency: defaultScanConcurrency(),
   reveal: false,
   cacheEnabled: false,
   configHash: "recall-oss-v1",
@@ -46,9 +32,7 @@ export const scanOss = async (repoDir: string): Promise<ScanOutcome> => {
   try {
     return await runScan(ossConfig(repoDir), {
       detectors: [detector],
-      discovery: { list: (dir) => listTrackedFiles(dir) },
-      fileSource: { read: (entry, opts) => readFileItem(entry, opts) },
-      cache: createNullCacheStore(),
+      ...defaultScanRuntime(),
       now: () => Date.now(),
       monotonicNow: () => performance.now(),
     });

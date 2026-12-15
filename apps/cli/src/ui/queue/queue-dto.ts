@@ -15,14 +15,9 @@ export interface ApiQueue {
   } | null;
 }
 
-export type ApiQueueTicket =
-  | { readonly state: "queued"; readonly position: number }
-  | { readonly state: "started"; readonly scanId: string }
-  | { readonly state: "cancelled" }
-  | {
-      readonly state: "failed";
-      readonly error: { readonly code: string; readonly message: string };
-    };
+import type { QueueTicket } from "@codescan/core";
+
+export type ApiQueueTicket = QueueTicket;
 
 export type StartScanResult =
   | { readonly id: string }

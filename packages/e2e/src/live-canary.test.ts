@@ -7,7 +7,7 @@
 //     pnpm --filter @codescan/e2e exec vitest run src/live-canary.test.ts
 //
 // The canary text is synthetic (no real secrets, no real employee names —
-// "Иванов Иван Иванович" is the standard placeholder). Evidence from a
+// "Ivanov Ivan Ivanovich" is the standard placeholder). Evidence from a
 // manual run is recorded in docs/evidence/ by the operator.
 
 import { createHash } from "node:crypto";

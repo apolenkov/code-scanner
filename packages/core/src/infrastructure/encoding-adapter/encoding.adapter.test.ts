@@ -33,13 +33,13 @@ describe("decodeFile", () => {
 
 describe("decodeFile cp1251 fallback", () => {
   it("falls back to cp1251 when UTF-8 is invalid", () => {
-    // "Иванов" in cp1251 — invalid UTF-8.
+    // "Ivanov" in cp1251 — invalid UTF-8.
     const cp1251 = Buffer.from([0xc8, 0xe2, 0xe0, 0xed, 0xee, 0xe2]);
     expect(decodeFile(cp1251)).toEqual({ ok: true, text: "Иванов" });
   });
 
   it("decodes a full cp1251 sentence with punctuation", () => {
-    // "Привет, мир!" in cp1251.
+    // "Hello, world!" in cp1251.
     const cp1251 = Buffer.from([
       0xcf, 0xf0, 0xe8, 0xe2, 0xe5, 0xf2, 0x2c, 0x20, 0xec, 0xe8, 0xf0, 0x21,
     ]);

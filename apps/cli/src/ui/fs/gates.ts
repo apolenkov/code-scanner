@@ -4,20 +4,13 @@
 // tails are waiting for one. `attempt` is the current (live) or last
 // (exhausted) retry round; absent when unknown.
 
-import type { DetectorId } from "@codescan/core";
+import type { DetectorId, GateDto } from "@codescan/core";
 import type { HistoryFileRow, HistoryScanStatus, ScanRunRecord } from "@codescan/history";
 
 import { neverRead, statusForCoverage } from "../read/read-coverage.js";
 import type { RunManager } from "../resume/run-operations.js";
 
-export interface GateDto {
-  readonly state: "running" | "ok" | "errors" | "skipped" | "awaiting-finish" | "retrying";
-  readonly errors: number;
-  readonly pendingFiles: number;
-  readonly attempt?: number;
-  readonly maxAttempts?: number;
-  readonly lastError?: string;
-}
+export type { GateDto };
 
 /** Lane input shape.
  * @testOnly Gate-lane unit contour. */

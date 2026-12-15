@@ -4,13 +4,11 @@
 // scan-orchestrator.ts — dispatch mechanics, not phase composition.
 
 import type { CacheStore } from "../cache-deferred/cache.port.js";
-import type { Detector } from "../detector.port.js";
 import type { RunMember, Settled } from "../scan-pack/scan-pack.js";
 import { runUnit } from "../scan-pack/scan-pack.js";
 import type { BatchStream } from "../scan-pack/scan-pack-plan.js";
 import { batchStreamsOf, planUnits } from "../scan-pack/scan-pack-plan.js";
 import { streamLimit } from "../scan-pack/scan-pipeline.js";
-import type { ProgressTracker } from "../scan-progress/scan-progress.js";
 import { retryErrorGroups } from "../scan-progress/scan-retry.js";
 import type { GroupCommit } from "../scan-progress/scan-retry-runner.js";
 import {
@@ -18,14 +16,9 @@ import {
   emitIfFresh,
   scanOneGroup,
 } from "../scan-progress/scan-retry-runner.js";
+import type { RetryScope } from "../scan-progress/scan-retry-scope.js";
 import type { StopController } from "../scan-progress/scan-stop-controller.js";
-import type {
-  DedupeGroup,
-  GroupScan,
-  ScanConfig,
-  ScanDeps,
-  SemMap,
-} from "../scan-stream-control/scan-types.js";
+import type { DedupeGroup, GroupScan } from "../scan-stream-control/scan-types.js";
 import type { Semaphore } from "../scan-stream-control/semaphore.js";
 import { createSemaphore } from "../scan-stream-control/semaphore.js";
 import { createStateCell, type StateCell } from "../scan-stream-control/state-cell.js";
@@ -33,28 +26,10 @@ import { createStateCell, type StateCell } from "../scan-stream-control/state-ce
 /** Per-run dispatch scope — the slice of the orchestrator's RunScope
  * the dispatch machinery needs (no `started`: timing is assembled back
  * in the orchestrator). */
-export interface DispatchScope {
-  readonly config: ScanConfig;
-  readonly deps: ScanDeps;
-  readonly enabled: readonly Detector[];
-  readonly semaphores: SemMap;
+export interface DispatchScope extends RetryScope {
   readonly stop: StopController;
   readonly sinkCtl: AbortController;
   readonly sinkFailure: StateCell<unknown>;
-  /** Fail-fast: the first internal group error aborts the run's
-   * detector signal (cancelling in-flight work) and gates every group
-   * not yet dispatched. `failFast.error` keeps the first cause. */
-  readonly failCtl: AbortController;
-  readonly failFast: StateCell<unknown>;
-  /** failCtl.signal.aborted via a call — a property read would let TS
-   * narrow a later check to `false` even though a sibling task can
-   * abort between awaits. */
-  readonly hasFailed: () => boolean;
-  /** Read after awaits so sibling task failures remain visible here. */
-  readonly hasSinkFailed: () => boolean;
-  readonly callSink: <T>(callback: (() => T) | undefined) => T | undefined;
-  readonly tracker: ProgressTracker;
-  readonly runDeps: ScanDeps;
 }
 
 /** Pi-stream cap over sorted canonical paths (spec: "cost and time

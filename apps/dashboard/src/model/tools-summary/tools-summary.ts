@@ -6,10 +6,11 @@ import type {
   ScanStatus,
 } from "../../api/types.js";
 import { errorStreamOf, errorWordsFor } from "../catalog-model/error-words.js";
-import { hasPendingGateWork } from "../gate-lanes/gate-lanes.js";
+import { hasPendingGateWork, orderGateStreams } from "../gate-lanes/gate-lanes.js";
 import { type LaneStatus, laneStatusOf } from "../gate-lanes/lane-state.js";
 import { settledForStream, settledOverall } from "../gate-lanes/run-progress.js";
 import { stalledStreams } from "../scan-request/stall.js";
+import { streamLabel } from "../stream-labels.js";
 
 /** One tool row: counters, counter-read state, plain-word reason. */
 
@@ -53,29 +54,7 @@ interface ToolsInput {
   readonly gates?: ApiScanDetail["gates"];
 }
 
-const LANE_ORDER = ["agw", "pi", "oss"];
-
 const MS_PER_MINUTE = 60_000;
-
-const STREAM_LABELS: Readonly<Record<string, string>> = {
-  agw: "Anonymization gateway",
-  pi: "Pi",
-};
-
-const streamLabel = (stream: string): string => STREAM_LABELS[stream] ?? stream;
-
-/** Render order: AGW, Pi, oss, then anything else alphabetically. */
-const orderedStreams = (
-  perStream: ToolsInput["perStream"],
-  selected: readonly string[],
-): readonly string[] => {
-  const names = new Set([...selected, ...Object.keys(perStream)]);
-  const known = LANE_ORDER.filter((stream) => names.has(stream));
-  const rest = [...names]
-    .filter((stream) => !LANE_ORDER.includes(stream))
-    .sort((left, right) => left.localeCompare(right));
-  return [...known, ...rest];
-};
 
 const failedCodes = (fileRows: readonly ApiFileRow[], stream: string): readonly string[] =>
   fileRows.flatMap((row) => {
@@ -224,7 +203,7 @@ const isProblemLane = (lane: ToolLane): boolean =>
 /** Lanes plus the overall settled counters for the Tools panel. */
 export const summarizeTools = (input: ToolsInput): ToolsSummary => {
   const total = laneTotal(input);
-  const names = orderedStreams(input.perStream, input.selected);
+  const names = orderGateStreams(input.perStream, input.selected);
   const stalled = new Set(
     stalledStreams({
       streamActivity: input.streamActivity,

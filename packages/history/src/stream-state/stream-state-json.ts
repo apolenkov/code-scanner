@@ -5,7 +5,7 @@
 
 import type { SQLOutputValue } from "node:sqlite";
 
-import { compareStrings } from "@codescan/core";
+import { compareStrings, isRecord } from "@codescan/core";
 
 import { asString, parseJson } from "../row-codecs/row-codecs.js";
 
@@ -15,9 +15,6 @@ export interface StreamState {
 }
 
 const SAFE_STREAM_ID = /^[A-Za-z0-9_-]{1,64}$/;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** Strict decoder for scans.stream_state_json: NULL means no skipped
  * stream. Unknown top-level keys are ignored (forward compatibility);

@@ -7,7 +7,12 @@ import sonarjs from "eslint-plugin-sonarjs";
 
 // The recommended preset ships as a loose union; narrow it to the rules/settings
 // shape we spread so the type-aware lint stays clean.
-const sonarjsRecommended = sonarjs.configs.recommended as {
+const sonarjsConfigs = sonarjs.configs as Readonly<Record<string, unknown>>;
+const recommendedPreset = sonarjsConfigs.recommended;
+if (recommendedPreset === undefined) {
+  throw new Error("eslint-plugin-sonarjs: recommended config is missing");
+}
+const sonarjsRecommended = recommendedPreset as {
   readonly rules: Linter.RulesRecord;
   readonly settings: NonNullable<Linter.Config["settings"]>;
 };
@@ -31,6 +36,16 @@ export const sonarjsConfig: Linter.Config = {
     "sonarjs/deprecation": "off", // typed TypeScript deprecation checks; native JS has no typed deprecated API contract
     "sonarjs/prefer-read-only-props": "off", // suggestion-only React prop immutability is not part of the project contract
     "sonarjs/no-nested-conditional": "off", // nested ternaries are idiomatic in JSX rendering; cognitive complexity bounds nesting
+    // Comments are in English: Cyrillic is an error unless the comment carries
+    // an allow-cyrillic reason for quoted Russian text.
+    "sonarjs/comment-regex": [
+      "error",
+      {
+        regularExpression: String.raw`^(?!.*allow-cyrillic: \S)[\s\S]*[\u0400-\u04FF]`,
+        message:
+          "Comments must be in English; Cyrillic is allowed only with an allow-cyrillic reason.",
+      },
+    ],
     // Complexity is bounded for production code; only tests and test
     // harnesses (fixtures, harness, test-utils) are exempt (see overrides.ts).
     "sonarjs/cognitive-complexity": ["error", COGNITIVE_COMPLEXITY_MAX],

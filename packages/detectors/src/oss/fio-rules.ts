@@ -10,6 +10,8 @@
 
 import type { Confidence } from "@codescan/core";
 
+import { lineAt } from "../shared/line-lookup.js";
+
 /** Regex description for worker transfer (RegExp cannot be cloned into workerData). */
 export interface RegexSpec {
   readonly source: string;
@@ -112,21 +114,6 @@ const lineStartOffsets = (text: string): readonly number[] => [
   ...[...text.matchAll(LINE_BREAK_PATTERN)].map((match) => match.index + 1),
 ];
 
-type LineRange = readonly [number, number];
-
-/** 1-based line number for an offset (binary search over line starts). */
-const lineAtOffset = (
-  starts: readonly number[],
-  offset: number,
-  [low, high]: LineRange = [0, starts.length],
-): number => {
-  if (low >= high) return low;
-  const middle = Math.floor((low + high) / 2);
-  return (starts[middle] ?? Number.POSITIVE_INFINITY) <= offset
-    ? lineAtOffset(starts, offset, [middle + 1, high])
-    : lineAtOffset(starts, offset, [low, middle]);
-};
-
 /** Match words in lower-case: "Petrov P. P." → ["petrov","p","p"]. */
 const matchWords = (excerpt: string): readonly string[] =>
   (excerpt.match(WORD_PATTERN) ?? []).map((word) => word.toLowerCase());
@@ -159,7 +146,7 @@ export const candidateKey = (words: readonly string[]): string | undefined => {
 
 /** Keys of a roster entry, shared with candidateKey: `surname|initials`.
  * Words are extracted with the same WORD_PATTERN the match side uses, so
- * "Иванов П." and "Пётр Иванов" produce the same key "иванов|п".
+ * "Ivanov P." and "Pyotr Ivanov" produce the same key "ivanov|p".
  * A one-word entry ("Surname" alone) yields nothing — "surname|" can
  * never equal a candidate key, and no name material exists to dedupe
  * on. Entries of ≥2 words emit both edge-word surname readings —
@@ -221,8 +208,8 @@ const toMatch = (
     span,
     match: {
       excerpt,
-      startLine: lineAtOffset(context.lineStarts, start),
-      endLine: lineAtOffset(context.lineStarts, start + excerpt.length),
+      startLine: lineAt(context.lineStarts, start),
+      endLine: lineAt(context.lineStarts, start + excerpt.length),
       confidence: rostered ? "high" : "low",
     },
   };

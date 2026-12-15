@@ -5,7 +5,7 @@
 
 import { spawn } from "node:child_process";
 
-import type { ChildLike, ChildRunProfile } from "../../shared/child-run.js";
+import type { ChildLike, ChildRunOptions, ChildRunProfile } from "../../shared/child-run.js";
 import { runChild } from "../../shared/child-run.js";
 import { CUSTOM_ERR, customError } from "./custom.errors.js";
 
@@ -35,23 +35,10 @@ const nodeSpawn: CustomSpawnFn = (command, args, options) =>
     stdio: ["pipe", "pipe", "pipe"],
   });
 
-export interface CustomCommandOptions {
-  /** argv[0] — binary name or path; never joined into a shell string. */
-  readonly command: string;
-  readonly args: readonly string[];
-  /** Env allowlist — pre-built map (see customCommandEnv). */
-  readonly env: Readonly<Record<string, string>>;
+export interface CustomCommandOptions extends ChildRunOptions {
   /** Child working directory — the operator's config dir, never the
    * scanned repo (spec detector-custom). */
   readonly cwd: string;
-  /** File text written to stdin. */
-  readonly input: string;
-  readonly timeoutMs: number;
-  /** Grace between SIGTERM and SIGKILL. */
-  readonly killGraceMs: number;
-  /** Cap on stdout+stderr; overflow → kill + custom-output-overflow. */
-  readonly maxOutputBytes: number;
-  readonly signal?: AbortSignal;
 }
 
 export interface CustomCommandResult {

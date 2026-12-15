@@ -171,7 +171,7 @@ describe("readFileItem (part 3)", () => {
 
 describe("readFileItem (part 4)", () => {
   it("decodes cp1251 content and hashes the decoded text", async () => {
-    const content = Buffer.from([0xc8, 0xe2, 0xe0, 0xed, 0xee, 0xe2]); // "Иванов" in cp1251
+    const content = Buffer.from([0xc8, 0xe2, 0xe0, 0xed, 0xee, 0xe2]); // "Ivanov" in cp1251
     const { deps: d } = rootedDeps(content.length, content);
     const result = await readFileItem(entry(), READ_OPTS, d);
     expect(result.ok).toBe(true);

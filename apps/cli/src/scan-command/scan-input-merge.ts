@@ -9,6 +9,7 @@ import {
   REMOVED_STREAM_ID,
   REMOVED_STREAM_MESSAGE,
   resolveScanConfig,
+  SCAN_CONFIG_ROOT_KEYS,
   SCAN_DEFAULTS,
   unknownStreamNames,
 } from "@codescan/core";
@@ -44,26 +45,15 @@ const REMOVED_KEYS = [
  * result-reuse provenance (`pi`), or file paths
  * (`domainsFile`, `namesFile`, `out`, `cache.dir`) must come from an
  * explicit operator-chosen `--config` file. */
-const REPO_LOCAL_STRIPPED_KEYS = [
-  "streams",
-  "maxFileBytes",
-  "maskEdge",
-  "domainsFile",
-  "namesFile",
-  "piMaxFiles",
-  "piBatch",
-  "piBatchMaxFiles",
-  "piBatchMaxInputTokens",
-  "piWindowTokens",
-  "piThinking",
-  "piMode",
-  "piTriageThreshold",
-  "fioTaskTimeoutMs",
-  "out",
-  "laya",
-  "pi",
-  "customDetectors",
-] as const satisfies readonly (keyof ScanFileConfig)[];
+const REPO_LOCAL_TRUSTED_KEYS: ReadonlySet<string> = new Set([
+  "schemaVersion",
+  "concurrency",
+  "cache",
+]);
+
+const REPO_LOCAL_STRIPPED_KEYS = SCAN_CONFIG_ROOT_KEYS.filter(
+  (key): key is (typeof SCAN_CONFIG_ROOT_KEYS)[number] => !REPO_LOCAL_TRUSTED_KEYS.has(key),
+);
 
 const warnIgnored = (ignored: readonly string[], io: Io): void => {
   const isRemoved = (key: string): boolean => (REMOVED_KEYS as readonly string[]).includes(key);

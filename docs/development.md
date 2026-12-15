@@ -7,7 +7,7 @@ pnpm check
 ```
 
 Он запускает `typecheck`, `lint` (ESLint, `ls-lint` и проверку дерева папок),
-`format:check`, `layers`, `unused` и `test`. Отдельные шаги:
+`format:check`, `layers`, `unused`, `copies` и `test`. Отдельные шаги:
 
 ```bash
 pnpm lint && pnpm typecheck && pnpm test

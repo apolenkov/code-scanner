@@ -255,7 +255,7 @@ function splitStep0038(): void {
     const report = await runPreflight(
       baseInput({ streams: ["oss"] }),
       baseDeps({
-        env: {}, // no AGW/шлюз keys — must NOT matter
+        env: {}, // no AGW/gateway keys — must NOT matter
         exec: () => Promise.resolve(ok),
       }),
     );

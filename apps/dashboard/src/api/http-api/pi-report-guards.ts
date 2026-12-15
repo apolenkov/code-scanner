@@ -1,12 +1,9 @@
 import { isSafePiReason, isSafePiReviewReason } from "@codescan/viewer";
 
+import { isRecord, isString } from "../api-context/api-predicates.js";
+
 /** Pi report block checks for the dashboard HTTP boundary. Kept separate from
  * the older scan DTO guards so they remain small and independently testable. */
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const isString = (value: unknown): value is string => typeof value === "string";
 
 const isSafeCode = (value: unknown): value is string =>
   isString(value) && /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,255}$/.test(value);

@@ -86,7 +86,7 @@ export const gateLaneOf = (stream: string, gate: GateDto, status: ScanStatus): G
 
 /** Render order: AGW, Pi, oss, then anything else alphabetically. */
 export const orderGateStreams = (
-  gates: Readonly<Record<string, GateDto>>,
+  gates: Readonly<Record<string, unknown>>,
   selected: readonly string[],
 ): readonly string[] => {
   const names = new Set([...selected, ...Object.keys(gates)]);

@@ -8,6 +8,7 @@ import type { DetectorResult, ScanDiagnostic } from "@codescan/core";
 import { PI_DIAGNOSTICS } from "../pi-domain-hint/pi.constants.js";
 import { excerptDiagnostics, toFinding } from "../pi-domain-hint/pi-verdict-result.js";
 import { splitUsage } from "./pi-batch-pack.js";
+import { setSlot } from "./pi-batch-state.js";
 import type { BatchMemberVerification, PiBatchEntry } from "./pi-batch-verdict.js";
 
 export type BatchResultSlots = readonly (DetectorResult | undefined)[];
@@ -94,12 +95,6 @@ export interface DistributeRequest {
   readonly version: string;
 }
 
-const assignSlot = (
-  slots: BatchResultSlots,
-  member: number,
-  result: DetectorResult,
-): BatchResultSlots => slots.map((slot, index) => (index === member ? result : slot));
-
 /** Maps verdict entries onto member slots by their 1-based file number
  * and writes each member's result with its share of the package usage. */
 export const distribute = (request: DistributeRequest): BatchResultSlots => {
@@ -117,6 +112,6 @@ export const distribute = (request: DistributeRequest): BatchResultSlots => {
       isFirst: entry.file === 1,
       version,
     });
-    return assignSlot(current, memberSlot, result);
+    return setSlot(current, memberSlot, result);
   }, slots);
 };

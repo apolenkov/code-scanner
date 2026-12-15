@@ -1,3 +1,4 @@
+export * from "./api-wire.js";
 export * from "./cache-deferred/cache.port.js";
 export * from "./cache-deferred/cache-deferred.js";
 export * from "./cache-deferred/compare.js";
@@ -11,7 +12,9 @@ export * from "./pi-coverage/pi-provider.js";
 export * from "./pi-coverage/pi-result-reuse.js";
 export * from "./pi-coverage/pi-thinking.js";
 export * from "./pi-coverage/reported-status.js";
+export * from "./safe-diagnostic/pi-disabled-report.js";
 export * from "./safe-diagnostic/scan-config.js";
+export * from "./scan-config-keys.js";
 export * from "./scan-orchestrator/scan-orchestrator.js";
 export * from "./scan-progress/scan-progress.js";
 export * from "./scan-progress/scan-resume-keys.js";

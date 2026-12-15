@@ -39,8 +39,7 @@ import type {
   OpenScanInput,
   OpenStreamRunArgs,
   RunFingerprint,
-  RunLockPulse,
-  RunLockSnapshot,
+  RunLockOperations,
   ScanFinishStatus,
   ScanManifestEntry,
   ScanManifestHash,
@@ -84,28 +83,9 @@ export {
 /** Central scan-history store. All methods are synchronous —
  * node:sqlite is synchronous and every write is already a bounded
  * transaction (backupTo aside, which wraps the async backup API). */
-export interface HistoryStore {
+export interface HistoryStore extends RunLockOperations {
   readonly scanQueue: ScanQueueStore;
   readonly recordCachePermissionsWarning: (scanId: string, owner: string) => boolean;
-  /** Atomically acquires the singleton run lock: succeeds when no row
-   * exists, the row's heartbeat is older than staleMs, or the same owner
-   * already holds it (re-acquire refreshes). Returns the owner token on
-   * success, `undefined` while a foreign live owner holds the lock. */
-  readonly acquireRun: (scanId: string, owner: string, staleMs: number) => string | undefined;
-  /** Heartbeat: refreshes run_lock while the token owns it and reports
-   * whether a stop was requested against the lock. `owned: false` means
-   * the lock was lost — the writer must abort without finish writes. */
-  readonly pulseRun: (token: string) => RunLockPulse;
-  /** Releases the lock — only for the token that owns it. */
-  readonly releaseRun: (token: string) => void;
-  /** Flags stop_requested on a LIVE lock held for this scan — works
-   * against a foreign owner's run (dashboard stop). False on a missing
-   * or stale lock. */
-  readonly requestStop: (scanId: string, staleMs?: number) => boolean;
-  /** Observes the lock state for a scan without exposing the token. */
-  readonly lockState: (scanId: string, staleMs?: number) => RunLockSnapshot | undefined;
-  /** Observes the live singleton lease even before its scan row exists. */
-  readonly currentRun: (staleMs?: number) => { readonly scanId: string } | undefined;
 
   /** Fenced: opens a scan row in `running` status plus its first
    * kind='scan' scan_runs row (input_fp copies config_hash) in one

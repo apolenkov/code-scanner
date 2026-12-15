@@ -190,14 +190,18 @@ export const findingItemsByPath = (findings: readonly Finding[], options: MaskOp
     .join("\n");
 };
 
-const sectionFor = (
-  kind: FindingKind,
-  findings: readonly Finding[],
-  options: MaskOptions,
-): string => {
+interface SectionInput {
+  readonly kind: FindingKind;
+  readonly findings: readonly Finding[];
+  readonly options: MaskOptions;
+  readonly heading?: string;
+}
+
+/** One kind section for the remediation artifacts; `heading` varies by file. */
+export const sectionFor = ({ kind, findings, options, heading = "##" }: SectionInput): string => {
   const steps = KIND_STEPS[kind].map((step) => `  - ${step}`).join("\n");
   const items = findingItemsByPath(findings, options);
-  return `## ${KIND_TITLES[kind]} (\`${kind}\`) — ${String(findings.length)}\n\nSteps:\n${steps}\n${items}\n`;
+  return `${heading} ${KIND_TITLES[kind]} (\`${kind}\`) — ${String(findings.length)}\n\nSteps:\n${steps}\n${items}\n`;
 };
 
 export const renderRemediationPlan = (
@@ -207,7 +211,7 @@ export const renderRemediationPlan = (
 ): string => {
   const byKind = Map.groupBy(findings, (finding) => finding.kind);
   const sections = KIND_ORDER.filter((kind) => byKind.has(kind)).map((kind) =>
-    sectionFor(kind, byKind.get(kind) ?? [], options),
+    sectionFor({ kind, findings: byKind.get(kind) ?? [], options }),
   );
   const header = [
     "# Trade-secret remediation plan",

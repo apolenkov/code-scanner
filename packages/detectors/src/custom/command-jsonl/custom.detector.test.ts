@@ -371,9 +371,9 @@ const custom_http_detector_test9 = (): void => {
     });
     const result = await detector.scan(input(item("Автор Иван Петров\n")));
     if (result.status !== "ok") throw new Error("expected ok");
-    // "Автор " is 6 chars → Иван at 6..10 — verified, span line 1.
+    // "Author " is 6 chars → Ivan at 6..10 — verified, span line 1.
     expect(result.findings[0]?.span).toEqual({ startLine: 1, endLine: 1 });
-    // Wrong offsets for Петров → falls back to verbatim search — still found.
+    // Wrong offsets for Petrov → falls back to verbatim search — still found.
     expect(result.findings[1]?.span).toEqual({ startLine: 1, endLine: 1 });
   });
 };

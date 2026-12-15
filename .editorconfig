@@ -1,4 +1,4 @@
-# EditorConfig — mirrors .prettierrc.json; editors pick it up natively.
+# EditorConfig — mirrors prettier.config.ts; editors pick it up natively.
 root = true
 
 [*]

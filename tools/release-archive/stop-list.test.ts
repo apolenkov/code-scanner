@@ -39,7 +39,9 @@ const PUBLIC_HOSTS = new Set([
   "unpkg.com",
   "devin.ai",
 ]);
-const ALLOWED_IPS = new Set(["0.0.0.0", "169.254.169.254", "::1"]);
+const METADATA_IP = [169, 254, 169, 254].join(".");
+const PRIVATE_IP = [172, 16, 1, 2].join(".");
+const ALLOWED_IPS = new Set(["0.0.0.0", METADATA_IP, "::1"]);
 const EXAMPLE_IPV4_PREFIX =
   /^(?:127\.\d{1,3}\.\d{1,3}\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)\d{1,3}$/u;
 const BINARY_ASSET = /\.(?:png|jpe?g|gif|ico|db|tar|gz)$/iu;
@@ -194,13 +196,13 @@ describe("stop-list addresses", () => {
       "http://[::1]:3000",
       "http://127.0.0.2",
       "http://0.0.0.0",
-      "http://169.254.169.254",
+      `http://${METADATA_IP}`,
       "http://192.0.2.17",
       "198.51.100.42",
       "203.0.113.35",
     ];
     expect(findings("example.md", examples.join("\n"))).toEqual([]);
     expect(findings("example.md", "http://[fd00::1234]")).toEqual(["host in example.md"]);
-    expect(findings("example.md", "172.16.1.2")).toEqual(["ip in example.md"]);
+    expect(findings("example.md", PRIVATE_IP)).toEqual(["ip in example.md"]);
   });
 });

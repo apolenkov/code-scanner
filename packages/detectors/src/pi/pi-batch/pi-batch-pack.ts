@@ -5,6 +5,7 @@
 // Model output and process behaviour live in pi-batch.ts.
 
 import type { PiProviderConfig } from "@codescan/core";
+import { isRecord } from "@codescan/core";
 
 import { loadPiProfile } from "../pi.adapter.js";
 import {
@@ -29,9 +30,6 @@ export interface PiBatchPackLimits extends PiBatchLimits {
   readonly contextWindow?: number;
   readonly maxTokens?: number;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const asPositiveInt = (value: unknown): number | undefined =>
   typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : undefined;

@@ -79,9 +79,17 @@ const isRealDir = (caches: StageCaches, root: string, path: string): Promise<boo
   return check;
 };
 
-const regularStat = async (
-  candidate: string,
-): Promise<{ readonly dev: number; readonly ino: number } | undefined> => {
+interface FileIdentity {
+  readonly dev: number;
+  readonly ino: number;
+}
+
+interface InspectedFile {
+  readonly path: string;
+  readonly stat: FileIdentity;
+}
+
+const regularStat = async (candidate: string): Promise<FileIdentity | undefined> => {
   const stat = await lstat(candidate);
   return stat.isSymbolicLink() || !stat.isFile() ? undefined : stat;
 };
@@ -102,13 +110,7 @@ const inspectCandidate = async (
   root: string,
   candidate: string,
   caches: StageCaches,
-): Promise<
-  | {
-      readonly path: string;
-      readonly stat: { readonly dev: number; readonly ino: number };
-    }
-  | undefined
-> =>
+): Promise<InspectedFile | undefined> =>
   ignoreMissing(async () => {
     // The directory walk is memoized; the leaf is lstat'ed once per file.
     // shortcut: a parent directory swapped to a symlink after its first
@@ -133,13 +135,7 @@ const inspectTrackedFile = async (
   root: string,
   trackedPath: string,
   caches: StageCaches,
-): Promise<
-  | {
-      readonly path: string;
-      readonly stat: { readonly dev: number; readonly ino: number };
-    }
-  | undefined
-> => {
+): Promise<InspectedFile | undefined> => {
   const segments = cleanSegments(trackedPath);
   if (segments === undefined) return undefined;
   const candidate = resolve(root, ...segments);

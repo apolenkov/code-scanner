@@ -9,31 +9,11 @@
 
 import type { DatabaseSync } from "node:sqlite";
 
-import type {
-  HistoryStore,
-  OpenScanInput,
-  ScanRecord,
-  ScanRequestSnapshot,
-} from "../history-contract/history-store.js";
+import type { HistoryStore } from "../history-contract/history-store.js";
 import { streamStateApi } from "../stream-state/stream-state-store.js";
-import type { RunLock } from "./run-lock.js";
 import { prepareScanRunStatements } from "./scan-run-statements.js";
-import { lifecycleApi } from "./scan-runs.impl.js";
+import { lifecycleApi, type ScanRunsDeps } from "./scan-runs.impl.js";
 import { scanRunsQueryApi } from "./scan-runs.queries.js";
-
-interface ScanRunsDeps {
-  readonly lock: RunLock;
-  readonly now: () => number;
-  /** Writes the scans header row; owned by the composition root which
-   * holds the scans INSERT statement. */
-  readonly insertScanRow: (input: OpenScanInput) => void;
-  readonly requireScan: (scanId: string) => ScanRecord;
-  readonly rebaseScanRow: (
-    scanId: string,
-    configHash: string,
-    request: ScanRequestSnapshot,
-  ) => void;
-}
 
 type ScanRunsApi = Pick<
   HistoryStore,

@@ -41,6 +41,7 @@ pre-push:
         pnpm lint
         pnpm typecheck
         pnpm layers
+        pnpm copies
         pnpm spec:check
         pnpm repo:lint
         pnpm build

@@ -4,7 +4,9 @@
 // lives in core resolveScanConfig — precedence CLI flag > config >
 // default). The typed contract stays in args.ts.
 
-import { parseArgs } from "node:util";
+import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
+
+import { withOptionalField } from "@codescan/core";
 
 import { DEFAULT_SERVE_PORT } from "../scan-command/serve.js";
 import { DEFAULT_UI_PORT } from "../ui/scan-deps/server.js";
@@ -86,19 +88,10 @@ const onePositional = (positionals: readonly string[], command: string): string 
     : err(`"code-scanner ${command}" takes exactly one positional argument`);
 };
 
-type ScanValues = ReturnType<typeof parseArgs<{ options: typeof SCAN_OPTIONS }>>["values"];
+const parseCommandArgs = <O extends ParseArgsOptionsConfig>(rest: readonly string[], options: O) =>
+  parseArgs({ args: [...rest], options, strict: true, allowPositionals: true });
 
-/** Adds `key: value` only when defined — flags stay absent-vs-false
- * distinct so the merge layer can see "not given". */
-const withOpt = <K extends string, V>(
-  key: K,
-  value: V | undefined,
-): Readonly<Partial<Record<K, V>>> => {
-  if (value === undefined) {
-    return {} as Partial<Record<K, V>>;
-  }
-  return { [key]: value } as Record<K, V>;
-};
+type ScanValues = ReturnType<typeof parseCommandArgs<typeof SCAN_OPTIONS>>["values"];
 
 const piBatchFlag = (v: ScanValues): boolean | undefined => {
   if (v["no-pi-batch"] === true) return false;
@@ -109,35 +102,30 @@ const booleanFlag = (raw: boolean | undefined): true | undefined =>
   raw === true ? true : undefined;
 
 const scanFlagsFrom = (v: ScanValues): ScanFlagValues => ({
-  ...withOpt("streams", streamsFlag(v.streams)),
-  ...withOpt("out", stringFlag(v.out, "out")),
-  ...withOpt("domainsFile", stringFlag(v["domains-file"], "domains-file")),
-  ...withOpt("namesFile", stringFlag(v["names-file"], "names-file")),
-  ...withOpt("maxFileBytes", intFlag(v["max-file-bytes"], "max-file-bytes")),
-  ...withOpt("maskEdge", maskEdgeFlag(v["mask-edge"])),
-  ...withOpt("concurrency", rangeFlag(v.concurrency, "concurrency")),
-  ...withOpt("piConcurrency", rangeFlag(v["pi-concurrency"], "pi-concurrency")),
-  ...withOpt("piMaxFiles", intFlag(v["pi-max-files"], "pi-max-files")),
+  ...withOptionalField("streams", streamsFlag(v.streams)),
+  ...withOptionalField("out", stringFlag(v.out, "out")),
+  ...withOptionalField("domainsFile", stringFlag(v["domains-file"], "domains-file")),
+  ...withOptionalField("namesFile", stringFlag(v["names-file"], "names-file")),
+  ...withOptionalField("maxFileBytes", intFlag(v["max-file-bytes"], "max-file-bytes")),
+  ...withOptionalField("maskEdge", maskEdgeFlag(v["mask-edge"])),
+  ...withOptionalField("concurrency", rangeFlag(v.concurrency, "concurrency")),
+  ...withOptionalField("piConcurrency", rangeFlag(v["pi-concurrency"], "pi-concurrency")),
+  ...withOptionalField("piMaxFiles", intFlag(v["pi-max-files"], "pi-max-files")),
   // The conflict is rejected in parseScan before this mapping runs.
-  ...withOpt("piBatch", piBatchFlag(v)),
-  ...withOpt("agwConcurrency", rangeFlag(v["agw-concurrency"], "agw-concurrency")),
-  ...withOpt("noCache", booleanFlag(v["no-cache"])),
-  ...withOpt("reveal", booleanFlag(v.reveal)),
-  ...withOpt("noFail", booleanFlag(v["no-fail"])),
-  ...withOpt("allowCheckErrors", booleanFlag(v["allow-check-errors"])),
-  ...withOpt("failOnSkip", booleanFlag(v["fail-on-skip"])),
+  ...withOptionalField("piBatch", piBatchFlag(v)),
+  ...withOptionalField("agwConcurrency", rangeFlag(v["agw-concurrency"], "agw-concurrency")),
+  ...withOptionalField("noCache", booleanFlag(v["no-cache"])),
+  ...withOptionalField("reveal", booleanFlag(v.reveal)),
+  ...withOptionalField("noFail", booleanFlag(v["no-fail"])),
+  ...withOptionalField("allowCheckErrors", booleanFlag(v["allow-check-errors"])),
+  ...withOptionalField("failOnSkip", booleanFlag(v["fail-on-skip"])),
 });
 
 const configOption = (path: string | undefined) =>
-  withOpt("configPath", stringFlag(path, "config"));
+  withOptionalField("configPath", stringFlag(path, "config"));
 
 const parseScan = (rest: readonly string[]): ScanArgs | HelpArgs => {
-  const parsed = parseArgs({
-    args: [...rest],
-    options: SCAN_OPTIONS,
-    strict: true,
-    allowPositionals: true,
-  });
+  const parsed = parseCommandArgs(rest, SCAN_OPTIONS);
   const v = parsed.values;
   if (v.help === true) {
     return { command: "help" };
@@ -151,18 +139,13 @@ const parseScan = (rest: readonly string[]): ScanArgs | HelpArgs => {
     target: onePositional(parsed.positionals, "scan"),
     flags: scanFlagsFrom(v),
     ...configOption(v.config),
-    ...withOpt("baselinePath", stringFlag(v.baseline, "baseline")),
-    ...withOpt("writeBaselinePath", stringFlag(v["write-baseline"], "write-baseline")),
+    ...withOptionalField("baselinePath", stringFlag(v.baseline, "baseline")),
+    ...withOptionalField("writeBaselinePath", stringFlag(v["write-baseline"], "write-baseline")),
   };
 };
 
 const parseServe = (rest: readonly string[]): ServeArgs | HelpArgs => {
-  const parsed = parseArgs({
-    args: [...rest],
-    options: SERVE_OPTIONS,
-    strict: true,
-    allowPositionals: true,
-  });
+  const parsed = parseCommandArgs(rest, SERVE_OPTIONS);
   const v = parsed.values;
   if (v.help === true) {
     return { command: "help" };
@@ -177,12 +160,7 @@ const parseServe = (rest: readonly string[]): ServeArgs | HelpArgs => {
 };
 
 const parseUi = (rest: readonly string[]): UiArgs | HelpArgs => {
-  const parsed = parseArgs({
-    args: [...rest],
-    options: UI_OPTIONS,
-    strict: true,
-    allowPositionals: true,
-  });
+  const parsed = parseCommandArgs(rest, UI_OPTIONS);
   const v = parsed.values;
   if (v.help === true) {
     return { command: "help" };

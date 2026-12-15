@@ -56,7 +56,7 @@ describe("scanTextForNames: line spans", () => {
 
 describe("scanTextForNames: dedup span", () => {
   it("overlapping chain matches stay distinct — dedup keys on (start,end)", () => {
-    // The lookahead chain yields "Иван Смирнов" and "Смирнов Петров":
+    // The lookahead chain yields "Ivan Smirnov" and "Smirnov Petrov":
     // overlapping but not identical spans — both must survive. (No pair
     // of current patterns can produce the same span — surname-initials
     // excerpts end with '.', the others with a word — so the key exists

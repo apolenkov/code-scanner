@@ -16,10 +16,10 @@ import { realpath, stat } from "node:fs/promises";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
-import { pipeline } from "node:stream/promises";
 
-import { type ContainedFile, openContainedFile, orUndefined } from "../args/contained-file.js";
+import { openContainedFile, orUndefined } from "../args/contained-file.js";
 import { defineErrorType } from "../args/error-type.js";
+import { resolveSafely, sendContainedFile } from "../ui/contained-response.js";
 import {
   createUiSession,
   gateUiRequest,
@@ -118,45 +118,12 @@ const respond = (res: ServerResponse, status: number, body: string): void => {
   res.end(body);
 };
 
-/** resolveInside that maps malformed %-escapes to "outside" (403). */
-const resolveSafely = (root: string, urlPath: string): string | undefined => {
-  try {
-    return resolveInside(root, urlPath);
-  } catch {
-    return undefined;
-  }
-};
-
 const respondContainedMiss = (res: ServerResponse, reason: "missing" | "forbidden"): void => {
   if (reason === "forbidden") {
     respond(res, HTTP.forbidden, "forbidden");
     return;
   }
   respond(res, HTTP.notFound, "not found");
-};
-
-const sendContainedFile = async (
-  req: IncomingMessage,
-  res: ServerResponse,
-  file: ContainedFile,
-): Promise<void> => {
-  res.writeHead(HTTP.ok, {
-    "content-type": MIME_TYPES[extname(file.real)] ?? MIME_DEFAULT,
-    "content-length": file.info.size,
-    // Report content stays sensitive — never let a browser cache it.
-    "cache-control": "no-store",
-    ...SECURITY_HEADERS,
-  });
-  if (req.method === "HEAD") {
-    await file.handle.close();
-    res.end();
-    return;
-  }
-  // Streams from the verified fd (autoClose closes the handle).
-  await pipeline(file.handle.createReadStream(), res).catch(() => {
-    // Client disconnected mid-stream — nothing actionable.
-    res.destroy();
-  });
 };
 
 /** Request path → lexical resolve under root → contained open (the
@@ -172,7 +139,7 @@ const serveRequest = async (
     return;
   }
   const urlPath = (req.url ?? "/").split("?")[0] ?? "/";
-  const abs = resolveSafely(root, urlPath);
+  const abs = resolveSafely(root, urlPath, resolveInside);
   if (abs === undefined) {
     respond(res, HTTP.forbidden, "forbidden");
     return;
@@ -182,7 +149,11 @@ const serveRequest = async (
     respondContainedMiss(res, file);
     return;
   }
-  await sendContainedFile(req, res, file);
+  await sendContainedFile(req, res, {
+    file,
+    contentType: MIME_TYPES[extname(file.real)] ?? MIME_DEFAULT,
+    extraHeaders: SECURITY_HEADERS,
+  });
 };
 
 const gateOptionsOf = (gateState: GateState): Parameters<typeof gateUiRequest>[1] => ({

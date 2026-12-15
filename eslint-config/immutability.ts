@@ -16,7 +16,7 @@ const mutableBindingRestriction = {
   selector:
     "Program > VariableDeclaration[kind=/^(let|var)$/], Program > ExportNamedDeclaration > VariableDeclaration[kind=/^(let|var)$/]",
   message:
-    "Module-level `let`/`var` is process-wide mutable state: keep it inside a function. A load-bearing exception may keep it behind an inline `eslint-disable-next-line no-restricted-syntax -- <why>`.",
+    "Module-level `let`/`var` is process-wide mutable state: keep it inside a function. Load-bearing exceptions live in eslint-config/exceptions.ts, not in inline suppressions.",
 };
 
 export const immutabilityConfig: Linter.Config[] = [
@@ -24,9 +24,8 @@ export const immutabilityConfig: Linter.Config[] = [
   // ── Immutability regime: no module-level `let`/`var` in production source. ──
   // Function-local `let` (a loop counter, a cursor, a running accumulator) is
   // allowed as is. A module-level mutable binding — a lazy singleton, a
-  // process-wide flag — keeps its `let` behind an inline
-  // `// eslint-disable-next-line no-restricted-syntax -- <why>`. Tests and
-  // fixtures stay imperative and are excluded.
+  // process-wide flag — needs a scoped entry in eslint-config/exceptions.ts.
+  // Tests and fixtures stay imperative and are excluded.
   {
     files: ["apps/*/src/**/*.{ts,tsx}", "packages/*/src/**/*.{ts,tsx}"],
     ignores: [...TEST_CONTOUR_IGNORES],

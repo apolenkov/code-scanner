@@ -11,19 +11,24 @@
 // gate cannot hold contract, logic and transport in one file.
 
 import type {
+  ApiFileRow,
+  ApiScanSummaryBase,
   DetectorId,
+  DriftInfo,
   Finding,
   OssTool,
   PiCoverageSummary,
-  PiPathReason,
-  PiPathStatus,
   PiReviewProvenance,
-  PiSelectionReason,
+  ProgressDto,
+  ScanRequestBase,
   ScanUsage,
+  SeverityCounts,
   StreamCheckVerdict,
-  Verdict,
+  StreamCoverage,
 } from "@codescan/core";
 import { DETECTOR_IDS, OSS_TOOLS } from "@codescan/core";
+
+export type { ApiFileRow, DriftInfo, ProgressDto };
 import type {
   ConsolidatedFileRow,
   HistoryScanStatus,
@@ -62,42 +67,17 @@ const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}
 export const isIsoInstant = (value: unknown): value is string =>
   typeof value === "string" && ISO_INSTANT.test(value);
 
-export interface ApiStreamCoverage {
-  readonly checked: number;
-  readonly skipped: number;
-  readonly errors: number;
-}
+export type ApiStreamCoverage = StreamCoverage;
 
 export interface ApiScanCounts {
   readonly findings: number;
   readonly flagged: number;
   readonly files: number;
-  readonly bySeverity: {
-    readonly high: number;
-    readonly medium: number;
-    readonly low: number;
-  };
+  readonly bySeverity: SeverityCounts;
 }
 
-export interface ApiScanSummary {
-  readonly id: string;
-  readonly targetDir: string;
-  readonly repoName: string;
-  readonly head?: string;
-  readonly startedAt: number;
-  readonly finishedAt?: number;
-  readonly status: HistoryScanStatus;
-  readonly stopReason?: "manual" | "deadline";
-  /** True when the row says running but no live lease backs it — the
-   * writer died mid-run (crash/kill). The scan can be resumed. */
-  readonly interrupted?: boolean;
-  readonly streams: readonly DetectorId[];
-  readonly progress: { readonly done: number; readonly total: number };
+export interface ApiScanSummary extends ApiScanSummaryBase {
   readonly counts: ApiScanCounts;
-  /** Per-stream file coverage (checked/skipped/errors) for the honest
-   * history badge — same tally the detail carries. Absent on servers
-   * older than the field; the list then falls back to the raw status. */
-  readonly coverage?: Readonly<Record<string, ApiStreamCoverage>>;
 }
 
 /** One scan_runs row as DTO. */
@@ -112,12 +92,8 @@ export interface ApiScanRun {
 }
 
 /** scans.request_json — only non-secret fields. */
-export interface ApiScanRequest {
-  readonly streams: readonly DetectorId[];
+export interface ApiScanRequest extends ScanRequestBase {
   readonly ossTools?: readonly OssTool[];
-  readonly judge?: "jev" | "off";
-  readonly deadlineAt?: string;
-  readonly detectors?: readonly string[];
 }
 
 export interface ApiScanDetail extends ApiScanSummary {
@@ -140,56 +116,6 @@ export interface ApiScanDetail extends ApiScanSummary {
   /** Per-stream gate lanes — computed server-side from files,
    * scan_runs, the skipped ledger and the live job. The dashboard keeps
    * its own wire copy; contract-sync.test.ts fails on drift. */
-  readonly gates?: Readonly<Record<string, GateDto>>;
-}
-
-export interface ApiFileRow {
-  readonly path: string;
-  readonly sha256: string;
-  readonly verdict: Verdict;
-  readonly skipReason?: string;
-  readonly errorCode?: string;
-  readonly streams: Readonly<Record<string, string>>;
-  /** Per oss-tool file state derived from `streams.oss` + `errorCode`
-   * (gitleaks runs once per repo, fio per file) plus the scan's
-   * selected tools — no new history column. Absent on rows without
-   * oss or on servers older than the field. */
-  readonly tools?: Readonly<Record<string, string>>;
-  readonly piStatus?: PiPathStatus;
-  readonly piReason?: PiPathReason;
-  readonly piSelectionReason?: PiSelectionReason;
-}
-
-export interface DriftInfo {
-  readonly headThen: string | null;
-  readonly headNow: string | null;
-  readonly filesAdded: number;
-  readonly filesRemoved: number;
-  readonly filesModified: number;
-}
-
-export interface ApiPhase {
-  readonly name: string;
-  readonly detail?: string;
-}
-
-/** Live progress payload — counters and phase only, never paths/excerpts. */
-export interface ProgressDto {
-  /** Exact full-ledger path intersection; absent on older servers. */
-  readonly checkedByAll?: number;
-  readonly done: number;
-  readonly total: number;
-  readonly perStream: Readonly<Record<string, ApiStreamCoverage>>;
-  /** Epoch ms of the last change in the stream's checked/skipped/errors counters; absent until the stream first moves. */
-  readonly streamActivity?: Readonly<Record<string, number>>;
-  readonly phase: ApiPhase;
-  readonly at: number;
-  /** File-unit denominator for per-stream counters (sum of group paths +
-   * read skips). Absent on snapshots written before the field existed —
-   * clients fall back to group `total`. */
-  readonly files?: number;
-  /** Per-stream gate lanes — present on snapshots the server
-   * enriched (detail, progress polls); live ticks may omit it. */
   readonly gates?: Readonly<Record<string, GateDto>>;
 }
 

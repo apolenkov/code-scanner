@@ -16,7 +16,7 @@ import { runGitleaksScan } from "./gitleaks.adapter.js";
 
 const gitleaksBin = resolveGitleaksBinary();
 const KEY_LINE = `aws_access_key_id = "${["AKIA", "Q7XJ2MZP5TWN4HVB"].join("")}"\n`;
-/** "конфиденциально" in cp1251. */
+/** "confidential" in cp1251. */
 const CP1251_MARKER = Buffer.from("eaeeedf4e8e4e5edf6e8e0ebfcedee0a", "hex");
 
 const scan = async (files: Readonly<Record<string, string | Buffer>>, maxFileBytes?: number) => {

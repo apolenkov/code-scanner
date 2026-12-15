@@ -6,6 +6,9 @@
 
 import { setTimeout as delay } from "node:timers/promises";
 
+import { isRecord } from "@codescan/core";
+
+import { abortable } from "../../shared/abortable.js";
 import { readCappedBody } from "../../shared/http-body.js";
 import { CUSTOM_ERR, CustomError, customError } from "../command-jsonl/custom.errors.js";
 
@@ -50,9 +53,6 @@ const CUSTOM_HTTP_MAX_RESPONSE_BYTES = RESPONSE_MIB * MIB;
 
 const isRetryable = (status: number): boolean =>
   status === HTTP_TOO_MANY_REQUESTS || status >= HTTP_SERVER_ERROR_MIN;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const ENTITY_KEYS = new Set(["type", "original", "start", "end"]);
 
@@ -99,26 +99,13 @@ const parseCustomHttpBody = (body: unknown): CustomHttpResult => {
   };
 };
 
-/** Aborts `pending` when the shared signal fires — the deadline contract. */
-const abortable = <T>(pending: Promise<T>, signal: AbortSignal): Promise<T> => {
-  if (signal.aborted) {
-    return Promise.reject(customError(CUSTOM_ERR.timeout, "aborted"));
-  }
-  return new Promise<T>((resolve, reject) => {
-    const onAbort = (): void => reject(customError(CUSTOM_ERR.timeout, "aborted"));
-    signal.addEventListener("abort", onAbort, { once: true });
-    pending.then(
-      (value) => {
-        signal.removeEventListener("abort", onAbort);
-        resolve(value);
-      },
-      () => {
-        signal.removeEventListener("abort", onAbort);
-        reject(customError(signal.aborted ? CUSTOM_ERR.timeout : CUSTOM_ERR.httpFailed));
-      },
-    );
-  });
+const customAbortErrors = {
+  aborted: () => customError(CUSTOM_ERR.timeout, "aborted"),
+  failed: (aborted: boolean) => customError(aborted ? CUSTOM_ERR.timeout : CUSTOM_ERR.httpFailed),
 };
+
+const abortableRequest = <T>(pending: Promise<T>, signal: AbortSignal): Promise<T> =>
+  abortable(pending, signal, customAbortErrors);
 
 const sleep = (ms: number, signal: AbortSignal): Promise<void> =>
   delay(ms, undefined, { signal }).catch((error: unknown) => {
@@ -159,7 +146,7 @@ const postOnce = ({ options, path, text, fetchImpl, signal }: PostRequest): Prom
     signal,
   });
   pending.catch(() => undefined);
-  return abortable(pending, signal);
+  return abortableRequest(pending, signal);
 };
 
 const postAttempt = async (

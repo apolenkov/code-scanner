@@ -1,5 +1,6 @@
 import type { ApiFileRow } from "../../api/types.js";
 import { errorStreamOf, type ErrorWords, errorWordsFor } from "../catalog-model/error-words.js";
+import { streamLabel } from "../stream-labels.js";
 
 /** One Problem-spots group: a (stream, code) pair with its files.
  * A file carries a single `errorCode` — with two failed streams the
@@ -19,13 +20,6 @@ const SCOPE_ORDER: Readonly<Record<ErrorWords["scope"], number>> = {
   file: 2,
   internal: 3,
 };
-
-const STREAM_LABELS: Readonly<Record<string, string>> = {
-  agw: "Anonymization gateway",
-  pi: "Pi",
-};
-
-const streamLabel = (stream: string): string => STREAM_LABELS[stream] ?? stream;
 
 interface HeadlineArgs {
   readonly stream: string;

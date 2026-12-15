@@ -11,7 +11,7 @@ export default mergeConfig(
       setupFiles: ["./src/test-utils/setup.ts"],
       coverage: {
         include: ["src/**/*.{ts,tsx}"],
-        exclude: ["src/**/*.test.{ts,tsx}", "src/test-utils/**"],
+        exclude: ["src/**/*.test.{ts,tsx}", "src/**/*.fixture.{ts,tsx}", "src/test-utils/**"],
         thresholds: { statements: 90, branches: 80, functions: 90, lines: 90 },
       },
     },

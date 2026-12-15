@@ -17,8 +17,8 @@ import { stageTrackedGitleaksFiles } from "./gitleaks-stage.adapter.js";
 vi.mock("node:fs/promises", async (importOriginal) =>
   (await import("./gitleaks-stage.adapter.fs-mock.fixture.js")).mockNodeFsPromises(importOriginal),
 );
-/** cp1251 bytes for ASCII plus Russian letters — no iconv in this
- * package: А..я are contiguous from 0xC0, Ё/ё sit at 0xA8/0xB8. */
+/** cp1251 bytes for ASCII plus Cyrillic letters — no iconv in this
+ * package: U+0410..U+044F map contiguously from 0xC0; U+0401/U+0451 sit at 0xA8/0xB8. */
 const CYRILLIC_FIRST = 0x4_10;
 const CYRILLIC_LAST = 0x4_4f;
 const CP1251_FIRST = 0xc0;

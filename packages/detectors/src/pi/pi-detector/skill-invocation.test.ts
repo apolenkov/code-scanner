@@ -172,10 +172,10 @@ const forgedHintTest = (): void => {
 
 const noHintTest = (): void => {
   it("without a hint the message is byte-identical to the legacy one", () => {
-    expect(buildPiSkillInvocation("x", undefined)).toBe(
+    expect(buildPiSkillInvocation("x")).toBe(
       `/skill:${PI_SKILL_NAME} ${PI_FILE_BEGIN_MARKER}\n1\tx\n${PI_FILE_END_MARKER}`,
     );
-    expect(buildPiBatchSkillInvocation(["x"], undefined)).toBe(
+    expect(buildPiBatchSkillInvocation(["x"])).toBe(
       "/skill:code-secret-scan-batch <<<CODE-SCAN-FILE-BEGIN 1>>>\n1\tx\n<<<CODE-SCAN-FILE-END 1>>>",
     );
   });

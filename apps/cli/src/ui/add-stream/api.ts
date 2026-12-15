@@ -11,6 +11,7 @@ import {
   REMOVED_STREAM_MESSAGE,
   SEVERITIES,
   VERDICTS,
+  withOptionalField,
 } from "@codescan/core";
 import { HISTORY_SCAN_STATUSES } from "@codescan/history";
 
@@ -106,17 +107,11 @@ const enumParam = <T extends string>(
 const offsetParam = (url: URL): number =>
   intParam(url, "offset", { min: 0, max: Number.MAX_SAFE_INTEGER, fallback: 0 });
 
-const withOpt = <K extends string, V>(
-  key: K,
-  value: V | undefined,
-): Readonly<Partial<Record<K, V>>> =>
-  (value === undefined ? {} : { [key]: value }) as Partial<Record<K, V>>;
-
 export const parseScanListQuery = (url: URL): UiScanListQuery => ({
   limit: intParam(url, "limit", { min: 1, max: SCAN_LIMIT_MAX, fallback: SCAN_LIMIT_DEFAULT }),
   offset: offsetParam(url),
-  ...withOpt("repo", optParam(url, "repo")),
-  ...withOpt("status", enumParam(url, "status", HISTORY_SCAN_STATUSES)),
+  ...withOptionalField("repo", optParam(url, "repo")),
+  ...withOptionalField("status", enumParam(url, "status", HISTORY_SCAN_STATUSES)),
 });
 
 export interface FindingsQuery {
@@ -129,10 +124,10 @@ export interface FindingsQuery {
 }
 
 export const parseFindingsQuery = (url: URL): FindingsQuery => ({
-  ...withOpt("kind", enumParam(url, "kind", FINDING_KINDS)),
-  ...withOpt("detector", optParam(url, "detector")),
-  ...withOpt("severity", enumParam(url, "severity", SEVERITIES)),
-  ...withOpt("q", optParam(url, "q")),
+  ...withOptionalField("kind", enumParam(url, "kind", FINDING_KINDS)),
+  ...withOptionalField("detector", optParam(url, "detector")),
+  ...withOptionalField("severity", enumParam(url, "severity", SEVERITIES)),
+  ...withOptionalField("q", optParam(url, "q")),
   limit: intParam(url, "limit", { min: 1, max: ROW_LIMIT_MAX, fallback: ROW_LIMIT_MAX }),
   offset: offsetParam(url),
 });
@@ -145,8 +140,8 @@ export interface FilesQuery {
 }
 
 export const parseFilesQuery = (url: URL): FilesQuery => ({
-  ...withOpt("verdict", enumParam(url, "verdict", VERDICTS)),
-  ...withOpt("directory", optParam(url, "directory")),
+  ...withOptionalField("verdict", enumParam(url, "verdict", VERDICTS)),
+  ...withOptionalField("directory", optParam(url, "directory")),
   limit: intParam(url, "limit", { min: 1, max: ROW_LIMIT_MAX, fallback: ROW_LIMIT_MAX }),
   offset: offsetParam(url),
 });
@@ -242,11 +237,11 @@ export const parseStartScanRequest = (body: unknown): StartScanRequest => {
   return {
     targetDir,
     streams: streamsField(r.streams),
-    ...withOpt("ossTools", ossToolsField(r.ossTools)),
-    ...withOpt("deadlineAt", deadlineAt),
-    ...withOpt("resumeFrom", optString(r, "resumeFrom")),
-    ...withOpt("acknowledgeDrift", optBool(r, "acknowledgeDrift")),
-    ...withOpt("reveal", optBool(r, "reveal")),
+    ...withOptionalField("ossTools", ossToolsField(r.ossTools)),
+    ...withOptionalField("deadlineAt", deadlineAt),
+    ...withOptionalField("resumeFrom", optString(r, "resumeFrom")),
+    ...withOptionalField("acknowledgeDrift", optBool(r, "acknowledgeDrift")),
+    ...withOptionalField("reveal", optBool(r, "reveal")),
   };
 };
 
@@ -257,11 +252,11 @@ export const parseAddStreamRequest = (body: unknown): AddStreamRequest => {
   const r = asRecord(body);
   return {
     detectorId: streamIdField(r.detectorId, "detectorId"),
-    ...withOpt("ossTools", ossToolsField(r.ossTools)),
-    ...withOpt("acknowledgeDrift", optBool(r, "acknowledgeDrift")),
+    ...withOptionalField("ossTools", ossToolsField(r.ossTools)),
+    ...withOptionalField("acknowledgeDrift", optBool(r, "acknowledgeDrift")),
   };
 };
 
 export const parseExportRequest = (body: unknown): ExportReportRequest => ({
-  ...withOpt("outDir", optString(asRecord(body), "outDir")),
+  ...withOptionalField("outDir", optString(asRecord(body), "outDir")),
 });

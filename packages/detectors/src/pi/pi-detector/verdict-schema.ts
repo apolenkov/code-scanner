@@ -2,6 +2,8 @@
  * (spec detector-pi-agent-prompt: "verdict validation"). Model output is untrusted:
  * shape checking is mandatory, excerpts are verified verbatim per line. */
 
+import { isRecord } from "@codescan/core";
+
 /** Pi's own kinds; source-only agw-entity/classifier-sensitive stay excluded. */
 export const PI_VERDICT_KINDS = [
   "person-name",
@@ -28,9 +30,6 @@ export interface PiVerdict {
 }
 
 const PI_KIND_SET: ReadonlySet<string> = new Set(PI_VERDICT_KINDS);
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const VERDICT_FINDING_KEYS = new Set(["kind", "line", "excerpt", "rationale"]);
 
