@@ -14,11 +14,12 @@ import {
   acquireCentralLease,
   CentralHistoryError,
   createLeaseSession,
+  isCentralHistoryError,
   UNAVAILABLE,
 } from "./lease.js";
 import { centralRunApi } from "./run-api.js";
 
-export { CentralHistoryError };
+export { isCentralHistoryError };
 
 export interface RunHistorySummary {
   readonly durationMs: number;
@@ -74,19 +75,36 @@ export interface CentralRun extends RunHistory {
 const openCentralHistory = (historyPath?: string): HistoryStore =>
   openHistory(historyPath ?? defaultHistoryPath());
 
+interface BeginCentralRunOptions {
+  readonly scanId?: string | undefined;
+  readonly queueTicketId?: string | undefined;
+}
+
+const normalizeBeginOptions = (
+  options: string | BeginCentralRunOptions | undefined,
+): BeginCentralRunOptions => {
+  if (typeof options === "string") return { scanId: options };
+  return options ?? {};
+};
+
 /** Acquires the cross-process lease synchronously, before the caller's next
  * await, and pulses it through preflight and detector construction.
  * @testOnly Direct lease harness for failure and fencing tests. */
 export const beginCentralRun = (
   store: HistoryStore,
   controller: AbortController,
-  requestedScanId?: string,
-  queueTicketId?: string,
+  options?: string | BeginCentralRunOptions,
 ): CentralRun => {
-  const scanId = requestedScanId ?? queueTicketId ?? randomUUID();
+  const resolved = normalizeBeginOptions(options);
+  const scanId = resolved.scanId ?? resolved.queueTicketId ?? randomUUID();
   const owner = randomUUID();
-  acquireCentralLease(store, scanId, owner, queueTicketId);
-  return centralRunApi(createLeaseSession(store, scanId, owner, controller));
+  acquireCentralLease({
+    store,
+    scanId,
+    owner,
+    ...(resolved.queueTicketId === undefined ? {} : { queueTicketId: resolved.queueTicketId }),
+  });
+  return centralRunApi(createLeaseSession({ store, scanId, owner, controller }));
 };
 
 /** Opens central history and starts a lease in one guarded operation. */
@@ -101,5 +119,8 @@ export const openCentralRun = (
       throw new CentralHistoryError(UNAVAILABLE, error);
     }
   })();
-  return beginCentralRun(store, controller, options.scanId, options.queueTicketId);
+  return beginCentralRun(store, controller, {
+    ...(options.scanId === undefined ? {} : { scanId: options.scanId }),
+    ...(options.queueTicketId === undefined ? {} : { queueTicketId: options.queueTicketId }),
+  });
 };

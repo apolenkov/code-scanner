@@ -1,9 +1,11 @@
 import type { FileVerdict, Finding } from "@codescan/core";
 
 import type { ApiFileRow, ApiScanDetail, ApiScanSummary } from "../api/types.js";
-import type { UrlState } from "../model/url-state.js";
+import type { UrlState } from "../model/tools-summary/url-state.js";
 
 /** Shared fixtures for dashboard tests — plain factories, no I/O. */
+
+const SHA256_LENGTH = 64;
 
 export const makeDefaultUrlState = (): UrlState => ({
   view: "history",
@@ -50,7 +52,7 @@ export const makeFile = (
 export const makeApiFile = (
   overrides: Partial<ApiFileRow> & { readonly path: string },
 ): ApiFileRow => ({
-  sha256: "a".repeat(64),
+  sha256: "a".repeat(SHA256_LENGTH),
   verdict: "flagged",
   streams: { oss: "checked" },
   ...overrides,

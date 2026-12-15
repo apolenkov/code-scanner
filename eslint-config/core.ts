@@ -60,17 +60,9 @@ export const coreConfig: Linter.Config[] = [
       parser: tseslint.parser,
       parserOptions: {
         projectService: {
-          allowDefaultProject: [
-            "*.config.ts",
-            ".dependency-cruiser.ts",
-            "*.setup.ts",
-            // tools/*.ts ride tools/tsconfig.json via the project service —
-            // listing them here double-projects.
-            "tools/types/*.ts",
-            "eslint-config/*.ts",
-            "apps/*/*.config.ts",
-            "packages/*/*.config.ts",
-          ],
+          // Root configs and tools/types ride tsconfig.json and tools/tsconfig.json via the
+          // project service; only package-level config files need the default project.
+          allowDefaultProject: ["apps/*/*.config.ts", "packages/*/*.config.ts"],
           maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 32,
         },
       },

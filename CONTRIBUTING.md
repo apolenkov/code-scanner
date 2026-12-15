@@ -25,15 +25,16 @@
 Изменения направляйте в ветку `main` через запрос на слияние
 (pull request, PR) в `github.com/apolenkov/code-scanner`. CI — GitHub Actions
 (`.github/workflows/ci.yml`, ADR 0026): на push в `main` и на каждый PR
-Gitleaks по дереву и всей истории, `pnpm audit`, форматирование, линтер, типы,
-`spec:check`, `repo:lint`, `docs:links`, сборка, smoke собранного CLI и
-`test:ci`. Мутационные тесты (`.github/workflows/mutation.yml`) идут раз в
+Gitleaks по дереву и всей истории, `pnpm audit`, форматирование, линтер,
+типы, `layers`, `spec:check`, `repo:lint`, `docs:links`, сборка,
+smoke собранного CLI и `test:ci`. Мутационные тесты (`.github/workflows/mutation.yml`) идут раз в
 неделю, по ручному запуску и в PR, которые меняют мутируемые модули, их
 зависимости, тесты или конфигурацию. Релизный архив собирается локально.
 
 Полные проверки выполняет pre-push (`lefthook.yml`): Gitleaks (дерево и
 история), commitlint коммитов ветки, audit, форматирование, линтер, типы,
-OpenSpec, гигиена репозитория, сборка, smoke CLI, тесты с покрытием, mutation,
+`layers`, OpenSpec, гигиена репозитория, сборка, smoke CLI, тесты с
+покрытием, mutation,
 документация (включая внешние ссылки и Mermaid) и scale-smoke.
 Нужны локальные Gitleaks, lychee и headless-браузер для диаграмм. Браузер
 ставится один раз командой `pnpm exec puppeteer browsers install chrome-headless-shell`
@@ -59,45 +60,13 @@ CI не собирает и не публикует архив и контрол
 `keyless` по OIDC-токену GitHub Actions, без входа выпускающего и ключа.
 Порядок и команды — в `docs/release.md`, «Подпись и публикация».
 
-1. Одним коммитом в PR поднимите `version` в корневом
-   `package.json` и в `apps/cli/package.json` (остальные пакеты workspace
-   не публикуются) и `CLI_VERSION` в `apps/cli/src/args.ts`. Версия — без
-   префикса `v`; тест `args.test.ts` сверяет `CLI_VERSION` с `package.json`.
-2. После слияния человек с правом создавать теги выполняет на актуальном
-   `main`: `git tag -a vX.Y.Z -m "code-scanner X.Y.Z"` и
-   `git push origin vX.Y.Z`.
-3. Соберите архив из этого тега во временном клоне: путь репозитория попадает в
-   имена каталогов `node_modules/.pnpm`, и архив, собранный в домашней папке,
-   проверка из шага 4 отклонит.
-   `d=$(mktemp -d /tmp/code-scanner-release.XXXXXX) && git clone --branch vX.Y.Z https://github.com/apolenkov/code-scanner.git "$d/src" && cd "$d/src" && pnpm install --frozen-lockfile && pnpm build && node tools/release-tarball.ts`
-   (скрипт кладёт в `dist/release` архив и файл `.sha256`; все записи архива
-   получают время коммита). Затем проверьте контрольную сумму:
-   `(cd dist/release && shasum -a 256 -c code-scanner-X.Y.Z.tgz.sha256)`
-   (на Linux — `sha256sum -c`). `tools/release-tarball.ts`
-   падает, если версия корневого `package.json`, `apps/cli/package.json` и
-   `CLI_VERSION` расходятся, а также если на коммите есть тег и он не
-   равен `v<version>`.
-4. Проверьте архив:
-   `node tools/release-tarball.ts verify dist/release/code-scanner-X.Y.Z.tgz`:
-   список файлов без запрещённых путей и без пути домашней папки, одна дата у
-   всех записей, заголовки без учётной записи и времени сборки, затем
-   `--version` и скан синтетического репозитория из распакованной копии во временном каталоге
-   вне репозитория.
-5. Создайте GitHub-релиз для тега и приложите к нему ровно два файла:
-   `code-scanner-X.Y.Z.tgz` и `code-scanner-X.Y.Z.tgz.sha256`, затем
-   опубликуйте релиз. Workflow `Release signature` сам подпишет архив и
-   добавит `code-scanner-X.Y.Z.tgz.sigstore.json`; дождитесь зелёного
-   запуска. Если workflow упал, релиз остаётся без подписи и архив не
-   распространяется: исправьте причину и перезапустите workflow на том же
-   теге. Подробности — в
-   [docs/release.md, «Подпись и публикация»](docs/release.md#подпись-и-публикация).
-   Релизы `v0.3.1` и более ранние остаются неподписанными: у них только
-   `.tgz` и `.sha256`, задним числом их не подписываем и не перевыпускаем.
-   Порядок установки — в `ONBOARDING.md`, «Установка из релиза».
-
-Известное ограничение: pnpm называет каталоги `node_modules/.pnpm/…` по пути
-сборки машины, поэтому имена внутри архива содержат этот путь. На работу не
-влияет; архив не воспроизводим побитово.
+Порядок и команды — в [docs/release.md, «Подпись и публикация»](docs/release.md#подпись-и-публикация): версия одним
+коммитом (`version` в корневом `package.json`, `apps/cli/package.json`,
+`CLI_VERSION` в `apps/cli/src/args/args.ts`), тег `vX.Y.Z` на `main`,
+локальные сборка и `verify` архива во временном клоне, затем GitHub-релиз с
+`.tgz` и `.sha256` (workflow `Release signature` добавит
+`code-scanner-X.Y.Z.tgz.sigstore.json`). Релизы
+`v0.3.1` и более ранние не подписываются; установка — в `ONBOARDING.md`.
 
 ### Git-хуки и сообщения коммитов
 
@@ -118,24 +87,30 @@ Pre-push проверяет commitlint сообщений коммитов от 
 
 ## Правила кода
 
-`pnpm lint` выполняет обычную проверку ESLint и независимую проверку
-директив с `--no-inline-config`. Комментарий не может отключить второй
-проход. В исходнике нельзя подавлять правила из защищённого перечня
-`eslint-config/suppressions.ts`, включая ограничения импортов и перечисленные
-проверки типов; встроенные настройки `/* eslint … */`
-тоже запрещены. Узкое исключение для другого правила требует имени правила
-и объяснения после `--`; устаревшие отключения блокируют проверку.
-Обоснованные исключения конфигурации описаны в [ADR 0007](docs/adr/0007-lint-suppression-guard.md).
+`pnpm lint` запускает ESLint со строгим стандартом TypeScript
+(`strictTypeChecked`, `stylisticTypeChecked`, плагины `functional`, `sonarjs`,
+`simple-import-sort`, `project-structure`), проход с `--no-inline-config`,
+`ls-lint` и проверку дерева папок. Встроенные `eslint-disable`, `@ts-ignore`
+и `prettier-ignore` запрещены (`noInlineConfig`); исключения — только в
+`eslint-config/exceptions.ts` с причиной. Prettier (`prettier.config.ts`) —
+ширина 100. История подавлений — [ADR 0007](docs/adr/0007-lint-suppression-guard.md).
 
-`@ts-ignore` и `@ts-nocheck` запрещены. `@ts-expect-error` допустима
-только в тестах и их вспомогательных файлах для отрицательной проверки типов;
-объяснение должно быть не короче 10 символов. Доменный и прикладной слои,
-а также нетестовый код детекторов используют статические объявления импортов,
-включая `import type`: выражения `import()` и типы вида `import("…").Type`
-или `typeof import("…")` не проходят
-проверку даже под разрешённым локальным исключением другого правила.
+`@ts-expect-error` допустима только в тестах и их вспомогательных файлах для
+отрицательной проверки типов; объяснение должно быть не короче 10 символов.
+Доменный и прикладной слои, а также нетестовый код детекторов используют
+статические объявления импортов, включая `import type`: выражения `import()`
+и типы вида `import("…").Type` или `typeof import("…")` не проходят проверку.
 В тестах и скриптах детекторов относительные типы импорта также используют
 статические объявления, чтобы их проверяло правило границ пакета.
+
+- **Имена и структура**: `ls-lint` — kebab-case имён и тесты `*.test.ts`/
+  `*.test.tsx`; `folder-structure.config.ts` описывает дерево папок;
+  `tools/structure-check.ts` ограничивает папку 12 TypeScript-файлами;
+  нарушения исправляются переносом файлов.
+- **Слои и проверки**: `pnpm layers` (dependency-cruiser и границы ESLint),
+  `pnpm unused` (knip), `pnpm copies` (jscpd; тесты, фикстуры и `test-utils`
+  исключены в `.jscpd.json`, в production-коде остаются 37 повторов — отдельная
+  задача). Единый локальный гейт — `pnpm check`.
 
 - **Код — только English**: идентификаторы, комментарии, сообщения
   ошибок, тесты. Документация (`docs/`, `openspec/`, корневые `*.md`) —

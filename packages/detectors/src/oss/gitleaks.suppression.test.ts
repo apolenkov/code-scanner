@@ -2,23 +2,20 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 
-import { runGitleaksScan } from "./gitleaks.adapter.js";
-import { resolveGitleaksBinary } from "./gitleaks-binary.js";
+import { resolveGitleaksBinary } from "./corp-toml/gitleaks-binary.js";
+import { runGitleaksScan } from "./gitleaks-tmp-sweep/gitleaks.adapter.js";
 
 // Real-binary check: the audited repo authors its own .gitleaksignore and
 // `gitleaks:allow` comments — neither may hide findings from the scan.
 const gitleaksBin = resolveGitleaksBinary();
 
-const roots: string[] = [];
-afterEach(() => {
-  roots.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true }));
-});
-
 const makeTmp = (): string => {
   const dir = mkdtempSync(join(tmpdir(), "oss-suppress-"));
-  roots.push(dir);
+  onTestFinished(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
   return dir;
 };
 

@@ -1,4 +1,4 @@
-import type { Confidence, DetectorId, FindingKind, Severity } from "./finding-kind.js";
+import type { Confidence, DetectorId, FindingKind, Severity } from "./baseline/finding-kind.js";
 import { sha256Hex } from "./sha256.js";
 
 /** Length of the truncated hex finding id (64 bits of entropy — enough
@@ -152,8 +152,5 @@ export const parsePiReviewProvenance = (value: unknown): PiReviewProvenance | un
  * For file-level findings without a span, startLine = 0.
  */
 export const stableFindingId = (
-  path: string,
-  kind: FindingKind,
-  startLine: number,
-  detector: DetectorId,
-): string => sha256Hex(JSON.stringify([path, kind, startLine, detector])).slice(0, ID_HEX_LENGTH);
+  ...parts: readonly [path: string, kind: FindingKind, startLine: number, detector: DetectorId]
+): string => sha256Hex(JSON.stringify(parts)).slice(0, ID_HEX_LENGTH);

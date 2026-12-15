@@ -1,4 +1,5 @@
-import type { FileItem, SkipReason } from "../domain/file-item.js";
+import type { FileItem, SkipReason } from "../domain/baseline/file-item.js";
+import type { Confidence, DetectorId, FindingKind } from "../domain/baseline/finding-kind.js";
 import type {
   Finding,
   FindingEngineId,
@@ -6,9 +7,8 @@ import type {
   PiFindingReview,
   PiReviewProvenance,
 } from "../domain/finding.js";
-import type { Confidence, DetectorId, FindingKind } from "../domain/finding-kind.js";
 
-export type { PiSelectionReason } from "../domain/verdict.js";
+export type { PiSelectionReason } from "../domain/baseline/verdict.js";
 
 /**
  * Raw detector finding before normalization: the excerpt is not masked

@@ -26,7 +26,7 @@ export const staleFullScanNote = (now: number, mark: number | undefined): string
     mark === undefined
       ? "none recorded"
       : `last ${new Date(mark).toISOString().slice(0, ISO_DATE_LENGTH)}`;
-  return `pi pins: no full scan with --no-cache in the last ${MAX_AGE_DAYS} days (${last}); stale pi verdicts may be served from the cache`;
+  return `pi pins: no full scan with --no-cache in the last ${String(MAX_AGE_DAYS)} days (${last}); stale pi verdicts may be served from the cache`;
 };
 
 /** Unreadable or malformed file reads as "no mark". */

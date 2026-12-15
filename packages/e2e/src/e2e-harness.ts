@@ -162,6 +162,33 @@ export interface CorpusScanRun {
   readonly groups: readonly GroupCompleted[];
 }
 
+/** Sink for the callback-driven runScan API: the collected values in emission order. */
+const collector = <T>(): { readonly values: readonly T[]; readonly push: (value: T) => void } => {
+  const values: T[] = [];
+  return {
+    values,
+    push: (value: T): void => {
+      Reflect.apply(Array.prototype.push, values, [value]);
+    },
+  };
+};
+
+const scanConfigOf = (corpusDir: string, reveal: boolean, maskEdge?: MaskEdge): ScanConfig => ({
+  targetDir: corpusDir,
+  streams: E2E_STREAMS,
+  maxFileBytes: DEFAULT_MAX_FILE_BYTES,
+  concurrency: {
+    files: DEFAULT_FILES_CONCURRENCY,
+    agw: DEFAULT_AGW_CONCURRENCY,
+    pi: DEFAULT_PI_CONCURRENCY,
+    oss: DEFAULT_OSS_CONCURRENCY,
+  },
+  reveal,
+  ...(maskEdge === undefined ? {} : { maskEdge }),
+  cacheEnabled: false,
+  configHash: E2E_CONFIG_HASH,
+});
+
 /**
  * One full scan of the corpus: real discovery, real file-source
  * (cp1251/binary/size handling included), fake detectors, null cache,
@@ -173,23 +200,9 @@ export const runCorpusScan = async (
   reveal: boolean,
   maskEdge?: MaskEdge,
 ): Promise<CorpusScanRun> => {
-  const phases: ScanPhase[] = [];
-  const groups: GroupCompleted[] = [];
-  const config: ScanConfig = {
-    targetDir: corpusDir,
-    streams: E2E_STREAMS,
-    maxFileBytes: DEFAULT_MAX_FILE_BYTES,
-    concurrency: {
-      files: DEFAULT_FILES_CONCURRENCY,
-      agw: DEFAULT_AGW_CONCURRENCY,
-      pi: DEFAULT_PI_CONCURRENCY,
-      oss: DEFAULT_OSS_CONCURRENCY,
-    },
-    reveal,
-    ...(maskEdge === undefined ? {} : { maskEdge }),
-    cacheEnabled: false,
-    configHash: E2E_CONFIG_HASH,
-  };
+  const phases = collector<ScanPhase>();
+  const groups = collector<GroupCompleted>();
+  const config = scanConfigOf(corpusDir, reveal, maskEdge);
   const outcome = await runScan(config, {
     detectors: createCorpusDetectors(),
     discovery: { list: (dir) => listTrackedFiles(dir) },
@@ -204,7 +217,7 @@ export const runCorpusScan = async (
       groups.push(group);
     },
   });
-  return { config, outcome, phases, groups };
+  return { config, outcome, phases: phases.values, groups: groups.values };
 };
 
 /** Writes the report artifacts for a run — the same composition as

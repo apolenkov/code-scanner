@@ -6,22 +6,18 @@ import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { RECALL_DEFAULT_SEED } from "./recall-corpus.js";
+import { RECALL_DEFAULT_SEED } from "./recall-compare-parse/recall-corpus.js";
 
 const PAGE = join(
   dirname(fileURLToPath(import.meta.url)),
   "../../../../docs/evidence/scanner-comparison.md",
 );
 
+const page = await readFile(PAGE, "utf8");
+
 describe("docs/evidence/scanner-comparison.md", () => {
-  let page = "";
-
-  beforeAll(async () => {
-    page = await readFile(PAGE, "utf8");
-  });
-
   it("names the version of both tools", () => {
     expect(page).toMatch(/gitleaks \d+\.\d+\.\d+/);
     expect(page).toMatch(/trufflehog \d+\.\d+\.\d+/);

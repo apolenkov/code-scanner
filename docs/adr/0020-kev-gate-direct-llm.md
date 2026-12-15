@@ -63,7 +63,7 @@ fail-open). Новая часть — только замена Pi прямым 
 
 - На размеченном корпусе из 200 случаев или реальных репозиториях доля отсеянного
   Kev выше примерно 40–50 %. Схема замера совпадает с продуктом: в
-  `runTwoPhaseGroups` (`packages/core/src/application/scan-two-phase.ts`) гейт
+  `runTwoPhaseGroups` (`packages/core/src/application/scan-stream-control/scan-two-phase.ts`) гейт
   завершается до вызова Pi, конкурентного режима нет и время гейта ничем не
   скрыто.
 - Гейт переснят на незагруженной машине и его цена заметно ниже: замер шёл при

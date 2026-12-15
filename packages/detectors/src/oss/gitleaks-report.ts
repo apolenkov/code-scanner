@@ -9,10 +9,11 @@ import { relative, resolve, sep } from "node:path";
 import type { FindingKind, FindingRuleId, ScanDiagnostic } from "@codescan/core";
 import { isFindingRuleId } from "@codescan/core";
 
-import { GITLEAKS_RULE_KIND } from "./corp-toml.js";
-import { isPathWithinRoot, TREE_DIR } from "./gitleaks-stage.adapter.js";
-import { foldKey } from "./gitleaks-stage-copy.js";
-import { TEXT_DIR } from "./gitleaks-stage-names.js";
+import { GITLEAKS_RULE_KIND } from "./corp-toml/corp-toml.js";
+import type { StagedPathResolver } from "./gitleaks-exec/gitleaks-report-paths.js";
+import { stagedPathResolver } from "./gitleaks-exec/gitleaks-report-paths.js";
+import { isPathWithinRoot, TREE_DIR } from "./gitleaks-stage-archive/gitleaks-stage.adapter.js";
+import { TEXT_DIR } from "./gitleaks-stage-archive/gitleaks-stage-names.js";
 
 /** Raw gitleaks JSON entry (before normalization; Secret/Match are
  * plaintext!).
@@ -104,6 +105,31 @@ const MAX_REPORT_BYTES = MAX_REPORT_MIB * KIB * KIB;
 
 /** One open, then fstat and a bounded read through the same descriptor: a
  * path-based stat followed by a path-based read could be raced by a swap. */
+interface ReadCursor {
+  readonly fd: number;
+  readonly buffer: Buffer;
+  readonly size: number;
+  readonly total: number;
+}
+
+const finishRead = (buffer: Buffer, total: number, size: number): string => {
+  if (total > size) {
+    throw new RangeError("gitleaks report grew while being read");
+  }
+  return buffer.toString("utf8", 0, total);
+};
+
+const readRemainder = (cursor: ReadCursor): string => {
+  const { fd, buffer, size, total } = cursor;
+  if (total >= buffer.length) {
+    return finishRead(buffer, total, size);
+  }
+  const count = readSync(fd, buffer, total, buffer.length - total, null);
+  return count === 0
+    ? finishRead(buffer, total, size)
+    : readRemainder({ fd, buffer, size, total: total + count });
+};
+
 const readBoundedReport = (reportPath: string): string => {
   const fd = openSync(reportPath, "r");
   try {
@@ -113,61 +139,10 @@ const readBoundedReport = (reportPath: string): string => {
     }
     // One spare byte proves the file grew past the size seen by fstat.
     const buffer = Buffer.allocUnsafe(size + 1);
-    let total = 0;
-    while (total < buffer.length) {
-      const count = readSync(fd, buffer, total, buffer.length - total, null);
-      if (count === 0) break;
-      total += count;
-    }
-    if (total > size) {
-      throw new RangeError("gitleaks report grew while being read");
-    }
-    return buffer.toString("utf8", 0, total);
+    return readRemainder({ fd, buffer, size, total: 0 });
   } finally {
     closeSync(fd);
   }
-};
-
-/** Directory prefixes of a repo-relative path, outermost first. */
-const ancestors = (path: string): string[] => {
-  const parts = path.split("/").slice(0, -1);
-  return parts.map((_, i) => parts.slice(0, i + 1).join("/"));
-};
-
-/** Matches a reported path against the staged set; see `matchReportedPath`. */
-export type StagedPathResolver = (reported: string) => {
-  readonly path: string | undefined;
-  readonly ambiguous: boolean;
-};
-
-/** Staged path for a reported one: exact, else — only among staged paths
- * with an ancestor directory spelled differently elsewhere in the set — by
- * the case/NFC-folded name. `Dir/sub/a.txt` and `dir/b.txt` share the
- * directory on a case-insensitive volume and gitleaks reports the spelling
- * on disk; any other case mismatch is not a staged file and stays
- * unmatched. Several folded candidates are ambiguous: no path, flagged. */
-export const stagedPathResolver = (staged: ReadonlySet<string>): StagedPathResolver => {
-  const spellings = new Map<string, Set<string>>();
-  for (const path of staged) {
-    for (const dir of ancestors(path)) {
-      const key = foldKey(dir);
-      spellings.set(key, (spellings.get(key) ?? new Set()).add(dir));
-    }
-  }
-  const byFolded = new Map<string, string[]>();
-  for (const path of staged) {
-    if (!ancestors(path).some((dir) => (spellings.get(foldKey(dir))?.size ?? 0) > 1)) continue;
-    const key = foldKey(path);
-    byFolded.set(key, [...(byFolded.get(key) ?? []), path]);
-  }
-  return (reported) => {
-    if (staged.has(reported)) return { path: reported, ambiguous: false };
-    const candidates = byFolded.get(foldKey(reported)) ?? [];
-    const [only] = candidates;
-    return candidates.length === 1
-      ? { path: only, ambiguous: false }
-      : { path: undefined, ambiguous: candidates.length > 1 };
-  };
 };
 
 /** Note for findings dropped because their path matched several staged
@@ -223,14 +198,28 @@ export const reportedCutLimit = (stagedPaths: ReadonlySet<string>, scanRoot: str
   bangCount(scanRoot) +
   1;
 
+export interface ReportedMatch {
+  readonly reported: string;
+  readonly member: string | undefined;
+  readonly path: string | undefined;
+  readonly ambiguous: boolean;
+}
+
+export interface ReportedMatchesInput {
+  readonly file: string;
+  readonly scanRoot: string;
+  readonly resolveStaged: StagedPathResolver;
+  readonly maxCuts: number;
+}
+
 /** Every staged reading of a reported path: the whole path, then each cut
  * at a `!` left to right, rejecting `..` segments. */
-export const reportedMatches = (
-  file: string,
-  scanRoot: string,
-  resolveStaged: StagedPathResolver,
-  maxCuts: number,
-) =>
+export const reportedMatches = ({
+  file,
+  scanRoot,
+  resolveStaged,
+  maxCuts,
+}: ReportedMatchesInput): readonly ReportedMatch[] =>
   reportedCandidates(file, maxCuts)
     .map(({ head, member }) => {
       const reported = hasDotDotSegment(head) ? "" : (scanRelativePath(scanRoot, head) ?? "");
@@ -239,40 +228,80 @@ export const reportedMatches = (
     .filter(({ path, ambiguous: isAmbiguous }) => path !== undefined || isAmbiguous);
 
 /** The report path rule: the first staged reading, the outermost archive. */
-const matchReportedPath = (...reported: Parameters<typeof reportedMatches>) =>
-  reportedMatches(...reported).at(0);
+const matchReportedPath = (input: ReportedMatchesInput): ReportedMatch | undefined =>
+  reportedMatches(input).at(0);
+
+export interface ParseReportInput {
+  readonly reportPath: string;
+  readonly scanRoot: string;
+  readonly stagedPaths: ReadonlySet<string>;
+  readonly trackedOf?: ReadonlyMap<string, string>;
+}
+
+export interface ParsedReport {
+  readonly byFile: ReadonlyMap<string, GitleaksFileFinding[]>;
+  readonly ambiguous: readonly string[];
+}
 
 /** report.json → findings per repo-relative path. Throws on unreadable,
  * oversized, non-JSON, or malformed-entry input — the caller types all of
  * it as oss-gitleaks-report-parse. Reported paths that match several staged
- * case/NFC twins are appended to `ambiguous` and their findings dropped.
+ * case/NFC twins are collected in `ambiguous` and their findings dropped.
  * `stagedPaths` are the names under the scan tree; `trackedOf` maps a renamed
  * staged name back to its tracked path (default: the same name). */
-export const parseReport = (
-  reportPath: string,
-  scanRoot: string,
-  stagedPaths: ReadonlySet<string>,
-  ambiguous: string[] = [],
-  trackedOf: ReadonlyMap<string, string> = new Map(),
-): Map<string, GitleaksFileFinding[]> => {
+const reportEntries = (parsed: readonly unknown[]): readonly GitleaksReportEntry[] =>
+  parsed.map((entry: unknown): GitleaksReportEntry => {
+    if (!isReportEntry(entry)) {
+      throw new TypeError("gitleaks report entry has unexpected shape");
+    }
+    return entry;
+  });
+
+interface PlacedEntry {
+  readonly entry: GitleaksReportEntry;
+  readonly hit: ReportedMatch | undefined;
+}
+
+const byFileOf = (
+  placed: readonly PlacedEntry[],
+  trackedOf: ReadonlyMap<string, string>,
+): Map<string, GitleaksFileFinding[]> =>
+  placed.reduce<Map<string, GitleaksFileFinding[]>>((map, { entry, hit }) => {
+    if (hit?.path === undefined) {
+      return map;
+    }
+    const file = trackedOf.get(hit.path) ?? hit.path;
+    const bucket = map.get(file) ?? [];
+    return new Map([...map.entries(), [file, [...bucket, toFileFinding(entry, hit.member)]]]);
+  }, new Map());
+
+export const parseReportDetailed = ({
+  reportPath,
+  scanRoot,
+  stagedPaths,
+  trackedOf = new Map(),
+}: ParseReportInput): ParsedReport => {
   const parsed: unknown = JSON.parse(readBoundedReport(reportPath));
   if (!Array.isArray(parsed)) {
     throw new TypeError("gitleaks report is not an array");
   }
-  const byFile = new Map<string, GitleaksFileFinding[]>();
   const resolveStaged = stagedPathResolver(stagedPaths);
   const maxCuts = reportedCutLimit(stagedPaths, scanRoot);
-  for (const entry of parsed) {
-    if (!isReportEntry(entry)) {
-      throw new TypeError("gitleaks report entry has unexpected shape");
-    }
-    const hit = matchReportedPath(entry.File, scanRoot, resolveStaged, maxCuts);
-    if (hit?.ambiguous === true) ambiguous.push(hit.reported);
-    if (hit?.path === undefined) continue;
-    const file = trackedOf.get(hit.path) ?? hit.path;
-    const bucket = byFile.get(file) ?? [];
-    bucket.push(toFileFinding(entry, hit.member));
-    byFile.set(file, bucket);
-  }
-  return byFile;
+  const placed = reportEntries(parsed).map((entry) => ({
+    entry,
+    hit: matchReportedPath({ file: entry.File, scanRoot, resolveStaged, maxCuts }),
+  }));
+  return {
+    byFile: byFileOf(placed, trackedOf),
+    ambiguous: placed.flatMap(({ hit }) => (hit?.ambiguous === true ? [hit.reported] : [])),
+  };
 };
+
+/** @testOnly Map-only view of {@link parseReportDetailed} for callers that do not
+ * attribute ambiguous paths. */
+export const parseReport = (
+  reportPath: string,
+  scanRoot: string,
+  stagedPaths: ReadonlySet<string>,
+): Map<string, GitleaksFileFinding[]> =>
+  new Map(parseReportDetailed({ reportPath, scanRoot, stagedPaths }).byFile);

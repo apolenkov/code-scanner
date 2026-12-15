@@ -112,19 +112,19 @@ const lineStartOffsets = (text: string): readonly number[] => [
   ...[...text.matchAll(LINE_BREAK_PATTERN)].map((match) => match.index + 1),
 ];
 
-/** 1-based line number for an offset. */
-const lineAtOffset = (starts: readonly number[], offset: number): number => {
-  let low = 0;
-  let high = starts.length;
-  while (low < high) {
-    const middle = Math.floor((low + high) / 2);
-    if ((starts[middle] ?? Number.POSITIVE_INFINITY) <= offset) {
-      low = middle + 1;
-    } else {
-      high = middle;
-    }
-  }
-  return low;
+type LineRange = readonly [number, number];
+
+/** 1-based line number for an offset (binary search over line starts). */
+const lineAtOffset = (
+  starts: readonly number[],
+  offset: number,
+  [low, high]: LineRange = [0, starts.length],
+): number => {
+  if (low >= high) return low;
+  const middle = Math.floor((low + high) / 2);
+  return (starts[middle] ?? Number.POSITIVE_INFINITY) <= offset
+    ? lineAtOffset(starts, offset, [middle + 1, high])
+    : lineAtOffset(starts, offset, [low, middle]);
 };
 
 /** Match words in lower-case: "Petrov P. P." → ["petrov","p","p"]. */
@@ -144,7 +144,7 @@ const compareChars = (a: string, b: string): number => a.localeCompare(b);
 export const candidateKey = (words: readonly string[]): string | undefined => {
   const initials = words
     .filter((word) => word.length === SINGLE_CHAR)
-    .sort(compareChars)
+    .toSorted(compareChars)
     .join("");
   const full = words.filter((word) => word.length > MIN_FULL_WORD_LENGTH - 1);
   const surname = full[full.length - 1];
@@ -153,7 +153,7 @@ export const candidateKey = (words: readonly string[]): string | undefined => {
   }
   const nameInitial =
     full.length > 1 && initials.length === 0 ? (full[0] ?? "").slice(0, SINGLE_CHAR) : "";
-  const merged = (initials + nameInitial).split("").sort(compareChars).join("");
+  const merged = (initials + nameInitial).split("").toSorted(compareChars).join("");
   return `${surname}|${merged}`;
 };
 
@@ -174,47 +174,80 @@ export const rosterKeysOf = (entry: string): readonly string[] => {
   const initials = words
     .slice(1)
     .map((word) => word.slice(0, SINGLE_CHAR))
-    .sort(compareChars)
+    .toSorted(compareChars)
     .join("");
-  const keys: string[] = [];
-  // An initial can never be a match's surname — only full words serve.
-  if (first.length >= MIN_FULL_WORD_LENGTH) {
-    keys.push(`${first}|${initials}`, `${first}|${second.slice(0, SINGLE_CHAR)}`);
-  }
-  if (second.length >= MIN_FULL_WORD_LENGTH) {
-    keys.push(`${second}|${first.slice(0, SINGLE_CHAR)}`);
-  }
+  const keys = [
+    // An initial can never be a match's surname — only full words serve.
+    ...(first.length >= MIN_FULL_WORD_LENGTH
+      ? [`${first}|${initials}`, `${first}|${second.slice(0, SINGLE_CHAR)}`]
+      : []),
+    ...(second.length >= MIN_FULL_WORD_LENGTH ? [`${second}|${first.slice(0, SINGLE_CHAR)}`] : []),
+  ];
   return [...new Set(keys)];
 };
 
 const isStoplisted = (words: readonly string[]): boolean =>
   words.some((word) => FIO_STOPLIST.includes(word));
 
-/** One match → FioMatch or null (stoplist/duplicate); a kept match
- * records its span key in `seen`. */
+interface MatchContext {
+  readonly lineStarts: readonly number[];
+  readonly rosterKeys: ReadonlySet<string> | undefined;
+}
+
+interface SpanMatch {
+  readonly span: string;
+  readonly match: FioMatch;
+}
+
+/** One match → FioMatch or null (stoplist/duplicate); a kept match keeps
+ * its span key for the caller to record. */
 const toMatch = (
   found: RegExpMatchArray,
-  lineStarts: readonly number[],
-  seen: Set<string>,
-  rosterKeys: ReadonlySet<string> | undefined,
-): FioMatch | null => {
+  context: MatchContext,
+  seen: ReadonlySet<string>,
+): SpanMatch | null => {
   // lookahead patterns carry text in found[1]; plain ones — in found[0].
   const excerpt = found[1] ?? found[0];
   const start = found.index ?? 0;
   // One dedup key per match — a single expression behind has+add.
-  const span = `${start}:${start + excerpt.length}`;
+  const span = `${String(start)}:${String(start + excerpt.length)}`;
   const words = matchWords(excerpt);
   if (isStoplisted(words) || seen.has(span)) {
     return null;
   }
   const candidate = candidateKey(words);
-  const rostered = candidate !== undefined && (rosterKeys?.has(candidate) ?? false);
-  seen.add(span);
+  const rostered = candidate !== undefined && (context.rosterKeys?.has(candidate) ?? false);
   return {
-    excerpt,
-    startLine: lineAtOffset(lineStarts, start),
-    endLine: lineAtOffset(lineStarts, start + excerpt.length),
-    confidence: rostered ? "high" : "low",
+    span,
+    match: {
+      excerpt,
+      startLine: lineAtOffset(context.lineStarts, start),
+      endLine: lineAtOffset(context.lineStarts, start + excerpt.length),
+      confidence: rostered ? "high" : "low",
+    },
+  };
+};
+
+interface ScanState {
+  readonly seen: ReadonlySet<string>;
+  readonly matches: readonly FioMatch[];
+}
+
+interface ScanSpecInput {
+  readonly text: string;
+  readonly context: MatchContext;
+  readonly state: ScanState;
+  readonly spec: RegexSpec;
+}
+
+const scanSpec = ({ text, context, state, spec }: ScanSpecInput): ScanState => {
+  const pattern = new RegExp(spec.source, spec.flags);
+  const added = [...text.matchAll(pattern)]
+    .map((found) => toMatch(found, context, state.seen))
+    .filter((item): item is SpanMatch => item !== null);
+  return {
+    seen: new Set([...state.seen, ...added.map((item) => item.span)]),
+    matches: [...state.matches, ...added.map((item) => item.match)],
   };
 };
 
@@ -224,17 +257,12 @@ const toMatch = (
  * patterns must not produce the same finding twice.
  */
 export const scanTextForNames = (text: string, options: ScanOptions = {}): readonly FioMatch[] => {
-  const lineStarts = lineStartOffsets(text);
-  const seen = new Set<string>();
-  const matches: FioMatch[] = [];
-  for (const spec of FIO_PATTERNS) {
-    const pattern = new RegExp(spec.source, spec.flags);
-    for (const found of text.matchAll(pattern)) {
-      const match = toMatch(found, lineStarts, seen, options.rosterKeys);
-      if (match !== null) {
-        matches.push(match);
-      }
-    }
-  }
-  return matches;
+  const context: MatchContext = {
+    lineStarts: lineStartOffsets(text),
+    rosterKeys: options.rosterKeys,
+  };
+  return FIO_PATTERNS.reduce<ScanState>((state, spec) => scanSpec({ text, context, state, spec }), {
+    seen: new Set(),
+    matches: [],
+  }).matches;
 };

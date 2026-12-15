@@ -55,7 +55,12 @@ export const standardConfig = defineConfig(
     rules: { "functional/immutable-data": "off" },
   },
   {
-    files: ["**/*.config.ts", "eslint-config/suppression-guard.ts", ".dependency-cruiser.ts"],
+    files: [
+      "**/*.config.ts",
+      "eslint-config/suppression-guard.ts",
+      ".dependency-cruiser.ts",
+      "knip.ts",
+    ],
     // Exception (import-x/no-default-export): these tools load a config only by its default export.
     rules: { "import-x/no-default-export": "off" },
   },

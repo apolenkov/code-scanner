@@ -1,10 +1,10 @@
-/// <reference path="../tools/types/eslint-plugin-jsx-a11y.d.ts" />
-
 import vitest from "@vitest/eslint-plugin";
 import type { ESLint, Linter } from "eslint";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 import react from "eslint-plugin-react";
 import reactHooks from "eslint-plugin-react-hooks";
+
+import type {} from "../tools/types/eslint-plugin-jsx-a11y.d.ts";
 
 const reactHooksPlugin = reactHooks as unknown as ESLint.Plugin;
 
@@ -164,6 +164,17 @@ export const overrideConfig: Linter.Config[] = [
       "**/*-fixture.{ts,tsx}",
       "**/*-test-fixture.{ts,tsx}",
     ],
-    rules: unrestrictedTestContourRules,
+    rules: {
+      ...unrestrictedTestContourRules,
+      "@typescript-eslint/no-magic-numbers": "off",
+      "sonarjs/no-hardcoded-ip": "off",
+      "sonarjs/hardcoded-secret-signatures": "off",
+      "sonarjs/no-clear-text-protocols": "off",
+      "sonarjs/no-undefined-argument": "off",
+      "sonarjs/no-identical-functions": "off",
+      "sonarjs/no-alphabetical-sort": "off",
+      // Test fragments moved to fixture modules keep the test vocabulary.
+      "sonarjs/no-duplicate-string": "off",
+    },
   },
 ];

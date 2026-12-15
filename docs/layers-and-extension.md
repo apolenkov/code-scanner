@@ -65,17 +65,17 @@ detectorVersion}` — **без** id/detectors/severity/paths: их ставит
 встроен в этапы конвейера ядра, а список потоков
 закрыт. Чек-лист точек правки:
 
-1. `packages/core/src/domain/finding-kind.ts` — `DETECTOR_IDS`;
-2. `packages/core/src/application/scan-types.ts` — поле в `ScanConcurrency`
+1. `packages/core/src/domain/baseline/finding-kind.ts` — `DETECTOR_IDS`;
+2. `packages/core/src/application/scan-stream-control/scan-types.ts` — поле в `ScanConcurrency`
    и ветка в `streamLimit` (`scan-pipeline.ts`); без неё поток получит
    лимит `concurrency.files`;
-3. `apps/cli/src/wire-detectors.ts` — сборка адаптера (`buildOne`),
-   `apps/cli/src/scan-input.ts` — ввод и `apps/cli/src/preflight.ts` —
+3. `apps/cli/src/stream-activity/wire-detectors.ts` — сборка адаптера (`buildOne`),
+   `apps/cli/src/scan-command/scan-input.ts` — ввод и `apps/cli/src/preflight/preflight.ts` —
    проверка потока; секция конфигурации потока, если она есть, — в
-   `packages/core/src/infrastructure/config-file-parse.ts`;
-4. `apps/cli/src/ui/dto.ts` — подпись в каталоге потоков
+   `packages/core/src/infrastructure/config-file/config-file-parse.ts`;
+4. `apps/cli/src/ui/cache-warning/dto.ts` — подпись в каталоге потоков
    (`defaultStreamOptions`); иначе поток подпишется как `pi agent`;
-5. `apps/viewer/src/finding-labels.ts` — `BUILTIN_STREAMS`; иначе поток
+5. `apps/viewer/src/finding-details/finding-labels.ts` — `BUILTIN_STREAMS`; иначе поток
    отобразится как пользовательский;
 6. ветки по `detector.id` в `packages/core/src/application/`
    (`detector-outcome`, `scan-progress`, `scan-stream-resume` и др.) —

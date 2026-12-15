@@ -2,22 +2,21 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 
 import { copyPiAssets } from "./copy-pi-assets.js";
 
-let scratchDir: string | undefined;
-
-afterEach(() => {
-  if (scratchDir !== undefined) {
-    rmSync(scratchDir, { recursive: true, force: true });
-    scratchDir = undefined;
-  }
-});
+const makeScratchDir = (): string => {
+  const dir = mkdtempSync(join(tmpdir(), "corp-pi-assets-test-"));
+  onTestFinished(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+  return dir;
+};
 
 describe("copyPiAssets", () => {
   it("copies the profile and the Pi skill to their runtime layout", () => {
-    scratchDir = mkdtempSync(join(tmpdir(), "corp-pi-assets-test-"));
+    const scratchDir = makeScratchDir();
     const packageRoot = join(scratchDir, "package");
     const outputRoot = join(scratchDir, "dist/packages/detectors");
     const sourcePiDir = join(packageRoot, "src/pi");

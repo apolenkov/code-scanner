@@ -1,7 +1,10 @@
-// Rules of module dependencies for dependency-cruiser: no cycles, no working code on tests.
+// Rules of module dependencies for dependency-cruiser: no runtime cycles, no working code on tests,
+// no Node modules in browser code. Layer boundaries live in eslint-config/boundaries.ts, the single
+// source for module-import-boundaries.
 import type { IConfiguration } from "dependency-cruiser";
 
 const TEST_CODE = String.raw`(\.(test|fixture)\.tsx?$|/test-utils/|/test/)`;
+const BROWSER_CODE = String.raw`^apps/(viewer|dashboard)/src/.*(?<!\.test\.tsx?)$`;
 
 const config: IConfiguration = {
   forbidden: [
@@ -13,6 +16,13 @@ const config: IConfiguration = {
       to: { circular: true },
     },
     {
+      name: "browser-without-node",
+      severity: "error",
+      comment: "Code that runs in the browser takes no Node module.",
+      from: { path: BROWSER_CODE },
+      to: { dependencyTypes: ["core"] },
+    },
+    {
       name: "code-without-tests",
       severity: "error",
       comment: "Working code does not import a test.",
@@ -21,7 +31,9 @@ const config: IConfiguration = {
     },
   ],
   options: {
-    tsPreCompilationDeps: true,
+    // Exception: type-only cycles across the existing type graph do not affect ESM load order;
+    // runtime value cycles are forbidden here and by eslint import-x/no-cycle.
+    tsPreCompilationDeps: false,
     tsConfig: { fileName: "tsconfig.base.json" },
     // Exception: installed packages and build output are not our modules.
     doNotFollow: { path: "node_modules" },

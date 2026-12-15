@@ -40,6 +40,7 @@ pre-push:
         pnpm format:check
         pnpm lint
         pnpm typecheck
+        pnpm layers
         pnpm spec:check
         pnpm repo:lint
         pnpm build

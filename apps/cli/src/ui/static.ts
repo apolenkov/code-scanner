@@ -16,9 +16,10 @@ import { extname, resolve, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 
-import type { ContainedFile } from "../contained-file.js";
-import { openContainedFile, orUndefined } from "../contained-file.js";
-import { sendUiError, UI_CSP } from "./security.js";
+import type { ContainedFile } from "../args/contained-file.js";
+import { openContainedFile, orUndefined } from "../args/contained-file.js";
+import { createStateCell } from "../scan-command/state-cell.js";
+import { sendUiError, UI_CSP } from "./scan-deps/security.js";
 
 const MIME_TYPES: Readonly<Record<string, string>> = {
   ".html": "text/html; charset=utf-8",
@@ -43,20 +44,28 @@ const BUNDLE_MISSING = "dashboard bundle not found — build @codescan/dashboard
 // Only successes are memoized: a bundle built while the server runs is
 // still picked up, and a root swapped for a symlink mid-run resolves
 // against the stale canonical base, which fails closed.
-const canonicalRoots = new Map<string, Promise<string | undefined>>();
+const canonicalRoots = createStateCell<ReadonlyMap<string, Promise<string | undefined>>>(new Map());
+
+const cacheRoot = (root: string, resolved: Promise<string | undefined>): void => {
+  canonicalRoots.set(new Map([...canonicalRoots.get(), [root, resolved]]));
+};
+
+const forgetRoot = (root: string): void => {
+  canonicalRoots.set(new Map(Array.from(canonicalRoots.get()).filter(([key]) => key !== root)));
+};
 
 const canonicalRootOf = (root: string): Promise<string | undefined> => {
-  const cached = canonicalRoots.get(root);
+  const cached = canonicalRoots.get().get(root);
   if (cached !== undefined) {
     return cached;
   }
   const resolved = orUndefined(realpath(resolve(root)));
   void resolved.then((value) => {
     if (value === undefined) {
-      canonicalRoots.delete(root);
+      forgetRoot(root);
     }
   });
-  canonicalRoots.set(root, resolved);
+  cacheRoot(root, resolved);
   return resolved;
 };
 
@@ -109,7 +118,7 @@ const resolveSafely = (root: string, urlPath: string): string | undefined => {
 };
 
 const escapeForbidden = (res: ServerResponse): void => {
-  sendUiError(res, HTTP.forbidden, "forbidden", "path escapes the bundle");
+  sendUiError(res, HTTP.forbidden, { code: "forbidden", message: "path escapes the bundle" });
 };
 
 const sendFile = async (
@@ -146,31 +155,62 @@ const sendIndex = async (
     return;
   }
   if (file === "missing") {
-    sendUiError(res, HTTP.unavailable, "static-unavailable", BUNDLE_MISSING);
+    sendUiError(res, HTTP.unavailable, { code: "static-unavailable", message: BUNDLE_MISSING });
     return;
   }
   await sendFile(req, res, file);
 };
 
+interface MissingOrIndexInput {
+  readonly req: IncomingMessage;
+  readonly res: ServerResponse;
+  readonly canonicalRoot: string | undefined;
+  readonly pathname: string;
+}
+
 /** The request path resolved to nothing servable. SPA fallback: only
  * extensionless paths are client routes; a missing asset (app.js,
  * favicon.ico) is an honest 404, not HTML. An unresolvable root means no
  * bundle at all — the fallback answers 503. */
-const sendMissingOrIndex = async (
-  req: IncomingMessage,
-  res: ServerResponse,
-  canonicalRoot: string | undefined,
-  pathname: string,
-): Promise<void> => {
+const sendMissingOrIndex = async ({
+  req,
+  res,
+  canonicalRoot,
+  pathname,
+}: MissingOrIndexInput): Promise<void> => {
   if (extname(pathname) !== "") {
-    sendUiError(res, HTTP.notFound, "not-found", "asset not found");
+    sendUiError(res, HTTP.notFound, { code: "not-found", message: "asset not found" });
     return;
   }
   if (canonicalRoot === undefined) {
-    sendUiError(res, HTTP.unavailable, "static-unavailable", BUNDLE_MISSING);
+    sendUiError(res, HTTP.unavailable, { code: "static-unavailable", message: BUNDLE_MISSING });
     return;
   }
   await sendIndex(req, res, canonicalRoot);
+};
+
+const openStaticFile = async (
+  root: string,
+  pathname: string,
+): Promise<{
+  readonly file: ContainedFile | "missing" | "forbidden";
+  readonly canonicalRoot: string | undefined;
+}> => {
+  const abs = resolveSafely(root, pathname);
+  if (abs === undefined) {
+    return { file: "forbidden", canonicalRoot: undefined };
+  }
+  // Canonical bundle root — the contained open compares realpaths, so
+  // the base must be canonical too (a tmpdir-style root sits behind
+  // /var → /private/var). An unresolvable root means no bundle at all:
+  // the path reads as missing and the SPA fallback answers 404/503 as
+  // usual.
+  const canonicalRoot = await canonicalRootOf(root);
+  const file =
+    canonicalRoot === undefined
+      ? ("missing" as const)
+      : await openContainedFile(canonicalRoot, abs);
+  return { file, canonicalRoot };
 };
 
 /**
@@ -184,30 +224,14 @@ export const serveUiStatic = async (
   root: string,
 ): Promise<void> => {
   if (req.method !== "GET" && req.method !== "HEAD") {
-    sendUiError(
-      res,
-      HTTP.methodNotAllowed,
-      "method-not-allowed",
-      "static surface serves GET/HEAD only",
-    );
+    sendUiError(res, HTTP.methodNotAllowed, {
+      code: "method-not-allowed",
+      message: "static surface serves GET/HEAD only",
+    });
     return;
   }
   const pathname = (req.url ?? "/").split("?")[0] ?? "/";
-  const abs = resolveSafely(root, pathname);
-  if (abs === undefined) {
-    escapeForbidden(res);
-    return;
-  }
-  // Canonical bundle root — the contained open compares realpaths, so
-  // the base must be canonical too (a tmpdir-style root sits behind
-  // /var → /private/var). An unresolvable root means no bundle at all:
-  // the path reads as missing and the SPA fallback answers 404/503 as
-  // usual.
-  const canonicalRoot = await canonicalRootOf(root);
-  const file =
-    canonicalRoot === undefined
-      ? ("missing" as const)
-      : await openContainedFile(canonicalRoot, abs);
+  const { file, canonicalRoot } = await openStaticFile(root, pathname);
   if (file === "forbidden") {
     escapeForbidden(res);
     return;
@@ -221,5 +245,10 @@ export const serveUiStatic = async (
   // percent-encoded dot ("/app%2Ejs" looks extensionless but resolves
   // to the missing "/app.js"). Decoding cannot throw here —
   // resolveSafely just decoded this same string.
-  await sendMissingOrIndex(req, res, canonicalRoot, decodeURIComponent(pathname));
+  await sendMissingOrIndex({
+    req,
+    res,
+    canonicalRoot,
+    pathname: decodeURIComponent(pathname),
+  });
 };

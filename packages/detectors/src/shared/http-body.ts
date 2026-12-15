@@ -16,6 +16,9 @@ interface CappedBodyOptions {
   readonly overflowError: () => Error;
 }
 
+const toError = (error: unknown): Error =>
+  error instanceof Error ? error : new Error(String(error));
+
 /** Rejects with abortError() the moment `signal` fires; a non-abort inner
  * failure propagates untouched — callers map transport failures
  * themselves (each stream keeps its own *-http-failed semantics). */
@@ -38,32 +41,36 @@ const abortable = <T>(
       },
       (error: unknown) => {
         signal.removeEventListener("abort", onAbort);
-        reject(signal.aborted ? abortError() : error);
+        reject(signal.aborted ? abortError() : toError(error));
       },
     );
   });
 };
+
+interface BodyReadState {
+  readonly chunks: readonly Uint8Array[];
+  readonly total: number;
+}
+
+const EMPTY_READ: BodyReadState = { chunks: [], total: 0 };
 
 /** Streamed body → text, cancelling on overflow so an unbounded body is
  * never ingested whole. */
 const readStreamCapped = async (
   reader: ReadableStreamDefaultReader<Uint8Array>,
   options: CappedBodyOptions,
+  state: BodyReadState = EMPTY_READ,
 ): Promise<string> => {
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await abortable(reader.read(), options.signal, options.abortError);
-    if (done) {
-      return Buffer.concat(chunks.map((chunk) => Buffer.from(chunk))).toString("utf8");
-    }
-    total += value.byteLength;
-    if (total > options.maxBytes) {
-      await reader.cancel().catch(() => undefined);
-      throw options.overflowError();
-    }
-    chunks.push(value);
+  const { done, value } = await abortable(reader.read(), options.signal, options.abortError);
+  if (done) {
+    return Buffer.concat(state.chunks.map((chunk) => Buffer.from(chunk))).toString("utf8");
   }
+  const total = state.total + value.byteLength;
+  if (total > options.maxBytes) {
+    await reader.cancel().catch(() => undefined);
+    throw options.overflowError();
+  }
+  return readStreamCapped(reader, options, { chunks: [...state.chunks, value], total });
 };
 
 /**

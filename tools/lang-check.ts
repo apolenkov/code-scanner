@@ -26,6 +26,7 @@ const SOURCE_CYRILLIC_WHITELIST = [
   /(^|\/)agw\.client\.fixture\.ts$/, // agw client test data — Cyrillic payload moved out of the tests
   /(^|\/)pi\.detector\.fixture\.ts$/, // pi detector test data — Cyrillic names are the payload
   /(^|\/)ui-api\.fixture\.ts$/, // UI API test data — masked Cyrillic name is the payload
+  /\/[a-z0-9-]+-test\/helper-\d+\.fixture\.ts$/, // test fragments split from *.test.ts keep their synthetic Cyrillic fixtures
   /\.test\.tsx?$/,
   /\.spec\.tsx?$/,
 ];

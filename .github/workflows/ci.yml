@@ -65,6 +65,7 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
+      - run: pnpm layers
       - run: pnpm spec:check
       - run: pnpm repo:lint
       - run: pnpm docs:links

@@ -83,9 +83,9 @@ export const main = (root = ".", helpText?: string): number => {
   const files = loadEnglishDocs(dir);
   const read = (name: string): string => files[`docs/en/${name}`] ?? "";
   const help =
-    helpText ?? usageFromSource(readFileSync(join(root, "apps/cli/src/args.ts"), "utf8"));
+    helpText ?? usageFromSource(readFileSync(join(root, "apps/cli/src/args/args.ts"), "utf8"));
   if (help === "") {
-    console.error("docs-en: USAGE not found in apps/cli/src/args.ts");
+    console.error("docs-en: USAGE not found in apps/cli/src/args/args.ts");
     return 1;
   }
   const problems = {

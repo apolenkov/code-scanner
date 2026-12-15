@@ -7,9 +7,10 @@
 
 ## Команды
 
-- Перед «готово» — корневые скрипты: `format:check`, `lint`, `typecheck`,
-  `spec:check`, `repo:lint`, `build`, `test`. `pnpm exec knip` без `--production`
-  — дополнительный поиск мёртвого кода.
+- Единый гейт — `pnpm check` (`typecheck`, `lint` с `ls-lint` и проверкой
+  структуры папок, `format:check`, `layers`, `unused`, `test`).
+  Перед «готово» также `spec:check`, `repo:lint`, `build`. `pnpm exec knip` без
+  `--production` — дополнительный поиск мёртвого кода.
 - Точечно: `pnpm --filter <пакет> exec vitest run <путь>`. Из корня vitest
   берёт устаревший `dist/`.
 - Локальный прогон без ключей внешних потоков: `--streams oss`.

@@ -1,6 +1,6 @@
 ## Context
 
-Код выхода выбирает `exitCodeFor` (`apps/cli/src/scan-baseline.ts`) по числу неподавленных находок. Статус файлов он не получает.
+Код выхода выбирает `exitCodeFor` (`apps/cli/src/retry-attempts/scan-baseline.ts`) по числу неподавленных находок. Статус файлов он не получает.
 
 ## Decisions
 
@@ -21,4 +21,4 @@
 
 - Единичный таймаут на большом репозитории роняет CI. Это цель изменения; выход назван в строке stderr и в документах (`--allow-check-errors`).
 - Таблица кодов разойдется с реализацией. Закрывает табличный тест `exitCodeFor` и прогон CLI на каждый код.
-- GNU tar и bsdtar по-разному принимают параметры владельца. Закрывает тест `tools/release-tarball.test.ts` в CI (Linux) и `tar -tvf` на собранном архиве (macOS).
+- GNU tar и bsdtar по-разному принимают параметры владельца. Закрывает тест `tools/release-archive/release-tarball.test.ts` в CI (Linux) и `tar -tvf` на собранном архиве (macOS).

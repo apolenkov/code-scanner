@@ -1,13 +1,18 @@
 // Public entry point that exports the portable viewer components and model.
-export { App } from "./app.js";
-export { CatalogSummary } from "./catalog-summary.js";
-export { EngineCoverage, StreamTag } from "./engine-coverage.js";
+export { App } from "./analysis-evidence/app.js";
+export { CatalogSummary } from "./analysis-evidence/catalog-summary.js";
+export { EngineCoverage, StreamTag } from "./analysis-evidence/engine-coverage.js";
+export { FilesTable } from "./analysis-evidence/files-table.js";
+export type { SelectSpec } from "./analysis-evidence/filters.js";
+export {
+  FilterBar,
+  FilterSelect,
+  FindingSortSelect,
+  selectField,
+} from "./analysis-evidence/filters.js";
 export { FileDrawer } from "./file-drawer.js";
-export { FilesTable } from "./files-table.js";
-export type { SelectSpec } from "./filters.js";
-export { FilterBar, FilterSelect, FindingSortSelect, selectField } from "./filters.js";
-export type { ExcerptMode } from "./finding-details.js";
-export { excerptModeOf } from "./finding-details.js";
+export type { ExcerptMode } from "./finding-details/finding-details.js";
+export { excerptModeOf } from "./finding-details/finding-details.js";
 export {
   detectorStreamLabel,
   findingCountLabel,
@@ -15,9 +20,9 @@ export {
   findingKindLabel,
   piStatusLabel,
   streamTag,
-} from "./finding-labels.js";
-export { FindingsTable } from "./findings-table.js";
-export * from "./model.js";
-export { isSafePiReason, piReasonLabel } from "./pi-reason.js";
-export { isSafePiReviewReason, piReviewReasonLabel } from "./pi-reason.js";
-export { SeverityBadge, VerdictBadge } from "./severity-badge.js";
+} from "./finding-details/finding-labels.js";
+export { FindingsTable } from "./finding-details/findings-table.js";
+export * from "./model/model.js";
+export { isSafePiReason, piReasonLabel } from "./model/pi-reason.js";
+export { isSafePiReviewReason, piReviewReasonLabel } from "./model/pi-reason.js";
+export { SeverityBadge, VerdictBadge } from "./model/severity-badge.js";

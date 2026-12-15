@@ -46,17 +46,30 @@ const rotr = (x: number, n: number): number => ((x >>> n) | (x << (WORD_BITS - n
 
 const shr = (x: number, n: number): number => x >>> n;
 
-/* eslint-disable @typescript-eslint/no-magic-numbers -- rotation/shift amounts
-   are fixed by FIPS 180-4 §4.1.2; the literals ARE the spec, and naming each
-   one would add indirection without meaning. */
-const bigSigma0 = (x: number): number => (rotr(x, 2) ^ rotr(x, 13) ^ rotr(x, 22)) >>> 0;
+// Rotation and shift amounts fixed by FIPS 180-4 §4.1.2.
+const BIG_SIGMA0_ROT_B = 13;
+const BIG_SIGMA0_ROT_C = 22;
+const BIG_SIGMA1_ROT_A = 6;
+const BIG_SIGMA1_ROT_B = 11;
+const BIG_SIGMA1_ROT_C = 25;
+const SMALL_SIGMA0_ROT_A = 7;
+const SMALL_SIGMA0_ROT_B = 18;
+const SMALL_SIGMA0_SHIFT = 3;
+const SMALL_SIGMA1_ROT_A = 17;
+const SMALL_SIGMA1_ROT_B = 19;
+const SMALL_SIGMA1_SHIFT = 10;
 
-const bigSigma1 = (x: number): number => (rotr(x, 6) ^ rotr(x, 11) ^ rotr(x, 25)) >>> 0;
+const bigSigma0 = (x: number): number =>
+  (rotr(x, 2) ^ rotr(x, BIG_SIGMA0_ROT_B) ^ rotr(x, BIG_SIGMA0_ROT_C)) >>> 0;
 
-const smallSigma0 = (x: number): number => (rotr(x, 7) ^ rotr(x, 18) ^ shr(x, 3)) >>> 0;
+const bigSigma1 = (x: number): number =>
+  (rotr(x, BIG_SIGMA1_ROT_A) ^ rotr(x, BIG_SIGMA1_ROT_B) ^ rotr(x, BIG_SIGMA1_ROT_C)) >>> 0;
 
-const smallSigma1 = (x: number): number => (rotr(x, 17) ^ rotr(x, 19) ^ shr(x, 10)) >>> 0;
-/* eslint-enable @typescript-eslint/no-magic-numbers */
+const smallSigma0 = (x: number): number =>
+  (rotr(x, SMALL_SIGMA0_ROT_A) ^ rotr(x, SMALL_SIGMA0_ROT_B) ^ shr(x, SMALL_SIGMA0_SHIFT)) >>> 0;
+
+const smallSigma1 = (x: number): number =>
+  (rotr(x, SMALL_SIGMA1_ROT_A) ^ rotr(x, SMALL_SIGMA1_ROT_B) ^ shr(x, SMALL_SIGMA1_SHIFT)) >>> 0;
 
 const choose = (e: number, f: number, g: number): number => ((e & f) ^ (~e & g)) >>> 0;
 
@@ -93,7 +106,9 @@ const toState = (words: readonly number[]): State => {
   /* v8 ignore next -- unreachable guard: toState only reifies the two
      dense 8-word constant tables this module builds itself */
   if (words.length !== STATE_WORDS) {
-    throw new Error(`sha256: expected ${STATE_WORDS} state words, got ${words.length}`);
+    throw new Error(
+      `sha256: expected ${String(STATE_WORDS)} state words, got ${String(words.length)}`,
+    );
   }
   /* v8 ignore next -- the `?? 0` fallbacks cannot fire for the dense
      internal constant tables this is called with; kept for type safety */

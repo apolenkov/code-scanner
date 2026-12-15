@@ -6,14 +6,14 @@
 - [x] 1.6 `core`: ошибка чтения в `coverage.errors`, пропуски в `skipped`.
 - [x] 1.7 CLI: `--config` с отсутствующим файлом дает `2`; без флага отсутствие файла не ошибка.
 - [x] 1.4 Разбор флага и `allowCheckErrors` только из флага (`pnpm --filter @codescan/core test`).
-- [x] 1.5 Архив: владелец и группа всех записей `0`, расширенных атрибутов нет (`pnpm test`, `tools/release-tarball.test.ts`).
+- [x] 1.5 Архив: владелец и группа всех записей `0`, расширенных атрибутов нет (`pnpm test`, `tools/release-archive/release-tarball.test.ts`).
 
 ## 2. Реализация
 
 - [x] 2.1 `EXIT_CHECK_ERRORS = 3`, `exitCodeFor` получает вердикты файлов, строка в stderr.
 - [x] 2.2 Флаг: `args-parse.ts`, `args.ts` (тип и справка), `scan-config.ts`; комментарии в `main.ts` и `exit-codes.ts`.
 - [x] 2.5 `sumCoverage` и проверка отсутствующего `--config`.
-- [x] 2.3 `tools/release-tarball.ts`: параметры tar и проверка в `verify`.
+- [x] 2.3 `tools/release-archive/release-tarball.ts`: параметры tar и проверка в `verify`.
 - [x] 2.4 Версия 0.2.0 в `package.json`, `CLI_VERSION`, версия инструмента в SARIF (`TOOL_VERSION`); версии схемы SARIF и детекторов прежние.
 
 ## 3. Приемка

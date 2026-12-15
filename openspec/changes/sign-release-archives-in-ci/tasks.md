@@ -36,8 +36,8 @@
 
 ## Проверки
 
-- [x] Переписать `tools/release-signing-docs.test.ts` под CI-подпись.
-- [x] Добавить `tools/release-signing-workflow.test.ts`: `id-token: write`,
+- [x] Переписать `tools/release-archive/release-signing-docs.test.ts` под CI-подпись.
+- [x] Добавить `tools/release-archive/release-signing-workflow.test.ts`: `id-token: write`,
       проверка подписи, отсутствие сборки, загрузка только `bundle`.
 - [x] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm spec:check`,
       `pnpm repo:lint`, `pnpm test` — зелёные.

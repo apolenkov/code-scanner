@@ -1,12 +1,12 @@
 // Per-file details drawer shared by the portable report and dashboard.
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import type { ExcerptMode } from "./finding-details.js";
-import { piStatusLabel } from "./finding-labels.js";
-import { FindingsTable } from "./findings-table.js";
-import type { ViewerFile, ViewerFinding } from "./model.js";
-import { piReasonLabel } from "./pi-reason.js";
-import { VerdictBadge } from "./severity-badge.js";
+import type { ExcerptMode } from "./finding-details/finding-details.js";
+import { piStatusLabel } from "./finding-details/finding-labels.js";
+import { FindingsTable } from "./finding-details/findings-table.js";
+import type { ViewerFile, ViewerFinding } from "./model/model.js";
+import { piReasonLabel } from "./model/pi-reason.js";
+import { VerdictBadge } from "./model/severity-badge.js";
 
 const SKIP_LABELS: Readonly<Record<string, string>> = {
   binary: "Binary file",

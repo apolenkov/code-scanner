@@ -5,13 +5,13 @@ export const exceptionConfig: Linter.Config[] = [
   {
     files: [
       "tools/cli-smoke.ts",
-      "tools/core-agw-boundary.test.ts",
-      "tools/demo-git.ts",
-      "tools/internal-ids.test.ts",
+      "tools/core-agw/core-agw-boundary.test.ts",
+      "tools/core-agw/demo-git.ts",
+      "tools/docs-diagrams/internal-ids.test.ts",
       "tools/lang-check.ts",
-      "tools/release-process.ts",
-      "tools/release-tarball.ts",
-      "tools/stop-list.test.ts",
+      "tools/release-archive/release-process.ts",
+      "tools/release-archive/release-tarball.ts",
+      "tools/release-archive/stop-list.test.ts",
     ],
     // Exception (sonarjs/no-os-command-from-path): git, tar and pnpm are the operator's own tools,
     // found through PATH and started without a shell with fixed arguments.
@@ -24,13 +24,13 @@ export const exceptionConfig: Linter.Config[] = [
     rules: { "functional/immutable-data": "off" },
   },
   {
-    files: ["tools/vitest-global-setup.ts", "tools/vitest-global-setup.test.ts"],
+    files: ["tools/vitest-global-setup.ts", "tools/structure-check/vitest-global-setup.test.ts"],
     // Exception (sonarjs/publicly-writable-directories): TMPDIR is pointed at a private 0700
     // directory, restored and asserted here; no file is made in a shared directory.
     rules: { "sonarjs/publicly-writable-directories": "off" },
   },
   {
-    files: ["tools/release-tarball.test.ts"],
+    files: ["tools/release-archive/release-tarball.test.ts"],
     // Exception (@typescript-eslint/only-throw-error): the test covers how a thrown non-Error is
     // reported, so it has to throw one.
     rules: { "@typescript-eslint/only-throw-error": "off" },

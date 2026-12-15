@@ -2,15 +2,20 @@
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
-    "skipLibCheck": false,
+    // Exception: eslint-plugin-project-structure's d.ts imports the non-exported
+    // '@typescript-eslint/utils/dist/ts-eslint'; our config files are still checked in full.
+    "skipLibCheck": true,
     "allowImportingTsExtensions": true,
     "types": ["node"]
   },
   "include": [
+    "../commitlint.config.ts",
     "../eslint.config.ts",
     "../eslint-config/*.ts",
+    "../folder-structure.config.ts",
+    "../knip.ts",
+    "../prettier.config.ts",
     "../vitest.base.config.ts",
-    "../eslint.standard.config.ts",
     "../.dependency-cruiser.ts",
     "types/**/*.d.ts"
   ]

@@ -32,7 +32,7 @@ const GIT_TIMEOUT_MS = 120_000;
 const MAX_GIT_OUTPUT_MIB = 8;
 const MAX_GIT_OUTPUT_BYTES = MAX_GIT_OUTPUT_MIB * BYTES_PER_KIB * BYTES_PER_KIB;
 
-/** Mirrors AGW_CHUNK_CHARS (packages/detectors/src/agw/agw-chunking.ts):
+/** Mirrors AGW_CHUNK_CHARS (packages/detectors/src/agw/agw-batch/agw-chunking.ts):
  * the AGW submit limit is 10000 chars. Duplicated on purpose: the corpus
  * pins the boundary by value so a chunk-size change upstream fails the
  * bookmark assertion loudly instead of silently degrading the fixture.

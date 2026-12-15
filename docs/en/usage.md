@@ -88,7 +88,7 @@ it. The CLI's baseline facility uses a separate set of keyed digests for
 matching accepted findings across scans.
 
 See [fusion](../../packages/core/src/application/fusion.service.ts) and the
-[baseline matching rules](../../packages/core/src/domain/baseline.ts).
+[baseline matching rules](../../packages/core/src/domain/baseline/baseline.ts).
 
 ## Exit codes
 

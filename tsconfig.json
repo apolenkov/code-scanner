@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "types": ["node"]
+  },
+  "include": [
+    "commitlint.config.ts",
+    "eslint.config.ts",
+    "eslint-config/**/*.ts",
+    "folder-structure.config.ts",
+    "knip.ts",
+    "prettier.config.ts",
+    "vitest.base.config.ts",
+    ".dependency-cruiser.ts",
+    "tools/types/**/*.d.ts"
+  ],
+  "exclude": ["node_modules", "dist", "coverage"]
+}

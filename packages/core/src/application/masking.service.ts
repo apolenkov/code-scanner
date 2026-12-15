@@ -28,10 +28,10 @@ export const maskSecret = (value: string, edge: MaskEdge = DEFAULT_MASK_EDGE): s
   // Iterate code points, not UTF-16 units: emoji/astral characters at the
   // edges must not produce a broken surrogate in the report, and [N]
   // counts characters, not units.
-  const chars = [...value];
+  const chars = Array.from(value);
   return chars.length <= SHORT_VALUE_MAX_LENGTH
     ? MASK_ELLIPSIS
-    : `${chars.slice(0, edge).join("")}${MASK_ELLIPSIS}${chars.slice(chars.length - edge).join("")} [${chars.length}]`;
+    : `${chars.slice(0, edge).join("")}${MASK_ELLIPSIS}${chars.slice(chars.length - edge).join("")} [${String(chars.length)}]`;
 };
 
 /**

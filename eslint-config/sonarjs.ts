@@ -7,14 +7,7 @@ import sonarjs from "eslint-plugin-sonarjs";
 
 // The recommended preset ships as a loose union; narrow it to the rules/settings
 // shape we spread so the type-aware lint stays clean.
-const sonarjsRecommendedConfig = sonarjs.configs?.recommended;
-if (
-  sonarjsRecommendedConfig === undefined ||
-  typeof (sonarjsRecommendedConfig as { rules?: unknown }).rules !== "object"
-) {
-  throw new Error("eslint-plugin-sonarjs has no recommended rules to spread");
-}
-const sonarjsRecommended = sonarjsRecommendedConfig as unknown as {
+const sonarjsRecommended = sonarjs.configs.recommended as {
   readonly rules: Linter.RulesRecord;
   readonly settings: NonNullable<Linter.Config["settings"]>;
 };

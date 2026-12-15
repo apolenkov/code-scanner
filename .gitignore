@@ -55,3 +55,6 @@ pi-session-*.html
 # Stryker sandbox and mutation reports
 .stryker-tmp/
 reports/
+
+# eslint-plugin-project-structure folder tree cache
+projectStructure.cache.json

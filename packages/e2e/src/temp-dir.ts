@@ -61,25 +61,31 @@ const e2eDirectories = async (root: string): Promise<string[]> =>
     )
     .map((entry) => join(root, entry.name));
 
+const isMissingPathError = (error: unknown): boolean =>
+  error instanceof Error && "code" in error && error.code === "ENOENT";
+
+const sandboxLeftovers = async (runDir: string, name: string): Promise<readonly string[]> => {
+  const path = join(runDir, name);
+  try {
+    const hasTmp = (await readdir(path, { withFileTypes: true })).some(
+      (entry) => entry.name === "tmp" && entry.isDirectory(),
+    );
+    return hasTmp ? await e2eDirectories(join(path, "tmp")) : [];
+  } catch (error: unknown) {
+    // A sandbox may vanish between the two directory listings.
+    if (!isMissingPathError(error)) throw error;
+    return [];
+  }
+};
+
 /** E2E-owned leftovers inside one run directory; nothing outside it is read. */
 const listLeftoverTempDirs = async (runDir: string): Promise<readonly string[]> => {
   const leftovers = await e2eDirectories(runDir);
-  const sandboxes = (await readdir(runDir, { withFileTypes: true })).filter(
-    (entry) => entry.isDirectory() && entry.name.startsWith("codescan-test-root-"),
-  );
-  for (const sandbox of sandboxes) {
-    const path = join(runDir, sandbox.name);
-    try {
-      const hasTmp = (await readdir(path, { withFileTypes: true })).some(
-        (entry) => entry.name === "tmp" && entry.isDirectory(),
-      );
-      if (hasTmp) leftovers.push(...(await e2eDirectories(join(path, "tmp"))));
-    } catch (error: unknown) {
-      // A sandbox may vanish between the two directory listings.
-      if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
-    }
-  }
-  return leftovers;
+  const sandboxes = (await readdir(runDir, { withFileTypes: true }))
+    .filter((entry) => entry.isDirectory() && entry.name.startsWith("codescan-test-root-"))
+    .map((entry) => entry.name);
+  const nested = await Promise.all(sandboxes.map((name) => sandboxLeftovers(runDir, name)));
+  return [...leftovers, ...nested.flat()];
 };
 
 /** Robust main-module check: both sides go through realpath so a symlinked
@@ -130,8 +136,9 @@ const runScoped = async (command: string, args: string[]): Promise<number> => {
     // The terminal delivers Ctrl-C to the child itself; a kill aimed at this
     // process alone has to be passed on, or the child would outlive it.
     process.on("SIGINT", () => undefined);
-    for (const signal of ["SIGTERM", "SIGHUP"] as const)
+    (["SIGTERM", "SIGHUP"] as const).forEach((signal) => {
       process.on(signal, () => child.kill(signal));
+    });
     child.on("error", (error) => {
       process.stderr.write(`e2e run failed to start ${command}: ${error.message}\n`);
       done(1);
@@ -143,22 +150,28 @@ const runScoped = async (command: string, args: string[]): Promise<number> => {
   });
   const clean = await checkRunDir(runDir);
   if (clean) await removeTempDir(runDir);
-  return exitCode !== 0 ? exitCode : clean ? 0 : 1;
+  if (exitCode !== 0) return exitCode;
+  return clean ? 0 : 1;
+};
+
+const usageError = (): number => {
+  process.stderr.write(USAGE);
+  return 2;
+};
+
+const runCommand = async (args: readonly string[]): Promise<number> => {
+  const [command, ...rest] = args;
+  if (command === undefined) return usageError();
+  return runScoped(command, rest);
+};
+
+const main = async (argv: readonly string[]): Promise<number> => {
+  const [first, ...rest] = argv;
+  if (first === "--run") return runCommand(rest);
+  if (first === undefined) return usageError();
+  return (await checkRunDir(first)) ? 0 : 1;
 };
 
 if (isMain) {
-  const [first, ...rest] = process.argv.slice(2);
-  if (first === "--run") {
-    const [command, ...args] = rest;
-    if (command === undefined) {
-      process.stderr.write(USAGE);
-      process.exit(2);
-    }
-    process.exit(await runScoped(command, args));
-  } else if (first === undefined) {
-    process.stderr.write(USAGE);
-    process.exit(2);
-  } else if (!(await checkRunDir(first))) {
-    process.exit(1);
-  }
+  process.exit(await main(process.argv.slice(2)));
 }

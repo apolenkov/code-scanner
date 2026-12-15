@@ -5,9 +5,9 @@
 
 import { resolve } from "node:path";
 
-import { loadDotenv } from "./env-file.js";
-import { onOutputError } from "./output-errors.js";
-import { stripTerminalControl } from "./terminal-safe.js";
+import { loadDotenv } from "./args/env-file.js";
+import { onOutputError } from "./exit-code/output-errors.js";
+import { stripTerminalControl } from "./stream-activity/terminal-safe.js";
 
 const blocked = loadDotenv(resolve(".env"));
 if (blocked.length > 0) {
@@ -24,18 +24,22 @@ if (blocked.length > 0) {
 // touch process.env at evaluation time; `export {}` keeps this a module.
 export {};
 
-for (const stream of [process.stdout, process.stderr]) {
+const setExitCode = (code: number): void => {
+  Reflect.set(process, "exitCode", code);
+};
+
+[process.stdout, process.stderr].forEach((stream) => {
   stream.on("error", (error: NodeJS.ErrnoException) => {
     onOutputError(error, (code) => process.exit(code));
   });
-}
+});
 
 try {
   const { main } = await import("./main.js");
-  process.exitCode = await main(process.argv.slice(2));
+  setExitCode(await main(process.argv.slice(2)));
 } catch (error) {
   // A module-evaluation failure would otherwise surface as an unhandled
   // rejection with a stack instead of the contract's exit code 2.
   process.stderr.write(`error: ${error instanceof Error ? error.message : String(error)}\n`);
-  process.exitCode = 2;
+  setExitCode(2);
 }
