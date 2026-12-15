@@ -2,7 +2,16 @@
 // identifiers are checked in every tracked text file, including archives.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,11 +20,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   decidePrivateIdentifiers,
+  findPrivateIdentifierPathFindings,
   findPrivateIdentifierPositions,
   formatPrivateIdentifierFinding,
   parsePrivateIdentifiers,
   PRIVATE_IDENTIFIERS_ENV,
   readPrivateIdentifiers,
+  redactPrivateIdentifiers,
   REQUIRE_PRIVATE_IDENTIFIERS_ENV,
   resolvePrivateIdentifiersPath,
 } from "./private-identifiers/private-identifiers.js";
@@ -113,7 +124,7 @@ const findings = (path: string, text: string): readonly string[] => [
   ...ipFindings(path, text),
 ];
 
-const privateListPath = resolvePrivateIdentifiersPath(process.env, homedir());
+const privateListPath = resolvePrivateIdentifiersPath(process.env, homedir(), ROOT);
 const requirePrivateList = process.env[REQUIRE_PRIVATE_IDENTIFIERS_ENV] === "1";
 const skippedPrivateList =
   !existsSync(privateListPath) && !requirePrivateList
@@ -133,7 +144,7 @@ const findingsAt = (
   );
 
 const identifierFindings = (path: string, identifiers: readonly string[]): readonly string[] => {
-  const inPath = findingsAt(path, path, identifiers);
+  const inPath = findPrivateIdentifierPathFindings(path, identifiers);
   if (inPath.length > 0) return inPath;
   return BINARY_ASSET.test(path) ? [] : findingsAt(path, read(path), identifiers);
 };
@@ -200,6 +211,51 @@ it("uses the environment path before the home config directory", () => {
   ).toBe("/lists/names.json");
 });
 
+it("expands the environment path and its symlink through realpath", () => {
+  withTemporaryDirectory((directory) => {
+    const repository = join(directory, "repository");
+    mkdirSync(repository);
+    const listPath = writeList(directory, '["fictitiouswidget"]');
+    const linkedPath = join(directory, "linked.json");
+    symlinkSync(listPath, linkedPath);
+    const expected = realpathSync(listPath);
+    expect(
+      resolvePrivateIdentifiersPath({ [PRIVATE_IDENTIFIERS_ENV]: listPath }, directory, repository),
+    ).toBe(expected);
+    expect(
+      resolvePrivateIdentifiersPath(
+        { [PRIVATE_IDENTIFIERS_ENV]: linkedPath },
+        directory,
+        repository,
+      ),
+    ).toBe(expected);
+  });
+});
+
+it("rejects a list inside the repository directly and through a symlink", () => {
+  withTemporaryDirectory((directory) => {
+    const repository = join(directory, "repository");
+    mkdirSync(repository);
+    const insidePath = writeList(repository, '["fictitiouswidget"]');
+    expect(() =>
+      resolvePrivateIdentifiersPath(
+        { [PRIVATE_IDENTIFIERS_ENV]: insidePath },
+        directory,
+        repository,
+      ),
+    ).toThrow(/outside the repository/);
+    const linkedPath = join(directory, "linked-inside.json");
+    symlinkSync(insidePath, linkedPath);
+    expect(() =>
+      resolvePrivateIdentifiersPath(
+        { [PRIVATE_IDENTIFIERS_ENV]: linkedPath },
+        directory,
+        repository,
+      ),
+    ).toThrow(/outside the repository/);
+  });
+});
+
 it("skips a missing file with a clear reason", () => {
   withTemporaryDirectory((directory) => {
     const path = join(directory, "missing.json");
@@ -263,6 +319,35 @@ it("reports the matching path and list position without the name", () => {
     );
     expect(reported).toEqual(["private identifier #2 in docs/notes.md"]);
     expect(reported.join("\n")).not.toContain("sample_schema");
+  });
+});
+
+it("redacts a private identifier that occurs in a file or folder path", () => {
+  withTemporaryDirectory((directory) => {
+    const listPath = writeList(directory, '["fictitiouswidget","sample_schema"]');
+    const state = readPrivateIdentifiers(listPath);
+    expect(state.status).toBe("ready");
+    if (state.status !== "ready") return;
+    expect(redactPrivateIdentifiers("archive/fictitiouswidget/notes.md", state.names)).toBe(
+      "archive/<redacted>/notes.md",
+    );
+    const reported = [
+      ...findPrivateIdentifierPathFindings("archive/fictitiouswidget/notes.md", state.names),
+      ...findPrivateIdentifierPathFindings("archive/notes-sample_schema.md", state.names),
+    ];
+    expect(reported).toEqual([
+      "private identifier #1 in archive/<redacted>/notes.md",
+      "private identifier #2 in archive/notes-<redacted>.md",
+    ]);
+    let failure = "";
+    try {
+      expect(reported).toEqual([]);
+    } catch (error) {
+      failure = String(error);
+    }
+    expect(failure).not.toBe("");
+    expect(failure).not.toContain("fictitiouswidget");
+    expect(failure).not.toContain("sample_schema");
   });
 });
 

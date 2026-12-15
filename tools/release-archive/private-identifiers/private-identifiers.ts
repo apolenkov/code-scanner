@@ -2,21 +2,52 @@
 // gate. The list is local state outside the repository: an explicit path in
 // CODESCAN_PRIVATE_IDENTIFIERS or ~/.config/code-scanner/private-identifiers.json.
 
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export const PRIVATE_IDENTIFIERS_ENV = "CODESCAN_PRIVATE_IDENTIFIERS";
 export const REQUIRE_PRIVATE_IDENTIFIERS_ENV = "CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS";
 const DEFAULT_PATH = [".config", "code-scanner", "private-identifiers.json"] as const;
+const REPOSITORY_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+
+const realPath = (path: string): string => {
+  if (existsSync(path)) return realpathSync(path);
+  const absolute = resolve(path);
+  const parent = dirname(absolute);
+  if (parent === absolute) return absolute;
+  return join(realPath(parent), basename(absolute));
+};
+
+const isInside = (root: string, path: string): boolean => {
+  const relativePath = relative(root, path);
+  return (
+    relativePath === "" ||
+    (relativePath !== ".." && !relativePath.startsWith(`..${sep}`) && !isAbsolute(relativePath))
+  );
+};
+
+const assertOutsideRepository = (path: string, repositoryRoot: string): void => {
+  const root = realPath(repositoryRoot);
+  const expanded = realPath(path);
+  if (isInside(root, expanded)) {
+    throw new Error(
+      `private identifiers list must be outside the repository: ${path} is inside ${root}`,
+    );
+  }
+};
 
 export const resolvePrivateIdentifiersPath = (
   env: Readonly<Record<string, string | undefined>>,
   home: string,
+  repositoryRoot: string = REPOSITORY_ROOT,
 ): string => {
   const configured = env[PRIVATE_IDENTIFIERS_ENV];
-  return configured === undefined || configured.trim() === ""
-    ? join(home, ...DEFAULT_PATH)
-    : configured;
+  const selected =
+    configured === undefined || configured.trim() === "" ? join(home, ...DEFAULT_PATH) : configured;
+  const resolved = existsSync(selected) ? realpathSync(selected) : selected;
+  assertOutsideRepository(resolved, repositoryRoot);
+  return resolved;
 };
 
 const parseJson = (raw: string, source: string): unknown => {
@@ -121,17 +152,130 @@ const positionsByKey = (identifiers: readonly string[]): ReadonlyMap<string, rea
   return positions;
 };
 
+const WORD = /[a-z0-9]+(?:[-_./ ]+[a-z0-9]+)*/gu;
+const ALNUM_RUN = /[a-z0-9]+/gu;
+const REDACTED = "<redacted>";
+
+const maxKeyLength = (byKey: ReadonlyMap<string, readonly number[]>): number =>
+  Math.max(0, ...[...byKey.keys()].map((name) => name.length));
+
 /** One-based positions in the identifier list that occur in the text. */
 export const findPrivateIdentifierPositions = (
   text: string,
   identifiers: readonly string[],
 ): readonly number[] => {
   const byKey = positionsByKey(identifiers);
-  const maxLength = Math.max(0, ...[...byKey.keys()].map((name) => name.length));
-  const words = new Set(text.toLowerCase().match(/[a-z0-9]+(?:[-_./ ]+[a-z0-9]+)*/gu) ?? []);
+  const maxLength = maxKeyLength(byKey);
+  const words = new Set(text.toLowerCase().match(WORD) ?? []);
   const positions = new Set([...words].flatMap((word) => matchWord(word, byKey, maxLength)));
   return [...positions].toSorted((left, right) => left - right);
 };
 
 export const formatPrivateIdentifierFinding = (path: string, position: number): string =>
   `private identifier #${String(position)} in ${path}`;
+
+interface TextPart {
+  readonly text: string;
+  readonly start: number;
+  readonly end: number;
+}
+
+interface MatchRange {
+  readonly start: number;
+  readonly end: number;
+}
+
+const textParts = (word: string, offset: number): readonly TextPart[] =>
+  [...word.matchAll(ALNUM_RUN)].map((match) => ({
+    text: match[0],
+    start: offset + match.index,
+    end: offset + match.index + match[0].length,
+  }));
+
+interface RangeInput {
+  readonly parts: readonly TextPart[];
+  readonly startIndex: number;
+  readonly byKey: ReadonlyMap<string, readonly number[]>;
+  readonly maxLength: number;
+}
+
+interface PrefixWalk {
+  readonly parts: readonly TextPart[];
+  readonly first: TextPart;
+  readonly byKey: ReadonlyMap<string, readonly number[]>;
+  readonly maxLength: number;
+}
+
+const prefixRanges = (walk: PrefixWalk, index: number, key: string): readonly MatchRange[] => {
+  const part = walk.parts[index];
+  if (part === undefined) return [];
+  const candidate = key + part.text;
+  if (candidate.length > walk.maxLength) return [];
+  const rest = prefixRanges(walk, index + 1, candidate);
+  return walk.byKey.has(candidate) ? [{ start: walk.first.start, end: part.end }, ...rest] : rest;
+};
+
+const rangesFromPart = ({
+  parts,
+  startIndex,
+  byKey,
+  maxLength,
+}: RangeInput): readonly MatchRange[] => {
+  const first = parts[startIndex];
+  if (first === undefined) return [];
+  return prefixRanges({ parts, first, byKey, maxLength }, startIndex, "");
+};
+
+const privateMatchRanges = (
+  text: string,
+  identifiers: readonly string[],
+): readonly MatchRange[] => {
+  const byKey = positionsByKey(identifiers);
+  const maxLength = maxKeyLength(byKey);
+  return [...text.toLowerCase().matchAll(WORD)].flatMap((match) =>
+    textParts(match[0], match.index).flatMap((_, startIndex, parts) =>
+      rangesFromPart({ parts, startIndex, byKey, maxLength }),
+    ),
+  );
+};
+
+const mergeRanges = (ranges: readonly MatchRange[]): readonly MatchRange[] => {
+  const sorted = [...ranges].toSorted((left, right) => left.start - right.start);
+  const merged: MatchRange[] = [];
+  for (const range of sorted) {
+    const last = merged.at(-1);
+    if (last !== undefined && range.start <= last.end) {
+      merged[merged.length - 1] = { start: last.start, end: Math.max(last.end, range.end) };
+    } else {
+      merged.push(range);
+    }
+  }
+  return merged;
+};
+
+/** Replace private identifier matches in text with a neutral placeholder. */
+export const redactPrivateIdentifiers = (text: string, identifiers: readonly string[]): string => {
+  if (text.toLowerCase().length !== text.length) {
+    return findPrivateIdentifierPositions(text, identifiers).length > 0 ? REDACTED : text;
+  }
+  const ranges = mergeRanges(privateMatchRanges(text, identifiers));
+  if (ranges.length === 0) return text;
+  const parts: string[] = [];
+  let cursor = 0;
+  for (const range of ranges) {
+    parts.push(text.slice(cursor, range.start), REDACTED);
+    cursor = range.end;
+  }
+  parts.push(text.slice(cursor));
+  return parts.join("");
+};
+
+export const findPrivateIdentifierPathFindings = (
+  path: string,
+  identifiers: readonly string[],
+): readonly string[] => {
+  const positions = findPrivateIdentifierPositions(path, identifiers);
+  if (positions.length === 0) return [];
+  const location = redactPrivateIdentifiers(path, identifiers);
+  return positions.map((position) => formatPrivateIdentifierFinding(location, position));
+};
