@@ -46,6 +46,10 @@ pre-push:
         pnpm repo:lint
         pnpm build
         node tools/cli-smoke.ts
+        # Require the private list only where the owner keeps its config directory.
+        if [ -d "$HOME/.config/code-scanner" ]; then
+          export CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1
+        fi
         CODESCAN_REQUIRE_GITLEAKS=1 pnpm test:ci
         pnpm mutation
         pnpm docs:links
