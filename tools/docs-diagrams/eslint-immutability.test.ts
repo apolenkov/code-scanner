@@ -26,6 +26,30 @@ const rulesOf = async (text: string, source: string): Promise<readonly string[]>
   );
 };
 
+describe.each(sources)("accumulator copy guard in %s", (source) => {
+  it.each([
+    "export const a = (xs: readonly number[]): readonly number[] => xs.reduce((acc, x) => [...acc, x], []);\n",
+    "export const b = (xs: readonly number[]): ReadonlyMap<number, number> => xs.reduce((acc, x) => new Map([...acc, [x, x]]), new Map());\n",
+    "export const c = (xs: readonly string[]): Readonly<Record<string, number>> => xs.reduce((acc, x) => ({ ...acc, [x]: 1 }), {});\n",
+    "export const d = (xs: readonly number[]): ReadonlySet<number> => xs.reduce((acc, x) => new Set([...acc, x]), new Set());\n",
+    "export const e = (xs: readonly number[]): readonly number[] => {\n  let acc: readonly number[] = [];\n  for (const x of xs) acc = [...acc, x];\n  return acc;\n};\n",
+  ])(
+    "rejects copying an accumulator on every step: %s",
+    async (text) => {
+      expect(await rulesOf(text, source)).toContain("no-restricted-syntax");
+    },
+    30_000,
+  );
+
+  it("allows a linear single-pass reduce", async () => {
+    const rules = await rulesOf(
+      "export const total = (xs: readonly number[]): number => xs.reduce((sum, x) => sum + x, 0);\n",
+      source,
+    );
+    expect(rules).not.toContain("no-restricted-syntax");
+  }, 30_000);
+});
+
 describe.each(sources)("mutable state policy in %s", (source) => {
   it("allows a let inside a function without an exemption comment", async () => {
     const rules = await rulesOf(
