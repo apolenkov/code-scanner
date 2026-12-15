@@ -61,9 +61,9 @@ vi.mock("../viewer-template.js", async () =>
   (await import("../test-utils/async-fixture/scan-command-mocks.fixture.js")).viewerTemplateMock(),
 );
 
-/** Temp git repo with a valid index but no tracked files. */
 type StopSignal = "SIGINT" | "SIGTERM" | "SIGHUP";
 
+/** Temp git repo with a valid index but no tracked files. */
 const makeEmptyRepo = async (): Promise<{ root: string; repo: string }> => {
   const root = await mkdtemp(join(tmpdir(), "codescan-scan-empty-"));
   roots.push(root);
@@ -89,33 +89,40 @@ describe("runScanCommand: successful full-scan mark", () => {
       const oldMark = 1_600_000_000_000;
       await writeFullScanMark(dataDir, oldMark);
       const configPath = join(root, "trusted.json");
-      await writeFile(
-        configPath,
-        JSON.stringify({
-          pi: { ...PI_SECTION, pinFromEndpoint: true },
-        }),
-      );
-      await splitStep0004({ stopped, repo, root, configPath, status, dataDir, oldMark });
+      await writeFile(configPath, JSON.stringify({ pi: { ...PI_SECTION, pinFromEndpoint: true } }));
+      await runEndpointPinnedScan({ root, repo, configPath, stopped });
+      await assertFullScanMark({ status, dataDir, stopped, oldMark });
     },
     REAL_SCAN_TIMEOUT_MS,
   );
 });
 
-describe("runScanCommand: stop signals", () => {
-  const SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
-  const EXIT_OF = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 } as const;
-  const runStopped = async (signals: StopSignal[]): Promise<number> => {
-    return splitStep0009(signals);
-  };
-  const lastStatus = (): string | undefined => {
-    const store = openHistory(historyPath.value);
-    try {
-      return store.listScans({ limit: 1, offset: 0 })[0]?.status;
-    } finally {
-      store.close();
-    }
-  };
+const STOP_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
+const EXIT_CODE_BY_SIGNAL = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 } as const;
 
+const runStoppedScan = async (signals: StopSignal[]): Promise<number> => {
+  const { root, repo } = await makeRepo();
+  setHistoryPath(repo);
+  setField(preflightGate, "bypass", true);
+  setField(detectorControls, "stopAtPath", "report/old.html");
+  setField(detectorControls, "signals", signals);
+  const args = scanArgs(repo, join(root, "out"));
+  return runScanCommand(
+    { ...args, flags: { ...args.flags, streams: ["oss"], concurrency: 1 } },
+    ioOf(),
+  );
+};
+
+const latestScanStatus = (): string | undefined => {
+  const store = openHistory(historyPath.value);
+  try {
+    return store.listScans({ limit: 1, offset: 0 })[0]?.status;
+  } finally {
+    store.close();
+  }
+};
+
+describe("runScanCommand: stop signal precedence", () => {
   it(
     "a stop signal wins over the check-error code 3",
     async () => {
@@ -123,66 +130,48 @@ describe("runScanCommand: stop signals", () => {
       setHistoryPath(repo);
       setField(preflightGate, "bypass", true);
       setField(detectorControls, "errorAtPath", "report/old.html");
-      await splitStep0005(repo, root);
+      setField(detectorControls, "stopAtPath", "report2/keep.txt");
+      setField(detectorControls, "signals", ["SIGTERM"]);
+      const io = ioOf();
+      const args = scanArgs(repo, join(root, "out"));
+      const code = await runScanCommand(
+        { ...args, flags: { ...args.flags, streams: ["oss"], concurrency: 1 } },
+        io,
+      );
+      expect(code).toBe(143);
+      expect(io.stderr.join("")).toContain(
+        "warning: 1 file could not be checked (oss-fio-timeout: 1)",
+      );
+      clearStopRequest();
     },
     REAL_SCAN_TIMEOUT_MS,
   );
-
-  splitStep0011({ SIGNALS, runStopped, EXIT_OF, lastStatus });
 });
 
-describe("runScanCommand: pre-dispatch manifest", () => {
-  it("records a completed empty manifest in both histories without file rows", async () => {
-    const { root, repo } = await makeEmptyRepo();
-    setHistoryPath(repo);
-    const outDir = join(root, "empty-report");
+describe("runScanCommand: single stop signal", () => {
+  it.each(STOP_SIGNALS)(
+    "%s aborts the scan once, runs no emergency exit and unhooks the listeners",
+    async (signal) => {
+      const exit = vi.spyOn(process, "exit").mockImplementation(() => {
+        throw new Error("unexpected process.exit");
+      });
+      const before = STOP_SIGNALS.map((name) => process.listenerCount(name));
 
-    expect(await runScanCommand(scanArgs(repo, outDir), ioOf())).toBe(0);
+      const code = await runStoppedScan([signal]);
 
-    const central = openHistory(historyPath.value);
-    splitStep0008(outDir, central);
-  });
-
-  it("persists tracked paths, modes, and read hashes before a stopped dispatch", async () => {
-    const { root, repo } = await makeRepo();
-    setHistoryPath(repo);
-    setField(preflightGate, "bypass", true);
-    await splitStep0010(root, repo);
-  });
-
-  it.each([
-    "central.recordManifest",
-    "report.recordManifest",
-    "central.recordManifestHashes",
-    "report.recordManifestHashes",
-  ])("fails before detector dispatch when %s cannot persist", async (failAt) => {
-    await splitStep0013(failAt);
-  });
+      expect(code).toBe(EXIT_CODE_BY_SIGNAL[signal]);
+      expect(isStopRequested()).toBe(true);
+      clearStopRequest();
+      expect(latestScanStatus()).toBe("stopped-manual");
+      expect(exit).not.toHaveBeenCalled();
+      expect(detectorControls.emergencyCleanups).toEqual([]);
+      expect(STOP_SIGNALS.map((name) => process.listenerCount(name))).toEqual(before);
+    },
+    REAL_SCAN_TIMEOUT_MS,
+  );
 });
 
-interface SplitStep0001Context {
-  readonly status: string;
-  readonly dataDir: string;
-  readonly stopped: boolean;
-  readonly oldMark: 1_600_000_000_000;
-}
-async function splitStep0001(splitContext: SplitStep0001Context): Promise<void> {
-  const { status, dataDir, stopped, oldMark } = splitContext;
-  const store = openHistory(historyPath.value);
-  try {
-    expect(store.listScans({ limit: 1, offset: 0 })[0]?.status).toBe(status);
-  } finally {
-    store.close();
-  }
-  const mark = await readFullScanMark(dataDir);
-  if (stopped) expect(mark).toBe(oldMark);
-  else expect(mark).toBeGreaterThan(oldMark);
-}
-
-function splitStep0002(
-  SIGNALS: readonly ["SIGINT", "SIGTERM", "SIGHUP"],
-  runStopped: (signals: StopSignal[]) => Promise<number>,
-): void {
+describe("runScanCommand: second stop signal", () => {
   it.each([
     { first: "SIGINT", second: "SIGINT" },
     { first: "SIGINT", second: "SIGTERM" },
@@ -196,49 +185,77 @@ function splitStep0002(
       const exit = vi
         .spyOn(process, "exit")
         .mockImplementation((() => undefined) as typeof process.exit);
-      const before = SIGNALS.map((name) => process.listenerCount(name));
+      const before = STOP_SIGNALS.map((name) => process.listenerCount(name));
 
-      await runStopped([first, second]);
+      await runStoppedScan([first, second]);
 
       expect(exit).toHaveBeenCalledExactlyOnceWith(130);
       expect(detectorControls.emergencyCleanups).toEqual(["cleanup"]);
-      expect(SIGNALS.map((name) => process.listenerCount(name))).toEqual(before);
+      expect(STOP_SIGNALS.map((name) => process.listenerCount(name))).toEqual(before);
     },
     REAL_SCAN_TIMEOUT_MS,
   );
-}
+});
 
-interface SplitStep0003Context {
-  readonly central: import("@codescan/history").HistoryStore;
-  readonly scan: import("@codescan/history").ScanRecord | undefined;
-  readonly expectedManifest: { path: string; mode: number; sha256: string }[];
-  readonly local: import("@codescan/history").HistoryStore;
-}
-function splitStep0003(splitContext: SplitStep0003Context): void {
-  const { central, scan, expectedManifest, local } = splitContext;
-  expect(central.manifest(scan?.id ?? "")).toEqual(expectedManifest);
-  expect(local.manifest(scan?.id ?? "")).toEqual(expectedManifest);
-  const fileRows = central.files(scan?.id ?? "");
-  expect(fileRows.map((file) => file.path)).not.toContain("src/a.ts");
-  expect(expectedManifest.map((entry) => entry.path)).toContain("src/a.ts");
-  expect(detectorControls.calls).toContain("report/old.html");
-  expect(detectorControls.calls).not.toContain("src/a.ts");
-  expect(historyControls.events.indexOf("report.recordManifestHashes")).toBeLessThan(
-    historyControls.events.indexOf("central.recordGroup"),
-  );
-}
+describe("runScanCommand: pre-dispatch manifest", () => {
+  it("records a completed empty manifest in both histories without file rows", async () => {
+    const { root, repo } = await makeEmptyRepo();
+    setHistoryPath(repo);
+    const outDir = join(root, "empty-report");
 
-interface SplitStep0004Context {
-  readonly stopped: boolean;
-  readonly repo: string;
+    expect(await runScanCommand(scanArgs(repo, outDir), ioOf())).toBe(0);
+    assertEmptyManifest(outDir);
+  });
+
+  it("persists tracked paths, modes, and read hashes before a stopped dispatch", async () => {
+    const { root, repo } = await makeRepo();
+    setHistoryPath(repo);
+    setField(preflightGate, "bypass", true);
+    setField(detectorControls, "stopAtPath", "report/old.html");
+    const outDir = join(root, "stopped-report");
+    const args = scanArgs(repo, outDir);
+
+    await runScanCommand(
+      { ...args, flags: { ...args.flags, streams: ["oss"], concurrency: 1 } },
+      ioOf(),
+    );
+    assertStoppedManifest(outDir);
+  });
+});
+
+describe("runScanCommand: manifest write failure", () => {
+  it.each([
+    "central.recordManifest",
+    "report.recordManifest",
+    "central.recordManifestHashes",
+    "report.recordManifestHashes",
+  ])("fails before detector dispatch when %s cannot persist", async (failAt) => {
+    const { root, repo } = await makeRepo();
+    setHistoryPath(repo);
+    setField(preflightGate, "bypass", true);
+    setField(historyControls, "failAt", failAt);
+    const outDir = join(root, `manifest-failed-${failAt}`);
+    const args = scanArgs(repo, outDir);
+
+    await expect(
+      runScanCommand(
+        { ...args, flags: { ...args.flags, streams: ["oss"], concurrency: 1 } },
+        ioOf(),
+      ),
+    ).rejects.toThrow(`injected ${failAt}`);
+    await assertManifestFailure(outDir, failAt);
+  });
+});
+
+interface PinnedScanOptions {
   readonly root: string;
+  readonly repo: string;
   readonly configPath: string;
-  readonly status: string;
-  readonly dataDir: string;
-  readonly oldMark: 1_600_000_000_000;
+  readonly stopped: boolean;
 }
-async function splitStep0004(splitContext: SplitStep0004Context): Promise<void> {
-  const { stopped, repo, root, configPath, status, dataDir, oldMark } = splitContext;
+
+const runEndpointPinnedScan = async (options: PinnedScanOptions): Promise<void> => {
+  const { root, repo, configPath, stopped } = options;
   setField(preflightGate, "bypass", true);
   setField(detectorControls, "stopAtPath", stopped ? "report/old.html" : undefined);
   const args = scanArgs(repo, join(root, "out"));
@@ -250,69 +267,30 @@ async function splitStep0004(splitContext: SplitStep0004Context): Promise<void> 
     },
     ioOf(),
   );
-  await splitStep0001({ status, dataDir, stopped, oldMark });
+};
+
+interface FullScanMarkCheck {
+  readonly status: string;
+  readonly dataDir: string;
+  readonly stopped: boolean;
+  readonly oldMark: number;
 }
 
-async function splitStep0005(repo: string, root: string): Promise<void> {
-  setField(detectorControls, "stopAtPath", "report2/keep.txt");
-  setField(detectorControls, "signals", ["SIGTERM"]);
-  const io = ioOf();
-  const args = scanArgs(repo, join(root, "out"));
-  const code = await runScanCommand(
-    {
-      ...args,
-      flags: { ...args.flags, streams: ["oss"], concurrency: 1 },
-    },
-    io,
-  );
-  expect(code).toBe(143);
-  expect(io.stderr.join("")).toContain("warning: 1 file could not be checked (oss-fio-timeout: 1)");
-  clearStopRequest();
-}
-
-function splitStep0006(outDir: string, central: import("@codescan/history").HistoryStore): void {
-  const local = openHistory(join(outDir, "findings.db"));
+const assertFullScanMark = async (check: FullScanMarkCheck): Promise<void> => {
+  const { status, dataDir, stopped, oldMark } = check;
+  const store = openHistory(historyPath.value);
   try {
-    const scan = central.listScans({ limit: 1, offset: 0 })[0];
-    expect(scan?.status).toBe("stopped-manual");
-    const expectedManifest = Object.entries(REPO_FILES)
-      .map(([path, contents]) => ({
-        path,
-        mode: 0o10_0644,
-        sha256: createHash("sha256").update(contents).digest("hex"),
-      }))
-      .sort((left, right) => left.path.localeCompare(right.path));
-    splitStep0003({ central, scan, expectedManifest, local });
+    expect(store.listScans({ limit: 1, offset: 0 })[0]?.status).toBe(status);
   } finally {
-    local.close();
-    central.close();
+    store.close();
   }
-}
+  const mark = await readFullScanMark(dataDir);
+  if (stopped) expect(mark).toBe(oldMark);
+  else expect(mark).toBeGreaterThan(oldMark);
+};
 
-interface SplitStep0007Context {
-  readonly SIGNALS: readonly ["SIGINT", "SIGTERM", "SIGHUP"];
-  readonly runStopped: (signals: StopSignal[]) => Promise<number>;
-  readonly signal: "SIGINT" | "SIGTERM" | "SIGHUP";
-  readonly EXIT_OF: { readonly SIGINT: 130; readonly SIGTERM: 143; readonly SIGHUP: 129 };
-  readonly lastStatus: () => string | undefined;
-}
-async function splitStep0007(splitContext: SplitStep0007Context): Promise<void> {
-  const { SIGNALS, runStopped, signal, EXIT_OF, lastStatus } = splitContext;
-  const exit = vi.spyOn(process, "exit").mockImplementation(() => {
-    throw new Error("unexpected process.exit");
-  });
-  const before = SIGNALS.map((name) => process.listenerCount(name));
-  const code = await runStopped([signal]);
-  expect(code).toBe(EXIT_OF[signal]);
-  expect(isStopRequested()).toBe(true);
-  clearStopRequest();
-  expect(lastStatus()).toBe("stopped-manual");
-  expect(exit).not.toHaveBeenCalled();
-  expect(detectorControls.emergencyCleanups).toEqual([]);
-  expect(SIGNALS.map((name) => process.listenerCount(name))).toEqual(before);
-}
-
-function splitStep0008(outDir: string, central: import("@codescan/history").HistoryStore): void {
+const assertEmptyManifest = (outDir: string): void => {
+  const central = openHistory(historyPath.value);
   const local = openHistory(join(outDir, "findings.db"));
   try {
     const scan = central.listScans({ limit: 1, offset: 0 })[0];
@@ -329,59 +307,41 @@ function splitStep0008(outDir: string, central: import("@codescan/history").Hist
     local.close();
     central.close();
   }
-}
+};
 
-async function splitStep0009(signals: StopSignal[]): Promise<number> {
-  const { root, repo } = await makeRepo();
-  setHistoryPath(repo);
-  setField(preflightGate, "bypass", true);
-  setField(detectorControls, "stopAtPath", "report/old.html");
-  setField(detectorControls, "signals", signals);
-  const args = scanArgs(repo, join(root, "out"));
-  return runScanCommand(
-    { ...args, flags: { ...args.flags, streams: ["oss"], concurrency: 1 } },
-    ioOf(),
-  );
-}
+const expectedRepoManifest = (): { path: string; mode: number; sha256: string }[] =>
+  Object.entries(REPO_FILES)
+    .map(([path, contents]) => ({
+      path,
+      mode: 0o10_0644,
+      sha256: createHash("sha256").update(contents).digest("hex"),
+    }))
+    .sort((left, right) => left.path.localeCompare(right.path));
 
-async function splitStep0010(root: string, repo: string): Promise<void> {
-  setField(detectorControls, "stopAtPath", "report/old.html");
-  const outDir = join(root, "stopped-report");
-  const args = scanArgs(repo, outDir);
-  await runScanCommand(
-    {
-      ...args,
-      flags: {
-        ...args.flags,
-        streams: ["oss"],
-        concurrency: 1,
-      },
-    },
-    ioOf(),
-  );
+const assertStoppedManifest = (outDir: string): void => {
   const central = openHistory(historyPath.value);
-  splitStep0006(outDir, central);
-}
+  const local = openHistory(join(outDir, "findings.db"));
+  try {
+    const scan = central.listScans({ limit: 1, offset: 0 })[0];
+    expect(scan?.status).toBe("stopped-manual");
+    const expectedManifest = expectedRepoManifest();
+    expect(central.manifest(scan?.id ?? "")).toEqual(expectedManifest);
+    expect(local.manifest(scan?.id ?? "")).toEqual(expectedManifest);
+    const fileRows = central.files(scan?.id ?? "");
+    expect(fileRows.map((file) => file.path)).not.toContain("src/a.ts");
+    expect(expectedManifest.map((entry) => entry.path)).toContain("src/a.ts");
+    expect(detectorControls.calls).toContain("report/old.html");
+    expect(detectorControls.calls).not.toContain("src/a.ts");
+    expect(historyControls.events.indexOf("report.recordManifestHashes")).toBeLessThan(
+      historyControls.events.indexOf("central.recordGroup"),
+    );
+  } finally {
+    local.close();
+    central.close();
+  }
+};
 
-interface SplitStep0011Context {
-  readonly SIGNALS: readonly ["SIGINT", "SIGTERM", "SIGHUP"];
-  readonly runStopped: (signals: StopSignal[]) => Promise<number>;
-  readonly EXIT_OF: { readonly SIGINT: 130; readonly SIGTERM: 143; readonly SIGHUP: 129 };
-  readonly lastStatus: () => string | undefined;
-}
-function splitStep0011(splitContext: SplitStep0011Context): void {
-  const { SIGNALS, runStopped, EXIT_OF, lastStatus } = splitContext;
-  it.each(SIGNALS)(
-    "%s aborts the scan once, runs no emergency exit and unhooks the listeners",
-    async (signal) => {
-      await splitStep0007({ SIGNALS, runStopped, signal, EXIT_OF, lastStatus });
-    },
-    REAL_SCAN_TIMEOUT_MS,
-  );
-  splitStep0002(SIGNALS, runStopped);
-}
-
-async function splitStep0012(outDir: string, failAt: string): Promise<void> {
+const assertManifestFailure = async (outDir: string, failAt: string): Promise<void> => {
   expect(detectorControls.calls).toEqual([]);
   await expect(readFile(join(outDir, "findings.json"))).rejects.toThrow();
   const central = openHistory(historyPath.value);
@@ -394,23 +354,4 @@ async function splitStep0012(outDir: string, failAt: string): Promise<void> {
     local.close();
     central.close();
   }
-}
-
-async function splitStep0013(failAt: string): Promise<void> {
-  const { root, repo } = await makeRepo();
-  setHistoryPath(repo);
-  setField(preflightGate, "bypass", true);
-  setField(historyControls, "failAt", failAt);
-  const outDir = join(root, `manifest-failed-${failAt}`);
-  const args = scanArgs(repo, outDir);
-  await expect(
-    runScanCommand(
-      {
-        ...args,
-        flags: { ...args.flags, streams: ["oss"], concurrency: 1 },
-      },
-      ioOf(),
-    ),
-  ).rejects.toThrow(`injected ${failAt}`);
-  await splitStep0012(outDir, failAt);
-}
+};

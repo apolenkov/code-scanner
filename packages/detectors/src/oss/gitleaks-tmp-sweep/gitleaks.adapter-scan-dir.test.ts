@@ -33,7 +33,7 @@ vi.mock("node:fs/promises", async (importOriginal) =>
 );
 registerCleanup();
 
-const rungitleaksscan_t1 = (): void => {
+describe("runGitleaksScan: private scan dir permissions", () => {
   it("the private scan dir is 0700 while gitleaks runs", async () => {
     const repo = makeTmp();
     writeRepoFile(repo, "src/tracked.ts");
@@ -53,9 +53,9 @@ const rungitleaksscan_t1 = (): void => {
     expect(result.ok).toBe(true);
     expect(mode.mock.calls[0]?.[0]).toBe(0o700);
   });
-};
+});
 
-const rungitleaksscan_t2 = (): void => {
+describe("runGitleaksScan: abort during staging copy", () => {
   it("an abort during the copy → staging error, gitleaks never spawned, scan dir removed", async () => {
     const repo = makeTmp();
     const paths = Array.from(
@@ -84,9 +84,9 @@ const rungitleaksscan_t2 = (): void => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(readdirSync(tmp)).toEqual([]);
   });
-};
+});
 
-const rungitleaksscan_t3 = (): void => {
+describe("runGitleaksScan: report parsing", () => {
   it("an empty report array stays a clean scan", async () => {
     const repo = makeTmp();
     const result = await runGitleaksScan({
@@ -99,9 +99,9 @@ const rungitleaksscan_t3 = (): void => {
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.byFile.size).toBe(0);
   });
-};
+});
 
-const rungitleaksscan_t4 = (): void => {
+describe("runGitleaksScan: mistyped report entry", () => {
   it("a report array with a mistyped entry → oss-gitleaks-report-parse, not silent clean", async () => {
     const repo = makeTmp();
     const malformed: OssExecFileFn = (_file, args) => {
@@ -123,9 +123,9 @@ const rungitleaksscan_t4 = (): void => {
     });
     expect(result).toEqual({ ok: false, code: "oss-gitleaks-report-parse" });
   });
-};
+});
 
-const rungitleaksscan_t5 = (): void => {
+describe("runGitleaksScan: non-object report entry", () => {
   it("a non-object report entry → oss-gitleaks-report-parse", async () => {
     const repo = makeTmp();
     const malformed: OssExecFileFn = (_file, args) => {
@@ -141,9 +141,9 @@ const rungitleaksscan_t5 = (): void => {
     });
     expect(result).toEqual({ ok: false, code: "oss-gitleaks-report-parse" });
   });
-};
+});
 
-const rungitleaksscan_t6 = (): void => {
+describe("runGitleaksScan: report entry without File", () => {
   it("a report entry without File → oss-gitleaks-report-parse (File is mandatory in real output)", async () => {
     const repo = makeTmp();
     const malformed: OssExecFileFn = (_file, args) => {
@@ -165,9 +165,9 @@ const rungitleaksscan_t6 = (): void => {
     });
     expect(result).toEqual({ ok: false, code: "oss-gitleaks-report-parse" });
   });
-};
+});
 
-const rungitleaksscan_t7 = (): void => {
+describe("runGitleaksScan: all-empty report entry", () => {
   it("an all-empty report entry {} → oss-gitleaks-report-parse, not a silent skip", async () => {
     const repo = makeTmp();
     const malformed: OssExecFileFn = (_file, args) => {
@@ -183,9 +183,9 @@ const rungitleaksscan_t7 = (): void => {
     });
     expect(result).toEqual({ ok: false, code: "oss-gitleaks-report-parse" });
   });
-};
+});
 
-const rungitleaksscan_t8 = (): void => {
+describe("runGitleaksScan: tmpDir inside repoRoot", () => {
   it("tmpDir inside repoRoot → oss-tmp-inside-tree (self-scan forbidden)", async () => {
     const repo = makeTmp();
     const result = await runGitleaksScan({
@@ -197,9 +197,9 @@ const rungitleaksscan_t8 = (): void => {
     });
     expect(result).toEqual({ ok: false, code: "oss-tmp-inside-tree" });
   });
-};
+});
 
-const rungitleaksscan_t9 = (): void => {
+describe("runGitleaksScan: report file permissions", () => {
   it("report.json is chmod 0600 inside the private temp dir", async () => {
     const repo = makeTmp();
     writeRepoFile(repo, "src/tracked.ts", "api.northwind.example\n");
@@ -231,9 +231,9 @@ const rungitleaksscan_t9 = (): void => {
       closeSync(fd);
     }
   });
-};
+});
 
-const rungitleaksscan_t10 = (): void => {
+describe("runGitleaksScan: temp file cleanup", () => {
   it("temp files are removed after the run (plaintext hygiene)", async () => {
     const repo = makeTmp();
     writeRepoFile(repo, "src/tracked.ts", "synthetic secret\n");
@@ -248,9 +248,9 @@ const rungitleaksscan_t10 = (): void => {
     const leftovers = readdirSync(tmp).filter((name) => name.startsWith("code-scanner-gitleaks-"));
     expect(leftovers).toEqual([]);
   });
-};
+});
 
-const rungitleaksscan_t11 = (): void => {
+describe("runGitleaksScan: temp file cleanup after an exec error", () => {
   it("temp files are removed even on an exec error", async () => {
     const repo = makeTmp();
     writeRepoFile(repo, "src/tracked.ts", "synthetic secret\n");
@@ -266,9 +266,9 @@ const rungitleaksscan_t11 = (): void => {
       [],
     );
   });
-};
+});
 
-const rungitleaksscan_t12 = (): void => {
+describe("runGitleaksScan: orphaned temp dir sweep", () => {
   it("sweeps an orphaned temp dir left by a killed run, keeps a fresh one", async () => {
     const repo = makeTmp();
     writeRepoFile(repo, "src/tracked.ts", "synthetic secret\n");
@@ -293,19 +293,4 @@ const rungitleaksscan_t12 = (): void => {
     expect(existsSync(orphan)).toBe(false);
     expect(existsSync(fresh)).toBe(true);
   });
-};
-
-describe("runGitleaksScan", () => {
-  rungitleaksscan_t1();
-  rungitleaksscan_t2();
-  rungitleaksscan_t3();
-  rungitleaksscan_t4();
-  rungitleaksscan_t5();
-  rungitleaksscan_t6();
-  rungitleaksscan_t7();
-  rungitleaksscan_t8();
-  rungitleaksscan_t9();
-  rungitleaksscan_t10();
-  rungitleaksscan_t11();
-  rungitleaksscan_t12();
 });

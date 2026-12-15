@@ -12,7 +12,7 @@ import { uiScanProgress } from "./sse.js";
  * writeHead/write. */
 type FakeSseRes = ServerResponse & { readonly writes: MutableArray<string> };
 
-const fakeRes = (): ServerResponse => {
+const fakeRes = (): FakeSseRes => {
   const res = new EventEmitter() as unknown as FakeSseRes;
   setField(res, "writes", createMutableArray<string>());
   setRawField(res, "writeHead", () => undefined);
@@ -24,7 +24,7 @@ const fakeRes = (): ServerResponse => {
   return res;
 };
 
-const ctxFor = (): UiRouteContext =>
+const completedContext = (): UiRouteContext =>
   ({
     store: {
       getScan: () => ({
@@ -40,48 +40,42 @@ const ctxFor = (): UiRouteContext =>
     now: () => 0,
   }) as unknown as UiRouteContext;
 
+const storedActivityContext = (): UiRouteContext =>
+  ({
+    store: {
+      getScan: () => ({
+        id: "s1",
+        status: "running",
+        streams: ["agw"],
+        progressDone: 1,
+        progressTotal: 3,
+        progress: {
+          perStream: { agw: { checked: 1, skipped: 0, errors: 0 } },
+          streamActivity: { agw: 2000 },
+        },
+      }),
+      consolidatedFiles: () => [],
+      scanRuns: () => [],
+    },
+    readJsonBody: () => Promise.resolve(undefined),
+    now: () => 3000,
+  }) as unknown as UiRouteContext;
+
 describe("uiScanProgress", () => {
   it("cleans up on client error, not only on close", () => {
-    splitStep0001();
+    const res = fakeRes();
+    uiScanProgress(completedContext(), res, "s1");
+    expect(res.listenerCount("error")).toBe(1);
+    expect(res.listenerCount("close")).toBe(1);
+    expect(() => res.emit("error", new Error("EPIPE"))).not.toThrow();
   });
 
   it("emits stored perStream and streamActivity without a runManager", () => {
     const res = fakeRes();
-    const ctx = {
-      store: {
-        getScan: () => ({
-          id: "s1",
-          status: "running",
-          streams: ["agw"],
-          progressDone: 1,
-          progressTotal: 3,
-          progress: {
-            perStream: { agw: { checked: 1, skipped: 0, errors: 0 } },
-            streamActivity: { agw: 2000 },
-          },
-        }),
-        consolidatedFiles: () => [],
-        scanRuns: () => [],
-      },
-      readJsonBody: () => Promise.resolve(undefined),
-      now: () => 3000,
-    } as unknown as UiRouteContext;
-    splitStep0002(ctx, res);
+    uiScanProgress(storedActivityContext(), res, "s1");
+    const writes = res.writes.join("");
+    expect(writes).toContain('"agw"');
+    expect(writes).toContain('"streamActivity"');
+    res.emit("close");
   });
 });
-
-function splitStep0001(): void {
-  const res = fakeRes();
-  uiScanProgress(ctxFor(), res, "s1");
-  expect(res.listenerCount("error")).toBe(1);
-  expect(res.listenerCount("close")).toBe(1);
-  expect(() => res.emit("error", new Error("EPIPE"))).not.toThrow();
-}
-
-function splitStep0002(ctx: UiRouteContext, res: ServerResponse): void {
-  uiScanProgress(ctx, res, "s1");
-  const writes = (res as unknown as { writes: string[] }).writes.join("");
-  expect(writes).toContain('"agw"');
-  expect(writes).toContain('"streamActivity"');
-  res.emit("close");
-}

@@ -3,8 +3,8 @@ import { afterAll, describe, expect, it } from "vitest";
 import { FIO_PATTERNS, FIO_STOPLIST, rosterKeysOf, scanTextForNames } from "../fio-rules.js";
 import { createFioPool } from "./fio-pool.js";
 
-// fio.worker.ts keeps its own copy of the fio-rules.ts loop (the worker file
-// must be self-contained). Every case runs the same text through the worker
+// fio.worker.ts keeps its own copy of the fio-rules.ts loop (the worker
+// imports only shared line lookup). Every case runs the same text through the worker
 // pool and through scanTextForNames and demands identical output, plus an
 // explicit expectation so a shared regression cannot pass as "parity".
 

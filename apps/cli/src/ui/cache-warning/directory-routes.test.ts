@@ -80,15 +80,47 @@ const raw = (
     req.end();
   });
 
-describe("directory and planned API over HTTP", () => {
-  it("guards fs reads by Host, Origin and token before touching the home tree", async () => {
-    const { port, home, homeDir } = await serve("synthetic-token");
+describe("directory Host and Origin guards", () => {
+  it("rejects foreign Host and Origin headers", async () => {
+    const { port } = await serve("synthetic-token");
     const authenticated = { "x-codescan-token": "synthetic-token" };
     const foreignHost = await raw(port, "/api/fs", {
       ...authenticated,
       host: "foreign.example",
     });
-    await splitStep0005({ foreignHost, port, authenticated, homeDir, home });
+    expect(foreignHost).toMatchObject({
+      status: 403,
+      body: { error: { code: "forbidden" } },
+    });
+    const foreignOrigin = await raw(port, "/api/fs", {
+      ...authenticated,
+      origin: "http://foreign.example",
+    });
+    expect(foreignOrigin).toMatchObject({
+      status: 403,
+      body: { error: { code: "forbidden" } },
+    });
+  });
+});
+
+describe("directory token and home access", () => {
+  it("requires the token and serves the home directory for same-origin requests", async () => {
+    const { port, home, homeDir } = await serve("synthetic-token");
+    const authenticated = { "x-codescan-token": "synthetic-token" };
+    expect(await raw(port, "/api/fs")).toMatchObject({
+      status: 403,
+      body: { error: { code: "unauthorized" } },
+    });
+    expect(homeDir).not.toHaveBeenCalled();
+    expect(
+      await raw(port, "/api/fs", {
+        ...authenticated,
+        origin: `http://127.0.0.1:${String(port)}`,
+      }),
+    ).toEqual({
+      status: 200,
+      body: { path: home, parent: null, entries: [] },
+    });
   });
 
   it("refuses folder browsing when the server runs without a token", async () => {
@@ -98,73 +130,9 @@ describe("directory and planned API over HTTP", () => {
       body: { error: { code: "auth-required" } },
     });
   });
-
-  splitStep0004();
 });
 
-interface SplitStep0001Context {
-  readonly port: number;
-  readonly homeDir: import("vitest").Mock<() => string>;
-  readonly authenticated: { "x-codescan-token": string };
-  readonly home: string;
-}
-async function splitStep0001(splitContext: SplitStep0001Context): Promise<void> {
-  const { port, homeDir, authenticated, home } = splitContext;
-  expect(await raw(port, "/api/fs")).toMatchObject({
-    status: 403,
-    body: { error: { code: "unauthorized" } },
-  });
-  expect(homeDir).not.toHaveBeenCalled();
-  expect(
-    await raw(port, "/api/fs", {
-      ...authenticated,
-      origin: `http://127.0.0.1:${String(port)}`,
-    }),
-  ).toEqual({
-    status: 200,
-    body: { path: home, parent: null, entries: [] },
-  });
-}
-
-async function splitStep0002(): Promise<void> {
-  const { port, store } = await serve();
-  store.openScan(scanInput({ id: "frozen" }));
-  store.recordManifest("frozen", [{ path: "src/pending.ts", mode: 0o10_0644 }]);
-  store.openScan(scanInput({ id: "incomplete" }));
-  expect(await raw(port, "/api/scans/frozen/planned")).toEqual({
-    status: 200,
-    body: { paths: ["src/pending.ts"], truncated: false },
-  });
-  expect(await raw(port, "/api/scans/incomplete/planned")).toEqual({
-    status: 200,
-    body: { paths: [], truncated: false },
-  });
-  expect(await raw(port, "/api/scans/missing/planned")).toMatchObject({
-    status: 404,
-    body: { error: { code: "not-found" } },
-  });
-}
-
-function splitStep0003(): void {
-  it("routes the frozen scan manifest, an unfinished manifest and an unknown scan", async () => {
-    await splitStep0002();
-  });
-  it("rejects mutations to both read-only routes after the common mutation guard", async () => {
-    const { port } = await serve();
-    const headers = {
-      "content-type": "application/json",
-      "x-codescan-request": "1",
-    };
-    await forEachSequential(["/api/fs", "/api/scans/frozen/planned"], async (path) => {
-      expect(await raw(port, path, headers, "POST")).toMatchObject({
-        status: 405,
-        body: { error: { code: "method-not-allowed" } },
-      });
-    });
-  });
-}
-
-function splitStep0004(): void {
+describe("directory query traversal", () => {
   it.each(["..", "%2e%2e"])(
     "preserves query traversal %s for the filesystem guard",
     async (segment) => {
@@ -179,29 +147,41 @@ function splitStep0004(): void {
       });
     },
   );
-  splitStep0003();
-}
+});
 
-interface SplitStep0005Context {
-  readonly foreignHost: RawResponse;
-  readonly port: number;
-  readonly authenticated: { "x-codescan-token": string };
-  readonly homeDir: import("vitest").Mock<() => string>;
-  readonly home: string;
-}
-async function splitStep0005(splitContext: SplitStep0005Context): Promise<void> {
-  const { foreignHost, port, authenticated, homeDir, home } = splitContext;
-  expect(foreignHost).toMatchObject({
-    status: 403,
-    body: { error: { code: "forbidden" } },
+describe("planned scan manifest routes", () => {
+  it("routes the frozen scan manifest, an unfinished manifest and an unknown scan", async () => {
+    const { port, store } = await serve();
+    store.openScan(scanInput({ id: "frozen" }));
+    store.recordManifest("frozen", [{ path: "src/pending.ts", mode: 0o10_0644 }]);
+    store.openScan(scanInput({ id: "incomplete" }));
+    expect(await raw(port, "/api/scans/frozen/planned")).toEqual({
+      status: 200,
+      body: { paths: ["src/pending.ts"], truncated: false },
+    });
+    expect(await raw(port, "/api/scans/incomplete/planned")).toEqual({
+      status: 200,
+      body: { paths: [], truncated: false },
+    });
+    expect(await raw(port, "/api/scans/missing/planned")).toMatchObject({
+      status: 404,
+      body: { error: { code: "not-found" } },
+    });
   });
-  const foreignOrigin = await raw(port, "/api/fs", {
-    ...authenticated,
-    origin: "http://foreign.example",
+});
+
+describe("read-only route mutation guard", () => {
+  it("rejects mutations to both read-only routes after the common mutation guard", async () => {
+    const { port } = await serve();
+    const headers = {
+      "content-type": "application/json",
+      "x-codescan-request": "1",
+    };
+    await forEachSequential(["/api/fs", "/api/scans/frozen/planned"], async (path) => {
+      expect(await raw(port, path, headers, "POST")).toMatchObject({
+        status: 405,
+        body: { error: { code: "method-not-allowed" } },
+      });
+    });
   });
-  expect(foreignOrigin).toMatchObject({
-    status: 403,
-    body: { error: { code: "forbidden" } },
-  });
-  await splitStep0001({ port, homeDir, authenticated, home });
-}
+});

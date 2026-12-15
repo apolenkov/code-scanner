@@ -38,19 +38,49 @@ const rejection = async (promise: Promise<unknown>): Promise<Error> => {
 };
 
 describe("writeBaselineFile", () => {
-  caseStep0001();
-  caseStep0002();
+  it("writes sorted keys, repeats kept, as version 2 JSON with mode 0600", async () => {
+    const path = join(await tempDir(), "base.json");
+    await writeBaselineFile(path, [KEY_B, KEY_A, KEY_B]);
+    expect(JSON.parse(await readFile(path, "utf8"))).toEqual({
+      version: 2,
+      keys: [KEY_A, KEY_B, KEY_B],
+    });
+    expect((await stat(path)).mode & 0o777).toBe(0o600);
+  });
+
+  it("tightens the mode of an existing file and leaves no temp file", async () => {
+    const dir = await tempDir();
+    const path = join(dir, "base.json");
+    await writeFile(path, "old", { mode: 0o644 });
+    await writeBaselineFile(path, [KEY_A]);
+    expect((await stat(path)).mode & 0o777).toBe(0o600);
+    expect(await readdir(dir)).toEqual(["base.json"]);
+  });
+});
+
+describe("writeBaselineFile — destination safety", () => {
+  it("replaces a symlink at the destination instead of writing through it", async () => {
+    const dir = await tempDir();
+    const victim = join(dir, "victim.txt");
+    await writeFile(victim, "untouched");
+    const path = join(dir, "base.json");
+    await symlink(victim, path);
+    await writeBaselineFile(path, [KEY_A]);
+    expect(await readFile(victim, "utf8")).toBe("untouched");
+    expect((await stat(path)).isFile()).toBe(true);
+    expect(JSON.parse(await readFile(path, "utf8"))).toMatchObject({
+      keys: [KEY_A],
+    });
+  });
+
+  it("reports a missing directory without the keys", async () => {
+    const dir = await tempDir();
+    const error = await rejection(writeBaselineFile(join(dir, "no", "base.json"), [KEY_A]));
+    expect(error.message).not.toContain(KEY_A);
+  });
 });
 
 describe("readBaselineFile", () => {
-  caseStep0003();
-  caseStep0004();
-  caseStep0005();
-  caseStep0006();
-  caseStep0007();
-});
-
-function caseStep0003(): void {
   it("round-trips what writeBaselineFile wrote", async () => {
     const path = join(await tempDir(), "base.json");
     await writeBaselineFile(path, [KEY_B, KEY_A]);
@@ -61,9 +91,7 @@ function caseStep0003(): void {
       ]),
     );
   });
-}
 
-function caseStep0004(): void {
   it("counts a key that repeats and accepts a file without repeats", async () => {
     const dir = await tempDir();
     const repeated = join(dir, "repeated.json");
@@ -78,9 +106,9 @@ function caseStep0004(): void {
     await writeFile(empty, JSON.stringify({ version: 2, keys: [] }));
     expect((await readBaselineFile(empty)).size).toBe(0);
   });
-}
+});
 
-function caseStep0005(): void {
+describe("readBaselineFile — file type guards", () => {
   it("rejects a symlink without reading through it", async () => {
     const dir = await tempDir();
     const real = join(dir, "real.json");
@@ -89,23 +117,26 @@ function caseStep0005(): void {
     await symlink(real, link);
     await rejection(readBaselineFile(link));
   });
+
   it("rejects a FIFO without hanging", async () => {
     const path = join(await tempDir(), "fifo.json");
     execFileSync("/usr/bin/mkfifo", [path]);
     await rejection(readBaselineFile(path));
   });
+
   it("rejects a file above 4 MiB without echoing it", async () => {
     const path = join(await tempDir(), "big.json");
     await writeFile(path, MARKER.padEnd(MAX_BYTES + 1, "x"));
     const error = await rejection(readBaselineFile(path));
     expect(error.message).not.toContain(MARKER);
   });
-}
 
-function caseStep0006(): void {
   it("rejects a missing file", async () => {
     await rejection(readBaselineFile(join(await tempDir(), "missing.json")));
   });
+});
+
+describe("readBaselineFile — format validation", () => {
   it("tells how to migrate a version 1 (unkeyed sha256) file, without its content", async () => {
     const path = join(await tempDir(), "v1.json");
     await writeFile(path, JSON.stringify({ version: 1, keys: [KEY_A, MARKER] }));
@@ -114,9 +145,7 @@ function caseStep0006(): void {
     expect(error.message).toContain("run once with --write-baseline only (without --baseline)");
     expect(error.message).not.toContain(MARKER);
   });
-}
 
-function caseStep0007(): void {
   it.each([
     ["not JSON", `${MARKER} {`],
     ["a JSON string", JSON.stringify(MARKER)],
@@ -133,45 +162,4 @@ function caseStep0007(): void {
     const error = await rejection(readBaselineFile(path));
     expect(error.message).not.toContain(MARKER);
   });
-}
-
-function caseStep0001(): void {
-  it("writes sorted keys, repeats kept, as version 2 JSON with mode 0600", async () => {
-    const path = join(await tempDir(), "base.json");
-    await writeBaselineFile(path, [KEY_B, KEY_A, KEY_B]);
-    expect(JSON.parse(await readFile(path, "utf8"))).toEqual({
-      version: 2,
-      keys: [KEY_A, KEY_B, KEY_B],
-    });
-    expect((await stat(path)).mode & 0o777).toBe(0o600);
-  });
-  it("tightens the mode of an existing file and leaves no temp file", async () => {
-    const dir = await tempDir();
-    const path = join(dir, "base.json");
-    await writeFile(path, "old", { mode: 0o644 });
-    await writeBaselineFile(path, [KEY_A]);
-    expect((await stat(path)).mode & 0o777).toBe(0o600);
-    expect(await readdir(dir)).toEqual(["base.json"]);
-  });
-}
-
-function caseStep0002(): void {
-  it("replaces a symlink at the destination instead of writing through it", async () => {
-    const dir = await tempDir();
-    const victim = join(dir, "victim.txt");
-    await writeFile(victim, "untouched");
-    const path = join(dir, "base.json");
-    await symlink(victim, path);
-    await writeBaselineFile(path, [KEY_A]);
-    expect(await readFile(victim, "utf8")).toBe("untouched");
-    expect((await stat(path)).isFile()).toBe(true);
-    expect(JSON.parse(await readFile(path, "utf8"))).toMatchObject({
-      keys: [KEY_A],
-    });
-  });
-  it("reports a missing directory without the keys", async () => {
-    const dir = await tempDir();
-    const error = await rejection(writeBaselineFile(join(dir, "no", "base.json"), [KEY_A]));
-    expect(error.message).not.toContain(KEY_A);
-  });
-}
+});

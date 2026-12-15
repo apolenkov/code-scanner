@@ -8,11 +8,6 @@ const responding =
     Promise.resolve(new Response("{}", { status }));
 
 describe("defaultAgwPing", () => {
-  caseStep0001();
-  caseStep0002();
-});
-
-function caseStep0001(): void {
   it("maps a rejected key to auth", async () => {
     const ping = defaultAgwPing(
       {
@@ -24,9 +19,7 @@ function caseStep0001(): void {
     );
     expect(await ping()).toBe("auth");
   });
-}
 
-function caseStep0002(): void {
   it("maps a network failure to unreachable", async () => {
     const failing = (() => Promise.reject(new Error("offline"))) as typeof fetch;
     const ping = defaultAgwPing(
@@ -39,4 +32,4 @@ function caseStep0002(): void {
     );
     expect(await ping()).toBe("unreachable");
   });
-}
+});

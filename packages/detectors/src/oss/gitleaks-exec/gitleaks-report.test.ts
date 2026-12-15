@@ -23,24 +23,21 @@ afterAll(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
+const entryOf = (File: string) => ({
+  RuleID: "generic-api-key",
+  File,
+  StartLine: 1,
+  Match: "synthetic",
+});
+
 const reportOf = (files: readonly string[]): string => {
   const reportPath = join(root, "ancestor.json");
-  writeFileSync(
-    reportPath,
-    JSON.stringify(
-      files.map((File) => ({
-        RuleID: "generic-api-key",
-        File,
-        StartLine: 1,
-        Match: "synthetic",
-      })),
-    ),
-  );
+  writeFileSync(reportPath, JSON.stringify(files.map(entryOf)));
   mkdirSync(join(root, "repo"), { recursive: true });
   return reportPath;
 };
 
-const parsereport_t1 = (): void => {
+describe("parseReport — descriptor reads", () => {
   it("reads the report through one descriptor, never by path twice", () => {
     const reportPath = join(root, "report.json");
     writeFileSync(reportPath, "[]");
@@ -55,40 +52,7 @@ const parsereport_t1 = (): void => {
     expect(vi.mocked(fs.statSync)).not.toHaveBeenCalledWith(reportPath);
     expect(vi.mocked(fs.readFileSync)).not.toHaveBeenCalledWith(reportPath, expect.anything());
   });
-};
 
-const parsereport_t2 = (): void => {
-  it("rejects a report over the size limit before reading it", () => {
-    const reportPath = join(root, "huge.json");
-    // Sparse file: 64 MiB + 1 byte without writing the data.
-    writeFileSync(reportPath, "");
-    fs.truncateSync(reportPath, 64 * 1024 * 1024 + 1);
-
-    expect(() => parseReport(reportPath, root, new Set())).toThrow(RangeError);
-  });
-};
-
-const parsereport_t3 = (): void => {
-  it("keeps findings of a file staged under a case-twin directory spelling", () => {
-    // `Dir/a.txt` and `dir/b.txt` share one staging directory on a
-    // case-insensitive volume; gitleaks reports the spelling on disk.
-    const reportPath = join(root, "twin.json");
-    const entry = (File: string) => ({
-      RuleID: "generic-api-key",
-      File,
-      StartLine: 1,
-      Match: "synthetic",
-    });
-    writeFileSync(reportPath, JSON.stringify([entry("repo/Dir/a.txt"), entry("repo/Dir/b.txt")]));
-    mkdirSync(join(root, "repo"), { recursive: true });
-
-    const byFile = parseReport(reportPath, root, new Set(["Dir/a.txt", "dir/b.txt"]));
-
-    expect([...byFile.keys()].toSorted()).toEqual(["Dir/a.txt", "dir/b.txt"]);
-  });
-};
-
-const parsereport_t4 = (): void => {
   it("rejects a report that grew after fstat", () => {
     const reportPath = join(root, "grown.json");
     writeFileSync(reportPath, "[]");
@@ -99,9 +63,37 @@ const parsereport_t4 = (): void => {
 
     expect(() => parseReport(reportPath, root, new Set())).toThrow(RangeError);
   });
-};
+});
 
-const parsereport_t5 = (): void => {
+describe("parseReport — size limit", () => {
+  it("rejects a report over the size limit before reading it", () => {
+    const reportPath = join(root, "huge.json");
+    // Sparse file: 64 MiB + 1 byte without writing the data.
+    writeFileSync(reportPath, "");
+    fs.truncateSync(reportPath, 64 * 1024 * 1024 + 1);
+
+    expect(() => parseReport(reportPath, root, new Set())).toThrow(RangeError);
+  });
+});
+
+describe("parseReport — case-twin directories", () => {
+  it("keeps findings of a file staged under a case-twin directory spelling", () => {
+    // `Dir/a.txt` and `dir/b.txt` share one staging directory on a
+    // case-insensitive volume; gitleaks reports the spelling on disk.
+    const reportPath = join(root, "twin.json");
+    writeFileSync(
+      reportPath,
+      JSON.stringify([entryOf("repo/Dir/a.txt"), entryOf("repo/Dir/b.txt")]),
+    );
+    mkdirSync(join(root, "repo"), { recursive: true });
+
+    const byFile = parseReport(reportPath, root, new Set(["Dir/a.txt", "dir/b.txt"]));
+
+    expect([...byFile.keys()].toSorted()).toEqual(["Dir/a.txt", "dir/b.txt"]);
+  });
+});
+
+describe("parseReport — case-twin resolution", () => {
   it.each([
     [["Dir/sub/a.txt", "dir/b.txt"], "repo/Dir/b.txt", "dir/b.txt"],
     [["dir/sub/a.txt", "Dir/b.txt"], "repo/dir/b.txt", "Dir/b.txt"],
@@ -113,9 +105,7 @@ const parsereport_t5 = (): void => {
       expect([...byFile.keys()]).toEqual([expected]);
     },
   );
-};
 
-const parsereport_t6 = (): void => {
   it("flags a reported path that matches several case twins instead of dropping it silently", () => {
     const parsed = parseReportDetailed({
       reportPath: reportOf(["repo/DIR/x.txt"]),
@@ -125,13 +115,4 @@ const parsereport_t6 = (): void => {
     expect(parsed.byFile.size).toBe(0);
     expect(parsed.ambiguous).toEqual(["DIR/x.txt"]);
   });
-};
-
-describe("parseReport", () => {
-  parsereport_t1();
-  parsereport_t2();
-  parsereport_t3();
-  parsereport_t4();
-  parsereport_t5();
-  parsereport_t6();
 });

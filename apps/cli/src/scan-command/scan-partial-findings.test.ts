@@ -9,6 +9,7 @@ import { DatabaseSync } from "node:sqlite";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { Io } from "../exit-code/io.js";
 import { main } from "../main.js";
 import { createMutableArray } from "../ui/lifecycle/mutable-collections.js";
 
@@ -45,25 +46,56 @@ describe("scan with a failing name check", () => {
     async () => {
       const root = await mkdtemp(join(tmpdir(), "cli-partial-test-"));
       roots.push(root);
-      const repo = join(root, "repo");
+      const repo = await writePartialRepo(root);
+      // 1 ms is shorter than a worker start: the name check always times out.
+      const config = join(root, "config.json");
+      await writeFile(config, JSON.stringify({ schemaVersion: 1, fioTaskTimeoutMs: 1 }));
       const out = join(root, "report");
-      git(["init", "-q", repo]);
-      await writeFile(
-        join(repo, "config.ts"),
-        `export const t = "${syntheticToken()}";\n// Иванов Иван Иванович\n`,
+      const code = await main(
+        ["scan", repo, "--streams", "oss", "--config", config, "--out", out],
+        makeCliIo(root),
       );
-      await splitStep0003(repo, root, out);
+      expect(code).toBe(1);
+      const findings = await readFile(join(out, "findings.json"), "utf8");
+      expect(findings).toContain("credential-secret");
+      expect(findings).not.toContain(syntheticToken());
+      await assertPartialSummary(out);
+      assertPartialDatabase(out);
     },
     REAL_SCAN_TIMEOUT_MS,
   );
 });
 
-async function splitStep0001(out: string): Promise<void> {
+const writePartialRepo = async (root: string): Promise<string> => {
+  const repo = join(root, "repo");
+  git(["init", "-q", repo]);
+  await writeFile(
+    join(repo, "config.ts"),
+    `export const t = "${syntheticToken()}";\n// Иванов Иван Иванович\n`,
+  );
+  git(["-C", repo, "add", "."]);
+  return repo;
+};
+
+const makeCliIo = (root: string): Io => ({
+  out: () => undefined,
+  err: () => undefined,
+  env: {
+    PATH: process.env.PATH,
+    CODESCAN_HISTORY_PATH: join(root, "history.db"),
+  },
+  isTty: false,
+});
+
+const assertPartialSummary = async (out: string): Promise<void> => {
   const summary = JSON.parse(await readFile(join(out, "summary.json"), "utf8")) as unknown;
   expect(summary).toMatchObject({
     coverage: { oss: { checked: 0, errors: 1 } },
     diagnostics: [{ code: "oss-fio-timeout", path: "config.ts" }],
   });
+};
+
+const assertPartialDatabase = (out: string): void => {
   const db = new DatabaseSync(join(out, "findings.db"), { readOnly: true });
   expect(db.prepare("SELECT kind FROM findings").all()).toEqual([
     expect.objectContaining({ kind: "credential-secret" }),
@@ -75,28 +107,4 @@ async function splitStep0001(out: string): Promise<void> {
     }),
   ]);
   db.close();
-}
-
-async function splitStep0002(code: number, out: string): Promise<void> {
-  expect(code).toBe(1);
-  const findings = await readFile(join(out, "findings.json"), "utf8");
-  expect(findings).toContain("credential-secret");
-  expect(findings).not.toContain(syntheticToken());
-  await splitStep0001(out);
-}
-
-async function splitStep0003(repo: string, root: string, out: string): Promise<void> {
-  git(["-C", repo, "add", "."]);
-  const config = join(root, "config.json");
-  await writeFile(config, JSON.stringify({ schemaVersion: 1, fioTaskTimeoutMs: 1 }));
-  const code = await main(["scan", repo, "--streams", "oss", "--config", config, "--out", out], {
-    out: () => undefined,
-    err: () => undefined,
-    env: {
-      PATH: process.env.PATH,
-      CODESCAN_HISTORY_PATH: join(root, "history.db"),
-    },
-    isTty: false,
-  });
-  await splitStep0002(code, out);
-}
+};

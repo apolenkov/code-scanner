@@ -44,13 +44,7 @@ const ioOf = (): Io & { readonly stderr: MutableArray<string> } => {
 
 const REFUSED = '"piGate": is not a known config key';
 
-describe("unknown settings are refused", () => {
-  caseStep0001();
-  caseStep0002();
-  caseStep0003();
-});
-
-function caseStep0001(): void {
+describe("unknown settings in --config", () => {
   it.each([{ url: "http://127.0.0.1:8009" }, false])(
     "refuses a piGate section (%j) from --config",
     async (piGate) => {
@@ -67,9 +61,9 @@ function caseStep0001(): void {
       expect(await readdir(root)).not.toContain("report");
     },
   );
-}
+});
 
-function caseStep0002(): void {
+describe("unknown settings in the repository config", () => {
   it("refuses a piGate section in the target repository's own file", async () => {
     const { root, repo } = await makeTarget();
     await writeFile(
@@ -85,9 +79,9 @@ function caseStep0002(): void {
     expect(io.stderr.join("")).toContain(REFUSED);
     expect(await readdir(root)).not.toContain("report");
   });
-}
+});
 
-function caseStep0003(): void {
+describe("unknown settings on the command line", () => {
   it.each([
     ["--pi-gate-url", "http://127.0.0.1:8009"],
     ["--pi-gate-threshold", "0.2"],
@@ -101,4 +95,4 @@ function caseStep0003(): void {
     expect(await main(argv, io)).toBe(2);
     expect(io.stderr.join("")).toContain(`Unknown option '${flag[0]}'`);
   });
-}
+});

@@ -108,15 +108,7 @@ export const overrideConfig: Linter.Config[] = [
   // Tests keep type-aware safety and correctness checks, but product-only
   // structure/style budgets must not steer test design or product delivery.
   {
-    files: [
-      "**/*.test.ts",
-      "**/*.test.tsx",
-      "**/*.spec.ts",
-      "**/*.spec.tsx",
-      "**/*.fixture.ts",
-      "**/*.fixture.tsx",
-      "**/__tests__/**",
-    ],
+    files: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx", "**/__tests__/**"],
     // jsx-a11y is registered here because the relaxations below reference its
     // rules by name even outside apps/viewer.
     plugins: { vitest, "jsx-a11y": jsxA11y },
@@ -152,8 +144,7 @@ export const overrideConfig: Linter.Config[] = [
       // quality is behavioral: useful assertions, deterministic isolation and
       // correctness-specific lint, not production structure metrics.
       ...sharedTestContourRules,
-      // Local loopback fixtures assert http:// server behavior; fixtures and
-      // test-utils have no such literals and keep this rule enabled.
+      // Tests assert the behavior of local loopback http:// servers.
       "sonarjs/no-clear-text-protocols": "off",
     },
   },

@@ -16,8 +16,10 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   const real = await importOriginal<typeof import("node:fs/promises")>();
   return { ...real, chmod: vi.fn(real.chmod) };
 });
+
 const fixtures = createMutableArray<Awaited<ReturnType<typeof queueFixture>>>();
 const managers = createMutableArray<ReturnType<typeof createUiRunManager>>();
+
 afterEach(async () => {
   fixtures.forEach((f) => {
     f.waiting.forEach((finish) => {
@@ -33,80 +35,53 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-describe("UI cache permission warning", { timeout: 30_000 }, () => {
-  it("sends one notice per run and keeps capture failures nonfatal", async () => {
-    const f = await queueFixture();
-    fixtures.push(f);
-    const real = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
-    const cacheDir = join(f.root, "cache");
-    vi.mocked(chmod).mockImplementation((path, mode) =>
-      typeof path === "string" && path.startsWith(cacheDir)
-        ? Promise.reject(
-            Object.assign(new Error("synthetic-private-error"), {
-              code: "EPERM",
-            }),
-          )
-        : real.chmod(path, mode),
-    );
-    await splitStep0005(cacheDir);
-  });
-
-  splitStep0004();
-});
-
-interface SplitStep0001Context {
-  readonly deps: Pick<import("@codescan/core").ScanDeps, "cache">;
-  readonly warn: import("vitest").Mock<
-    import("../../../../../node_modules/vitest/dist/chunks/config.d.QBNYCgFU.js").v
-  >;
-  readonly cacheDir: string;
-  readonly central: CentralRun;
-}
-async function splitStep0001(splitContext: SplitStep0001Context): Promise<void> {
-  const { deps, warn, cacheDir, central } = splitContext;
-  await expect(deps.cache.flush()).resolves.toBeUndefined();
-  expect(warn).toHaveBeenCalledExactlyOnceWith(
-    "Cache directory permissions could not be restricted to 0700. Check the cache directory permissions.",
+const failChmodUnder = async (cacheDir: string): Promise<void> => {
+  const real = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+  vi.mocked(chmod).mockImplementation((path, mode) =>
+    typeof path === "string" && path.startsWith(cacheDir)
+      ? Promise.reject(
+          Object.assign(new Error("synthetic-private-error"), {
+            code: "EPERM",
+          }),
+        )
+      : real.chmod(path, mode),
   );
-  await expect(deps.cache.flush()).resolves.toBeUndefined();
-  expect(warn).toHaveBeenCalledTimes(1);
-  const brokenSink = createUiCacheDeps({
-    cacheDir,
-    config: { cacheEnabled: true },
-    central,
-    warn: () => {
-      throw new Error("synthetic-sink-failure");
+};
+
+const mockChmodFailureAt = async (cacheDir: string, code: string): Promise<void> => {
+  const real = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+  vi.mocked(chmod).mockImplementation((path, mode) =>
+    path === cacheDir
+      ? Promise.reject(Object.assign(new Error("synthetic-private-error"), { code }))
+      : real.chmod(path, mode),
+  );
+};
+
+const failingCentral = (): CentralRun =>
+  ({
+    recordCachePermissionsWarning: () => {
+      throw new Error("synthetic-db-failure");
     },
-  });
-  await expect(brokenSink.cache.flush()).resolves.toBeUndefined();
-}
+  }) as unknown as CentralRun;
 
-function splitStep0002(
-  f: Awaited<ReturnType<typeof import("../../test-utils/ui-api/ui-queue-fixture.js").queueFixture>>,
-  id: string,
-  manager: import("../resume/run-manager.js").UiRunManager,
-): void {
-  expect(decodeScanSummary(f.store.getScan(id)?.summary).cachePermissionsWarning).toBe(true);
-  const scan = f.store.getScan(id);
-  if (scan === undefined) throw new Error("expected completed scan");
-  expect(buildScanDetail(uiReadStoreFrom(f.store), manager, scan).cachePermissionsWarning).toBe(
-    true,
+const prepareFailingCacheDir = async (): Promise<string> => {
+  const f = await queueFixture();
+  fixtures.push(f);
+  const cacheDir = join(f.root, "cache");
+  await failChmodUnder(cacheDir);
+  return cacheDir;
+};
+
+const startFailingCacheScan = async (code: string) => {
+  const f = await queueFixture();
+  fixtures.push(f);
+  await f.manager.shutdown();
+  const cacheDir = join(f.root, "cache");
+  await writeFile(
+    join(f.repo, "code-scanner.config.json"),
+    JSON.stringify({ cache: { enabled: true, dir: cacheDir } }),
   );
-  const reopened = openHistory(f.historyPath);
-  try {
-    expect(decodeScanSummary(reopened.getScan(id)?.summary).cachePermissionsWarning).toBe(true);
-    expect(JSON.stringify(reopened.getScan(id)?.summary)).not.toMatch(
-      /synthetic-cache-sensitive-path|synthetic-private-error|EPERM|EACCES/,
-    );
-    expect(JSON.stringify(reopened.getScan(id)?.summary)).not.toContain(f.root);
-  } finally {
-    reopened.close();
-  }
-}
-
-async function splitStep0003(
-  f: Awaited<ReturnType<typeof import("../../test-utils/ui-api/ui-queue-fixture.js").queueFixture>>,
-): Promise<void> {
+  await mockChmodFailureAt(cacheDir, code);
   const warn = vi.fn();
   const manager = createUiRunManager({ ...f.managerOptions, warn });
   managers.push(manager);
@@ -118,47 +93,69 @@ async function splitStep0003(
   await vi.waitFor(() => expect(f.waiting).toHaveLength(1));
   f.waiting[0]?.();
   await vi.waitFor(() => expect(f.store.getScan(id)?.status).toBe("completed"));
-  expect(warn).toHaveBeenCalledExactlyOnceWith(
-    "Cache directory permissions could not be restricted to 0700. Check the cache directory permissions.",
-  );
-  splitStep0002(f, id, manager);
-}
+  return { f, id, manager, warn };
+};
 
-function splitStep0004(): void {
+describe("UI cache permission warning", { timeout: 30_000 }, () => {
+  it("sends one notice per run and keeps capture failures nonfatal", async () => {
+    const cacheDir = await prepareFailingCacheDir();
+    const warn = vi.fn();
+    const deps = createUiCacheDeps({
+      cacheDir,
+      config: { cacheEnabled: true },
+      central: failingCentral(),
+      warn,
+    });
+
+    await expect(deps.cache.flush()).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      "Cache directory permissions could not be restricted to 0700. Check the cache directory permissions.",
+    );
+    await expect(deps.cache.flush()).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("cache permission notice isolation", { timeout: 30_000 }, () => {
+  it("keeps a throwing warning sink nonfatal", async () => {
+    const cacheDir = await prepareFailingCacheDir();
+    const brokenSink = createUiCacheDeps({
+      cacheDir,
+      config: { cacheEnabled: true },
+      central: failingCentral(),
+      warn: () => {
+        throw new Error("synthetic-sink-failure");
+      },
+    });
+
+    await expect(brokenSink.cache.flush()).resolves.toBeUndefined();
+  });
+});
+
+describe("cache permission marker persistence", { timeout: 30_000 }, () => {
   it.each(["EPERM", "EACCES"])(
     "reports %s safely and persists the marker through completion and reopen",
     async (code) => {
-      const f = await queueFixture();
-      fixtures.push(f);
-      await f.manager.shutdown();
-      const cacheDir = join(f.root, "cache");
-      await writeFile(
-        join(f.repo, "code-scanner.config.json"),
-        JSON.stringify({ cache: { enabled: true, dir: cacheDir } }),
+      const { f, id, manager, warn } = await startFailingCacheScan(code);
+      expect(warn).toHaveBeenCalledExactlyOnceWith(
+        "Cache directory permissions could not be restricted to 0700. Check the cache directory permissions.",
       );
-      const real = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
-      vi.mocked(chmod).mockImplementation((path, mode) =>
-        path === cacheDir
-          ? Promise.reject(Object.assign(new Error("synthetic-private-error"), { code }))
-          : real.chmod(path, mode),
+      expect(decodeScanSummary(f.store.getScan(id)?.summary).cachePermissionsWarning).toBe(true);
+      const scan = f.store.getScan(id);
+      if (scan === undefined) throw new Error("expected completed scan");
+      expect(buildScanDetail(uiReadStoreFrom(f.store), manager, scan).cachePermissionsWarning).toBe(
+        true,
       );
-      await splitStep0003(f);
+      const reopened = openHistory(f.historyPath);
+      try {
+        expect(decodeScanSummary(reopened.getScan(id)?.summary).cachePermissionsWarning).toBe(true);
+        expect(JSON.stringify(reopened.getScan(id)?.summary)).not.toMatch(
+          /synthetic-cache-sensitive-path|synthetic-private-error|EPERM|EACCES/,
+        );
+        expect(JSON.stringify(reopened.getScan(id)?.summary)).not.toContain(f.root);
+      } finally {
+        reopened.close();
+      }
     },
   );
-}
-
-async function splitStep0005(cacheDir: string): Promise<void> {
-  const warn = vi.fn();
-  const central = {
-    recordCachePermissionsWarning: () => {
-      throw new Error("synthetic-db-failure");
-    },
-  } as unknown as CentralRun;
-  const deps = createUiCacheDeps({
-    cacheDir,
-    config: { cacheEnabled: true },
-    central,
-    warn,
-  });
-  await splitStep0001({ deps, warn, cacheDir, central });
-}
+});

@@ -166,9 +166,13 @@ const FOLDERS: string[] = [
   "tools/types",
 ];
 
+// Mechanical-split artifacts (`helper-N.fixture.ts`, `part-N.test.ts`,
+// `step-N.ts`, `chunk-N.ts`) hide meaning behind a sequence number. Reject
+// numbered sequence prefixes; ls-lint still enforces kebab-case separately.
+const SEQUENCE_FILE_PREFIX = "(?!^(?:helper|part|step|chunk)-[0-9]+.)";
 const FILE_RULES: StructureRule[] = [
-  { name: "{kebab-case}(.{kebab-case})**.ts" },
-  { name: "{kebab-case}(.{kebab-case})**.tsx" },
+  { name: `${SEQUENCE_FILE_PREFIX}{kebab-case}(.{kebab-case})**.ts` },
+  { name: `${SEQUENCE_FILE_PREFIX}{kebab-case}(.{kebab-case})**.tsx` },
 ];
 
 const parentOf = (path: string): string =>

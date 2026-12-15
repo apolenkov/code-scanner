@@ -4,11 +4,18 @@ import { openHistory } from "@codescan/history";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { forEachSequential } from "../../test-utils/async-fixture/async-fixture.js";
-import { queueFixture } from "../../test-utils/ui-api/ui-queue-fixture.js";
+import { type QueueFixture, queueFixture } from "../../test-utils/ui-api/ui-queue-fixture.js";
+import type { UiScanQueue } from "../cache-warning/dto.js";
 import { createMutableArray } from "../lifecycle/mutable-collections.js";
+import type { StartScanResult } from "./queue-dto.js";
 
-const fixtures = createMutableArray<Awaited<ReturnType<typeof queueFixture>>>();
-const setup = async () => {
+interface QueueScenario extends QueueFixture {
+  readonly queue: UiScanQueue;
+  readonly start: (targetDir?: string) => Promise<StartScanResult>;
+}
+
+const fixtures = createMutableArray<QueueFixture>();
+const setup = async (): Promise<QueueScenario> => {
   const f = await queueFixture();
   fixtures.push(f);
   const start = (targetDir = f.repo) =>
@@ -28,7 +35,7 @@ afterEach(async () => {
   });
 });
 
-describe("UI scan queue lifecycle", { timeout: 30_000 }, () => {
+describe("UI scan queue serial starts", { timeout: 30_000 }, () => {
   it("starts two requests serially and publishes ticket and active scan identities", async () => {
     const f = await setup();
     const first = await f.start();
@@ -53,64 +60,36 @@ describe("UI scan queue lifecycle", { timeout: 30_000 }, () => {
         },
       ],
     });
-    await splitStep0001(f, id);
+    await expectQueuedTicketToStart(f, id);
   });
-
-  splitStep0005();
 });
 
-async function splitStep0001(
-  f: {
-    queue: import("../cache-warning/dto.js").UiScanQueue;
-    start: (targetDir?: string) => Promise<import("./queue-dto.js").StartScanResult>;
-    root: string;
-    repo: string;
-    store: ReturnType<typeof openHistory>;
-    historyPath: string;
-    manager: ReturnType<typeof import("../resume/run-manager.js").createUiRunManager>;
-    managerOptions: import("../resume/run-operations.js").UiRunManagerOptions;
-    closeStore: () => void;
-    waiting: import("../lifecycle/mutable-array.js").MutableArray<() => void>;
-    close: () => Promise<void>;
-  },
-  id: string,
-): Promise<void> {
-  f.waiting[0]?.();
-  await vi.waitFor(() =>
-    expect(f.queue.ticket(id)).toMatchObject({
-      state: "started",
-      scanId: expect.any(String) as unknown,
-    }),
-  );
-  await vi.waitFor(() => expect(f.store.listScans({ limit: 100, offset: 0 })).toHaveLength(2));
-  expect(f.store.listScans({ limit: 100, offset: 0 })).toHaveLength(2);
-  expect(() => f.queue.cancel(id)).toThrow(expect.objectContaining({ code: "not-queued" }));
-}
+describe("UI scan queue capacity and cancellation", { timeout: 30_000 }, () => {
+  it("cancels queued tickets, rejects repeat cancellation, and caps pending tickets at twenty", async () => {
+    const f = await setup();
+    await f.start();
+    const tickets = createMutableArray<string>();
+    await forEachSequential(Array.from({ length: 20 }), async () => {
+      tickets.push(ticketId(await f.start()));
+    });
+    await expect(f.start()).rejects.toMatchObject({ code: "queue-full" });
+    const id = tickets[0];
+    if (id === undefined) throw new Error("expected a pending ticket");
+    f.queue.cancel(id);
+    expect(f.queue.ticket(id)).toEqual({ state: "cancelled" });
+    expect(() => f.queue.cancel(id)).toThrow(expect.objectContaining({ code: "not-queued" }));
+    expect(f.queue.snapshot().items[0]?.position).toBe(1);
+    expect(ticketId(await f.start())).toBeTypeOf("string");
+    expect(f.store.listScans({ limit: 100, offset: 0 })).toHaveLength(1);
+  });
+});
 
-async function splitStep0002(
-  foreign: import("@codescan/history").HistoryStore,
-  f: {
-    queue: import("../cache-warning/dto.js").UiScanQueue;
-    start: (targetDir?: string) => Promise<import("./queue-dto.js").StartScanResult>;
-    root: string;
-    repo: string;
-    store: ReturnType<typeof openHistory>;
-    historyPath: string;
-    manager: ReturnType<typeof import("../resume/run-manager.js").createUiRunManager>;
-    managerOptions: import("../resume/run-operations.js").UiRunManagerOptions;
-    closeStore: () => void;
-    waiting: import("../lifecycle/mutable-array.js").MutableArray<() => void>;
-    close: () => Promise<void>;
-  },
-): Promise<void> {
-  try {
-    await splitStep0006(foreign, f);
-  } finally {
-    foreign.close();
-  }
-}
+describe("UI scan queue foreign lease and shutdown", { timeout: 30_000 }, () => {
+  it("waits for a foreign CLI lease, defers path preflight, and advances past a failed ticket", async () => {
+    const f = await setup();
+    await expectForeignLeaseToGateThenAdvance(f);
+  });
 
-function splitStep0003(): void {
   it("retains pending work on shutdown and never starts it when a foreign lease is released", async () => {
     const f = await setup();
     const foreign = openHistory(f.historyPath);
@@ -127,48 +106,26 @@ function splitStep0003(): void {
       foreign.close();
     }
   });
-}
+});
 
-async function splitStep0004(): Promise<void> {
-  const f = await setup();
-  await f.start();
-  const tickets = createMutableArray<string>();
-  await forEachSequential(Array.from({ length: 20 }), async () => {
-    tickets.push(ticketId(await f.start()));
-  });
-  await expect(f.start()).rejects.toMatchObject({ code: "queue-full" });
-  const id = tickets[0];
-  if (id === undefined) throw new Error("expected a pending ticket");
-  f.queue.cancel(id);
-  expect(f.queue.ticket(id)).toEqual({ state: "cancelled" });
+const expectQueuedTicketToStart = async (f: QueueScenario, id: string): Promise<void> => {
+  f.waiting[0]?.();
+  await vi.waitFor(() =>
+    expect(f.queue.ticket(id)).toMatchObject({
+      state: "started",
+      scanId: expect.any(String) as unknown,
+    }),
+  );
+  await vi.waitFor(() => expect(f.store.listScans({ limit: 100, offset: 0 })).toHaveLength(2));
+  expect(f.store.listScans({ limit: 100, offset: 0 })).toHaveLength(2);
   expect(() => f.queue.cancel(id)).toThrow(expect.objectContaining({ code: "not-queued" }));
-  expect(f.queue.snapshot().items[0]?.position).toBe(1);
-  expect(ticketId(await f.start())).toBeTypeOf("string");
-  expect(f.store.listScans({ limit: 100, offset: 0 })).toHaveLength(1);
-}
+};
 
-function splitStep0005(): void {
-  it("cancels queued tickets, rejects repeat cancellation, and caps pending tickets at twenty", async () => {
-    await splitStep0004();
-  });
-  it("waits for a foreign CLI lease, defers path preflight, and advances past a failed ticket", async () => {
-    const f = await setup();
-    const foreign = openHistory(f.historyPath);
-    await splitStep0002(foreign, f);
-  });
-  splitStep0003();
-}
-
-async function splitStep0006(
-  foreign: import("@codescan/history").HistoryStore,
-  f: SplitType0001,
-): Promise<void> {
-  expect(foreign.acquireRun("foreign-scan", "foreign-owner", 45_000)).toBe("foreign-owner");
-  const badId = ticketId(await f.start(join(f.root, "missing")));
-  const goodId = ticketId(await f.start());
-  expect(f.queue.ticket(goodId)).toEqual({ state: "queued", position: 2 });
-  expect(f.store.listScans({ limit: 100, offset: 0 })).toHaveLength(0);
-  foreign.releaseRun("foreign-owner");
+const expectFailedThenStarted = async (
+  f: QueueScenario,
+  badId: string,
+  goodId: string,
+): Promise<void> => {
   await vi.waitFor(() =>
     expect(f.queue.ticket(badId)).toMatchObject({
       state: "failed",
@@ -180,18 +137,19 @@ async function splitStep0006(
   );
   await vi.waitFor(() => expect(f.queue.ticket(goodId)).toMatchObject({ state: "started" }));
   await vi.waitFor(() => expect(f.waiting).toHaveLength(1));
-}
+};
 
-interface SplitType0001 {
-  queue: import("../cache-warning/dto.js").UiScanQueue;
-  start: (targetDir?: string) => Promise<import("./queue-dto.js").StartScanResult>;
-  root: string;
-  repo: string;
-  store: ReturnType<typeof openHistory>;
-  historyPath: string;
-  manager: ReturnType<typeof import("../resume/run-manager.js").createUiRunManager>;
-  managerOptions: import("../resume/run-operations.js").UiRunManagerOptions;
-  closeStore: () => void;
-  waiting: import("../lifecycle/mutable-array.js").MutableArray<() => void>;
-  close: () => Promise<void>;
-}
+const expectForeignLeaseToGateThenAdvance = async (f: QueueScenario): Promise<void> => {
+  const foreign = openHistory(f.historyPath);
+  try {
+    expect(foreign.acquireRun("foreign-scan", "foreign-owner", 45_000)).toBe("foreign-owner");
+    const badId = ticketId(await f.start(join(f.root, "missing")));
+    const goodId = ticketId(await f.start());
+    expect(f.queue.ticket(goodId)).toEqual({ state: "queued", position: 2 });
+    expect(f.store.listScans({ limit: 100, offset: 0 })).toHaveLength(0);
+    foreign.releaseRun("foreign-owner");
+    await expectFailedThenStarted(f, badId, goodId);
+  } finally {
+    foreign.close();
+  }
+};

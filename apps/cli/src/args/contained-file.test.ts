@@ -72,15 +72,7 @@ afterEach(async () => {
   }
 });
 
-describe("openContainedFile", () => {
-  caseStep0001();
-  caseStep0002();
-  caseStep0003();
-  caseStep0004();
-  caseStep0005();
-});
-
-function caseStep0001(): void {
+describe("openContainedFile — accepted files", () => {
   it("returns a verified handle for an ordinary file under the root", async () => {
     await setup();
     const abs = join(root.get(), "file.txt");
@@ -96,9 +88,7 @@ function caseStep0001(): void {
     expect(await result.handle.readFile()).toEqual(Buffer.from(INSIDE));
     await result.handle.close();
   });
-}
 
-function caseStep0002(): void {
   it("still serves a leaf symlink whose target stays inside the root", async () => {
     await setup();
     await writeFile(join(root.get(), "file.txt"), INSIDE);
@@ -113,6 +103,9 @@ function caseStep0002(): void {
     expect(await result.handle.readFile()).toEqual(Buffer.from(INSIDE));
     await result.handle.close();
   });
+});
+
+describe("openContainedFile — rejection verdicts", () => {
   it("forbids a leaf symlink already pointing outside the root", async () => {
     await setup();
     await symlink(join(outside.get(), "secret.txt"), join(root.get(), "leak.txt"));
@@ -121,9 +114,7 @@ function caseStep0002(): void {
 
     expect(result).toBe("forbidden");
   });
-}
 
-function caseStep0003(): void {
   it("returns missing for an absent path", async () => {
     await setup();
 
@@ -131,9 +122,9 @@ function caseStep0003(): void {
 
     expect(result).toBe("missing");
   });
-}
+});
 
-function caseStep0004(): void {
+describe("openContainedFile — leaf swap race", () => {
   it("refuses a leaf swapped to an outside symlink between realpath and open", async () => {
     await setup();
     const abs = join(root.get(), "file.txt");
@@ -158,9 +149,9 @@ function caseStep0004(): void {
     const retry = await openContainedFile(root.get(), abs);
     expect(retry).toBe("forbidden");
   });
-}
+});
 
-function caseStep0005(): void {
+describe("openContainedFile — ancestor swap race", () => {
   it("refuses an ancestor dir swapped to an outside symlink held through the open", async () => {
     await setup();
     await mkdir(join(root.get(), "sub"));
@@ -186,4 +177,4 @@ function caseStep0005(): void {
     const sent = await readFile(join(outside.get(), "sub", "file.txt"), "utf8");
     expect(sent).toBe(OUTSIDE);
   });
-}
+});

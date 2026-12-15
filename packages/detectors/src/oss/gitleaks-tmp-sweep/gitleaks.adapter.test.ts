@@ -27,7 +27,7 @@ vi.mock("node:fs/promises", async (importOriginal) =>
 const CYRILLIC_FIRST = 0x4_10;
 const CYRILLIC_LAST = 0x4_4f;
 const CP1251_FIRST = 0xc0;
-const cp1251 = (text: string): Buffer =>
+const cp1251Bytes = (text: string): Buffer =>
   Buffer.from(
     Array.from(text).map((char) => {
       const codePoint = char.codePointAt(0) ?? 0;
@@ -83,12 +83,31 @@ const execCapturingStaged = (record: (staged: Buffer) => void): OssExecFileFn =>
   };
 };
 
+const execAssertingStagedRepo =
+  (repo: string): OssExecFileFn =>
+  (_file, args, options) => {
+    expect(options.cwd).not.toBe(repo);
+    expect(args[1]).toBe(".");
+    expect(existsSync(join(options.cwd, "repo/src/tracked.ts"))).toBe(true);
+    expect(existsSync(join(options.cwd, "repo/untracked.env"))).toBe(false);
+    writeFileSync(
+      reportPathOf(args),
+      JSON.stringify(
+        TRACKED_ENTRIES.map((entry) => ({
+          ...entry,
+          File: join(options.cwd, "repo", entry.File),
+        })),
+      ),
+    );
+    return Promise.resolve({ stdout: "", stderr: "" });
+  };
+
 registerCleanup();
 
-const rungitleaksscan_t1 = (): void => {
+describe("runGitleaksScan: staging a cp1251 source", () => {
   it("stages a cp1251 source as UTF-8 so the marker rule matches on its line", async () => {
     const repo = makeTmp();
-    writeRepoFile(repo, "sql/pkg.pkb", cp1251(MARKER_TEXT));
+    writeRepoFile(repo, "sql/pkg.pkb", cp1251Bytes(MARKER_TEXT));
     const staged = vi.fn<(buffer: Buffer) => void>();
     const result = await runGitleaksScan({
       repoRoot: repo,
@@ -105,12 +124,12 @@ const rungitleaksscan_t1 = (): void => {
     expect(finding?.ruleId).toBe("corp-confidentiality-marker");
     expect(finding?.startLine).toBe(3);
   });
-};
+});
 
-const rungitleaksscan_t2 = (): void => {
+describe("runGitleaksScan: staging raw bytes over maxFileBytes", () => {
   it("keeps the raw bytes of a file over maxFileBytes", async () => {
     const repo = makeTmp();
-    const source = cp1251(MARKER_TEXT);
+    const source = cp1251Bytes(MARKER_TEXT);
     writeRepoFile(repo, "sql/pkg.pkb", source);
     const staged = vi.fn<(buffer: Buffer) => void>();
     const result = await runGitleaksScan({
@@ -124,12 +143,12 @@ const rungitleaksscan_t2 = (): void => {
     expect(result.ok).toBe(true);
     expect(staged.mock.calls[0]?.[0]?.equals(source)).toBe(true);
   });
-};
+});
 
-const rungitleaksscan_t3 = (): void => {
+describe("runGitleaksScan: file grown since fstat", () => {
   it("reads at most maxFileBytes + 1 of a file grown since fstat and stages it raw", async () => {
     const repo = makeTmp();
-    const source = cp1251(MARKER_TEXT);
+    const source = cp1251Bytes(MARKER_TEXT);
     writeRepoFile(repo, "sql/pkg.pkb", source);
     const maxFileBytes = source.byteLength - 1;
     fsMock.setGrownSize(source.byteLength);
@@ -151,28 +170,9 @@ const rungitleaksscan_t3 = (): void => {
     expect(fsMock.readRequested()).toBe(maxFileBytes + 1);
     expect(staged.mock.calls[0]?.[0]?.equals(source)).toBe(true);
   });
-};
+});
 
-const execAssertingStagedRepo =
-  (repo: string): OssExecFileFn =>
-  (_file, args, options) => {
-    expect(options.cwd).not.toBe(repo);
-    expect(args[1]).toBe(".");
-    expect(existsSync(join(options.cwd, "repo/src/tracked.ts"))).toBe(true);
-    expect(existsSync(join(options.cwd, "repo/untracked.env"))).toBe(false);
-    writeFileSync(
-      reportPathOf(args),
-      JSON.stringify(
-        TRACKED_ENTRIES.map((entry) => ({
-          ...entry,
-          File: join(options.cwd, "repo", entry.File),
-        })),
-      ),
-    );
-    return Promise.resolve({ stdout: "", stderr: "" });
-  };
-
-const rungitleaksscan_t4 = (): void => {
+describe("runGitleaksScan: grouping findings by tracked files", () => {
   it("groups findings by tracked files, untracked are dropped", async () => {
     const repo = makeTmp();
     writeRepoFile(repo, "src/tracked.ts", "api.northwind.example\n");
@@ -193,9 +193,9 @@ const rungitleaksscan_t4 = (): void => {
     expect(finding?.kind).toBe("internal-domain");
     expect(finding?.startLine).toBe(3);
   });
-};
+});
 
-const rungitleaksscan_t5 = (): void => {
+describe("runGitleaksScan: case-sensitive path matching", () => {
   it("preserves case when matching reported paths", async () => {
     const repo = makeTmp();
     writeRepoFile(repo, "Case/Tracked.ts");
@@ -221,9 +221,9 @@ const rungitleaksscan_t5 = (): void => {
     expect(result.ok).toBe(true);
     if (result.ok) expect([...result.byFile.keys()]).toEqual([]);
   });
-};
+});
 
-const rungitleaksscan_t6 = (): void => {
+describe("runGitleaksScan: symlinked temp directory", () => {
   it("matches absolute report paths through a symlinked temp directory", async () => {
     const repo = makeTmp();
     writeRepoFile(repo, "tracked.ts");
@@ -254,9 +254,9 @@ const rungitleaksscan_t6 = (): void => {
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.byFile.has("tracked.ts")).toBe(true);
   });
-};
+});
 
-const rungitleaksscan_t7 = (): void => {
+describe("runGitleaksScan: credential-secret rule mapping", () => {
   it("RuleID without a corp prefix → credential-secret", async () => {
     const repo = makeTmp();
     writeRepoFile(repo, "docs/doc.md");
@@ -269,9 +269,9 @@ const rungitleaksscan_t7 = (): void => {
     });
     expect(result.ok && result.byFile.get("docs/doc.md")?.[0]?.kind).toBe("credential-secret");
   });
-};
+});
 
-const rungitleaksscan_t8 = (): void => {
+describe("runGitleaksScan: confidentiality-marker rule mapping", () => {
   it("corp-confidentiality-marker → confidentiality-marker", async () => {
     const repo = makeTmp();
     writeRepoFile(repo, "docs/doc.md");
@@ -291,9 +291,9 @@ const rungitleaksscan_t8 = (): void => {
     });
     expect(result.ok && result.byFile.get("docs/doc.md")?.[0]?.kind).toBe("confidentiality-marker");
   });
-};
+});
 
-const rungitleaksscan_t9 = (): void => {
+describe("runGitleaksScan: allowlisted corporate rule IDs", () => {
   it("preserves only allowlisted corporate rule IDs", async () => {
     const repo = makeTmp();
     writeRepoFile(repo, "docs/doc.md");
@@ -321,9 +321,9 @@ const rungitleaksscan_t9 = (): void => {
       ["corp-internal-domain", "corp-confidentiality-marker", undefined],
     );
   });
-};
+});
 
-const rungitleaksscan_t10 = (): void => {
+describe("runGitleaksScan: spawn and exit errors", () => {
   it("binary ENOENT → oss-gitleaks-spawn", async () => {
     const repo = makeTmp();
     const enoent: OssExecFileFn = () =>
@@ -337,9 +337,7 @@ const rungitleaksscan_t10 = (): void => {
     });
     expect(result).toEqual({ ok: false, code: "oss-gitleaks-spawn" });
   });
-};
 
-const rungitleaksscan_t11 = (): void => {
   it("other exit → oss-gitleaks-exit", async () => {
     const repo = makeTmp();
     const failing: OssExecFileFn = () => Promise.reject(new Error("exit 1"));
@@ -352,9 +350,9 @@ const rungitleaksscan_t11 = (): void => {
     });
     expect(result).toEqual({ ok: false, code: "oss-gitleaks-exit" });
   });
-};
+});
 
-const rungitleaksscan_t12 = (): void => {
+describe("runGitleaksScan: report parsing failures", () => {
   it("broken report JSON → oss-gitleaks-report-parse", async () => {
     const repo = makeTmp();
     const badJson: OssExecFileFn = (_file, args) => {
@@ -370,9 +368,9 @@ const rungitleaksscan_t12 = (): void => {
     });
     expect(result).toEqual({ ok: false, code: "oss-gitleaks-report-parse" });
   });
-};
+});
 
-const rungitleaksscan_t13 = (): void => {
+describe("runGitleaksScan: report over the size limit", () => {
   it("a report over the size limit → oss-gitleaks-report-parse without parsing it", async () => {
     const repo = makeTmp();
     // Valid JSON (an empty array padded with blanks): only the size limit
@@ -390,20 +388,4 @@ const rungitleaksscan_t13 = (): void => {
     });
     expect(result).toEqual({ ok: false, code: "oss-gitleaks-report-parse" });
   });
-};
-
-describe("runGitleaksScan", () => {
-  rungitleaksscan_t1();
-  rungitleaksscan_t2();
-  rungitleaksscan_t3();
-  rungitleaksscan_t4();
-  rungitleaksscan_t5();
-  rungitleaksscan_t6();
-  rungitleaksscan_t7();
-  rungitleaksscan_t8();
-  rungitleaksscan_t9();
-  rungitleaksscan_t10();
-  rungitleaksscan_t11();
-  rungitleaksscan_t12();
-  rungitleaksscan_t13();
 });
