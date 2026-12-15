@@ -158,11 +158,9 @@ describe("sweepStaleTempDirs: removing registered dirs and retrying on forced ex
     fsSpy.rmOptions.mockClear();
     removeLiveTempDirsSync();
     expect(existsSync(dir)).toBe(false);
-    expect(
-      fsSpy.rmOptions.mock.calls.some(([options]) =>
-        Boolean(options && typeof options === "object" && "maxRetries" in options),
-      ),
-    ).toBe(true);
+    expect(fsSpy.rmOptions).toHaveBeenCalledWith(
+      expect.objectContaining({ maxRetries: 3, retryDelay: 50 }),
+    );
   });
 });
 

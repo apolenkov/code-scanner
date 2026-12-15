@@ -6,11 +6,10 @@ import simpleImportSort from "eslint-plugin-simple-import-sort";
 import sonarjs from "eslint-plugin-sonarjs";
 import tseslint from "typescript-eslint";
 
-// Names produced by mechanical test splitting (sequence suffixes such as 0001
-// or the generated case/copy prefixes) hide meaning behind numbers. The
-// pattern accepts ordinary names and rejects those forms.
-const mechanicalSplitNamePattern =
-  "^(?!.*(?:split(?:Step|Context|Object|Array)|Split(?:Type|Step|Object|Array)|case(?:Step|Setup|Const)))(?!.*_t[0-9]+$)(?!.*[0-9]{3,}$).*$";
+// Names produced by mechanical test splitting (a generated prefix, a zero-padded
+// sequence number or a _t1 suffix) hide meaning behind numbers. Only a whole
+// generated name is rejected: splitContextLines and MAX_1024 stay valid.
+const mechanicalSplitNamePattern = String.raw`^(?!(?:[Ss]plit|[Cc]ase)(?:Step|Context|Object|Array|Type|Setup|Const)\d*(?:Context|Type)?$)(?!.*(?:_t\d+|[A-Za-z]0\d{2,})$).*$`;
 
 export const standardConfig = defineConfig(
   {
