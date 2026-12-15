@@ -129,16 +129,12 @@ const emitProgress = (
   return snapshot;
 };
 
-const bumpCounter = (counter: Counter, status: StreamStatus, files: number): void => {
-  if (status === "checked") {
-    counter.checked += files;
-    return;
-  }
-  if (status === "error") {
-    counter.errors += files;
-    return;
-  }
-  counter.skipped += files;
+type CounterKey = keyof Counter;
+
+const counterKey = (status: StreamStatus): CounterKey => {
+  if (status === "checked") return "checked";
+  if (status === "error") return "errors";
+  return "skipped";
 };
 
 interface StatusUpdateRequest {
@@ -156,9 +152,9 @@ const updateTrackedStatus = (request: StatusUpdateRequest): void => {
   const counter = state.counters.get(id);
   if (counter !== undefined && previous !== status) {
     if (previous !== undefined) {
-      bumpCounter(counter, reportedStatus(request.group, previous), -request.files);
+      counter[counterKey(reportedStatus(request.group, previous))] -= request.files;
     }
-    bumpCounter(counter, reportedStatus(request.group, status), request.files);
+    counter[counterKey(reportedStatus(request.group, status))] += request.files;
   }
   statuses.set(id, status);
 };
@@ -220,7 +216,7 @@ const completeGroup = (
   scan: GroupScan,
   streams: readonly DetectorId[],
   state: TrackerState,
-): void => {
+): number => {
   const key = scan.group.canonical.path;
   const statuses = state.groupStatuses.get(key) ?? new Map<DetectorId, StreamStatus>();
   const wasComplete = isGroupComplete(streams, statuses, state.piDecided.has(key));
@@ -229,33 +225,31 @@ const completeGroup = (
   state.groupStatuses.set(key, statuses);
   if (piDecidedWithoutCall(scan)) state.piDecided.add(key);
   const isComplete = isGroupComplete(streams, statuses, state.piDecided.has(key));
-  if (isComplete !== wasComplete) {
-    state.done += isComplete ? 1 : -1;
-  }
+  if (isComplete === wasComplete) return 0;
+  return isComplete ? 1 : -1;
 };
 
 const beginState = (state: TrackerState, input: BeginProgressInput): void => {
-  state.total = input.total;
-  if (input.files !== undefined) state.files = input.files;
-  state.counters.forEach((counter) => {
+  for (const counter of state.counters.values()) {
     counter.skipped += input.readSkipped;
     counter.errors += input.readErrors ?? 0;
-  });
-  state.phase = "scan";
+  }
 };
+
+const initialTrackerState = (streams: readonly DetectorId[]): TrackerState => ({
+  counters: new Map(streams.map((id) => [id, zeroCounter()])),
+  groupStatuses: new Map(),
+  piDecided: new Set(),
+  done: 0,
+  total: 0,
+  phase: "discover",
+});
 
 export const createProgressTracker = (
   streams: readonly DetectorId[],
   onProgress: ((progress: ScanProgress) => void) | undefined,
 ): ProgressTracker => {
-  const state: TrackerState = {
-    counters: new Map(streams.map((id) => [id, zeroCounter()])),
-    groupStatuses: new Map(),
-    piDecided: new Set(),
-    done: 0,
-    total: 0,
-    phase: "discover",
-  };
+  const state = initialTrackerState(streams);
   const emit = (): ScanProgress => emitProgress(state, onProgress);
   return {
     enter: (phase) => {
@@ -263,11 +257,14 @@ export const createProgressTracker = (
       return emit();
     },
     begin: (input) => {
+      state.total = input.total;
+      state.phase = "scan";
+      if (input.files !== undefined) state.files = input.files;
       beginState(state, input);
       return emit();
     },
     complete: (scan) => {
-      completeGroup(scan, streams, state);
+      state.done += completeGroup(scan, streams, state);
       return emit();
     },
   };

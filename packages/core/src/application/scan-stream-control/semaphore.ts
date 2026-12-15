@@ -20,24 +20,26 @@ interface SemState {
  * the array bounded without a per-release O(n) shift. */
 const COMPACT_HEAD = 256;
 
+interface ReleaseResult {
+  readonly next: (() => void) | undefined;
+  readonly head: number;
+  readonly available: number;
+}
+
 /** Hand the freed slot to the oldest waiter, or free it back to the
  * pool when the queue is drained. `head` only ever advances over
  * pushed entries, so a defined slot is always a real waiter. */
-const release = (state: SemState): void => {
+const release = (state: SemState): ReleaseResult => {
   const next = state.queue[state.head];
   if (next === undefined) {
-    state.available += 1;
-    return;
+    return { next: undefined, head: state.head, available: state.available + 1 };
   }
-  state.head += 1;
-  if (
-    state.head === state.queue.length ||
-    (state.head >= COMPACT_HEAD && state.head * 2 > state.queue.length)
-  ) {
-    state.queue.splice(0, state.head);
-    state.head = 0;
+  let head = state.head + 1;
+  if (head === state.queue.length || (head >= COMPACT_HEAD && head * 2 > state.queue.length)) {
+    state.queue.splice(0, head);
+    head = 0;
   }
-  next();
+  return { next, head, available: state.available };
 };
 
 export const createSemaphore = (limit: number): Semaphore => {
@@ -58,7 +60,10 @@ export const createSemaphore = (limit: number): Semaphore => {
       try {
         return await fn();
       } finally {
-        release(state);
+        const released = release(state);
+        state.head = released.head;
+        state.available = released.available;
+        released.next?.();
       }
     },
   };

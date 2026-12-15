@@ -103,15 +103,6 @@ const KIB = 1024;
 const MAX_REPORT_MIB = 64;
 const MAX_REPORT_BYTES = MAX_REPORT_MIB * KIB * KIB;
 
-/** One open, then fstat and a bounded read through the same descriptor: a
- * path-based stat followed by a path-based read could be raced by a swap. */
-interface ReadCursor {
-  readonly fd: number;
-  readonly buffer: Buffer;
-  readonly size: number;
-  readonly total: number;
-}
-
 const finishRead = (buffer: Buffer, total: number, size: number): string => {
   if (total > size) {
     throw new RangeError("gitleaks report grew while being read");
@@ -119,15 +110,14 @@ const finishRead = (buffer: Buffer, total: number, size: number): string => {
   return buffer.toString("utf8", 0, total);
 };
 
-const readRemainder = (cursor: ReadCursor): string => {
-  const { fd, buffer, size, total } = cursor;
-  if (total >= buffer.length) {
-    return finishRead(buffer, total, size);
+const readAll = (fd: number, buffer: Buffer): number => {
+  let total = 0;
+  while (total < buffer.length) {
+    const count = readSync(fd, buffer, total, buffer.length - total, null);
+    if (count === 0) break;
+    total += count;
   }
-  const count = readSync(fd, buffer, total, buffer.length - total, null);
-  return count === 0
-    ? finishRead(buffer, total, size)
-    : readRemainder({ fd, buffer, size, total: total + count });
+  return total;
 };
 
 const readBoundedReport = (reportPath: string): string => {
@@ -139,7 +129,7 @@ const readBoundedReport = (reportPath: string): string => {
     }
     // One spare byte proves the file grew past the size seen by fstat.
     const buffer = Buffer.allocUnsafe(size + 1);
-    return readRemainder({ fd, buffer, size, total: 0 });
+    return finishRead(buffer, readAll(fd, buffer), size);
   } finally {
     closeSync(fd);
   }

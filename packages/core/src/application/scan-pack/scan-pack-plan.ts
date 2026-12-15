@@ -58,33 +58,6 @@ export const needsBatchScan = (request: BatchScanRequest): boolean => {
 };
 
 interface PackableRequest {
-  readonly group: DedupeGroup;
-  readonly streams: readonly BatchStream[];
-  readonly maxItem: number;
-  readonly piEligible: ReadonlySet<string>;
-  readonly scope: DispatchScope;
-}
-
-/** A group joins a pack when at least one stream still needs it and it
- * fits the smallest per-item budget of the streams. */
-const packable = (request: PackableRequest): boolean =>
-  request.group.canonical.sizeBytes <= request.maxItem &&
-  request.streams.some((stream) =>
-    needsBatchScan({
-      group: request.group,
-      stream,
-      piEligible: request.piEligible,
-      scope: request.scope,
-    }),
-  );
-
-interface PackPlanState {
-  readonly units: number[][];
-  unit: number[];
-  bytes: number;
-}
-
-interface PackPlanRequest {
   readonly streams: readonly BatchStream[];
   readonly maxItem: number;
   readonly maxBatch: number;
@@ -92,46 +65,18 @@ interface PackPlanRequest {
   readonly scope: DispatchScope;
 }
 
-const addPackable = (
-  state: PackPlanState,
-  entry: readonly [number, DedupeGroup],
-  request: PackPlanRequest,
-): void => {
-  const [index, group] = entry;
-  const { sizeBytes } = group.canonical;
-  if (
-    state.unit.length > 0 &&
-    (state.bytes + sizeBytes > request.maxBatch || state.unit.length >= MAX_PACK_MEMBERS)
-  ) {
-    state.unit = [];
-    state.bytes = 0;
-  }
-  if (state.unit.length === 0) {
-    state.units.push(state.unit);
-  }
-  state.unit.push(index);
-  state.bytes += sizeBytes;
-};
-
-const planStep = (
-  state: PackPlanState,
-  entry: readonly [number, DedupeGroup],
-  request: PackPlanRequest,
-): void => {
-  const [index, group] = entry;
-  const canPack = packable({
-    group,
-    streams: request.streams,
-    maxItem: request.maxItem,
-    piEligible: request.piEligible,
-    scope: request.scope,
-  });
-  if (!canPack) {
-    state.units.push([index]);
-    return;
-  }
-  addPackable(state, entry, request);
-};
+/** A group joins a pack when at least one stream still needs it and it
+ * fits the smallest per-item budget of the streams. */
+const packable = (group: DedupeGroup, request: PackableRequest): boolean =>
+  group.canonical.sizeBytes <= request.maxItem &&
+  request.streams.some((stream) =>
+    needsBatchScan({
+      group,
+      stream,
+      piEligible: request.piEligible,
+      scope: request.scope,
+    }),
+  );
 
 /**
  * Dispatch units as arrays of indices into `groups`: greedy in group
@@ -148,15 +93,47 @@ export interface PlanUnitsRequest {
   readonly scope: DispatchScope;
 }
 
+interface PackCursor {
+  readonly unit: number[];
+  readonly bytes: number;
+}
+
+interface PlanGroupRequest {
+  readonly index: number;
+  readonly group: DedupeGroup;
+  readonly units: number[][];
+  readonly cursor: PackCursor;
+  readonly request: PackableRequest;
+}
+
+const nextCursor = (cursor: PackCursor, sizeBytes: number, maxBatch: number): PackCursor =>
+  cursor.unit.length > 0 &&
+  (cursor.bytes + sizeBytes > maxBatch || cursor.unit.length >= MAX_PACK_MEMBERS)
+    ? { unit: [], bytes: 0 }
+    : cursor;
+
+const planGroup = (input: PlanGroupRequest): PackCursor => {
+  if (!packable(input.group, input.request)) {
+    input.units.push([input.index]);
+    return input.cursor;
+  }
+  const { sizeBytes } = input.group.canonical;
+  const cursor = nextCursor(input.cursor, sizeBytes, input.request.maxBatch);
+  if (cursor.unit.length === 0) input.units.push(cursor.unit);
+  cursor.unit.push(input.index);
+  return { unit: cursor.unit, bytes: cursor.bytes + sizeBytes };
+};
+
 export const planUnits = (input: PlanUnitsRequest): readonly (readonly number[])[] => {
   const { groups, streams, piEligible, scope } = input;
   if (streams.length === 0) return groups.map((_, index) => [index]);
   const maxItem = Math.min(...streams.map(({ batching }) => batching.maxItemBytes));
   const maxBatch = Math.min(...streams.map(({ batching }) => batching.maxBatchBytes));
-  const request: PackPlanRequest = { streams, maxItem, maxBatch, piEligible, scope };
-  const state: PackPlanState = { units: [], unit: [], bytes: 0 };
-  groups.forEach((group, index) => {
-    planStep(state, [index, group], request);
-  });
-  return state.units;
+  const request: PackableRequest = { streams, maxItem, maxBatch, piEligible, scope };
+  const units: number[][] = [];
+  let cursor: PackCursor = { unit: [], bytes: 0 };
+  for (const [index, group] of groups.entries()) {
+    cursor = planGroup({ index, group, units, cursor, request });
+  }
+  return units;
 };

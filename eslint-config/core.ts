@@ -130,15 +130,14 @@ export const coreConfig: Linter.Config[] = [
       ],
       "unused-imports/no-unused-imports": "error",
 
-      // Immutability regime (functional/immutable-by-default standard):
-      // prefer-const forbids a never-reassigned `let`, no-var bans
-      // function-scoped `var`, and no-param-reassign forbids parameter
-      // rebinding. The ban on module-level `let`/`var` (no-restricted-syntax,
-      // with per-site justified survivors) lives in
-      // eslint-config/immutability.ts.
+      // Local mutable state inside functions is allowed; prefer-const forbids a
+      // never-reassigned `let`, no-var bans `var`, and no-param-reassign forbids
+      // reassigning parameters and their properties. The ban on module-level
+      // `let`/`var` (no-restricted-syntax, with per-site justified survivors)
+      // lives in eslint-config/immutability.ts.
       "prefer-const": "error",
       "no-var": "error",
-      "no-param-reassign": ["error", { props: false }],
+      "no-param-reassign": ["error", { props: true }],
 
       // ESLint core rules
       "prefer-rest-params": "error",

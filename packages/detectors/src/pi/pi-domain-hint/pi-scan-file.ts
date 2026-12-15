@@ -84,26 +84,6 @@ const addUsage = (sum: TokenUsage, used: TokenUsage | undefined): TokenUsage => 
   attempts: (sum.attempts ?? 0) + (used?.attempts ?? 1),
 });
 
-interface WindowState {
-  readonly findings: RawFindingInput[];
-  readonly diagnostics: ScanDiagnostic[];
-  usage: TokenUsage;
-  stopped: DetectorResult | undefined;
-}
-
-const mergeWindow = (
-  state: WindowState,
-  result: Extract<DetectorResult, { status: "ok" }>,
-): void => {
-  result.findings.forEach((finding) => {
-    state.findings.push(finding);
-  });
-  (result.diagnostics ?? []).forEach((diagnostic) => {
-    state.diagnostics.push(diagnostic);
-  });
-  state.usage = addUsage(state.usage, result.usage);
-};
-
 /** A cancelled run still returns the findings of windows already checked;
  * without any it stays the ordinary skipped cancellation result. */
 const abortedResult = (tally: WindowTally): DetectorResult => {
@@ -158,48 +138,30 @@ const stoppedResult = (
     ? stoppedSkipped(input, tally, result)
     : stoppedFailure(tally, result);
 
-const scanNextWindow = async (
-  state: WindowState,
-  window: PiWindow,
-  target: ScanTarget,
-): Promise<void> => {
-  if (state.stopped !== undefined) {
-    return;
-  }
-  if (hasBeenCancelled(target.input)) {
-    state.stopped = abortedResult(state);
-    return;
-  }
-  const result = await scanWindow(target, window);
-  if (result.status !== "ok") {
-    state.stopped = stoppedResult(target.input, state, result);
-    return;
-  }
-  mergeWindow(state, result);
-};
-
 const scanWindowed = async (
   target: ScanTarget,
   windows: readonly PiWindow[],
 ): Promise<DetectorResult> => {
-  const state: WindowState = {
-    findings: [],
-    diagnostics: [],
-    usage: { input: 0, output: 0, attempts: 0 },
-    stopped: undefined,
-  };
-  await windows.reduce(
-    (previous, window) => previous.then(() => scanNextWindow(state, window, target)),
-    Promise.resolve(),
-  );
-  if (state.stopped !== undefined) {
-    return state.stopped;
+  const findings: RawFindingInput[] = [];
+  const diagnostics: ScanDiagnostic[] = [];
+  let usage: TokenUsage = { input: 0, output: 0, attempts: 0 };
+  for (const window of windows) {
+    if (hasBeenCancelled(target.input)) {
+      return abortedResult({ findings, diagnostics, usage });
+    }
+    const result = await scanWindow(target, window);
+    if (result.status !== "ok") {
+      return stoppedResult(target.input, { findings, diagnostics, usage }, result);
+    }
+    result.findings.forEach((finding) => findings.push(finding));
+    (result.diagnostics ?? []).forEach((diagnostic) => diagnostics.push(diagnostic));
+    usage = addUsage(usage, result.usage);
   }
   return {
     status: "ok",
-    findings: state.findings,
-    diagnostics: [...state.diagnostics, windowedDiagnostic(windows.length)],
-    usage: state.usage,
+    findings,
+    diagnostics: [...diagnostics, windowedDiagnostic(windows.length)],
+    usage,
   };
 };
 

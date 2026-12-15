@@ -29,11 +29,6 @@ interface OpenRequest {
   length: number;
 }
 
-interface PackState {
-  readonly sealed: PackedRequest[];
-  readonly open: OpenRequest;
-}
-
 const emptyOpen = (): OpenRequest => ({ parts: [], members: [], length: 0 });
 
 const seal = (open: OpenRequest): PackedRequest => ({
@@ -41,26 +36,14 @@ const seal = (open: OpenRequest): PackedRequest => ({
   members: open.members,
 });
 
-const flush = (state: PackState): void => {
-  if (state.open.parts.length === 0) return;
-  state.sealed.push(seal(state.open));
-  state.open.parts = [];
-  state.open.members = [];
-  state.open.length = 0;
-};
+const gapBefore = (open: OpenRequest): number =>
+  open.parts.length === 0 ? 0 : AGW_PACK_SEPARATOR.length;
 
-const addPackedItem = (
-  state: PackState,
-  item: { readonly index: number; readonly text: string },
-  limit: number,
-): void => {
-  const gap = state.open.parts.length === 0 ? 0 : AGW_PACK_SEPARATOR.length;
-  if (state.open.length + gap + item.text.length > limit) flush(state);
-  const start = state.open.parts.length === 0 ? 0 : state.open.length + AGW_PACK_SEPARATOR.length;
-  state.open.parts.push(item.text);
-  state.open.members.push({ index: item.index, start, end: start + item.text.length });
-  state.open.length = start + item.text.length;
-};
+const startOf = (open: OpenRequest): number =>
+  open.parts.length === 0 ? 0 : open.length + AGW_PACK_SEPARATOR.length;
+
+const shouldSeal = (open: OpenRequest, textLength: number, limit: number): boolean =>
+  open.parts.length > 0 && open.length + gapBefore(open) + textLength > limit;
 
 /** Greedy in-order packing: a member joins the open request while the
  * packed text stays within `limit` UTF-16 units. Deterministic — the
@@ -69,12 +52,20 @@ export const packTexts = (
   items: readonly { readonly index: number; readonly text: string }[],
   limit: number,
 ): readonly PackedRequest[] => {
-  const state: PackState = { sealed: [], open: emptyOpen() };
-  items.forEach((item) => {
-    addPackedItem(state, item, limit);
-  });
-  flush(state);
-  return state.sealed;
+  const sealed: PackedRequest[] = [];
+  let open = emptyOpen();
+  for (const item of items) {
+    if (shouldSeal(open, item.text.length, limit)) {
+      sealed.push(seal(open));
+      open = emptyOpen();
+    }
+    const start = startOf(open);
+    open.parts.push(item.text);
+    open.members.push({ index: item.index, start, end: start + item.text.length });
+    open.length = start + item.text.length;
+  }
+  if (open.parts.length > 0) sealed.push(seal(open));
+  return sealed;
 };
 
 /** Entities per member with offsets rebased to the member text, plus the

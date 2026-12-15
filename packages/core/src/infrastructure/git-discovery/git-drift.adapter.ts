@@ -93,7 +93,6 @@ interface StatusClasses {
 interface StatusState {
   readonly deleted: Set<string>;
   readonly changed: Set<string>;
-  skipNext: boolean;
 }
 
 const isDeletedStatus = (indexCode: string, worktreeCode: string): boolean =>
@@ -105,12 +104,9 @@ const isModifiedStatus = (indexCode: string, worktreeCode: string): boolean =>
 const hasSecondField = (indexCode: string, worktreeCode: string): boolean =>
   SECOND_FIELD_STATUS_CODES.has(indexCode) || SECOND_FIELD_STATUS_CODES.has(worktreeCode);
 
-const recordStatus = (record: string, state: StatusState): void => {
-  if (state.skipNext) {
-    state.skipNext = false;
-    return;
-  }
-  if (record.length === 0) return;
+const recordStatus = (record: string, state: StatusState, skipNext: boolean): boolean => {
+  if (skipNext) return false;
+  if (record.length === 0) return false;
   const match = STATUS_RECORD_PATTERN.exec(record);
   if (match === null) {
     throw unparseableRecord("status", record);
@@ -124,13 +120,14 @@ const recordStatus = (record: string, state: StatusState): void => {
   } else if (isModifiedStatus(indexCode, worktreeCode)) {
     state.changed.add(statusPath);
   }
-  state.skipNext = hasSecondField(indexCode, worktreeCode);
+  return hasSecondField(indexCode, worktreeCode);
 };
 
 const parseStatusOutput = (stdout: string): StatusClasses => {
-  const state: StatusState = { deleted: new Set(), changed: new Set(), skipNext: false };
+  const state: StatusState = { deleted: new Set(), changed: new Set() };
+  let skipNext = false;
   stdout.split(RECORD_SEPARATOR).forEach((record) => {
-    recordStatus(record, state);
+    skipNext = recordStatus(record, state, skipNext);
   });
   return { deleted: state.deleted, changed: state.changed };
 };

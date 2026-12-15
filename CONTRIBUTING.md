@@ -90,10 +90,16 @@ Pre-push проверяет commitlint сообщений коммитов от 
 `pnpm lint` запускает ESLint со строгим стандартом TypeScript
 (`strictTypeChecked`, `stylisticTypeChecked`, плагины `functional`, `sonarjs`,
 `simple-import-sort`, `project-structure`), проход с `--no-inline-config`,
-`ls-lint` и проверку дерева папок. Встроенные `eslint-disable`, `@ts-ignore`
-и `prettier-ignore` запрещены (`noInlineConfig`); исключения — только в
-`eslint-config/exceptions.ts` с причиной. Prettier (`prettier.config.ts`) —
-ширина 100. История подавлений — [ADR 0007](docs/adr/0007-lint-suppression-guard.md).
+`ls-lint` и проверку дерева папок. Внутри функций разрешены циклы, `let` и
+изменение локальных массивов, `Map` и `Set`; `functional/no-loop-statements`
+и `functional/immutable-data` не включены, `functional/no-let` включён с
+`allowInFunctions: true`. Запрещены `let` и `var` на верхнем уровне модуля,
+присваивание параметрам и их полям (`no-param-reassign` с `props: true`),
+классы и `this`. Встроенные `eslint-disable`, `@ts-ignore`
+и `prettier-ignore` запрещены (`noInlineConfig`); точечные исключения — только
+в `eslint-config/exceptions.ts` с причиной, и остаются они лишь для требований
+внешних инструментов. Prettier (`prettier.config.ts`) — ширина 100. История
+подавлений — [ADR 0007](docs/adr/0007-lint-suppression-guard.md).
 
 `@ts-expect-error` допустима только в тестах и их вспомогательных файлах для
 отрицательной проверки типов; объяснение должно быть не короче 10 символов.

@@ -2,10 +2,10 @@
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
-// OpenSpec change local-mutable-state, capability repository-checks: a `let`
-// inside a function is local state and stays allowed; module-level state and
-// `var` are rejected. Every case runs on a file of each part of the config,
-// so a rule narrowed in one part only is caught.
+// Repository mutable-state policy: inside functions loops, `let` and local
+// array/Map/Set mutation are allowed; module-level state, parameter
+// reassignment and `var` are rejected. Every case runs on a file of each part
+// of the config, so a rule narrowed in one part only is caught.
 
 const eslint = new ESLint();
 // Real files: typed linting needs a path the TypeScript project knows. Their
@@ -77,5 +77,25 @@ describe.each(sources)("mutable state policy in %s", (source) => {
       source,
     );
     expect(rules).toContain("no-var");
+  }, 30_000);
+});
+
+describe.each(sources)("local mutation policy in %s", (source) => {
+  it("allows loops and local arrays, maps and sets", async () => {
+    const rules = await rulesOf(
+      "export const collect = (xs: readonly number[]): readonly number[] => {\n  const out: number[] = [];\n  const seen = new Set<number>();\n  for (const x of xs) {\n    seen.add(x);\n    out.push(x);\n  }\n  return out;\n};\n",
+      source,
+    );
+    expect(rules).not.toContain("functional/no-loop-statements");
+    expect(rules).not.toContain("functional/immutable-data");
+    expect(rules).not.toContain("no-restricted-syntax");
+  }, 30_000);
+
+  it("rejects assigning a parameter field", async () => {
+    const rules = await rulesOf(
+      "export const bump = (item: { count: number }): number => {\n  item.count += 1;\n  return item.count;\n};\n",
+      source,
+    );
+    expect(rules).toContain("no-param-reassign");
   }, 30_000);
 });

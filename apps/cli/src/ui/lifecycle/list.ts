@@ -10,12 +10,6 @@ import type { UiScanListPage, UiScanListQuery } from "../cache-warning/dto.js";
 
 const SCAN_PAGE_SIZE = 100;
 
-interface ListState {
-  readonly pageOffset: number;
-  readonly total: number;
-  readonly items: readonly ScanRecord[];
-}
-
 const matchesQuery = (
   record: ScanRecord,
   query: UiScanListQuery,
@@ -34,28 +28,23 @@ const pageItems = (
   return start < end ? matched.slice(start, end) : [];
 };
 
-interface CollectInput {
-  readonly store: HistoryStore;
-  readonly query: UiScanListQuery;
-  readonly repo: string | undefined;
-}
-
-const collectScanPage = (input: CollectInput, state: ListState): ListState => {
-  const { store, query, repo } = input;
-  const page = store.listScans({ limit: SCAN_PAGE_SIZE, offset: state.pageOffset });
-  if (page.length === 0) return state;
-  const matched = page.filter((record) => matchesQuery(record, query, repo));
-  const next: ListState = {
-    pageOffset: state.pageOffset + SCAN_PAGE_SIZE,
-    total: state.total + matched.length,
-    items: [...state.items, ...pageItems(matched, query, state.total)],
-  };
-  return page.length < SCAN_PAGE_SIZE ? next : collectScanPage(input, next);
+const appendPageItems = (items: ScanRecord[], page: readonly ScanRecord[]): void => {
+  page.forEach((item) => items.push(item));
 };
 
 export const listApiScans = (store: HistoryStore, query: UiScanListQuery): UiScanListPage => {
   const repo = query.repo?.toLowerCase();
-  const input: CollectInput = { store, query, repo };
-  const state = collectScanPage(input, { pageOffset: 0, total: 0, items: [] });
-  return { items: state.items, total: state.total };
+  const items: ScanRecord[] = [];
+  let total = 0;
+  let pageOffset = 0;
+  for (;;) {
+    const page = store.listScans({ limit: SCAN_PAGE_SIZE, offset: pageOffset });
+    if (page.length === 0) break;
+    const matched = page.filter((record) => matchesQuery(record, query, repo));
+    appendPageItems(items, pageItems(matched, query, total));
+    total += matched.length;
+    if (page.length < SCAN_PAGE_SIZE) break;
+    pageOffset += SCAN_PAGE_SIZE;
+  }
+  return { items, total };
 };

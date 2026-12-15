@@ -1,5 +1,4 @@
-import type { ESLint, Linter } from "eslint";
-import functional from "eslint-plugin-functional";
+import type { Linter } from "eslint";
 
 import {
   cliImportFormRestrictions,
@@ -8,7 +7,6 @@ import {
 } from "./import-expressions.ts";
 import { TEST_CONTOUR_IGNORES } from "./test-contour.ts";
 
-const functionalPlugin = functional as unknown as ESLint.Plugin;
 // Module-level `let` and `var` are process-wide mutable state: every importer
 // sees the writes. A `let` inside a function is a local counter or cursor,
 // shares nothing, and stays allowed. `var` is banned everywhere by `no-var`.
@@ -20,12 +18,11 @@ const mutableBindingRestriction = {
 };
 
 // Guard against copying an accumulator on every step. No installed plugin
-// rule catches this pattern (functional/* bans mutation, not copies; unicorn's
-// no-array-reduce bans reduce altogether); a local no-restricted-syntax guard
-// is the narrowest check that rejects the quadratic copy while keeping
-// linear single-pass reduce calls.
+// rule catches this pattern (unicorn's no-array-reduce bans reduce
+// altogether); a local no-restricted-syntax guard keeps the quadratic copy
+// out while allowing a local mutable accumulator.
 const ACCUMULATOR_COPY_MESSAGE =
-  "Do not copy the accumulator on every step: spread/new Map/new Set in a reduce callback or loop makes the pass quadratic. Build the result in one pass (Map.groupBy, new Map(entries), flatMap) or keep a local mutable accumulator behind a justified exception.";
+  "Do not copy the accumulator on every step: spread/new Map/new Set in a reduce callback or loop makes the pass quadratic. Build the result in one pass or accumulate into a local mutable array/Map/Set.";
 
 const loopSelectors = [
   "ForStatement",
@@ -103,20 +100,6 @@ export const immutabilityConfig: Linter.Config[] = [
     ignores: [...TEST_CONTOUR_IGNORES],
     rules: {
       "no-restricted-syntax": ["error", ...accumulatorCopySelectors],
-    },
-  },
-  // Functional immutability applies to the pure domain layer. Application
-  // orchestration, adapters and the React viewer keep their local mutation
-  // idioms.
-  {
-    files: ["packages/core/src/domain/**/*.ts"],
-    ignores: [...TEST_CONTOUR_IGNORES],
-    plugins: { functional: functionalPlugin },
-    rules: {
-      "functional/immutable-data": [
-        "error",
-        { ignoreClasses: true, ignoreImmediateMutation: true },
-      ],
     },
   },
 ];

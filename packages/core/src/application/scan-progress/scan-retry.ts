@@ -132,44 +132,33 @@ interface RoundRequest {
   readonly runner: RetryRunner;
 }
 
-interface RetryState {
-  readonly merged: GroupScan[];
-  halted: boolean;
-}
-
 const retryEntry = async (
-  state: RetryState,
-  entry: readonly [number, readonly Detector[]],
   request: RoundRequest,
-): Promise<void> => {
-  if (state.halted || isHalted(request.control)) {
-    state.halted = true;
-    return;
-  }
+  entry: readonly [number, readonly Detector[]],
+  base: GroupScan | undefined,
+): Promise<GroupScan | undefined> => {
   const [index, detectors] = entry;
   const group = request.groups[index];
-  const base = state.merged[index];
-  if (group === undefined || base === undefined) return;
+  if (group === undefined || base === undefined) return undefined;
   const partial = await request.runner.runGroup(group, detectors);
-  if (partial === undefined) return;
+  if (partial === undefined) return undefined;
   const retried = new Set(detectors.map((detector) => detector.id));
   const updated = mergeGroupScan(base, partial, retried);
   request.runner.finishGroup(group, updated);
-  state.merged[index] = updated;
+  return updated;
 };
 
-const runNextEntry = (
-  state: RetryState,
-  entry: readonly [number, readonly Detector[]],
+const runRound = async (
+  merged: readonly GroupScan[],
   request: RoundRequest,
-): Promise<void> => (state.halted ? Promise.resolve() : retryEntry(state, entry, request));
-
-const runRound = async (merged: GroupScan[], request: RoundRequest): Promise<void> => {
-  const state: RetryState = { merged, halted: false };
-  await [...request.pending.entries()].reduce<Promise<void>>(
-    (previous, entry) => previous.then(() => runNextEntry(state, entry, request)),
-    Promise.resolve(),
-  );
+): Promise<GroupScan[]> => {
+  const scans = [...merged];
+  for (const entry of request.pending) {
+    if (isHalted(request.control)) break;
+    const updated = await retryEntry(request, entry, scans[entry[0]]);
+    if (updated !== undefined) scans[entry[0]] = updated;
+  }
+  return scans;
 };
 
 interface AttemptContext {
@@ -182,9 +171,9 @@ interface AttemptContext {
 
 const runAttempt = async (
   attempt: number,
-  merged: GroupScan[],
+  merged: readonly GroupScan[],
   context: AttemptContext,
-): Promise<GroupScan[]> => {
+): Promise<readonly GroupScan[]> => {
   if (attempt > context.maxAttempts) return merged;
   const pending = pendingRetries({
     groups: context.groups,
@@ -201,13 +190,13 @@ const runAttempt = async (
     attempt,
     maxAttempts: context.maxAttempts,
   });
-  await runRound(merged, {
+  const next = await runRound(merged, {
     groups: context.groups,
     pending,
     control: context.control,
     runner: context.runner,
   });
-  return runAttempt(attempt + 1, merged, context);
+  return runAttempt(attempt + 1, next, context);
 };
 
 /** Re-runs errored groups stream-by-stream until they check out or the

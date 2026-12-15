@@ -122,24 +122,32 @@ type PoolRunResult<T> =
     }
   | { readonly ok: false; readonly error: unknown };
 
+const abortWorker = (stop: AbortController, error: unknown): void => {
+  if (!stop.signal.aborted) stop.abort(error);
+};
+
+const runWorkerStep = async <T>(
+  request: PoolRunInput<T>,
+  index: number,
+): Promise<{ readonly index: number; readonly value: T } | undefined> => {
+  try {
+    return { index, value: await request.work(index) };
+  } catch (error) {
+    abortWorker(request.stop, error);
+    return undefined;
+  }
+};
+
 const poolWorker = async <T>(
   request: PoolRunInput<T>,
   start: number,
 ): Promise<readonly { readonly index: number; readonly value: T }[]> => {
   const collected: { readonly index: number; readonly value: T }[] = [];
-  const step = async (position: number): Promise<void> => {
-    if (request.pool.aborted || position >= request.indices.length) return;
-    const index = request.indices[position] ?? 0;
-    try {
-      const value = await request.work(index);
-      collected.push({ index, value });
-    } catch (error) {
-      if (!request.stop.signal.aborted) request.stop.abort(error);
-      return;
-    }
-    await step(position + request.width);
-  };
-  await step(start);
+  for (let position = start; position < request.indices.length; position += request.width) {
+    if (request.pool.aborted) break;
+    const step = await runWorkerStep(request, request.indices[position] ?? 0);
+    if (step !== undefined) collected.push(step);
+  }
   return collected;
 };
 

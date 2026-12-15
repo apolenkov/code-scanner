@@ -110,42 +110,8 @@ const memberLimit = (limits: PiBatchPackLimits): number =>
         Math.floor((OUTPUT_HEADROOM * limits.maxTokens) / PI_BATCH_OUTPUT_RESERVE_TOKENS),
       );
 
-interface PackState {
-  readonly groups: number[][];
-  current: number[];
-  sum: number;
-}
-
-const closeCurrent = (state: PackState): void => {
-  if (state.current.length === 0) return;
-  state.groups.push(state.current);
-  state.current = [];
-  state.sum = 0;
-};
-
-interface PackMemberInput {
-  readonly state: PackState;
-  readonly estimate: number;
-  readonly index: number;
-  readonly limits: PiBatchPackLimits;
-  readonly soloEst: number;
-  readonly kLimit: number;
-}
-
-const packMember = ({ state, estimate, index, limits, soloEst, kLimit }: PackMemberInput): void => {
-  if (estimate > soloEst) {
-    closeCurrent(state);
-    state.groups.push([index]);
-    return;
-  }
-  if (
-    state.current.length >= kLimit ||
-    state.sum + estimate > inputCeiling(state.current.length + 1, limits)
-  ) {
-    closeCurrent(state);
-  }
-  state.current.push(index);
-  state.sum += estimate;
+const pushGroup = (groups: number[][], group: number[]): void => {
+  if (group.length > 0) groups.push(group);
 };
 
 /**
@@ -154,18 +120,68 @@ const packMember = ({ state, estimate, index, limits, soloEst, kLimit }: PackMem
  * indices; a member over half the effective input budget forms its own
  * group — the caller sends singletons through the ordinary path.
  */
+interface FullGroupRequest {
+  readonly current: readonly number[];
+  readonly sum: number;
+  readonly estimate: number;
+  readonly limits: PiBatchPackLimits;
+  readonly kLimit: number;
+}
+
+const isFullGroup = (request: FullGroupRequest): boolean =>
+  request.current.length >= request.kLimit ||
+  request.sum + request.estimate > inputCeiling(request.current.length + 1, request.limits);
+
+interface PackCursor {
+  readonly current: number[];
+  readonly sum: number;
+}
+
+interface AddEstimateRequest {
+  readonly cursor: PackCursor;
+  readonly groups: number[][];
+  readonly estimate: number;
+  readonly index: number;
+  readonly limits: PiBatchPackLimits;
+  readonly soloEst: number;
+  readonly kLimit: number;
+}
+
+const addEstimate = (input: AddEstimateRequest): PackCursor => {
+  const solo = input.estimate > input.soloEst;
+  const full = isFullGroup({
+    current: input.cursor.current,
+    sum: input.cursor.sum,
+    estimate: input.estimate,
+    limits: input.limits,
+    kLimit: input.kLimit,
+  });
+  if (solo) {
+    pushGroup(input.groups, input.cursor.current);
+    input.groups.push([input.index]);
+    return { current: [], sum: 0 };
+  }
+  if (full) {
+    pushGroup(input.groups, input.cursor.current);
+    return { current: [input.index], sum: input.estimate };
+  }
+  input.cursor.current.push(input.index);
+  return { current: input.cursor.current, sum: input.cursor.sum + input.estimate };
+};
+
 export const packBatchMembers = (
   estimates: readonly number[],
   limits: PiBatchPackLimits,
 ): readonly (readonly number[])[] => {
   const kLimit = memberLimit(limits);
   const soloEst = inputCeiling(1, limits) / 2;
-  const state: PackState = { groups: [], current: [], sum: 0 };
-  estimates.forEach((estimate, index) => {
-    packMember({ state, estimate, index, limits, soloEst, kLimit });
-  });
-  closeCurrent(state);
-  return state.groups;
+  const groups: number[][] = [];
+  let cursor: PackCursor = { current: [], sum: 0 };
+  for (const [index, estimate] of estimates.entries()) {
+    cursor = addEstimate({ cursor, groups, estimate, index, limits, soloEst, kLimit });
+  }
+  pushGroup(groups, cursor.current);
+  return groups;
 };
 
 /** `usage` of one shared call split evenly over `count` members; the

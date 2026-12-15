@@ -96,38 +96,6 @@ const nextStart = (config: ChunkConfig, start: number, cut: Cut): number => {
   return candidate > start ? candidate : cut.end;
 };
 
-interface ChunkState {
-  readonly chunks: TextChunk[];
-  start: number;
-  previous: Cut;
-}
-
-const chunkStep = (
-  config: ChunkConfig,
-  lineStarts: readonly number[],
-  state: ChunkState,
-): readonly TextChunk[] => {
-  if (state.previous.end >= config.text.length) {
-    return state.chunks;
-  }
-  const plan = planChunk(config, state.start, state.previous);
-  if (plan.cut.end <= state.previous.end) {
-    // Unreachable while overlapChars < chunkChars - 2. Degenerate options
-    // would resend a chunk already covered (or, at a 1-unit limit, stop
-    // advancing) — fail loudly instead.
-    throw new RangeError("agw chunking did not advance");
-  }
-  const chunk: TextChunk = {
-    text: config.text.slice(plan.start, plan.cut.end),
-    offset: plan.start,
-    startLine: lineAt(lineStarts, plan.start),
-  };
-  state.chunks.push(chunk);
-  state.start = nextStart(config, plan.start, plan.cut);
-  state.previous = plan.cut;
-  return chunkStep(config, lineStarts, state);
-};
-
 /**
  * Splits text into chunks ≤ chunkChars. Each chunk ends on a line end when
  * one fits; only an over-limit line is split inside. The next chunk
@@ -143,9 +111,26 @@ export const chunkText = (
   if (text.length <= chunkChars) {
     return [{ text, offset: 0, startLine: 1 }];
   }
-  return chunkStep({ text, chunkChars, overlapChars }, lineStartOffsets(text), {
-    chunks: [],
-    start: 0,
-    previous: { end: 0, midLine: false },
-  });
+  const config: ChunkConfig = { text, chunkChars, overlapChars };
+  const lineStarts = lineStartOffsets(text);
+  const chunks: TextChunk[] = [];
+  let start = 0;
+  let previous: Cut = { end: 0, midLine: false };
+  while (previous.end < config.text.length) {
+    const plan = planChunk(config, start, previous);
+    if (plan.cut.end <= previous.end) {
+      // Unreachable while overlapChars < chunkChars - 2. Degenerate options
+      // would resend a chunk already covered (or, at a 1-unit limit, stop
+      // advancing) — fail loudly instead.
+      throw new RangeError("agw chunking did not advance");
+    }
+    chunks.push({
+      text: config.text.slice(plan.start, plan.cut.end),
+      offset: plan.start,
+      startLine: lineAt(lineStarts, plan.start),
+    });
+    start = nextStart(config, plan.start, plan.cut);
+    previous = plan.cut;
+  }
+  return chunks;
 };
