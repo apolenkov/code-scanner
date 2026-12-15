@@ -102,33 +102,43 @@ const addChild = (aggregate: Aggregate, child: FileTreeNode): Aggregate => ({
 interface DraftNode {
   readonly name: string;
   readonly path: string;
-  readonly fileEntries: readonly FileTreeEntry[];
-  readonly children: Readonly<Record<string, DraftNode>>;
+  readonly fileEntries: FileTreeEntry[];
+  readonly children: Map<string, DraftNode>;
 }
 
 const emptyDraft = (name: string, path: string): DraftNode => ({
   name,
   path,
   fileEntries: [],
-  children: {},
+  children: new Map(),
 });
 
-const insertParts = (node: DraftNode, parts: readonly string[], file: FileTreeEntry): DraftNode => {
-  const head = parts[0];
-  if (head === undefined) {
-    return { ...node, fileEntries: [...node.fileEntries, file] };
+const childDraftOf = (parent: DraftNode, head: string): DraftNode => {
+  const existing = parent.children.get(head);
+  if (existing !== undefined) {
+    return existing;
   }
-  const path = node.path === "" ? head : `${node.path}/${head}`;
-  const child = node.children[head] ?? emptyDraft(head, path);
-  return {
-    ...node,
-    children: { ...node.children, [head]: insertParts(child, parts.slice(1), file) },
-  };
+  const path = parent.path === "" ? head : `${parent.path}/${head}`;
+  const child = emptyDraft(head, path);
+  parent.children.set(head, child);
+  return child;
 };
 
-const insertFile = (draft: DraftNode, file: FileTreeEntry): DraftNode => {
+const insertFile = (root: DraftNode, file: FileTreeEntry): void => {
   const parts = file.path.split("/").filter((part) => part.length > 0);
-  return parts.length === 0 ? draft : insertParts(draft, parts, file);
+  if (parts.length === 0) {
+    return;
+  }
+  const leaf = parts.reduce(childDraftOf, root);
+  leaf.fileEntries.push(file);
+};
+
+const buildRootDraft = (files: readonly FileTreeEntry[]): DraftNode => {
+  const root = emptyDraft("", "");
+  files.forEach((file) => {
+    insertFile(root, file);
+  });
+  return root;
 };
 
 interface NodeMeta {
@@ -163,7 +173,7 @@ const makeNode = (meta: NodeMeta, aggregate: Aggregate, extras: NodeExtras): Fil
 });
 
 const frozenChildrenOf = (draft: DraftNode): readonly FileTreeNode[] =>
-  Object.values(draft.children)
+  Array.from(draft.children.values())
     .map((child) => ({ name: child.name, node: freezeDraft(child) }))
     .toSorted(
       (left, right) =>
@@ -212,4 +222,4 @@ const freezeRoot = (draft: DraftNode): FileTreeNode => {
 
 /** Build a directory tree; counts on every node include nested files. */
 export const buildTree = (files: readonly FileTreeEntry[]): FileTreeNode =>
-  freezeRoot(files.reduce(insertFile, emptyDraft("", "")));
+  freezeRoot(buildRootDraft(files));

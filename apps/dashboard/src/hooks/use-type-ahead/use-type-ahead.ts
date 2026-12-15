@@ -67,6 +67,7 @@ export const useTypeAhead = (
   applyHit: (key: string) => void,
 ): TypeAhead => {
   const [buffer, setBuffer] = useState("");
+  const [keyCount, setKeyCount] = useState(0);
   useEffect(() => {
     if (buffer === "") {
       return;
@@ -75,10 +76,11 @@ export const useTypeAhead = (
     return () => {
       window.clearTimeout(timer);
     };
-  }, [buffer]);
+  }, [buffer, keyCount]);
   return {
     advance(char: string, index: number): void {
       advanceTypeAhead({ buffer, rows, char, index, applyHit, setBuffer });
+      setKeyCount((count) => count + 1);
     },
   };
 };

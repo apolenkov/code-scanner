@@ -63,15 +63,14 @@ export interface ApiErrorInput {
   readonly details?: unknown;
 }
 
-/** Build an API error value with an Error prototype, without mutation. */
+/** Build an API error value as a real Error so stack and instanceof work. */
 export const ApiError = ({ code, message, status, details }: ApiErrorInput): ApiError =>
-  Object.create(Error.prototype, {
-    name: { value: "ApiError", configurable: true, writable: true },
-    message: { value: message, configurable: true, writable: true },
-    code: { value: code, enumerable: true, configurable: true, writable: true },
-    status: { value: status, enumerable: true, configurable: true, writable: true },
-    details: { value: details, enumerable: true, configurable: true, writable: true },
-  }) as ApiError;
+  Object.assign(new Error(message), {
+    name: "ApiError" as const,
+    code,
+    status,
+    details,
+  });
 
 export const isApiError = (value: unknown): value is ApiError => {
   if (

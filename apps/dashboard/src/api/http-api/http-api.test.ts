@@ -401,6 +401,14 @@ const testCase31 = async (): Promise<void> => {
   });
 };
 
+const testCase32 = async (): Promise<void> => {
+  const api = createHttpApi(makeFetch({}, 500));
+  const failure = await api.health().catch((error: unknown) => error);
+  expect(isApiError(failure)).toBe(true);
+  const apiError = failure as ApiError;
+  expect(apiError.stack).toMatch(/^ApiError: request failed with HTTP 500/);
+};
+
 const jsonBody = (body: BodyInit | null | undefined): string => {
   if (typeof body === "string") {
     return body;
@@ -460,6 +468,8 @@ describe("createHttpApi", () => {
   it("rejects mutation acknowledgements that miss their payload", testCase25);
 
   it("rejects a health payload without the ok flag", testCase26);
+
+  it("gives ApiError a real Error stack", testCase32);
 });
 
 describe("createHttpApi transport errors", () => {

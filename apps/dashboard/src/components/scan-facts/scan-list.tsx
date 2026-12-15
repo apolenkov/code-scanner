@@ -30,39 +30,17 @@ interface ScanListProps {
 
 const timeLabel = (scan: ApiScanSummary): string => formatDayTime(scan.startedAt);
 
-interface OrderState {
-  readonly totals: Readonly<Record<string, number>>;
-  readonly seen: Readonly<Record<string, number>>;
-  readonly orders: ReadonlyMap<string, number | null>;
-}
-
 /** Order among rows with the same target, null when the target is unique. */
 const orderByTarget = (scans: readonly ApiScanSummary[]): ReadonlyMap<string, number | null> => {
-  const totals = scans.reduce<Readonly<Record<string, number>>>(
-    (counts, scan) => ({
-      ...counts,
-      [scan.targetDir]: (counts[scan.targetDir] ?? 0) + 1,
-    }),
-    {},
+  const byTarget = Map.groupBy(scans, (scan) => scan.targetDir);
+  const orderById = new Map<string, number | null>(
+    Array.from(byTarget.values()).flatMap((group): readonly (readonly [string, number | null])[] =>
+      group.length <= 1
+        ? group.map((scan) => [scan.id, null] as const)
+        : group.map((scan, index) => [scan.id, index + 1] as const),
+    ),
   );
-  const result = scans.reduce<OrderState>(
-    (state, scan) => {
-      if ((state.totals[scan.targetDir] ?? 0) <= 1) {
-        return {
-          ...state,
-          orders: new Map([...state.orders, [scan.id, null]]),
-        };
-      }
-      const next = (state.seen[scan.targetDir] ?? 0) + 1;
-      return {
-        totals: state.totals,
-        seen: { ...state.seen, [scan.targetDir]: next },
-        orders: new Map([...state.orders, [scan.id, next]]),
-      };
-    },
-    { totals, seen: {}, orders: new Map() },
-  );
-  return result.orders;
+  return new Map(scans.map((scan) => [scan.id, orderById.get(scan.id) ?? null] as const));
 };
 
 const ScanIdentity = ({

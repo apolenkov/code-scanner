@@ -106,8 +106,6 @@ export const ReadyPane = (props: ReadyPaneProps): React.JSX.Element => {
       scanning={props.scanning}
       empty={props.files.length === 0}
       {...filters}
-      failedTool={props.failedTool}
-      onFailedToolChange={props.onFailedToolChange}
       {...rest}
     />
   );

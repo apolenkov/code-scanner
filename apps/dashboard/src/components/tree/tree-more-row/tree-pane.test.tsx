@@ -340,6 +340,8 @@ describe("TreePane", () => {
   it("rolls an error file finding up to every parent", testCase19);
 
   it("reveals the next chunk from the show-next row", testCase20);
+
+  it("offers the failed-tool picker without explicit props and filters by tool", testCase31);
 });
 
 const testCase21 = (): void => {
@@ -437,6 +439,23 @@ const testCase30 = (): void => {
   });
   expect(screen.queryByText(/◐ \d+%/)).toBeNull();
   expect(screen.getByText(/tree limited to 20 000 files/)).toBeDefined();
+};
+
+const testCase31 = (): void => {
+  pane(
+    { filter: "failed-tool" },
+    [
+      { ...file("src/agw-bad.ts", "error"), streams: { agw: "error" } },
+      { ...file("src/pi-bad.ts", "error"), streams: { pi: "error" } },
+    ],
+    [{ paths: ["src/agw-bad.ts"], severity: "high" }],
+  );
+  expect(screen.getByText("agw-bad.ts")).toBeDefined();
+  expect(screen.getByText("pi-bad.ts")).toBeDefined();
+  const picker = screen.getByLabelText("Failed tool");
+  fireEvent.change(picker, { target: { value: "agw" } });
+  expect(screen.getByText("agw-bad.ts")).toBeDefined();
+  expect(screen.queryByText("pi-bad.ts")).toBeNull();
 };
 
 const focusTree = () => {

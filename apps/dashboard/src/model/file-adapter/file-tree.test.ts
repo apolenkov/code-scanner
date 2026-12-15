@@ -174,6 +174,21 @@ const testCase10 = (): void => {
   expect(byName.get("out.ts")?.checked).toBe(0);
 };
 
+const testCase11 = (): void => {
+  const names = ["constructor", "toString", "valueOf", "__proto__"];
+  names.forEach((name) => {
+    const folderRoot = buildFileTree(
+      toTreeEntries([file({ path: `${name}/x.ts` }), file({ path: "ok.ts" })], []),
+    );
+    const folder = folderRoot.children.find((node) => node.name === name);
+    expect(folder?.children.find((node) => node.name === "x.ts")).toBeDefined();
+    const fileRoot = buildFileTree(
+      toTreeEntries([file({ path: name }), file({ path: "ok.ts" })], []),
+    );
+    expect(fileRoot.children.find((node) => node.name === name)?.isFile).toBe(true);
+  });
+};
+
 const file = (overrides: {
   readonly path: string;
   readonly verdict?: string;
@@ -213,4 +228,6 @@ describe("buildFileTree", () => {
   it("sorts problems first (error, high, medium, low) then clean, skipped, name", testCase9);
 
   it("marks an untouched heuristic on clean and skipped leaves", testCase10);
+
+  it("builds folders and files named like Object.prototype members", testCase11);
 });
