@@ -29,38 +29,27 @@ export interface TrackedManifestHash {
   readonly sha256: string;
 }
 
-const invalidEntry = (entry: TrackedManifestEntry, duplicate: boolean): boolean => {
-  const segments = new Set(entry.path.split("/"));
-  return (
-    entry.path.length === 0 ||
-    entry.path.startsWith("/") ||
-    entry.path.includes("\0") ||
-    segments.has(PATH_ESCAPE) ||
-    segments.has(".") ||
-    duplicate ||
-    !GIT_TRACKED_MODES.has(entry.mode)
-  );
-};
-
-const duplicatePaths = (entries: readonly TrackedManifestEntry[]): ReadonlySet<string> =>
-  new Set(
-    [...Map.groupBy(entries, (entry) => entry.path)]
-      .filter(([, grouped]) => grouped.length > 1)
-      .map(([path]) => path),
-  );
-
 export const manifestEntriesForTarget = (
   targetDir: string,
   entries: readonly TrackedManifestEntry[],
 ): readonly DiscoveredEntry[] => {
-  const duplicates = duplicatePaths(entries);
+  const seen = new Set<string>();
   return entries.map((entry) => {
-    if (invalidEntry(entry, duplicates.has(entry.path))) {
+    const segments = entry.path.split("/");
+    if (
+      entry.path.length === 0 ||
+      entry.path.startsWith("/") ||
+      entry.path.includes("\0") ||
+      segments.includes(PATH_ESCAPE) ||
+      segments.includes(".") ||
+      seen.has(entry.path) ||
+      !GIT_TRACKED_MODES.has(entry.mode)
+    ) {
       throw new UiApiError("resume-mismatch", "saved tracked-file manifest is invalid", {
         reason: "manifest-invalid",
       });
     }
-    const segments = entry.path.split("/");
+    seen.add(entry.path);
     return {
       path: entry.path,
       mode: entry.mode,
