@@ -6,6 +6,12 @@ import simpleImportSort from "eslint-plugin-simple-import-sort";
 import sonarjs from "eslint-plugin-sonarjs";
 import tseslint from "typescript-eslint";
 
+// Names produced by mechanical test splitting (sequence suffixes such as 0001
+// or the generated case/copy prefixes) hide meaning behind numbers. The
+// pattern accepts ordinary names and rejects those forms.
+const mechanicalSplitNamePattern =
+  "^(?!.*(?:split(?:Step|Context|Object|Array)|Split(?:Type|Step|Object|Array)|case(?:Step|Setup|Const)))(?!.*_t[0-9]+$)(?!.*[0-9]{3,}$).*$";
+
 export const standardConfig = defineConfig(
   {
     files: ["**/*.ts", "**/*.tsx"],
@@ -39,8 +45,34 @@ export const standardConfig = defineConfig(
       "@typescript-eslint/switch-exhaustiveness-check": "error",
       "@typescript-eslint/naming-convention": [
         "error",
-        { selector: "function", format: ["camelCase"] },
-        { selector: "typeLike", format: ["PascalCase"] },
+        {
+          selector: ["function", "typeLike", "parameter", "variable"],
+          // Exception: sha256/assertSha256/cp1251 are established domain
+          // identifiers from origin/main (hash and legacy encoding names), not
+          // split sequence numbers. A `filter` entry has highest priority.
+          filter: { regex: "^(?:sha256|assertSha256|cp1251)$", match: true },
+          format: null,
+        },
+        {
+          selector: "function",
+          format: ["camelCase"],
+          custom: { regex: mechanicalSplitNamePattern, match: true },
+        },
+        {
+          selector: "typeLike",
+          format: ["PascalCase"],
+          custom: { regex: mechanicalSplitNamePattern, match: true },
+        },
+        {
+          selector: "parameter",
+          format: null,
+          custom: { regex: mechanicalSplitNamePattern, match: true },
+        },
+        {
+          selector: "variable",
+          format: null,
+          custom: { regex: mechanicalSplitNamePattern, match: true },
+        },
       ],
       "simple-import-sort/imports": "error",
       "simple-import-sort/exports": "error",
