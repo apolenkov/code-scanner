@@ -72,9 +72,9 @@ interface TextContext {
 }
 
 interface TextState {
-  readonly lines: readonly string[];
-  readonly labels: readonly RecallLabel[];
-  readonly planted: ReadonlyMap<string, string>;
+  lines: string[];
+  readonly labels: RecallLabel[];
+  readonly planted: Map<string, string>;
 }
 
 interface IndexedCase {
@@ -88,7 +88,7 @@ interface LabelTarget {
   readonly span: RecallLabel["span"];
 }
 
-const EMPTY_TEXT_STATE: TextState = { lines: [], labels: [], planted: new Map() };
+const createTextState = (): TextState => ({ lines: [], labels: [], planted: new Map() });
 
 const sha256 = (bytes: Buffer): string => createHash("sha256").update(bytes).digest("hex");
 
@@ -110,13 +110,12 @@ const caseTargets = (spec: FileSpec, caseId: string): readonly Omit<LabelTarget,
   ...(spec.copyPath === undefined ? [] : [{ caseId: `${caseId}@copy`, path: spec.copyPath }]),
 ];
 
-const appendLines = (state: TextState, lines: readonly string[]): TextState => ({
-  ...state,
-  lines: [...state.lines, ...lines],
-});
+const appendLines = (state: TextState, lines: readonly string[]): void => {
+  lines.forEach((line) => state.lines.push(line));
+};
 
 /** Records the label (and the copy's label) and plants the case lines. */
-const emitCase = (state: TextState, ctx: TextContext, entry: IndexedCase): TextState => {
+const emitCase = (state: TextState, ctx: TextContext, entry: IndexedCase): void => {
   const { spec, rng } = ctx;
   const fmt = FORMATS[spec.format];
   const caseId = `${spec.id}.${String(entry.index)}`;
@@ -132,40 +131,29 @@ const emitCase = (state: TextState, ctx: TextContext, entry: IndexedCase): TextS
     endLine: base + rendered.last + 1,
   };
   const targets = caseTargets(spec, caseId);
-  return {
-    lines: [...state.lines, ...plantedLines],
-    labels: [
-      ...state.labels,
-      ...targets.map((target) => labelOf(spec, entry.item, { ...target, span })),
-    ],
-    planted: new Map([
-      ...state.planted,
-      ...targets.map((target): [string, string] => [target.caseId, value]),
-    ]),
-  };
+  appendLines(state, plantedLines);
+  targets.forEach((target) => {
+    state.planted.set(target.caseId, value);
+    state.labels.push(labelOf(spec, entry.item, { ...target, span }));
+  });
 };
 
-const emitCases = (
-  ctx: TextContext,
-  state: TextState,
-  entries: readonly IndexedCase[],
-): TextState => entries.reduce((acc, entry) => emitCase(acc, ctx, entry), state);
+const emitCases = (ctx: TextContext, state: TextState, entries: readonly IndexedCase[]): void => {
+  entries.forEach((entry) => emitCase(state, ctx, entry));
+};
 
-const addFiller = (ctx: TextContext, state: TextState, count: number): TextState => {
+const addFiller = (ctx: TextContext, state: TextState, count: number): void => {
   const fmt = FORMATS[ctx.spec.format];
   const fillers = Array.from({ length: count }, () => fillerLine(fmt, ctx.rng));
-  return appendLines(state, fillers);
+  appendLines(state, fillers);
 };
 
-const emitInline = (
-  ctx: TextContext,
-  state: TextState,
-  entries: readonly IndexedCase[],
-): TextState =>
-  entries.reduce((acc, entry) => {
-    const withCase = emitCase(acc, ctx, entry);
-    return addFiller(ctx, withCase, 1 + ctx.rng.int(GAP_SPREAD));
-  }, state);
+const emitInline = (ctx: TextContext, state: TextState, entries: readonly IndexedCase[]): void => {
+  entries.forEach((entry) => {
+    emitCase(state, ctx, entry);
+    addFiller(ctx, state, 1 + ctx.rng.int(GAP_SPREAD));
+  });
+};
 
 const BULK_TARGETS: Readonly<Partial<Record<FileLayout, number>>> = {
   "tail-100k": TAIL_TARGET_BYTES,
@@ -182,21 +170,24 @@ const buildTextFile = (spec: FileSpec, seed: string): BuiltSpecFile => {
   const indexed = spec.cases.map((item, index): IndexedCase => ({ item, index }));
   const at = (placement: string): readonly IndexedCase[] =>
     indexed.filter(({ item }) => (item.placement ?? "inline") === placement);
-  const opened = appendLines(emitCases(ctx, EMPTY_TEXT_STATE, at("header")), [
-    ...fmt.open,
-    fmt.assign("build_serial", ctx.rng.str(DIGITS, SERIAL_DIGITS)),
-  ]);
+  // Linear builder: lines/labels/planted are accumulated in place instead of
+  // copying the whole state on every case.
+  const state = createTextState();
+  emitCases(ctx, state, at("header"));
+  appendLines(state, [...fmt.open, fmt.assign("build_serial", ctx.rng.str(DIGITS, SERIAL_DIGITS))]);
   const bulk = bulkTarget(spec.layout);
-  const filled =
-    bulk === undefined
-      ? addFiller(ctx, opened, FILLER_MIN + ctx.rng.int(FILLER_SPREAD))
-      : { ...opened, lines: fillToBytes(opened.lines, { fmt, rng: ctx.rng, target: bulk }) };
-  const closed = appendLines(emitInline(ctx, filled, at("inline")), fmt.close);
-  const done = emitCases(ctx, closed, at("footer"));
+  if (bulk === undefined) {
+    addFiller(ctx, state, FILLER_MIN + ctx.rng.int(FILLER_SPREAD));
+  } else {
+    state.lines = [...fillToBytes(state.lines, { fmt, rng: ctx.rng, target: bulk })];
+  }
+  emitInline(ctx, state, at("inline"));
+  appendLines(state, fmt.close);
+  emitCases(ctx, state, at("footer"));
   return {
-    bytes: encodeLines(done.lines, spec.encoding),
-    labels: done.labels,
-    planted: done.planted,
+    bytes: encodeLines(state.lines, spec.encoding),
+    labels: state.labels,
+    planted: state.planted,
   };
 };
 

@@ -339,6 +339,11 @@ const fictionalPrefixTest = (): void => {
   });
 };
 
+const recallSources = (): string[] =>
+  readdirSync(HERE, { recursive: true })
+    .map((entry) => (Buffer.isBuffer(entry) ? entry.toString("utf8") : entry))
+    .filter((name) => name.endsWith(".ts"));
+
 const secretShapesTest = (): void => {
   it("keeps secret-shaped literals out of the recall sources", () => {
     const shapes = [
@@ -350,8 +355,9 @@ const secretShapesTest = (): void => {
       /eyJ[\w-]{17,}\.eyJ/,
       /PRIVATE KEY-----\r?\n[A-Za-z0-9+/]{40}/,
     ];
-    const sources = readdirSync(HERE).filter((name) => name.endsWith(".ts"));
-    expect(sources.length).toBeGreaterThanOrEqual(3);
+    const sources = recallSources();
+    expect(sources.length).toBeGreaterThanOrEqual(20);
+    expect(sources).toContain(join("recall-archive", "recall-bank.fixture.ts"));
     sources.forEach((name) => {
       const text = readFileSync(join(HERE, name), "utf8");
       shapes.forEach((shape) => {

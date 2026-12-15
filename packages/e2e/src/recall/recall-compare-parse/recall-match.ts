@@ -119,9 +119,9 @@ const labelOrder = (left: RecallLabel, right: RecallLabel): number =>
   compareText(left.caseId, right.caseId);
 
 interface AssignState {
-  readonly used: ReadonlySet<Observation>;
-  readonly pairs: readonly { readonly label: RecallLabel; readonly observation: Observation }[];
-  readonly missed: readonly RecallLabel[];
+  readonly used: Set<Observation>;
+  readonly pairs: { readonly label: RecallLabel; readonly observation: Observation }[];
+  readonly missed: RecallLabel[];
 }
 
 /** Greedy one-to-one pass: each positive label, in (path, line) order,
@@ -132,21 +132,21 @@ const assignPositives = (
   level: MatchLevel,
 ): Pick<MatchResult, "pairs" | "missed"> & {
   used: ReadonlySet<Observation>;
-} =>
-  positives.reduce<AssignState>(
-    (acc, label) => {
-      const partner = observations.find(
-        (candidate) => !acc.used.has(candidate) && overlaps(label, candidate, level),
-      );
-      if (partner === undefined) return { ...acc, missed: [...acc.missed, label] };
-      return {
-        used: new Set([...acc.used, partner]),
-        pairs: [...acc.pairs, { label, observation: partner }],
-        missed: acc.missed,
-      };
-    },
-    { used: new Set(), pairs: [], missed: [] },
-  );
+} => {
+  const state: AssignState = { used: new Set(), pairs: [], missed: [] };
+  positives.forEach((label) => {
+    const partner = observations.find(
+      (candidate) => !state.used.has(candidate) && overlaps(label, candidate, level),
+    );
+    if (partner === undefined) {
+      state.missed.push(label);
+    } else {
+      state.used.add(partner);
+      state.pairs.push({ label, observation: partner });
+    }
+  });
+  return { pairs: state.pairs, missed: state.missed, used: state.used };
+};
 
 interface LeftoverInput {
   readonly labels: readonly RecallLabel[];

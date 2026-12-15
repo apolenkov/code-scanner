@@ -83,17 +83,15 @@ const localEntryOf = (entry: ZipEntry): LocalEntry => {
 
 const placeEntries = (
   entries: readonly ZipEntry[],
-): { readonly placed: readonly PlacedEntry[]; readonly size: number } =>
-  entries.map(localEntryOf).reduce<{
-    readonly placed: readonly PlacedEntry[];
-    readonly size: number;
-  }>(
-    (acc, entry) => ({
-      placed: [...acc.placed, { ...entry, offset: acc.size }],
-      size: acc.size + entry.header.length,
-    }),
-    { placed: [], size: 0 },
-  );
+): { readonly placed: readonly PlacedEntry[]; readonly size: number } => {
+  // Linear pass: copying the placed array on every entry is quadratic.
+  const state = { placed: [] as PlacedEntry[], size: 0 };
+  entries.map(localEntryOf).forEach((entry) => {
+    state.placed.push({ ...entry, offset: state.size });
+    state.size += entry.header.length;
+  });
+  return { placed: state.placed, size: state.size };
+};
 
 export const zipStore = (entries: readonly ZipEntry[]): Buffer => {
   const { placed, size } = placeEntries(entries);

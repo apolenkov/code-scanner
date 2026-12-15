@@ -73,38 +73,22 @@ export interface FillSpec {
   readonly target: number;
 }
 
-interface FillState {
-  readonly size: number;
-  readonly chunks: readonly (readonly string[])[];
-  readonly chunk: readonly string[];
-}
-
-const FILL_CHUNK = 64;
-
-const fillOne = ({ fmt, rng, target }: FillSpec, state: FillState): FillState => {
-  if (state.size >= target) return state;
-  const line = fillerLine(fmt, rng);
-  const chunk = [...state.chunk, line];
-  const full = chunk.length >= FILL_CHUNK;
-  return {
-    size: state.size + line.length + 1,
-    chunks: full ? [...state.chunks, chunk] : state.chunks,
-    chunk: full ? [] : chunk,
-  };
-};
-
 /** Appends filler lines until the text is at least `target` bytes long. */
 export const fillToBytes = (lines: readonly string[], fill: FillSpec): readonly string[] => {
   const size = lines.reduce((sum, line) => sum + line.length + 1, 0);
   if (size >= fill.target) return lines;
   const bound = Math.ceil(fill.target / 2) + 1;
-  const state = Array.from({ length: bound }).reduce<FillState>((acc) => fillOne(fill, acc), {
-    size,
-    chunks: [],
-    chunk: [],
+  // Linear pass: the filler output and the running size grow in place instead
+  // of copying the accumulator arrays per line.
+  const out = [...lines];
+  const progress = { size };
+  Array.from({ length: bound }).forEach(() => {
+    if (progress.size >= fill.target) return;
+    const line = fillerLine(fill.fmt, fill.rng);
+    out.push(line);
+    progress.size += line.length + 1;
   });
-  const chunks = state.chunk.length === 0 ? state.chunks : [...state.chunks, state.chunk];
-  return [...lines, ...chunks.flat()];
+  return out;
 };
 
 export const encodeLines = (lines: readonly string[], encoding: FileSpec["encoding"]): Buffer => {
