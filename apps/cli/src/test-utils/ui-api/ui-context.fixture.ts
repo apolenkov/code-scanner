@@ -44,9 +44,7 @@ export const cleanupFixtures = async (): Promise<void> => {
     await handle.close();
   });
   stores.splice(0).forEach((store) => {
-    {
-      store.close();
-    }
+    store.close();
   });
   await forEachSequential(roots.splice(0), async (root) => {
     await rm(root, { recursive: true, force: true });
@@ -86,6 +84,23 @@ interface SeedSpec {
   readonly modes?: Readonly<Record<string, number>>;
 }
 
+const recordSeedFiles = (store: HistoryStore, id: string, spec: SeedSpec): void => {
+  store.recordManifest(
+    id,
+    Object.keys(spec.files).map((path) => ({
+      path,
+      mode: spec.modes?.[path] ?? 0o10_0644,
+    })),
+  );
+  store.recordManifestHashes(
+    id,
+    Object.keys(spec.files).map((path) => ({
+      path,
+      sha256: spec.shaOverride?.[path] ?? shaOf(String(spec.files[path] ?? "")),
+    })),
+  );
+};
+
 export const seedStore = (spec: SeedSpec): HistoryStore => {
   const store = openHistory(":memory:");
   stores.push(store);
@@ -102,7 +117,8 @@ export const seedStore = (spec: SeedSpec): HistoryStore => {
     startedAt: 1000,
     ...(headSha === null ? {} : { headSha }),
   });
-  return splitStep0001(store, id, spec);
+  recordSeedFiles(store, id, spec);
+  return store;
 };
 
 const staticDir = async (root: string): Promise<string> => {
@@ -136,20 +152,20 @@ const contextUrl = (
 ): string => {
   const url = new URL(`http://127.0.0.1:${String(port)}/api/scans/${scanId}/context`);
   Object.entries(params).forEach(([key, value]) => {
-    {
-      url.searchParams.set(key, value);
-    }
+    url.searchParams.set(key, value);
   });
   return url.toString();
 };
 
+type ContextRequestArgs = [
+  port: number,
+  scanId: string,
+  params: Readonly<Record<string, string>>,
+  headers?: Record<string, string>,
+];
+
 export const getContext = (
-  ...[port, scanId, params, headers = AUTH_HEADERS]: [
-    port: number,
-    scanId: string,
-    params: Readonly<Record<string, string>>,
-    headers?: Record<string, string>,
-  ]
+  ...[port, scanId, params, headers = AUTH_HEADERS]: ContextRequestArgs
 ): Promise<Response> => fetch(contextUrl(port, scanId, params), { headers });
 
 export const errorCode = async (res: Response): Promise<string> =>
@@ -157,21 +173,3 @@ export const errorCode = async (res: Response): Promise<string> =>
 
 export const tenLines = (): string =>
   `${Array.from({ length: 10 }, (_, index) => "line ".concat(String(index + 1))).join("\n")}\n`;
-
-function splitStep0001(store: HistoryStore, id: string, spec: SeedSpec): HistoryStore {
-  store.recordManifest(
-    id,
-    Object.keys(spec.files).map((path) => ({
-      path,
-      mode: spec.modes?.[path] ?? 0o10_0644,
-    })),
-  );
-  store.recordManifestHashes(
-    id,
-    Object.keys(spec.files).map((path) => ({
-      path,
-      sha256: spec.shaOverride?.[path] ?? shaOf(String(spec.files[path] ?? "")),
-    })),
-  );
-  return store;
-}

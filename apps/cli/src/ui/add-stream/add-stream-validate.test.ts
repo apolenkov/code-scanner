@@ -2,7 +2,7 @@
 // subsets ride add-stream. A saved oss:fio subset retried with a matching
 // body subset is not a full-stream retry, so it 422s.
 
-import type { ScanRecord } from "@codescan/history";
+import type { HistoryStore, ScanRecord } from "@codescan/history";
 import { openHistory } from "@codescan/history";
 import { describe, expect, it } from "vitest";
 
@@ -60,7 +60,7 @@ describe("terminal manifest tails", () => {
             detectors: ["agw@1"],
           },
         });
-        splitStep0001(store, status);
+        assertTerminalTailAccepted(store, status);
       } finally {
         store.close();
       }
@@ -99,8 +99,8 @@ describe("retry ignores body ossTools", () => {
   });
 });
 
-function splitStep0001(
-  store: import("@codescan/history").HistoryStore,
+function assertTerminalTailAccepted(
+  store: HistoryStore,
   status: "stopped-manual" | "failed",
 ): void {
   store.recordManifest("s1", [{ path: "a.ts", mode: 0o10_0644 }]);

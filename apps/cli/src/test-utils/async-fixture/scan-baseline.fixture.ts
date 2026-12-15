@@ -122,15 +122,14 @@ const assertSecretHidden = (
   expect(result.err).not.toContain(secret);
 };
 
-export const scan = async (
-  fixture: Fixture,
-  extra: ScanExtra = {},
-): Promise<{
+interface ScanResult {
   readonly code: number;
   readonly out: string;
   readonly err: string;
   readonly outDir: string;
-}> => {
+}
+
+export const scan = async (fixture: Fixture, extra: ScanExtra = {}): Promise<ScanResult> => {
   updateCell(runCounter, (currentValue) => currentValue + 1);
   const outDir = join(fixture.root, `out-${String(runCounter.get())}`);
   const { noFail, reveal, maskEdge, key: keyArg, ...rest } = extra;
@@ -145,7 +144,14 @@ export const scan = async (
     },
     io,
   );
-  return splitStep0001({ code, io, outDir, key });
+  const result = {
+    code,
+    out: io.stdout.join(""),
+    err: io.stderr.join(""),
+    outDir,
+  };
+  if (key !== undefined) assertSecretHidden(key, result);
+  return result;
 };
 
 export const TWO = {
@@ -167,26 +173,3 @@ export const findingsOf = async (
       findings: { kind: string; paths: string[]; excerpt: string }[];
     }
   ).findings;
-
-interface SplitStep0001Context {
-  readonly code: number;
-  readonly io: Io & { stdout: MutableArray<string>; stderr: MutableArray<string> };
-  readonly outDir: string;
-  readonly key: string | undefined;
-}
-function splitStep0001(splitContext: SplitStep0001Context): {
-  readonly code: number;
-  readonly out: string;
-  readonly err: string;
-  readonly outDir: string;
-} {
-  const { code, io, outDir, key } = splitContext;
-  const result = {
-    code,
-    out: io.stdout.join(""),
-    err: io.stderr.join(""),
-    outDir,
-  };
-  if (key !== undefined) assertSecretHidden(key, result);
-  return result;
-}
