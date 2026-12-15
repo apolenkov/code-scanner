@@ -162,6 +162,7 @@ const FOLDERS: string[] = [
   "tools/demo-report",
   "tools/docs-diagrams",
   "tools/release-archive",
+  "tools/release-archive/private-identifiers",
   "tools/structure-check",
   "tools/types",
 ];
