@@ -24,7 +24,7 @@ import type {
 import { DEFAULT_MAX_FILE_BYTES, piDisabledReport, runScan } from "@codescan/core";
 import { buildSummary, writeReport } from "@codescan/report";
 
-import { defaultScanConcurrency, defaultScanRuntime } from "./scan-defaults.js";
+import { defaultScanConcurrency, defaultScanRuntime } from "./recall/scan-defaults.js";
 
 /** Fixed detector version — part of finding detectorVersion and the
  * cache key; pinned so golden ids stay stable. */
