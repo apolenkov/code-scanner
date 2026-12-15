@@ -3,6 +3,7 @@
 
 import { realpath } from "node:fs/promises";
 
+import type { DiscoveredEntry } from "@codescan/core";
 import type { ScanRecord } from "@codescan/history";
 
 import type { CentralRun } from "../../central/history.js";
@@ -91,6 +92,20 @@ export interface PrepareAddStreamInput {
   readonly mode: AddStreamMode;
 }
 
+interface DriftCheckInput {
+  readonly scan: ScanRecord;
+  readonly targetDir: string;
+  readonly entries: readonly DiscoveredEntry[];
+  readonly request: AddStreamRequest;
+}
+
+const checkPreparedDrift = ({ scan, targetDir, entries, request }: DriftCheckInput) =>
+  checkDrift(scan, {
+    targetDir,
+    paths: entries.map((entry) => entry.path),
+    request: driftAck(request),
+  });
+
 export const prepareAddStream = async ({
   dependencies,
   scanId,
@@ -105,26 +120,8 @@ export const prepareAddStream = async ({
   });
   const { input, targetDir } = await resolveAddTarget({ dependencies, scan, savedRequest });
   const entries = manifestEntriesForTarget(targetDir, manifest);
-  return splitStep0001({ entries, scan, targetDir, request, savedRequest, runs, input });
-};
-
-interface SplitStep0001Context {
-  readonly entries: readonly import("@codescan/core").DiscoveredEntry[];
-  readonly scan: ScanRecord;
-  readonly targetDir: string;
-  readonly request: AddStreamRequest;
-  readonly savedRequest: import("@codescan/history").ScanRequestSnapshot;
-  readonly runs: readonly import("@codescan/history").ScanRunRecord[];
-  readonly input: ResolvedInput;
-}
-async function splitStep0001(splitContext: SplitStep0001Context): Promise<PreparedAddStream> {
-  const { entries, scan, targetDir, request, savedRequest, runs, input } = splitContext;
   const storedPaths = entries.map((entry) => entry.path);
-  const drift = await checkDrift(scan, {
-    targetDir,
-    paths: storedPaths,
-    request: driftAck(request),
-  });
+  const drift = await checkPreparedDrift({ scan, targetDir, entries, request });
   return {
     scan,
     savedRequest,
@@ -135,4 +132,4 @@ async function splitStep0001(splitContext: SplitStep0001Context): Promise<Prepar
     saved: new Set(storedPaths),
     drift,
   };
-}
+};

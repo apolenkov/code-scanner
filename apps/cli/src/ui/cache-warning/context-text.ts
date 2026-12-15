@@ -72,7 +72,7 @@ const cutContextLine = (text: string): ContextLineExtra => {
 
 /** Split blob text into display lines: CRLF normalized, a single trailing
  * newline does not create an extra empty line, an empty file has no lines. */
-export const splitContextLines = (text: string): readonly string[] => {
+export const splitDisplayLines = (text: string): readonly string[] => {
   if (text === "") {
     return [];
   }

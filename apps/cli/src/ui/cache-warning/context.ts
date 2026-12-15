@@ -16,7 +16,7 @@ import {
   resolveRepoRoot,
 } from "./context-source.js";
 import type { ContextQuery } from "./context-text.js";
-import { cutWindow, splitContextLines } from "./context-text.js";
+import { cutWindow, splitDisplayLines } from "./context-text.js";
 import type { ApiContextResponse } from "./dto.js";
 
 export type { ContextBlobReader } from "./context-source.js";
@@ -204,7 +204,7 @@ const serveLines = async ({
   if (manifestSha !== undefined && manifestSha !== fileSha) {
     throw new UiApiError(CODE_MISMATCH, "the file changed since the scan");
   }
-  const lines = splitContextLines(text);
+  const lines = splitDisplayLines(text);
   const end = query.end ?? query.line;
   if (query.line > lines.length || end > lines.length) {
     throw new UiApiError(CODE_INVALID, '"line" is past the last line');
