@@ -27,12 +27,18 @@ const isInside = (root: string, path: string): boolean => {
   );
 };
 
+/** The entry itself, with only its directory resolved: a link keeps its own place. */
+const entryPath = (path: string): string => {
+  const absolute = resolve(path);
+  return join(realPath(dirname(absolute)), basename(absolute));
+};
+
 const assertOutsideRepository = (path: string, repositoryRoot: string): void => {
   const root = realPath(repositoryRoot);
-  const expanded = realPath(path);
-  if (isInside(root, expanded)) {
+  if (isInside(root, entryPath(path)) || isInside(root, realPath(path))) {
+    // The path may itself contain a private name, so the message names only its source.
     throw new Error(
-      `private identifiers list must be outside the repository: ${path} is inside ${root}`,
+      `private identifiers list must be outside the repository; check ${PRIVATE_IDENTIFIERS_ENV}`,
     );
   }
 };
@@ -45,9 +51,8 @@ export const resolvePrivateIdentifiersPath = (
   const configured = env[PRIVATE_IDENTIFIERS_ENV];
   const selected =
     configured === undefined || configured.trim() === "" ? join(home, ...DEFAULT_PATH) : configured;
-  const resolved = existsSync(selected) ? realpathSync(selected) : selected;
-  assertOutsideRepository(resolved, repositoryRoot);
-  return resolved;
+  assertOutsideRepository(selected, repositoryRoot);
+  return existsSync(selected) ? realpathSync(selected) : selected;
 };
 
 const parseJson = (raw: string, source: string): unknown => {
