@@ -7,11 +7,11 @@ import { nodeExec } from "./gitleaks-exec.js";
 
 type Callback = (error: Error | null, value?: unknown) => void;
 
-afterEach(() => {
-  execFileMock.mockReset();
-});
+describe("nodeExec", () => {
+  afterEach(() => {
+    execFileMock.mockReset();
+  });
 
-const nodeexec_t1 = (): void => {
   it("kills a timed-out or aborted gitleaks with SIGKILL", async () => {
     execFileMock.mockImplementation((...args: unknown[]) => {
       const callback = args.at(-1) as Callback;
@@ -26,8 +26,4 @@ const nodeexec_t1 = (): void => {
     expect(options.killSignal).toBe("SIGKILL");
     expect(options.timeout).toBe(1000);
   });
-};
-
-describe("nodeExec", () => {
-  nodeexec_t1();
 });

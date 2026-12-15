@@ -85,7 +85,7 @@ const scanOne = async (overrides: Partial<OssDetectorOptions>): Promise<Detector
   return result;
 };
 
-const createossdetector___one_engine_fails_t1 = (): void => {
+describe("createOssDetector — fio engine fails", () => {
   it.each([
     ["oss-fio-timeout", hangingPool],
     ["oss-fio-worker", crashingPool],
@@ -101,9 +101,9 @@ const createossdetector___one_engine_fails_t1 = (): void => {
       findings: [{ engine: "gitleaks", kind: "internal-domain" }],
     });
   });
-};
+});
 
-const createossdetector___one_engine_fails_t2 = (): void => {
+describe("createOssDetector — gitleaks engine fails", () => {
   it("a gitleaks failure keeps the name findings of the file", async () => {
     const result = await scanOne({
       workerCount: 0,
@@ -115,9 +115,7 @@ const createossdetector___one_engine_fails_t2 = (): void => {
       findings: [{ engine: "fio", kind: "person-name" }],
     });
   });
-};
 
-const createossdetector___one_engine_fails_t3 = (): void => {
   it("both engines failing yields the gitleaks code and no findings", async () => {
     const result = await scanOne({
       workerCount: 1,
@@ -126,10 +124,4 @@ const createossdetector___one_engine_fails_t3 = (): void => {
     });
     expect(result).toEqual({ status: "error", code: "oss-gitleaks-exit" });
   });
-};
-
-describe("createOssDetector — one engine fails", () => {
-  createossdetector___one_engine_fails_t1();
-  createossdetector___one_engine_fails_t2();
-  createossdetector___one_engine_fails_t3();
 });

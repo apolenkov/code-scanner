@@ -36,7 +36,7 @@ const fakeBin = (dir: string, bytes: string, name = "gitleaks"): string => {
 
 const sha256Of = (text: string): string => createHash("sha256").update(text).digest("hex");
 
-const resolvegitleaksbinary_t1 = (): void => {
+describe("resolveGitleaksBinary hashing", () => {
   it("resolves a PATH hit to its realpath and the sha256 of its bytes", () => {
     const dir = makeTmp();
     const bin = fakeBin(dir, "gitleaks bytes v1\n");
@@ -46,9 +46,7 @@ const resolvegitleaksbinary_t1 = (): void => {
       sha256: sha256Of("gitleaks bytes v1\n"),
     });
   });
-};
 
-const resolvegitleaksbinary_t2 = (): void => {
   it("same bytes at different paths give the same sha256", () => {
     const dirA = makeTmp();
     const dirB = makeTmp();
@@ -59,9 +57,7 @@ const resolvegitleaksbinary_t2 = (): void => {
     expect(a?.sha256).toBe(b?.sha256);
     expect(a?.path).not.toBe(b?.path);
   });
-};
 
-const resolvegitleaksbinary_t3 = (): void => {
   it("different bytes give a different sha256", () => {
     const dirA = makeTmp();
     const dirB = makeTmp();
@@ -71,9 +67,9 @@ const resolvegitleaksbinary_t3 = (): void => {
       resolveGitleaksBinary({ pathEnv: dirB })?.sha256,
     );
   });
-};
+});
 
-const resolvegitleaksbinary_t4 = (): void => {
+describe("resolveGitleaksBinary PATH lookup", () => {
   it("the first executable PATH entry wins (exec lookup order)", () => {
     const dirA = makeTmp();
     const dirB = makeTmp();
@@ -85,9 +81,7 @@ const resolvegitleaksbinary_t4 = (): void => {
     expect(result?.path).toBe(realpathSync(binA));
     expect(result?.sha256).toBe(sha256Of("A"));
   });
-};
 
-const resolvegitleaksbinary_t5 = (): void => {
   it("skips non-executable files and directories, like execvp", () => {
     const dirA = makeTmp();
     const dirB = makeTmp();
@@ -103,15 +97,13 @@ const resolvegitleaksbinary_t5 = (): void => {
     });
     expect(result?.path).toBe(realpathSync(binC));
   });
-};
 
-const resolvegitleaksbinary_t6 = (): void => {
   it("a PATH without the binary resolves to undefined", () => {
     expect(resolveGitleaksBinary({ pathEnv: makeTmp() })).toBeUndefined();
   });
-};
+});
 
-const resolvegitleaksbinary_t7 = (): void => {
+describe("resolveGitleaksBinary target and platform lookup", () => {
   it("a symlink resolves to its target path and target bytes", () => {
     const dir = makeTmp();
     const target = fakeBin(dir, "target bytes", "gitleaks-real");
@@ -123,9 +115,7 @@ const resolvegitleaksbinary_t7 = (): void => {
     expect(result?.path).toBe(realpathSync(target));
     expect(result?.sha256).toBe(sha256Of("target bytes"));
   });
-};
 
-const resolvegitleaksbinary_t8 = (): void => {
   it("win32 resolves PATHEXT candidates (gitleaks.exe)", () => {
     const dir = makeTmp();
     const bin = fakeBin(dir, "windows bytes", "gitleaks.exe");
@@ -137,17 +127,15 @@ const resolvegitleaksbinary_t8 = (): void => {
     expect(result?.path).toBe(realpathSync(bin));
     expect(result?.sha256).toBe(sha256Of("windows bytes"));
   });
-};
 
-const resolvegitleaksbinary_t9 = (): void => {
   it("posix does not pick up gitleaks.exe (name mismatch)", () => {
     const dir = makeTmp();
     fakeBin(dir, "windows bytes", "gitleaks.exe");
     expect(resolveGitleaksBinary({ pathEnv: dir, platform: "linux" })).toBeUndefined();
   });
-};
+});
 
-const resolvegitleaksbinary_t10 = (): void => {
+describe("resolveGitleaksBinary unreadable binary", () => {
   it("a chosen file whose bytes cannot be hashed fails closed (undefined) — later PATH entries are not consulted", () => {
     const dirA = makeTmp();
     const dirB = makeTmp();
@@ -169,22 +157,9 @@ const resolvegitleaksbinary_t10 = (): void => {
     expect(binB).toBeDefined();
     expect(stat.mock.calls.every((call) => !call[0].includes(dirB))).toBe(true);
   });
-};
-
-describe("resolveGitleaksBinary", () => {
-  resolvegitleaksbinary_t1();
-  resolvegitleaksbinary_t2();
-  resolvegitleaksbinary_t3();
-  resolvegitleaksbinary_t4();
-  resolvegitleaksbinary_t5();
-  resolvegitleaksbinary_t6();
-  resolvegitleaksbinary_t7();
-  resolvegitleaksbinary_t8();
-  resolvegitleaksbinary_t9();
-  resolvegitleaksbinary_t10();
 });
 
-const resolvegitleaksbinary_empty_path_segments_t1 = (): void => {
+describe("resolveGitleaksBinary empty PATH segments", () => {
   it("does not search the current directory when PATH is empty", () => {
     const stat = vi.fn(() => ({ isFile: () => true }));
     const access = vi.fn(() => undefined);
@@ -200,9 +175,7 @@ const resolvegitleaksbinary_empty_path_segments_t1 = (): void => {
     expect(resolved).toBeUndefined();
     expect(stat).not.toHaveBeenCalled();
   });
-};
 
-const resolvegitleaksbinary_empty_path_segments_t2 = (): void => {
   it("skips the empty segment but still searches real PATH entries", () => {
     const stat = vi.fn((path: string) => ({
       isFile: () => path.endsWith("gitleaks"),
@@ -220,9 +193,4 @@ const resolvegitleaksbinary_empty_path_segments_t2 = (): void => {
     expect(resolved).toBeDefined();
     expect(resolved?.path).toContain("/usr/local/bin");
   });
-};
-
-describe("resolveGitleaksBinary empty PATH segments", () => {
-  resolvegitleaksbinary_empty_path_segments_t1();
-  resolvegitleaksbinary_empty_path_segments_t2();
 });

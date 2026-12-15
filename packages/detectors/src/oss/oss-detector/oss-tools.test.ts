@@ -128,7 +128,7 @@ describe("OSS detector cache version", () => {
   });
 });
 
-const tools_selection_t1 = (): void => {
+describe("tools selection — fio only", () => {
   it("fio-only never resolves, reads or spawns gitleaks", async () => {
     const deps = spyDeps(makeFakeBinDir());
     const exec = vi.fn(execWithReport([]));
@@ -153,9 +153,9 @@ const tools_selection_t1 = (): void => {
     expect(deps.readFile).not.toHaveBeenCalled();
     expect(exec).not.toHaveBeenCalled();
   });
-};
+});
 
-const tools_selection_t2 = (): void => {
+describe("tools selection — gitleaks only", () => {
   it("gitleaks-only never creates the fio pool and emits no person-name", async () => {
     const binDir = makeFakeBinDir();
     const exec = vi.fn(execWithReport([DOMAIN_ENTRY]));
@@ -178,9 +178,9 @@ const tools_selection_t2 = (): void => {
     expect(kinds).not.toContain("person-name");
     expect(createPool).not.toHaveBeenCalled();
   });
-};
+});
 
-const tools_selection_t3 = (): void => {
+describe("tools selection — default and empty", () => {
   it("default (no tools) runs both engines", async () => {
     const exec = vi.fn(execWithReport([DOMAIN_ENTRY]));
     const detector = createOssDetector({
@@ -196,22 +196,13 @@ const tools_selection_t3 = (): void => {
     expect(kinds).toContain("person-name");
     expect(detector.version).toBe(`${OSS_DETECTOR_VERSION}+gl:${sha256Of(FAKE_GITLEAKS)}`);
   });
-};
 
-const tools_selection_t4 = (): void => {
   it("an empty tools array throws at construction", () => {
     expect(() => createOssDetector({ ...baseOptions(), tools: [] })).toThrow(/empty/);
   });
-};
-
-describe("tools selection", () => {
-  tools_selection_t1();
-  tools_selection_t2();
-  tools_selection_t3();
-  tools_selection_t4();
 });
 
-const gitleaks_binary_identity_t_t1 = (): void => {
+describe("gitleaks binary identity — hash in detector.version", () => {
   it("encodes the binary sha256 as +gl:<hex>", async () => {
     const detector = createOssDetector({
       ...baseOptions(),
@@ -221,9 +212,7 @@ const gitleaks_binary_identity_t_t1 = (): void => {
     await detector.close();
     expect(detector.version).toBe(`${OSS_DETECTOR_VERSION}+gl:${sha256Of(FAKE_GITLEAKS)}`);
   });
-};
 
-const gitleaks_binary_identity_t_t2 = (): void => {
   it("same bytes under a different path give the same version", async () => {
     const dirA = makeFakeBinDir("identical");
     const dirB = makeFakeBinDir("identical");
@@ -241,9 +230,9 @@ const gitleaks_binary_identity_t_t2 = (): void => {
     await b.close();
     expect(a.version).toBe(b.version);
   });
-};
+});
 
-const gitleaks_binary_identity_t_t3 = (): void => {
+describe("gitleaks binary identity — binary differences", () => {
   it("different binary bytes give a different version", async () => {
     const a = createOssDetector({
       ...baseOptions(),
@@ -259,9 +248,9 @@ const gitleaks_binary_identity_t_t3 = (): void => {
     await b.close();
     expect(a.version).not.toBe(b.version);
   });
-};
+});
 
-const gitleaks_binary_identity_t_t4 = (): void => {
+describe("gitleaks binary identity — missing binary", () => {
   it("a missing binary records +gl:missing and scans fail oss-gitleaks-spawn without a spawn", async () => {
     const exec = vi.fn();
     const detector = createOssDetector({
@@ -279,9 +268,9 @@ const gitleaks_binary_identity_t_t4 = (): void => {
     // The binary is known-absent — a doomed exec is never attempted.
     expect(exec).not.toHaveBeenCalled();
   });
-};
+});
 
-const gitleaks_binary_identity_t_t5 = (): void => {
+describe("gitleaks binary identity — resolved invocation", () => {
   it("the scan spawns the resolved absolute path, not the bare name", async () => {
     const binDir = makeFakeBinDir();
     const exec = vi.fn(execWithReport([]));
@@ -298,9 +287,9 @@ const gitleaks_binary_identity_t_t5 = (): void => {
     expect(file).toBe(realpathSync(join(binDir, "gitleaks")));
     expect(file).not.toBe("gitleaks");
   });
-};
+});
 
-const gitleaks_binary_identity_t_t6 = (): void => {
+describe("gitleaks binary identity — pinned binary", () => {
   it("the binary is resolved once — later scans reuse the pinned path", async () => {
     const binDir = makeFakeBinDir();
     const deps = spyDeps(binDir);
@@ -320,9 +309,9 @@ const gitleaks_binary_identity_t_t6 = (): void => {
     expect(exec).toHaveBeenCalledTimes(1);
     expect(exec.mock.calls[1]).toBeUndefined();
   });
-};
+});
 
-const gitleaks_binary_identity_t_t7 = (): void => {
+describe("gitleaks binary identity — findings metadata", () => {
   it("findings carry the gl-tagged version as detectorVersion", async () => {
     const binDir = makeFakeBinDir();
     const detector = createOssDetector({
@@ -339,9 +328,9 @@ const gitleaks_binary_identity_t_t7 = (): void => {
       expect(finding.detectorVersion).toBe(expected);
     });
   });
-};
+});
 
-const gitleaks_binary_identity_t_t8 = (): void => {
+describe("gitleaks binary identity — path-only items", () => {
   it("gitleaks-only still covers path-only items (repo-side engine)", async () => {
     const detector = createOssDetector({
       ...baseOptions(),
@@ -354,15 +343,4 @@ const gitleaks_binary_identity_t_t8 = (): void => {
     if (result.status !== "ok") throw new Error("expected ok");
     expect(result.findings.map((finding) => finding.kind)).toEqual(["internal-domain"]);
   });
-};
-
-describe("gitleaks binary identity → detector.version", () => {
-  gitleaks_binary_identity_t_t1();
-  gitleaks_binary_identity_t_t2();
-  gitleaks_binary_identity_t_t3();
-  gitleaks_binary_identity_t_t4();
-  gitleaks_binary_identity_t_t5();
-  gitleaks_binary_identity_t_t6();
-  gitleaks_binary_identity_t_t7();
-  gitleaks_binary_identity_t_t8();
 });

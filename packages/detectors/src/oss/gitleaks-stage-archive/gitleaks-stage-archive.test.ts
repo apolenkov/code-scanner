@@ -56,7 +56,7 @@ const stage = async (
   };
 };
 
-const staging_names_t1 = (): void => {
+describe("staging archive containers", () => {
   it("stages docx, xlsx, jar and tgz under names gitleaks unpacks", async () => {
     const repo = makeRoot();
     ["a/x.docx", "a/y.xlsx", "lib/z.jar", "pkg.tgz"].forEach((path) => {
@@ -82,9 +82,9 @@ const staging_names_t1 = (): void => {
     expect(existsSync(join(scanRoot, "a/x.docx.zip"))).toBe(true);
     expect(existsSync(join(scanRoot, "a/x.docx"))).toBe(false);
   });
-};
+});
 
-const staging_names_t2 = (): void => {
+describe("staging text-renamed files", () => {
   it("stages a non-archive binary up to 1 MiB as text and a bigger one as is", async () => {
     const repo = makeRoot();
     write(repo, "b/small.bin", Buffer.from([0, 1, 2]));
@@ -98,9 +98,7 @@ const staging_names_t2 = (): void => {
     });
     expect(existsSync(join(scanRoot, "b/small.bin"))).toBe(false);
   });
-};
 
-const staging_names_t3 = (): void => {
   it("stages yarn.lock under a text name and maps it back", async () => {
     const repo = makeRoot();
     write(repo, "yarn.lock", "lock\n");
@@ -114,9 +112,9 @@ const staging_names_t3 = (): void => {
     expect(existsSync(join(scanRoot, "sub/yarn.lock.codescan.txt"))).toBe(true);
     expect(existsSync(join(scanRoot, "yarn.lock"))).toBe(false);
   });
-};
+});
 
-const staging_names_t4 = (): void => {
+describe("staging matched names and over-cap containers", () => {
   it("stages an inner-name match and a go.mod name, and maps them back", async () => {
     const repo = makeRoot();
     write(repo, "a/verification-metadata.xml", "xml\n");
@@ -131,9 +129,7 @@ const staging_names_t4 = (): void => {
     expect(existsSync(join(scanRoot, "a/verification-metadata.xml"))).toBe(false);
     expect(existsSync(join(scanRoot, "go.mod"))).toBe(false);
   });
-};
 
-const staging_names_t5 = (): void => {
   it("an over-cap archive container is still renamed and streamed raw", async () => {
     const repo = makeRoot();
     write(repo, "big.docx", Buffer.alloc(64, 1));
@@ -142,9 +138,9 @@ const staging_names_t5 = (): void => {
     expect(existsSync(join(scanRoot, "big.docx.zip"))).toBe(true);
     expect(readFileSync(join(scanRoot, "../text/0/big.docx_zip"))).toEqual(Buffer.alloc(64, 1));
   });
-};
+});
 
-const staging_names_t6 = (): void => {
+describe("staging leaf collisions", () => {
   it.each([
     [["x.docx", "x.docx.zip"], "x.docx", "x.docx.zip"],
     [["x.docx.zip", "x.docx"], "x.docx.zip", "x.docx"],
@@ -164,9 +160,9 @@ const staging_names_t6 = (): void => {
       expect(collisions).toEqual([loser]);
     },
   );
-};
+});
 
-const staging_names_t7 = (): void => {
+describe("staging shared archive leaf collisions", () => {
   it.each([
     [["x.tgz", "x.tar.gz"], "x.tgz", "x.tar.gz"],
     [["x.tar.gz", "x.tgz"], "x.tar.gz", "x.tgz"],
@@ -186,9 +182,9 @@ const staging_names_t7 = (): void => {
       expect(collisions).toEqual([loser]);
     },
   );
-};
+});
 
-const staging_names_t8 = (): void => {
+describe("staging container and directory collisions", () => {
   it.each([
     ["x.docx", "x.docx.zip/a"],
     ["x.docx.zip/a", "x.docx"],
@@ -205,20 +201,9 @@ const staging_names_t8 = (): void => {
       expect(new Set([...tracked, ...collisions])).toEqual(new Set(order));
     },
   );
-};
-
-describe("staging names", () => {
-  staging_names_t1();
-  staging_names_t2();
-  staging_names_t3();
-  staging_names_t4();
-  staging_names_t5();
-  staging_names_t6();
-  staging_names_t7();
-  staging_names_t8();
 });
 
-const scan_dir_t1 = (): void => {
+describe("scan dir", () => {
   it("creates the unpack dir private (0700), beside and not inside the scan tree", () => {
     const dir = makeRoot();
     const repo = makeRoot();
@@ -228,8 +213,4 @@ const scan_dir_t1 = (): void => {
     expect(statSync(staged.paths.unpackPath).mode & 0o777).toBe(0o700);
     expect(staged.paths.unpackPath.startsWith(staged.paths.scanRoot)).toBe(false);
   });
-};
-
-describe("scan dir", () => {
-  scan_dir_t1();
 });
