@@ -12,25 +12,25 @@ import { fileURLToPath } from "node:url";
 import { removeLiveTempDirsSync } from "@codescan/detectors";
 import { defaultHistoryPath, openHistory } from "@codescan/history";
 
-import type { ParsedArgs } from "./args.js";
-import { ArgsError, CLI_VERSION, parseCliArgs, USAGE } from "./args.js";
+import type { ParsedArgs } from "./args/args.js";
+import { CLI_VERSION, isArgsError, parseCliArgs, USAGE } from "./args/args.js";
 import {
   EXIT_CLEAN,
   EXIT_ERROR,
   EXIT_SIGNAL_FORCED,
+  requestStop,
   STOP_SIGNALS,
-  stopState,
-} from "./exit-codes.js";
-import { type Io, nodeIo } from "./io.js";
-import { runScanCommand } from "./scan-command.js";
-import { serveReport } from "./serve.js";
-import { uiReadStoreFrom } from "./ui/read.js";
+} from "./exit-code/exit-codes.js";
+import { type Io, nodeIo } from "./exit-code/io.js";
+import { runScanCommand } from "./scan-command/scan-command.js";
+import { serveReport } from "./scan-command/serve.js";
+import { uiReadStoreFrom } from "./ui/read/read.js";
 import {
   createUiDriftProbe,
   createUiRunManager,
   type UiRunManager,
-} from "./ui/run-manager.js";
-import { createUiServer } from "./ui/server.js";
+} from "./ui/resume/run-manager.js";
+import { createUiServer } from "./ui/scan-deps/server.js";
 import { resolveUiStaticDir } from "./ui/static.js";
 
 const serveCommand = async (
@@ -44,14 +44,10 @@ const serveCommand = async (
       ...(token === undefined ? {} : { token }),
     });
     const suffix = generated === true ? `?token=${token ?? ""}` : "";
-    io.out(
-      `serving ${parsed.reportDir} at ${handle.url}${suffix} — Ctrl+C to stop\n`,
-    );
+    io.out(`serving ${parsed.reportDir} at ${handle.url}${suffix} — Ctrl+C to stop\n`);
     return EXIT_CLEAN;
   } catch (error) {
-    io.err(
-      `serve error: ${error instanceof Error ? error.message : String(error)}\n`,
-    );
+    io.err(`serve error: ${error instanceof Error ? error.message : String(error)}\n`);
     return EXIT_ERROR;
   }
 };
@@ -75,42 +71,80 @@ const uiToken = (
   return { token: randomUUID(), generated: true };
 };
 
+const runShutdownSteps = async (steps: readonly (() => Promise<void>)[], io: Io): Promise<void> => {
+  const [step, ...rest] = steps;
+  if (step === undefined) return;
+  try {
+    await step();
+  } catch (error) {
+    io.err(`ui shutdown error: ${error instanceof Error ? error.message : String(error)}\n`);
+  }
+  await runShutdownSteps(rest, io);
+};
+
+interface UiShutdownInput {
+  readonly runManager: UiRunManager;
+  readonly handle: { readonly close: () => Promise<void> };
+  readonly store: { readonly close: () => void };
+  readonly io: Io;
+}
+
 /** Ctrl+C / SIGTERM / SIGHUP: abort running scans so they flush the cache and
  * release the central lease, then close the server and the store. A
  * second signal removes the live gitleaks dirs and exits at once. */
-const installUiShutdown = (
-  runManager: UiRunManager,
-  handle: { readonly close: () => Promise<void> },
-  store: { readonly close: () => void },
-  io: Io,
-): void => {
+const installUiShutdown = ({ runManager, handle, store, io }: UiShutdownInput): void => {
+  const onForced = (): void => {
+    removeLiveTempDirsSync();
+    process.exit(EXIT_SIGNAL_FORCED);
+  };
   const onSignal = (): void => {
-    stopState.requested = true;
-    for (const signal of STOP_SIGNALS) process.removeListener(signal, onSignal);
+    requestStop();
+    STOP_SIGNALS.forEach((signal) => process.removeListener(signal, onSignal));
     // The graceful shutdown never finishes in this case, so a running
     // scan's plaintext gitleaks dir would outlive the process.
-    const onForced = (): void => {
-      removeLiveTempDirsSync();
-      process.exit(EXIT_SIGNAL_FORCED);
-    };
-    for (const signal of STOP_SIGNALS) process.once(signal, onForced);
+    STOP_SIGNALS.forEach((signal) => process.once(signal, onForced));
     void (async () => {
       // Each step isolated: a rejecting shutdown must not leave the HTTP
       // server unclosed (or vice versa), and both failures must be reported.
-      for (const step of [runManager.shutdown, handle.close]) {
-        try {
-          await step();
-        } catch (error) {
-          io.err(
-            `ui shutdown error: ${error instanceof Error ? error.message : String(error)}\n`,
-          );
-        }
-      }
+      await runShutdownSteps([runManager.shutdown, handle.close], io);
       store.close();
     })();
   };
-  for (const signal of STOP_SIGNALS) process.once(signal, onSignal);
+  STOP_SIGNALS.forEach((signal) => process.once(signal, onSignal));
 };
+
+interface UiManagerInput {
+  readonly parsed: Extract<ParsedArgs, { command: "ui" }>;
+  readonly io: Io;
+  readonly store: ReturnType<typeof openHistory>;
+  readonly historyPath: string;
+}
+
+const createUiManager = ({ parsed, io, store, historyPath }: UiManagerInput): UiRunManager =>
+  createUiRunManager({
+    store,
+    historyPath,
+    env: io.env,
+    ...(parsed.configPath === undefined ? {} : { inputDeps: { configPath: parsed.configPath } }),
+    warn: (line) => io.err(`${line}\n`),
+  });
+
+interface UiServerOptionsInput extends UiManagerInput {
+  readonly runManager: UiRunManager;
+  readonly token: string | undefined;
+}
+
+const uiServerOptions = ({ parsed, store, runManager, token }: UiServerOptionsInput) => ({
+  store: uiReadStoreFrom(store),
+  runManager,
+  driftProbe: createUiDriftProbe(store),
+  // apps/dashboard/dist — resolved from either src/ or dist/.
+  staticDir:
+    resolveUiStaticDir(import.meta.url) ??
+    fileURLToPath(new URL("../../dashboard/dist", import.meta.url)),
+  port: parsed.port,
+  ...(token === undefined ? {} : { token }),
+});
 
 const uiCommand = async (
   parsed: Extract<ParsedArgs, { command: "ui" }>,
@@ -121,35 +155,17 @@ const uiCommand = async (
   const store = openHistory(historyPath);
   const { token, generated } = uiToken(parsed, io.env);
   try {
-    const runManager = createUiRunManager({
-      store,
-      historyPath,
-      env: io.env,
-      ...(parsed.configPath === undefined
-        ? {}
-        : { inputDeps: { configPath: parsed.configPath } }),
-      warn: (line) => io.err(`${line}\n`),
-    });
-    const handle = await createUiServer({
-      store: uiReadStoreFrom(store),
-      runManager,
-      driftProbe: createUiDriftProbe(store),
-      // apps/dashboard/dist — resolved from either src/ or dist/.
-      staticDir:
-        resolveUiStaticDir(import.meta.url) ??
-        fileURLToPath(new URL("../../dashboard/dist", import.meta.url)),
-      port: parsed.port,
-      ...(token === undefined ? {} : { token }),
-    });
+    const runManager = createUiManager({ parsed, io, store, historyPath });
+    const handle = await createUiServer(
+      uiServerOptions({ parsed, io, store, historyPath, runManager, token }),
+    );
     const suffix = generated === true ? `?token=${token ?? ""}` : "";
-    installUiShutdown(runManager, handle, store, io);
+    installUiShutdown({ runManager, handle, store, io });
     io.out(`serving dashboard at ${handle.url}${suffix} — Ctrl+C to stop\n`);
     return EXIT_CLEAN;
   } catch (error) {
     store.close();
-    io.err(
-      `ui error: ${error instanceof Error ? error.message : String(error)}\n`,
-    );
+    io.err(`ui error: ${error instanceof Error ? error.message : String(error)}\n`);
     return EXIT_ERROR;
   }
 };
@@ -172,23 +188,18 @@ const dispatch = async (parsed: ParsedArgs, io: Io): Promise<number> => {
 };
 
 /** Entry point — maps argv to an exit code. Injectable Io for tests. */
-export const main = async (
-  argv: readonly string[],
-  io: Io = nodeIo,
-): Promise<number> => {
+export const main = async (argv: readonly string[], io: Io = nodeIo): Promise<number> => {
   try {
     return await dispatch(parseCliArgs(argv), io);
   } catch (error) {
-    if (error instanceof ArgsError) {
+    if (isArgsError(error)) {
       io.err(`${error.message}\n\n${USAGE}`);
       return EXIT_ERROR;
     }
     // Infra/runtime failure (discovery, fs, config, adapter throws): the
     // contract is a concise message + exit 2 — rethrowing would surface a
     // stack as an unhandled rejection with exit 1 (the findings code).
-    io.err(
-      `error: ${error instanceof Error ? error.message : String(error)}\n`,
-    );
+    io.err(`error: ${error instanceof Error ? error.message : String(error)}\n`);
     return EXIT_ERROR;
   }
 };

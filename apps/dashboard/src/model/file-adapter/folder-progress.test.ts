@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+
+import { countPlannedByFolder, folderPercent } from "./folder-progress.js";
+
+const testCase1 = (): void => {
+  const counts = countPlannedByFolder(["apps/cli/a.ts", "apps/cli/b.ts", "docs/c.md"]);
+  expect(counts.get("apps/cli")).toBe(2);
+  expect(counts.get("apps")).toBe(2);
+  expect(counts.get("docs")).toBe(1);
+  expect(counts.get("")).toBe(3);
+};
+
+const testCase2 = (): void => {
+  expect(folderPercent(63, 100)).toBe(63);
+};
+
+const testCase3 = (): void => {
+  expect(folderPercent(5, null)).toBeNull();
+  expect(folderPercent(5, 0)).toBeNull();
+};
+
+describe("countPlannedByFolder", () => {
+  it("counts planned files under every ancestor folder", testCase1);
+});
+
+describe("folderPercent", () => {
+  it("divides verdict files by planned files", testCase2);
+
+  it("stays null without a usable plan", testCase3);
+});

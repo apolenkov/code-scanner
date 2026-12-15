@@ -1,4 +1,11 @@
-import type { Finding, FindingSpan } from "../domain/finding.js";
+import type {
+  Confidence,
+  DetectorId,
+  FindingKind,
+  Severity,
+} from "../domain/baseline/finding-kind.js";
+import { CONFIDENCES, FINDING_KINDS } from "../domain/baseline/finding-kind.js";
+import type { Finding, FindingEngineId, FindingRuleId, FindingSpan } from "../domain/finding.js";
 import {
   FINDING_ENGINE_IDS,
   isDetectorVersionSafe,
@@ -6,17 +13,10 @@ import {
   isFindingSpan,
   stableFindingId,
 } from "../domain/finding.js";
-import type {
-  Confidence,
-  DetectorId,
-  FindingKind,
-  Severity,
-} from "../domain/finding-kind.js";
-import { CONFIDENCES, FINDING_KINDS } from "../domain/finding-kind.js";
-import { compareStrings } from "./compare.js";
+import { compareStrings } from "./cache-deferred/compare.js";
 import type { RawFindingInput } from "./detector.port.js";
 import { type MaskEdge, maskExcerpt } from "./masking.service.js";
-import { mergePiReviews } from "./pi-review-merge.js";
+import { mergePiReviews } from "./pi-coverage/pi-review-merge.js";
 
 export type { RawFindingInput };
 
@@ -41,7 +41,7 @@ export interface NormalizeContext {
 const FILE_LEVEL_LINE = 0;
 
 const uniqueSorted = <T extends string>(values: readonly T[]): T[] =>
-  [...new Set(values)].sort(compareStrings);
+  Array.from(new Set(values)).toSorted(compareStrings);
 
 const LEVEL_RANK: Readonly<Record<Severity, number>> = {
   low: 0,
@@ -49,8 +49,7 @@ const LEVEL_RANK: Readonly<Record<Severity, number>> = {
   high: 2,
 };
 
-const maxLevel = <T extends Severity>(a: T, b: T): T =>
-  LEVEL_RANK[a] >= LEVEL_RANK[b] ? a : b;
+const maxLevel = <T extends Severity>(a: T, b: T): T => (LEVEL_RANK[a] >= LEVEL_RANK[b] ? a : b);
 
 /**
  * Base severity per kind (design D7): secrets and markers — high,
@@ -73,10 +72,8 @@ const BASE_SEVERITY: Readonly<Record<FindingKind, Severity>> = {
  * requires ("person-name regex-only → low, roster/agw/pi-confirm →
  * medium/high").
  */
-export const severityFor = (
-  kind: FindingKind,
-  confidence: Confidence,
-): Severity => maxLevel(BASE_SEVERITY[kind], confidence);
+export const severityFor = (kind: FindingKind, confidence: Confidence): Severity =>
+  maxLevel(BASE_SEVERITY[kind], confidence);
 
 /** A hostile detectorVersion (control bytes, unbounded) collapses to
  * "unknown" — it lands in history rows and the report verbatim. The
@@ -106,10 +103,7 @@ export const isValidRawFinding = (input: unknown): input is RawFindingInput => {
  * (file+kind+line+detector), single path/detector, derived severity,
  * excerpt masked unless `--reveal`.
  */
-export const normalizeFinding = (
-  input: RawFindingInput,
-  context: NormalizeContext,
-): Finding => ({
+export const normalizeFinding = (input: RawFindingInput, context: NormalizeContext): Finding => ({
   id: stableFindingId(
     context.path,
     input.kind,
@@ -122,9 +116,7 @@ export const normalizeFinding = (
   ...(input.engine === undefined || !FINDING_ENGINE_IDS.includes(input.engine)
     ? {}
     : { engines: [input.engine] }),
-  ...(input.ruleId === undefined || !isFindingRuleId(input.ruleId)
-    ? {}
-    : { ruleId: input.ruleId }),
+  ...(input.ruleId === undefined || !isFindingRuleId(input.ruleId) ? {} : { ruleId: input.ruleId }),
   severity: severityFor(input.kind, input.confidence),
   ...(input.span === undefined ? {} : { span: input.span }),
   excerpt: maskExcerpt(input.excerpt, context.reveal, context.maskEdge),
@@ -139,8 +131,7 @@ const groupKey = (finding: Finding): string =>
 
 type SpannedFinding = Finding & { readonly span: FindingSpan };
 
-const isSpanned = (finding: Finding): finding is SpannedFinding =>
-  finding.span !== undefined;
+const isSpanned = (finding: Finding): finding is SpannedFinding => finding.span !== undefined;
 
 const compareBySpan = (a: SpannedFinding, b: SpannedFinding): number =>
   a.span.startLine - b.span.startLine || a.span.endLine - b.span.endLine;
@@ -150,9 +141,7 @@ const compareBySpan = (a: SpannedFinding, b: SpannedFinding): number =>
  * overlapping spans: while startLine ≤ the cluster's right edge, the
  * finding joins and the edge extends.
  */
-const clusterByOverlap = (
-  findings: readonly SpannedFinding[],
-): readonly (readonly Finding[])[] => {
+const clusterByOverlap = (findings: readonly SpannedFinding[]): readonly (readonly Finding[])[] => {
   const groups: Finding[][] = [];
   let end = 0;
   for (const finding of findings) {
@@ -170,15 +159,10 @@ const clusterByOverlap = (
 
 /** Splits a group (same paths[0]+kind) into merge clusters: overlapping
  * spans merge; spanless findings merge only among themselves. */
-const splitClusters = (
-  members: readonly Finding[],
-): readonly (readonly Finding[])[] => {
-  const spanned = members.filter(isSpanned).sort(compareBySpan);
+const splitClusters = (members: readonly Finding[]): readonly (readonly Finding[])[] => {
+  const spanned = members.filter(isSpanned).toSorted(compareBySpan);
   const spanless = members.filter((member) => member.span === undefined);
-  return [
-    ...clusterByOverlap(spanned),
-    ...(spanless.length === 0 ? [] : [spanless]),
-  ];
+  return [...clusterByOverlap(spanned), ...(spanless.length === 0 ? [] : [spanless])];
 };
 
 const headOf = (members: readonly Finding[]): Finding => {
@@ -192,34 +176,29 @@ const headOf = (members: readonly Finding[]): Finding => {
 /** The longest excerpt; on equal length — the lexicographically smaller
  * one (determinism independent of input order). */
 const pickExcerpt = (best: string, candidate: string): string =>
-  candidate.length > best.length ||
-  (candidate.length === best.length && candidate < best)
+  candidate.length > best.length || (candidate.length === best.length && candidate < best)
     ? candidate
     : best;
 
 const mergedSpan = (members: readonly Finding[]): FindingSpan | undefined => {
-  let startLine = Infinity;
-  let endLine = -Infinity;
-  for (const { span } of members) {
-    if (span !== undefined) {
-      startLine = Math.min(startLine, span.startLine);
-      endLine = Math.max(endLine, span.endLine);
-    }
-  }
-  return Number.isFinite(startLine) ? { startLine, endLine } : undefined;
+  const spans = members.flatMap(({ span }) => (span === undefined ? [] : [span]));
+  const first = spans[0];
+  if (first === undefined) return undefined;
+  return spans.slice(1).reduce<FindingSpan>(
+    (acc, span) => ({
+      startLine: Math.min(acc.startLine, span.startLine),
+      endLine: Math.max(acc.endLine, span.endLine),
+    }),
+    { startLine: first.startLine, endLine: first.endLine },
+  );
 };
 
 /** Minimum detector count that raises confidence to medium. */
 const MULTI_DETECTOR_MIN = 2;
 const CONFIDENCE_FLOOR_ON_BOOST: Confidence = "medium";
 
-const mergedConfidence = (
-  members: readonly Finding[],
-  detectorCount: number,
-): Confidence => {
-  const highest = members
-    .map((member) => member.confidence)
-    .reduce(maxLevel, "low");
+const mergedConfidence = (members: readonly Finding[], detectorCount: number): Confidence => {
+  const highest = members.map((member) => member.confidence).reduce(maxLevel, "low");
   return detectorCount >= MULTI_DETECTOR_MIN
     ? maxLevel(highest, CONFIDENCE_FLOOR_ON_BOOST)
     : highest;
@@ -230,17 +209,17 @@ const mergedConfidence = (
  * severity, span union). The id is recomputed deterministically — the
  * alphabetically first detector as "primary".
  */
+const enginesOf = (members: readonly Finding[]): readonly FindingEngineId[] =>
+  uniqueSorted(members.flatMap((member) => member.engines ?? []));
+
+const ruleIdsOf = (members: readonly Finding[]): readonly FindingRuleId[] =>
+  uniqueSorted(members.flatMap((member) => (member.ruleId === undefined ? [] : [member.ruleId])));
+
 const mergeCluster = (members: readonly Finding[]): Finding => {
   const { kind } = headOf(members);
   const detectors = uniqueSorted(members.flatMap((member) => member.detectors));
-  const engines = uniqueSorted(
-    members.flatMap((member) => member.engines ?? []),
-  );
-  const ruleIds = uniqueSorted(
-    members.flatMap((member) =>
-      member.ruleId === undefined ? [] : [member.ruleId],
-    ),
-  );
+  const engines = enginesOf(members);
+  const ruleIds = ruleIdsOf(members);
   const paths = uniqueSorted(members.flatMap((member) => member.paths));
   // Spec "severity and confidence": severity is derived from
   // kind+confidence. Confirmation by a second detector raises confidence
@@ -250,6 +229,7 @@ const mergeCluster = (members: readonly Finding[]): Finding => {
   const confidence = mergedConfidence(members, detectors.length);
   const span = mergedSpan(members);
   const piReviews = mergePiReviews(members);
+  const ruleId = ruleIds.length === 1 ? ruleIds[0] : undefined;
   return {
     id: stableFindingId(
       paths[0] ?? "",
@@ -261,14 +241,12 @@ const mergeCluster = (members: readonly Finding[]): Finding => {
     kind,
     detectors,
     ...(engines.length === 0 ? {} : { engines }),
-    ...(ruleIds.length === 1 ? { ruleId: ruleIds[0] } : {}),
+    ...(ruleId === undefined ? {} : { ruleId }),
     severity: severityFor(kind, confidence),
     ...(span === undefined ? {} : { span }),
     excerpt: members.map((member) => member.excerpt).reduce(pickExcerpt, ""),
     confidence,
-    detectorVersion: uniqueSorted(
-      members.map((member) => member.detectorVersion),
-    ).join("+"),
+    detectorVersion: uniqueSorted(members.map((member) => member.detectorVersion)).join("+"),
     ...(piReviews.length === 0 ? {} : { piReviews }),
   };
 };
@@ -276,8 +254,7 @@ const mergeCluster = (members: readonly Finding[]): Finding => {
 const compareFindings = (a: Finding, b: Finding): number =>
   compareStrings(a.paths[0] ?? "", b.paths[0] ?? "") ||
   compareStrings(a.kind, b.kind) ||
-  (a.span?.startLine ?? FILE_LEVEL_LINE) -
-    (b.span?.startLine ?? FILE_LEVEL_LINE) ||
+  (a.span?.startLine ?? FILE_LEVEL_LINE) - (b.span?.startLine ?? FILE_LEVEL_LINE) ||
   compareStrings(a.id, b.id);
 
 /**
@@ -287,31 +264,24 @@ const compareFindings = (a: Finding, b: Finding): number =>
  * mutated; the output is deterministically sorted by (path, kind, line,
  * id).
  */
-export const fuseFindings = (
-  findings: readonly Finding[],
-): readonly Finding[] => {
-  const groups = new Map<string, Finding[]>();
-  for (const finding of findings) {
+const validateFindings = (findings: readonly Finding[]): void => {
+  findings.forEach((finding) => {
     // Model invariant: a finding always has at least one path and one
     // detector — empty arrays are a contract violation, not a "default".
     if (finding.paths.length === 0 || finding.detectors.length === 0) {
-      throw new Error(
-        `fuseFindings: finding ${finding.id} has empty paths/detectors`,
-      );
+      throw new Error(`fuseFindings: finding ${finding.id} has empty paths/detectors`);
     }
-    const key = groupKey(finding);
-    const members = groups.get(key);
-    if (members === undefined) {
-      groups.set(key, [finding]);
-    } else {
-      members.push(finding);
-    }
-  }
+  });
+};
+
+export const fuseFindings = (findings: readonly Finding[]): readonly Finding[] => {
+  validateFindings(findings);
+  const groups = Map.groupBy(findings, groupKey);
   return [...groups.values()]
     .flatMap((members) =>
       splitClusters(members).map((cluster) =>
         cluster.length === 1 ? headOf(cluster) : mergeCluster(cluster),
       ),
     )
-    .sort(compareFindings);
+    .toSorted(compareFindings);
 };

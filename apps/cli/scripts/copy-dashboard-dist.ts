@@ -10,10 +10,7 @@ import { fileURLToPath } from "node:url";
 
 // Emitted at <pkg>/dist/apps/cli/scripts/ — four levels up is the package
 // root regardless of the invoking cwd.
-const packageRoot = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "../../../..",
-);
+const packageRoot = join(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const source = join(packageRoot, "../dashboard/dist");
 const target = join(packageRoot, "dist/dashboard");
 
@@ -37,7 +34,5 @@ if (existsSync(source)) {
   // Hard failure: a CLI built without this copy passes its own tests but
   // ships without the asset (`pnpm build` orders it after the UI apps via
   // the devDependency edge in apps/cli/package.json).
-  throw new Error(
-    `copy-dashboard-dist: ${source} missing — build @codescan/dashboard first`,
-  );
+  throw new Error(`copy-dashboard-dist: ${source} missing — build @codescan/dashboard first`);
 }

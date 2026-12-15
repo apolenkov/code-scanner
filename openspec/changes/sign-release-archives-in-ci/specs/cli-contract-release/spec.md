@@ -5,7 +5,7 @@
 ### Requirement: Локальная сборка релизного архива CLI
 
 Релизный архив SHALL собираться локально командой
-`node tools/release-tarball.ts` после `pnpm build`; CI в репозитории
+`node tools/release-archive/release-tarball.ts` после `pnpm build`; CI в репозитории
 SHALL NOT собирать релизный архив и SHALL NOT публиковать архив или файл
 контрольной суммы. Единственный ассет релиза, который добавляет CI, — подпись,
 созданная по требованию «Подпись релизных архивов в CI». Архив
@@ -19,7 +19,7 @@ SHALL NOT собирать релизный архив и SHALL NOT публик
 Контрольная сумма SHALL записываться в `code-scanner-X.Y.Z.tgz.sha256` и
 проверяться до распаковки. В архив SHALL NOT попадать `.env*`, `*.db`,
 `code-scanner-report-*`, `.git`, `.worktrees` и dev-зависимости. Проверка
-`node tools/release-tarball.ts verify <архив>` SHALL завершаться ненулевым
+`node tools/release-archive/release-tarball.ts verify <архив>` SHALL завершаться ненулевым
 кодом при запрещённых путях и запускать распакованный архив во временном
 каталоге вне репозитория: `--version` SHALL печатать версию из `VERSION`, а
 скан синтетического репозитория SHALL находить одну находку.
@@ -27,7 +27,7 @@ SHALL NOT собирать релизный архив и SHALL NOT публик
 #### Scenario: Сборка совпадает с версией
 
 - **WHEN** на коммите `main` с версией `1.2.3`, помеченном тегом `v1.2.3`,
-  выполнены `pnpm build` и `node tools/release-tarball.ts`
+  выполнены `pnpm build` и `node tools/release-archive/release-tarball.ts`
 - **THEN** в `dist/release/` появляются `code-scanner-1.2.3.tgz` и
   `code-scanner-1.2.3.tgz.sha256`, а `bin/code-scanner --version` из
   распакованного архива печатает `1.2.3`
@@ -54,7 +54,7 @@ SHALL NOT собирать релизный архив и SHALL NOT публик
 #### Scenario: Запрещённый файл в архиве
 
 - **WHEN** в собранный архив попал `.env`, `.git/` или файл `*.db`
-- **THEN** `node tools/release-tarball.ts verify <архив>` завершается
+- **THEN** `node tools/release-archive/release-tarball.ts verify <архив>` завершается
   ненулевым кодом и перечисляет такие пути
 
 ## ADDED Requirements

@@ -8,7 +8,10 @@ export default mergeConfig(
   baseConfig,
   defineConfig({
     test: {
-      include: ["src/application/{fusion,masking}*.test.ts"],
+      include: [
+        "src/application/**/{fusion,masking}*.test.ts",
+        "src/application/**/{fusion,masking}*/**/*.test.ts",
+      ],
     },
   }),
 );

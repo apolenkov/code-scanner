@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { centralScanInput } from "../request-fingerprint.js";
+import { centralScanInput } from "../preflight/request-fingerprint.js";
 
 const fingerprint = {
   configHash: "hash",

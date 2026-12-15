@@ -2,4 +2,13 @@ import { defineConfig, mergeConfig } from "vitest/config";
 
 import baseConfig from "../../vitest.base.config.ts";
 
-export default mergeConfig(baseConfig, defineConfig({}));
+export default mergeConfig(
+  baseConfig,
+  defineConfig({
+    test: {
+      coverage: {
+        exclude: ["src/**/*.fixture.ts"],
+      },
+    },
+  }),
+);

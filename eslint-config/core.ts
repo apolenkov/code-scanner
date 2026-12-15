@@ -60,16 +60,9 @@ export const coreConfig: Linter.Config[] = [
       parser: tseslint.parser,
       parserOptions: {
         projectService: {
-          allowDefaultProject: [
-            "*.config.ts",
-            "*.setup.ts",
-            // tools/*.ts ride tools/tsconfig.json via the project service —
-            // listing them here double-projects.
-            "tools/types/*.ts",
-            "eslint-config/*.ts",
-            "apps/*/*.config.ts",
-            "packages/*/*.config.ts",
-          ],
+          // Root configs and tools/types ride tsconfig.json and tools/tsconfig.json via the
+          // project service; only package-level config files need the default project.
+          allowDefaultProject: ["apps/*/*.config.ts", "packages/*/*.config.ts"],
           maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 32,
         },
       },
@@ -137,15 +130,14 @@ export const coreConfig: Linter.Config[] = [
       ],
       "unused-imports/no-unused-imports": "error",
 
-      // Immutability regime (functional/immutable-by-default standard):
-      // prefer-const forbids a never-reassigned `let`, no-var bans
-      // function-scoped `var`, and no-param-reassign forbids parameter
-      // rebinding. The ban on module-level `let`/`var` (no-restricted-syntax,
-      // with per-site justified survivors) lives in
-      // eslint-config/immutability.ts.
+      // Local mutable state inside functions is allowed; prefer-const forbids a
+      // never-reassigned `let`, no-var bans `var`, and no-param-reassign forbids
+      // reassigning parameters and their properties. The ban on module-level
+      // `let`/`var` (no-restricted-syntax, with per-site justified survivors)
+      // lives in eslint-config/immutability.ts.
       "prefer-const": "error",
       "no-var": "error",
-      "no-param-reassign": ["error", { props: false }],
+      "no-param-reassign": ["error", { props: true }],
 
       // ESLint core rules
       "prefer-rest-params": "error",
@@ -187,10 +179,7 @@ export const coreConfig: Linter.Config[] = [
       // disable.
       "@typescript-eslint/require-await": "error",
       "@typescript-eslint/no-empty-function": "error",
-      "@typescript-eslint/no-extraneous-class": [
-        "error",
-        { allowWithDecorator: true },
-      ],
+      "@typescript-eslint/no-extraneous-class": ["error", { allowWithDecorator: true }],
       // Promise values must not leak into void or boolean positions.
       "@typescript-eslint/no-misused-promises": "error",
       // Numbers and booleans interpolate safely; unknown, nullish, never, and
@@ -219,10 +208,7 @@ export const coreConfig: Linter.Config[] = [
       "@typescript-eslint/no-base-to-string": "error",
       // Arrow-shorthand void expressions are idiomatic handlers;
       // no-misused-promises still rejects Promise-returning handlers.
-      "@typescript-eslint/no-confusing-void-expression": [
-        "error",
-        { ignoreArrowShorthand: true },
-      ],
+      "@typescript-eslint/no-confusing-void-expression": ["error", { ignoreArrowShorthand: true }],
       // Keep the complete strict any-flow family enabled.
       "@typescript-eslint/no-unsafe-argument": "error",
       "@typescript-eslint/no-unsafe-assignment": "error",
@@ -260,18 +246,12 @@ export const coreConfig: Linter.Config[] = [
       // only (skipBlankLines + skipComments); `complexity` uses the ESLint
       // default of 20; cognitive complexity is owned by sonarjs. Only tests,
       // test harnesses and config files are exempt (overrides.ts).
-      "max-lines": [
-        "error",
-        { max: 250, skipBlankLines: true, skipComments: true },
-      ],
+      "max-lines": ["error", { max: 250, skipBlankLines: true, skipComments: true }],
       // Function budget: 40 real code lines. Big enough for a focused
       // function with a typed signature, small enough to force splitting
       // mixed concerns. Exemptions need a named override block with a
       // comment explaining why the function cannot reasonably split.
-      "max-lines-per-function": [
-        "error",
-        { max: 40, skipBlankLines: true, skipComments: true },
-      ],
+      "max-lines-per-function": ["error", { max: 40, skipBlankLines: true, skipComments: true }],
       complexity: ["error", 20],
     },
   },

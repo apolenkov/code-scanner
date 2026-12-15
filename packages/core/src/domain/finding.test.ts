@@ -1,18 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import type { Finding } from "./finding.js";
-import {
-  isFindingSpan,
-  parsePiReviewProvenance,
-  stableFindingId,
-} from "./finding.js";
+import { isFindingSpan, parsePiReviewProvenance, stableFindingId } from "./finding.js";
 
 describe("isFindingSpan", () => {
   it("accepts exactly startLine/endLine and rejects extra fields", () => {
     expect(isFindingSpan({ startLine: 1, endLine: 2 })).toBe(true);
-    expect(isFindingSpan({ startLine: 1, endLine: 2, rawText: "s" })).toBe(
-      false,
-    );
+    expect(isFindingSpan({ startLine: 1, endLine: 2, rawText: "s" })).toBe(false);
     expect(isFindingSpan({ startLine: 2, endLine: 1 })).toBe(false);
   });
 });
@@ -20,12 +14,8 @@ describe("isFindingSpan", () => {
 describe("stableFindingId", () => {
   it("is the first 16 hex chars of sha256(path,kind,startLine,detector)", () => {
     // Vector computed with node:crypto over the canonical input tuple.
-    expect(stableFindingId("src/a.ts", "person-name", 3, "oss")).toBe(
-      "1342f68e9c611e7f",
-    );
-    expect(stableFindingId("README.md", "credential-secret", 42, "pi")).toBe(
-      "0a46bf48cbf3edd7",
-    );
+    expect(stableFindingId("src/a.ts", "person-name", 3, "oss")).toBe("1342f68e9c611e7f");
+    expect(stableFindingId("README.md", "credential-secret", 42, "pi")).toBe("0a46bf48cbf3edd7");
   });
 
   it("is deterministic", () => {
@@ -34,9 +24,7 @@ describe("stableFindingId", () => {
   });
 
   it("returns 16 lowercase hex characters", () => {
-    expect(stableFindingId("f", "agw-entity", 0, "oss")).toMatch(
-      /^[0-9a-f]{16}$/,
-    );
+    expect(stableFindingId("f", "agw-entity", 0, "oss")).toMatch(/^[0-9a-f]{16}$/);
   });
 
   it("changes when any input component changes", () => {

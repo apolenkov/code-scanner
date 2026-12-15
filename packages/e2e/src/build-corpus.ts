@@ -32,7 +32,7 @@ const GIT_TIMEOUT_MS = 120_000;
 const MAX_GIT_OUTPUT_MIB = 8;
 const MAX_GIT_OUTPUT_BYTES = MAX_GIT_OUTPUT_MIB * BYTES_PER_KIB * BYTES_PER_KIB;
 
-/** Mirrors AGW_CHUNK_CHARS (packages/detectors/src/agw/agw-chunking.ts):
+/** Mirrors AGW_CHUNK_CHARS (packages/detectors/src/agw/agw-batch/agw-chunking.ts):
  * the AGW submit limit is 10000 chars. Duplicated on purpose: the corpus
  * pins the boundary by value so a chunk-size change upstream fails the
  * bookmark assertion loudly instead of silently degrading the fixture.
@@ -41,8 +41,7 @@ const CHUNK_BOUNDARY_CHARS = 10_000;
 
 /** Oversized bookmark: comfortably past the default 1 MiB limit. */
 const LARGE_FILE_SLACK_KIB = 64;
-const LARGE_FILE_BYTES =
-  DEFAULT_MAX_FILE_BYTES + LARGE_FILE_SLACK_KIB * BYTES_PER_KIB;
+const LARGE_FILE_BYTES = DEFAULT_MAX_FILE_BYTES + LARGE_FILE_SLACK_KIB * BYTES_PER_KIB;
 
 /** Config flags on every invocation: pinned values beat even a nulled
  * global config for the knobs that decide stored bytes (autocrlf) or
@@ -114,8 +113,7 @@ const CP1251_TEXT = `Архивная заметка
 Дата: 12.03.2019
 `;
 
-const LARGE_LOG_LINE =
-  "2026-01-01T00:00:00.000Z INFO worker-7 heartbeat queue=0 ok\n";
+const LARGE_LOG_LINE = "2026-01-01T00:00:00.000Z INFO worker-7 heartbeat queue=0 ok\n";
 const LARGE_LOG_TEXT = `oversized-marker=${OVERSIZED_TOKEN}\n${LARGE_LOG_LINE.repeat(
   Math.ceil(LARGE_FILE_BYTES / utf8Bytes(LARGE_LOG_LINE)),
 )}`;
@@ -137,8 +135,7 @@ const BINARY_BLOB = Buffer.concat([
   Buffer.alloc(BINARY_TAIL_BYTES),
 ]);
 
-const BOUNDARY_FILLER_LINE =
-  "chunk-boundary filler line deterministic payload\n";
+const BOUNDARY_FILLER_LINE = "chunk-boundary filler line deterministic payload\n";
 const BOUNDARY_TAIL = "chunk-boundary tail\n";
 
 const UNTRACKED_PATH = "secret.env";
@@ -245,10 +242,9 @@ const git = async (cwd: string, args: readonly string[]): Promise<void> => {
       timeout: GIT_TIMEOUT_MS,
     });
   } catch (error) {
-    throw new Error(
-      `e2e corpus: git ${args.join(" ")} failed — ${stderrOf(error)}`,
-      { cause: error },
-    );
+    throw new Error(`e2e corpus: git ${args.join(" ")} failed — ${stderrOf(error)}`, {
+      cause: error,
+    });
   }
 };
 
@@ -259,11 +255,7 @@ const writeEntry = async (dir: string, entry: CorpusEntry): Promise<void> => {
     await symlink(entry.target, absPath);
     return;
   }
-  await writeFile(
-    absPath,
-    entry.kind === "binary" ? entry.bytes : entry.text,
-    UTF8,
-  );
+  await writeFile(absPath, entry.kind === "binary" ? entry.bytes : entry.text, UTF8);
 };
 
 /**

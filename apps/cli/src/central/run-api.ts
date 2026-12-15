@@ -7,11 +7,7 @@ import { OSS_TOOLS } from "@codescan/core";
 import type { ScanFinishStatus } from "@codescan/history";
 
 import type { CentralRunSession } from "./lease.js";
-import {
-  CENTRAL_HISTORY_LABEL,
-  CentralHistoryError,
-  OWNERSHIP_LOST,
-} from "./lease.js";
+import { CENTRAL_HISTORY_LABEL, CentralHistoryError, OWNERSHIP_LOST } from "./lease.js";
 import type { CentralRun, RunHistorySummary } from "./run.js";
 import { onProgress } from "./run-progress.js";
 
@@ -26,87 +22,61 @@ const usageDetail = (summary: RunHistorySummary | undefined) =>
 const scanRunUsageDetail = (summary: RunHistorySummary | undefined) =>
   summary === undefined ? {} : { runDetail: { usage: summary.usage } };
 
+const assertNoOpenRun = (session: CentralRunSession, kind: string): void => {
+  if (session.readState().runId !== undefined) {
+    throw new Error(`${CENTRAL_HISTORY_LABEL} ${kind} is already open`);
+  }
+};
+
 const openScan =
-  ({
-    assertOwned,
-    state,
-    store,
-    scanId,
-    owner,
-  }: CentralRunSession): CentralRun["openScan"] =>
+  (session: CentralRunSession): CentralRun["openScan"] =>
   (input) => {
+    const { assertOwned, store, scanId, owner } = session;
     assertOwned();
-    if (state.runId !== undefined) {
-      throw new Error(`${CENTRAL_HISTORY_LABEL} scan is already open`);
-    }
-    state.runId = store.openScan({ ...input, id: scanId }, owner);
-    state.mode = "scan";
-    return state.runId;
+    assertNoOpenRun(session, "scan");
+    const runId = store.openScan({ ...input, id: scanId }, owner);
+    session.updateState((state) => ({ ...state, runId, mode: "scan" }));
+    return runId;
   };
 
 const resumeScan =
-  ({
-    assertOwned,
-    state,
-    store,
-    scanId,
-    owner,
-  }: CentralRunSession): CentralRun["resumeScan"] =>
+  (session: CentralRunSession): CentralRun["resumeScan"] =>
   (input = {}) => {
+    const { assertOwned, store, scanId, owner } = session;
     assertOwned();
-    if (state.runId !== undefined) {
-      throw new Error(`${CENTRAL_HISTORY_LABEL} scan is already open`);
-    }
-    state.runId = store.resumeScan(scanId, { ...input, owner });
-    state.mode = "scan";
-    return state.runId;
+    assertNoOpenRun(session, "scan");
+    const runId = store.resumeScan(scanId, { ...input, owner });
+    session.updateState((state) => ({ ...state, runId, mode: "scan" }));
+    return runId;
   };
 
 const openStreamRun =
-  ({
-    assertOwned,
-    state,
-    store,
-    scanId,
-    owner,
-  }: CentralRunSession): CentralRun["openStreamRun"] =>
+  (session: CentralRunSession): CentralRun["openStreamRun"] =>
   (input) => {
+    const { assertOwned, store, scanId, owner } = session;
     assertOwned();
-    if (state.runId !== undefined) {
-      throw new Error(`${CENTRAL_HISTORY_LABEL} stream run is already open`);
-    }
-    state.runId = store.openStreamRun(
-      scanId,
-      input.streamKey,
-      input.detectorFp,
-      input.inputFp,
-      {
-        owner,
-        ...(input.startedAt === undefined
-          ? {}
-          : { startedAt: input.startedAt }),
-        ...(input.doneAtStart === undefined
-          ? {}
-          : { doneAtStart: input.doneAtStart }),
-      },
-    );
-    state.mode = "stream";
-    state.streamKey = input.streamKey;
-    return state.runId;
+    assertNoOpenRun(session, "stream run");
+    const runId = store.openStreamRun(scanId, input.streamKey, input.detectorFp, input.inputFp, {
+      owner,
+      ...(input.startedAt === undefined ? {} : { startedAt: input.startedAt }),
+      ...(input.doneAtStart === undefined ? {} : { doneAtStart: input.doneAtStart }),
+    });
+    session.updateState((state) => ({
+      ...state,
+      runId,
+      mode: "stream",
+      streamKey: input.streamKey,
+    }));
+    return runId;
   };
 
 const mergeStreamSkipped =
-  ({
-    assertOwned,
-    state,
-    store,
-    scanId,
-    owner,
-    runId,
-  }: CentralRunSession): CentralRun["mergeStreamSkipped"] =>
+  (session: CentralRunSession): CentralRun["mergeStreamSkipped"] =>
   (detectorId, paths) => {
+    const { assertOwned, store, scanId, owner, runId } = session;
     assertOwned();
     runId();
+    const state = session.readState();
     const streamKey = state.streamKey;
     if (
       state.mode !== "stream" ||
@@ -115,119 +85,96 @@ const mergeStreamSkipped =
     ) {
       throw new Error(`${CENTRAL_HISTORY_LABEL} stream run is not open`);
     }
-    store.mergeStreamSkipped(
-      scanId,
-      coverageDetectorId(streamKey),
-      paths,
-      owner,
-    );
+    store.mergeStreamSkipped(scanId, coverageDetectorId(streamKey), paths, owner);
   };
 
 const onGroupCompleted =
-  ({
-    assertOwned,
-    store,
-    scanId,
-    owner,
-    runId,
-  }: CentralRunSession): CentralRun["onGroupCompleted"] =>
+  (session: CentralRunSession): CentralRun["onGroupCompleted"] =>
   (group) => {
+    const { assertOwned, store, scanId, owner, runId } = session;
     assertOwned();
     store.recordGroup(scanId, group, { owner, runId: runId() });
   };
 
 const onReadPhaseVerdicts =
-  ({
-    assertOwned,
-    store,
-    scanId,
-    owner,
-  }: CentralRunSession): CentralRun["onReadPhaseVerdicts"] =>
+  (session: CentralRunSession): CentralRun["onReadPhaseVerdicts"] =>
   (files) => {
+    const { assertOwned, store, scanId, owner } = session;
     assertOwned();
     store.recordReadVerdicts(scanId, files, { owner });
   };
 
 const recordManifest =
-  ({
-    assertOwned,
-    store,
-    scanId,
-    owner,
-  }: CentralRunSession): CentralRun["recordManifest"] =>
+  (session: CentralRunSession): CentralRun["recordManifest"] =>
   (entries) => {
+    const { assertOwned, store, scanId, owner } = session;
     assertOwned();
     store.recordManifest(scanId, entries, owner);
   };
 
 const recordManifestHashes =
-  ({
-    assertOwned,
-    store,
-    scanId,
-    owner,
-  }: CentralRunSession): CentralRun["recordManifestHashes"] =>
+  (session: CentralRunSession): CentralRun["recordManifestHashes"] =>
   (hashes) => {
+    const { assertOwned, store, scanId, owner } = session;
     assertOwned();
     store.recordManifestHashes(scanId, hashes, owner);
   };
 
+const failOwnership = (session: CentralRunSession): never => {
+  session.updateState((state) => ({ ...state, failure: true }));
+  throw new CentralHistoryError(OWNERSHIP_LOST);
+};
+
+interface FinishStreamInput {
+  readonly activeRunId: number;
+  readonly status: ScanFinishStatus;
+  readonly summary: RunHistorySummary | undefined;
+}
+
 const finishStreamRun = (
-  { state, store, owner }: CentralRunSession,
-  activeRunId: number,
-  status: ScanFinishStatus,
-  summary: RunHistorySummary | undefined,
+  session: CentralRunSession,
+  { activeRunId, status, summary }: FinishStreamInput,
 ): void => {
-  const streamKey = state.streamKey;
+  const streamKey = session.readState().streamKey;
   if (streamKey === undefined) {
     throw new Error(`${CENTRAL_HISTORY_LABEL} stream key is missing`);
   }
-  if (
-    !store.finishScanRun(activeRunId, {
-      status,
-      owner,
-      ...usageDetail(summary),
-      ...(status === "completed"
-        ? { markStream: coverageDetectorId(streamKey) }
-        : {}),
-    })
-  ) {
-    state.failure = true;
-    throw new CentralHistoryError(OWNERSHIP_LOST);
-  }
+  const finished = session.store.finishScanRun(activeRunId, {
+    status,
+    owner: session.owner,
+    ...usageDetail(summary),
+    ...(status === "completed" ? { markStream: coverageDetectorId(streamKey) } : {}),
+  });
+  if (!finished) failOwnership(session);
 };
 
 const finish =
   (session: CentralRunSession): CentralRun["finish"] =>
   (status, summary) => {
-    const { assertOwned, state, store, scanId, owner, runId } = session;
+    const { assertOwned, store, scanId, owner, runId } = session;
     assertOwned();
     const activeRunId = runId();
-    if (state.mode === "stream") {
-      finishStreamRun(session, activeRunId, status, summary);
+    if (session.readState().mode === "stream") {
+      finishStreamRun(session, { activeRunId, status, summary });
       return;
     }
-    if (
-      !store.finishScan(scanId, status, summary, Date.now(), {
-        owner,
-        ...scanRunUsageDetail(summary),
-      })
-    ) {
-      state.failure = true;
-      throw new CentralHistoryError(OWNERSHIP_LOST);
-    }
+    const finished = store.finishScan(scanId, status, summary, Date.now(), {
+      owner,
+      ...scanRunUsageDetail(summary),
+    });
+    if (!finished) failOwnership(session);
   };
 
 const close =
-  ({ state, timer, store, owner }: CentralRunSession): CentralRun["close"] =>
+  (session: CentralRunSession): CentralRun["close"] =>
   (): void => {
-    if (state.closed) return;
-    state.closed = true;
-    clearInterval(timer);
+    if (session.readState().closed) return;
+    session.updateState((state) => ({ ...state, closed: true }));
+    clearInterval(session.timer);
     try {
-      store.releaseRun(owner);
+      session.store.releaseRun(session.owner);
     } finally {
-      store.close();
+      session.store.close();
     }
   };
 

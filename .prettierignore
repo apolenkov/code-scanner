@@ -1,19 +1,30 @@
+# Installed packages and generated build/test output are not repository source.
 node_modules
 dist
 coverage
 .turbo
 pnpm-lock.yaml
-.superpowers
+reports
+.stryker-tmp
+
+# Sensitive scanner outputs and local caches: generated at runtime, never source.
 code-scanner-report-*
 .code-scanner-cache
+
+# Session memory of the remember plugin: git-ignored, local only.
+.remember/
+
+# Folder-structure lint cache is generated at runtime.
+projectStructure.cache.json
+
+# Frozen golden files are compared byte-for-byte by the e2e suite.
 packages/e2e/src/golden/
+
 # Vendored third-party bytes (e.g. the OASIS SARIF schema): prettier must not
 # reformat them — the cited upstream sha256 has to match the file on disk.
 packages/e2e/fixtures/
+
+# Demo corpora carry deliberately malformed and planted content; formatting
+# would change what the scanner tests read.
 examples/demo-repo/
 examples/demo-fixes/
-
-# Session memory of the remember plugin: git-ignored, local only
-.remember/
-.stryker-tmp
-reports

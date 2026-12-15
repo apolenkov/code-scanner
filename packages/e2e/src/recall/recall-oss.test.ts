@@ -19,26 +19,22 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 
 import { removeTempDir } from "../temp-dir.js";
-import type { WrittenRecallCorpus } from "./recall-corpus.js";
-import { RECALL_DEFAULT_SEED, writeRecallCorpus } from "./recall-corpus.js";
-import { commitRecallCorpus } from "./recall-git.js";
-import type { StreamMetrics } from "./recall-metrics.js";
-import { computeRecallReport } from "./recall-metrics.js";
-import { scanOss } from "./recall-oss-scan.js";
-import { reportMarkdown } from "./recall-report.js";
+import type { WrittenRecallCorpus } from "./recall-compare-parse/recall-corpus.js";
+import { RECALL_DEFAULT_SEED, writeRecallCorpus } from "./recall-compare-parse/recall-corpus.js";
+import { commitRecallCorpus } from "./recall-compare-parse/recall-git.js";
+import type { StreamMetrics } from "./recall-metrics/recall-metrics.js";
+import { computeRecallReport } from "./recall-metrics/recall-metrics.js";
+import { scanOss } from "./recall-metrics/recall-oss-scan.js";
+import { reportMarkdown } from "./recall-metrics/recall-report.js";
 
 const execFileAsync = promisify(execFile);
 
-const BASELINE_PATH = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "oss-baseline.json",
-);
+const BASELINE_PATH = join(dirname(fileURLToPath(import.meta.url)), "oss-baseline.json");
 const REQUIRE_GITLEAKS = process.env.CODESCAN_REQUIRE_GITLEAKS === "1";
 const UPDATE_BASELINE = process.env.RECALL_UPDATE === "1";
-const SCAN_TIMEOUT_MS = 120_000;
 const JSON_INDENT = 2;
 
 const gitleaksBin = await execFileAsync("gitleaks", ["version"]).then(
@@ -55,13 +51,19 @@ interface OssBaseline {
   readonly falsePositives: readonly string[];
 }
 
-const compareText = (left: string, right: string): number =>
-  left === right ? 0 : left < right ? -1 : 1;
+interface OssGate {
+  readonly root: string;
+  readonly oss: StreamMetrics;
+  readonly actual: OssBaseline;
+  readonly baseline: OssBaseline;
+}
 
-const baselineOf = (
-  corpus: WrittenRecallCorpus,
-  metrics: StreamMetrics,
-): OssBaseline => {
+const compareText = (left: string, right: string): number => {
+  if (left === right) return 0;
+  return left < right ? -1 : 1;
+};
+
+const baselineOf = (corpus: WrittenRecallCorpus, metrics: StreamMetrics): OssBaseline => {
   const missed = new Set(metrics.missed);
   return {
     schemaVersion: 1,
@@ -69,10 +71,7 @@ const baselineOf = (
     cases: Object.fromEntries(
       corpus.labels
         .filter((label) => label.truth === "pos")
-        .map((label): [string, boolean] => [
-          label.caseId,
-          !missed.has(label.caseId),
-        ])
+        .map((label): [string, boolean] => [label.caseId, !missed.has(label.caseId)])
         .sort(([left], [right]) => compareText(left, right)),
     ),
     falsePositives: metrics.falsePositives,
@@ -83,8 +82,7 @@ const diffLines = (before: OssBaseline, after: OssBaseline): string[] => [
   ...Object.entries(after.cases)
     .filter(([caseId, found]) => before.cases[caseId] !== found)
     .map(
-      ([caseId, found]) =>
-        `case ${caseId}: ${String(before.cases[caseId])} -> ${String(found)}`,
+      ([caseId, found]) => `case ${caseId}: ${String(before.cases[caseId])} -> ${String(found)}`,
     ),
   ...after.falsePositives
     .filter((item) => !before.falsePositives.includes(item))
@@ -94,71 +92,77 @@ const diffLines = (before: OssBaseline, after: OssBaseline): string[] => [
     .map((item) => `- false positive ${item}`),
 ];
 
+const scanGate = async (): Promise<Omit<OssGate, "baseline">> => {
+  const corpus = await writeRecallCorpus(RECALL_DEFAULT_SEED, tmpdir());
+  await commitRecallCorpus(corpus.repoDir);
+  const outcome = await scanOss(corpus.repoDir);
+  const report = computeRecallReport({
+    labels: corpus.labels,
+    cleanPaths: corpus.files.filter((file) => file.clean).map((file) => file.path),
+    findings: outcome.findings,
+    streams: ["oss"],
+  });
+  const oss = report.streams.oss;
+  if (oss === undefined) throw new Error("oss metrics are missing");
+  process.stdout.write(`${reportMarkdown(report)}\n`);
+  return { root: corpus.root, oss, actual: baselineOf(corpus, oss) };
+};
+
+const setupGate = async (): Promise<OssGate> => {
+  const scanned = await scanGate();
+  if (UPDATE_BASELINE) {
+    const before = JSON.parse(await readFile(BASELINE_PATH, "utf8")) as OssBaseline;
+    process.stdout.write(`${diffLines(before, scanned.actual).join("\n")}\n`);
+    await writeFile(
+      BASELINE_PATH,
+      `${JSON.stringify(scanned.actual, null, JSON_INDENT)}\n`,
+      "utf8",
+    );
+  }
+  const baseline = JSON.parse(await readFile(BASELINE_PATH, "utf8")) as OssBaseline;
+  return { ...scanned, baseline };
+};
+
+const gate: OssGate | undefined = gitleaksBin ? await setupGate() : undefined;
+
+const currentGate = (): OssGate => {
+  if (gate === undefined) throw new Error("gitleaks is not installed");
+  return gate;
+};
+
 it.runIf(REQUIRE_GITLEAKS)("gitleaks binary is installed when required", () => {
   expect(gitleaksBin).toBe(true);
 });
 
-describe.runIf(gitleaksBin)("recall corpus — oss offline gate", () => {
-  let corpus: WrittenRecallCorpus;
-  let oss: StreamMetrics;
-  let actual: OssBaseline;
-  let baseline: OssBaseline;
-
-  beforeAll(async () => {
-    corpus = await writeRecallCorpus(RECALL_DEFAULT_SEED, tmpdir());
-    await commitRecallCorpus(corpus.repoDir);
-    const outcome = await scanOss(corpus.repoDir);
-    const report = computeRecallReport({
-      labels: corpus.labels,
-      cleanPaths: corpus.files
-        .filter((file) => file.clean)
-        .map((file) => file.path),
-      findings: outcome.findings,
-      streams: ["oss"],
-    });
-    const metrics = report.streams.oss;
-    if (metrics === undefined) throw new Error("oss metrics are missing");
-    oss = metrics;
-    process.stdout.write(`${reportMarkdown(report)}\n`);
-    actual = baselineOf(corpus, oss);
-    if (UPDATE_BASELINE) {
-      baseline = JSON.parse(
-        await readFile(BASELINE_PATH, "utf8"),
-      ) as OssBaseline;
-      process.stdout.write(`${diffLines(baseline, actual).join("\n")}\n`);
-      await writeFile(
-        BASELINE_PATH,
-        `${JSON.stringify(actual, null, JSON_INDENT)}\n`,
-        "utf8",
-      );
-    }
-    baseline = JSON.parse(await readFile(BASELINE_PATH, "utf8")) as OssBaseline;
-  }, SCAN_TIMEOUT_MS);
-
-  afterAll(async () => {
-    await removeTempDir(corpus.root);
-  });
-
+const contractRecallTest = (): void => {
   it("finds every label whose contract names oss (contract recall 1.0)", () => {
+    const { oss } = currentGate();
     expect(oss.contractMissed).toEqual([]);
     expect(oss.contract.total.recall).toBe(1);
   });
+};
 
+const lostPositivesTest = (): void => {
   it("loses no positive the baseline already finds", () => {
+    const { actual, baseline } = currentGate();
     const lost = Object.entries(baseline.cases)
       .filter(([caseId, found]) => found && actual.cases[caseId] !== true)
       .map(([caseId]) => caseId);
     expect(lost).toEqual([]);
   });
+};
 
+const falsePositiveBaselineTest = (): void => {
   it("keeps false positives inside the baseline", () => {
-    const fresh = actual.falsePositives.filter(
-      (item) => !baseline.falsePositives.includes(item),
-    );
+    const { actual, baseline } = currentGate();
+    const fresh = actual.falsePositives.filter((item) => !baseline.falsePositives.includes(item));
     expect(fresh).toEqual([]);
   });
+};
 
+const driftTest = (): void => {
   it("reports baseline drift so a human can refresh it", () => {
+    const { actual, baseline } = currentGate();
     const drift = diffLines(baseline, actual);
     if (drift.length > 0) {
       process.stdout.write(
@@ -167,4 +171,15 @@ describe.runIf(gitleaksBin)("recall corpus — oss offline gate", () => {
     }
     expect(baseline.schemaVersion).toBe(1);
   });
+};
+
+describe.runIf(gitleaksBin)("recall corpus — oss offline gate", () => {
+  afterAll(async () => {
+    if (gate !== undefined) await removeTempDir(gate.root);
+  });
+
+  contractRecallTest();
+  lostPositivesTest();
+  falsePositiveBaselineTest();
+  driftTest();
 });

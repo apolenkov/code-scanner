@@ -20,25 +20,20 @@ export const SCALE_SMOKE_BUDGET: ScaleBudget = {
 };
 
 /** Returns one message per breached limit; empty when inside the budget. */
-export const checkBudget = (
-  result: ScaleMeasurement,
-  budget: ScaleBudget,
-): string[] => {
-  const violations: string[] = [];
-  if (result.wallMs > budget.maxWallMs) {
-    violations.push(
-      `wallMs: measured ${result.wallMs}, limit ${budget.maxWallMs}`,
-    );
-  }
-  if (result.sampledMaxRssMb > budget.maxSampledRssMb) {
-    violations.push(
-      `sampledMaxRssMb: measured ${result.sampledMaxRssMb}, limit ${budget.maxSampledRssMb}`,
-    );
-  }
-  if (result.filesPerSec < budget.minFilesPerSec) {
-    violations.push(
-      `filesPerSec: measured ${result.filesPerSec}, minimum ${budget.minFilesPerSec}`,
-    );
-  }
-  return violations;
+export const checkBudget = (result: ScaleMeasurement, budget: ScaleBudget): string[] => {
+  const checks: readonly (readonly [boolean, string])[] = [
+    [
+      result.wallMs > budget.maxWallMs,
+      `wallMs: measured ${String(result.wallMs)}, limit ${String(budget.maxWallMs)}`,
+    ],
+    [
+      result.sampledMaxRssMb > budget.maxSampledRssMb,
+      `sampledMaxRssMb: measured ${String(result.sampledMaxRssMb)}, limit ${String(budget.maxSampledRssMb)}`,
+    ],
+    [
+      result.filesPerSec < budget.minFilesPerSec,
+      `filesPerSec: measured ${String(result.filesPerSec)}, minimum ${String(budget.minFilesPerSec)}`,
+    ],
+  ];
+  return checks.flatMap(([breached, message]) => (breached ? [message] : []));
 };

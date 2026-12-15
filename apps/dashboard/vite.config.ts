@@ -12,9 +12,7 @@ const noNodeBuiltins: Plugin = {
   enforce: "pre",
   resolveId(id, importer) {
     if (isBuiltin(id))
-      this.error(
-        `browser bundle imports Node built-in "${id}" from ${importer ?? "entry"}`,
-      );
+      throw new Error(`browser bundle imports Node built-in "${id}" from ${importer ?? "entry"}`);
     return null;
   },
 };

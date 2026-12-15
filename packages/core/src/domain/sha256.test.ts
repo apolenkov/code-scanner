@@ -18,35 +18,14 @@ const VECTORS: readonly (readonly [string, string])[] = [
     "d7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592",
   ],
   // Padding edge cases: lengths 55/56/64/119 exercise the two-block boundary.
-  [
-    "x".repeat(55),
-    "d5e285683cd4efc02d021a5c62014694958901005d6f71e89e0989fac77e4072",
-  ],
-  [
-    "x".repeat(56),
-    "04c26261370ee7541549d16dee320c723e3fd14671e66a099afe0a377c16888e",
-  ],
-  [
-    "x".repeat(64),
-    "7ce100971f64e7001e8fe5a51973ecdfe1ced42befe7ee8d5fd6219506b5393c",
-  ],
-  [
-    "x".repeat(119),
-    "000b48d4edf0fa7bee3c6236ecd2785baa5db4eeb8bb54341b029e0d9fa5fb0c",
-  ],
+  ["x".repeat(55), "d5e285683cd4efc02d021a5c62014694958901005d6f71e89e0989fac77e4072"],
+  ["x".repeat(56), "04c26261370ee7541549d16dee320c723e3fd14671e66a099afe0a377c16888e"],
+  ["x".repeat(64), "7ce100971f64e7001e8fe5a51973ecdfe1ced42befe7ee8d5fd6219506b5393c"],
+  ["x".repeat(119), "000b48d4edf0fa7bee3c6236ecd2785baa5db4eeb8bb54341b029e0d9fa5fb0c"],
   // Multi-block and multibyte-UTF-8 inputs (TextEncoder path).
-  [
-    "a".repeat(128),
-    "6836cf13bac400e9105071cd6af47084dfacad4e5e302c94bfed24e013afb73e",
-  ],
-  [
-    "Привет, мир",
-    "2a2e76364df5ab8f0441d9c88bf7688f7f565f0f6b92a877cc94263e123021e3",
-  ],
-  [
-    "emoji 🔐 тест",
-    "b753d3e107c0ca734ea5945943b3c7506ca7c9844914ed4b675145bc19590454",
-  ],
+  ["a".repeat(128), "6836cf13bac400e9105071cd6af47084dfacad4e5e302c94bfed24e013afb73e"],
+  ["Привет, мир", "2a2e76364df5ab8f0441d9c88bf7688f7f565f0f6b92a877cc94263e123021e3"],
+  ["emoji 🔐 тест", "b753d3e107c0ca734ea5945943b3c7506ca7c9844914ed4b675145bc19590454"],
 ];
 
 describe("sha256Hex", () => {

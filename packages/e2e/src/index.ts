@@ -13,7 +13,7 @@ export {
   runCorpusScan,
   writeScanReport,
 } from "./e2e-harness.js";
-export { CORPUS_DOMAINS } from "./recall/recall-bank.fixture.js";
+export { CORPUS_DOMAINS } from "./recall/recall-archive/recall-bank.fixture.js";
 export {
   FIRST_NAMES,
   githubTokenCrc,
@@ -21,61 +21,61 @@ export {
   PATRONYMICS,
   snilsValid,
   SURNAMES,
-} from "./recall/recall-bank.fixture.js";
+} from "./recall/recall-archive/recall-bank.fixture.js";
 export {
   parseGitleaksReport,
   parseTrufflehogReport,
-} from "./recall/recall-compare-parse.js";
+} from "./recall/recall-compare-parse/recall-compare-parse.js";
 export type {
   ComparisonInput,
   ComparisonRow,
-} from "./recall/recall-compare-render.js";
+} from "./recall/recall-compare-parse/recall-compare-render.js";
 export {
   comparisonMarkdown,
   credentialRowPrefix,
-} from "./recall/recall-compare-render.js";
-export type { ToolRun, ToolVersions } from "./recall/recall-compare-run.js";
+} from "./recall/recall-compare-parse/recall-compare-render.js";
+export type { ToolRun, ToolVersions } from "./recall/recall-compare-parse/recall-compare-run.js";
 export {
   GITLEAKS_ARCHIVE_DEPTH,
   runGitleaks,
   runTrufflehog,
   toolVersions,
-} from "./recall/recall-compare-run.js";
+} from "./recall/recall-compare-parse/recall-compare-run.js";
 export type {
   BuiltRecallCorpus,
   WrittenRecallCorpus,
-} from "./recall/recall-corpus.js";
+} from "./recall/recall-compare-parse/recall-corpus.js";
 export {
   buildRecallCorpus,
   RECALL_DEFAULT_SEED,
   writeRecallCorpus,
-} from "./recall/recall-corpus.js";
-export { commitRecallCorpus } from "./recall/recall-git.js";
-export type { LiveReport } from "./recall/recall-live-report.js";
-export { parseLiveReport } from "./recall/recall-live-report.js";
+} from "./recall/recall-compare-parse/recall-corpus.js";
+export { commitRecallCorpus } from "./recall/recall-compare-parse/recall-git.js";
+export type { LiveReport } from "./recall/recall-compare-parse/recall-live-report.js";
+export { parseLiveReport } from "./recall/recall-compare-parse/recall-live-report.js";
 export type {
   MatchResult,
   ObservedFinding,
   RecallStream,
-} from "./recall/recall-match.js";
+} from "./recall/recall-compare-parse/recall-match.js";
 export {
   categoryOf,
   matchFindings,
   streamFindings,
-} from "./recall/recall-match.js";
+} from "./recall/recall-compare-parse/recall-match.js";
 export type {
   RecallInput,
   RecallReport,
   StreamMetrics,
-} from "./recall/recall-metrics.js";
-export { computeRecallReport } from "./recall/recall-metrics.js";
-export { scanOss } from "./recall/recall-oss-scan.js";
+} from "./recall/recall-metrics/recall-metrics.js";
+export { computeRecallReport } from "./recall/recall-metrics/recall-metrics.js";
+export { scanOss } from "./recall/recall-metrics/recall-oss-scan.js";
 export {
   missedLabelLines,
   reportJson,
   reportMarkdown,
   writeRecallReport,
-} from "./recall/recall-report.js";
-export type { RecallLabel } from "./recall/recall-types.js";
+} from "./recall/recall-metrics/recall-report.js";
+export type { RecallLabel } from "./recall/recall-metrics/recall-types.js";
 export { checkBudget, SCALE_SMOKE_BUDGET } from "./scale-budget.js";
 export { removeTempDir } from "./temp-dir.js";

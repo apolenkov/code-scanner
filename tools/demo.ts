@@ -1,24 +1,25 @@
+// Command-line entry point for the full and local demo runs.
 /// <reference types="node" />
 
 import { writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parseDemoMode } from "./demo-config.js";
+import { type DemoMode, parseDemoMode } from "./core-agw/demo-config.js";
 import {
   createAfterDemoCommit,
   createBeforeDemoCommit,
   listDemoFixturePaths,
-} from "./demo-git.js";
-import { DEMO_EXPECTED_FILE_COUNT, DEMO_WORK_ROOT } from "./demo-paths.js";
-import { assertStableDemoModels, type DemoRunSummary } from "./demo-report.js";
-import { createDemoRunDir } from "./demo-run-dir.js";
+} from "./core-agw/demo-git.js";
+import { DEMO_EXPECTED_FILE_COUNT, DEMO_WORK_ROOT } from "./core-agw/demo-paths.js";
+import { assertStableDemoModels, type DemoRunSummary } from "./demo-report/demo-report.js";
+import { createDemoRunDir } from "./demo-report/demo-run-dir.js";
 import {
   executeDemoScan,
   loadDemoEnvironment,
   preflightDemo,
   warnDemoMode,
-} from "./demo-runtime.js";
+} from "./demo-report/demo-runtime.js";
 
 const PRIVATE_FILE_MODE = 0o600;
 
@@ -44,70 +45,66 @@ const fixturePaths = async (): Promise<readonly string[]> => {
   const paths = await listDemoFixturePaths();
   if (paths.length !== DEMO_EXPECTED_FILE_COUNT) {
     throw new Error(
-      `demo fixture expected ${DEMO_EXPECTED_FILE_COUNT} paths, found ${paths.length}`,
+      `demo fixture expected ${String(DEMO_EXPECTED_FILE_COUNT)} paths, found ${String(paths.length)}`,
     );
   }
   return paths;
 };
 
-const runSingleScan = async (
-  workspace: DemoWorkspace,
-  mode: ReturnType<typeof parseDemoMode>,
-  paths: readonly string[],
-  configPath: string | undefined,
-  gitSha: string,
-  reportDir: string,
-  ossHits: boolean,
-  piCall: boolean,
-): Promise<DemoRunSummary> =>
+interface DemoRunInput {
+  readonly workspace: DemoWorkspace;
+  readonly mode: DemoMode;
+  readonly paths: readonly string[];
+  readonly configPath: string | undefined;
+}
+
+interface SingleScanInput extends DemoRunInput {
+  readonly gitSha: string;
+  readonly reportDir: string;
+  readonly ossHits: boolean;
+  readonly piCall: boolean;
+}
+
+const runSingleScan = async (input: SingleScanInput): Promise<DemoRunSummary> =>
   executeDemoScan({
-    mode,
-    repoDir: workspace.repoDir,
-    reportDir,
-    historyPath: workspace.historyPath,
-    gitSha,
-    paths,
-    requireOssHits: ossHits,
-    requirePiCall: piCall,
-    ...(configPath === undefined ? {} : { configPath }),
+    mode: input.mode,
+    repoDir: input.workspace.repoDir,
+    reportDir: input.reportDir,
+    historyPath: input.workspace.historyPath,
+    gitSha: input.gitSha,
+    paths: input.paths,
+    requireOssHits: input.ossHits,
+    requirePiCall: input.piCall,
+    ...(input.configPath === undefined ? {} : { configPath: input.configPath }),
   });
 
 const runBeforeAndAfter = async (
-  workspace: DemoWorkspace,
-  mode: ReturnType<typeof parseDemoMode>,
-  paths: readonly string[],
-  configPath: string | undefined,
+  input: DemoRunInput,
 ): Promise<{
   readonly beforeSha: string;
   readonly afterSha: string;
   readonly before: DemoRunSummary;
   readonly after: DemoRunSummary;
 }> => {
-  const beforeSha = await createBeforeDemoCommit(workspace.repoDir, paths);
-  const before = await runSingleScan(
-    workspace,
-    mode,
-    paths,
-    configPath,
-    beforeSha,
-    workspace.beforeDir,
-    true,
-    mode !== "local",
-  );
-  const afterSha = await createAfterDemoCommit(workspace.repoDir, paths);
+  const beforeSha = await createBeforeDemoCommit(input.workspace.repoDir, input.paths);
+  const before = await runSingleScan({
+    ...input,
+    gitSha: beforeSha,
+    reportDir: input.workspace.beforeDir,
+    ossHits: true,
+    piCall: input.mode !== "local",
+  });
+  const afterSha = await createAfterDemoCommit(input.workspace.repoDir, input.paths);
   if (beforeSha === afterSha) {
     throw new Error("demo before/after commits must have different Git SHAs");
   }
-  const after = await runSingleScan(
-    workspace,
-    mode,
-    paths,
-    configPath,
-    afterSha,
-    workspace.afterDir,
-    false,
-    false,
-  );
+  const after = await runSingleScan({
+    ...input,
+    gitSha: afterSha,
+    reportDir: input.workspace.afterDir,
+    ossHits: false,
+    piCall: false,
+  });
   assertStableDemoModels(before, after);
   return { beforeSha, afterSha, before, after };
 };
@@ -124,9 +121,7 @@ const numericValue = (record: Record<string, unknown>, key: string): number => {
 
 const recordValue = (record: Record<string, unknown>, key: string) => {
   const value = record[key];
-  return typeof value === "object" && value !== null
-    ? (value as Record<string, unknown>)
-    : {};
+  return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
 };
 
 const piTokenTotals = (
@@ -136,22 +131,28 @@ const piTokenTotals = (
   const beforeTokens = recordValue(before.usage, "piTokens");
   const afterTokens = recordValue(after.usage, "piTokens");
   return {
-    input:
-      numericValue(beforeTokens, "input") + numericValue(afterTokens, "input"),
-    output:
-      numericValue(beforeTokens, "output") +
-      numericValue(afterTokens, "output"),
+    input: numericValue(beforeTokens, "input") + numericValue(afterTokens, "input"),
+    output: numericValue(beforeTokens, "output") + numericValue(afterTokens, "output"),
   };
 };
 
-const comparisonFor = (
-  workspace: DemoWorkspace,
-  mode: ReturnType<typeof parseDemoMode>,
-  beforeSha: string,
-  afterSha: string,
-  before: DemoRunSummary,
-  after: DemoRunSummary,
-) => {
+interface ComparisonInput {
+  readonly workspace: DemoWorkspace;
+  readonly mode: DemoMode;
+  readonly beforeSha: string;
+  readonly afterSha: string;
+  readonly before: DemoRunSummary;
+  readonly after: DemoRunSummary;
+}
+
+const comparisonFor = ({
+  workspace,
+  mode,
+  beforeSha,
+  afterSha,
+  before,
+  after,
+}: ComparisonInput) => {
   const beforeCalls = numericValue(before.usage, "piCalls");
   const afterCalls = numericValue(after.usage, "piCalls");
   return {
@@ -162,9 +163,7 @@ const comparisonFor = (
     runs: { before, after },
     totalPiUsage: {
       calls: beforeCalls + afterCalls,
-      attempts:
-        numericValue(before.usage, "piAttempts") +
-        numericValue(after.usage, "piAttempts"),
+      attempts: numericValue(before.usage, "piAttempts") + numericValue(after.usage, "piAttempts"),
       tokens: piTokenTotals(before, after),
     },
     reports: { before: "before/index.html", after: "after/index.html" },
@@ -172,10 +171,7 @@ const comparisonFor = (
   };
 };
 
-const writeComparison = async (
-  workspace: DemoWorkspace,
-  comparison: unknown,
-): Promise<void> => {
+const writeComparison = async (workspace: DemoWorkspace, comparison: unknown): Promise<void> => {
   await writeFile(
     join(workspace.runDir, "comparison.json"),
     `${JSON.stringify(comparison, null, 2)}\n`,
@@ -183,28 +179,30 @@ const writeComparison = async (
   );
 };
 
-const logCompletion = (
-  workspace: DemoWorkspace,
-  mode: ReturnType<typeof parseDemoMode>,
-  beforeSha: string,
-  afterSha: string,
-  before: DemoRunSummary,
-  after: DemoRunSummary,
-  totalPiUsage: {
-    calls: number;
-    attempts: number;
-    tokens: { input: number; output: number };
-  },
-): void => {
+interface CompletionLogInput extends ComparisonInput {
+  readonly totalPiUsage: {
+    readonly calls: number;
+    readonly attempts: number;
+    readonly tokens: { readonly input: number; readonly output: number };
+  };
+}
+
+const logCompletion = ({
+  workspace,
+  mode,
+  beforeSha,
+  afterSha,
+  before,
+  after,
+  totalPiUsage,
+}: CompletionLogInput): void => {
+  const beforeFindings = String(numericValue(before.counts, "findings"));
+  const afterFindings = String(numericValue(after.counts, "findings"));
   console.log(`\nDemo run ${workspace.runId} complete (${mode}).`);
+  console.log(`Before ${beforeSha}: ${beforeFindings} findings.`);
+  console.log(`After  ${afterSha}: ${afterFindings} findings.`);
   console.log(
-    `Before ${beforeSha}: ${numericValue(before.counts, "findings")} findings.`,
-  );
-  console.log(
-    `After  ${afterSha}: ${numericValue(after.counts, "findings")} findings.`,
-  );
-  console.log(
-    `Pi usage: ${totalPiUsage.calls} calls (${totalPiUsage.attempts} attempts), ${totalPiUsage.tokens.input} input + ${totalPiUsage.tokens.output} output tokens.`,
+    `Pi usage: ${String(totalPiUsage.calls)} calls (${String(totalPiUsage.attempts)} attempts), ${String(totalPiUsage.tokens.input)} input + ${String(totalPiUsage.tokens.output)} output tokens.`,
   );
   console.log(`Comparison: ${join(workspace.runDir, "comparison.json")}`);
   console.log(
@@ -218,47 +216,47 @@ const demoConfigPath = (env: NodeJS.ProcessEnv): string | undefined => {
   return path === "" ? undefined : resolve(path);
 };
 
-export const main = async (
-  modeArgument: string | undefined = process.argv[2],
-): Promise<void> => {
-  loadDemoEnvironment();
-  const mode = parseDemoMode(modeArgument);
-  const runDir = await createDemoRunDir(DEMO_WORK_ROOT, () =>
-    preflightDemo(mode, process.env),
-  );
+const prepareRun = async (
+  mode: DemoMode,
+): Promise<{ readonly workspace: DemoWorkspace; readonly paths: readonly string[] }> => {
+  const runDir = await createDemoRunDir(DEMO_WORK_ROOT, () => preflightDemo(mode, process.env));
   const workspace = workspaceFor(runDir);
   const paths = await fixturePaths();
   warnDemoMode(mode);
-  const result = await runBeforeAndAfter(
+  return { workspace, paths };
+};
+
+export const main = async (modeArgument: string | undefined = process.argv[2]): Promise<void> => {
+  loadDemoEnvironment();
+  const mode = parseDemoMode(modeArgument);
+  const { workspace, paths } = await prepareRun(mode);
+  const result = await runBeforeAndAfter({
     workspace,
     mode,
     paths,
-    mode === "full" ? demoConfigPath(process.env) : undefined,
-  );
-  const comparison = comparisonFor(
+    configPath: mode === "full" ? demoConfigPath(process.env) : undefined,
+  });
+  const comparison = comparisonFor({
     workspace,
     mode,
-    result.beforeSha,
-    result.afterSha,
-    result.before,
-    result.after,
-  );
+    beforeSha: result.beforeSha,
+    afterSha: result.afterSha,
+    before: result.before,
+    after: result.after,
+  });
   await writeComparison(workspace, comparison);
-  logCompletion(
+  logCompletion({
     workspace,
     mode,
-    result.beforeSha,
-    result.afterSha,
-    result.before,
-    result.after,
-    comparison.totalPiUsage,
-  );
+    beforeSha: result.beforeSha,
+    afterSha: result.afterSha,
+    before: result.before,
+    after: result.after,
+    totalPiUsage: comparison.totalPiUsage,
+  });
 };
 
-if (
-  process.argv[1] !== undefined &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;

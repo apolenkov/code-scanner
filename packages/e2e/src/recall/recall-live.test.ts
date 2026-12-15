@@ -20,17 +20,18 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 
 import { removeTempDir } from "../temp-dir.js";
-import { CORPUS_DOMAINS } from "./recall-bank.fixture.js";
-import type { WrittenRecallCorpus } from "./recall-corpus.js";
-import { RECALL_DEFAULT_SEED, writeRecallCorpus } from "./recall-corpus.js";
-import { commitRecallCorpus } from "./recall-git.js";
-import { parseLiveReport } from "./recall-live-report.js";
-import type { RecallStream } from "./recall-match.js";
-import { computeRecallReport } from "./recall-metrics.js";
-import { missedLabelLines, reportMarkdown } from "./recall-report.js";
+import { CORPUS_DOMAINS } from "./recall-archive/recall-bank.fixture.js";
+import type { WrittenRecallCorpus } from "./recall-compare-parse/recall-corpus.js";
+import { RECALL_DEFAULT_SEED, writeRecallCorpus } from "./recall-compare-parse/recall-corpus.js";
+import { commitRecallCorpus } from "./recall-compare-parse/recall-git.js";
+import { parseLiveReport } from "./recall-compare-parse/recall-live-report.js";
+import type { RecallStream } from "./recall-compare-parse/recall-match.js";
+import { computeRecallReport } from "./recall-metrics/recall-metrics.js";
+import { missedLabelLines, reportMarkdown } from "./recall-metrics/recall-report.js";
+import type { RecallLabel } from "./recall-metrics/recall-types.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -47,122 +48,133 @@ const CLI_PATH = join(
   "../../../../apps/cli/dist/apps/cli/src/cli.js",
 );
 const SCAN_TIMEOUT_MS = 3_600_000;
-const SETUP_TIMEOUT_MS = 120_000;
 const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
 
 /** Allowlist of the child environment: no ambient configuration leaks into
  * the measured run. */
 const ENV_KEYS = ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "NO_PROXY"];
 
-describe.skipIf(
-  !(
-    LIVE &&
-    PI_PROVIDER_ID !== "" &&
-    PI_MODEL_ID !== "" &&
-    PI_KEY !== undefined &&
-    PI_KEY !== ""
-  ),
-)("recall corpus — live Pi measurement", () => {
-  let corpus: WrittenRecallCorpus;
-  let domainsFile: string;
-  let historyPath: string;
-  let configFile: string;
+interface LiveContext {
+  readonly corpus: WrittenRecallCorpus;
+  readonly domainsFile: string;
+  readonly historyPath: string;
+  readonly configFile: string;
+}
 
-  beforeAll(async () => {
-    corpus = await writeRecallCorpus(RECALL_DEFAULT_SEED, tmpdir());
-    await commitRecallCorpus(corpus.repoDir);
-    domainsFile = join(corpus.root, "domains.txt");
-    historyPath = join(corpus.root, "history.db");
-    await writeFile(domainsFile, `${CORPUS_DOMAINS.join("\n")}\n`, "utf8");
-    configFile = join(corpus.root, "pi.config.json");
-    await writeFile(
-      configFile,
-      JSON.stringify({
-        pi: {
-          providerId: PI_PROVIDER_ID,
-          apiKeyEnv: PI_API_KEY_ENV,
-          modelId: PI_MODEL_ID,
-        },
-      }),
-      "utf8",
-    );
-  }, SETUP_TIMEOUT_MS);
+const liveReady =
+  LIVE && PI_PROVIDER_ID !== "" && PI_MODEL_ID !== "" && PI_KEY !== undefined && PI_KEY !== "";
 
-  afterAll(async () => {
-    await removeTempDir(corpus.root);
+const setupLive = async (): Promise<LiveContext> => {
+  const corpus = await writeRecallCorpus(RECALL_DEFAULT_SEED, tmpdir());
+  await commitRecallCorpus(corpus.repoDir);
+  const domainsFile = join(corpus.root, "domains.txt");
+  const historyPath = join(corpus.root, "history.db");
+  const configFile = join(corpus.root, "pi.config.json");
+  await writeFile(domainsFile, `${CORPUS_DOMAINS.join("\n")}\n`, "utf8");
+  const piConfig = {
+    pi: { providerId: PI_PROVIDER_ID, apiKeyEnv: PI_API_KEY_ENV, modelId: PI_MODEL_ID },
+  };
+  await writeFile(configFile, JSON.stringify(piConfig), "utf8");
+  return { corpus, domainsFile, historyPath, configFile };
+};
+
+const childEnv = (historyPath: string): NodeJS.ProcessEnv => {
+  const ambient = Object.fromEntries(
+    ENV_KEYS.flatMap((key) => {
+      const value = process.env[key];
+      return value === undefined ? [] : [[key, value] as const];
+    }),
+  );
+  return { ...ambient, CODESCAN_HISTORY_PATH: historyPath, [PI_API_KEY_ENV]: PI_KEY };
+};
+
+const scanArgs = (
+  context: LiveContext,
+  streams: "pi" | "oss,pi",
+  outDir: string,
+): readonly string[] => [
+  CLI_PATH,
+  "scan",
+  context.corpus.repoDir,
+  "--streams",
+  streams,
+  "--no-fail",
+  "--allow-check-errors",
+  "--out",
+  outDir,
+  "--domains-file",
+  context.domainsFile,
+  "--config",
+  context.configFile,
+];
+
+const runLauncher = async (
+  context: LiveContext,
+  streams: "pi" | "oss,pi",
+  outDir: string,
+): Promise<void> => {
+  await execFileAsync(process.execPath, [...scanArgs(context, streams, outDir)], {
+    cwd: context.corpus.repoDir,
+    env: childEnv(context.historyPath),
+    timeout: SCAN_TIMEOUT_MS,
+    maxBuffer: MAX_OUTPUT_BYTES,
+  });
+};
+
+const missedDomainSections = (
+  labels: readonly RecallLabel[],
+  recall: ReturnType<typeof computeRecallReport>,
+  metricStreams: readonly RecallStream[],
+): readonly string[] =>
+  metricStreams.map((stream) => {
+    const lines = missedLabelLines(labels, recall.streams[stream]?.missed ?? [], "internal-domain");
+    return `### missed internal-domain (${stream}): ${String(lines.length)}\n${lines.join("\n")}`;
   });
 
-  const measure = async (
-    streams: "pi" | "oss,pi",
-    metricStreams: readonly RecallStream[],
-  ): Promise<void> => {
-    const outDir = join(corpus.root, `out-${streams.replace(",", "-")}`);
-    await mkdir(outDir, { recursive: true });
-    const env: NodeJS.ProcessEnv = {
-      CODESCAN_HISTORY_PATH: historyPath,
-      [PI_API_KEY_ENV]: PI_KEY,
-    };
-    for (const key of ENV_KEYS) {
-      const value = process.env[key];
-      if (value !== undefined) env[key] = value;
-    }
-    await execFileAsync(
-      process.execPath,
-      [
-        CLI_PATH,
-        "scan",
-        corpus.repoDir,
-        "--streams",
-        streams,
-        "--no-fail",
-        "--allow-check-errors",
-        "--out",
-        outDir,
-        "--domains-file",
-        domainsFile,
-        "--config",
-        configFile,
-      ],
-      {
-        cwd: corpus.repoDir,
-        env,
-        timeout: SCAN_TIMEOUT_MS,
-        maxBuffer: MAX_OUTPUT_BYTES,
-      },
-    );
-    const report = parseLiveReport(
-      await readFile(join(outDir, "findings.json"), "utf8"),
-      await readFile(join(outDir, "summary.json"), "utf8"),
-    );
-    const recall = computeRecallReport({
-      labels: corpus.labels,
-      cleanPaths: corpus.files
-        .filter((file) => file.clean)
-        .map((file) => file.path),
-      findings: report.findings,
-      streams: metricStreams,
-    });
-    const missedDomains = metricStreams.map((stream) => {
-      const lines = missedLabelLines(
-        corpus.labels,
-        recall.streams[stream]?.missed ?? [],
-        "internal-domain",
-      );
-      return `### missed internal-domain (${stream}): ${lines.length}\n${lines.join("\n")}`;
-    });
-    process.stdout.write(
-      `\n## live --streams ${streams}\n${report.facts}\n\n${reportMarkdown(recall)}\n${missedDomains.join("\n\n")}\n`,
-    );
-    expect(report.exitReason).toBe("completed");
-    // A completed run in which Pi answered for no file measures nothing.
-    expect(report.piChecked).toBeGreaterThan(0);
-  };
-
-  it("--streams pi", { timeout: SCAN_TIMEOUT_MS }, async () =>
-    measure("pi", ["pi"]),
+const measure = async (
+  context: LiveContext,
+  streams: "pi" | "oss,pi",
+  metricStreams: readonly RecallStream[],
+): Promise<void> => {
+  const outDir = join(context.corpus.root, `out-${streams.replace(",", "-")}`);
+  await mkdir(outDir, { recursive: true });
+  await runLauncher(context, streams, outDir);
+  const report = parseLiveReport(
+    await readFile(join(outDir, "findings.json"), "utf8"),
+    await readFile(join(outDir, "summary.json"), "utf8"),
   );
-
-  it("--streams oss,pi", { timeout: SCAN_TIMEOUT_MS }, async () =>
-    measure("oss,pi", ["oss", "pi", "merged"]),
+  const recall = computeRecallReport({
+    labels: context.corpus.labels,
+    cleanPaths: context.corpus.files.filter((file) => file.clean).map((file) => file.path),
+    findings: report.findings,
+    streams: metricStreams,
+  });
+  const missedDomains = missedDomainSections(context.corpus.labels, recall, metricStreams);
+  process.stdout.write(
+    `\n## live --streams ${streams}\n${report.facts}\n\n${reportMarkdown(recall)}\n${missedDomains.join("\n\n")}\n`,
   );
+  expect(report.exitReason).toBe("completed");
+  // A completed run in which Pi answered for no file measures nothing.
+  expect(report.piChecked).toBeGreaterThan(0);
+};
+
+const contextForRun: LiveContext | undefined = liveReady ? await setupLive() : undefined;
+
+const liveContext = (): LiveContext => {
+  if (contextForRun === undefined) throw new Error("LIVE context is missing");
+  return contextForRun;
+};
+
+describe.skipIf(!liveReady)("recall corpus — live Pi measurement", () => {
+  afterAll(async () => {
+    if (contextForRun !== undefined) await removeTempDir(contextForRun.corpus.root);
+  });
+
+  it("--streams pi", { timeout: SCAN_TIMEOUT_MS }, async () => {
+    await measure(liveContext(), "pi", ["pi"]);
+  });
+
+  it("--streams oss,pi", { timeout: SCAN_TIMEOUT_MS }, async () => {
+    await measure(liveContext(), "oss,pi", ["oss", "pi", "merged"]);
+  });
 });

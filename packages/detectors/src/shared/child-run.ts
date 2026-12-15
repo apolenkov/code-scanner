@@ -5,6 +5,9 @@
 // message texts (the profile), argv[0]/cwd (the options) and where an abort
 // landing during spawn is noticed (profile.abortCheckAfterWiring).
 
+import type { RunContext, RunEvent, RunState } from "./child-run-machine.js";
+import { applyEvent, initialState } from "./child-run-machine.js";
+
 /** Minimal ChildProcess surface — the test injection point. */
 export interface ChildLike {
   readonly stdin: {
@@ -14,15 +17,16 @@ export interface ChildLike {
   } | null;
   readonly stdout: {
     on(event: "data", cb: (chunk: Buffer) => void): unknown;
+    off(event: "data", cb: (chunk: Buffer) => void): unknown;
   } | null;
   readonly stderr: {
     on(event: "data", cb: (chunk: Buffer) => void): unknown;
+    off(event: "data", cb: (chunk: Buffer) => void): unknown;
   } | null;
   on(event: "error", cb: (error: Error) => void): unknown;
-  on(
-    event: "close",
-    cb: (code: number | null, sig: NodeJS.Signals | null) => void,
-  ): unknown;
+  on(event: "close", cb: (code: number | null, sig: NodeJS.Signals | null) => void): unknown;
+  off(event: "error", cb: (error: Error) => void): unknown;
+  off(event: "close", cb: (code: number | null, sig: NodeJS.Signals | null) => void): unknown;
   kill(signal?: NodeJS.Signals): unknown;
 }
 
@@ -55,8 +59,7 @@ export interface ChildRunResult {
   readonly stderr: string;
 }
 
-export type ChildErrorKind =
-  "timeout" | "spawnFailed" | "exit" | "outputOverflow";
+export type ChildErrorKind = "timeout" | "spawnFailed" | "exit" | "outputOverflow";
 
 /** What differs between the callers: error type and message texts. */
 export interface ChildRunProfile {
@@ -64,10 +67,7 @@ export interface ChildRunProfile {
    * external abort is reported as kind "timeout", message "aborted". */
   readonly makeError: (kind: ChildErrorKind, message: string) => Error;
   readonly timeoutMessage: (timeoutMs: number) => string;
-  readonly overflowMessage: (
-    stream: "stdout" | "stderr",
-    maxBytes: number,
-  ) => string;
+  readonly overflowMessage: (stream: "stdout" | "stderr", maxBytes: number) => string;
   readonly exitMessage: (code: number | null) => string;
   /** true: an abort that landed during spawn is noticed after all handlers
    * and stdin are wired; false: right after the abort listener is armed,
@@ -75,202 +75,114 @@ export interface ChildRunProfile {
   readonly abortCheckAfterWiring: boolean;
 }
 
-/** Mutable per-run state shared by the process event handlers: the
- * first terminal event (close, timeout, abort, overflow, spawn error)
- * wins and every later one no-ops on `settled`. */
-interface ChildRunState {
-  /** Bytes seen across stdout+stderr — the overflow cap is shared. */
-  outputBytes: number;
-  /** First terminal event wins; later handlers no-op. */
-  settled: boolean;
-  /** SIGKILL escalation timer — armed only inside the timeout branch. */
-  killTimer: NodeJS.Timeout | undefined;
-  /** Deadline hit, SIGTERM sent: the run settles as a timeout only once the
-   * process has closed (or SIGKILL fired), so cleanup never races the child. */
-  timedOut: boolean;
-  /** Run deadline — armed by wireRun before any handler can fire. */
-  timeout: NodeJS.Timeout | undefined;
-}
-
-/** Everything one run's event handlers close over. */
-interface ChildRun {
-  readonly child: ChildLike;
-  readonly options: ChildRunOptions;
-  readonly profile: ChildRunProfile;
-  readonly state: ChildRunState;
-  readonly stdoutChunks: Buffer[];
-  readonly stderrChunks: Buffer[];
-  readonly resolve: (result: ChildRunResult) => void;
-  readonly reject: (reason?: unknown) => void;
-  readonly onAbort: () => void;
-  readonly fail: (error: Error) => void;
-}
-
-/** Pure assembly of the run context — no timers, no listeners. The
- * handlers self-reference `run`; they only fire after wiring. */
-const createRun = (
-  child: ChildLike,
-  options: ChildRunOptions,
-  profile: ChildRunProfile,
-  resolve: (result: ChildRunResult) => void,
-  reject: (reason?: unknown) => void,
-): ChildRun => {
-  const run: ChildRun = {
-    child,
-    options,
-    profile,
-    state: {
-      outputBytes: 0,
-      settled: false,
-      killTimer: undefined,
-      timedOut: false,
-      timeout: undefined,
-    },
-    stdoutChunks: [],
-    stderrChunks: [],
-    resolve,
-    reject,
-    onAbort: () => {
-      run.child.kill("SIGKILL");
-      run.fail(run.profile.makeError("timeout", "aborted"));
-    },
-    fail: (error) => {
-      if (run.state.settled) {
-        return;
-      }
-      run.state.settled = true;
-      clearTimeout(run.state.timeout);
-      // killTimer is NOT cleared: the only scenario where it is already
-      // armed is the timeout branch, and there SIGKILL must fire after
-      // fail.
-      run.options.signal?.removeEventListener("abort", run.onAbort);
-      run.reject(error);
-    },
+/** Once settled, only the shared byte cap still matters: as before, output
+ * on a runaway child is counted and overflow kills it without changing the
+ * outcome. */
+const watchOverflow = (ctx: RunContext, state: RunState): void => {
+  const fire = (chunk: Buffer): void => {
+    cleanup();
+    const outputBytes = state.outputBytes + chunk.length;
+    if (outputBytes > ctx.options.maxOutputBytes) {
+      ctx.child.kill("SIGKILL");
+    }
+    watchOverflow(ctx, { ...state, outputBytes });
   };
-  return run;
+  const onStdout = (chunk: Buffer): void => fire(chunk);
+  const onStderr = (chunk: Buffer): void => fire(chunk);
+  ctx.child.stdout?.on("data", onStdout);
+  ctx.child.stderr?.on("data", onStderr);
+  const cleanup = (): void => {
+    ctx.child.stdout?.off("data", onStdout);
+    ctx.child.stderr?.off("data", onStderr);
+  };
 };
 
-const timeoutError = (run: ChildRun): Error =>
-  run.profile.makeError(
-    "timeout",
-    run.profile.timeoutMessage(run.options.timeoutMs),
-  );
-
-/** SIGTERM on timeout, SIGKILL after the grace period. The escalation
- * timer is stored on the run so a close during the grace window can
- * still cancel it. */
-const armTimeout = (run: ChildRun): void => {
-  run.state.timeout = setTimeout(() => {
-    const error = timeoutError(run);
-    run.state.timedOut = true;
-    run.child.kill("SIGTERM");
-    // Settle on close; SIGKILL after the grace period is the backstop.
-    run.state.killTimer = setTimeout(() => {
-      run.child.kill("SIGKILL");
-      run.fail(error);
-    }, run.options.killGraceMs);
-    run.state.killTimer.unref();
-  }, run.options.timeoutMs);
+const scheduleTimer = (deadline: number, onFire: () => void): NodeJS.Timeout => {
+  const timer = setTimeout(onFire, Math.max(0, deadline - Date.now()));
   // unref: guards only matter while the child (a live handle) runs.
-  run.state.timeout.unref();
+  timer.unref();
+  return timer;
 };
 
-/** Guarded sink for one output stream: bytes count against the shared
- * cap; overflow kills the child and fails the run, otherwise the chunk
- * is buffered for the close handler. */
-const onOutput =
-  (stream: "stdout" | "stderr", run: ChildRun) =>
-  (chunk: Buffer): void => {
-    run.state.outputBytes += chunk.length;
-    if (run.state.outputBytes > run.options.maxOutputBytes) {
-      run.child.kill("SIGKILL");
-      run.fail(
-        run.profile.makeError(
-          "outputOverflow",
-          run.profile.overflowMessage(stream, run.options.maxOutputBytes),
-        ),
-      );
-      return;
-    }
-    (stream === "stdout" ? run.stdoutChunks : run.stderrChunks).push(chunk);
-  };
+const schedulePhaseTimer = (state: RunState, onFire: (event: RunEvent) => void): NodeJS.Timeout =>
+  state.timedOut
+    ? scheduleTimer(state.killDeadline ?? state.deadline, () => onFire({ kind: "killTimeout" }))
+    : scheduleTimer(state.deadline, () => onFire({ kind: "timeout" }));
 
-/** Terminal close: code 0 resolves with the buffered output, any other
- * code rejects as exit. Also the cleanup point — disarm both timers and
- * the abort listener. */
-const onClose =
-  (run: ChildRun) =>
-  (code: number | null): void => {
-    if (run.state.settled) {
-      return;
-    }
-    run.state.settled = true;
-    clearTimeout(run.state.timeout);
-    clearTimeout(run.state.killTimer);
-    run.options.signal?.removeEventListener("abort", run.onAbort);
-    if (run.state.timedOut) {
-      run.reject(timeoutError(run));
-    } else if (code === 0) {
-      run.resolve({
-        stdout: Buffer.concat(run.stdoutChunks).toString("utf8"),
-        stderr: Buffer.concat(run.stderrChunks).toString("utf8"),
-      });
-    } else {
-      run.reject(run.profile.makeError("exit", run.profile.exitMessage(code)));
-    }
+const createWiring = (
+  ctx: RunContext,
+  state: RunState,
+  fire: (event: RunEvent) => void,
+): (() => void) => {
+  const timer = schedulePhaseTimer(state, fire);
+  const onAbort = (): void => fire({ kind: "abort" });
+  const onError = (error: Error): void => fire({ kind: "childError", error });
+  const onStdout = (chunk: Buffer): void => fire({ kind: "data", stream: "stdout", chunk });
+  const onStderr = (chunk: Buffer): void => fire({ kind: "data", stream: "stderr", chunk });
+  const onClose = (code: number | null): void => fire({ kind: "close", code });
+  ctx.options.signal?.addEventListener("abort", onAbort, { once: true });
+  ctx.child.on("error", onError);
+  ctx.child.stdout?.on("data", onStdout);
+  ctx.child.stderr?.on("data", onStderr);
+  ctx.child.on("close", onClose);
+  return () => {
+    clearTimeout(timer);
+    ctx.options.signal?.removeEventListener("abort", onAbort);
+    ctx.child.off("error", onError);
+    ctx.child.stdout?.off("data", onStdout);
+    ctx.child.stderr?.off("data", onStderr);
+    ctx.child.off("close", onClose);
   };
+};
 
 /** Input → stdin. EPIPE arrives async on the stream, not from write(): a
  * child that exits before reading stdin would otherwise crash the process
  * with an unhandled 'error' event. The close handler reports the real
  * failure (exit), so the listener only swallows. */
-const feedStdin = (run: ChildRun): void => {
-  run.child.stdin?.on?.("error", () => {
-    /* swallowed — close reports the real failure */
-  });
+const feedStdin = (child: ChildLike, input: string): Error | undefined => {
+  child.stdin?.on?.("error", () => undefined);
   try {
-    run.child.stdin?.write(run.options.input);
-    run.child.stdin?.end();
+    child.stdin?.write(input);
+    child.stdin?.end();
+    return undefined;
   } catch (error) {
-    // The child will never receive its input: kill it. Routing this through
-    // fail() alone would disarm the deadline and leave the child running.
-    run.child.kill("SIGKILL");
-    run.fail(
-      run.profile.makeError(
-        "spawnFailed",
-        error instanceof Error ? error.message : String(error),
-      ),
-    );
+    return error instanceof Error ? error : new Error(String(error));
   }
 };
 
-/** Arm the deadline, then wire the process events in registration
- * order: abort listener → error → stdout/stderr data → close → stdin. An
- * abort landing between the pre-spawn check and the listener registration
- * never fires the listener (an already-aborted signal delivers nothing), so
- * it is checked explicitly at the position the profile asks for. */
-const wireRun = (run: ChildRun): void => {
-  const abortIfAborted = (): void => {
-    if (run.options.signal?.aborted === true) {
-      run.onAbort();
+const attach = (ctx: RunContext, state: RunState): ((event: RunEvent) => void) => {
+  const fire = (event: RunEvent): void => {
+    const outcome = applyEvent(ctx, state, event);
+    cleanup();
+    if (outcome.next === null) {
+      watchOverflow(ctx, outcome.state);
+    } else {
+      wire(ctx, outcome.next);
     }
   };
-  armTimeout(run);
-  run.options.signal?.addEventListener("abort", run.onAbort, {
-    once: true,
-  });
-  if (!run.profile.abortCheckAfterWiring) {
-    abortIfAborted();
+  const cleanup = createWiring(ctx, state, fire);
+  return fire;
+};
+
+const wire = (ctx: RunContext, state: RunState): void => {
+  attach(ctx, state);
+};
+
+const startRun = (ctx: RunContext, state: RunState): void => {
+  if (!ctx.profile.abortCheckAfterWiring && ctx.options.signal?.aborted === true) {
+    const outcome = applyEvent(ctx, state, { kind: "abort" });
+    watchOverflow(ctx, outcome.state);
+    feedStdin(ctx.child, ctx.options.input);
+    return;
   }
-  run.child.on("error", (error) => {
-    run.fail(run.profile.makeError("spawnFailed", error.message));
-  });
-  run.child.stdout?.on("data", onOutput("stdout", run));
-  run.child.stderr?.on("data", onOutput("stderr", run));
-  run.child.on("close", onClose(run));
-  feedStdin(run);
-  if (run.profile.abortCheckAfterWiring) {
-    abortIfAborted();
+  const fire = attach(ctx, state);
+  const stdinError = feedStdin(ctx.child, ctx.options.input);
+  if (stdinError !== undefined) {
+    fire({ kind: "stdinError", error: stdinError });
+    return;
+  }
+  if (ctx.profile.abortCheckAfterWiring && ctx.options.signal?.aborted === true) {
+    fire({ kind: "abort" });
   }
 };
 
@@ -295,5 +207,5 @@ export const runChild = (
       env: { ...options.env },
       ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
     });
-    wireRun(createRun(child, options, profile, resolve, reject));
+    startRun({ child, options, profile, resolve, reject }, initialState(options));
   });

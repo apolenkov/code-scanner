@@ -4,6 +4,7 @@
     "node_modules",
     "dist",
     "src/**/*.test.ts",
+    "src/**/*.fixture.ts",
     "src/test-utils/**",
     "test/**"
   ]

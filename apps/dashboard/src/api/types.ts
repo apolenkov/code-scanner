@@ -1,66 +1,40 @@
 import type {
-  DetectorId,
+  ApiFileRow,
+  ApiScanSummaryBase,
+  GateDto,
   OssTool,
-  PiPathReason,
-  PiSelectionReason,
+  ProgressDto,
+  ProgressPhase,
+  ScanLifecycleStatus,
+  ScanRequestBase,
+  ScanStopReason,
   ScanUsage,
-  Verdict,
+  SeverityCounts,
+  StreamCoverage,
 } from "@codescan/core";
-import type {
-  PiCoverageSummary,
-  PiProvenanceSummary,
-  ViewerFinding,
-} from "@codescan/viewer";
+import type { PiCoverageSummary, PiProvenanceSummary, ViewerFinding } from "@codescan/viewer";
 
-/** Frozen UI↔server contract (spec dashboard-history). Kept in step with the server DTOs in `apps/cli/src/ui/dto.ts`
+export type { ApiFileRow, GateDto, ProgressDto, StreamCoverage };
+export type { DriftInfo } from "@codescan/core";
+
+/** Frozen UI↔server contract (spec dashboard-history). Kept in step with the server DTOs in `apps/cli/src/ui/cache-warning/dto.ts`
  * by the type-level check in `contract-sync.test.ts` (`pnpm typecheck` fails
  * on drift); runtime shapes are checked by `api-guards.ts`. */
 
-export type ScanStatus =
-  "running" | "completed" | "stopped-manual" | "stopped-deadline" | "failed";
+export type ScanStatus = ScanLifecycleStatus;
 
-export type StopReason = "deadline" | "manual";
-
-export interface ScanProgress {
-  readonly done: number;
-  readonly total: number;
-}
+export type StopReason = ScanStopReason;
 
 export interface ScanCounts {
   readonly findings: number;
   readonly flagged: number;
   readonly files: number;
   /** Findings per severity; absent from servers older than this field. */
-  readonly bySeverity?: {
-    readonly high: number;
-    readonly medium: number;
-    readonly low: number;
-  };
+  readonly bySeverity?: SeverityCounts;
 }
 
-export interface ApiScanSummary {
-  readonly id: string;
-  readonly targetDir: string;
-  readonly repoName: string;
-  readonly head?: string;
-  readonly startedAt: number;
-  readonly finishedAt?: number;
-  readonly status: ScanStatus;
-  readonly stopReason?: StopReason;
-  /** Status running but no live lease: the writer crashed. Resumable. */
-  readonly interrupted?: boolean;
-  readonly streams: readonly DetectorId[];
-  readonly progress: ScanProgress;
+export interface ApiScanSummary extends ApiScanSummaryBase {
   readonly counts: ScanCounts;
-  /** Per-stream file coverage for the honest history badge. Absent on
-   * servers older than the field — the list then keeps the raw status. */
-  readonly coverage?: Readonly<Record<string, StreamCoverage>>;
-}
-
-export interface StreamCoverage {
-  readonly checked: number;
-  readonly skipped: number;
-  readonly errors: number;
 }
 
 export interface StreamRun {
@@ -78,28 +52,11 @@ export interface AddedStream {
   readonly at: number;
 }
 
-export interface ScanRequest {
-  readonly streams: readonly DetectorId[];
+export interface ScanRequest extends ScanRequestBase {
   readonly ossTools?: readonly string[];
-  readonly judge?: "jev" | "off";
-  readonly deadlineAt?: string;
-  readonly detectors?: readonly string[];
 }
 
 /** Scan detail = summary + catalog metadata. */
-/** One stream's gate lane (server-computed): `skipped` while the scan
- * runs, `awaiting-finish` once it ended with the stream skipped,
- * `retrying` while a retry job is live or tails wait for one. */
-export interface GateDto {
-  readonly state:
-    "running" | "ok" | "errors" | "skipped" | "awaiting-finish" | "retrying";
-  readonly errors: number;
-  readonly pendingFiles: number;
-  readonly attempt?: number;
-  readonly maxAttempts?: number;
-  readonly lastError?: string;
-}
-
 export interface ApiScanDetail extends ApiScanSummary {
   readonly cachePermissionsWarning?: boolean;
   /** Exact full-ledger path intersection; absent on older servers. */
@@ -122,23 +79,6 @@ export interface ApiScanDetail extends ApiScanSummary {
   readonly piCoverage?: PiCoverageSummary;
   /** Deployment identity, including an explicit unknown revision when enabled. */
   readonly piProvenance?: PiProvenanceSummary | null;
-}
-
-/** Wire row from history. The catalog adapts it to FileVerdict at its UI edge. */
-export interface ApiFileRow {
-  readonly path: string;
-  readonly sha256: string;
-  readonly verdict: Verdict;
-  readonly skipReason?: string;
-  readonly errorCode?: string;
-  readonly streams: Readonly<Record<string, string>>;
-  /** Per oss-tool file state (`gitleaks`/`fio` → checked/skipped/error).
-   * Present when the server knows it; absent on old servers — the UI
-   * then falls back to the oss stream state with a "via oss" note. */
-  readonly tools?: Readonly<Record<string, string>>;
-  readonly piStatus?: "checked" | "not-selected" | "error" | "technical-skip";
-  readonly piReason?: PiPathReason;
-  readonly piSelectionReason?: PiSelectionReason;
 }
 
 export interface ScanListPage {
@@ -221,37 +161,7 @@ export interface StreamOptions {
   readonly options: readonly StreamOption[];
 }
 
-/** Worktree drift of a stored scan vs the repo's current state. */
-export interface DriftInfo {
-  readonly headThen: string | null;
-  readonly headNow: string | null;
-  readonly filesAdded: number;
-  readonly filesRemoved: number;
-  readonly filesModified: number;
-}
-
-export interface PhaseEntry {
-  readonly name: string;
-  readonly detail?: string;
-}
-
-/** `progress` SSE event payload. */
-export interface ProgressDto {
-  /** Exact full-ledger path intersection; absent on older servers. */
-  readonly checkedByAll?: number;
-  readonly done: number;
-  readonly total: number;
-  readonly perStream: Readonly<Record<string, StreamCoverage>>;
-  /** Epoch ms of the last change in the stream's checked/skipped/errors counters; absent until the stream first moves. */
-  readonly streamActivity?: Readonly<Record<string, number>>;
-  /** Gate lanes on enriched snapshots; live ticks may omit it. */
-  readonly gates?: Readonly<Record<string, GateDto>>;
-  readonly phase: PhaseEntry;
-  readonly at: number;
-  /** File-unit denominator for per-stream counters. Absent on servers
-   * older than the field — clients fall back to group `total`. */
-  readonly files?: number;
-}
+export type PhaseEntry = ProgressPhase;
 
 /** Terminal `done` SSE event payload. */
 export interface DoneDto {
@@ -291,4 +201,4 @@ export type {
   QueueItem,
   QueueSnapshot,
   QueueTicket,
-} from "./fs-queue-types.js";
+} from "./api-context/fs-queue-types.js";

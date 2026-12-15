@@ -5,17 +5,8 @@
 
 import { randomUUID } from "node:crypto";
 
-import type {
-  DetectorId,
-  PiReportData,
-  ScanTimings,
-  ScanUsage,
-} from "@codescan/core";
-import type {
-  HistoryStore,
-  OpenScanInput,
-  ScanRequestSnapshot,
-} from "@codescan/history";
+import type { DetectorId, PiReportData, ScanTimings, ScanUsage } from "@codescan/core";
+import type { HistoryStore, OpenScanInput, ScanRequestSnapshot } from "@codescan/history";
 import { defaultHistoryPath, openHistory } from "@codescan/history";
 
 import type { RunHistory } from "./history.js";
@@ -23,11 +14,12 @@ import {
   acquireCentralLease,
   CentralHistoryError,
   createLeaseSession,
+  isCentralHistoryError,
   UNAVAILABLE,
 } from "./lease.js";
 import { centralRunApi } from "./run-api.js";
 
-export { CentralHistoryError };
+export { isCentralHistoryError };
 
 export interface RunHistorySummary {
   readonly durationMs: number;
@@ -76,15 +68,24 @@ export interface CentralRun extends RunHistory {
     };
   }) => number;
   readonly openStreamRun: (input: OpenCentralStreamRunInput) => number;
-  readonly mergeStreamSkipped: (
-    detectorId: DetectorId,
-    paths: readonly string[],
-  ) => void;
+  readonly mergeStreamSkipped: (detectorId: DetectorId, paths: readonly string[]) => void;
 }
 
 /** Opens the process-wide scan history database. */
 const openCentralHistory = (historyPath?: string): HistoryStore =>
   openHistory(historyPath ?? defaultHistoryPath());
+
+interface BeginCentralRunOptions {
+  readonly scanId?: string | undefined;
+  readonly queueTicketId?: string | undefined;
+}
+
+const normalizeBeginOptions = (
+  options: string | BeginCentralRunOptions | undefined,
+): BeginCentralRunOptions => {
+  if (typeof options === "string") return { scanId: options };
+  return options ?? {};
+};
 
 /** Acquires the cross-process lease synchronously, before the caller's next
  * await, and pulses it through preflight and detector construction.
@@ -92,13 +93,18 @@ const openCentralHistory = (historyPath?: string): HistoryStore =>
 export const beginCentralRun = (
   store: HistoryStore,
   controller: AbortController,
-  requestedScanId?: string,
-  queueTicketId?: string,
+  options?: string | BeginCentralRunOptions,
 ): CentralRun => {
-  const scanId = requestedScanId ?? queueTicketId ?? randomUUID();
+  const resolved = normalizeBeginOptions(options);
+  const scanId = resolved.scanId ?? resolved.queueTicketId ?? randomUUID();
   const owner = randomUUID();
-  acquireCentralLease(store, scanId, owner, queueTicketId);
-  return centralRunApi(createLeaseSession(store, scanId, owner, controller));
+  acquireCentralLease({
+    store,
+    scanId,
+    owner,
+    ...(resolved.queueTicketId === undefined ? {} : { queueTicketId: resolved.queueTicketId }),
+  });
+  return centralRunApi(createLeaseSession({ store, scanId, owner, controller }));
 };
 
 /** Opens central history and starts a lease in one guarded operation. */
@@ -113,10 +119,8 @@ export const openCentralRun = (
       throw new CentralHistoryError(UNAVAILABLE, error);
     }
   })();
-  return beginCentralRun(
-    store,
-    controller,
-    options.scanId,
-    options.queueTicketId,
-  );
+  return beginCentralRun(store, controller, {
+    ...(options.scanId === undefined ? {} : { scanId: options.scanId }),
+    ...(options.queueTicketId === undefined ? {} : { queueTicketId: options.queueTicketId }),
+  });
 };

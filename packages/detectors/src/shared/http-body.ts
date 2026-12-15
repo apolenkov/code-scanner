@@ -16,6 +16,9 @@ interface CappedBodyOptions {
   readonly overflowError: () => Error;
 }
 
+const toError = (error: unknown): Error =>
+  error instanceof Error ? error : new Error(String(error));
+
 /** Rejects with abortError() the moment `signal` fires; a non-abort inner
  * failure propagates untouched — callers map transport failures
  * themselves (each stream keeps its own *-http-failed semantics). */
@@ -38,7 +41,7 @@ const abortable = <T>(
       },
       (error: unknown) => {
         signal.removeEventListener("abort", onAbort);
-        reject(signal.aborted ? abortError() : error);
+        reject(signal.aborted ? abortError() : toError(error));
       },
     );
   });
@@ -53,23 +56,16 @@ const readStreamCapped = async (
   const chunks: Uint8Array[] = [];
   let total = 0;
   for (;;) {
-    const { done, value } = await abortable(
-      reader.read(),
-      options.signal,
-      options.abortError,
-    );
-    if (done) {
-      return Buffer.concat(chunks.map((chunk) => Buffer.from(chunk))).toString(
-        "utf8",
-      );
-    }
-    total += value.byteLength;
+    const read = await abortable(reader.read(), options.signal, options.abortError);
+    if (read.done) break;
+    total += read.value.byteLength;
     if (total > options.maxBytes) {
       await reader.cancel().catch(() => undefined);
       throw options.overflowError();
     }
-    chunks.push(value);
+    chunks.push(read.value);
   }
+  return Buffer.concat(chunks.map((chunk) => Buffer.from(chunk))).toString("utf8");
 };
 
 /**
@@ -81,11 +77,7 @@ export const readCappedBody = async (
   options: CappedBodyOptions,
 ): Promise<string> => {
   if (response.body === null) {
-    const text = await abortable(
-      response.text(),
-      options.signal,
-      options.abortError,
-    );
+    const text = await abortable(response.text(), options.signal, options.abortError);
     if (Buffer.byteLength(text, "utf8") > options.maxBytes) {
       throw options.overflowError();
     }

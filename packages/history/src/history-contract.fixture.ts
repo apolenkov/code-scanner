@@ -4,30 +4,32 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { DetectorId, Finding, GroupCompleted } from "@codescan/core";
-import { afterEach } from "vitest";
+import { onTestFinished } from "vitest";
 
-import type { HistoryStore, ScanRequestSnapshot } from "./index.js";
+import type { HistoryStore, OpenScanInput, ScanRequestSnapshot } from "./index.js";
 import { openHistory } from "./index.js";
 
-const SRC_DIR = fileURLToPath(new URL(".", import.meta.url));
+const SRC_DIR = fileURLToPath(new URL("./", import.meta.url));
 export const REPO_ROOT = join(SRC_DIR, "..", "..", "..");
-
-const dirs: string[] = [];
-export const stores: HistoryStore[] = [];
 
 export const tempDir = (): string => {
   const dir = mkdtempSync(join(tmpdir(), "code-scanner-history-v3-"));
-  dirs.push(dir);
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 };
 
 export const dbPathIn = (dir: string): string => join(dir, "history.db");
 
 export const openStore = (dbPath: string, now?: () => number): HistoryStore => {
-  const store =
-    now === undefined ? openHistory(dbPath) : openHistory(dbPath, { now });
-  stores.push(store);
-  return store;
+  const store = now === undefined ? openHistory(dbPath) : openHistory(dbPath, { now });
+  const state = { closed: false };
+  const close = (): void => {
+    if (state.closed) return;
+    store.close();
+    Reflect.set(state, "closed", true);
+  };
+  onTestFinished(close);
+  return { ...store, close };
 };
 
 export const finding = (over: Partial<Finding> = {}): Finding => ({
@@ -48,42 +50,41 @@ interface GroupSpec {
   readonly sha256?: string;
   readonly skippedReason?: "size" | "binary";
   readonly findings?: readonly Finding[];
-  readonly perStream?: readonly (readonly [
-    DetectorId,
-    "checked" | "skipped" | "error",
-  ])[];
+  readonly perStream?: readonly (readonly [DetectorId, "checked" | "skipped" | "error"])[];
   readonly errorCode?: string;
   readonly resumeKeys?: readonly string[];
 }
 
+const groupMember = (
+  path: string,
+  sha256: string,
+): GroupCompleted["scan"]["group"]["canonical"] => ({
+  path,
+  absPath: `/repo/${path}`,
+  mode: 0o10_0644,
+  sha256,
+  sizeBytes: 10,
+});
+
+const groupOf = (
+  paths: readonly string[],
+  sha256: string,
+  skippedReason: "size" | "binary" | undefined,
+): GroupCompleted["scan"]["group"] => ({
+  canonical: groupMember(paths[0] ?? "src/a.ts", sha256),
+  members: paths.map((path) => groupMember(path, sha256)),
+  paths,
+  ...(skippedReason === undefined ? {} : { skippedReason }),
+});
+
 export const completedGroup = (spec: GroupSpec = {}): GroupCompleted => {
   const paths = spec.paths ?? ["src/a.ts"];
   const sha256 = spec.sha256 ?? "a".repeat(64);
-  const canonicalPath = paths[0] ?? "src/a.ts";
   return {
     sha256,
     paths,
     scan: {
-      group: {
-        canonical: {
-          path: canonicalPath,
-          absPath: `/repo/${canonicalPath}`,
-          mode: 0o10_0644,
-          sha256,
-          sizeBytes: 10,
-        },
-        members: paths.map((path) => ({
-          path,
-          absPath: `/repo/${path}`,
-          mode: 0o10_0644,
-          sha256,
-          sizeBytes: 10,
-        })),
-        paths,
-        ...(spec.skippedReason === undefined
-          ? {}
-          : { skippedReason: spec.skippedReason }),
-      },
+      group: groupOf(paths, sha256, spec.skippedReason),
       findings: spec.findings ?? [],
       errorCode: spec.errorCode,
       diagnostics: [],
@@ -95,9 +96,7 @@ export const completedGroup = (spec: GroupSpec = {}): GroupCompleted => {
   };
 };
 
-export const request = (
-  over: Partial<ScanRequestSnapshot> = {},
-): ScanRequestSnapshot => ({
+export const request = (over: Partial<ScanRequestSnapshot> = {}): ScanRequestSnapshot => ({
   v: 1,
   streams: ["oss", "pi"],
   judge: "off",
@@ -113,7 +112,7 @@ export const request = (
 
 export const scanInput = (
   over: Partial<Parameters<HistoryStore["openScan"]>[0]> = {},
-) => ({
+): OpenScanInput => ({
   id: "scan-1",
   targetDir: "/repo",
   streams: ["oss", "pi"] as DetectorId[],
@@ -124,13 +123,3 @@ export const scanInput = (
   request: request(),
   ...over,
 });
-export const registerCleanup = (): void => {
-  afterEach(() => {
-    for (const store of stores.splice(0)) {
-      store.close();
-    }
-    for (const dir of dirs.splice(0)) {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
-};

@@ -13,17 +13,12 @@ const HASHED_PIN_HEX = 64;
 /** The skill texts one run reads: the per-file skill, plus the batch skill
  * when batching is on. */
 export const piSkillTexts = (batch: boolean): readonly string[] =>
-  [piSkillPath(), ...(batch ? [piBatchSkillPath()] : [])].map((path) =>
-    readFileSync(path, "utf8"),
-  );
+  [piSkillPath(), ...(batch ? [piBatchSkillPath()] : [])].map((path) => readFileSync(path, "utf8"));
 
 /** `<pin>+skill.<digest>` — kept inside the 128-char safe identity: a pin
  * too long for the suffix is replaced by its own digest, which stays
  * deterministic and distinct per pin. */
-export const skillBoundFingerprint = (
-  pin: string,
-  skillTexts: readonly string[],
-): string => {
+export const skillBoundFingerprint = (pin: string, skillTexts: readonly string[]): string => {
   const suffix = `+skill.${sha256Hex(JSON.stringify(skillTexts)).slice(0, SKILL_DIGEST_HEX)}`;
   const base =
     pin.length + suffix.length <= MAX_IDENTITY_CHARS

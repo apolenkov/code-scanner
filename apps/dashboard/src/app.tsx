@@ -1,21 +1,24 @@
 import type { MouseEvent } from "react";
 
-import type { DashboardApi } from "./api/dashboard-api.js";
-import { createHttpApi } from "./api/http-api.js";
-import { SlotChip } from "./components/slot-chip.js";
-import { useDocumentTitle } from "./hooks/use-document-title.js";
-import { useTheme } from "./hooks/use-theme.js";
-import type { NavMode } from "./hooks/use-url-state.js";
-import { useUrlState } from "./hooks/use-url-state.js";
-import type { UrlState } from "./model/url-state.js";
-import { HistoryView } from "./views/history-view.js";
-import { NewScanView } from "./views/new-scan-view.js";
-import { ProjectsView } from "./views/projects-view.js";
-import { ScanDetailView } from "./views/scan-detail-view.js";
+import type { DashboardApi } from "./api/api-context/dashboard-api.js";
+import { createHttpApi } from "./api/http-api/http-api.js";
+import { SlotChip } from "./components/scan-facts/slot-chip.js";
+import { useDocumentTitle } from "./hooks/poll-delay/use-document-title.js";
+import { useTheme } from "./hooks/use-slot-queue/use-theme.js";
+import type { NavMode } from "./hooks/use-type-ahead/use-url-state.js";
+import { useUrlState } from "./hooks/use-type-ahead/use-url-state.js";
+import type { UrlState } from "./model/tools-summary/url-state.js";
+import { HistoryView } from "./views/history-view/history-view.js";
+import { NewScanView } from "./views/history-view/new-scan-view.js";
+import { ProjectsView } from "./views/projects-view/projects-view.js";
+import { ScanDetailView } from "./views/projects-view/scan-detail-view.js";
 
 const DEFAULT_API = createHttpApi();
 
 const THEME_ORDER = ["system", "light", "dark"] as const;
+
+const themeGlyph = (choice: ReturnType<typeof useTheme>["choice"]): string =>
+  choice === "light" ? "☀ Theme" : "☾ Theme";
 
 /** One cycle button: system → light → dark. The label names the current
  * choice so the state is visible without opening anything. */
@@ -23,10 +26,9 @@ const ThemeCycle = ({
   theme,
 }: {
   readonly theme: ReturnType<typeof useTheme>;
-}) => {
+}): React.JSX.Element => {
   const next =
-    THEME_ORDER[(THEME_ORDER.indexOf(theme.choice) + 1) % THEME_ORDER.length] ??
-    "system";
+    THEME_ORDER[(THEME_ORDER.indexOf(theme.choice) + 1) % THEME_ORDER.length] ?? "system";
   return (
     <button
       type="button"
@@ -35,11 +37,7 @@ const ThemeCycle = ({
       onClick={() => theme.setChoice(next)}
       className="min-h-8 rounded-[2px] border border-transparent px-2.5 text-xs text-ink-2 hover:bg-surface"
     >
-      {theme.choice === "system"
-        ? "☾ Theme"
-        : theme.choice === "light"
-          ? "☀ Theme"
-          : "☾ Theme"}
+      {themeGlyph(theme.choice)}
     </button>
   );
 };
@@ -47,11 +45,7 @@ const ThemeCycle = ({
 /** A modified or non-primary click belongs to the browser (new tab, new
  * window): only a plain left click becomes an in-app navigation. */
 const isBrowserNavigation = (event: MouseEvent<HTMLAnchorElement>): boolean =>
-  event.button !== 0 ||
-  event.metaKey ||
-  event.ctrlKey ||
-  event.shiftKey ||
-  event.altKey;
+  event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 
 const NavLink = ({
   href,
@@ -81,18 +75,16 @@ const NavLink = ({
   </a>
 );
 
-const MainNav = ({
-  state,
-  navigate,
-}: {
+interface MainNavProps {
   readonly state: UrlState;
   readonly navigate: (
     patch: Partial<UrlState>,
     mode: NavMode,
   ) => (event: MouseEvent<HTMLAnchorElement>) => void;
-}) => {
-  const on = (view: UrlState["view"]): boolean =>
-    state.scan === null && state.view === view;
+}
+
+const MainNav = ({ state, navigate }: MainNavProps) => {
+  const on = (view: UrlState["view"]): boolean => state.scan === null && state.view === view;
   const links = [
     { href: "?view=projects", view: "projects", label: "Projects" },
     { href: "/", view: "history", label: "History" },
@@ -116,26 +108,26 @@ const MainNav = ({
   );
 };
 
-const Header = ({
-  api,
-  theme,
-  state,
-  setUrl,
-}: {
+const navigationFor =
+  (setUrl: (patch: Partial<UrlState>, mode: NavMode) => void) =>
+  (patch: Partial<UrlState>, mode: NavMode) =>
+  (event: MouseEvent<HTMLAnchorElement>): void => {
+    if (isBrowserNavigation(event)) {
+      return;
+    }
+    event.preventDefault();
+    setUrl(patch, mode);
+  };
+
+interface HeaderProps {
   readonly api: DashboardApi;
   readonly theme: ReturnType<typeof useTheme>;
   readonly state: UrlState;
   readonly setUrl: (patch: Partial<UrlState>, mode: NavMode) => void;
-}) => {
-  const navigate =
-    (patch: Partial<UrlState>, mode: NavMode) =>
-    (event: MouseEvent<HTMLAnchorElement>): void => {
-      if (isBrowserNavigation(event)) {
-        return;
-      }
-      event.preventDefault();
-      setUrl(patch, mode);
-    };
+}
+
+const Header = ({ api, theme, state, setUrl }: HeaderProps): React.JSX.Element => {
+  const navigate = navigationFor(setUrl);
   return (
     <header className="flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 border-b border-rule py-1 sm:gap-x-5">
       <a
@@ -147,55 +139,53 @@ const Header = ({
       </a>
       <MainNav state={state} navigate={navigate} />
       <span className="ml-auto inline-flex items-center gap-1">
-        <SlotChip
-          api={api}
-          openScan={(scanId) => navigate({ scan: scanId }, "push")}
-        />
+        <SlotChip api={api} openScan={(scanId) => navigate({ scan: scanId }, "push")} />
         <ThemeCycle theme={theme} />
       </span>
     </header>
   );
 };
 
-const ViewBody = ({
-  api,
-  state,
-  setUrl,
-}: {
+interface ViewBodyProps {
   readonly api: DashboardApi;
   readonly state: UrlState;
   readonly setUrl: (patch: Partial<UrlState>, mode: NavMode) => void;
-}) =>
-  state.scan !== null ? (
-    <ScanDetailView
-      key={state.scan}
-      api={api}
-      scanId={state.scan}
-      url={state}
-      setUrl={setUrl}
-    />
-  ) : state.view === "new" ? (
-    <NewScanView api={api} url={state} setUrl={setUrl} />
-  ) : state.view === "projects" ? (
-    <ProjectsView api={api} setUrl={setUrl} />
-  ) : (
-    <HistoryView api={api} url={state} setUrl={setUrl} />
-  );
+}
 
-export const App = ({ api = DEFAULT_API }: { readonly api?: DashboardApi }) => {
+const ViewBody = ({ api, state, setUrl }: ViewBodyProps): React.JSX.Element => {
+  if (state.scan !== null) {
+    return (
+      <ScanDetailView key={state.scan} api={api} scanId={state.scan} url={state} setUrl={setUrl} />
+    );
+  }
+  if (state.view === "new") {
+    return <NewScanView api={api} url={state} setUrl={setUrl} />;
+  }
+  if (state.view === "projects") {
+    return <ProjectsView api={api} setUrl={setUrl} />;
+  }
+  return <HistoryView api={api} url={state} setUrl={setUrl} />;
+};
+
+const documentTitle = (state: UrlState): string | undefined => {
+  if (state.scan !== null) {
+    return undefined;
+  }
+  if (state.view === "new") {
+    return "New scan";
+  }
+  if (state.view === "projects") {
+    return "Projects";
+  }
+  return "Scan history";
+};
+
+export const App = ({ api = DEFAULT_API }: { readonly api?: DashboardApi }): React.JSX.Element => {
   const { state, setUrl } = useUrlState();
   const theme = useTheme();
 
   // The scan detail view names its own title (repo) once loaded.
-  useDocumentTitle(
-    state.scan !== null
-      ? undefined
-      : state.view === "new"
-        ? "New scan"
-        : state.view === "projects"
-          ? "Projects"
-          : "Scan history",
-  );
+  useDocumentTitle(documentTitle(state));
   return (
     <div className="min-h-screen bg-bg text-ink">
       <a href="#main" className="skip-link">

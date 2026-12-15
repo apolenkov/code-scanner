@@ -1,5 +1,4 @@
-import type { ESLint, Linter } from "eslint";
-import functional from "eslint-plugin-functional";
+import type { Linter } from "eslint";
 
 import {
   cliImportFormRestrictions,
@@ -8,7 +7,6 @@ import {
 } from "./import-expressions.ts";
 import { TEST_CONTOUR_IGNORES } from "./test-contour.ts";
 
-const functionalPlugin = functional as unknown as ESLint.Plugin;
 // Module-level `let` and `var` are process-wide mutable state: every importer
 // sees the writes. A `let` inside a function is a local counter or cursor,
 // shares nothing, and stays allowed. `var` is banned everywhere by `no-var`.
@@ -16,36 +14,70 @@ const mutableBindingRestriction = {
   selector:
     "Program > VariableDeclaration[kind=/^(let|var)$/], Program > ExportNamedDeclaration > VariableDeclaration[kind=/^(let|var)$/]",
   message:
-    "Module-level `let`/`var` is process-wide mutable state: keep it inside a function. A load-bearing exception may keep it behind an inline `eslint-disable-next-line no-restricted-syntax -- <why>`.",
+    "Module-level `let`/`var` is process-wide mutable state: keep it inside a function. Load-bearing exceptions live in eslint-config/exceptions.ts, not in inline suppressions.",
 };
+
+// Guard against copying an accumulator on every step. No installed plugin
+// rule catches this pattern (unicorn's no-array-reduce bans reduce
+// altogether); a local no-restricted-syntax guard keeps the quadratic copy
+// out while allowing a local mutable accumulator.
+const ACCUMULATOR_COPY_MESSAGE =
+  "Do not copy the accumulator on every step: spread/new Map/new Set in a reduce callback or loop makes the pass quadratic. Build the result in one pass or accumulate into a local mutable array/Map/Set.";
+
+const loopSelectors = [
+  "ForStatement",
+  "ForOfStatement",
+  "ForInStatement",
+  "WhileStatement",
+  "DoWhileStatement",
+];
+const reduceCallbacks = ["ArrowFunctionExpression", "FunctionExpression"];
+
+const copySelectors = (scope: string): readonly string[] => [
+  `${scope} SpreadElement`,
+  `${scope} NewExpression[callee.name=/^(Map|Set)$/]`,
+  `${scope} CallExpression[callee.property.name='concat']`,
+  `${scope} CallExpression[callee.object.name='Object'][callee.property.name='assign']`,
+];
+
+const reduceScopes = reduceCallbacks.flatMap((callback) =>
+  [
+    "CallExpression[callee.property.name='reduce']",
+    "CallExpression[callee.property.name='reduceRight']",
+  ].map((call) => `${call} ${callback}`),
+);
+
+export const accumulatorCopySelectors: readonly {
+  readonly selector: string;
+  readonly message: string;
+}[] = [...reduceScopes, ...loopSelectors].flatMap((scope) =>
+  copySelectors(scope).map((selector) => ({ selector, message: ACCUMULATOR_COPY_MESSAGE })),
+);
 
 export const immutabilityConfig: Linter.Config[] = [
   ...importExpressionConfig,
   // ── Immutability regime: no module-level `let`/`var` in production source. ──
   // Function-local `let` (a loop counter, a cursor, a running accumulator) is
   // allowed as is. A module-level mutable binding — a lazy singleton, a
-  // process-wide flag — keeps its `let` behind an inline
-  // `// eslint-disable-next-line no-restricted-syntax -- <why>`. Tests and
-  // fixtures stay imperative and are excluded.
+  // process-wide flag — needs a scoped entry in eslint-config/exceptions.ts.
+  // Tests and fixtures stay imperative and are excluded.
   {
     files: ["apps/*/src/**/*.{ts,tsx}", "packages/*/src/**/*.{ts,tsx}"],
     ignores: [...TEST_CONTOUR_IGNORES],
     rules: {
-      "no-restricted-syntax": ["error", mutableBindingRestriction],
+      "no-restricted-syntax": ["error", mutableBindingRestriction, ...accumulatorCopySelectors],
     },
   },
   // Keep both policies when flat config replaces the generic let-ban options.
   {
-    files: [
-      "packages/core/src/{domain,application}/**/*.ts",
-      "packages/detectors/src/**/*.ts",
-    ],
+    files: ["packages/core/src/{domain,application}/**/*.ts", "packages/detectors/src/**/*.ts"],
     ignores: [...TEST_CONTOUR_IGNORES],
     rules: {
       "no-restricted-syntax": [
         "error",
         mutableBindingRestriction,
         ...importExpressionRestrictions,
+        ...accumulatorCopySelectors,
       ],
     },
   },
@@ -57,21 +89,16 @@ export const immutabilityConfig: Linter.Config[] = [
         "error",
         mutableBindingRestriction,
         ...cliImportFormRestrictions,
+        ...accumulatorCopySelectors,
       ],
     },
   },
-  // Functional immutability applies to the pure domain layer. Application
-  // orchestration, adapters and the React viewer keep their local mutation
-  // idioms.
+  // The accumulator-copy guard also covers the tool scripts and root configs.
   {
-    files: ["packages/core/src/domain/**/*.ts"],
+    files: ["tools/**/*.ts", "eslint-config/*.ts"],
     ignores: [...TEST_CONTOUR_IGNORES],
-    plugins: { functional: functionalPlugin },
     rules: {
-      "functional/immutable-data": [
-        "error",
-        { ignoreClasses: true, ignoreImmediateMutation: true },
-      ],
+      "no-restricted-syntax": ["error", ...accumulatorCopySelectors],
     },
   },
 ];

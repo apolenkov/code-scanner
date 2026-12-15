@@ -33,10 +33,7 @@ const failingAgw = (code: string): Detector => ({
 const depsFor = (detector: Detector): ScanDeps => ({
   detectors: [detector],
   discovery: {
-    list: () =>
-      Promise.resolve([
-        { path: "a.ts", absPath: "/repo/a.ts", mode: 0o10_0644 },
-      ]),
+    list: () => Promise.resolve([{ path: "a.ts", absPath: "/repo/a.ts", mode: 0o10_0644 }]),
   },
   fileSource: {
     read: () =>
@@ -61,12 +58,9 @@ const depsFor = (detector: Detector): ScanDeps => ({
 });
 
 describe("AGW error codes", () => {
-  it.each(AGW_ERROR_CODES)(
-    "%s reaches the scan result unchanged",
-    async (code) => {
-      const out = await runScan(CONFIG, depsFor(failingAgw(code)));
-      expect(out.files[0]).toMatchObject({ verdict: "error", code });
-      expect(JSON.stringify(out)).not.toContain("server said");
-    },
-  );
+  it.each(AGW_ERROR_CODES)("%s reaches the scan result unchanged", async (code) => {
+    const out = await runScan(CONFIG, depsFor(failingAgw(code)));
+    expect(out.files[0]).toMatchObject({ verdict: "error", code });
+    expect(JSON.stringify(out)).not.toContain("server said");
+  });
 });

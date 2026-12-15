@@ -27,9 +27,7 @@ export const htmlTemplateCandidates = (moduleUrl: string): readonly string[] =>
 
 /** First existing candidate; undefined when the template is absent.
  * @public exported for candidate-path tests */
-export const resolveHtmlTemplatePath = (
-  moduleUrl: string,
-): string | undefined =>
+export const resolveHtmlTemplatePath = (moduleUrl: string): string | undefined =>
   htmlTemplateCandidates(moduleUrl).find((path) => existsSync(path));
 
 /** Reads the built viewer index.html — the report's HTML shell. A missing
@@ -37,9 +35,7 @@ export const resolveHtmlTemplatePath = (
 export const loadHtmlTemplate = async (): Promise<string> => {
   const path = resolveHtmlTemplatePath(import.meta.url);
   if (path === undefined) {
-    throw new Error(
-      "viewer template not found — run `pnpm --filter @codescan/viewer build` first",
-    );
+    throw new Error("viewer template not found — run `pnpm --filter @codescan/viewer build` first");
   }
   // Catch on the read: a template removed between the candidate check and
   // the read would otherwise surface as a raw ENOENT.

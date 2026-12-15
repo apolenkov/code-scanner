@@ -10,6 +10,8 @@
 
 import type { Confidence } from "@codescan/core";
 
+import { lineAt } from "../shared/line-lookup.js";
+
 /** Regex description for worker transfer (RegExp cannot be cloned into workerData). */
 export interface RegexSpec {
   readonly source: string;
@@ -112,21 +114,6 @@ const lineStartOffsets = (text: string): readonly number[] => [
   ...[...text.matchAll(LINE_BREAK_PATTERN)].map((match) => match.index + 1),
 ];
 
-/** 1-based line number for an offset. */
-const lineAtOffset = (starts: readonly number[], offset: number): number => {
-  let low = 0;
-  let high = starts.length;
-  while (low < high) {
-    const middle = Math.floor((low + high) / 2);
-    if ((starts[middle] ?? Number.POSITIVE_INFINITY) <= offset) {
-      low = middle + 1;
-    } else {
-      high = middle;
-    }
-  }
-  return low;
-};
-
 /** Match words in lower-case: "Petrov P. P." → ["petrov","p","p"]. */
 const matchWords = (excerpt: string): readonly string[] =>
   (excerpt.match(WORD_PATTERN) ?? []).map((word) => word.toLowerCase());
@@ -144,7 +131,7 @@ const compareChars = (a: string, b: string): number => a.localeCompare(b);
 export const candidateKey = (words: readonly string[]): string | undefined => {
   const initials = words
     .filter((word) => word.length === SINGLE_CHAR)
-    .sort(compareChars)
+    .toSorted(compareChars)
     .join("");
   const full = words.filter((word) => word.length > MIN_FULL_WORD_LENGTH - 1);
   const surname = full[full.length - 1];
@@ -152,24 +139,20 @@ export const candidateKey = (words: readonly string[]): string | undefined => {
     return undefined;
   }
   const nameInitial =
-    full.length > 1 && initials.length === 0
-      ? (full[0] ?? "").slice(0, SINGLE_CHAR)
-      : "";
-  const merged = (initials + nameInitial).split("").sort(compareChars).join("");
+    full.length > 1 && initials.length === 0 ? (full[0] ?? "").slice(0, SINGLE_CHAR) : "";
+  const merged = (initials + nameInitial).split("").toSorted(compareChars).join("");
   return `${surname}|${merged}`;
 };
 
 /** Keys of a roster entry, shared with candidateKey: `surname|initials`.
  * Words are extracted with the same WORD_PATTERN the match side uses, so
- * "Иванов П." and "Пётр Иванов" produce the same key "иванов|п".
+ * "Ivanov P." and "Pyotr Ivanov" produce the same key "ivanov|p".
  * A one-word entry ("Surname" alone) yields nothing — "surname|" can
  * never equal a candidate key, and no name material exists to dedupe
  * on. Entries of ≥2 words emit both edge-word surname readings —
  * "Surname Name…" and "Name Surname" orders both occur in rosters. */
 export const rosterKeysOf = (entry: string): readonly string[] => {
-  const words = (entry.match(WORD_PATTERN) ?? []).map((word) =>
-    word.toLowerCase(),
-  );
+  const words = (entry.match(WORD_PATTERN) ?? []).map((word) => word.toLowerCase());
   const first = words[0];
   const second = words[1];
   if (first === undefined || second === undefined) {
@@ -178,52 +161,66 @@ export const rosterKeysOf = (entry: string): readonly string[] => {
   const initials = words
     .slice(1)
     .map((word) => word.slice(0, SINGLE_CHAR))
-    .sort(compareChars)
+    .toSorted(compareChars)
     .join("");
-  const keys: string[] = [];
-  // An initial can never be a match's surname — only full words serve.
-  if (first.length >= MIN_FULL_WORD_LENGTH) {
-    keys.push(
-      `${first}|${initials}`,
-      `${first}|${second.slice(0, SINGLE_CHAR)}`,
-    );
-  }
-  if (second.length >= MIN_FULL_WORD_LENGTH) {
-    keys.push(`${second}|${first.slice(0, SINGLE_CHAR)}`);
-  }
+  const keys = [
+    // An initial can never be a match's surname — only full words serve.
+    ...(first.length >= MIN_FULL_WORD_LENGTH
+      ? [`${first}|${initials}`, `${first}|${second.slice(0, SINGLE_CHAR)}`]
+      : []),
+    ...(second.length >= MIN_FULL_WORD_LENGTH ? [`${second}|${first.slice(0, SINGLE_CHAR)}`] : []),
+  ];
   return [...new Set(keys)];
 };
 
 const isStoplisted = (words: readonly string[]): boolean =>
   words.some((word) => FIO_STOPLIST.includes(word));
 
-/** One match → FioMatch or null (stoplist/duplicate); a kept match
- * records its span key in `seen`. */
-const toMatch = (
-  found: RegExpMatchArray,
-  lineStarts: readonly number[],
-  seen: Set<string>,
-  rosterKeys: ReadonlySet<string> | undefined,
-): FioMatch | null => {
+interface MatchContext {
+  readonly lineStarts: readonly number[];
+  readonly rosterKeys: ReadonlySet<string> | undefined;
+}
+
+interface SpanMatch {
+  readonly span: string;
+  readonly match: FioMatch;
+}
+
+/** One match → SpanMatch or null (stoplist); duplicate spans are removed
+ * once over the whole candidate stream, first occurrence wins. */
+const toMatch = (found: RegExpMatchArray, context: MatchContext): SpanMatch | null => {
   // lookahead patterns carry text in found[1]; plain ones — in found[0].
   const excerpt = found[1] ?? found[0];
   const start = found.index ?? 0;
   // One dedup key per match — a single expression behind has+add.
-  const span = `${start}:${start + excerpt.length}`;
+  const span = `${String(start)}:${String(start + excerpt.length)}`;
   const words = matchWords(excerpt);
-  if (isStoplisted(words) || seen.has(span)) {
+  if (isStoplisted(words)) {
     return null;
   }
   const candidate = candidateKey(words);
-  const rostered =
-    candidate !== undefined && (rosterKeys?.has(candidate) ?? false);
-  seen.add(span);
+  const rostered = candidate !== undefined && (context.rosterKeys?.has(candidate) ?? false);
   return {
-    excerpt,
-    startLine: lineAtOffset(lineStarts, start),
-    endLine: lineAtOffset(lineStarts, start + excerpt.length),
-    confidence: rostered ? "high" : "low",
+    span,
+    match: {
+      excerpt,
+      startLine: lineAt(context.lineStarts, start),
+      endLine: lineAt(context.lineStarts, start + excerpt.length),
+      confidence: rostered ? "high" : "low",
+    },
   };
+};
+
+const specMatches = (
+  text: string,
+  context: MatchContext,
+  spec: RegexSpec,
+): readonly SpanMatch[] => {
+  const pattern = new RegExp(spec.source, spec.flags);
+  return [...text.matchAll(pattern)].flatMap((found) => {
+    const candidate = toMatch(found, context);
+    return candidate === null ? [] : [candidate];
+  });
 };
 
 /**
@@ -231,21 +228,13 @@ const toMatch = (
  * (spec: regex-only → low, roster → high). Dedup on (start,end) —
  * patterns must not produce the same finding twice.
  */
-export const scanTextForNames = (
-  text: string,
-  options: ScanOptions = {},
-): readonly FioMatch[] => {
-  const lineStarts = lineStartOffsets(text);
-  const seen = new Set<string>();
-  const matches: FioMatch[] = [];
-  for (const spec of FIO_PATTERNS) {
-    const pattern = new RegExp(spec.source, spec.flags);
-    for (const found of text.matchAll(pattern)) {
-      const match = toMatch(found, lineStarts, seen, options.rosterKeys);
-      if (match !== null) {
-        matches.push(match);
-      }
-    }
-  }
-  return matches;
+export const scanTextForNames = (text: string, options: ScanOptions = {}): readonly FioMatch[] => {
+  const context: MatchContext = {
+    lineStarts: lineStartOffsets(text),
+    rosterKeys: options.rosterKeys,
+  };
+  const candidates = FIO_PATTERNS.flatMap((spec) => specMatches(text, context, spec));
+  return [...Map.groupBy(candidates, (item) => item.span).values()]
+    .flatMap((group) => group.slice(0, 1))
+    .map((item) => item.match);
 };

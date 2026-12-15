@@ -70,22 +70,22 @@
 
 Швы, которые всё равно требуют кода:
 
-- `DETECTOR_IDS` (`packages/core/src/domain/finding-kind.ts`) — без
+- `DETECTOR_IDS` (`packages/core/src/domain/baseline/finding-kind.ts`) — без
   записи id не станет легальным значением `--streams`.
-- `buildDetectors` (`apps/cli/src/wire-detectors.ts`) — switch по id
+- `buildDetectors` (`apps/cli/src/stream-activity/wire-detectors.ts`) — switch по id
   создаёт адаптер.
-- `streamChecks` (`apps/cli/src/preflight.ts`) — проверки бинаря, ключей
+- `streamChecks` (`apps/cli/src/preflight/preflight.ts`) — проверки бинаря, ключей
   и endpoint для нового потока; сейчас там захардкожены `oss`/`pi`/`agw`.
 - Лимит параллелизма — `streamLimit` в `scan-pipeline.ts`: без кейса
   поток получит `Detector.concurrency` либо запасной лимит `files`.
   Отдельная ручка — это `ScanConcurrency` (`scan-types.ts`), merge в
   `scan-config.ts` и флаг в `args.ts`.
-- Каталог дашборда — `defaultStreamOptions` (`apps/cli/src/ui/dto.ts`):
+- Каталог дашборда — `defaultStreamOptions` (`apps/cli/src/ui/cache-warning/dto.ts`):
   id подставится из `DETECTOR_IDS`, но подпись выбирается жёстким
   маппингом — новый поток сейчас получил бы чужой лейбл «pi agent».
   Автоматической адаптации UI нет: лейбл и возможные под-инструменты
   (как `gitleaks`/`fio` у `oss`) прописываются вручную.
-- Текст помощи — `USAGE` в `apps/cli/src/args.ts` перечисляет потоки.
+- Текст помощи — `USAGE` в `apps/cli/src/args/args.ts` перечисляет потоки.
 - `streamConfigHash` (`stream-config-hash.ts`) — если у потока есть влияющие на
   выдачу настройки, их надо добавить в `StreamHashInput`, иначе кэш
   переиграет устаревшие находки.
@@ -96,7 +96,7 @@
 Если нужен **новый вид находки**: `FindingKind` — закрытый union
 (`FINDING_KINDS` в `finding-kind.ts`). Плюс `BASE_SEVERITY`
 (`fusion.service.ts`), `KIND_ORDER`/`KIND_TITLES`/`KIND_STEPS`
-(`packages/report/src/remediation.ts`; заголовки SARIF берутся оттуда же)
+(`packages/report/src/deterministic-json/remediation.ts`; заголовки SARIF берутся оттуда же)
 и подписи в viewer/дашборде. Если существующих восьми видов хватает — переиспользуйте их.
 
 Ориентир — поток `oss`: Gitleaks запускается один раз на наборе

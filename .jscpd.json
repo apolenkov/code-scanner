@@ -1,0 +1,15 @@
+{
+  "format": "typescript",
+  "minLines": 8,
+  "minTokens": 30,
+  "threshold": 0,
+  "reporters": ["console"],
+  "ignore": [
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.fixture.ts",
+    "**/*.fixture.tsx",
+    "**/test-utils/**",
+    "**/vitest.config.ts"
+  ]
+}

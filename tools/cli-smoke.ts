@@ -3,14 +3,7 @@
 // never execute it. Needs `pnpm build` and gitleaks on PATH.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -44,15 +37,15 @@ try {
   run(0, "--help");
   run(0, "--version");
   // A packed CLI serves these copies; without them `ui` answers 503.
-  for (const asset of ["dashboard/index.html", "viewer/index.html"]) {
+  ["dashboard/index.html", "viewer/index.html"].forEach((asset) => {
     const path = resolve(dirname(cli), "../../..", asset);
     assert.ok(existsSync(path), `smoke failed: ${path} missing`);
-  }
+  });
 
   const repo = join(root, "repo");
   mkdirSync(repo);
   writeFileSync(join(repo, "marker.txt"), "proprietary and confidential\n");
-  for (const args of [
+  [
     ["init", "--quiet"],
     ["add", "marker.txt"],
     [
@@ -67,8 +60,7 @@ try {
       "-m",
       "Add smoke fixture",
     ],
-  ]) {
-    // eslint-disable-next-line sonarjs/no-os-command-from-path -- smoke fixture uses the operator-installed Git with fixed arguments and no shell.
+  ].forEach((args) => {
     execFileSync("git", args, {
       ...options,
       cwd: repo,
@@ -80,29 +72,14 @@ try {
         LC_ALL: process.env.LC_ALL,
       },
     });
-  }
-  for (const [name, flags, expectedExit] of [
-    ["default", [], 1],
-    ["no-fail", ["--no-fail"], 0],
-  ] as const) {
+  });
+  const checkScenario = (name: string, flags: readonly string[], expectedExit: number): void => {
     const out = join(root, name);
-    run(
-      expectedExit,
-      "scan",
-      repo,
-      "--streams",
-      "oss",
-      "--no-cache",
-      ...flags,
-      "--out",
-      out,
-    );
+    run(expectedExit, "scan", repo, "--streams", "oss", "--no-cache", ...flags, "--out", out);
     if (!existsSync(join(out, "summary.json"))) {
       throw new Error(`smoke failed: ${out}/summary.json was not written`);
     }
-    const summary = JSON.parse(
-      readFileSync(join(out, "summary.json"), "utf8"),
-    ) as {
+    const summary = JSON.parse(readFileSync(join(out, "summary.json"), "utf8")) as {
       exitReason: unknown;
       counts?: null | {
         findings: number;
@@ -115,7 +92,15 @@ try {
     assert.equal(summary.exitReason, "completed");
     assert.ok(summary.counts.findings >= 1);
     assert.ok(summary.counts.byKind["confidentiality-marker"] >= 1);
-  }
+  };
+  (
+    [
+      ["default", [], 1],
+      ["no-fail", ["--no-fail"], 0],
+    ] as const
+  ).forEach(([name, flags, expectedExit]) => {
+    checkScenario(name, flags, expectedExit);
+  });
   // No --streams: only the local stream runs and the CLI says so once.
   const bare = spawnSync(
     process.execPath,

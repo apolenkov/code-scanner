@@ -15,7 +15,7 @@
 
 ## Impact
 
-Меняются пути модулей `apps/cli/src`, импорты в `tools/demo-runtime.ts` и в тесте контракта дашборда, `knip.json`, `eslint-config/boundaries.ts`, ссылки в документации и комментариях.
+Меняются пути модулей `apps/cli/src`, импорты в `tools/demo-report/demo-runtime.ts` и в тесте контракта дашборда, `knip.json`, `eslint-config/boundaries.ts`, ссылки в документации и комментариях.
 
 ## Non-goals
 

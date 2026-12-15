@@ -8,6 +8,9 @@ import {
   maskSecret,
 } from "./masking.service.js";
 
+const WIDTHS: readonly MaskEdge[] = [0, 1, 2];
+const SECRET = "super-secret-token-value";
+
 describe("maskSecret", () => {
   it("hides short values entirely — length <= 8 shows only the ellipsis", () => {
     expect(maskSecret("")).toBe("…");
@@ -41,9 +44,7 @@ describe("maskSecret", () => {
 
 describe("maskExcerpt", () => {
   it("returns the raw value when reveal is on", () => {
-    expect(maskExcerpt("super-secret-token-value", true)).toBe(
-      "super-secret-token-value",
-    );
+    expect(maskExcerpt("super-secret-token-value", true)).toBe("super-secret-token-value");
   });
 
   it("masks the value when reveal is off", () => {
@@ -51,22 +52,23 @@ describe("maskExcerpt", () => {
   });
 });
 
-describe("mask edge width", () => {
-  const WIDTHS: readonly MaskEdge[] = [0, 1, 2];
-  const secret = "super-secret-token-value";
-
+const defaultsTest = (): void => {
   it("defaults to the historical two characters", () => {
     expect(DEFAULT_MASK_EDGE).toBe(2);
-    expect(maskSecret(secret)).toBe(maskSecret(secret, 2));
-    expect(maskExcerpt(secret, false)).toBe(maskExcerpt(secret, false, 2));
+    expect(maskSecret(SECRET)).toBe(maskSecret(SECRET, 2));
+    expect(maskExcerpt(SECRET, false)).toBe(maskExcerpt(SECRET, false, 2));
   });
+};
 
+const widthsTest = (): void => {
   it("keeps the requested number of characters at each edge", () => {
-    expect(maskSecret(secret, 2)).toBe("su…ue [24]");
-    expect(maskSecret(secret, 1)).toBe("s…e [24]");
-    expect(maskSecret(secret, 0)).toBe("… [24]");
+    expect(maskSecret(SECRET, 2)).toBe("su…ue [24]");
+    expect(maskSecret(SECRET, 1)).toBe("s…e [24]");
+    expect(maskSecret(SECRET, 0)).toBe("… [24]");
   });
+};
 
+const widthZeroTest = (): void => {
   it("at width 0 shows no character of the value, only the length", () => {
     const masked = maskSecret("AKIAIOSFODNN7EXAMPLE", 0);
     expect(masked).toBe("… [20]");
@@ -74,17 +76,19 @@ describe("mask edge width", () => {
     expect(masked.replace(/ \[\d+\]$/, "")).toBe("…");
     expect(masked).not.toMatch(/[A-Za-z]/);
   });
+};
 
+const shortValuesTest = (): void => {
   it("hides every value of up to 8 characters entirely at any width", () => {
-    for (const edge of WIDTHS) {
-      for (const length of [0, 1, 2, 4, 5, 8]) {
-        expect(maskSecret("x".repeat(length), edge), `${edge}/${length}`).toBe(
-          "…",
-        );
-      }
-    }
+    WIDTHS.forEach((edge) => {
+      [0, 1, 2, 4, 5, 8].forEach((length) => {
+        expect(maskSecret("x".repeat(length), edge), `${String(edge)}/${String(length)}`).toBe("…");
+      });
+    });
   });
+};
 
+const aboveEightTest = (): void => {
   it("switches to the edged form exactly above 8 characters", () => {
     expect(maskSecret("abcdefgh", 2)).toBe("…");
     expect(maskSecret("abcdefghi", 2)).toBe("ab…hi [9]");
@@ -93,7 +97,9 @@ describe("mask edge width", () => {
     expect(maskSecret("abcdefghij", 1)).toBe("a…j [10]");
     expect(maskSecret("abcdefghij", 0)).toBe("… [10]");
   });
+};
 
+const codePointsTest = (): void => {
   it("counts code points at every width — no broken surrogate", () => {
     // a😀bcdefghi = 10 code points, the emoji is the second one.
     expect(maskSecret("a😀bcdefghi", 2)).toBe("a😀…hi [10]");
@@ -103,37 +109,44 @@ describe("mask edge width", () => {
     expect(maskSecret("😀bcdefghi😎", 0)).toBe("… [10]");
     expect(maskSecret("😀😀😀😀", 0)).toBe("…");
   });
+};
 
+const narrowerTest = (): void => {
   it("never reveals more at a narrower width", () => {
     const edges = (masked: string): string => masked.split(" [")[0] ?? "";
-    expect(edges(maskSecret(secret, 1)).length).toBeLessThan(
-      edges(maskSecret(secret, 2)).length,
-    );
-    expect(edges(maskSecret(secret, 0))).toBe("…");
+    expect(edges(maskSecret(SECRET, 1)).length).toBeLessThan(edges(maskSecret(SECRET, 2)).length);
+    expect(edges(maskSecret(SECRET, 0))).toBe("…");
   });
+};
 
+const excerptWidthTest = (): void => {
   it("maskExcerpt passes the width on and ignores it under reveal", () => {
-    expect(maskExcerpt(secret, false, 0)).toBe("… [24]");
-    expect(maskExcerpt(secret, false, 1)).toBe("s…e [24]");
-    expect(maskExcerpt(secret, true, 0)).toBe(secret);
-    expect(maskExcerpt(secret, true, 1)).toBe(secret);
+    expect(maskExcerpt(SECRET, false, 0)).toBe("… [24]");
+    expect(maskExcerpt(SECRET, false, 1)).toBe("s…e [24]");
+    expect(maskExcerpt(SECRET, true, 0)).toBe(SECRET);
+    expect(maskExcerpt(SECRET, true, 1)).toBe(SECRET);
   });
+};
 
+const maskEdgeGuardTest = (): void => {
   it("isMaskEdge accepts exactly 0, 1 and 2", () => {
-    for (const value of [0, 1, 2]) expect(isMaskEdge(value)).toBe(true);
-    for (const value of [
-      -1,
-      3,
-      0.5,
-      1.5,
-      "1",
-      "",
-      null,
-      undefined,
-      true,
-      NaN,
-    ]) {
+    [0, 1, 2].forEach((value) => {
+      expect(isMaskEdge(value)).toBe(true);
+    });
+    [-1, 3, 0.5, 1.5, "1", "", null, undefined, true, Number.NaN].forEach((value) => {
       expect(isMaskEdge(value), String(value)).toBe(false);
-    }
+    });
   });
+};
+
+describe("mask edge width", () => {
+  defaultsTest();
+  widthsTest();
+  widthZeroTest();
+  shortValuesTest();
+  aboveEightTest();
+  codePointsTest();
+  narrowerTest();
+  excerptWidthTest();
+  maskEdgeGuardTest();
 });

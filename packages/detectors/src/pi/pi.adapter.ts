@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export * from "./pi-run.js";
+export * from "./pi-domain-hint/pi-run.js";
 
 import type { PiProviderConfig, PiThinkingLevel } from "@codescan/core";
 
@@ -54,35 +54,37 @@ export const piProcessEnv = (
       ["PI_OFFLINE", "1"],
       ["PATH", env.PATH],
       ["HOME", env.HOME],
-    ].filter(
-      (entry): entry is [string, string] => typeof entry[1] === "string",
-    ),
+    ].filter((entry): entry is [string, string] => typeof entry[1] === "string"),
   );
 
 export const piSpawnArgs = (
   skillPath: string,
   thinking: PiThinkingLevel = "low",
-): readonly string[] => [
-  ...PI_FIXED_ARGS,
-  "--thinking",
-  thinking,
-  "--skill",
-  skillPath,
-];
+): readonly string[] => [...PI_FIXED_ARGS, "--thinking", thinking, "--skill", skillPath];
 
 const PROFILE_FILES = ["settings.json", "models.json"] as const;
 
 type Json = Record<string, unknown>;
 
 const asJson = (value: unknown): Json =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
-    ? (value as Json)
-    : {};
+  typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Json) : {};
 
 /** The bundled profile files are templates (one provider, one model, the key
  * variable as `$API_KEY_ENV`); the configured provider id, model id and key
  * variable are substituted here and nowhere else. Never throws on shape:
  * a template without the expected provider/model stays as it is. */
+const renderTemplateModels = (
+  templateModels: Json,
+  provider: PiProviderConfig,
+): readonly unknown[] => {
+  const entries: readonly unknown[] = Array.isArray(templateModels.models)
+    ? templateModels.models
+    : [];
+  return entries.map((entry: unknown, index: number) =>
+    index === 0 ? { ...asJson(entry), id: provider.modelId, name: provider.modelId } : entry,
+  );
+};
+
 export const renderPiProfile = (
   settings: unknown,
   models: unknown,
@@ -96,13 +98,6 @@ export const renderPiProfile = (
   const root = asJson(models);
   const [template] = Object.values(asJson(root.providers));
   const templateModels = asJson(template);
-  const renderedModels = (
-    Array.isArray(templateModels.models) ? templateModels.models : []
-  ).map((entry: unknown, index: number) =>
-    index === 0
-      ? { ...asJson(entry), id: provider.modelId, name: provider.modelId }
-      : entry,
-  );
   return {
     settings: renderedSettings,
     models: {
@@ -112,7 +107,7 @@ export const renderPiProfile = (
           ...templateModels,
           name: provider.providerId,
           apiKey: `$${provider.apiKeyEnv}`,
-          models: renderedModels,
+          models: renderTemplateModels(templateModels, provider),
         },
       },
     },
@@ -147,14 +142,8 @@ export const prepareEphemeralProfile = async (
   try {
     const rendered = await loadPiProfile(profileDir, provider);
     await Promise.all([
-      writeFile(
-        join(dir, "settings.json"),
-        `${JSON.stringify(rendered.settings, null, 2)}\n`,
-      ),
-      writeFile(
-        join(dir, "models.json"),
-        `${JSON.stringify(rendered.models, null, 2)}\n`,
-      ),
+      writeFile(join(dir, "settings.json"), `${JSON.stringify(rendered.settings, null, 2)}\n`),
+      writeFile(join(dir, "models.json"), `${JSON.stringify(rendered.models, null, 2)}\n`),
     ]);
   } catch (error) {
     // A half-staged profile must not linger; the error stays primary even

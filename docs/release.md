@@ -8,7 +8,7 @@ CI собирает проект и проверяет каждый PR (ADR 0026
 `keyless`. Интерактивного входа выпускающего, личного ключа и секретов нет.
 
 Поднимите версию одним коммитом в PR: `version` в корневом `package.json` и
-в `apps/cli/package.json`, `CLI_VERSION` в `apps/cli/src/args.ts`; тест
+в `apps/cli/package.json`, `CLI_VERSION` в `apps/cli/src/args/args.ts`; тест
 `args.test.ts` сверяет `CLI_VERSION` с `package.json`. После слияния в `main`
 создайте на актуальном `main` аннотированный тег и отправьте его:
 `git tag -a vX.Y.Z -m "code-scanner X.Y.Z"` и `git push origin vX.Y.Z`.
@@ -23,12 +23,12 @@ git clone --branch vX.Y.Z https://github.com/apolenkov/code-scanner.git "$d/src"
 cd "$d/src"
 pnpm install --frozen-lockfile
 pnpm build
-node tools/release-tarball.ts
+node tools/release-archive/release-tarball.ts
 (cd dist/release && shasum -a 256 -c code-scanner-X.Y.Z.tgz.sha256)
-node tools/release-tarball.ts verify dist/release/code-scanner-X.Y.Z.tgz
+node tools/release-archive/release-tarball.ts verify dist/release/code-scanner-X.Y.Z.tgz
 ```
 
-`tools/release-tarball.ts` кладёт в `dist/release` архив и файл контрольной
+`tools/release-archive/release-tarball.ts` кладёт в `dist/release` архив и файл контрольной
 суммы `code-scanner-X.Y.Z.tgz.sha256`. Он падает, если версии в `package.json`,
 `apps/cli/package.json` и `CLI_VERSION` расходятся, а также если на коммите
 есть тег и он не равен `v<version>`. Если тега нет, сравнение

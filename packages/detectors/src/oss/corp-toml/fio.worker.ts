@@ -1,0 +1,115 @@
+// Tinypool worker entry (spec: "processing MUST run in a worker_threads
+// pool without blocking the event loop"). Shared code imports use explicit
+// .ts specifiers so Node type-stripping resolves it in source mode and tsc
+// rewrites it to .js for the built CLI. workerData carries the data
+// (patterns/stoplist/rosterKeys) and the mini-loop matches fio-rules.ts.
+// Parity is covered by fio-pool.test.ts: worker vs scanTextForNames.
+
+import Tinypool from "tinypool";
+
+import { lineAt } from "../../shared/line-lookup.ts";
+
+interface RegexSpec {
+  readonly source: string;
+  readonly flags: string;
+}
+
+interface WorkerInit {
+  readonly patterns: readonly RegexSpec[];
+  readonly stoplist: readonly string[];
+  readonly rosterKeys: readonly string[];
+}
+
+interface Task {
+  readonly text: string;
+}
+
+interface OutMatch {
+  readonly excerpt: string;
+  readonly startLine: number;
+  readonly endLine: number;
+  readonly confidence: "low" | "high";
+}
+
+// Tinypool reserves workerData[0] for itself; user data comes via the getter.
+const init = Tinypool.workerData as WorkerInit;
+const patterns = init.patterns.map((spec) => new RegExp(spec.source, spec.flags));
+const stoplist = new Set(init.stoplist);
+const rosterKeys = new Set(init.rosterKeys);
+
+const LINE_BREAK = /\n/g;
+const WORD_PATTERN = /[А-ЯЁа-яё]+(?:-[А-ЯЁа-яё]+)?/gu;
+const SINGLE_CHAR = 1;
+const MIN_FULL_WORD = 2;
+
+const lineStartsOf = (text: string): readonly number[] => [
+  0,
+  ...[...text.matchAll(LINE_BREAK)].map((m) => m.index + 1),
+];
+
+const compareChars = (a: string, b: string): number => a.localeCompare(b);
+
+const keyOf = (words: readonly string[]): string | undefined => {
+  const initials = words
+    .filter((w) => w.length === SINGLE_CHAR)
+    .toSorted(compareChars)
+    .join("");
+  const full = words.filter((w) => w.length > MIN_FULL_WORD - 1);
+  const surname = full[full.length - 1];
+  if (surname === undefined || surname.length < MIN_FULL_WORD) {
+    return undefined;
+  }
+  const nameInitial =
+    full.length > 1 && initials.length === 0 ? (full[0] ?? "").slice(0, SINGLE_CHAR) : "";
+  return `${surname}|${(initials + nameInitial).split("").toSorted(compareChars).join("")}`;
+};
+
+interface SpanOutMatch {
+  readonly span: string;
+  readonly match: OutMatch;
+}
+
+const toMatch = (found: RegExpMatchArray, starts: readonly number[]): SpanOutMatch | null => {
+  // lookahead patterns carry text in found[1]; plain ones — in found[0].
+  const excerpt = found[1] ?? found[0];
+  const start = found.index ?? 0;
+  // One dedup key per match — mirrors fio-rules.ts.
+  const span = `${String(start)}:${String(start + excerpt.length)}`;
+  const words = (excerpt.match(WORD_PATTERN) ?? []).map((w) => w.toLowerCase());
+  if (words.some((w) => stoplist.has(w))) {
+    return null;
+  }
+  const candidate = keyOf(words);
+  return {
+    span,
+    match: {
+      excerpt,
+      startLine: lineAt(starts, start),
+      endLine: lineAt(starts, start + excerpt.length),
+      confidence: candidate !== undefined && rosterKeys.has(candidate) ? "high" : "low",
+    },
+  };
+};
+
+const patternMatches = (
+  text: string,
+  starts: readonly number[],
+  pattern: RegExp,
+): readonly SpanOutMatch[] =>
+  [...text.matchAll(pattern)].flatMap((found) => {
+    const candidate = toMatch(found, starts);
+    return candidate === null ? [] : [candidate];
+  });
+
+const scan = (text: string): readonly OutMatch[] => {
+  const starts = lineStartsOf(text);
+  const candidates = patterns
+    .map((pattern) => new RegExp(pattern.source, pattern.flags))
+    .flatMap((pattern) => patternMatches(text, starts, pattern));
+  return [...Map.groupBy(candidates, (item) => item.span).values()]
+    .flatMap((group) => group.slice(0, 1))
+    .map((item) => item.match);
+};
+
+// Tinypool calls the named `fioScan` export once per pool.run() task.
+export const fioScan = (task: Task): readonly OutMatch[] => scan(task.text);

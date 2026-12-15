@@ -21,18 +21,10 @@ import type {
   ScanOutcome,
   ScanPhase,
 } from "@codescan/core";
-import {
-  createNullCacheStore,
-  DEFAULT_AGW_CONCURRENCY,
-  DEFAULT_FILES_CONCURRENCY,
-  DEFAULT_MAX_FILE_BYTES,
-  DEFAULT_OSS_CONCURRENCY,
-  DEFAULT_PI_CONCURRENCY,
-  listTrackedFiles,
-  readFileItem,
-  runScan,
-} from "@codescan/core";
+import { DEFAULT_MAX_FILE_BYTES, piDisabledReport, runScan } from "@codescan/core";
 import { buildSummary, writeReport } from "@codescan/report";
+
+import { defaultScanConcurrency, defaultScanRuntime } from "./recall/scan-defaults.js";
 
 /** Fixed detector version — part of finding detectorVersion and the
  * cache key; pinned so golden ids stay stable. */
@@ -56,19 +48,7 @@ export const E2E_STREAMS: readonly DetectorId[] = ["oss", "agw"];
 /** The golden corpus never enables the pi stream — its report
  * block states that honestly: zero eligibility counters and the mandated
  * `piProvenance: null` (Pi-disabled), not a synthesized coverage shape. */
-const E2E_PI_DISABLED: PiReportData = {
-  piCoverage: {
-    mode: "full",
-    eligible: 0,
-    selected: 0,
-    checked: 0,
-    notSelected: 0,
-    errors: 0,
-    technicalSkipped: 0,
-    calls: 0,
-  },
-  piProvenance: null,
-};
+const E2E_PI_DISABLED: PiReportData = piDisabledReport();
 
 /** Minimal viewer shell — writeReport substitutes REPORT_JSON_MARKER
  * with the embedded findings document. */
@@ -83,8 +63,7 @@ interface CorpusRule {
 }
 
 /** 1-based line of a char index — split count, no scan state. */
-const lineOf = (text: string, index: number): number =>
-  text.slice(0, index).split("\n").length;
+const lineOf = (text: string, index: number): number => text.slice(0, index).split("\n").length;
 
 const spanOf = (text: string, index: number, length: number): FindingSpan => ({
   startLine: lineOf(text, index),
@@ -93,10 +72,7 @@ const spanOf = (text: string, index: number, length: number): FindingSpan => ({
 
 /** Runs the rule table over decoded text — the whole file, exactly the
  * decoded form detectors see after the cp1251/binary pipeline. */
-const scanText = (
-  text: string,
-  rules: readonly CorpusRule[],
-): readonly RawFindingInput[] =>
+const scanText = (text: string, rules: readonly CorpusRule[]): readonly RawFindingInput[] =>
   rules.flatMap((rule) =>
     [...text.matchAll(rule.pattern)].map((match) => ({
       kind: rule.kind,
@@ -107,10 +83,7 @@ const scanText = (
     })),
   );
 
-const regexDetector = (
-  id: DetectorId,
-  rules: readonly CorpusRule[],
-): Detector => ({
+const regexDetector = (id: DetectorId, rules: readonly CorpusRule[]): Detector => ({
   id,
   version: E2E_DETECTOR_VERSION,
   scan: (input: DetectorInput): Promise<DetectorResult> =>
@@ -169,6 +142,28 @@ export interface CorpusScanRun {
   readonly groups: readonly GroupCompleted[];
 }
 
+/** Sink for the callback-driven runScan API: the collected values in emission order. */
+const collector = <T>(): { readonly values: readonly T[]; readonly push: (value: T) => void } => {
+  const values: T[] = [];
+  return {
+    values,
+    push: (value: T): void => {
+      Reflect.apply(Array.prototype.push, values, [value]);
+    },
+  };
+};
+
+const scanConfigOf = (corpusDir: string, reveal: boolean, maskEdge?: MaskEdge): ScanConfig => ({
+  targetDir: corpusDir,
+  streams: E2E_STREAMS,
+  maxFileBytes: DEFAULT_MAX_FILE_BYTES,
+  concurrency: defaultScanConcurrency(),
+  reveal,
+  ...(maskEdge === undefined ? {} : { maskEdge }),
+  cacheEnabled: false,
+  configHash: E2E_CONFIG_HASH,
+});
+
 /**
  * One full scan of the corpus: real discovery, real file-source
  * (cp1251/binary/size handling included), fake detectors, null cache,
@@ -180,28 +175,12 @@ export const runCorpusScan = async (
   reveal: boolean,
   maskEdge?: MaskEdge,
 ): Promise<CorpusScanRun> => {
-  const phases: ScanPhase[] = [];
-  const groups: GroupCompleted[] = [];
-  const config: ScanConfig = {
-    targetDir: corpusDir,
-    streams: E2E_STREAMS,
-    maxFileBytes: DEFAULT_MAX_FILE_BYTES,
-    concurrency: {
-      files: DEFAULT_FILES_CONCURRENCY,
-      agw: DEFAULT_AGW_CONCURRENCY,
-      pi: DEFAULT_PI_CONCURRENCY,
-      oss: DEFAULT_OSS_CONCURRENCY,
-    },
-    reveal,
-    ...(maskEdge === undefined ? {} : { maskEdge }),
-    cacheEnabled: false,
-    configHash: E2E_CONFIG_HASH,
-  };
+  const phases = collector<ScanPhase>();
+  const groups = collector<GroupCompleted>();
+  const config = scanConfigOf(corpusDir, reveal, maskEdge);
   const outcome = await runScan(config, {
     detectors: createCorpusDetectors(),
-    discovery: { list: (dir) => listTrackedFiles(dir) },
-    fileSource: { read: (entry, opts) => readFileItem(entry, opts) },
-    cache: createNullCacheStore(),
+    ...defaultScanRuntime(),
     now: () => E2E_NOW_MS,
     monotonicNow: () => 0,
     onProgress: (progress) => {
@@ -211,7 +190,7 @@ export const runCorpusScan = async (
       groups.push(group);
     },
   });
-  return { config, outcome, phases, groups };
+  return { config, outcome, phases: phases.values, groups: groups.values };
 };
 
 /** Writes the report artifacts for a run — the same composition as
@@ -229,9 +208,7 @@ export const writeScanReport = async (
       exitReason: run.outcome.status === "completed" ? "completed" : "aborted",
       reveal: run.config.reveal,
       configHash: run.config.configHash,
-      detectorVersions: E2E_STREAMS.map(
-        (id) => `${id}@${E2E_DETECTOR_VERSION}`,
-      ),
+      detectorVersions: E2E_STREAMS.map((id) => `${id}@${E2E_DETECTOR_VERSION}`),
       outcome: run.outcome,
       pi: E2E_PI_DISABLED,
     }),

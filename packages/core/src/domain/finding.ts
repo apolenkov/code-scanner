@@ -1,9 +1,4 @@
-import type {
-  Confidence,
-  DetectorId,
-  FindingKind,
-  Severity,
-} from "./finding-kind.js";
+import type { Confidence, DetectorId, FindingKind, Severity } from "./baseline/finding-kind.js";
 import { sha256Hex } from "./sha256.js";
 
 /** Length of the truncated hex finding id (64 bits of entropy — enough
@@ -13,10 +8,7 @@ const ID_HEX_LENGTH = 16;
 export const FINDING_ENGINE_IDS = ["fio", "gitleaks"] as const;
 export type FindingEngineId = (typeof FINDING_ENGINE_IDS)[number];
 
-export const FINDING_RULE_IDS = [
-  "corp-internal-domain",
-  "corp-confidentiality-marker",
-] as const;
+export const FINDING_RULE_IDS = ["corp-internal-domain", "corp-confidentiality-marker"] as const;
 export type FindingRuleId = (typeof FINDING_RULE_IDS)[number];
 
 export const isFindingRuleId = (value: string): value is FindingRuleId =>
@@ -123,15 +115,12 @@ const PROVENANCE_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 const isSafeIdentity = (value: unknown): value is string =>
-  typeof value === "string" &&
-  (value === "unknown" || SAFE_IDENTITY.test(value));
+  typeof value === "string" && (value === "unknown" || SAFE_IDENTITY.test(value));
 
 /** The one decoder of persisted or detector-supplied Pi provenance: exact
  * key set, safe identity tokens, safe detector version, known contract.
  * Returns a fresh object, or undefined for anything else. */
-export const parsePiReviewProvenance = (
-  value: unknown,
-): PiReviewProvenance | undefined => {
+export const parsePiReviewProvenance = (value: unknown): PiReviewProvenance | undefined => {
   if (
     !isRecord(value) ||
     Object.keys(value).length !== PROVENANCE_KEYS.size ||
@@ -163,12 +152,5 @@ export const parsePiReviewProvenance = (
  * For file-level findings without a span, startLine = 0.
  */
 export const stableFindingId = (
-  path: string,
-  kind: FindingKind,
-  startLine: number,
-  detector: DetectorId,
-): string =>
-  sha256Hex(JSON.stringify([path, kind, startLine, detector])).slice(
-    0,
-    ID_HEX_LENGTH,
-  );
+  ...parts: readonly [path: string, kind: FindingKind, startLine: number, detector: DetectorId]
+): string => sha256Hex(JSON.stringify(parts)).slice(0, ID_HEX_LENGTH);

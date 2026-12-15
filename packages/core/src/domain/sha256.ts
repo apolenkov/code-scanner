@@ -30,8 +30,7 @@ const LOOKBACK_16 = -16;
  * round and tables are dense, so the `?? 0` gap cannot fire by
  * construction and is excluded from coverage. */
 /* v8 ignore start -- unreachable fallback operand, see the comment above */
-const at = (words: readonly number[], index: number): number =>
-  words.at(index) ?? 0;
+const at = (words: readonly number[], index: number): number => words.at(index) ?? 0;
 /* v8 ignore stop */
 
 const range = (count: number): readonly number[] =>
@@ -43,40 +42,44 @@ const parseHexTable = (hex: string): readonly number[] =>
     .split(/\s+/)
     .map((cell) => Number.parseInt(cell, HEX_BASE));
 
-const rotr = (x: number, n: number): number =>
-  ((x >>> n) | (x << (WORD_BITS - n))) >>> 0;
+const rotr = (x: number, n: number): number => ((x >>> n) | (x << (WORD_BITS - n))) >>> 0;
 
 const shr = (x: number, n: number): number => x >>> n;
 
-/* eslint-disable @typescript-eslint/no-magic-numbers -- rotation/shift amounts
-   are fixed by FIPS 180-4 §4.1.2; the literals ARE the spec, and naming each
-   one would add indirection without meaning. */
+// Rotation and shift amounts fixed by FIPS 180-4 §4.1.2.
+const BIG_SIGMA0_ROT_B = 13;
+const BIG_SIGMA0_ROT_C = 22;
+const BIG_SIGMA1_ROT_A = 6;
+const BIG_SIGMA1_ROT_B = 11;
+const BIG_SIGMA1_ROT_C = 25;
+const SMALL_SIGMA0_ROT_A = 7;
+const SMALL_SIGMA0_ROT_B = 18;
+const SMALL_SIGMA0_SHIFT = 3;
+const SMALL_SIGMA1_ROT_A = 17;
+const SMALL_SIGMA1_ROT_B = 19;
+const SMALL_SIGMA1_SHIFT = 10;
+
 const bigSigma0 = (x: number): number =>
-  (rotr(x, 2) ^ rotr(x, 13) ^ rotr(x, 22)) >>> 0;
+  (rotr(x, 2) ^ rotr(x, BIG_SIGMA0_ROT_B) ^ rotr(x, BIG_SIGMA0_ROT_C)) >>> 0;
 
 const bigSigma1 = (x: number): number =>
-  (rotr(x, 6) ^ rotr(x, 11) ^ rotr(x, 25)) >>> 0;
+  (rotr(x, BIG_SIGMA1_ROT_A) ^ rotr(x, BIG_SIGMA1_ROT_B) ^ rotr(x, BIG_SIGMA1_ROT_C)) >>> 0;
 
 const smallSigma0 = (x: number): number =>
-  (rotr(x, 7) ^ rotr(x, 18) ^ shr(x, 3)) >>> 0;
+  (rotr(x, SMALL_SIGMA0_ROT_A) ^ rotr(x, SMALL_SIGMA0_ROT_B) ^ shr(x, SMALL_SIGMA0_SHIFT)) >>> 0;
 
 const smallSigma1 = (x: number): number =>
-  (rotr(x, 17) ^ rotr(x, 19) ^ shr(x, 10)) >>> 0;
-/* eslint-enable @typescript-eslint/no-magic-numbers */
+  (rotr(x, SMALL_SIGMA1_ROT_A) ^ rotr(x, SMALL_SIGMA1_ROT_B) ^ shr(x, SMALL_SIGMA1_SHIFT)) >>> 0;
 
-const choose = (e: number, f: number, g: number): number =>
-  ((e & f) ^ (~e & g)) >>> 0;
+const choose = (e: number, f: number, g: number): number => ((e & f) ^ (~e & g)) >>> 0;
 
-const majority = (a: number, b: number, c: number): number =>
-  ((a & b) ^ (a & c) ^ (b & c)) >>> 0;
+const majority = (a: number, b: number, c: number): number => ((a & b) ^ (a & c) ^ (b & c)) >>> 0;
 
 const bytesToWord = (bytes: readonly number[]): number =>
   bytes.reduce((acc, byte) => ((acc << BYTE_BITS) | byte) >>> 0, 0);
 
 const wordToBytesBE = (word: number): readonly number[] =>
-  range(WORD_BYTES).map(
-    (index) => (word >>> ((WORD_BYTES - 1 - index) * BYTE_BITS)) & BYTE_MASK,
-  );
+  range(WORD_BYTES).map((index) => (word >>> ((WORD_BYTES - 1 - index) * BYTE_BITS)) & BYTE_MASK);
 
 /** First 32 bits of the fractional parts of the cube roots of the first 64
  * primes — FIPS 180-4 §4.2.2, kept verbatim in spec hex for audit. */
@@ -92,29 +95,19 @@ const ROUND_CONSTANTS_HEX =
 
 /** First 32 bits of the fractional parts of the square roots of the first 8
  * primes — FIPS 180-4 §4.2.1 initial hash value H(0). */
-const INITIAL_STATE_HEX =
-  "6a09e667 bb67ae85 3c6ef372 a54ff53a 510e527f 9b05688c 1f83d9ab 5be0cd19";
+const INITIAL_STATE_HEX = "6a09e667 bb67ae85 3c6ef372 a54ff53a 510e527f 9b05688c 1f83d9ab 5be0cd19";
 
 const ROUND_CONSTANTS: readonly number[] = parseHexTable(ROUND_CONSTANTS_HEX);
 
 /** Working state a..h / H(0..7): eight u32 words. */
-type State = readonly [
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-];
+type State = readonly [number, number, number, number, number, number, number, number];
 
 const toState = (words: readonly number[]): State => {
   /* v8 ignore next -- unreachable guard: toState only reifies the two
      dense 8-word constant tables this module builds itself */
   if (words.length !== STATE_WORDS) {
     throw new Error(
-      `sha256: expected ${STATE_WORDS} state words, got ${words.length}`,
+      `sha256: expected ${String(STATE_WORDS)} state words, got ${String(words.length)}`,
     );
   }
   /* v8 ignore next -- the `?? 0` fallbacks cannot fire for the dense
@@ -138,8 +131,7 @@ const UTF8_ENCODER = new TextEncoder();
 const padMessage = (message: readonly number[]): readonly number[] => {
   const bitLength = message.length * BYTE_BITS;
   const zeroPadLength =
-    (PAD_LIMIT + BLOCK_BYTES - ((message.length + 1) % BLOCK_BYTES)) %
-    BLOCK_BYTES;
+    (PAD_LIMIT + BLOCK_BYTES - ((message.length + 1) % BLOCK_BYTES)) % BLOCK_BYTES;
   return [
     ...message,
     PAD_MARKER,
@@ -159,15 +151,14 @@ const scheduleTailWord = (words: readonly number[]): number =>
 const messageSchedule = (block: readonly number[]): readonly number[] => {
   const base: readonly number[] = range(BLOCK_WORDS).map((wordIndex) =>
     bytesToWord(
-      range(WORD_BYTES).map((byteIndex) =>
-        at(block, wordIndex * WORD_BYTES + byteIndex),
-      ),
+      range(WORD_BYTES).map((byteIndex) => at(block, wordIndex * WORD_BYTES + byteIndex)),
     ),
   );
-  return range(ROUND_COUNT - BLOCK_WORDS).reduce<readonly number[]>(
-    (words) => [...words, scheduleTailWord(words)],
-    base,
-  );
+  const schedule = [...base];
+  range(ROUND_COUNT - BLOCK_WORDS).forEach(() => {
+    schedule.push(scheduleTailWord(schedule));
+  });
+  return schedule;
 };
 
 const compressRound = (registers: State, roundKey: number): State => {
@@ -191,11 +182,7 @@ const addStates = (x: State, y: State): State => [
 const compress = (state: State, block: readonly number[]): State => {
   const schedule = messageSchedule(block);
   const registers = range(ROUND_COUNT).reduce<State>(
-    (regs, round) =>
-      compressRound(
-        regs,
-        (at(schedule, round) + at(ROUND_CONSTANTS, round)) >>> 0,
-      ),
+    (regs, round) => compressRound(regs, (at(schedule, round) + at(ROUND_CONSTANTS, round)) >>> 0),
     state,
   );
   return addStates(state, registers);
@@ -208,13 +195,8 @@ export const sha256Hex = (message: string): string => {
   const blockCount = padded.length / BLOCK_BYTES;
   const state = range(blockCount).reduce<State>(
     (acc, blockIndex) =>
-      compress(
-        acc,
-        padded.slice(blockIndex * BLOCK_BYTES, (blockIndex + 1) * BLOCK_BYTES),
-      ),
+      compress(acc, padded.slice(blockIndex * BLOCK_BYTES, (blockIndex + 1) * BLOCK_BYTES)),
     INITIAL_STATE,
   );
-  return state
-    .map((word) => word.toString(HEX_BASE).padStart(WORD_HEX_CHARS, "0"))
-    .join("");
+  return state.map((word) => word.toString(HEX_BASE).padStart(WORD_HEX_CHARS, "0")).join("");
 };

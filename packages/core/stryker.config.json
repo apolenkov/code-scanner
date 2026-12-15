@@ -4,10 +4,7 @@
   "inPlace": true,
   "coverageAnalysis": "off",
   "concurrency": 1,
-  "mutate": [
-    "src/application/fusion.service.ts",
-    "src/application/masking.service.ts"
-  ],
+  "mutate": ["src/application/fusion.service.ts", "src/application/masking.service.ts"],
   "thresholds": {
     "high": 95,
     "low": 90,

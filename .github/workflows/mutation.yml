@@ -13,11 +13,13 @@ on:
       - packages/core/stryker.config.json
       - packages/core/vitest.mutation.config.ts
       - packages/core/src/application/fusion*.ts
+      - packages/core/src/application/fusion-mask/**
       - packages/core/src/application/masking*.ts
-      - packages/core/src/application/compare*.ts
+      - packages/core/src/application/cache-deferred/compare*.ts
       - packages/core/src/application/detector.port.ts
-      - packages/core/src/application/pi-review-merge*.ts
+      - packages/core/src/application/pi-coverage/pi-review-merge*.ts
       - packages/core/src/domain/finding*.ts
+      - packages/core/src/domain/baseline/finding*.ts
       - packages/core/src/domain/sha256.ts
       - packages/core/package.json
       - package.json

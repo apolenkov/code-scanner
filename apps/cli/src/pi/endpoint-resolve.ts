@@ -8,16 +8,13 @@ import type {
   CacheStore,
   DeferredCacheStore,
   PiFileConfig,
+  ResolvedScanConfig,
 } from "@codescan/core";
-import {
-  createDeferredCacheStore,
-  piPinsOf,
-  piProviderOf,
-} from "@codescan/core";
+import { createDeferredCacheStore, piPinsOf, piProviderOf } from "@codescan/core";
 import { piProfileDir, probeEndpointPin } from "@codescan/detectors";
 
-import type { Io } from "../io.js";
-import type { PinCheck, ResolvedInput } from "../scan-input.js";
+import type { Io } from "../exit-code/io.js";
+import type { PinCheck, ResolvedInput } from "../scan-command/scan-input.js";
 import { isForeignKeyEnv } from "./key-env.js";
 
 type Probe = typeof probeEndpointPin;
@@ -39,7 +36,9 @@ const isEndpointPin = (pi: PiFileConfig | undefined): boolean =>
   pi !== undefined && "pinFromEndpoint" in pi;
 
 const withoutPi = (input: ResolvedInput): ResolvedInput => {
-  const { pi: _dropped, ...config } = input.config;
+  const config = Object.fromEntries(
+    Object.entries(input.config).filter(([key]) => key !== "pi"),
+  ) as unknown as ResolvedScanConfig;
   return { ...input, config };
 };
 
@@ -57,6 +56,42 @@ const confirmPin = async (
     : "changed";
 };
 
+const pinProvider = (input: ResolvedInput) => {
+  const provider = piProviderOf(input.config.piProvider);
+  if (!input.config.streams.includes("pi") || provider === undefined) return undefined;
+  // A key variable of another stream is refused by preflight; never probe.
+  if (isForeignKeyEnv(provider.apiKeyEnv, input.config.customDetectors)) return undefined;
+  return provider;
+};
+
+type PinProbeResult =
+  | { readonly kind: "unpinned"; readonly input: ResolvedInput }
+  | {
+      readonly kind: "pinned";
+      readonly input: ResolvedInput;
+      readonly pin: { readonly modelRevision: string; readonly routeFingerprint: string };
+      readonly probeInput: Parameters<Probe>[0];
+    };
+
+const probePin = async (input: ResolvedInput, io: Io, probe: Probe): Promise<PinProbeResult> => {
+  const provider = pinProvider(input);
+  if (provider === undefined) {
+    return { kind: "unpinned", input: withoutPi(input) };
+  }
+  const probeInput = { profileDir: piProfileDir(), provider, env: io.env };
+  const pin = await probe(probeInput);
+  if (!pin.ok) {
+    io.err(`pi pin: ${pin.reason}; pi results are not reused between runs\n`);
+    return { kind: "unpinned", input: withoutPi(input) };
+  }
+  return {
+    kind: "pinned",
+    input,
+    pin: { modelRevision: pin.modelRevision, routeFingerprint: pin.routeFingerprint },
+    probeInput,
+  };
+};
+
 export const resolveEndpointPin = async (
   input: ResolvedInput,
   io: Io,
@@ -64,36 +99,15 @@ export const resolveEndpointPin = async (
 ): Promise<ResolvedInput> => {
   const pi = input.config.pi;
   if (!isEndpointPin(pi)) {
-    return piPinsOf(pi) === undefined
-      ? input
-      : { ...input, piPinSource: "config" };
+    return piPinsOf(pi) === undefined ? input : { ...input, piPinSource: "config" };
   }
-  const provider = piProviderOf(input.config.piProvider);
-  // Without the provider fields preflight names them; nothing to probe yet.
-  if (!input.config.streams.includes("pi") || provider === undefined) {
-    return withoutPi(input);
-  }
-  // A key variable of another stream is refused by preflight; never probe.
-  if (isForeignKeyEnv(provider.apiKeyEnv, input.config.customDetectors)) {
-    return withoutPi(input);
-  }
-  const probeInput = { profileDir: piProfileDir(), provider, env: io.env };
-  const pin = await probe(probeInput);
-  if (!pin.ok) {
-    io.err(`pi pin: ${pin.reason}; pi results are not reused between runs\n`);
-    return withoutPi(input);
-  }
+  const result = await probePin(input, io, probe);
+  if (result.kind !== "pinned") return result.input;
   return {
-    ...input,
-    config: {
-      ...input.config,
-      pi: {
-        modelRevision: pin.modelRevision,
-        routeFingerprint: pin.routeFingerprint,
-      },
-    },
+    ...result.input,
+    config: { ...result.input.config, pi: result.pin },
     piPinSource: "endpoint",
-    piPinGuard: () => confirmPin(probe, probeInput, pin),
+    piPinGuard: () => confirmPin(probe, result.probeInput, result.pin),
   };
 };
 

@@ -1,5 +1,14 @@
 # Разработка
 
+Единый локальный гейт кода и тестов:
+
+```bash
+pnpm check
+```
+
+Он запускает `typecheck`, `lint` (ESLint, `ls-lint` и проверку дерева папок),
+`format:check`, `layers`, `unused`, `copies` и `test`. Отдельные шаги:
+
 ```bash
 pnpm lint && pnpm typecheck && pnpm test
 pnpm format:check && pnpm spec:check && pnpm repo:lint

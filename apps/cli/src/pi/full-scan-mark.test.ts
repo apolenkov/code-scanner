@@ -4,11 +4,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import {
-  readFullScanMark,
-  staleFullScanNote,
-  writeFullScanMark,
-} from "./full-scan-mark.js";
+import { readFullScanMark, staleFullScanNote, writeFullScanMark } from "./full-scan-mark.js";
 
 const DAY = 86_400_000;
 const NOW = Date.parse("2026-10-06T00:00:00Z");
