@@ -15,8 +15,17 @@ const config: KnipConfig = {
   ignoreExportsUsedInFile: { interface: true, type: true },
   workspaces: {
     ".": {
-      entry: ["vitest.base.config.ts", "tools/**/*.ts!", "tools/types/**/*.d.ts"],
-      project: ["{apps,packages,tools,eslint-config}/**/*.{ts,tsx}"],
+      entry: [
+        "vitest.base.config.ts",
+        "tools/*.ts!",
+        "tools/demo-report/demo-runtime.ts!",
+        "tools/types/**/*.d.ts",
+      ],
+      project: [
+        "{apps,packages,tools,eslint-config}/**/*.{ts,tsx}",
+        "tools/**/*.ts!",
+        "!tools/**/*.test.ts!",
+      ],
       ignoreDependencies: ["@commitlint/cli", "type-fest"],
     },
     "packages/detectors": {
