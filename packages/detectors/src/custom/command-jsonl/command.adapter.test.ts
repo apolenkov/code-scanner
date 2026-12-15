@@ -150,12 +150,12 @@ const stdinFailureTest = (): void => {
 const timerUnrefTest = (): void => {
   it("deadline and SIGKILL-grace timers are unref'd", async () => {
     const realSetTimeout = globalThis.setTimeout;
-    const timers = vi.fn<(delay: number, timer: NodeJS.Timeout) => void>();
+    const timers = vi.fn<(timer: NodeJS.Timeout) => void>();
     const spy = vi.spyOn(globalThis, "setTimeout").mockImplementation(((
       ...args: Parameters<typeof setTimeout>
     ) => {
       const timer = realSetTimeout(...args);
-      timers(Number(args[1]), timer);
+      timers(timer);
       return timer;
     }) as typeof setTimeout);
     try {
@@ -166,10 +166,8 @@ const timerUnrefTest = (): void => {
     } finally {
       spy.mockRestore();
     }
-    const timerFor = (delay: number): NodeJS.Timeout | undefined =>
-      timers.mock.calls.find(([seen]) => seen === delay)?.[1];
-    expect(timerFor(21)?.hasRef()).toBe(false);
-    expect(timerFor(17)?.hasRef()).toBe(false);
+    // The delays are "deadline minus now", so a clock tick changes them: compare the order only.
+    expect(timers.mock.calls.map(([timer]) => timer.hasRef())).toEqual([false, false]);
   });
 };
 
