@@ -81,7 +81,7 @@ const base = (repo: string, exec: OssExecFileFn) => ({
 
 const OK_OUTPUT = { stdout: "", stderr: "" };
 
-const gitleaks_archive_depth_t1 = (): void => {
+describe("gitleaks archive depth: run invocation", () => {
   it("runs with --max-archive-depth 2 and the 60 s archive limit first", async () => {
     const repo = makeTmp();
     writeBasics(repo);
@@ -100,9 +100,9 @@ const gitleaks_archive_depth_t1 = (): void => {
     expect(firstTimeout).toBe(60_000);
     if (result.ok) expect(result.diagnostics).toBeUndefined();
   });
-};
+});
 
-const gitleaks_archive_depth_t2 = (): void => {
+describe("gitleaks archive depth: docx member mapping", () => {
   it("maps a docx finding to the tracked path through the staged .zip name", async () => {
     const repo = makeTmp();
     writeRepoFile(repo, "docs/x.docx");
@@ -118,9 +118,9 @@ const gitleaks_archive_depth_t2 = (): void => {
     expect([...result.byFile.keys()]).toEqual(["docs/x.docx"]);
     expect(result.byFile.get("docs/x.docx")?.[0]?.archiveMember).toBe("word/document.xml");
   });
-};
+});
 
-const gitleaks_archive_depth_t3 = (): void => {
+describe("gitleaks archive depth: decompression bomb timeout", () => {
   it("a decompression bomb: the archive run times out, the plain run keeps the coverage", async () => {
     const repo = makeTmp();
     writeBasics(repo);
@@ -149,9 +149,9 @@ const gitleaks_archive_depth_t3 = (): void => {
     expect(result.diagnostics?.map((d) => d.code)).toEqual(["oss-gitleaks-incomplete"]);
     expect(result.diagnostics?.[0]?.message).toContain("archives were not opened");
   });
-};
+});
 
-const gitleaks_archive_depth_t4 = (): void => {
+describe("gitleaks archive depth: partial report isolation", () => {
   it("a partial report of the killed run never leaks into the plain run", async () => {
     const repo = makeTmp();
     writeBasics(repo);
@@ -168,9 +168,9 @@ const gitleaks_archive_depth_t4 = (): void => {
     );
     expect(result.ok && result.byFile.size === 0).toBe(true);
   });
-};
+});
 
-const gitleaks_archive_depth_t5 = (): void => {
+describe("gitleaks archive depth: fallback on repeated or missing-binary failures", () => {
   it("any other failure of the archive run also falls back; a second failure is the exit error", async () => {
     const repo = makeTmp();
     writeBasics(repo);
@@ -184,9 +184,9 @@ const gitleaks_archive_depth_t5 = (): void => {
     expect(result).toEqual({ ok: false, code: "oss-gitleaks-exit" });
     expect(calls.mock.calls.map(([args]) => hasDepth(args))).toEqual([true, false]);
   });
-};
+});
 
-const gitleaks_archive_depth_t6 = (): void => {
+describe("gitleaks archive depth: plain run selection", () => {
   it("with no archive-looking staged name there is one plain run and no incomplete note", async () => {
     const repo = makeTmp();
     writeRepoFile(repo, "src/a.ts");
@@ -205,9 +205,9 @@ const gitleaks_archive_depth_t6 = (): void => {
     expect(firstTimeout).toBe(DEFAULT_TIMEOUT_MS);
     expect(result.ok && result.diagnostics).toBeFalsy();
   });
-};
+});
 
-const gitleaks_archive_depth_t7 = (): void => {
+describe("gitleaks archive depth: output overflow", () => {
   it("an output overflow of the archive run is not reported as a timeout", async () => {
     const repo = makeTmp();
     writeBasics(repo);
@@ -232,9 +232,9 @@ const gitleaks_archive_depth_t7 = (): void => {
     expect(message).toContain("output exceeded the buffer");
     expect(message).not.toContain("exceeded 60 s");
   });
-};
+});
 
-const gitleaks_archive_depth_t8 = (): void => {
+describe("gitleaks archive depth: ulimit wrapper", () => {
   it("runs the archive run under a fixed ulimit script and the plain run directly", async () => {
     const repo = makeTmp();
     writeBasics(repo);
@@ -262,9 +262,9 @@ const gitleaks_archive_depth_t8 = (): void => {
     expect(callEntries[1]?.file).toBe("/opt/with space/gitleaks");
     expect(callEntries[1]?.args[0]).toBe("dir");
   });
-};
+});
 
-const gitleaks_archive_depth_t9 = (): void => {
+describe("gitleaks archive depth: nested archive size limit", () => {
   it("flags a nested archive over the size limit, keeps the result and does not rerun", async () => {
     const repo = makeTmp();
     writeBasics(repo);
@@ -290,9 +290,9 @@ const gitleaks_archive_depth_t9 = (): void => {
     // The attacker-controlled archive name is not echoed.
     expect(result.diagnostics?.[0]?.message).not.toContain("big.zip");
   });
-};
+});
 
-const gitleaks_archive_depth_t10 = (): void => {
+describe("gitleaks archive depth: missing binary fallback", () => {
   it("a missing binary: the archive run (through sh) falls back, the plain run reports it", async () => {
     const repo = makeTmp();
     writeBasics(repo);
@@ -306,9 +306,9 @@ const gitleaks_archive_depth_t10 = (): void => {
     expect(result).toEqual({ ok: false, code: "oss-gitleaks-spawn" });
     expect(calls.mock.calls.map(([depth]) => depth)).toEqual([true, false]);
   });
-};
+});
 
-const gitleaks_archive_depth_t11 = (): void => {
+describe("gitleaks archive depth: missing shell", () => {
   it("an ENOENT of /bin/sh is an ordinary archive-run failure, the plain run still works", async () => {
     const repo = makeTmp();
     writeBasics(repo);
@@ -326,9 +326,9 @@ const gitleaks_archive_depth_t11 = (): void => {
     expect([...result.byFile.keys()]).toEqual(["src/a.ts"]);
     expect(result.diagnostics?.[0]?.message).toContain("archive scan failed");
   });
-};
+});
 
-const gitleaks_archive_depth_t12 = (): void => {
+describe("gitleaks archive depth: invalid file size limit", () => {
   it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
     "an invalid file size limit (%s) never reaches sh: the run falls back with a note",
     async (archiveFileLimitBlocks) => {
@@ -347,9 +347,9 @@ const gitleaks_archive_depth_t12 = (): void => {
       expect(result.ok && result.diagnostics?.[0]?.message).toContain("archive scan failed");
     },
   );
-};
+});
 
-const gitleaks_archive_depth_t13 = (): void => {
+describe("gitleaks archive depth: stderr diagnostics", () => {
   it("any unknown ERR line is fail-safe incomplete with the neutral reason; WRN lines are not", async () => {
     const repo = makeTmp();
     writeBasics(repo);
@@ -374,9 +374,9 @@ const gitleaks_archive_depth_t13 = (): void => {
     const lookalike = await run("7:48AM INF scanned file ERROR.txt");
     expect(lookalike.ok && lookalike.diagnostics).toBeUndefined();
   });
-};
+});
 
-const gitleaks_archive_depth_t14 = (): void => {
+describe("gitleaks archive depth: abort during run", () => {
   it("an abort during the archive run is not retried", async () => {
     const repo = makeTmp();
     writeBasics(repo);
@@ -393,9 +393,9 @@ const gitleaks_archive_depth_t14 = (): void => {
     expect(result).toEqual({ ok: false, code: "oss-gitleaks-exit" });
     expect(count).toHaveBeenCalledTimes(1);
   });
-};
+});
 
-const gitleaks_archive_depth_t15 = (): void => {
+describe("gitleaks archive depth: depth limit", () => {
   it("flags archives deeper than 2 as incomplete but keeps the result", async () => {
     const repo = makeTmp();
     writeBasics(repo);
@@ -417,27 +417,9 @@ const gitleaks_archive_depth_t15 = (): void => {
     expect(result.diagnostics?.map((d) => d.code)).toEqual(["oss-gitleaks-incomplete"]);
     expect(result.diagnostics?.[0]?.message).toContain("deeper than 2");
   });
-};
-
-describe("gitleaks archive depth", () => {
-  gitleaks_archive_depth_t1();
-  gitleaks_archive_depth_t2();
-  gitleaks_archive_depth_t3();
-  gitleaks_archive_depth_t4();
-  gitleaks_archive_depth_t5();
-  gitleaks_archive_depth_t6();
-  gitleaks_archive_depth_t7();
-  gitleaks_archive_depth_t8();
-  gitleaks_archive_depth_t9();
-  gitleaks_archive_depth_t10();
-  gitleaks_archive_depth_t11();
-  gitleaks_archive_depth_t12();
-  gitleaks_archive_depth_t13();
-  gitleaks_archive_depth_t14();
-  gitleaks_archive_depth_t15();
 });
 
-const gitleaks_unpack_directory_t1 = (): void => {
+describe("gitleaks unpack directory: private TMPDIR", () => {
   it("TMPDIR is a private dir outside the scan tree, the rest of the env stays allowlisted", async () => {
     const repo = makeTmp();
     writeBasics(repo);
@@ -462,9 +444,9 @@ const gitleaks_unpack_directory_t1 = (): void => {
       ),
     ).toBe(true);
   });
-};
+});
 
-const gitleaks_unpack_directory_t2 = (): void => {
+describe("gitleaks unpack directory: leftovers of a killed gitleaks", () => {
   it("leftovers of a killed gitleaks go away with the private dir", async () => {
     const repo = makeTmp();
     writeBasics(repo);
@@ -486,9 +468,9 @@ const gitleaks_unpack_directory_t2 = (): void => {
     expect(existsSync(unpack)).toBe(false);
     expect(readdirSync(tmpDir)).toEqual([]);
   });
-};
+});
 
-const gitleaks_unpack_directory_t3 = (): void => {
+describe("gitleaks unpack directory: leftovers before the plain run", () => {
   it("clears the unpack leftovers of a killed archive run before the plain run", async () => {
     const repo = makeTmp();
     writeBasics(repo);
@@ -507,10 +489,4 @@ const gitleaks_unpack_directory_t3 = (): void => {
     );
     expect(seenLeftover.mock.calls[0]?.[0]).toBe(false);
   });
-};
-
-describe("gitleaks unpack directory", () => {
-  gitleaks_unpack_directory_t1();
-  gitleaks_unpack_directory_t2();
-  gitleaks_unpack_directory_t3();
 });

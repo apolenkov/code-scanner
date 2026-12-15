@@ -5,6 +5,7 @@ import { piReasonLabel } from "@codescan/viewer";
 
 import type { ApiFileRow } from "../../../api/types.js";
 import { errorStreamOf, errorWordsFor } from "../../../model/catalog-model/error-words.js";
+import { streamLabel } from "../../../model/stream-labels.js";
 import { ToolChips } from "../../tree/tool-chips/tool-chips.js";
 
 const STREAM_GLYPHS: Readonly<Record<string, string>> = {
@@ -13,15 +14,8 @@ const STREAM_GLYPHS: Readonly<Record<string, string>> = {
   error: "!",
 };
 
-const streamLabel = (stream: string, state: string): string =>
+const streamStateLabel = (stream: string, state: string): string =>
   `${stream} ${STREAM_GLYPHS[state] ?? state} ${state}`;
-
-const STREAM_LABELS: Readonly<Record<string, string>> = {
-  agw: "Anonymization gateway",
-  pi: "Pi",
-};
-
-const errorStreamLabel = (stream: string): string => STREAM_LABELS[stream] ?? stream;
 
 const WhatItMeans = ({ row }: { readonly row: ApiFileRow }) => {
   if (row.errorCode === undefined) {
@@ -30,7 +24,7 @@ const WhatItMeans = ({ row }: { readonly row: ApiFileRow }) => {
   const words = errorWordsFor(row.errorCode);
   return (
     <p className="mt-1 text-xs text-ink">
-      What it means: {errorStreamLabel(errorStreamOf(row.streams, row.errorCode))} {words.what} —{" "}
+      What it means: {streamLabel(errorStreamOf(row.streams, row.errorCode))} {words.what} —{" "}
       {words.why}. {words.fix}{" "}
       <code className="font-mono text-[11px] text-ink-2">{row.errorCode}</code>
     </p>
@@ -47,7 +41,7 @@ interface FileHeaderProps {
 const streamSummary = (row: ApiFileRow): string =>
   [
     Object.entries(row.streams)
-      .map(([stream, state]) => streamLabel(stream, state))
+      .map(([stream, state]) => streamStateLabel(stream, state))
       .join(" · ") || "no stream states",
     row.skipReason === undefined ? null : `skipped: ${row.skipReason}`,
     row.piStatus === undefined ? null : `pi ${row.piStatus}`,

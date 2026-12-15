@@ -78,7 +78,7 @@ const LIVE_OTHER_PID = process.ppid;
 // Permissions are not enforced for root or on Windows.
 const enforced = process.getuid?.() !== 0 && process.platform !== "win32";
 
-const sweepstaletempdirs_t1 = (): void => {
+describe("sweepStaleTempDirs: dead process directories", () => {
   it("removes the dir of a dead process at once, whatever its age", () => {
     const base = makeBase();
     const old = makeLeftover(base, deadPid(), OLD, "aaaaaa");
@@ -87,9 +87,9 @@ const sweepstaletempdirs_t1 = (): void => {
     expect(existsSync(old)).toBe(false);
     expect(existsSync(fresh)).toBe(false);
   });
-};
+});
 
-const sweepstaletempdirs_t2 = (): void => {
+describe("sweepStaleTempDirs: current-process and live directories", () => {
   it("keeps a fresh unregistered dir of this process (creation race) until it ages", () => {
     const base = makeBase();
     const fresh = makeLeftover(base, process.pid, SECOND, "aaaaaa");
@@ -98,27 +98,23 @@ const sweepstaletempdirs_t2 = (): void => {
     expect(existsSync(fresh)).toBe(true);
     expect(existsSync(old)).toBe(false);
   });
-};
 
-const sweepstaletempdirs_t3 = (): void => {
   it("keeps a fresh dir whose process is still alive", () => {
     const base = makeBase();
     const live = makeLeftover(base, LIVE_OTHER_PID, SECOND);
     sweepStaleTempDirs(base);
     expect(existsSync(live)).toBe(true);
   });
-};
 
-const sweepstaletempdirs_t4 = (): void => {
   it("keeps an old dir whose process is still alive (suspended or slow scan)", () => {
     const base = makeBase();
     const live = makeLeftover(base, LIVE_OTHER_PID, OLD);
     sweepStaleTempDirs(base);
     expect(existsSync(live)).toBe(true);
   });
-};
+});
 
-const sweepstaletempdirs_t5 = (): void => {
+describe("sweepStaleTempDirs: legacy and registered live directories", () => {
   it("removes an old PID-less legacy dir but keeps a fresh one", () => {
     const base = makeBase();
     const old = makeLeftover(base, undefined, OLD, "aaaaaa");
@@ -127,9 +123,7 @@ const sweepstaletempdirs_t5 = (): void => {
     expect(existsSync(old)).toBe(false);
     expect(existsSync(fresh)).toBe(true);
   });
-};
 
-const sweepstaletempdirs_t6 = (): void => {
   it("tells a live scan of this process from a leftover with a recycled PID", () => {
     const base = makeBase();
     const live = makeLeftover(base, process.pid, OLD);
@@ -140,9 +134,9 @@ const sweepstaletempdirs_t6 = (): void => {
     sweepStaleTempDirs(base);
     expect(existsSync(live)).toBe(false);
   });
-};
+});
 
-const sweepstaletempdirs_t7 = (): void => {
+describe("sweepStaleTempDirs: removing registered dirs and retrying on forced exit", () => {
   it("removes every registered dir of this process synchronously and forgets it", () => {
     const base = makeBase();
     const first = makeLeftover(base, process.pid, SECOND, "aaaaaa");
@@ -157,24 +151,20 @@ const sweepstaletempdirs_t7 = (): void => {
     // The registry is empty afterwards: a repeat call is a harmless no-op.
     expect(() => removeLiveTempDirsSync()).not.toThrow();
   });
-};
 
-const sweepstaletempdirs_t8 = (): void => {
   it("retries a transient removal failure on the forced-exit path", () => {
     const dir = makeLeftover(makeBase(), process.pid, SECOND, "aaaaaa");
     markLiveTempDir(dir);
     fsSpy.rmOptions.mockClear();
     removeLiveTempDirsSync();
     expect(existsSync(dir)).toBe(false);
-    expect(
-      fsSpy.rmOptions.mock.calls.some(([options]) =>
-        Boolean(options && typeof options === "object" && "maxRetries" in options),
-      ),
-    ).toBe(true);
+    expect(fsSpy.rmOptions).toHaveBeenCalledWith(
+      expect.objectContaining({ maxRetries: 3, retryDelay: 50 }),
+    );
   });
-};
+});
 
-const sweepstaletempdirs_t9 = (): void => {
+describe("sweepStaleTempDirs: name validation", () => {
   it("ignores names that are not the exact temp-dir form", () => {
     const base = makeBase();
     const names = [
@@ -192,9 +182,9 @@ const sweepstaletempdirs_t9 = (): void => {
     sweepStaleTempDirs(base);
     expect(dirs.map((dir) => existsSync(dir))).toEqual(dirs.map(() => true));
   });
-};
+});
 
-const sweepstaletempdirs_t10 = (): void => {
+describe("sweepStaleTempDirs: symlinked temp name", () => {
   it("does not follow a symlink with the temp name, nor delete its target", () => {
     const base = makeBase();
     const target = join(base, "target-dir");
@@ -207,9 +197,9 @@ const sweepstaletempdirs_t10 = (): void => {
     expect(existsSync(join(target, "report.json"))).toBe(true);
     expect(existsSync(link)).toBe(true);
   });
-};
+});
 
-const sweepstaletempdirs_t11 = (): void => {
+describe("sweepStaleTempDirs: symlinks and regular files", () => {
   it("deletes a symlink inside an orphan without touching what it points to", () => {
     const base = makeBase();
     const outside = join(makeBase(), "outside.txt");
@@ -221,9 +211,7 @@ const sweepstaletempdirs_t11 = (): void => {
     expect(existsSync(orphan)).toBe(false);
     expect(existsSync(outside)).toBe(true);
   });
-};
 
-const sweepstaletempdirs_t12 = (): void => {
   it("ignores a temp-named regular file", () => {
     const base = makeBase();
     const file = join(base, `${TEMP_PREFIX}aB3dE6`);
@@ -232,18 +220,16 @@ const sweepstaletempdirs_t12 = (): void => {
     sweepStaleTempDirs(base);
     expect(existsSync(file)).toBe(true);
   });
-};
+});
 
-const sweepstaletempdirs_t13 = (): void => {
+describe("sweepStaleTempDirs: ownership, failures and missing base", () => {
   it("skips directories owned by another user", () => {
     const base = makeBase();
     const old = makeLeftover(base, deadPid(), OLD);
     sweepStaleTempDirs(base, (process.getuid?.() ?? 0) + 1);
     expect(existsSync(old)).toBe(true);
   });
-};
 
-const sweepstaletempdirs_t14 = (): void => {
   it.skipIf(!enforced)("counts a removal failure instead of throwing", () => {
     const base = makeBase();
     const old = makeLeftover(base, deadPid(), OLD);
@@ -258,33 +244,13 @@ const sweepstaletempdirs_t14 = (): void => {
       chmodSync(locked, 0o700);
     }
   });
-};
 
-const sweepstaletempdirs_t15 = (): void => {
   it("returns 0 for a missing base directory", () => {
     expect(sweepStaleTempDirs(join(makeBase(), "absent"))).toBe(0);
   });
-};
-
-describe("sweepStaleTempDirs", () => {
-  sweepstaletempdirs_t1();
-  sweepstaletempdirs_t2();
-  sweepstaletempdirs_t3();
-  sweepstaletempdirs_t4();
-  sweepstaletempdirs_t5();
-  sweepstaletempdirs_t6();
-  sweepstaletempdirs_t7();
-  sweepstaletempdirs_t8();
-  sweepstaletempdirs_t9();
-  sweepstaletempdirs_t10();
-  sweepstaletempdirs_t11();
-  sweepstaletempdirs_t12();
-  sweepstaletempdirs_t13();
-  sweepstaletempdirs_t14();
-  sweepstaletempdirs_t15();
 });
 
-const cleanupdiagnostics_t1 = (): void => {
+describe("cleanupDiagnostics", () => {
   it("is empty when nothing failed, otherwise one neutral path-free note", () => {
     expect(cleanupDiagnostics(true, 0)).toEqual([]);
     (
@@ -302,8 +268,4 @@ const cleanupdiagnostics_t1 = (): void => {
       ]);
     });
   });
-};
-
-describe("cleanupDiagnostics", () => {
-  cleanupdiagnostics_t1();
 });

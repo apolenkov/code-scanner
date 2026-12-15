@@ -9,7 +9,7 @@ const POOL_DATA = {
   rosterKeys: rosterKeysOf("Петров Пётр Петрович"),
 };
 
-const createfiopool_t1 = (): void => {
+describe("createFioPool worker scanning", () => {
   it("worker result matches in-process scanTextForNames (parity)", async () => {
     const pool = createFioPool(2, POOL_DATA);
     try {
@@ -25,9 +25,7 @@ const createfiopool_t1 = (): void => {
       await pool.close();
     }
   });
-};
 
-const createfiopool_t2 = (): void => {
   it("the queue handles more tasks than workers", async () => {
     const pool = createFioPool(1, POOL_DATA);
     try {
@@ -41,17 +39,9 @@ const createfiopool_t2 = (): void => {
       await pool.close();
     }
   });
-};
+});
 
-const createfiopool_t3 = (): void => {
-  it("after close() new scan() calls are rejected", async () => {
-    const pool = createFioPool(1, POOL_DATA);
-    await pool.close();
-    await expect(pool.scan("Иван Смирнов")).rejects.toThrow();
-  });
-};
-
-const createfiopool_t4 = (): void => {
+describe("createFioPool cancellation", () => {
   it("a pre-aborted signal rejects the task instead of dispatching it", async () => {
     const pool = createFioPool(1, POOL_DATA);
     try {
@@ -62,9 +52,7 @@ const createfiopool_t4 = (): void => {
       await pool.close();
     }
   });
-};
 
-const createfiopool_t5 = (): void => {
   it("the pool stays usable after an aborted task (respawn/recovery)", async () => {
     const pool = createFioPool(1, POOL_DATA);
     try {
@@ -78,21 +66,18 @@ const createfiopool_t5 = (): void => {
       await pool.close();
     }
   });
-};
+});
 
-const createfiopool_t6 = (): void => {
+describe("createFioPool shutdown", () => {
+  it("after close() new scan() calls are rejected", async () => {
+    const pool = createFioPool(1, POOL_DATA);
+    await pool.close();
+    await expect(pool.scan("Иван Смирнов")).rejects.toThrow();
+  });
+
   it("close() is idempotent", async () => {
     const pool = createFioPool(2, POOL_DATA);
     await pool.close();
     await expect(pool.close()).resolves.toBeUndefined();
   });
-};
-
-describe("createFioPool", () => {
-  createfiopool_t1();
-  createfiopool_t2();
-  createfiopool_t3();
-  createfiopool_t4();
-  createfiopool_t5();
-  createfiopool_t6();
 });

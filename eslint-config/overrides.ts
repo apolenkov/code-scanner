@@ -24,6 +24,21 @@ const unrestrictedTestContourRules: Linter.RulesRecord = {
   "@typescript-eslint/no-magic-numbers": "off",
 };
 
+const sharedTestContourRules: Linter.RulesRecord = {
+  ...unrestrictedTestContourRules,
+  // Test literals (fixture counts, expected values, dates) are the
+  // assertion itself — naming each one adds noise, not meaning.
+  "@typescript-eslint/no-magic-numbers": "off",
+  // Duplicate local test wrappers keep each scenario self-contained.
+  "sonarjs/no-identical-functions": "off",
+  // Tests sort result arrays only to compare them as sets; alphabetical
+  // order is not product behavior under test.
+  "sonarjs/no-alphabetical-sort": "off",
+  // Repeated fixture strings are the test's vocabulary — lifting them to
+  // consts obscures what each assertion literally checks.
+  "sonarjs/no-duplicate-string": "off",
+};
+
 export const overrideConfig: Linter.Config[] = [
   {
     files: ["**/*.config.ts", "eslint-config/*.ts"],
@@ -128,26 +143,9 @@ export const overrideConfig: Linter.Config[] = [
       // Tests have no size, function-length or complexity budgets. Their
       // quality is behavioral: useful assertions, deterministic isolation and
       // correctness-specific lint, not production structure metrics.
-      ...unrestrictedTestContourRules,
-      // Test literals (fixture counts, expected values, dates) are the
-      // assertion itself — naming each one adds noise, not meaning.
-      "@typescript-eslint/no-magic-numbers": "off",
-      // Test fixtures legitimately embed fake IPs and fake secrets (audit-log
-      // samples, dummy credentials). The rules stay `error` in src; tests are
-      // exempt by design.
-      "sonarjs/no-hardcoded-ip": "off",
-      "sonarjs/hardcoded-secret-signatures": "off",
-      // Firings inherent to test code (the rules stay `error` in src): http://
-      // fixtures for local collectors/IP URLs; intentional undefined args for
-      // input-boundary checks; idiomatic duplicate wrappers; bare .sort() in
-      // test assertions.
+      ...sharedTestContourRules,
+      // Tests assert the behavior of local loopback http:// servers.
       "sonarjs/no-clear-text-protocols": "off",
-      "sonarjs/no-undefined-argument": "off",
-      "sonarjs/no-identical-functions": "off",
-      "sonarjs/no-alphabetical-sort": "off",
-      // Repeated fixture strings are the test's vocabulary — lifting them to
-      // consts obscures what each assertion literally checks.
-      "sonarjs/no-duplicate-string": "off",
     },
   },
   // Non-test-named support code is part of the same unrestricted contour.
@@ -165,16 +163,7 @@ export const overrideConfig: Linter.Config[] = [
       "**/*-test-fixture.{ts,tsx}",
     ],
     rules: {
-      ...unrestrictedTestContourRules,
-      "@typescript-eslint/no-magic-numbers": "off",
-      "sonarjs/no-hardcoded-ip": "off",
-      "sonarjs/hardcoded-secret-signatures": "off",
-      "sonarjs/no-clear-text-protocols": "off",
-      "sonarjs/no-undefined-argument": "off",
-      "sonarjs/no-identical-functions": "off",
-      "sonarjs/no-alphabetical-sort": "off",
-      // Test fragments moved to fixture modules keep the test vocabulary.
-      "sonarjs/no-duplicate-string": "off",
+      ...sharedTestContourRules,
     },
   },
 ];

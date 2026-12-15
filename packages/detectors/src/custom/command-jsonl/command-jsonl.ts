@@ -6,7 +6,7 @@
 // valid ones still produce findings.
 
 import type { Confidence, FindingKind } from "@codescan/core";
-import { CONFIDENCES, FINDING_KINDS } from "@codescan/core";
+import { CONFIDENCES, FINDING_KINDS, isRecord } from "@codescan/core";
 
 /** One validated JSONL verdict line. `line` is a 1-based file line. */
 export interface CustomWireFinding {
@@ -26,9 +26,6 @@ export interface CustomJsonlResult {
 const KIND_SET: ReadonlySet<string> = new Set(FINDING_KINDS);
 const CONFIDENCE_SET: ReadonlySet<string> = new Set(CONFIDENCES);
 const WIRE_KEYS = new Set(["kind", "excerpt", "line", "confidence"]);
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const isFindingKind = (value: unknown): value is FindingKind =>
   typeof value === "string" && KIND_SET.has(value);

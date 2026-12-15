@@ -1,51 +1,32 @@
 // Declarative custom-detector config (spec detector-custom): a
 // `customDetectors` entry in code-scanner.config.json becomes a Detector
-// stream without core changes. This module owns the config TYPES and the
-// detector-version material — the strict schema is validated upstream by
-// core's parseCustomDetectors (a second validator lived here once;
-// it drifted and was deleted — the detector receives an already-validated
-// config).
+// stream without core changes. The config types are the core contract
+// (re-exported under the detector names); the strict schema is validated
+// upstream by core's parseCustomDetectors. This module owns the
+// detector-version material.
 //
 // Secret values MUST NOT live in config: headersEnv maps a header name to
 // the env var that carries the value, never the value itself.
 
-import type { FindingKind } from "@codescan/core";
+import type {
+  CustomCommandSpec,
+  CustomDetectorSpec,
+  CustomDetectorSpecBase,
+  CustomHttpSpec,
+} from "@codescan/core";
 import { compareStrings, sha256Hex, sortedStrings } from "@codescan/core";
 
 /** Shared declaration fields (spec: id, headersEnv, concurrency, timeoutMs). */
-export interface CustomDetectorConfigBase {
-  /** Unique stream id — becomes the DetectorId / `--streams` value. */
-  readonly id: string;
-  /** In-flight calls cap for this stream (1..128); enforced by the run's
-   * semaphore, kept here so the composition root can wire it. */
-  readonly concurrency?: number;
-  /** Per-call deadline in ms. */
-  readonly timeoutMs?: number;
-  /** Header name → env var name. For `http` the resolved value becomes a
-   * request header; for `command` the env var is allowlisted into the
-   * child process. Values (secrets) never appear in config. */
-  readonly headersEnv?: Readonly<Record<string, string>>;
-}
+export type CustomDetectorConfigBase = CustomDetectorSpecBase;
 
 /** `command` transport: spawn argv without a shell, file text on stdin,
  * JSONL verdicts on stdout. */
-export interface CustomCommandConfig extends CustomDetectorConfigBase {
-  readonly kind: "command";
-  /** Binary name or absolute path — spawned as argv[0], never via shell. */
-  readonly command: string;
-  readonly args: readonly string[];
-}
+export type CustomCommandConfig = CustomCommandSpec;
 
 /** `http` transport: POST {path, text} → {entities:[...]}. */
-export interface CustomHttpConfig extends CustomDetectorConfigBase {
-  readonly kind: "http";
-  /** http(s) URL receiving one POST per file. */
-  readonly endpoint: string;
-  /** Response `type` → FindingKind; "*" is the fallback key. */
-  readonly kindMap: Readonly<Record<string, FindingKind>>;
-}
+export type CustomHttpConfig = CustomHttpSpec;
 
-export type CustomDetectorConfig = CustomCommandConfig | CustomHttpConfig;
+export type CustomDetectorConfig = CustomDetectorSpec;
 
 /** Adapter release baked into Detector.version — bump on wire/behavior changes. */
 export const CUSTOM_ADAPTER_VERSION = "custom@0.1.0";

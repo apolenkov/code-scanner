@@ -43,14 +43,7 @@ export interface QueueSnapshot {
 }
 
 /** `GET /api/queue/:ticketId` ticket state. */
-export type QueueTicket =
-  | { readonly state: "queued"; readonly position: number }
-  | { readonly state: "started"; readonly scanId: string }
-  | { readonly state: "cancelled" }
-  | {
-      readonly state: "failed";
-      readonly error: { readonly code: string; readonly message: string };
-    };
+export type { QueueTicket } from "@codescan/core";
 
 /** `POST /api/scans` answer when the run slot is busy: the scan waits
  * for its turn instead of starting now. */

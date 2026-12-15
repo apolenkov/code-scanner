@@ -262,6 +262,29 @@ export interface RunLockSnapshot {
   readonly pid: number;
 }
 
+/** Run-lock operations shared by the store contract and the lock impl. */
+export interface RunLockOperations {
+  /** Atomically acquires the singleton run lock: succeeds when no row
+   * exists, the row's heartbeat is older than staleMs, or the same owner
+   * already holds it (re-acquire refreshes). Returns the owner token on
+   * success, `undefined` while a foreign live owner holds the lock. */
+  readonly acquireRun: (scanId: string, owner: string, staleMs: number) => string | undefined;
+  /** Heartbeat: refreshes run_lock while the token owns it and reports
+   * whether a stop was requested against the lock. `owned: false` means
+   * the lock was lost — the writer must abort without finish writes. */
+  readonly pulseRun: (token: string) => RunLockPulse;
+  /** Releases the lock — only for the token that owns it. */
+  readonly releaseRun: (token: string) => void;
+  /** Flags stop_requested on a LIVE lock held for this scan — works
+   * against a foreign owner's run (dashboard stop). False on a missing
+   * or stale lock. */
+  readonly requestStop: (scanId: string, staleMs?: number) => boolean;
+  /** Observes the lock state for a scan without exposing the token. */
+  readonly lockState: (scanId: string, staleMs?: number) => RunLockSnapshot | undefined;
+  /** Observes the live singleton lease even before its scan row exists. */
+  readonly currentRun: (staleMs?: number) => { readonly scanId: string } | undefined;
+}
+
 /** Fingerprint filter for completedKeysForStream: input_fp is the run's
  * streamConfigHash; detectorFp additionally constrains `stream` runs. */
 export interface RunFingerprint {

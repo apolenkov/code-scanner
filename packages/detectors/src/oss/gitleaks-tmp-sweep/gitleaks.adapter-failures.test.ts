@@ -35,7 +35,14 @@ const makeLockedOrphan = (tmp: string): string => {
   return locked;
 };
 
-const rungitleaksscan_t1 = (): void => {
+const domainEntry = {
+  RuleID: "corp-internal-domain",
+  File: "docs/doc.md",
+  StartLine: 1,
+  Match: "api.northwind.example",
+};
+
+describe("runGitleaksScan: orphan cleanup permission failure", () => {
   it.skipIf(process.getuid?.() === 0 || process.platform === "win32")(
     "an orphan that cannot be removed → ok:true plus an oss-gitleaks-cleanup diagnostic",
     async () => {
@@ -59,9 +66,9 @@ const rungitleaksscan_t1 = (): void => {
       }
     },
   );
-};
+});
 
-const rungitleaksscan_t2 = (): void => {
+describe("runGitleaksScan: exec options and tmpDir validation", () => {
   it("passes a 16 MiB maxBuffer to execFile", async () => {
     const repo = makeTmp();
     const captured = vi.fn<(options: ExecFileOptions) => void>();
@@ -78,9 +85,7 @@ const rungitleaksscan_t2 = (): void => {
     });
     expect(captured.mock.calls[0]?.[0]?.maxBuffer).toBe(16 * 1024 * 1024);
   });
-};
 
-const rungitleaksscan_t3 = (): void => {
   it("mkdtemp on a non-directory tmpDir → oss-gitleaks-staging", async () => {
     const repo = makeTmp();
     writeRepoFile(repo, "not-a-dir.txt", "x\n");
@@ -93,9 +98,9 @@ const rungitleaksscan_t3 = (): void => {
     });
     expect(result).toEqual({ ok: false, code: "oss-gitleaks-staging" });
   });
-};
+});
 
-const rungitleaksscan_t4 = (): void => {
+describe("runGitleaksScan: config write and staging copy failures", () => {
   it("corp-TOML write failure → oss-gitleaks-staging, not parse", async () => {
     const repo = makeTmp();
     fsMock.setConfigWriteFail(true);
@@ -112,9 +117,9 @@ const rungitleaksscan_t4 = (): void => {
       fsMock.setConfigWriteFail(false);
     }
   });
-};
+});
 
-const rungitleaksscan_t5 = (): void => {
+describe("runGitleaksScan: staging copy failure", () => {
   it.skipIf(process.getuid?.() === 0)("staging copy failure → oss-gitleaks-staging", async () => {
     const repo = makeTmp();
     writeRepoFile(repo, "locked/f.txt", "x\n");
@@ -133,9 +138,9 @@ const rungitleaksscan_t5 = (): void => {
       chmodSync(join(repo, "locked"), 0o700);
     }
   });
-};
+});
 
-const rungitleaksscan_t6 = (): void => {
+describe("runGitleaksScan: cleanup failure with a primary exit error", () => {
   it("cleanup failure keeps the primary error code + a trace diagnostic", async () => {
     const repo = makeTmp();
     fsMock.setRmFail(true);
@@ -158,9 +163,9 @@ const rungitleaksscan_t6 = (): void => {
       fsMock.setRmFail(false);
     }
   });
-};
+});
 
-const rungitleaksscan_t7 = (): void => {
+describe("runGitleaksScan: cleanup failure on a clean run", () => {
   it("cleanup failure on a clean run → findings kept + oss-gitleaks-cleanup diagnostic", async () => {
     const repo = makeTmp();
     writeRepoFile(repo, "docs/doc.md", "api.northwind.example\n");
@@ -182,16 +187,9 @@ const rungitleaksscan_t7 = (): void => {
       fsMock.setRmFail(false);
     }
   });
-};
+});
 
-const domainEntry = {
-  RuleID: "corp-internal-domain",
-  File: "docs/doc.md",
-  StartLine: 1,
-  Match: "api.northwind.example",
-};
-
-const rungitleaksscan_t8 = (): void => {
+describe("runGitleaksScan: staging leaf collision", () => {
   it("a colliding staging leaf → the rest is scanned + oss-gitleaks-stage-collision diagnostic", async () => {
     const repo = makeTmp();
     writeRepoFile(repo, "src/tracked.ts");
@@ -214,9 +212,9 @@ const rungitleaksscan_t8 = (): void => {
       fsMock.setCollideLeaf("");
     }
   });
-};
+});
 
-const rungitleaksscan_t9 = (): void => {
+describe("runGitleaksScan: unicode and space tracked path", () => {
   it("a unicode/space tracked path survives staging and matches verbatim", async () => {
     const repo = makeTmp();
     const rel = "доки/файл с пробелом.txt";
@@ -238,16 +236,4 @@ const rungitleaksscan_t9 = (): void => {
     expect(result.ok).toBe(true);
     if (result.ok) expect([...result.byFile.keys()]).toEqual([rel]);
   });
-};
-
-describe("runGitleaksScan", () => {
-  rungitleaksscan_t1();
-  rungitleaksscan_t2();
-  rungitleaksscan_t3();
-  rungitleaksscan_t4();
-  rungitleaksscan_t5();
-  rungitleaksscan_t6();
-  rungitleaksscan_t7();
-  rungitleaksscan_t8();
-  rungitleaksscan_t9();
 });

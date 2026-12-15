@@ -14,62 +14,74 @@ import { serveUiStatic, uiStaticDirCandidates } from "./static.js";
 const HTML = "<!doctype html><html><body>dashboard</body></html>";
 const JS = "console.log('app');";
 
-const dir = createStateCell("");
-const server = createStateCell<Server | undefined>(undefined);
-const base = createStateCell("");
+const defaultBundle: Readonly<Record<string, string>> = {
+  "index.html": HTML,
+  "assets/app.js": JS,
+};
 
-const setup = async (
-  files: Readonly<Record<string, string>> = {
-    "index.html": HTML,
-    "assets/app.js": JS,
-  },
-): Promise<string> => {
-  setCell(dir, await mkdtemp(join(tmpdir(), "codescan-ui-static-")));
+const bundleDir = createStateCell("");
+const activeServer = createStateCell<Server | undefined>(undefined);
+
+const writeBundle = async (
+  root: string,
+  files: Readonly<Record<string, string>>,
+): Promise<void> => {
   await forEachSequential(Object.entries(files), async ([name, content]) => {
-    const path = join(dir.get(), name);
+    const path = join(root, name);
     await mkdir(join(path, ".."), { recursive: true });
     await writeFile(path, content);
   });
-  const listeningServer = createServer((req, res) => {
-    serveUiStatic(req, res, dir.get()).catch(() => res.destroy());
-  });
-  setCell(server, listeningServer);
-  await new Promise<void>((resolveListen) => {
-    listeningServer.listen(0, "127.0.0.1", resolveListen);
-  });
-  const address = listeningServer.address();
-  setCell(
-    base,
-    `http://127.0.0.1:${String(typeof address === "object" && address !== null ? address.port : 0)}`,
-  );
-  return base.get();
 };
 
-afterEach(async () => {
-  await new Promise<void>((resolveClose) => {
-    server.get()?.close(() => resolveClose());
-    if (server.get() === undefined) {
-      resolveClose();
-    }
+const listenStatic = async (root: string): Promise<string> => {
+  const server = createServer((req, res) => {
+    serveUiStatic(req, res, root).catch(() => res.destroy());
   });
-  setCell(server, undefined);
-  if (dir.get() !== "") {
-    await rm(dir.get(), { recursive: true, force: true });
-    setCell(dir, "");
+  setCell(activeServer, server);
+  await new Promise<void>((resolveListen) => {
+    server.listen(0, "127.0.0.1", resolveListen);
+  });
+  const address = server.address();
+  const port = typeof address === "object" && address !== null ? address.port : 0;
+  return `http://127.0.0.1:${String(port)}`;
+};
+
+const serveBundle = async (
+  files: Readonly<Record<string, string>> = defaultBundle,
+): Promise<string> => {
+  const root = await mkdtemp(join(tmpdir(), "codescan-ui-static-"));
+  setCell(bundleDir, root);
+  await writeBundle(root, files);
+  return listenStatic(root);
+};
+
+const closeActiveServer = async (): Promise<void> => {
+  const server = activeServer.get();
+  if (server === undefined) {
+    return;
+  }
+  await new Promise<void>((resolveClose) => {
+    server.close(() => resolveClose());
+  });
+  setCell(activeServer, undefined);
+};
+
+const rawGetStatus = async (url: string, path: string): Promise<number> =>
+  new Promise<number>((resolveStatus) => {
+    const req = request(url, { method: "GET", path }, (res) => resolveStatus(res.statusCode ?? 0));
+    req.end();
+  });
+
+afterEach(async () => {
+  await closeActiveServer();
+  const root = bundleDir.get();
+  if (root !== "") {
+    await rm(root, { recursive: true, force: true });
+    setCell(bundleDir, "");
   }
 });
 
-describe("serveUiStatic", () => {
-  caseStep0001();
-  caseStep0002();
-  caseStep0003();
-  caseStep0004();
-  caseStep0005();
-  caseStep0006();
-  caseStep0007();
-});
-
-function caseStep0001(): void {
+describe("serveUiStatic directory candidates", () => {
   it("finds dashboard dist from source and emitted CLI module layouts", () => {
     const repoRoot = fileURLToPath(new URL("../../../..", import.meta.url));
     const dashboardDist = join(repoRoot, "apps/dashboard/dist");
@@ -81,8 +93,11 @@ function caseStep0001(): void {
     expect(uiStaticDirCandidates(sourceModuleUrl)[0]).toBe(dashboardDist);
     expect(uiStaticDirCandidates(emittedModuleUrl)[2]).toBe(dashboardDist);
   });
+});
+
+describe("serveUiStatic responses", () => {
   it("serves / as index.html with CSP, no-store and nosniff", async () => {
-    const url = await setup();
+    const url = await serveBundle();
     const res = await fetch(`${url}/`);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/html");
@@ -91,33 +106,33 @@ function caseStep0001(): void {
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     expect(await res.text()).toBe(HTML);
   });
-}
 
-function caseStep0002(): void {
   it("serves assets with the right MIME type", async () => {
-    const url = await setup();
+    const url = await serveBundle();
     const res = await fetch(`${url}/assets/app.js`);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/javascript");
     expect(await res.text()).toBe(JS);
   });
+
   it("falls back to index.html for extensionless SPA routes", async () => {
-    const url = await setup();
+    const url = await serveBundle();
     const res = await fetch(`${url}/scan/42/settings`);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/html");
     expect(await res.text()).toBe(HTML);
   });
+});
+
+describe("serveUiStatic asset routing", () => {
   it("404s a missing asset path (has an extension — not a route)", async () => {
-    const url = await setup();
+    const url = await serveBundle();
     const res = await fetch(`${url}/assets/missing.js`);
     expect(res.status).toBe(404);
   });
-}
 
-function caseStep0003(): void {
   it("404s a missing asset behind a percent-encoded dot", async () => {
-    const url = await setup();
+    const url = await serveBundle();
     // The lookup decodes /app%2Ejs to the missing /app.js, so the
     // 404-vs-fallback call must read the extension from the decoded
     // path too — not serve index.html as a client route.
@@ -125,12 +140,15 @@ function caseStep0003(): void {
     expect(res.status).toBe(404);
     expect(res.headers.get("content-type")).not.toContain("text/html");
   });
+});
+
+describe("serveUiStatic symlink confinement", () => {
   it("403s a leaf symlink pointing outside the bundle root", async () => {
-    const url = await setup();
+    const url = await serveBundle();
     const outside = await mkdtemp(join(tmpdir(), "codescan-ui-outside-"));
     try {
       await writeFile(join(outside, "secret.txt"), "SECRET-DATA");
-      await symlink(join(outside, "secret.txt"), join(dir.get(), "leak.txt"));
+      await symlink(join(outside, "secret.txt"), join(bundleDir.get(), "leak.txt"));
       const res = await fetch(`${url}/leak.txt`);
       expect(res.status).toBe(403);
       expect(await res.text()).not.toContain("SECRET-DATA");
@@ -138,15 +156,13 @@ function caseStep0003(): void {
       await rm(outside, { recursive: true, force: true });
     }
   });
-}
 
-function caseStep0004(): void {
   it("403s a file reached through a symlinked parent directory", async () => {
-    const url = await setup();
+    const url = await serveBundle();
     const outside = await mkdtemp(join(tmpdir(), "codescan-ui-outside-"));
     try {
       await writeFile(join(outside, "secret.txt"), "SECRET-DATA");
-      await symlink(outside, join(dir.get(), "linked"));
+      await symlink(outside, join(bundleDir.get(), "linked"));
       const res = await fetch(`${url}/linked/secret.txt`);
       expect(res.status).toBe(403);
       expect(await res.text()).not.toContain("SECRET-DATA");
@@ -154,69 +170,59 @@ function caseStep0004(): void {
       await rm(outside, { recursive: true, force: true });
     }
   });
+});
+
+describe("serveUiStatic allowed symlinks", () => {
   it("serves a symlink whose target stays inside the bundle root", async () => {
-    const url = await setup();
-    await symlink(join(dir.get(), "assets/app.js"), join(dir.get(), "app-alias.js"));
+    const url = await serveBundle();
+    await symlink(join(bundleDir.get(), "assets/app.js"), join(bundleDir.get(), "app-alias.js"));
     const res = await fetch(`${url}/app-alias.js`);
     expect(res.status).toBe(200);
     expect(await res.text()).toBe(JS);
   });
-}
+});
 
-function caseStep0005(): void {
+describe("serveUiStatic path traversal", () => {
   it("403s path traversal, raw and percent-encoded", async () => {
-    const url = await setup();
+    const url = await serveBundle();
     // fetch() normalizes a literal ".." away client-side; a raw request
     // line still carries it, so exercise that path with node:http.
-    const rawStatus = await new Promise<number>((resolveStatus) => {
-      const req = request(url, { method: "GET", path: "/../x" }, (res) =>
-        resolveStatus(res.statusCode ?? 0),
-      );
-      req.end();
-    });
+    const rawStatus = await rawGetStatus(url, "/../x");
     expect(rawStatus).toBe(403);
     expect((await fetch(`${url}/%2e%2e%2f%2e%2e%2fetc%2fpasswd`)).status).toBe(403);
     expect((await fetch(`${url}/..%5c..%5csecret`)).status).toBe(403);
   });
-}
 
-function caseStep0006(): void {
   it("403s malformed percent-encoding instead of crashing", async () => {
-    const url = await setup();
+    const url = await serveBundle();
     // A truncated escape throws inside decodeURIComponent — it must map
     // to "outside" (403), not an unhandled rejection.
-    const rawStatus = await new Promise<number>((resolveStatus) => {
-      const req = request(url, { method: "GET", path: "/%e0%a4" }, (res) =>
-        resolveStatus(res.statusCode ?? 0),
-      );
-      req.end();
-    });
+    const rawStatus = await rawGetStatus(url, "/%e0%a4");
     expect(rawStatus).toBe(403);
-    const lonePercent = await new Promise<number>((resolveStatus) => {
-      const req = request(url, { method: "GET", path: "/%" }, (res) =>
-        resolveStatus(res.statusCode ?? 0),
-      );
-      req.end();
-    });
+    const lonePercent = await rawGetStatus(url, "/%");
     expect(lonePercent).toBe(403);
   });
-}
+});
 
-function caseStep0007(): void {
+describe("serveUiStatic HTTP methods", () => {
   it("HEAD answers headers without a body", async () => {
-    const url = await setup();
+    const url = await serveBundle();
     const res = await fetch(`${url}/`, { method: "HEAD" });
     expect(res.status).toBe(200);
     expect(await res.text()).toBe("");
   });
+
   it("405s methods that are not GET/HEAD", async () => {
-    const url = await setup();
+    const url = await serveBundle();
     const res = await fetch(`${url}/index.html`, { method: "POST" });
     expect(res.status).toBe(405);
   });
+});
+
+describe("serveUiStatic missing build", () => {
   it("503s navigations when the dashboard build is absent", async () => {
-    const url = await setup({});
+    const url = await serveBundle({});
     const res = await fetch(`${url}/`);
     expect(res.status).toBe(503);
   });
-}
+});

@@ -10,7 +10,9 @@ import { basename } from "node:path";
 
 import { isMaskEdge } from "../../application/masking.service.js";
 import type { ScanFileConfig } from "../../application/safe-diagnostic/scan-config.js";
+import { SCAN_CONFIG_ROOT_KEYS } from "../../application/scan-config-keys.js";
 import { isRecord } from "../../domain/finding.js";
+import { withOptionalField } from "../../domain/optional-field.js";
 import { badConfig, configFileError } from "./config-file.error.js";
 import { parsePiSection } from "./config-file-parse-pi.js";
 import { piModeField, piTriageThresholdField } from "./config-file-parse-removed.js";
@@ -21,29 +23,7 @@ export const CONFIG_SCHEMA_VERSION = 1;
 
 const CONCURRENCY_MAX = 128;
 
-const ROOT_KEYS = new Set([
-  "schemaVersion",
-  "streams",
-  "concurrency",
-  "maxFileBytes",
-  "maskEdge",
-  "cache",
-  "domainsFile",
-  "namesFile",
-  "piMaxFiles",
-  "piBatch",
-  "piBatchMaxFiles",
-  "piBatchMaxInputTokens",
-  "piWindowTokens",
-  "piThinking",
-  "piMode",
-  "piTriageThreshold",
-  "fioTaskTimeoutMs",
-  "out",
-  "laya",
-  "pi",
-  "customDetectors",
-]);
+const ROOT_KEYS = new Set<string>(SCAN_CONFIG_ROOT_KEYS);
 const CONCURRENCY_KEYS = new Set(["agw", "pi", "ossWorkers", "files"]);
 const CACHE_KEYS = new Set(["enabled", "dir"]);
 
@@ -156,22 +136,12 @@ const parseCache = (raw: unknown): NonNullable<ScanFileConfig["cache"]> => {
   };
 };
 
-const withOpt = <K extends string, V>(
-  key: K,
-  value: V | undefined,
-): Readonly<Partial<Record<K, V>>> => {
-  if (value === undefined) {
-    return {} as Partial<Record<K, V>>;
-  }
-  return { [key]: value } as Record<K, V>;
-};
-
 const optSub = <K extends string, V>(
   key: K,
   raw: Record<string, unknown>,
   parse: (value: unknown) => V,
 ): Readonly<Partial<Record<K, V>>> =>
-  withOpt(key, raw[key] === undefined ? undefined : parse(raw[key]));
+  withOptionalField(key, raw[key] === undefined ? undefined : parse(raw[key]));
 
 const schemaVersionField = (raw: Record<string, unknown>): number | undefined => {
   const value = raw.schemaVersion;
@@ -186,30 +156,30 @@ const schemaVersionField = (raw: Record<string, unknown>): number | undefined =>
 const parseRoot = (raw: Record<string, unknown>): ScanFileConfig => {
   checkKeys(raw, ROOT_KEYS, "");
   return {
-    ...withOpt("schemaVersion", schemaVersionField(raw)),
+    ...withOptionalField("schemaVersion", schemaVersionField(raw)),
     ...optSub("streams", raw, parseStreams),
     ...optSub("concurrency", raw, parseConcurrency),
-    ...withOpt("maxFileBytes", positiveIntField(raw, "maxFileBytes")),
-    ...withOpt("maskEdge", maskEdgeField(raw)),
+    ...withOptionalField("maxFileBytes", positiveIntField(raw, "maxFileBytes")),
+    ...withOptionalField("maskEdge", maskEdgeField(raw)),
     ...optSub("cache", raw, parseCache),
-    ...withOpt("domainsFile", stringField(raw, "domainsFile")),
-    ...withOpt("namesFile", stringField(raw, "namesFile")),
-    ...withOpt("piMaxFiles", positiveIntField(raw, "piMaxFiles")),
-    ...withOpt("piBatch", booleanField(raw, "piBatch")),
-    ...withOpt(
+    ...withOptionalField("domainsFile", stringField(raw, "domainsFile")),
+    ...withOptionalField("namesFile", stringField(raw, "namesFile")),
+    ...withOptionalField("piMaxFiles", positiveIntField(raw, "piMaxFiles")),
+    ...withOptionalField("piBatch", booleanField(raw, "piBatch")),
+    ...withOptionalField(
       "piBatchMaxFiles",
       boundedIntField(raw, { key: "piBatchMaxFiles", max: PI_BATCH_MAX_FILES_MAX }),
     ),
-    ...withOpt("piBatchMaxInputTokens", positiveIntField(raw, "piBatchMaxInputTokens")),
-    ...withOpt("piWindowTokens", positiveIntField(raw, "piWindowTokens")),
-    ...withOpt("piThinking", piThinkingField(raw)),
-    ...withOpt("piMode", piModeField(raw)),
-    ...withOpt("piTriageThreshold", piTriageThresholdField(raw)),
-    ...withOpt("fioTaskTimeoutMs", positiveIntField(raw, "fioTaskTimeoutMs")),
-    ...withOpt("out", stringField(raw, "out")),
+    ...withOptionalField("piBatchMaxInputTokens", positiveIntField(raw, "piBatchMaxInputTokens")),
+    ...withOptionalField("piWindowTokens", positiveIntField(raw, "piWindowTokens")),
+    ...withOptionalField("piThinking", piThinkingField(raw)),
+    ...withOptionalField("piMode", piModeField(raw)),
+    ...withOptionalField("piTriageThreshold", piTriageThresholdField(raw)),
+    ...withOptionalField("fioTaskTimeoutMs", positiveIntField(raw, "fioTaskTimeoutMs")),
+    ...withOptionalField("out", stringField(raw, "out")),
     // Removed (ADR 0009): accepted as a bare presence marker; the CLI
     // rejects it in an explicit --config and ignores it in a repo config.
-    ...withOpt("laya", raw.laya),
+    ...withOptionalField("laya", raw.laya),
     ...(raw.pi === undefined ? {} : parsePiSection(raw.pi)),
     ...optSub("customDetectors", raw, parseCustomDetectors),
   };

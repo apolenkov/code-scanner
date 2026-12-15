@@ -9,6 +9,7 @@ export default mergeConfig(
     test: {
       coverage: {
         include: ["src/**/*.ts"],
+        exclude: ["src/**/*.fixture.ts"],
         thresholds: {
           statements: 90,
           branches: 80,

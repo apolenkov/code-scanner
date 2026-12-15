@@ -8,11 +8,7 @@ export type FindingSortBy = "severity" | "file" | "source";
 
 const SEVERITY_ORDER: readonly Finding["severity"][] = ["high", "medium", "low"];
 
-export const compareText = (a: string, b: string): number => {
-  if (a < b) return -1;
-  if (a > b) return 1;
-  return 0;
-};
+export const compareText = (a: string, b: string): number => Number(a > b) - Number(a < b);
 
 /** Rank inside SEVERITY_ORDER; a wire value outside the union sorts last,
  * not first via indexOf(-1). */

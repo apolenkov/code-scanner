@@ -5,6 +5,7 @@
 // infrastructure/config-file.adapter.ts; flag parsing lives in apps/cli.
 
 import { DEFAULT_DETECTOR_IDS, DETECTOR_IDS } from "../../domain/baseline/finding-kind.js";
+import { withOptionalField } from "../../domain/optional-field.js";
 import { DEFAULT_CACHE_DIR } from "../cache-deferred/cache.port.js";
 import type { CustomDetectorSpec } from "../cache-deferred/custom-detector-spec.js";
 import type { MaskEdge } from "../masking.service.js";
@@ -202,16 +203,6 @@ const resolveConcurrency = (
   files: pick([file?.concurrency?.files, flags.concurrency]) ?? defaults.concurrency.files,
 });
 
-const withOpt = <K extends string, V>(
-  key: K,
-  value: V | undefined,
-): Readonly<Partial<Record<K, V>>> => {
-  if (value === undefined) {
-    return {} as Partial<Record<K, V>>;
-  }
-  return { [key]: value } as Record<K, V>;
-};
-
 type OptionalResolvedFields = Partial<
   Pick<
     ResolvedScanConfig,
@@ -233,20 +224,20 @@ const resolvePathFields = (
   flags: ScanFlagOverrides,
   file: ScanFileConfig | undefined,
 ): OptionalResolvedFields => ({
-  ...withOpt("out", pick([flags.out, file?.out])),
-  ...withOpt("domainsFile", pick([flags.domainsFile, file?.domainsFile])),
-  ...withOpt("namesFile", pick([flags.namesFile, file?.namesFile])),
-  ...withOpt("piMaxFiles", pick([flags.piMaxFiles, file?.piMaxFiles])),
+  ...withOptionalField("out", pick([flags.out, file?.out])),
+  ...withOptionalField("domainsFile", pick([flags.domainsFile, file?.domainsFile])),
+  ...withOptionalField("namesFile", pick([flags.namesFile, file?.namesFile])),
+  ...withOptionalField("piMaxFiles", pick([flags.piMaxFiles, file?.piMaxFiles])),
 });
 
 const resolvePiFields = (file: ScanFileConfig | undefined): OptionalResolvedFields => ({
-  ...withOpt("piBatchMaxFiles", file?.piBatchMaxFiles),
-  ...withOpt("piBatchMaxInputTokens", file?.piBatchMaxInputTokens),
-  ...withOpt("piWindowTokens", file?.piWindowTokens),
-  ...withOpt("piThinking", file?.piThinking),
-  ...withOpt("fioTaskTimeoutMs", file?.fioTaskTimeoutMs),
-  ...withOpt("pi", file?.pi),
-  ...withOpt("piProvider", file?.piProvider),
+  ...withOptionalField("piBatchMaxFiles", file?.piBatchMaxFiles),
+  ...withOptionalField("piBatchMaxInputTokens", file?.piBatchMaxInputTokens),
+  ...withOptionalField("piWindowTokens", file?.piWindowTokens),
+  ...withOptionalField("piThinking", file?.piThinking),
+  ...withOptionalField("fioTaskTimeoutMs", file?.fioTaskTimeoutMs),
+  ...withOptionalField("pi", file?.pi),
+  ...withOptionalField("piProvider", file?.piProvider),
 });
 
 /** Optional pass-through fields — each present only when some tier set it. */
@@ -281,7 +272,7 @@ export const resolveScanConfig = (
   allowCheckErrors: flags.allowCheckErrors === true,
   failOnSkip: flags.failOnSkip === true,
   ...resolveOptionalFields(flags, file),
-  ...withOpt("maskEdge", pick([flags.maskEdge, file?.maskEdge])),
+  ...withOptionalField("maskEdge", pick([flags.maskEdge, file?.maskEdge])),
   customDetectors: file?.customDetectors ?? [],
 });
 

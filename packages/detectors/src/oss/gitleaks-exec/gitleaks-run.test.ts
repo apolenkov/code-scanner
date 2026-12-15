@@ -44,7 +44,13 @@ const invocationOf = (exec: OssExecFileFn, workspace: ReturnType<typeof makeWork
   archiveTimeoutMs: 1000,
 });
 
-const rungitleaks_archives_t1 = (): void => {
+const runWithStderr = async (stderr: string) => {
+  const workspace = makeWorkspace();
+  const exec = execOf(() => Promise.resolve({ stdout: "", stderr }));
+  return runGitleaks(invocationOf(exec, workspace));
+};
+
+describe("runGitleaks archives — fallback", () => {
   it("reports a successful fallback run", async () => {
     const workspace = makeWorkspace();
     const exec = execOf(() =>
@@ -59,19 +65,13 @@ const rungitleaks_archives_t1 = (): void => {
       diagnostics: [{ code: "oss-gitleaks-incomplete" }],
     });
   });
-};
+});
 
-const rungitleaks_archives_t2 = (): void => {
+describe("runGitleaks archives — diagnostics", () => {
   it("keeps the path and reason of an ERR line", async () => {
-    const workspace = makeWorkspace();
-    const exec = execOf(() =>
-      Promise.resolve({
-        stdout: "",
-        stderr: "7:48AM ERR could not copy archive file path=repo/x.tar.gz!big.zip",
-      }),
+    const outcome = await runWithStderr(
+      "7:48AM ERR could not copy archive file path=repo/x.tar.gz!big.zip",
     );
-
-    const outcome = await runGitleaks(invocationOf(exec, workspace));
 
     expect(outcome).toMatchObject({
       ok: true,
@@ -83,19 +83,9 @@ const rungitleaks_archives_t2 = (): void => {
       diagnostics: [{ code: "oss-gitleaks-incomplete" }],
     });
   });
-};
 
-const rungitleaks_archives_t3 = (): void => {
   it("keeps a depth diagnostic without a fallback flag", async () => {
-    const workspace = makeWorkspace();
-    const exec = execOf(() =>
-      Promise.resolve({
-        stdout: "",
-        stderr: "skipping archive: exceeds max archive depth",
-      }),
-    );
-
-    const outcome = await runGitleaks(invocationOf(exec, workspace));
+    const outcome = await runWithStderr("skipping archive: exceeds max archive depth");
 
     expect(outcome).toMatchObject({
       ok: true,
@@ -103,10 +93,4 @@ const rungitleaks_archives_t3 = (): void => {
     });
     expect(outcome).not.toHaveProperty("archiveFallback");
   });
-};
-
-describe("runGitleaks archives", () => {
-  rungitleaks_archives_t1();
-  rungitleaks_archives_t2();
-  rungitleaks_archives_t3();
 });

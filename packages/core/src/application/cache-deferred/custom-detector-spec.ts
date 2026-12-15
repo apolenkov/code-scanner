@@ -34,7 +34,7 @@ export interface CustomHttpSpec extends CustomDetectorSpecBase {
   readonly kindMap: Readonly<Record<string, FindingKind>>;
 }
 
-/** Declarative custom-detector declaration (spec detector-custom) — the
- * shape mirrors CustomDetectorConfig in @codescan/detectors so validated
- * entries feed the custom factory unchanged. */
+/** Declarative custom-detector declaration (spec detector-custom) —
+ * validated entries feed the custom factory unchanged; the detector package
+ * re-exports these types under its CustomDetectorConfig names. */
 export type CustomDetectorSpec = CustomCommandSpec | CustomHttpSpec;

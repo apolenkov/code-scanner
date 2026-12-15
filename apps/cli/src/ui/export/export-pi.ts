@@ -1,5 +1,5 @@
 import type { FileVerdict, PiReportData, ScanTimings, ScanUsage } from "@codescan/core";
-import { isRecord, piCoverageMatchesPaths } from "@codescan/core";
+import { isRecord, piCoverageMatchesPaths, piDisabledReport } from "@codescan/core";
 import type { ConsolidatedFileRow, DecodedScanSummary, ScanRecord } from "@codescan/history";
 import { decodeScanSummary } from "@codescan/history";
 
@@ -61,24 +61,9 @@ const LEGACY_TRIAGE_THRESHOLD = 0.3;
 
 const disabledPi = (scan: ScanRecord): PiReportData => {
   const mode = scan.request?.piMode ?? "full";
-  return {
-    piCoverage: {
-      ...(mode === "triage"
-        ? {
-            mode,
-            threshold: scan.request?.piTriageThreshold ?? LEGACY_TRIAGE_THRESHOLD,
-          }
-        : { mode }),
-      eligible: 0,
-      selected: 0,
-      checked: 0,
-      notSelected: 0,
-      errors: 0,
-      technicalSkipped: 0,
-      calls: 0,
-    },
-    piProvenance: null,
-  };
+  return mode === "triage"
+    ? piDisabledReport(mode, scan.request?.piTriageThreshold ?? LEGACY_TRIAGE_THRESHOLD)
+    : piDisabledReport();
 };
 
 interface SavedPiInput extends ReportPiInput {

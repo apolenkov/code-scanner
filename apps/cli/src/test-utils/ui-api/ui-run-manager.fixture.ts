@@ -23,6 +23,10 @@ export const REAL_SCAN_TIMEOUT_MS = 30_000;
 
 export const GIT_COMMAND = "/usr/bin/git";
 
+const git = (repo: string, args: readonly string[]): void => {
+  execFileSync(GIT_COMMAND, args, { cwd: repo });
+};
+
 export const resources: {
   readonly roots: MutableArray<string>;
   readonly stores: MutableArray<ReturnType<typeof openHistory>>;
@@ -41,25 +45,38 @@ export const deferred = (): {
   };
 };
 
-export const createRepo = async (
-  files: readonly string[] = ["source.ts"],
-): Promise<{
+interface RepoFixture {
   readonly root: string;
   readonly historyPath: string;
   readonly repo: string;
   readonly store: ReturnType<typeof openHistory>;
-}> => {
+}
+
+export const createRepo = async (
+  files: readonly string[] = ["source.ts"],
+): Promise<RepoFixture> => {
   const root = await mkdtemp(join(tmpdir(), "code-scanner-ui-run-"));
   const repo = join(root, "repo");
   await mkdir(repo);
   await forEachSequential(files, async (file) => {
     await writeFile(join(repo, file), file === "source.ts" ? "const safe = true;\n" : "");
   });
-  execFileSync(GIT_COMMAND, ["init", "--quiet"], { cwd: repo });
-  execFileSync(GIT_COMMAND, ["config", "user.email", "test@example.invalid"], {
-    cwd: repo,
-  });
-  return splitStep0001(repo, files, root);
+  git(repo, ["init", "--quiet"]);
+  git(repo, ["config", "user.email", "test@example.invalid"]);
+  git(repo, ["config", "user.name", "Test"]);
+  if (files.length > 0) {
+    git(repo, ["add", ...files]);
+  }
+  git(repo, ["commit", "--quiet", "--allow-empty", "-m", "fixture"]);
+  await writeFile(
+    join(repo, "code-scanner.config.json"),
+    JSON.stringify({ cache: { dir: join(root, "cache") } }),
+  );
+  const historyPath = join(root, "history.db");
+  const store = openHistory(historyPath);
+  resources.roots.push(root);
+  resources.stores.push(store);
+  return { root, historyPath, repo, store };
 };
 
 export const builder =
@@ -132,31 +149,3 @@ export const cleanupRuns = async (): Promise<void> => {
     resources.roots.splice(0).map((root) => rm(root, { recursive: true, force: true })),
   );
 };
-
-async function splitStep0001(
-  repo: string,
-  files: readonly string[],
-  root: string,
-): Promise<{
-  readonly root: string;
-  readonly historyPath: string;
-  readonly repo: string;
-  readonly store: ReturnType<typeof openHistory>;
-}> {
-  execFileSync(GIT_COMMAND, ["config", "user.name", "Test"], { cwd: repo });
-  if (files.length > 0) {
-    execFileSync(GIT_COMMAND, ["add", ...files], { cwd: repo });
-  }
-  execFileSync(GIT_COMMAND, ["commit", "--quiet", "--allow-empty", "-m", "fixture"], {
-    cwd: repo,
-  });
-  await writeFile(
-    join(repo, "code-scanner.config.json"),
-    JSON.stringify({ cache: { dir: join(root, "cache") } }),
-  );
-  const historyPath = join(root, "history.db");
-  const store = openHistory(historyPath);
-  resources.roots.push(root);
-  resources.stores.push(store);
-  return { root, historyPath, repo, store };
-}

@@ -3,28 +3,7 @@
 // conventional location shared by the CLI and the dashboard.
 
 export { HISTORY_SCHEMA_VERSION } from "./history-contract/history-schema.js";
-export type {
-  ConsolidatedFileRow,
-  GroupStreamStatus,
-  HistoryFileRow,
-  HistoryScanStatus,
-  HistoryStore,
-  JudgmentRecord,
-  ListScansQuery,
-  OpenScanInput,
-  RunFingerprint,
-  RunLockPulse,
-  RunLockSnapshot,
-  ScanFinishStatus,
-  ScanManifestEntry,
-  ScanManifestHash,
-  ScanManifestPath,
-  ScanRecord,
-  ScanRequestSnapshot,
-  ScanRunKind,
-  ScanRunRecord,
-  StoredResultFingerprint,
-} from "./history-contract/history-store.js";
+export type * from "./history-contract/history-store.js";
 export { HistoryOwnershipError } from "./history-contract/history-store.js";
 export {
   GROUP_STREAM_STATUSES,

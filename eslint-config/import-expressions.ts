@@ -45,8 +45,8 @@ export const importExpressionConfig: Linter.Config[] = [
       ],
     },
   },
-  // The guard pass loads this config with inline comments disabled, so a
-  // local eslint-disable cannot hide the CLI inline type either.
+  // The normal and guard passes both disable inline configuration, so the
+  // CLI inline type cannot be hidden behind a local suppression.
   {
     files: ["apps/cli/src/{central,pi}/**/*.ts"],
     ignores: [...TEST_CONTOUR_IGNORES],

@@ -7,35 +7,11 @@ import type { Detector } from "../detector.port.js";
 import { canReusePiResult } from "../pi-coverage/pi-result-reuse.js";
 import type { StreamOutcome } from "../safe-diagnostic/scan-aggregation.js";
 import { scanGroup } from "../scan-pack/scan-pipeline.js";
-import type {
-  DedupeGroup,
-  GroupScan,
-  ScanConfig,
-  ScanDeps,
-  SemMap,
-} from "../scan-stream-control/scan-types.js";
+import type { DedupeGroup, GroupScan } from "../scan-stream-control/scan-types.js";
 import type { Semaphore } from "../scan-stream-control/semaphore.js";
-import type { StateCell } from "../scan-stream-control/state-cell.js";
-import type { ProgressTracker } from "./scan-progress.js";
 import { newResumeKeys } from "./scan-resume-keys.js";
 import type { RetryRunner } from "./scan-retry.js";
-
-/** The slice of dispatch state the emit/runner needs — every DispatchScope
- * satisfies it structurally, so no dispatch import is required. */
-interface RetryScope {
-  readonly enabled: readonly Detector[];
-  readonly semaphores: SemMap;
-  readonly config: ScanConfig;
-  readonly runDeps: ScanDeps;
-  readonly deps: ScanDeps;
-  readonly tracker: ProgressTracker;
-  readonly stop: { check: () => unknown };
-  readonly failCtl: AbortController;
-  readonly failFast: StateCell<unknown>;
-  readonly hasFailed: () => boolean;
-  readonly hasSinkFailed: () => boolean;
-  readonly callSink: <T>(callback: (() => T) | undefined) => T | undefined;
-}
+import type { RetryScope } from "./scan-retry-scope.js";
 
 const hasFreshOutcome = (
   scan: GroupScan,

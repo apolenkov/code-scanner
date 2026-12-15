@@ -4,6 +4,8 @@
  * `message_end.message` carries `content[]`, `usage`, `stopReason`,
  * `model`. */
 
+import { isRecord } from "@codescan/core";
+
 /** Final assistant message with usage of all completed assistant steps. */
 export interface PiAssistantMessage {
   /** Concatenation of all text chunks of the final message. */
@@ -17,9 +19,6 @@ export interface PiAssistantMessage {
    * patterns (pi-message.ts), never stored or echoed. */
   readonly errorMessage?: string;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** Token counters are safe non-negative integers; anything else counts as 0. */
 const asTokenCount = (value: unknown): number =>

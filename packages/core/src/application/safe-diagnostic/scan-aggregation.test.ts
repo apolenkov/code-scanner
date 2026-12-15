@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Finding } from "../../domain/finding.js";
 import type { DedupeGroup, GroupScan, ScanConfig } from "../scan-stream-control/scan-types.js";
+import { piDisabledReport } from "./pi-disabled-report.js";
 import { buildPiReportData, buildVerdicts } from "./scan-aggregation.js";
 
 const group = (path: string, skippedReason?: DedupeGroup["skippedReason"]): DedupeGroup => {
@@ -192,6 +193,43 @@ describe("buildVerdicts (part 4)", () => {
         piSelectionReason: "full-mode",
       },
     ]);
+  });
+});
+
+describe("piDisabledReport", () => {
+  it("returns zero full-mode counters and null provenance", () => {
+    expect(piDisabledReport()).toEqual({
+      piCoverage: {
+        mode: "full",
+        eligible: 0,
+        selected: 0,
+        checked: 0,
+        notSelected: 0,
+        errors: 0,
+        technicalSkipped: 0,
+        calls: 0,
+      },
+      piProvenance: null,
+    });
+  });
+});
+
+describe("piDisabledReport legacy", () => {
+  it("keeps the legacy triage mode and threshold", () => {
+    expect(piDisabledReport("triage", 0.3)).toEqual({
+      piCoverage: {
+        mode: "triage",
+        threshold: 0.3,
+        eligible: 0,
+        selected: 0,
+        checked: 0,
+        notSelected: 0,
+        errors: 0,
+        technicalSkipped: 0,
+        calls: 0,
+      },
+      piProvenance: null,
+    });
   });
 });
 

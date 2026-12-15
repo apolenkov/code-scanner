@@ -1,15 +1,17 @@
 import { afterEach, describe, it, vi } from "vitest";
 
 import { cleanupFixtures } from "../../test-utils/ui-api/ui-export.fixture.js";
-import { splitStep0008, splitStep0017 } from "./export-test/helper-1.fixture.js";
 import {
-  splitArray0001,
-  splitStep0009,
-  splitStep0011,
-  splitStep0012,
-  splitStep0016,
-  splitStep0021,
-} from "./export-test/helper-2.fixture.js";
+  exportDisabledHistoricalScan,
+  exportInconsistentPiCoverageRejected,
+  exportLegacyPiScanRejected,
+  exportMissingPiEvidenceRejected,
+  exportModelAttempts,
+  exportReadExclusionsPiCoverage,
+  exportRebuiltPiEvidence,
+  exportWidePiProvenanceRejected,
+  legacyPiValidationCases,
+} from "./export-test/pi-export-scenarios.fixture.js";
 
 vi.mock("@codescan/report", async (importOriginal) =>
   (await import("../../test-utils/ui-api/ui-export-mocks.fixture.js")).reportMock(importOriginal),
@@ -23,31 +25,37 @@ afterEach(cleanupFixtures);
 
 describe("exportReport", () => {
   it("preserves model invocation attempts separately from checked groups", async () => {
-    await splitStep0009();
+    await exportModelAttempts();
   });
 
   it("rebuilds Pi coverage, provenance, timings and per-file Pi evidence", async () => {
-    await splitStep0011();
+    await exportRebuiltPiEvidence();
   });
 
   it("rejects a Pi-enabled scan with missing Pi evidence safely", async () => {
-    await splitStep0008();
+    await exportMissingPiEvidenceRejected();
   });
 
   it("rejects Pi coverage that disagrees with persisted per-file statuses", async () => {
-    await splitStep0017();
+    await exportInconsistentPiCoverageRejected();
   });
 
   it("keeps read-phase exclusions out of the exported Pi counters", async () => {
-    await splitStep0012();
+    await exportReadExclusionsPiCoverage();
   });
 
-  it.each([...splitArray0001()])(
+  it.each([...legacyPiValidationCases()])(
     "rejects a scan recorded before the fix with %s",
     async (_case, seed) => {
-      await splitStep0016(seed);
+      await exportLegacyPiScanRejected(seed);
     },
   );
 
-  splitStep0021();
+  it("rejects persisted Pi provenance carrying unexpected keys", async () => {
+    await exportWidePiProvenanceRejected();
+  });
+
+  it("fills only the zero Pi block for a disabled historical scan and drops the legacy Laya data", async () => {
+    await exportDisabledHistoricalScan();
+  });
 });

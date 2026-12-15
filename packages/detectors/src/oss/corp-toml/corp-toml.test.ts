@@ -15,54 +15,38 @@ import { resolveGitleaksBinary } from "./gitleaks-binary.js";
 const regexesOf = (toml: string): readonly string[] =>
   [...toml.matchAll(/^regex = (".*")$/gm)].map((match) => JSON.parse(match[1] ?? "") as string);
 
-const DEFAULT_TOML = buildGitleaksConfig(INTERNAL_DOMAIN_SEED, DEFAULT_MARKERS);
+describe("buildGitleaksConfig", () => {
+  const toml = buildGitleaksConfig(INTERNAL_DOMAIN_SEED, DEFAULT_MARKERS);
 
-const buildgitleaksconfig_t1 = (): void => {
   it("extends the default gitleaks rules (credential-secret)", () => {
-    expect(DEFAULT_TOML).toContain("[extend]");
-    expect(DEFAULT_TOML).toContain("useDefault = true");
+    expect(toml).toContain("[extend]");
+    expect(toml).toContain("useDefault = true");
   });
-};
 
-const buildgitleaksconfig_t2 = (): void => {
   it("contains domain and marker rules", () => {
-    expect(DEFAULT_TOML).toContain('id = "corp-internal-domain"');
-    expect(DEFAULT_TOML).toContain('id = "corp-confidentiality-marker"');
+    expect(toml).toContain('id = "corp-internal-domain"');
+    expect(toml).toContain('id = "corp-confidentiality-marker"');
   });
-};
 
-const buildgitleaksconfig_t3 = (): void => {
   it("contains no person-name rules — the kind belongs to the regex engine", () => {
-    expect(DEFAULT_TOML).not.toContain("person-name");
-    expect(DEFAULT_TOML).not.toMatch(/[Фф]амилия/);
+    expect(toml).not.toContain("person-name");
+    expect(toml).not.toMatch(/[Фф]амилия/);
   });
-};
 
-const buildgitleaksconfig_t4 = (): void => {
   it("escapes domain metacharacters in the regex", () => {
     expect(regexesOf(buildGitleaksConfig(["a.b+c"], []))).toContain(
       String.raw`(?i)\b(?:[a-z0-9-]+\.)*(?:a\.b\+c)(?::\d+)?\b`,
     );
   });
-};
+});
 
-const buildgitleaksconfig_t5 = (): void => {
+describe("buildGitleaksConfig value filtering", () => {
   it("empty lists → the rule is not emitted (`(?:)` would match everywhere)", () => {
     const out = buildGitleaksConfig([], []);
     expect(out).toContain("useDefault = true");
     expect(out).not.toContain("[[rules]]");
   });
-};
 
-const buildgitleaksconfig_t6 = (): void => {
-  it("keeps interior apostrophes — verbatim in basic strings", () => {
-    const [marker] = regexesOf(buildGitleaksConfig([], ["don't leak", "l'interne"]));
-    expect(marker).toContain(String.raw`don't\s+leak`);
-    expect(marker).toContain("l'interne");
-  });
-};
-
-const buildgitleaksconfig_t7 = (): void => {
   it("drops only empty/whitespace-only values — an empty alternative matches everywhere", () => {
     const out = buildGitleaksConfig(["ok.ru", "", " ".repeat(3)], ["valid marker", "  "]);
     const regexes = regexesOf(out);
@@ -71,18 +55,22 @@ const buildgitleaksconfig_t7 = (): void => {
     // still exactly two [[rules]]
     expect(out.match(/\[\[rules\]\]/g)).toHaveLength(2);
   });
-};
+});
 
-const buildgitleaksconfig_t8 = (): void => {
+describe("buildGitleaksConfig string escaping", () => {
+  it("keeps interior apostrophes — verbatim in basic strings", () => {
+    const [marker] = regexesOf(buildGitleaksConfig([], ["don't leak", "l'interne"]));
+    expect(marker).toContain(String.raw`don't\s+leak`);
+    expect(marker).toContain("l'interne");
+  });
+
   it("keeps any run of apostrophes incl. ''' — basic strings need no escape", () => {
     const regexes = regexesOf(buildGitleaksConfig(["evil'''x.ru"], ["cut'''marker", "o''clock"]));
     expect(regexes.some((re) => re.includes(String.raw`evil'''x\.ru`))).toBe(true);
     expect(regexes.some((re) => re.includes("cut'''marker"))).toBe(true);
     expect(regexes.some((re) => re.includes("o''clock"))).toBe(true);
   });
-};
 
-const buildgitleaksconfig_t9 = (): void => {
   it("escapes control characters as unicode escapes — legal TOML, no drops", () => {
     const out = buildGitleaksConfig([], ["bad\x07marker", "a\tb", "del\x7Fchar"]);
     const [marker] = regexesOf(out);
@@ -94,17 +82,15 @@ const buildgitleaksconfig_t9 = (): void => {
     expect(out).not.toContain("\x07");
     expect(out).not.toContain("\x7F");
   });
-};
 
-const buildgitleaksconfig_t10 = (): void => {
   it("escapes quotes and backslashes inside the basic string", () => {
     const [marker] = regexesOf(buildGitleaksConfig([], ['say "hi"', String.raw`C:\path`]));
     expect(marker).toContain(String.raw`say\s+"hi"`);
     expect(marker).toContain(String.raw`C:\\path`);
   });
-};
+});
 
-const buildgitleaksconfig_t11 = (): void => {
+describe("buildGitleaksConfig rule ids", () => {
   it("GITLEAKS_RULE_KIND keys are the literal corp rule ids", () => {
     expect(Object.keys(GITLEAKS_RULE_KIND).sort()).toEqual([
       "corp-confidentiality-marker",
@@ -115,9 +101,9 @@ const buildgitleaksconfig_t11 = (): void => {
     // remapping findings.
     expect(Object.keys(GITLEAKS_RULE_KIND).sort()).toEqual([...FINDING_RULE_IDS].sort());
   });
-};
+});
 
-const buildgitleaksconfig_t12 = (): void => {
+describe("buildGitleaksConfig rule order", () => {
   it("keeps each emitted rule attached to its kind if the core ID order changes", async () => {
     vi.resetModules();
     vi.doMock("@codescan/core", async (importOriginal) => ({
@@ -147,21 +133,6 @@ const buildgitleaksconfig_t12 = (): void => {
       vi.resetModules();
     }
   });
-};
-
-describe("buildGitleaksConfig", () => {
-  buildgitleaksconfig_t1();
-  buildgitleaksconfig_t2();
-  buildgitleaksconfig_t3();
-  buildgitleaksconfig_t4();
-  buildgitleaksconfig_t5();
-  buildgitleaksconfig_t6();
-  buildgitleaksconfig_t7();
-  buildgitleaksconfig_t8();
-  buildgitleaksconfig_t9();
-  buildgitleaksconfig_t10();
-  buildgitleaksconfig_t11();
-  buildgitleaksconfig_t12();
 });
 
 // The generated TOML must load under the real installed
@@ -215,57 +186,52 @@ const probe = async (
   }[];
 };
 
-const binaryTest1 = (): void => {
-  it("default config parses and matches under the installed binary", async () => {
-    const report = await probe(
-      INTERNAL_DOMAIN_SEED,
-      DEFAULT_MARKERS,
-      "ref api.northwind.example\nкоммерческая тайна\n",
-    );
-    const ruleIds = report.map((entry) => entry.RuleID);
-    expect(ruleIds).toContain("corp-internal-domain");
-    expect(ruleIds).toContain("corp-confidentiality-marker");
-  }, 90_000);
-};
+describe.runIf(gitleaksBin !== undefined)(
+  "buildGitleaksConfig — real gitleaks binary: default config and apostrophes",
+  () => {
+    it("default config parses and matches under the installed binary", async () => {
+      const report = await probe(
+        INTERNAL_DOMAIN_SEED,
+        DEFAULT_MARKERS,
+        "ref api.northwind.example\nкоммерческая тайна\n",
+      );
+      const ruleIds = report.map((entry) => entry.RuleID);
+      expect(ruleIds).toContain("corp-internal-domain");
+      expect(ruleIds).toContain("corp-confidentiality-marker");
+    }, 90_000);
 
-const binaryTest2 = (): void => {
-  it("a config with apostrophe markers parses — and the marker matches", async () => {
-    const report = await probe(
-      ["a'host.ru"],
-      ["don't leak", "l'interne", "o''clock"],
-      "don't leak this\n",
-    );
-    expect(report.some((entry) => entry.RuleID === "corp-confidentiality-marker")).toBe(true);
-  }, 90_000);
-};
+    it("a config with apostrophe markers parses — and the marker matches", async () => {
+      const report = await probe(
+        ["a'host.ru"],
+        ["don't leak", "l'interne", "o''clock"],
+        "don't leak this\n",
+      );
+      expect(report.some((entry) => entry.RuleID === "corp-confidentiality-marker")).toBe(true);
+    }, 90_000);
+  },
+);
 
-const binaryTest3 = (): void => {
-  it("a '''-bearing domain and marker parse — and both match", async () => {
-    const report = await probe(
-      ["evil'''x.ru"],
-      ["cut'''marker", "o''clock"],
-      "cut'''marker now\nref evil'''x.ru\n",
-    );
-    const ruleIds = report.map((entry) => entry.RuleID);
-    expect(ruleIds).toContain("corp-internal-domain");
-    expect(ruleIds).toContain("corp-confidentiality-marker");
-  }, 90_000);
-};
+describe.runIf(gitleaksBin !== undefined)(
+  "buildGitleaksConfig — real gitleaks binary: quotes and control characters",
+  () => {
+    it("a '''-bearing domain and marker parse — and both match", async () => {
+      const report = await probe(
+        ["evil'''x.ru"],
+        ["cut'''marker", "o''clock"],
+        "cut'''marker now\nref evil'''x.ru\n",
+      );
+      const ruleIds = report.map((entry) => entry.RuleID);
+      expect(ruleIds).toContain("corp-internal-domain");
+      expect(ruleIds).toContain("corp-confidentiality-marker");
+    }, 90_000);
 
-const binaryTest4 = (): void => {
-  it("control characters in markers parse — unicode escapes match", async () => {
-    const report = await probe([], ["bad\x07marker", "a\tb"], "bad\x07marker!\na\tb tab\n");
-    const matches = report
-      .filter((entry) => entry.RuleID === "corp-confidentiality-marker")
-      .map((entry) => entry.Match);
-    expect(matches).toContain("bad\x07marker");
-    expect(matches).toContain("a\tb");
-  }, 90_000);
-};
-
-describe.runIf(gitleaksBin !== undefined)("buildGitleaksConfig — real gitleaks binary", () => {
-  binaryTest1();
-  binaryTest2();
-  binaryTest3();
-  binaryTest4();
-});
+    it("control characters in markers parse — unicode escapes match", async () => {
+      const report = await probe([], ["bad\x07marker", "a\tb"], "bad\x07marker!\na\tb tab\n");
+      const matches = report
+        .filter((entry) => entry.RuleID === "corp-confidentiality-marker")
+        .map((entry) => entry.Match);
+      expect(matches).toContain("bad\x07marker");
+      expect(matches).toContain("a\tb");
+    }, 90_000);
+  },
+);

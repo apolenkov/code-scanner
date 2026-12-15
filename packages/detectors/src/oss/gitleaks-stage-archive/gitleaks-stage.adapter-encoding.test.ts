@@ -17,8 +17,8 @@ import { stageTrackedGitleaksFiles } from "./gitleaks-stage.adapter.js";
 vi.mock("node:fs/promises", async (importOriginal) =>
   (await import("./gitleaks-stage.adapter.fs-mock.fixture.js")).mockNodeFsPromises(importOriginal),
 );
-/** cp1251 bytes for ASCII plus Russian letters — no iconv in this
- * package: А..я are contiguous from 0xC0, Ё/ё sit at 0xA8/0xB8. */
+/** cp1251 bytes for ASCII plus Cyrillic letters — no iconv in this
+ * package: U+0410..U+044F map contiguously from 0xC0; U+0401/U+0451 sit at 0xA8/0xB8. */
 const CYRILLIC_FIRST = 0x4_10;
 const CYRILLIC_LAST = 0x4_4f;
 const CP1251_FIRST = 0xc0;
@@ -67,7 +67,7 @@ const stage = ({ repoRoot, scanRoot, trackedPaths, maxFileBytes, signal }: Stage
     ...(signal === undefined ? {} : { signal }),
   });
 
-const stagetrackedgitleaksfiles_t1 = (): void => {
+describe("stageTrackedGitleaksFiles text re-encoding", () => {
   it("re-encodes a cp1251 source as UTF-8 so gitleaks sees the decoded text", async () => {
     const repo = makeRoot();
     const text = "-- synthetic package\n-- header\n-- Для служебного пользования\nv := 1;\n";
@@ -80,9 +80,7 @@ const stagetrackedgitleaksfiles_t1 = (): void => {
     expect(lines[2]).toBe("-- Для служебного пользования");
     expect(lines).toHaveLength(text.split("\n").length);
   });
-};
 
-const stagetrackedgitleaksfiles_t2 = (): void => {
   it("copies a UTF-8 source byte for byte and drops only its BOM", async () => {
     const repo = makeRoot();
     const crlf = Buffer.from("-- конфиденциально\r\nkey := 'x';\r\n", "utf8");
@@ -93,9 +91,9 @@ const stagetrackedgitleaksfiles_t2 = (): void => {
     expect((await stageText(repo, "plain.sql")).equals(crlf)).toBe(true);
     expect((await stageText(repo, "bom.sql")).equals(crlf)).toBe(true);
   });
-};
+});
 
-const stagetrackedgitleaksfiles_t3 = (): void => {
+describe("stageTrackedGitleaksFiles raw byte preservation", () => {
   it("keeps the raw bytes of a binary file within the cap", async () => {
     const repo = makeRoot();
     const binary = Buffer.concat([
@@ -107,9 +105,7 @@ const stagetrackedgitleaksfiles_t3 = (): void => {
 
     expect((await stageText(repo, "blob.dat")).equals(binary)).toBe(true);
   });
-};
 
-const stagetrackedgitleaksfiles_t4 = (): void => {
   it("keeps the raw bytes of an undecodable source", async () => {
     const repo = makeRoot();
     // 0x98 has no cp1251 mapping and is invalid UTF-8 — decode fails twice.
@@ -118,9 +114,9 @@ const stagetrackedgitleaksfiles_t4 = (): void => {
 
     expect((await stageText(repo, "odd.txt")).equals(undecodable)).toBe(true);
   });
-};
+});
 
-const stagetrackedgitleaksfiles_t5 = (): void => {
+describe("stageTrackedGitleaksFiles filesystem walk", () => {
   it("lstats each file once and each directory once, not every path prefix of every file", async () => {
     const repo = makeRoot();
     const workspace = makeRoot();
@@ -144,9 +140,9 @@ const stagetrackedgitleaksfiles_t5 = (): void => {
     expect(fsMock.lstatCallCount()).toBeGreaterThanOrEqual(paths.length);
     expect(fsMock.lstatCallCount()).toBeLessThanOrEqual(paths.length + dirs.length);
   });
-};
+});
 
-const stagetrackedgitleaksfiles_t6 = (): void => {
+describe("stageTrackedGitleaksFiles abort handling", () => {
   it("stops promptly on abort and leaves no copy running after it settles", async () => {
     const repo = makeRoot();
     const workspace = makeRoot();
@@ -178,9 +174,9 @@ const stagetrackedgitleaksfiles_t6 = (): void => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(countFiles(scanRoot)).toBe(settled);
   });
-};
+});
 
-const stagetrackedgitleaksfiles_t7 = (): void => {
+describe("stageTrackedGitleaksFiles collision order", () => {
   it.each([
     ["README.md", "readme.md"],
     ["caf\u00E9.txt", "cafe\u0301.txt"],
@@ -211,9 +207,9 @@ const stagetrackedgitleaksfiles_t7 = (): void => {
       }
     },
   );
-};
+});
 
-const stagetrackedgitleaksfiles_t8 = (): void => {
+describe("stageTrackedGitleaksFiles directory modes", () => {
   it("creates staging subdirectories 0700", async () => {
     const repo = makeRoot();
     const workspace = makeRoot();
@@ -229,9 +225,9 @@ const stagetrackedgitleaksfiles_t8 = (): void => {
     expect(statSync(join(scanRoot, "a")).mode & 0o777).toBe(0o700);
     expect(statSync(join(scanRoot, "a/b")).mode & 0o777).toBe(0o700);
   });
-};
+});
 
-const stagetrackedgitleaksfiles_t9 = (): void => {
+describe("stageTrackedGitleaksFiles per-file failures", () => {
   it.skipIf(process.getuid?.() === 0)(
     "a failure of one file under the pool rejects with that error, not an AbortError",
     async () => {
@@ -257,9 +253,9 @@ const stagetrackedgitleaksfiles_t9 = (): void => {
       });
     },
   );
-};
+});
 
-const stagetrackedgitleaksfiles_t10 = (): void => {
+describe("stageTrackedGitleaksFiles over-cap streaming", () => {
   it("streams a file over the cap without decoding it", async () => {
     const repo = makeRoot();
     const source = cp1251("-- Для служебного пользования\n".repeat(4));
@@ -270,17 +266,4 @@ const stagetrackedgitleaksfiles_t10 = (): void => {
     expect(copy.byteLength).toBe(source.byteLength);
     expect(copy.equals(source)).toBe(true);
   });
-};
-
-describe("stageTrackedGitleaksFiles", () => {
-  stagetrackedgitleaksfiles_t1();
-  stagetrackedgitleaksfiles_t2();
-  stagetrackedgitleaksfiles_t3();
-  stagetrackedgitleaksfiles_t4();
-  stagetrackedgitleaksfiles_t5();
-  stagetrackedgitleaksfiles_t6();
-  stagetrackedgitleaksfiles_t7();
-  stagetrackedgitleaksfiles_t8();
-  stagetrackedgitleaksfiles_t9();
-  stagetrackedgitleaksfiles_t10();
 });

@@ -1,15 +1,8 @@
 // Renders fix-request.md with masked findings, steps and verification steps.
-import type { Finding, FindingKind, MaskEdge } from "@codescan/core";
+import type { Finding, MaskEdge } from "@codescan/core";
 import { DEFAULT_MASK_EDGE, isMaskEdge } from "@codescan/core";
 
-import {
-  findingItemsByPath,
-  KIND_ORDER,
-  KIND_STEPS,
-  KIND_TITLES,
-  type MaskOptions,
-  mdInline,
-} from "./remediation.js";
+import { KIND_ORDER, type MaskOptions, mdInline, sectionFor } from "./remediation.js";
 
 /** Generates fix-request.md (spec fix-request): a self-contained task for
  * any remediation agent — context, the masked finding list, per-kind steps
@@ -95,16 +88,6 @@ const EXPECTED_OUTPUT = [
   "- Ids left unresolved, with the reason for each.",
 ];
 
-const sectionFor = (
-  kind: FindingKind,
-  findings: readonly Finding[],
-  options: MaskOptions,
-): string => {
-  const steps = KIND_STEPS[kind].map((step) => `  - ${step}`).join("\n");
-  const items = findingItemsByPath(findings, options);
-  return `### ${KIND_TITLES[kind]} (\`${kind}\`) — ${String(findings.length)}\n\nSteps:\n${steps}\n${items}\n`;
-};
-
 const introLines = (findings: readonly Finding[], target: string): readonly string[] => [
   HEADER,
   "",
@@ -119,7 +102,7 @@ const sectionsOf = (findings: readonly Finding[], options: MaskOptions): string 
     .map((kind) =>
       /* v8 ignore next -- kinds are filtered by `has` first: the lookup
        always hits, so the fallback is unreachable */
-      sectionFor(kind, byKind.get(kind) ?? [], options),
+      sectionFor({ kind, findings: byKind.get(kind) ?? [], options, heading: "###" }),
     )
     .join("\n");
 };

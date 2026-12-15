@@ -25,9 +25,7 @@ export const detectorsMock = async (
         scan: ({ item }: { readonly item: { readonly text: string } }) =>
           Promise.resolve({
             status: "ok" as const,
-            findings: item.text.split("\n").flatMap((line, index) => {
-              return splitStep0001(line, index);
-            }),
+            findings: item.text.split("\n").flatMap((line, index) => lineFindings(line, index)),
           }),
       };
     },
@@ -42,7 +40,7 @@ export const viewerTemplateMock = (): Record<string, unknown> => ({
   loadHtmlTemplate: () => Promise.resolve("<!doctype html><script>__REPORT_JSON__</script>"),
 });
 
-function splitStep0001(
+function lineFindings(
   line: string,
   index: number,
 ): {

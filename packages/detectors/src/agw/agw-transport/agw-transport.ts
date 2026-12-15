@@ -4,6 +4,9 @@
 
 import { setTimeout as delay } from "node:timers/promises";
 
+import { isRecord } from "@codescan/core";
+
+import { abortable } from "../../shared/abortable.js";
 import { readCappedBody } from "../../shared/http-body.js";
 import type { AgwFetch } from "./agw.client.js";
 import type { AgwErrorCode } from "./agw.errors.js";
@@ -20,34 +23,21 @@ const HTTP_SERVER_ERROR_MIN = 500;
 const isRetryable = (status: number): boolean =>
   status === HTTP_TOO_MANY_REQUESTS || status >= HTTP_SERVER_ERROR_MIN;
 
-const abortable = <T>(pending: Promise<T>, signal: AbortSignal): Promise<T> => {
-  if (signal.aborted) {
-    return Promise.reject(agwError(AGW_ERR.deadline));
-  }
-  return new Promise<T>((resolve, reject) => {
-    const onAbort = (): void => reject(agwError(AGW_ERR.deadline));
-    signal.addEventListener("abort", onAbort, { once: true });
-    pending.then(
-      (value) => {
-        signal.removeEventListener("abort", onAbort);
-        resolve(value);
-      },
-      () => {
-        signal.removeEventListener("abort", onAbort);
-        reject(agwError(signal.aborted ? AGW_ERR.deadline : AGW_ERR.fetchFailed));
-      },
-    );
-  });
+const agwAbortErrors = {
+  aborted: () => agwError(AGW_ERR.deadline),
+  failed: (aborted: boolean) => agwError(aborted ? AGW_ERR.deadline : AGW_ERR.fetchFailed),
 };
+
+const abortableRequest = <T>(pending: Promise<T>, signal: AbortSignal): Promise<T> =>
+  abortable(pending, signal, agwAbortErrors);
+
+export { isRecord };
 
 export const sleep = (ms: number, signal: AbortSignal): Promise<void> =>
   delay(ms, undefined, { signal }).catch((error: unknown) => {
     if (signal.aborted) throw agwError(AGW_ERR.deadline);
     throw error;
   });
-
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const parseJson = (body: string, code: AgwErrorCode): unknown => {
   try {
@@ -94,7 +84,7 @@ const tryFetch = async (
       signal,
     });
     pending.catch(() => undefined);
-    return await abortable(pending, signal);
+    return await abortableRequest(pending, signal);
   } catch (error) {
     if (error instanceof AgwError && error.code === AGW_ERR.fetchFailed) {
       return undefined;

@@ -21,18 +21,10 @@ import type {
   ScanOutcome,
   ScanPhase,
 } from "@codescan/core";
-import {
-  createNullCacheStore,
-  DEFAULT_AGW_CONCURRENCY,
-  DEFAULT_FILES_CONCURRENCY,
-  DEFAULT_MAX_FILE_BYTES,
-  DEFAULT_OSS_CONCURRENCY,
-  DEFAULT_PI_CONCURRENCY,
-  listTrackedFiles,
-  readFileItem,
-  runScan,
-} from "@codescan/core";
+import { DEFAULT_MAX_FILE_BYTES, piDisabledReport, runScan } from "@codescan/core";
 import { buildSummary, writeReport } from "@codescan/report";
+
+import { defaultScanConcurrency, defaultScanRuntime } from "./scan-defaults.js";
 
 /** Fixed detector version — part of finding detectorVersion and the
  * cache key; pinned so golden ids stay stable. */
@@ -56,19 +48,7 @@ export const E2E_STREAMS: readonly DetectorId[] = ["oss", "agw"];
 /** The golden corpus never enables the pi stream — its report
  * block states that honestly: zero eligibility counters and the mandated
  * `piProvenance: null` (Pi-disabled), not a synthesized coverage shape. */
-const E2E_PI_DISABLED: PiReportData = {
-  piCoverage: {
-    mode: "full",
-    eligible: 0,
-    selected: 0,
-    checked: 0,
-    notSelected: 0,
-    errors: 0,
-    technicalSkipped: 0,
-    calls: 0,
-  },
-  piProvenance: null,
-};
+const E2E_PI_DISABLED: PiReportData = piDisabledReport();
 
 /** Minimal viewer shell — writeReport substitutes REPORT_JSON_MARKER
  * with the embedded findings document. */
@@ -177,12 +157,7 @@ const scanConfigOf = (corpusDir: string, reveal: boolean, maskEdge?: MaskEdge): 
   targetDir: corpusDir,
   streams: E2E_STREAMS,
   maxFileBytes: DEFAULT_MAX_FILE_BYTES,
-  concurrency: {
-    files: DEFAULT_FILES_CONCURRENCY,
-    agw: DEFAULT_AGW_CONCURRENCY,
-    pi: DEFAULT_PI_CONCURRENCY,
-    oss: DEFAULT_OSS_CONCURRENCY,
-  },
+  concurrency: defaultScanConcurrency(),
   reveal,
   ...(maskEdge === undefined ? {} : { maskEdge }),
   cacheEnabled: false,
@@ -205,9 +180,7 @@ export const runCorpusScan = async (
   const config = scanConfigOf(corpusDir, reveal, maskEdge);
   const outcome = await runScan(config, {
     detectors: createCorpusDetectors(),
-    discovery: { list: (dir) => listTrackedFiles(dir) },
-    fileSource: { read: (entry, opts) => readFileItem(entry, opts) },
-    cache: createNullCacheStore(),
+    ...defaultScanRuntime(),
     now: () => E2E_NOW_MS,
     monotonicNow: () => 0,
     onProgress: (progress) => {

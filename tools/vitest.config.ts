@@ -13,6 +13,7 @@ export default mergeConfig(
         // ambient type declarations carry no production behaviour.
         exclude: [
           "tools/**/*.test.ts",
+          "tools/**/*.fixture.ts",
           "tools/vitest-global-setup.ts",
           "tools/**/*.d.ts",
           "tools/vitest.config.ts",

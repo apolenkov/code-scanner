@@ -8,6 +8,7 @@ import type { DetectorResult, ScanDiagnostic } from "@codescan/core";
 import { PI_DIAGNOSTICS } from "../pi-domain-hint/pi.constants.js";
 import { excerptDiagnostics, toFinding } from "../pi-domain-hint/pi-verdict-result.js";
 import { splitUsage } from "./pi-batch-pack.js";
+import { setSlot } from "./pi-batch-state.js";
 import type { BatchMemberVerification, PiBatchEntry } from "./pi-batch-verdict.js";
 
 export type BatchResultSlots = (DetectorResult | undefined)[];
@@ -125,8 +126,11 @@ const entryUpdate = ({
  * and writes each member's result with its share of the package usage. */
 export const distribute = (request: DistributeRequest): BatchResultSlots => {
   const shares = splitUsage(request.usage, request.members.length);
-  const updates = new Map(
-    request.entries.flatMap((entry, index) => entryUpdate({ request, entry, index, shares })),
-  );
-  return request.slots.map((slot, index) => updates.get(index) ?? slot);
+  const slots = [...request.slots];
+  for (const [index, entry] of request.entries.entries()) {
+    for (const [memberSlot, result] of entryUpdate({ request, entry, index, shares })) {
+      setSlot(slots, memberSlot, result);
+    }
+  }
+  return slots;
 };

@@ -1,11 +1,13 @@
 // Tinypool worker entry (spec: "processing MUST run in a worker_threads
-// pool without blocking the event loop"). The file is self-contained —
-// Node type-stripping does not resolve `./x.js` → `./x.ts`, and tsc-emit
-// forbids `.ts` specifiers, so workerData carries the data
+// pool without blocking the event loop"). Shared code imports use explicit
+// .ts specifiers so Node type-stripping resolves it in source mode and tsc
+// rewrites it to .js for the built CLI. workerData carries the data
 // (patterns/stoplist/rosterKeys) and the mini-loop matches fio-rules.ts.
 // Parity is covered by fio-pool.test.ts: worker vs scanTextForNames.
 
 import Tinypool from "tinypool";
+
+import { lineAt } from "../../shared/line-lookup.ts";
 
 interface RegexSpec {
   readonly source: string;
@@ -44,20 +46,6 @@ const lineStartsOf = (text: string): readonly number[] => [
   0,
   ...[...text.matchAll(LINE_BREAK)].map((m) => m.index + 1),
 ];
-
-type LineRange = readonly [number, number];
-
-const lineAt = (
-  starts: readonly number[],
-  offset: number,
-  [low, high]: LineRange = [0, starts.length],
-): number => {
-  if (low >= high) return low;
-  const middle = Math.floor((low + high) / 2);
-  return (starts[middle] ?? Number.POSITIVE_INFINITY) <= offset
-    ? lineAt(starts, offset, [middle + 1, high])
-    : lineAt(starts, offset, [low, middle]);
-};
 
 const compareChars = (a: string, b: string): number => a.localeCompare(b);
 

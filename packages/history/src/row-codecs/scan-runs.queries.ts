@@ -23,19 +23,22 @@ interface StreamQuery {
   readonly fp: RunFingerprint;
 }
 
+const streamKeyParams = (
+  streamKey: string,
+  detectorFp: string | undefined,
+): readonly (string | null)[] => [
+  streamKey,
+  streamKey,
+  streamKey,
+  detectorFp ?? null,
+  detectorFp ?? null,
+];
+
 /** Resume keys of one stream, fenced by the scan's request/detector
  * fingerprints — a resumed run only claims keys its own config wrote. */
 const fencedKeys = (ctx: ScanRunsCtx, query: StreamQuery): readonly string[] =>
   ctx.stmts.keysForStream
-    .all(
-      query.scanId,
-      query.fp.inputFp,
-      query.streamKey,
-      query.streamKey,
-      query.streamKey,
-      query.fp.detectorFp ?? null,
-      query.fp.detectorFp ?? null,
-    )
+    .all(query.scanId, query.fp.inputFp, ...streamKeyParams(query.streamKey, query.fp.detectorFp))
     .map(resumeKeyFromRow);
 
 const completedKeys = (ctx: ScanRunsCtx, query: StreamQuery): ReadonlySet<string> =>
@@ -160,11 +163,7 @@ const storedResults = (
     query.scanId,
     query.fp.baseInputFp ?? query.fp.inputFp,
     query.fp.inputFp,
-    query.streamKey,
-    query.streamKey,
-    query.streamKey,
-    query.fp.detectorFp ?? null,
-    query.fp.detectorFp ?? null,
+    ...streamKeyParams(query.streamKey, query.fp.detectorFp),
   );
   const ossTools = ossToolsOf(query.streamKey);
   const entries = keyRows.flatMap((row) => {

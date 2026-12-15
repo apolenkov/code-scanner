@@ -5,15 +5,11 @@
 // metrics count it as "unlocated" instead of hiding it.
 
 import type { FindingKind } from "@codescan/core";
+import { isRecord } from "@codescan/core";
 
 import type { ObservedFinding } from "./recall-match.js";
 
 const BARE_KIND: FindingKind = "credential-secret";
-
-type Json = Readonly<Record<string, unknown>>;
-
-const isRecord = (value: unknown): value is Json =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const child = (value: unknown, key: string): unknown => (isRecord(value) ? value[key] : undefined);
 

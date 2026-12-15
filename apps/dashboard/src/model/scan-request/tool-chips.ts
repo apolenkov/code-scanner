@@ -117,6 +117,28 @@ const titleOf = ({ name, state, stream, errorCode, viaOss }: TitleArgs): string 
 
 type ChipDef = (typeof CHIP_TOOLS)[number];
 
+interface ChipVariant {
+  readonly viaOss: boolean;
+  readonly errorCode: string | undefined;
+}
+
+const chipOf = (chip: ChipDef, state: ToolChipState, variant: ChipVariant): ToolChip => ({
+  tool: chip.tool,
+  label: chip.label,
+  name: chip.name,
+  state,
+  glyph: GLYPHS[state],
+  word: WORDS[state],
+  viaOss: variant.viaOss,
+  title: titleOf({
+    name: chip.name,
+    state,
+    stream: chip.stream,
+    errorCode: variant.errorCode,
+    viaOss: variant.viaOss,
+  }),
+});
+
 const chipFromTools = (
   chip: ChipDef,
   tools: Readonly<Record<string, string>>,
@@ -125,16 +147,7 @@ const chipFromTools = (
   const raw = chip.subtool === undefined ? undefined : tools[chip.subtool];
   const state =
     raw === "checked" || raw === "error" || raw === "skipped" ? raw : ("unselected" as const);
-  return {
-    tool: chip.tool,
-    label: chip.label,
-    name: chip.name,
-    state,
-    glyph: GLYPHS[state],
-    word: WORDS[state],
-    viaOss: false,
-    title: titleOf({ name: chip.name, state, stream: chip.stream, errorCode, viaOss: false }),
-  };
+  return chipOf(chip, state, { viaOss: false, errorCode });
 };
 
 interface StreamsArgs {
@@ -155,22 +168,7 @@ const chipFromStreams = (chip: ChipDef, args: StreamsArgs): ToolChip => {
     chip.subtool !== undefined && !isPicked
       ? ("unselected" as const)
       : stateOf(streams[stream], isPicked);
-  return {
-    tool: chip.tool,
-    label: chip.label,
-    name: chip.name,
-    state,
-    glyph: GLYPHS[state],
-    word: WORDS[state],
-    viaOss: chip.viaOss,
-    title: titleOf({
-      name: chip.name,
-      state,
-      stream: chip.stream,
-      errorCode,
-      viaOss: chip.viaOss,
-    }),
-  };
+  return chipOf(chip, state, { viaOss: chip.viaOss, errorCode });
 };
 
 export interface ToolChipInput {

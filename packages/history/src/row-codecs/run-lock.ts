@@ -11,8 +11,12 @@
 
 import type { DatabaseSync } from "node:sqlite";
 
-import type { RunLockPulse, RunLockSnapshot } from "../history-contract/history-store.js";
 import { HistoryOwnershipError } from "../history-contract/history-store.js";
+import type {
+  RunLockOperations,
+  RunLockPulse,
+  RunLockSnapshot,
+} from "../history-types/history-types.js";
 import { rollbackQuietly } from "../pi-added/rollback-quietly.js";
 
 /** Default steal threshold — a lock silent this long is presumed dead. */
@@ -34,13 +38,7 @@ export const inWriteTransaction = <T>(db: DatabaseSync, fn: () => T): T => {
   }
 };
 
-export interface RunLock {
-  readonly acquireRun: (scanId: string, owner: string, staleMs: number) => string | undefined;
-  readonly pulseRun: (token: string) => RunLockPulse;
-  readonly releaseRun: (token: string) => void;
-  readonly requestStop: (scanId: string, staleMs?: number) => boolean;
-  readonly lockState: (scanId: string, staleMs?: number) => RunLockSnapshot | undefined;
-  readonly currentRun: (staleMs?: number) => { readonly scanId: string } | undefined;
+export interface RunLock extends RunLockOperations {
   /** Throws HistoryOwnershipError when owner is given but no longer owns
    * the lock or does not own `scanId`, or when owner is omitted while any
    * run owns it. Call inside a write transaction (IMMEDIATE) so the check

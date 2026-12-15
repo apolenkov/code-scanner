@@ -8,7 +8,7 @@ export default mergeConfig(
     test: {
       coverage: {
         include: ["src/**/*.ts"],
-        exclude: ["src/**/*.test.ts", "src/test-utils/**"],
+        exclude: ["src/**/*.test.ts", "src/**/*.fixture.ts", "src/test-utils/**"],
         thresholds: { statements: 90, branches: 80, functions: 90, lines: 90 },
       },
     },

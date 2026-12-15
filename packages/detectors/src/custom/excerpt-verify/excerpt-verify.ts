@@ -11,7 +11,7 @@
 
 import type { FindingSpan } from "@codescan/core";
 
-import { verbatimOffsets } from "../../shared/offsets-of.js";
+import { escapeRegExp, offsetsOf } from "../../shared/text-search.js";
 
 export type MatchQuality = "verbatim" | "normalized" | "degraded";
 
@@ -34,9 +34,6 @@ export const lineStartOffsets = (text: string): readonly number[] => [
 /** 1-based line containing the char offset. */
 const lineAt = (starts: readonly number[], offset: number): number =>
   starts.findLastIndex((start) => start <= offset) + 1;
-
-const escapeRegExp = (literal: string): string =>
-  literal.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
 /** Whitespace-collapsed match: needle tokens joined as \s+ — exec returns
  * the real UTF-16 offset and matched length (as agw-position). */
@@ -129,7 +126,7 @@ const claimVerbatim = (
   text: string,
   consumed: ConsumedOffsets,
 ): LocatedExcerpt | undefined => {
-  const offsets = verbatimOffsets(text, original);
+  const offsets = offsetsOf(text, original);
   if (offsets.length === 0) {
     return undefined;
   }

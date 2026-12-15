@@ -3,7 +3,7 @@
 // worker_threads without blocking the event loop). Backed by Tinypool —
 // a maintained pool handles the task queue, worker respawn and teardown;
 // this module keeps only the domain-facing contract. The worker is the
-// self-contained fio.worker.ts; data goes through workerData at creation
+// fio.worker.ts; data goes through workerData at creation
 // (once, not per task).
 
 import { availableParallelism } from "node:os";

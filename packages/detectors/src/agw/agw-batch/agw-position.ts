@@ -9,7 +9,7 @@
 // entity was never substituted — it contributes no positions at all.
 // Nothing is dropped silently.
 
-import { verbatimOffsets } from "../../shared/offsets-of.js";
+import { escapeRegExp, offsetsOf } from "../../shared/text-search.js";
 import type { AgwEntity } from "../agw-transport/agw.client.js";
 
 export interface PositionedEntity {
@@ -20,12 +20,6 @@ export interface PositionedEntity {
   /** verbatim | normalized | degraded(file-level). */
   readonly matchQuality: "verbatim" | "normalized" | "degraded";
 }
-
-const escapeRegExp = (literal: string): string =>
-  literal.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
-
-/** All substring offsets in the text (character-wise, no regex injection). */
-const offsetsOf = verbatimOffsets;
 
 /** Normalized search: whitespace-separated needle tokens joined as \s+ —
  * every match reports its UTF-16 offset and its real length in the

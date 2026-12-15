@@ -28,10 +28,8 @@ import { inWriteTransaction } from "./run-lock.js";
 import type { ScanRunStatements } from "./scan-run-statements.js";
 import { insertScanRun, INTERRUPTED_DETAIL_JSON } from "./scan-run-statements.js";
 
-/** Statements and collaborators one method body needs. */
-export interface ScanRunsCtx {
-  readonly db: DatabaseSync;
-  readonly stmts: ScanRunStatements;
+/** Collaborators one method body needs. */
+export interface ScanRunsDeps {
   readonly lock: RunLock;
   readonly now: () => number;
   readonly insertScanRow: (input: OpenScanInput) => void;
@@ -41,6 +39,12 @@ export interface ScanRunsCtx {
     configHash: string,
     request: ScanRequestSnapshot,
   ) => void;
+}
+
+/** Statements and collaborators one method body needs. */
+export interface ScanRunsCtx extends ScanRunsDeps {
+  readonly db: DatabaseSync;
+  readonly stmts: ScanRunStatements;
 }
 
 const fencedOpenScan = (ctx: ScanRunsCtx, input: OpenScanInput, owner?: string): number => {
