@@ -131,7 +131,7 @@ export const executeBatch = async (
     });
     return final.slots;
   } catch {
-    return empty;
+    return inputs.map(() => undefined);
   }
 };
 

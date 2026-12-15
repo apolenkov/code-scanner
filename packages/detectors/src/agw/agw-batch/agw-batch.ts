@@ -35,8 +35,7 @@ export interface BatchPorts {
 
 const WHOLE = { offset: 0, startLine: 1 } as const;
 
-const unique = (values: readonly number[]): readonly number[] =>
-  values.filter((value, index) => values.indexOf(value) === index);
+const unique = (values: readonly number[]): readonly number[] => [...new Set(values)];
 
 /** Members holding occurrences of an entity AGW did not replace
  * everywhere, when those occurrences span more than one member: which
@@ -99,33 +98,60 @@ interface ScanEachRequest {
   readonly indices: readonly number[];
   readonly inputs: readonly DetectorInput[];
   readonly ports: BatchPorts;
-  readonly into: ReadonlyMap<number, DetectorResult>;
+  readonly into: Map<number, DetectorResult>;
 }
+
+interface ScanEachOneRequest {
+  readonly index: number;
+  readonly inputs: readonly DetectorInput[];
+  readonly ports: BatchPorts;
+  readonly into: Map<number, DetectorResult>;
+}
+
+const scanEachOne = async ({ index, inputs, ports, into }: ScanEachOneRequest): Promise<void> => {
+  const input = inputs[index];
+  if (input === undefined) return;
+  into.set(index, await ports.scanFile(input));
+};
 
 const scanEach = async ({
   indices,
   inputs,
   ports,
   into,
-}: ScanEachRequest): Promise<ReadonlyMap<number, DetectorResult>> =>
-  indices.reduce<Promise<ReadonlyMap<number, DetectorResult>>>(
-    (previous, index) =>
-      previous.then(async (current) => {
-        const input = inputs[index];
-        if (input === undefined) {
-          return current;
-        }
-        const result = await ports.scanFile(input);
-        return new Map([...current.entries(), [index, result] as const]);
-      }),
-    Promise.resolve(into),
+}: ScanEachRequest): Promise<ReadonlyMap<number, DetectorResult>> => {
+  await indices.reduce(
+    (previous, index) => previous.then(() => scanEachOne({ index, inputs, ports, into })),
+    Promise.resolve(),
   );
+  return into;
+};
 
 const systemicErrors = (
   all: readonly number[],
   code: string,
 ): ReadonlyMap<number, DetectorResult> =>
   new Map(all.map((index) => [index, { status: "error", code } as const] as const));
+
+interface RunPlacedRequest {
+  readonly placed: MemberResults;
+  readonly inputs: readonly DetectorInput[];
+  readonly ports: BatchPorts;
+  readonly into: Map<number, DetectorResult>;
+}
+
+const runPlacedRescan = async ({
+  placed,
+  inputs,
+  ports,
+  into,
+}: RunPlacedRequest): Promise<ReadonlyMap<number, DetectorResult>> => {
+  placed.answered.forEach((result, index) => {
+    into.set(index, result);
+  });
+  await scanEach({ indices: placed.rescan, inputs, ports, into });
+  return into;
+};
 
 const scanPack = async (
   request: PackedRequest,
@@ -135,18 +161,18 @@ const scanPack = async (
   const signal = inputs[request.members[0]?.index ?? 0]?.signal;
   if (signal === undefined) return new Map();
   const all = request.members.map(({ index }) => index);
+  const results = new Map<number, DetectorResult>();
   try {
     const placed = memberResults(request, inputs, await ports.submit(request.text, signal));
     if (placed !== undefined) {
-      return await scanEach({ indices: placed.rescan, inputs, ports, into: placed.answered });
+      return await runPlacedRescan({ placed, inputs, ports, into: results });
     }
   } catch (error) {
     const code = systemicCode(error, signal);
-    if (code !== undefined) {
-      return systemicErrors(all, code);
-    }
+    if (code !== undefined) return systemicErrors(all, code);
   }
-  return await scanEach({ indices: all, inputs, ports, into: new Map() });
+  const missing = all.filter((index) => !results.has(index));
+  return await scanEach({ indices: missing, inputs, ports, into: results });
 };
 
 /** A pack of one is the ordinary per-file request, byte for byte. */
@@ -161,8 +187,8 @@ const scanAlone = async (
 };
 
 interface ClassifyState {
-  readonly results: ReadonlyMap<number, DetectorResult>;
-  readonly packable: readonly { readonly index: number; readonly text: string }[];
+  readonly results: Map<number, DetectorResult>;
+  readonly packable: { readonly index: number; readonly text: string }[];
 }
 
 interface ClassifyInput {
@@ -172,50 +198,34 @@ interface ClassifyInput {
   readonly ports: BatchPorts;
 }
 
-const classifyInput = async ({
-  state,
-  index,
-  input,
-  ports,
-}: ClassifyInput): Promise<ClassifyState> => {
+const classifyInput = async ({ state, index, input, ports }: ClassifyInput): Promise<void> => {
   const { length } = input.item.text;
   if (length === 0) {
-    return {
-      results: new Map([...state.results.entries(), [index, EMPTY_FILE_RESULT] as const]),
-      packable: state.packable,
-    };
+    state.results.set(index, EMPTY_FILE_RESULT);
+    return;
   }
   if (length > ports.chunkChars) {
-    const result = await ports.scanFile(input);
-    return {
-      results: new Map([...state.results.entries(), [index, result] as const]),
-      packable: state.packable,
-    };
+    state.results.set(index, await ports.scanFile(input));
+    return;
   }
-  return {
-    results: state.results,
-    packable: [...state.packable, { index, text: input.item.text }],
-  };
+  state.packable.push({ index, text: input.item.text });
 };
 
 interface MergePacked {
-  readonly results: ReadonlyMap<number, DetectorResult>;
+  readonly results: Map<number, DetectorResult>;
   readonly request: PackedRequest;
   readonly inputs: readonly DetectorInput[];
   readonly ports: BatchPorts;
 }
 
-const mergePacked = async ({
-  results,
-  request,
-  inputs,
-  ports,
-}: MergePacked): Promise<ReadonlyMap<number, DetectorResult>> => {
+const mergePacked = async ({ results, request, inputs, ports }: MergePacked): Promise<void> => {
   const packed =
     request.members.length === 1
       ? await scanAlone(request, inputs, ports)
       : await scanPack(request, inputs, ports);
-  return new Map([...results.entries(), ...packed.entries()]);
+  packed.forEach((result, index) => {
+    results.set(index, result);
+  });
 };
 
 /** One result per input, in input order. */
@@ -223,19 +233,17 @@ export const scanBatch = async (
   inputs: readonly DetectorInput[],
   ports: BatchPorts,
 ): Promise<readonly DetectorResult[]> => {
-  const classified = await Array.from(inputs.entries()).reduce<Promise<ClassifyState>>(
-    (previous, [index, input]) =>
-      previous.then((state) => classifyInput({ state, index, input, ports })),
-    Promise.resolve({ results: new Map(), packable: [] }),
+  const state: ClassifyState = { results: new Map(), packable: [] };
+  await inputs.reduce(
+    (previous, input, index) => previous.then(() => classifyInput({ state, index, input, ports })),
+    Promise.resolve(),
   );
-  const results = await packTexts(classified.packable, ports.chunkChars).reduce<
-    Promise<ReadonlyMap<number, DetectorResult>>
-  >(
+  await packTexts(state.packable, ports.chunkChars).reduce(
     (previous, request) =>
-      previous.then((current) => mergePacked({ results: current, request, inputs, ports })),
-    Promise.resolve(classified.results),
+      previous.then(() => mergePacked({ results: state.results, request, inputs, ports })),
+    Promise.resolve(),
   );
   return inputs.map(
-    (_, index) => results.get(index) ?? { status: "error", code: AGW_ERR.internal },
+    (_, index) => state.results.get(index) ?? { status: "error", code: AGW_ERR.internal },
   );
 };

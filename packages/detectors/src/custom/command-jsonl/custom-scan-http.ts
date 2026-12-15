@@ -29,6 +29,7 @@ interface HttpEntityCtx {
   readonly kindMap: CustomHttpConfig["kindMap"];
   readonly text: string;
   readonly starts: readonly number[];
+  readonly consumed: ConsumedOffsets;
   readonly version: string;
 }
 
@@ -42,34 +43,26 @@ const kindFor = (
   (Object.hasOwn(kindMap, type) ? kindMap[type] : undefined) ??
   (Object.hasOwn(kindMap, "*") ? kindMap["*"] : undefined);
 
-interface EntityState {
-  readonly consumed: ConsumedOffsets;
-  readonly findings: readonly RawFindingInput[];
-  readonly unmapped: number;
-}
-
-const entityStep = (
-  state: EntityState,
+const entityToFinding = (
   entity: CustomHttpEntity,
   ctx: HttpEntityCtx,
-): EntityState => {
+): RawFindingInput | undefined => {
   const kind = kindFor(ctx.kindMap, entity.type);
   if (kind === undefined) {
-    return { ...state, unmapped: state.unmapped + 1 };
+    return undefined;
   }
-  const { located, consumed } = locateHttpEntity({
+  const located = locateHttpEntity({
     entity,
     text: ctx.text,
-    consumed: state.consumed,
+    consumed: ctx.consumed,
   });
-  const finding = toRaw({
+  return toRaw({
     kind,
     excerpt: entity.original,
     confidence: located.matchQuality === "verbatim" ? "medium" : "low",
     span: locatedToSpan(located, ctx.starts),
     detectorVersion: ctx.version,
   });
-  return { consumed, findings: [...state.findings, finding], unmapped: state.unmapped };
 };
 
 const httpDiagnostics = (invalidEntities: number, unmapped: number): readonly ScanDiagnostic[] => [
@@ -99,6 +92,7 @@ const entityCtx = (
   kindMap: config.kindMap,
   text: input.item.text,
   starts: lineStartOffsets(input.item.text),
+  consumed: new Map(),
   version,
 });
 
@@ -129,14 +123,12 @@ const scanHttpBody = async ({
     signal: input.signal,
   });
   const ctx = entityCtx(config, input, version);
-  const state = result.entities.reduce<EntityState>(
-    (current, entity) => entityStep(current, entity, ctx),
-    { consumed: new Map(), findings: [], unmapped: 0 },
-  );
-  const diagnostics = httpDiagnostics(result.invalidEntities, state.unmapped);
+  const mapped = result.entities.map((entity) => entityToFinding(entity, ctx));
+  const findings = mapped.filter((finding): finding is RawFindingInput => finding !== undefined);
+  const diagnostics = httpDiagnostics(result.invalidEntities, mapped.length - findings.length);
   return {
     status: "ok",
-    findings: state.findings,
+    findings,
     ...(diagnostics.length === 0 ? {} : { diagnostics }),
   };
 };

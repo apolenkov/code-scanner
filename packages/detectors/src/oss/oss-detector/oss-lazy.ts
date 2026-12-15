@@ -12,10 +12,12 @@ export const lazyOf = <T>(): Lazy<T> => {
     get: (build) => {
       if (!started.signal.aborted) {
         started.abort();
-        build().then(
-          (value) => deferred.resolve(value),
-          (error: unknown) => deferred.reject(error),
-        );
+        void Promise.resolve()
+          .then(build)
+          .then(
+            (value) => deferred.resolve(value),
+            (error: unknown) => deferred.reject(error),
+          );
       }
       return deferred.promise;
     },

@@ -111,15 +111,17 @@ const memberLimit = (limits: PiBatchPackLimits): number =>
       );
 
 interface PackState {
-  readonly groups: readonly (readonly number[])[];
-  readonly current: readonly number[];
-  readonly sum: number;
+  readonly groups: number[][];
+  current: number[];
+  sum: number;
 }
 
-const closeCurrent = (state: PackState): PackState =>
-  state.current.length === 0
-    ? state
-    : { ...state, groups: [...state.groups, state.current], current: [], sum: 0 };
+const closeCurrent = (state: PackState): void => {
+  if (state.current.length === 0) return;
+  state.groups.push(state.current);
+  state.current = [];
+  state.sum = 0;
+};
 
 interface PackMemberInput {
   readonly state: PackState;
@@ -130,24 +132,20 @@ interface PackMemberInput {
   readonly kLimit: number;
 }
 
-const packMember = ({
-  state,
-  estimate,
-  index,
-  limits,
-  soloEst,
-  kLimit,
-}: PackMemberInput): PackState => {
+const packMember = ({ state, estimate, index, limits, soloEst, kLimit }: PackMemberInput): void => {
   if (estimate > soloEst) {
-    const closed = closeCurrent(state);
-    return { ...closed, groups: [...closed.groups, [index]] };
+    closeCurrent(state);
+    state.groups.push([index]);
+    return;
   }
-  const closed =
+  if (
     state.current.length >= kLimit ||
     state.sum + estimate > inputCeiling(state.current.length + 1, limits)
-      ? closeCurrent(state)
-      : state;
-  return { ...closed, current: [...closed.current, index], sum: closed.sum + estimate };
+  ) {
+    closeCurrent(state);
+  }
+  state.current.push(index);
+  state.sum += estimate;
 };
 
 /**
@@ -162,11 +160,12 @@ export const packBatchMembers = (
 ): readonly (readonly number[])[] => {
   const kLimit = memberLimit(limits);
   const soloEst = inputCeiling(1, limits) / 2;
-  const packed = estimates.reduce<PackState>(
-    (state, estimate, index) => packMember({ state, estimate, index, limits, soloEst, kLimit }),
-    { groups: [], current: [], sum: 0 },
-  );
-  return closeCurrent(packed).groups;
+  const state: PackState = { groups: [], current: [], sum: 0 };
+  estimates.forEach((estimate, index) => {
+    packMember({ state, estimate, index, limits, soloEst, kLimit });
+  });
+  closeCurrent(state);
+  return state.groups;
 };
 
 /** `usage` of one shared call split evenly over `count` members; the

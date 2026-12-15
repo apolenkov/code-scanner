@@ -1,6 +1,6 @@
 // Promise memo for per-run stage caches: repeated directory checks share one
-// in-flight promise without mutable map/set calls.
-import { EventEmitter } from "node:events";
+// in-flight promise. A local Map keeps get O(1) and allocates one entry per
+// key (an emitter listener per key warns past ten keys and scans linearly).
 
 export interface StageMemo<V> {
   readonly get: (key: string) => Promise<V> | undefined;
@@ -13,15 +13,11 @@ export interface StageCaches {
 }
 
 const stageMemo = <V>(): StageMemo<V> => {
-  const emitter = new EventEmitter();
-  const entries = (): readonly (readonly [string, Promise<V>])[] =>
-    emitter
-      .listeners("entry")
-      .map((listener) => (listener as () => readonly [string, Promise<V>])());
+  const entries = new Map<string, Promise<V>>();
   return {
-    get: (key) => entries().find(([entryKey]) => entryKey === key)?.[1],
+    get: (key) => entries.get(key),
     set: (key, value) => {
-      emitter.on("entry", () => [key, value] as const);
+      entries.set(key, value);
       return value;
     },
   };

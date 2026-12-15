@@ -45,9 +45,8 @@ const scanViaPool = ({
 }: PoolScanRequest): Promise<FioOutcome> => {
   const taskSignal =
     taskTimeoutMs <= 0 ? signal : AbortSignal.any([signal, AbortSignal.timeout(taskTimeoutMs)]);
-  return pool()
-    .then((current) => current.scan(text, taskSignal))
-    .then(
+  return pool().then((current) =>
+    current.scan(text, taskSignal).then(
       (matches): FioOutcome => ({ ok: true, matches }),
       (): FioOutcome => ({
         ok: false,
@@ -57,7 +56,8 @@ const scanViaPool = ({
         // the memoized gitleaks promise.
         failure: taskSignal.aborted ? "timeout" : "worker",
       }),
-    );
+    ),
+  );
 };
 
 const inProcessScan = (text: string, rosterKeys: ReadonlySet<string>): Promise<FioOutcome> =>
@@ -88,8 +88,10 @@ export const createFioRunner = (options: FioRunnerOptions): FioRunner => {
         : scanViaPool({ pool: () => pool.get(build), taskTimeoutMs, text, signal }),
     close: async () => {
       if (workerCount === 0 || !pool.isStarted()) return;
-      const started = await pool.get(build);
-      await started.close();
+      const started = await pool.get(build).catch(() => undefined);
+      if (started !== undefined) {
+        await started.close();
+      }
     },
   };
 };

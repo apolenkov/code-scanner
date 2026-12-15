@@ -11,7 +11,9 @@ import {
   listFixturePaths,
   materializeDemoFixture,
 } from "../../../../../tools/core-agw/demo-fixture.js";
+import type { AgwCompleted } from "../agw-transport/agw.client.js";
 import { createAgwDetector } from "../agw-transport/agw.detector.js";
+import { type BatchPorts, scanBatch } from "./agw-batch.js";
 
 /** Mirrors the production separator on purpose: a change must fail here. */
 const AGW_PACK_SEPARATOR = "\n\n---\n\n";
@@ -406,6 +408,29 @@ const cancellationTest = (): void => {
   });
 };
 
+const rescanFailureKeepsAnsweredTest = (): void => {
+  it("does not re-issue scanFile for packed-answered members after a rescan failure", async () => {
+    const inputs = [
+      inputOf(item("a.ts", "Иван Петров")),
+      inputOf(item("b.ts", "Иван Петров")),
+      inputOf(item("c.ts", "other")),
+    ];
+    const scanFile = vi.fn<BatchPorts["scanFile"]>();
+    scanFile.mockRejectedValueOnce(new Error("transient rescan failure"));
+    scanFile.mockResolvedValue({ status: "ok", findings: [] });
+    const submit = vi.fn<BatchPorts["submit"]>((text) =>
+      Promise.resolve<AgwCompleted>({
+        status: "COMPLETED",
+        anonymizedText: text.replace("Иван Петров", "{{P:1}}"),
+        entities: [{ original: "Иван Петров", placeholder: "{{P:1}}", type: "PERSON" }],
+      }),
+    );
+    const results = await scanBatch(inputs, { scanFile, submit, chunkChars: 1000 });
+    expect(scanFile.mock.calls.map(([input]) => input.item.path)).toEqual(["a.ts", "a.ts", "b.ts"]);
+    expect(results.every((result) => result.status === "ok")).toBe(true);
+  });
+};
+
 describe("agw scanBatch", () => {
   packedMatchesPerFileTest();
   lineMappingTest();
@@ -417,6 +442,7 @@ describe("agw scanBatch", () => {
   duplicateTextTest();
   unplacedEntityTest();
   cancellationTest();
+  rescanFailureKeepsAnsweredTest();
 });
 
 const fileSourceOf = (texts: ReadonlyMap<string, string>): ScanDeps["fileSource"] => ({

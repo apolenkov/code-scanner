@@ -165,6 +165,15 @@ const emojiTest = (): void => {
   });
 };
 
+const longPlaceholderTest = (): void => {
+  it("counts a placeholder longer than the regex source limit", () => {
+    const placeholder = "p".repeat(33_000);
+    const positions = recoverPositions("Иванов тут", placeholder, [entity("Иванов", placeholder)]);
+    expect(positions).toHaveLength(1);
+    expect(positions[0]).toMatchObject({ offset: 0, matchQuality: "verbatim" });
+  });
+};
+
 describe("recoverPositions: order-correspondence", () => {
   singleVerbatimTest();
   repeatedNameTest();
@@ -179,6 +188,7 @@ describe("recoverPositions: order-correspondence", () => {
   mergeOrderTest();
   nothingFoundTest();
   emojiTest();
+  longPlaceholderTest();
 });
 
 const person = entity("Иванов", "{{P:1}}");

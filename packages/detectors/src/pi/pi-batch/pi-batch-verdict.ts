@@ -41,9 +41,15 @@ const CLOSERS: ReadonlySet<string> = new Set(["}", "]"]);
  * closing brackets — anything more means the model failed structurally. */
 const MAX_REPAIR_CLOSERS = 2;
 
+interface StackNode {
+  readonly value: string;
+  readonly rest: StackNode | undefined;
+}
+
 interface ScanState {
-  /** Expected closers for the still-open `}`/`[` brackets, in order. */
-  readonly stack: readonly string[];
+  /** Expected closers for the still-open `}`/`[` brackets, newest first. */
+  readonly stack: StackNode | undefined;
+  readonly depth: number;
   readonly inString: boolean;
   readonly escaped: boolean;
 }
@@ -61,12 +67,19 @@ const stepOutsideString = (state: ScanState, char: string): ScanState | undefine
   }
   const expected = OPEN_TO_CLOSE[char];
   if (expected !== undefined) {
-    return { ...state, stack: [...state.stack, expected] };
+    return {
+      ...state,
+      stack: { value: expected, rest: state.stack },
+      depth: state.depth + 1,
+    };
   }
   if (!CLOSERS.has(char)) {
     return state;
   }
-  return state.stack.at(-1) === char ? { ...state, stack: state.stack.slice(0, -1) } : undefined;
+  if (state.stack?.value !== char) {
+    return undefined;
+  }
+  return { ...state, stack: state.stack.rest, depth: state.depth - 1 };
 };
 
 /** One step of the bracket scanner — `undefined` on a mismatched closer.
@@ -84,7 +97,15 @@ const step = (state: ScanState, char: string): ScanState | undefined => {
  * order — or `""` when repair is impossible (open string, mismatched
  * closer, none or more than two missing).
  */
-const INITIAL_SCAN: ScanState = { stack: [], inString: false, escaped: false };
+const INITIAL_SCAN: ScanState = {
+  stack: undefined,
+  depth: 0,
+  inString: false,
+  escaped: false,
+};
+
+const collectClosers = (node: StackNode | undefined, depth: number): string =>
+  node === undefined || depth === 0 ? "" : node.value + collectClosers(node.rest, depth - 1);
 
 export const batchClosers = (candidate: string): string => {
   const state = Array.from(candidate).reduce<ScanState | undefined>(
@@ -94,12 +115,12 @@ export const batchClosers = (candidate: string): string => {
   if (
     state === undefined ||
     state.inString ||
-    state.stack.length === 0 ||
-    state.stack.length > MAX_REPAIR_CLOSERS
+    state.depth === 0 ||
+    state.depth > MAX_REPAIR_CLOSERS
   ) {
     return "";
   }
-  return state.stack.toReversed().join("");
+  return collectClosers(state.stack, state.depth);
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

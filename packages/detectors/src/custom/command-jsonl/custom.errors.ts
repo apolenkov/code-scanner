@@ -32,26 +32,37 @@ export const CUSTOM_ERROR_CODES = Object.values(CUSTOM_ERR);
 export type CustomErrorCode = (typeof CUSTOM_ERR)[keyof typeof CUSTOM_ERR];
 
 export interface CustomError extends Error {
+  readonly name: "CustomError";
   readonly code: CustomErrorCode;
 }
 
-const CUSTOM_ERROR_CODE_SET: ReadonlySet<string> = new Set(CUSTOM_ERROR_CODES);
+const customErrorPrototype = Object.create(Error.prototype, {
+  name: { value: "CustomError" },
+}) as CustomError;
+
+const customErrorCtor = function (code: CustomErrorCode, message?: string): CustomError {
+  const text = message === undefined ? code : `${code}: ${message}`;
+  const error = Reflect.construct(Error, [text], customErrorCtor) as CustomError;
+  Reflect.set(error, "code", code);
+  return error;
+};
+
+Reflect.set(customErrorCtor, "prototype", customErrorPrototype);
+Reflect.defineProperty(customErrorCtor, "name", { value: "CustomError" });
+Reflect.defineProperty(customErrorPrototype, "constructor", {
+  value: customErrorCtor,
+  writable: true,
+  configurable: true,
+});
+
+export const CustomError = customErrorCtor as unknown as {
+  new (code: CustomErrorCode, message?: string): CustomError;
+  (code: CustomErrorCode, message?: string): CustomError;
+  readonly prototype: CustomError;
+};
 
 export const customError = (code: CustomErrorCode, message?: string): CustomError =>
-  Object.assign(new Error(message === undefined ? code : `${code}: ${message}`), {
-    name: "CustomError",
-    code,
-  });
-
-export const CustomError = {
-  [Symbol.hasInstance]: (value: unknown): value is CustomError => {
-    if (!(value instanceof Error) || value.name !== "CustomError") {
-      return false;
-    }
-    const code: unknown = (value as { readonly code?: unknown }).code;
-    return typeof code === "string" && CUSTOM_ERROR_CODE_SET.has(code);
-  },
-};
+  new CustomError(code, message);
 
 /** Non-fatal per-file diagnostics — part of an "ok" result; the finding
  * is dropped or degraded but the file is not an error. */

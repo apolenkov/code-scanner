@@ -24,46 +24,42 @@ export interface PackedRequest {
 }
 
 interface OpenRequest {
-  readonly parts: readonly string[];
-  readonly members: readonly PackMember[];
-  readonly length: number;
+  parts: string[];
+  members: PackMember[];
+  length: number;
 }
 
 interface PackState {
-  readonly sealed: readonly PackedRequest[];
+  readonly sealed: PackedRequest[];
   readonly open: OpenRequest;
 }
 
-const EMPTY_OPEN: OpenRequest = { parts: [], members: [], length: 0 };
+const emptyOpen = (): OpenRequest => ({ parts: [], members: [], length: 0 });
 
 const seal = (open: OpenRequest): PackedRequest => ({
   text: open.parts.join(AGW_PACK_SEPARATOR),
   members: open.members,
 });
 
-const flushOpen = (state: PackState): PackState =>
-  state.open.parts.length === 0
-    ? state
-    : { sealed: [...state.sealed, seal(state.open)], open: EMPTY_OPEN };
+const flush = (state: PackState): void => {
+  if (state.open.parts.length === 0) return;
+  state.sealed.push(seal(state.open));
+  state.open.parts = [];
+  state.open.members = [];
+  state.open.length = 0;
+};
 
 const addPackedItem = (
   state: PackState,
   item: { readonly index: number; readonly text: string },
   limit: number,
-): PackState => {
+): void => {
   const gap = state.open.parts.length === 0 ? 0 : AGW_PACK_SEPARATOR.length;
-  const withRoom = state.open.length + gap + item.text.length > limit ? flushOpen(state) : state;
-  const start =
-    withRoom.open.parts.length === 0 ? 0 : withRoom.open.length + AGW_PACK_SEPARATOR.length;
-  const open: OpenRequest = {
-    parts: [...withRoom.open.parts, item.text],
-    members: [
-      ...withRoom.open.members,
-      { index: item.index, start, end: start + item.text.length },
-    ],
-    length: start + item.text.length,
-  };
-  return { sealed: withRoom.sealed, open };
+  if (state.open.length + gap + item.text.length > limit) flush(state);
+  const start = state.open.parts.length === 0 ? 0 : state.open.length + AGW_PACK_SEPARATOR.length;
+  state.open.parts.push(item.text);
+  state.open.members.push({ index: item.index, start, end: start + item.text.length });
+  state.open.length = start + item.text.length;
 };
 
 /** Greedy in-order packing: a member joins the open request while the
@@ -73,11 +69,12 @@ export const packTexts = (
   items: readonly { readonly index: number; readonly text: string }[],
   limit: number,
 ): readonly PackedRequest[] => {
-  const packed = items.reduce<PackState>((state, item) => addPackedItem(state, item, limit), {
-    sealed: [],
-    open: EMPTY_OPEN,
+  const state: PackState = { sealed: [], open: emptyOpen() };
+  items.forEach((item) => {
+    addPackedItem(state, item, limit);
   });
-  return flushOpen(packed).sealed;
+  flush(state);
+  return state.sealed;
 };
 
 /** Entities per member with offsets rebased to the member text, plus the
@@ -90,20 +87,31 @@ export interface PackSplit {
   readonly rescan: ReadonlySet<number>;
 }
 
-interface AddEntityInput {
-  readonly state: PackSplit;
-  readonly member: PackMember;
-  readonly entity: PositionedEntity;
-  readonly offset: number;
+interface MutablePackSplit {
+  readonly byMember: Map<number, PositionedEntity[]>;
+  readonly rescan: Set<number>;
 }
 
-const addEntity = ({ state, member, entity, offset }: AddEntityInput): PackSplit => {
-  const list = state.byMember.get(member.index) ?? [];
-  const byMember = new Map([
-    ...state.byMember.entries(),
-    [member.index, [...list, { ...entity, offset: offset - member.start }]] as const,
-  ]);
-  return { byMember, rescan: state.rescan };
+const placeEntity = (
+  split: MutablePackSplit,
+  request: PackedRequest,
+  entity: PositionedEntity,
+): boolean => {
+  const { offset } = entity;
+  if (offset === undefined) {
+    return false;
+  }
+  const end = offset + entity.length;
+  const touched = request.members.filter((member) => member.start < end && offset < member.end);
+  const [only] = touched;
+  if (only !== undefined && touched.length === 1 && offset >= only.start && end <= only.end) {
+    split.byMember.get(only.index)?.push({ ...entity, offset: offset - only.start });
+    return true;
+  }
+  touched.forEach((member) => {
+    split.rescan.add(member.index);
+  });
+  return true;
 };
 
 /** Undefined when an entity has no position at all: it cannot be
@@ -112,26 +120,15 @@ export const splitPackedEntities = (
   request: PackedRequest,
   entities: readonly PositionedEntity[],
 ): PackSplit | undefined => {
-  const empty: PackSplit = {
+  const split: MutablePackSplit = {
     byMember: new Map(request.members.map((member) => [member.index, []])),
     rescan: new Set<number>(),
   };
-  const final = entities.reduce<PackSplit | undefined>((state, entity) => {
-    if (state === undefined) {
-      return undefined;
+  const complete = entities.reduce((ok, entity) => {
+    if (!ok) {
+      return false;
     }
-    const { offset } = entity;
-    if (offset === undefined) {
-      return undefined;
-    }
-    const end = offset + entity.length;
-    const touched = request.members.filter((member) => member.start < end && offset < member.end);
-    const [only] = touched;
-    if (only !== undefined && touched.length === 1 && offset >= only.start && end <= only.end) {
-      return addEntity({ state, member: only, entity, offset });
-    }
-    const rescan = new Set([...state.rescan, ...touched.map((member) => member.index)]);
-    return { byMember: state.byMember, rescan };
-  }, empty);
-  return final;
+    return placeEntity(split, request, entity);
+  }, true);
+  return complete ? split : undefined;
 };

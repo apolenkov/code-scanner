@@ -14,31 +14,32 @@ const ancestors = (path: string): string[] => {
   return parts.map((_, i) => parts.slice(0, i + 1).join("/"));
 };
 
-const addSpelling = (
-  spellings: ReadonlyMap<string, ReadonlySet<string>>,
-  dir: string,
-): ReadonlyMap<string, ReadonlySet<string>> => {
-  const key = foldKey(dir);
-  const existing = spellings.get(key) ?? new Set<string>();
-  return new Map([...spellings.entries(), [key, new Set([...existing, dir])] as const]);
-};
-
-const buildSpellings = (staged: ReadonlySet<string>): ReadonlyMap<string, ReadonlySet<string>> =>
-  [...staged].reduce<ReadonlyMap<string, ReadonlySet<string>>>(
-    (spellings, path) => ancestors(path).reduce(addSpelling, spellings),
-    new Map(),
+const buildSpellings = (staged: ReadonlySet<string>): ReadonlyMap<string, ReadonlySet<string>> => {
+  const pairs = [...staged].flatMap((path) =>
+    ancestors(path).map((dir) => ({ key: foldKey(dir), dir })),
   );
+  const grouped = Map.groupBy(pairs, (pair) => pair.key);
+  return new Map(
+    [...grouped.entries()].map(
+      ([key, entries]) =>
+        [key, new Set(entries.map(({ dir }) => dir))] as const satisfies readonly [
+          string,
+          ReadonlySet<string>,
+        ],
+    ),
+  );
+};
 
 const buildFolded = (
   staged: ReadonlySet<string>,
   spellings: ReadonlyMap<string, ReadonlySet<string>>,
 ): ReadonlyMap<string, readonly string[]> =>
-  [...staged]
-    .filter((path) => ancestors(path).some((dir) => (spellings.get(foldKey(dir))?.size ?? 0) > 1))
-    .reduce<ReadonlyMap<string, readonly string[]>>((folded, path) => {
-      const key = foldKey(path);
-      return new Map([...folded.entries(), [key, [...(folded.get(key) ?? []), path]] as const]);
-    }, new Map());
+  Map.groupBy(
+    [...staged].filter((path) =>
+      ancestors(path).some((dir) => (spellings.get(foldKey(dir))?.size ?? 0) > 1),
+    ),
+    (path) => foldKey(path),
+  );
 
 /** Staged path for a reported one: exact, else — only among staged paths
  * with an ancestor directory spelled differently elsewhere in the set — by

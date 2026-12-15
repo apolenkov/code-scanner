@@ -81,18 +81,14 @@ interface SpanOutMatch {
   readonly match: OutMatch;
 }
 
-const toMatch = (
-  found: RegExpMatchArray,
-  starts: readonly number[],
-  seen: ReadonlySet<string>,
-): SpanOutMatch | null => {
+const toMatch = (found: RegExpMatchArray, starts: readonly number[]): SpanOutMatch | null => {
   // lookahead patterns carry text in found[1]; plain ones — in found[0].
   const excerpt = found[1] ?? found[0];
   const start = found.index ?? 0;
   // One dedup key per match — mirrors fio-rules.ts.
   const span = `${String(start)}:${String(start + excerpt.length)}`;
   const words = (excerpt.match(WORD_PATTERN) ?? []).map((w) => w.toLowerCase());
-  if (words.some((w) => stoplist.has(w)) || seen.has(span)) {
+  if (words.some((w) => stoplist.has(w))) {
     return null;
   }
   const candidate = keyOf(words);
@@ -107,36 +103,24 @@ const toMatch = (
   };
 };
 
-interface ScanState {
-  readonly seen: ReadonlySet<string>;
-  readonly out: readonly OutMatch[];
-}
-
-interface ScanPatternInput {
-  readonly text: string;
-  readonly starts: readonly number[];
-  readonly state: ScanState;
-  readonly pattern: RegExp;
-}
-
-const scanPattern = ({ text, starts, state, pattern }: ScanPatternInput): ScanState => {
-  const added = [...text.matchAll(pattern)]
-    .map((found) => toMatch(found, starts, state.seen))
-    .filter((item): item is SpanOutMatch => item !== null);
-  return {
-    seen: new Set([...state.seen, ...added.map((item) => item.span)]),
-    out: [...state.out, ...added.map((item) => item.match)],
-  };
-};
+const patternMatches = (
+  text: string,
+  starts: readonly number[],
+  pattern: RegExp,
+): readonly SpanOutMatch[] =>
+  [...text.matchAll(pattern)].flatMap((found) => {
+    const candidate = toMatch(found, starts);
+    return candidate === null ? [] : [candidate];
+  });
 
 const scan = (text: string): readonly OutMatch[] => {
   const starts = lineStartsOf(text);
-  return patterns
+  const candidates = patterns
     .map((pattern) => new RegExp(pattern.source, pattern.flags))
-    .reduce<ScanState>((state, pattern) => scanPattern({ text, starts, state, pattern }), {
-      seen: new Set(),
-      out: [],
-    }).out;
+    .flatMap((pattern) => patternMatches(text, starts, pattern));
+  return [...Map.groupBy(candidates, (item) => item.span).values()]
+    .flatMap((group) => group.slice(0, 1))
+    .map((item) => item.match);
 };
 
 // Tinypool calls the named `fioScan` export once per pool.run() task.

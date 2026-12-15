@@ -14,8 +14,8 @@ export interface RunContext {
  * terminal event wins and every later one is never delivered. */
 export interface RunState {
   readonly outputBytes: number;
-  readonly stdoutChunks: readonly Buffer[];
-  readonly stderrChunks: readonly Buffer[];
+  readonly stdoutChunks: Buffer[];
+  readonly stderrChunks: Buffer[];
   /** Absolute deadline of the run; re-armed on rewiring with the time left. */
   readonly deadline: number;
   /** Deadline hit, SIGTERM sent: settle as timeout on close or after grace. */
@@ -78,10 +78,9 @@ const applyData = (ctx: RunContext, state: RunState, event: StreamEvent): Outcom
     failRun(ctx, ctx.profile.makeError("outputOverflow", message), "SIGKILL");
     return settled({ ...state, outputBytes });
   }
-  const nextState =
-    event.stream === "stdout"
-      ? { ...state, outputBytes, stdoutChunks: [...state.stdoutChunks, event.chunk] }
-      : { ...state, outputBytes, stderrChunks: [...state.stderrChunks, event.chunk] };
+  const chunks = event.stream === "stdout" ? state.stdoutChunks : state.stderrChunks;
+  chunks.push(event.chunk);
+  const nextState = { ...state, outputBytes };
   return { next: nextState, state: nextState };
 };
 

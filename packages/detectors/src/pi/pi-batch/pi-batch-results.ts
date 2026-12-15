@@ -10,7 +10,7 @@ import { excerptDiagnostics, toFinding } from "../pi-domain-hint/pi-verdict-resu
 import { splitUsage } from "./pi-batch-pack.js";
 import type { BatchMemberVerification, PiBatchEntry } from "./pi-batch-verdict.js";
 
-export type BatchResultSlots = readonly (DetectorResult | undefined)[];
+export type BatchResultSlots = (DetectorResult | undefined)[];
 
 const misattributedDiagnostics = (count: number): readonly ScanDiagnostic[] =>
   count === 0
@@ -94,29 +94,39 @@ export interface DistributeRequest {
   readonly version: string;
 }
 
-const assignSlot = (
-  slots: BatchResultSlots,
-  member: number,
-  result: DetectorResult,
-): BatchResultSlots => slots.map((slot, index) => (index === member ? result : slot));
+interface UpdateInput {
+  readonly request: DistributeRequest;
+  readonly entry: PiBatchEntry;
+  readonly index: number;
+  readonly shares: readonly { readonly input: number; readonly output: number }[];
+}
+
+const entryUpdate = ({
+  request,
+  entry,
+  index,
+  shares,
+}: UpdateInput): readonly (readonly [number, DetectorResult])[] => {
+  const verification = request.verifications[index];
+  const memberSlot = request.members[entry.file - 1];
+  const share = shares[entry.file - 1];
+  if (verification === undefined || memberSlot === undefined || share === undefined) {
+    return [];
+  }
+  const result = memberResult(verification, {
+    share,
+    isFirst: entry.file === 1,
+    version: request.version,
+  });
+  return [[memberSlot, result] as const];
+};
 
 /** Maps verdict entries onto member slots by their 1-based file number
  * and writes each member's result with its share of the package usage. */
 export const distribute = (request: DistributeRequest): BatchResultSlots => {
-  const { slots, members, entries, verifications, usage, version } = request;
-  const shares = splitUsage(usage, members.length);
-  return entries.reduce((current, entry, index) => {
-    const verification = verifications[index];
-    const memberSlot = members[entry.file - 1];
-    const share = shares[entry.file - 1];
-    if (verification === undefined || memberSlot === undefined || share === undefined) {
-      return current;
-    }
-    const result = memberResult(verification, {
-      share,
-      isFirst: entry.file === 1,
-      version,
-    });
-    return assignSlot(current, memberSlot, result);
-  }, slots);
+  const shares = splitUsage(request.usage, request.members.length);
+  const updates = new Map(
+    request.entries.flatMap((entry, index) => entryUpdate({ request, entry, index, shares })),
+  );
+  return request.slots.map((slot, index) => updates.get(index) ?? slot);
 };

@@ -41,21 +41,32 @@ export const AGW_ERROR_CODES = Object.values(AGW_ERR);
 export type AgwErrorCode = (typeof AGW_ERR)[keyof typeof AGW_ERR];
 
 export interface AgwError extends Error {
+  readonly name: "AgwError";
   readonly code: AgwErrorCode;
 }
 
-const AGW_ERROR_CODE_SET: ReadonlySet<string> = new Set(AGW_ERROR_CODES);
+const agwErrorPrototype = Object.create(Error.prototype, {
+  name: { value: "AgwError" },
+}) as AgwError;
 
-export const agwError = (code: AgwErrorCode): AgwError =>
-  Object.assign(new Error(code), { name: "AgwError", code });
-
-/** Class-free `instanceof AgwError` target: matches errors made by agwError. */
-export const AgwError = {
-  [Symbol.hasInstance]: (value: unknown): value is AgwError => {
-    if (!(value instanceof Error) || value.name !== "AgwError") {
-      return false;
-    }
-    const code: unknown = (value as { readonly code?: unknown }).code;
-    return typeof code === "string" && AGW_ERROR_CODE_SET.has(code);
-  },
+const agwErrorCtor = function (code: AgwErrorCode): AgwError {
+  const error = Reflect.construct(Error, [code], agwErrorCtor) as AgwError;
+  Reflect.set(error, "code", code);
+  return error;
 };
+
+Reflect.set(agwErrorCtor, "prototype", agwErrorPrototype);
+Reflect.defineProperty(agwErrorCtor, "name", { value: "AgwError" });
+Reflect.defineProperty(agwErrorPrototype, "constructor", {
+  value: agwErrorCtor,
+  writable: true,
+  configurable: true,
+});
+
+export const AgwError = agwErrorCtor as unknown as {
+  new (code: AgwErrorCode): AgwError;
+  (code: AgwErrorCode): AgwError;
+  readonly prototype: AgwError;
+};
+
+export const agwError = (code: AgwErrorCode): AgwError => new AgwError(code);

@@ -3,7 +3,6 @@
 // report (--redact=0) behind. Each new scan clears such leftovers first: a
 // dir whose owner PID is gone goes at once, legacy PID-less dirs by age.
 
-import { EventEmitter } from "node:events";
 import { lstatSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
@@ -26,26 +25,15 @@ const STALE_TEMP_AGE_MS = SECONDS_PER_HOUR * MS_PER_SECOND;
 /** Dirs of scans running in THIS process: our own PID is always alive, so
  * this registry (not the PID) tells a live scan from a leftover of a
  * recycled PID. */
-const liveDirs = new EventEmitter();
-
-const liveDirOf = (listener: (...args: readonly unknown[]) => void): string =>
-  (listener as () => string)();
-
-const liveDirListeners = (): readonly string[] =>
-  liveDirs.listeners("live").map((listener) => liveDirOf(listener));
+const liveDirs = new Set<string>();
 
 /** Also exported from the package so the CLI tests can register a real dir
  * for the forced-exit cleanup. */
 export const markLiveTempDir = (dir: string): void => {
-  if (!liveDirListeners().includes(dir)) {
-    liveDirs.on("live", () => dir);
-  }
+  liveDirs.add(dir);
 };
 export const unmarkLiveTempDir = (dir: string): void => {
-  const match = liveDirs.listeners("live").find((listener) => liveDirOf(listener) === dir);
-  if (match !== undefined) {
-    liveDirs.off("live", match);
-  }
+  liveDirs.delete(dir);
 };
 
 /** Emergency path of a forced exit (any repeated stop signal, `scan` or
@@ -54,9 +42,7 @@ export const unmarkLiveTempDir = (dir: string): void => {
  * inside a signal handler. The retries cover a pool worker still writing
  * into the dir while the exit races it (ENOTEMPTY/EBUSY). */
 export const removeLiveTempDirsSync = (): void => {
-  const dirs = liveDirListeners();
-  liveDirs.removeAllListeners("live");
-  dirs.forEach((dir) => {
+  liveDirs.forEach((dir) => {
     try {
       rmSync(dir, {
         recursive: true,
@@ -68,6 +54,7 @@ export const removeLiveTempDirsSync = (): void => {
       // Best effort: the next scan's sweep retries once the PID is gone.
     }
   });
+  liveDirs.clear();
 };
 
 /** Only ESRCH proves the process is gone; EPERM (other user) or any other
@@ -89,7 +76,7 @@ const processIsGone = (pid: number): boolean => {
 const ownedByDeadScan = (path: string, pidText: string | undefined, stale: boolean): boolean => {
   if (pidText === undefined) return stale; // legacy name: age is the only gate
   const pid = Number(pidText);
-  return pid === process.pid ? stale && !liveDirListeners().includes(path) : processIsGone(pid);
+  return pid === process.pid ? stale && !liveDirs.has(path) : processIsGone(pid);
 };
 
 /** True when removing the entry failed. */

@@ -67,8 +67,37 @@ const overflowTest = (): void => {
   });
 };
 
+const manyChunksTest = (): void => {
+  it("reads a body of 60 000 chunks without copying the accumulator per chunk", async () => {
+    const pulls = vi.fn();
+    const body = new ReadableStream<Uint8Array>({
+      pull: (controller) => {
+        pulls();
+        if (pulls.mock.calls.length > 60_000) {
+          controller.close();
+          return;
+        }
+        controller.enqueue(new Uint8Array(20).fill(97));
+      },
+    });
+    const text = await readCappedBody(new Response(body), {
+      maxBytes: 2_000_000,
+      signal: new AbortController().signal,
+      abortError: abortFailure,
+      overflowError: () => new Error("body overflow"),
+    });
+    expect(text).toHaveLength(1_200_000);
+    expect(text.startsWith("a")).toBe(true);
+    expect(text.endsWith("a")).toBe(true);
+  });
+};
+
 describe("readCappedBody abort handling", () => {
   abortedResponseTest();
   abortMidReadTest();
   overflowTest();
+});
+
+describe("readCappedBody many chunks", () => {
+  manyChunksTest();
 });

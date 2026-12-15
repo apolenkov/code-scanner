@@ -262,18 +262,36 @@ interface PlacedEntry {
   readonly hit: ReportedMatch | undefined;
 }
 
+interface PlacedFinding {
+  readonly entry: GitleaksReportEntry;
+  readonly hit: ReportedMatch;
+  readonly file: string;
+}
+
+const locatedFindings = (
+  placed: readonly PlacedEntry[],
+  trackedOf: ReadonlyMap<string, string>,
+): readonly PlacedFinding[] =>
+  placed.flatMap(({ entry, hit }) => {
+    if (hit?.path === undefined) {
+      return [];
+    }
+    const path = hit.path;
+    return [{ entry, hit, file: trackedOf.get(path) ?? path }];
+  });
+
 const byFileOf = (
   placed: readonly PlacedEntry[],
   trackedOf: ReadonlyMap<string, string>,
-): Map<string, GitleaksFileFinding[]> =>
-  placed.reduce<Map<string, GitleaksFileFinding[]>>((map, { entry, hit }) => {
-    if (hit?.path === undefined) {
-      return map;
-    }
-    const file = trackedOf.get(hit.path) ?? hit.path;
-    const bucket = map.get(file) ?? [];
-    return new Map([...map.entries(), [file, [...bucket, toFileFinding(entry, hit.member)]]]);
-  }, new Map());
+): Map<string, GitleaksFileFinding[]> => {
+  const grouped = Map.groupBy(locatedFindings(placed, trackedOf), (item) => item.file);
+  return new Map(
+    [...grouped.entries()].map(
+      ([file, items]) =>
+        [file, items.map(({ entry, hit }) => toFileFinding(entry, hit.member))] as const,
+    ),
+  );
+};
 
 export const parseReportDetailed = ({
   reportPath,

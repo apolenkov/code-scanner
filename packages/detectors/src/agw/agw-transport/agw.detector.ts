@@ -76,9 +76,9 @@ const scanChunk = async ({
 };
 
 interface ChunkRun {
-  readonly findings: readonly RawFindingInput[];
-  readonly failed: boolean;
-  readonly error: unknown;
+  readonly findings: RawFindingInput[];
+  failed: boolean;
+  error: unknown;
 }
 
 interface ChunkTarget {
@@ -88,22 +88,36 @@ interface ChunkTarget {
   readonly signal: AbortSignal;
 }
 
-const scanChunks = async (chunks: readonly TextChunk[], target: ChunkTarget): Promise<ChunkRun> =>
-  chunks.reduce<Promise<ChunkRun>>(
+const scanChunkOf = (chunk: TextChunk, target: ChunkTarget) => ({
+  chunk,
+  config: target.config,
+  fetchImpl: target.fetchImpl,
+  lineStarts: target.lineStarts,
+  signal: target.signal,
+});
+
+const scanChunks = async (chunks: readonly TextChunk[], target: ChunkTarget): Promise<ChunkRun> => {
+  const run: ChunkRun = { findings: [], failed: false, error: undefined };
+  await chunks.reduce(
     (previous, chunk) =>
-      previous.then(async (run) => {
+      previous.then(async () => {
         if (run.failed) {
-          return run;
+          return;
         }
         try {
-          const findings = await scanChunk({ chunk, ...target });
-          return { findings: [...run.findings, ...findings], failed: false, error: undefined };
+          const findings = await scanChunk(scanChunkOf(chunk, target));
+          findings.forEach((finding) => {
+            run.findings.push(finding);
+          });
         } catch (error) {
-          return { findings: run.findings, failed: true, error };
+          run.failed = true;
+          run.error = error;
         }
       }),
-    Promise.resolve({ findings: [], failed: false, error: undefined }),
+    Promise.resolve(),
   );
+  return run;
+};
 
 interface ScanFileRequest {
   readonly input: DetectorInput;

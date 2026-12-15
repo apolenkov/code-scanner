@@ -9,6 +9,7 @@
 // entity was never substituted — it contributes no positions at all.
 // Nothing is dropped silently.
 
+import { verbatimOffsets } from "../../shared/offsets-of.js";
 import type { AgwEntity } from "../agw-transport/agw.client.js";
 
 export interface PositionedEntity {
@@ -24,13 +25,7 @@ const escapeRegExp = (literal: string): string =>
   literal.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
 /** All substring offsets in the text (character-wise, no regex injection). */
-const offsetsOf = (haystack: string, needle: string): readonly number[] => {
-  if (needle.length === 0) {
-    return [];
-  }
-  const pattern = new RegExp(`(?=${escapeRegExp(needle)})`, "g");
-  return [...haystack.matchAll(pattern)].map((found) => found.index);
-};
+const offsetsOf = verbatimOffsets;
 
 /** Normalized search: whitespace-separated needle tokens joined as \s+ —
  * every match reports its UTF-16 offset and its real length in the

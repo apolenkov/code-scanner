@@ -467,6 +467,33 @@ const custom_http_detector_test14 = (): void => {
   });
 };
 
+const custom_http_detector_test15 = (): void => {
+  it("verifies an entity longer than the V8 regex source limit", async () => {
+    const secret = `MII${"AbC9x/+z".repeat(4125)}`.slice(0, 33_000);
+    const detector = httpDetector({
+      status: 200,
+      body: {
+        entities: [
+          { type: "PERSON", original: secret },
+          { type: "PERSON", original: "end" },
+        ],
+      },
+    });
+    const result = await detector.scan(input(item(`line\n${secret}\nend\n`)));
+    expect(result.status).toBe("ok");
+    if (result.status !== "ok") return;
+    expect(result.findings).toHaveLength(2);
+    expect(result.findings[0]).toMatchObject({
+      excerpt: secret,
+      span: { startLine: 2, endLine: 2 },
+    });
+    expect(result.findings[1]).toMatchObject({
+      excerpt: "end",
+      span: { startLine: 3, endLine: 3 },
+    });
+  });
+};
+
 describe("custom http detector", () => {
   custom_http_detector_test1();
   custom_http_detector_test2();
@@ -482,4 +509,5 @@ describe("custom http detector", () => {
   custom_http_detector_test12();
   custom_http_detector_test13();
   custom_http_detector_test14();
+  custom_http_detector_test15();
 });

@@ -40,7 +40,10 @@ export const setSlot = (
   slots: BatchResultSlots,
   member: number,
   result: DetectorResult,
-): BatchResultSlots => slots.map((slot, index) => (index === member ? result : slot));
+): BatchResultSlots => {
+  slots[member] = result;
+  return slots;
+};
 
 export const tryStep = async (
   slots: BatchResultSlots,

@@ -50,21 +50,21 @@ const gitleaksFindings = (
   paths: readonly string[],
 ): readonly GitleaksFileFinding[] => {
   if (!result.ok) return [];
-  return paths.reduce<{
-    readonly seen: ReadonlySet<string>;
-    readonly collected: readonly GitleaksFileFinding[];
-  }>(
-    (state, path) => {
-      const findings = result.byFile.get(path) ?? [];
-      const keys = findings.map(findingKey);
-      const kept = findings.filter((_, index) => !state.seen.has(keys[index] ?? ""));
-      return {
-        seen: new Set([...state.seen, ...keys]),
-        collected: [...state.collected, ...kept],
-      };
-    },
-    { seen: new Set(), collected: [] },
-  ).collected;
+  const located = paths.flatMap((path, pathIndex) =>
+    (result.byFile.get(path) ?? []).map((finding) => ({
+      pathIndex,
+      key: findingKey(finding),
+      finding,
+    })),
+  );
+  const firstPathByKey = new Map(
+    [...Map.groupBy(located, (item) => item.key).entries()].map(
+      ([key, group]) => [key, group[0]?.pathIndex ?? -1] as const,
+    ),
+  );
+  return located
+    .filter((item) => firstPathByKey.get(item.key) === item.pathIndex)
+    .map((item) => item.finding);
 };
 
 export interface MergeFindingsInput {

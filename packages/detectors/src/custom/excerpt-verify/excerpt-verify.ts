@@ -11,6 +11,8 @@
 
 import type { FindingSpan } from "@codescan/core";
 
+import { verbatimOffsets } from "../../shared/offsets-of.js";
+
 export type MatchQuality = "verbatim" | "normalized" | "degraded";
 
 export interface LocatedExcerpt {
@@ -35,15 +37,6 @@ const lineAt = (starts: readonly number[], offset: number): number =>
 
 const escapeRegExp = (literal: string): string =>
   literal.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
-
-/** All verbatim occurrence offsets (no regex — needle is a literal). */
-const offsetsOf = (haystack: string, needle: string): readonly number[] => {
-  if (needle.length === 0) {
-    return [];
-  }
-  const pattern = new RegExp(`(?=${escapeRegExp(needle)})`, "g");
-  return [...haystack.matchAll(pattern)].map((found) => found.index);
-};
 
 /** Whitespace-collapsed match: needle tokens joined as \s+ — exec returns
  * the real UTF-16 offset and matched length (as agw-position). */
@@ -118,35 +111,32 @@ const verifiedRangeStart = ({ original, start, end, text }: VerifiedRange): numb
     ? start
     : undefined;
 
-export type ConsumedOffsets = ReadonlyMap<string, ReadonlySet<number>>;
+export type ConsumedOffsets = Map<string, Set<number>>;
 
-const reserveOffset = (
-  consumed: ConsumedOffsets,
-  original: string,
-  offset: number,
-): ConsumedOffsets => {
-  const reserved = consumed.get(original) ?? new Set<number>();
-  return new Map([...consumed.entries(), [original, new Set([...reserved, offset])]]);
+const reserveOffset = (consumed: ConsumedOffsets, original: string, offset: number): void => {
+  const reserved = consumed.get(original);
+  if (reserved === undefined) {
+    consumed.set(original, new Set([offset]));
+    return;
+  }
+  reserved.add(offset);
 };
-
-interface ClaimResult {
-  readonly located: LocatedExcerpt | undefined;
-  readonly consumed: ConsumedOffsets;
-}
 
 /** Verbatim occurrences claimed in order per `original` — the consumed
  * map reserves offsets, so a repeated entity lands on the next occurrence. */
-const claimVerbatim = (original: string, text: string, consumed: ConsumedOffsets): ClaimResult => {
-  const offsets = offsetsOf(text, original);
+const claimVerbatim = (
+  original: string,
+  text: string,
+  consumed: ConsumedOffsets,
+): LocatedExcerpt | undefined => {
+  const offsets = verbatimOffsets(text, original);
   if (offsets.length === 0) {
-    return { located: undefined, consumed };
+    return undefined;
   }
   const reserved = consumed.get(original) ?? new Set<number>();
   const offset = offsets.find((candidate) => !reserved.has(candidate)) ?? offsets.at(-1) ?? 0;
-  return {
-    located: { offset, length: original.length, matchQuality: "verbatim" },
-    consumed: reserveOffset(consumed, original, offset),
-  };
+  reserveOffset(consumed, original, offset);
+  return { offset, length: original.length, matchQuality: "verbatim" };
 };
 
 interface LocateHttpRequest {
@@ -159,16 +149,11 @@ interface LocateHttpRequest {
   readonly consumed: ConsumedOffsets;
 }
 
-export interface LocatedEntity {
-  readonly located: LocatedExcerpt;
-  readonly consumed: ConsumedOffsets;
-}
-
 const verifiedLocation = ({
   entity,
   text,
   consumed,
-}: LocateHttpRequest): LocatedEntity | undefined => {
+}: LocateHttpRequest): LocatedExcerpt | undefined => {
   const claimedStart = verifiedRangeStart({
     original: entity.original,
     start: entity.start,
@@ -178,32 +163,27 @@ const verifiedLocation = ({
   if (claimedStart === undefined) {
     return undefined;
   }
+  reserveOffset(consumed, entity.original, claimedStart);
   return {
-    located: {
-      offset: claimedStart,
-      length: entity.original.length,
-      matchQuality: "verbatim",
-    },
-    consumed: reserveOffset(consumed, entity.original, claimedStart),
+    offset: claimedStart,
+    length: entity.original.length,
+    matchQuality: "verbatim",
   };
 };
 
-const fallbackLocation = ({ entity, text, consumed }: LocateHttpRequest): LocatedEntity => {
+const fallbackLocation = ({ entity, text, consumed }: LocateHttpRequest): LocatedExcerpt => {
   const verbatim = claimVerbatim(entity.original, text, consumed);
-  if (verbatim.located !== undefined) {
-    return { located: verbatim.located, consumed: verbatim.consumed };
+  if (verbatim !== undefined) {
+    return verbatim;
   }
   const normalized = normalizedMatch(text, entity.original);
   if (normalized !== undefined) {
-    return { located: { ...normalized, matchQuality: "normalized" }, consumed };
+    return { ...normalized, matchQuality: "normalized" };
   }
   return {
-    located: {
-      offset: undefined,
-      length: entity.original.length,
-      matchQuality: "degraded",
-    },
-    consumed,
+    offset: undefined,
+    length: entity.original.length,
+    matchQuality: "degraded",
   };
 };
 
@@ -215,5 +195,5 @@ const fallbackLocation = ({ entity, text, consumed }: LocateHttpRequest): Locate
  * degraded file-level. Never undefined — an entity is signal, the
  * position is what degrades.
  */
-export const locateHttpEntity = (request: LocateHttpRequest): LocatedEntity =>
+export const locateHttpEntity = (request: LocateHttpRequest): LocatedExcerpt =>
   verifiedLocation(request) ?? fallbackLocation(request);

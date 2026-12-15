@@ -24,15 +24,15 @@ export interface PiWindow {
 }
 
 interface OpenWindow {
-  readonly start: number;
-  readonly chars: number;
-  readonly digits: number;
-  readonly lines: readonly string[];
+  start: number;
+  chars: number;
+  digits: number;
+  lines: string[];
 }
 
 interface PackState {
-  readonly windows: readonly PiWindow[];
-  readonly open: OpenWindow;
+  readonly windows: PiWindow[];
+  open: OpenWindow;
 }
 
 interface PackInput {
@@ -49,7 +49,7 @@ const openWindow = (open: OpenWindow): PiWindow => ({
   text: open.lines.join("\n"),
 });
 
-const packLine = ({ state, line, index, targetTokens }: PackInput): PackState => {
+const packLine = ({ state, line, index, targetTokens }: PackInput): void => {
   const { open } = state;
   // One newline joins the line to the window; the first line brings none.
   const joined = open.lines.length === 0 ? 0 : 1;
@@ -60,15 +60,13 @@ const packLine = ({ state, line, index, targetTokens }: PackInput): PackState =>
     open.lines.length > 0 &&
     estimateFromCounts(chars, digits, open.lines.length + 1) > targetTokens
   ) {
-    return {
-      windows: [...state.windows, openWindow(open)],
-      open: { start: index + 1, chars: line.length, digits: lineDigits, lines: [line] },
-    };
+    state.windows.push(openWindow(open));
+    state.open = { start: index + 1, chars: line.length, digits: lineDigits, lines: [line] };
+    return;
   }
-  return {
-    windows: state.windows,
-    open: { start: open.start, chars, digits, lines: [...open.lines, line] },
-  };
+  open.chars = chars;
+  open.digits = digits;
+  open.lines.push(line);
 };
 
 /** Lines (split on `\n`, so a trailing newline yields a last empty line
@@ -83,9 +81,13 @@ export const splitIntoWindows = (text: string, targetTokens: number): readonly P
   const lines = text.split("\n");
   // Counts mirror estimateTokens incrementally, so packing a 10k-line file
   // does not re-scan a growing window for every line.
-  const packed = lines.reduce<PackState>(
-    (state, line, index) => packLine({ state, line, index, targetTokens }),
-    { windows: [], open: EMPTY_OPEN },
-  );
-  return [...packed.windows, openWindow(packed.open)];
+  const state: PackState = {
+    windows: [],
+    open: { ...EMPTY_OPEN, lines: [] },
+  };
+  lines.forEach((line, index) => {
+    packLine({ state, line, index, targetTokens });
+  });
+  state.windows.push(openWindow(state.open));
+  return state.windows;
 };

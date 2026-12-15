@@ -10,10 +10,13 @@ import { pipeline } from "node:stream/promises";
 
 import { decodeFile, readCapped } from "@codescan/core";
 
+import { stageCollisionError } from "./gitleaks-stage-error.js";
 import { cleanSegments, isPathWithinRoot } from "./gitleaks-stage-guards.js";
 import type { StageCaches } from "./gitleaks-stage-memo.js";
 import { createStageCaches } from "./gitleaks-stage-memo.js";
 import { planTargets, type Targets } from "./gitleaks-stage-names.js";
+
+export { StageCollisionError } from "./gitleaks-stage-error.js";
 
 const TEMP_FILE_MODE = 0o600;
 /** Staging subdirectories: private even if a removal of the scan dir is
@@ -23,19 +26,6 @@ const TEMP_DIR_MODE = 0o700;
 /** Name a case/NFC-insensitive volume treats as one: paths with equal keys
  * share a staging leaf. */
 export const foldKey = (path: string): string => path.normalize("NFC").toLowerCase();
-
-/** The staging leaf (or one of its parents) is already taken by a case/NFC
- * twin — a file where a directory is needed or the reverse. Not a failure of
- * the stream: the path is skipped and reported as a collision. */
-export const StageCollisionError = {
-  [Symbol.hasInstance]: (value: unknown): value is Error =>
-    value instanceof Error && value.name === "StageCollisionError",
-};
-
-const stageCollisionError = (options: ErrorOptions): Error =>
-  Object.assign(new Error("staging leaf already taken by a case/NFC twin", options), {
-    name: "StageCollisionError",
-  });
 
 /** EEXIST (leaf or last parent is taken) and ENOTDIR (a middle parent is a
  * file) both mean a twin owns the name; anything else is a real failure. */

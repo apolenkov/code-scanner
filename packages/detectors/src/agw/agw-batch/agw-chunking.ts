@@ -97,9 +97,9 @@ const nextStart = (config: ChunkConfig, start: number, cut: Cut): number => {
 };
 
 interface ChunkState {
-  readonly chunks: readonly TextChunk[];
-  readonly start: number;
-  readonly previous: Cut;
+  readonly chunks: TextChunk[];
+  start: number;
+  previous: Cut;
 }
 
 const chunkStep = (
@@ -122,11 +122,10 @@ const chunkStep = (
     offset: plan.start,
     startLine: lineAt(lineStarts, plan.start),
   };
-  return chunkStep(config, lineStarts, {
-    chunks: [...state.chunks, chunk],
-    start: nextStart(config, plan.start, plan.cut),
-    previous: plan.cut,
-  });
+  state.chunks.push(chunk);
+  state.start = nextStart(config, plan.start, plan.cut);
+  state.previous = plan.cut;
+  return chunkStep(config, lineStarts, state);
 };
 
 /**

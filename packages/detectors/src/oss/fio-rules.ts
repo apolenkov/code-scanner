@@ -199,20 +199,16 @@ interface SpanMatch {
   readonly match: FioMatch;
 }
 
-/** One match → FioMatch or null (stoplist/duplicate); a kept match keeps
- * its span key for the caller to record. */
-const toMatch = (
-  found: RegExpMatchArray,
-  context: MatchContext,
-  seen: ReadonlySet<string>,
-): SpanMatch | null => {
+/** One match → SpanMatch or null (stoplist); duplicate spans are removed
+ * once over the whole candidate stream, first occurrence wins. */
+const toMatch = (found: RegExpMatchArray, context: MatchContext): SpanMatch | null => {
   // lookahead patterns carry text in found[1]; plain ones — in found[0].
   const excerpt = found[1] ?? found[0];
   const start = found.index ?? 0;
   // One dedup key per match — a single expression behind has+add.
   const span = `${String(start)}:${String(start + excerpt.length)}`;
   const words = matchWords(excerpt);
-  if (isStoplisted(words) || seen.has(span)) {
+  if (isStoplisted(words)) {
     return null;
   }
   const candidate = candidateKey(words);
@@ -228,27 +224,16 @@ const toMatch = (
   };
 };
 
-interface ScanState {
-  readonly seen: ReadonlySet<string>;
-  readonly matches: readonly FioMatch[];
-}
-
-interface ScanSpecInput {
-  readonly text: string;
-  readonly context: MatchContext;
-  readonly state: ScanState;
-  readonly spec: RegexSpec;
-}
-
-const scanSpec = ({ text, context, state, spec }: ScanSpecInput): ScanState => {
+const specMatches = (
+  text: string,
+  context: MatchContext,
+  spec: RegexSpec,
+): readonly SpanMatch[] => {
   const pattern = new RegExp(spec.source, spec.flags);
-  const added = [...text.matchAll(pattern)]
-    .map((found) => toMatch(found, context, state.seen))
-    .filter((item): item is SpanMatch => item !== null);
-  return {
-    seen: new Set([...state.seen, ...added.map((item) => item.span)]),
-    matches: [...state.matches, ...added.map((item) => item.match)],
-  };
+  return [...text.matchAll(pattern)].flatMap((found) => {
+    const candidate = toMatch(found, context);
+    return candidate === null ? [] : [candidate];
+  });
 };
 
 /**
@@ -261,8 +246,8 @@ export const scanTextForNames = (text: string, options: ScanOptions = {}): reado
     lineStarts: lineStartOffsets(text),
     rosterKeys: options.rosterKeys,
   };
-  return FIO_PATTERNS.reduce<ScanState>((state, spec) => scanSpec({ text, context, state, spec }), {
-    seen: new Set(),
-    matches: [],
-  }).matches;
+  const candidates = FIO_PATTERNS.flatMap((spec) => specMatches(text, context, spec));
+  return [...Map.groupBy(candidates, (item) => item.span).values()]
+    .flatMap((group) => group.slice(0, 1))
+    .map((item) => item.match);
 };

@@ -20,13 +20,37 @@ export const PI_ERROR_CODES = {
 export type PiErrorCode = (typeof PI_ERROR_CODES)[keyof typeof PI_ERROR_CODES];
 
 export interface PiError extends Error {
+  readonly name: "PiError";
   readonly code: PiErrorCode;
 }
 
 const PI_ERROR_CODE_SET: ReadonlySet<string> = new Set(Object.values(PI_ERROR_CODES));
 
-export const piError = (code: PiErrorCode, message: string): PiError =>
-  Object.assign(new Error(message), { name: "PiError", code });
+const piErrorPrototype = Object.create(Error.prototype, {
+  name: { value: "PiError" },
+}) as PiError;
+
+const piErrorCtor = function (code: PiErrorCode, message: string): PiError {
+  const error = Reflect.construct(Error, [message], piErrorCtor) as PiError;
+  Reflect.set(error, "code", code);
+  return error;
+};
+
+Reflect.set(piErrorCtor, "prototype", piErrorPrototype);
+Reflect.defineProperty(piErrorCtor, "name", { value: "PiError" });
+Reflect.defineProperty(piErrorPrototype, "constructor", {
+  value: piErrorCtor,
+  writable: true,
+  configurable: true,
+});
+
+export const PiError = piErrorCtor as unknown as {
+  new (code: PiErrorCode, message: string): PiError;
+  (code: PiErrorCode, message: string): PiError;
+  readonly prototype: PiError;
+};
+
+export const piError = (code: PiErrorCode, message: string): PiError => new PiError(code, message);
 
 export const isPiError = (value: unknown): value is PiError => {
   if (!(value instanceof Error) || value.name !== "PiError") {

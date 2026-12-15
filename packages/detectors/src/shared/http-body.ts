@@ -48,29 +48,29 @@ const abortable = <T>(
 };
 
 interface BodyReadState {
-  readonly chunks: readonly Uint8Array[];
-  readonly total: number;
+  readonly chunks: Uint8Array[];
+  total: number;
 }
 
-const EMPTY_READ: BodyReadState = { chunks: [], total: 0 };
-
 /** Streamed body → text, cancelling on overflow so an unbounded body is
- * never ingested whole. */
+ * never ingested whole. One shared chunks array per read: copying it per
+ * chunk is quadratic in the number of chunks. */
 const readStreamCapped = async (
   reader: ReadableStreamDefaultReader<Uint8Array>,
   options: CappedBodyOptions,
-  state: BodyReadState = EMPTY_READ,
+  state: BodyReadState,
 ): Promise<string> => {
   const { done, value } = await abortable(reader.read(), options.signal, options.abortError);
   if (done) {
     return Buffer.concat(state.chunks.map((chunk) => Buffer.from(chunk))).toString("utf8");
   }
-  const total = state.total + value.byteLength;
-  if (total > options.maxBytes) {
+  state.total += value.byteLength;
+  if (state.total > options.maxBytes) {
     await reader.cancel().catch(() => undefined);
     throw options.overflowError();
   }
-  return readStreamCapped(reader, options, { chunks: [...state.chunks, value], total });
+  state.chunks.push(value);
+  return readStreamCapped(reader, options, state);
 };
 
 /**
@@ -90,7 +90,7 @@ export const readCappedBody = async (
   }
   const reader = response.body.getReader();
   try {
-    return await readStreamCapped(reader, options);
+    return await readStreamCapped(reader, options, { chunks: [], total: 0 });
   } finally {
     reader.releaseLock();
   }

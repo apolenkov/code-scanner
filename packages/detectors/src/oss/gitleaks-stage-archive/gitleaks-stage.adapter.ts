@@ -126,20 +126,21 @@ const poolWorker = async <T>(
   request: PoolRunInput<T>,
   start: number,
 ): Promise<readonly { readonly index: number; readonly value: T }[]> => {
-  const step = async (
-    position: number,
-  ): Promise<readonly { readonly index: number; readonly value: T }[]> => {
-    if (request.pool.aborted || position >= request.indices.length) return [];
+  const collected: { readonly index: number; readonly value: T }[] = [];
+  const step = async (position: number): Promise<void> => {
+    if (request.pool.aborted || position >= request.indices.length) return;
     const index = request.indices[position] ?? 0;
     try {
       const value = await request.work(index);
-      return [{ index, value }, ...(await step(position + request.width))];
+      collected.push({ index, value });
     } catch (error) {
       if (!request.stop.signal.aborted) request.stop.abort(error);
-      return [];
+      return;
     }
+    await step(position + request.width);
   };
-  return step(start);
+  await step(start);
+  return collected;
 };
 
 /** Runs `work` over the given index list, `width` at a time. No new
@@ -184,19 +185,18 @@ interface TwinSplit {
  * staged name, and the rest (twins of an earlier path) in input order. Twins
  * would race for the same staging leaf — on a case-insensitive volume, or
  * when a rename makes `x.docx` and a tracked `x.docx.zip` share one. */
-const splitTwins = (paths: readonly string[]): TwinSplit =>
-  paths.reduce<{ readonly seen: ReadonlySet<string> } & TwinSplit>(
-    (state, path, index) => {
-      const key = foldKey(stagedName(path, undefined));
-      const duplicate = state.seen.has(key);
-      return {
-        seen: new Set([...state.seen, key]),
-        leaders: duplicate ? state.leaders : [...state.leaders, index],
-        twins: duplicate ? [...state.twins, index] : state.twins,
-      };
-    },
-    { seen: new Set(), leaders: [], twins: [] },
-  );
+const splitTwins = (paths: readonly string[]): TwinSplit => {
+  const keys = paths.map((path) => foldKey(stagedName(path, undefined)));
+  const indices = paths.map((_, index) => index);
+  const groups = Map.groupBy(indices, (index) => keys[index] ?? "");
+  const leaders = [...groups.values()].flatMap((group) => {
+    const [first] = group;
+    return first === undefined ? [] : [first];
+  });
+  const leaderSet = new Set(leaders);
+  const twins = indices.filter((index) => !leaderSet.has(index));
+  return { leaders, twins };
+};
 
 export interface StageTrackedInput {
   readonly repoRoot: string;
