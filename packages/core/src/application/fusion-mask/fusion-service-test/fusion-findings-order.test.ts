@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { fuseFindings } from "../../fusion.service.js";
-import { finding } from "./helper-1.fixture.js";
+import { finding } from "./fusion-findings.fixture.js";
 
-describe("fuseFindings boundaries (part 3)", () => {
+describe("fuseFindings output ordering", () => {
   it("orders output by path, then kind, then start line", () => {
     const out = fuseFindings([
       finding({

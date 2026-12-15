@@ -16,7 +16,7 @@ import {
   PROVENANCE_CONTEXT,
   PROVENANCE_RAW,
   VALID_RAW,
-} from "./fusion-service-test/helper-1.fixture.js";
+} from "./fusion-service-test/fusion-findings.fixture.js";
 
 describe("severityFor", () => {
   it("maps kind to its base severity (spec: credential/marker high, domain medium, name/agw low)", () => {
@@ -62,7 +62,7 @@ describe("normalizeFinding", () => {
   });
 });
 
-describe("normalizeFinding (part 2)", () => {
+describe("normalizeFinding allowlist sanitization", () => {
   it("does not expose an unsupported engine id from raw detector output", () => {
     const unsafeRaw = {
       ...NORMALIZE_RAW,
@@ -94,7 +94,7 @@ describe("normalizeFinding (part 2)", () => {
   });
 });
 
-describe("normalizeFinding (part 3)", () => {
+describe("normalizeFinding excerpt masking", () => {
   it("masks the excerpt by default and keeps it raw under reveal", () => {
     const masked = normalizeFinding(NORMALIZE_RAW, {
       path: "src/config.ts",
@@ -112,7 +112,7 @@ describe("normalizeFinding (part 3)", () => {
   });
 });
 
-describe("normalizeFinding (part 4)", () => {
+describe("normalizeFinding spanless identity", () => {
   it("computes the file-level id (startLine 0) and omits span for spanless input", () => {
     const spanless: RawFindingInput = {
       kind: NORMALIZE_RAW.kind,
@@ -132,7 +132,7 @@ describe("normalizeFinding (part 4)", () => {
   });
 });
 
-describe("normalizeFinding (part 5)", () => {
+describe("normalizeFinding detectorVersion clamping", () => {
   it.each([
     ["a control character", "v1\ninjected"],
     ["a non-ASCII payload", "versión☃"],
@@ -160,7 +160,7 @@ describe("fuseFindings", () => {
   });
 });
 
-describe("fuseFindings (part 2)", () => {
+describe("fuseFindings confirming detectors", () => {
   it("merges two detectors confirming the same span (spec scenario)", () => {
     const oss = finding({
       detectors: ["oss"],
@@ -193,7 +193,7 @@ describe("fuseFindings (part 2)", () => {
   });
 });
 
-describe("fuseFindings (part 3)", () => {
+describe("fuseFindings engine provenance union", () => {
   it("unions known engines in sorted order without guessing missing provenance", () => {
     const gitleaks = finding({
       engines: ["gitleaks"],
@@ -213,7 +213,7 @@ describe("fuseFindings (part 3)", () => {
   });
 });
 
-describe("fuseFindings (part 4)", () => {
+describe("fuseFindings rule id preservation", () => {
   it("preserves a single safe rule ID and omits conflicting IDs", () => {
     const base = finding({
       kind: "internal-domain",
@@ -235,7 +235,7 @@ describe("fuseFindings (part 4)", () => {
   });
 });
 
-describe("fuseFindings (part 5)", () => {
+describe("fuseFindings non-merging boundaries", () => {
   it("does not merge different kinds on the same span", () => {
     const person = finding({ kind: "person-name" });
     const marker = finding({
@@ -258,7 +258,7 @@ describe("fuseFindings (part 5)", () => {
   });
 });
 
-describe("fuseFindings (part 6)", () => {
+describe("fuseFindings touching and chained spans", () => {
   it("merges touching spans and unions the span (inclusive bounds)", () => {
     const first = finding({ span: { startLine: 1, endLine: 3 } });
     const second = finding({
@@ -282,7 +282,7 @@ describe("fuseFindings (part 6)", () => {
   });
 });
 
-describe("fuseFindings (part 7)", () => {
+describe("fuseFindings spanless clusters", () => {
   it("merges spanless findings of the same kind+file (file-level)", () => {
     const result = fuseFindings([
       finding({ detectors: ["oss"] }),
@@ -304,7 +304,7 @@ describe("fuseFindings (part 7)", () => {
   });
 });
 
-describe("fuseFindings (part 8)", () => {
+describe("fuseFindings file paths and severity bounds", () => {
   it("never merges findings from different files", () => {
     const result = fuseFindings([
       finding({ paths: ["src/a.ts"], span: { startLine: 1, endLine: 1 } }),
@@ -336,7 +336,7 @@ describe("fuseFindings (part 8)", () => {
   });
 });
 
-describe("fuseFindings (part 9)", () => {
+describe("fuseFindings excerpt selection and determinism", () => {
   it("keeps the longest excerpt, tie-broken deterministically", () => {
     const result = fuseFindings([
       finding({ excerpt: "aa…bb [10]" }),
@@ -366,7 +366,7 @@ describe("fuseFindings (part 9)", () => {
   });
 });
 
-describe("fuseFindings (part 10)", () => {
+describe("fuseFindings input immutability and contract rejection", () => {
   it("does not mutate the input array or findings", () => {
     const input = [
       finding({ span: { startLine: 1, endLine: 2 } }),
@@ -383,7 +383,7 @@ describe("fuseFindings (part 10)", () => {
   });
 });
 
-describe("fuseFindings (part 11)", () => {
+describe("fuseFindings duplicate piReviews resolution", () => {
   it("resolves duplicate piReviews sourceIds to the cautious verdict, order-free", () => {
     const confirmed = finding({
       detectors: ["oss"],
@@ -488,7 +488,7 @@ describe("fuseFindings boundaries", () => {
   });
 });
 
-describe("fuseFindings boundaries (part 2)", () => {
+describe("fuseFindings boundary optional provenance and excerpt", () => {
   it("omits engines and piReviews from a merge that has none", () => {
     const [merged] = fuseFindings([
       finding({ id: "a", span: { startLine: 1, endLine: 2 } }),
