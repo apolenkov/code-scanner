@@ -17,33 +17,33 @@ interface LogLine {
 }
 
 /** Collapse consecutive repeats: same name and detail share one line. */
-const dedupePhases = (phases: readonly StampedPhase[]): readonly LogLine[] =>
-  phases.reduce<readonly LogLine[]>((lines, phase) => {
-    // `.at(-1)` types the miss as undefined (unlike indexing), so the
-    // optional chain below is load-bearing, not lint noise.
-    const last = lines.at(-1);
-    if (last?.name === phase.name && last.detail === phase.detail) {
-      return [
-        ...lines.slice(0, -1),
-        {
-          ...last,
-          count: last.count + 1,
-          at: phase.at,
-        },
-      ];
+const dedupePhases = (phases: readonly StampedPhase[]): readonly LogLine[] => {
+  const starts = phases
+    .map((phase, index) => {
+      const previous = phases[index - 1];
+      return index === 0 || previous?.name !== phase.name || previous.detail !== phase.detail
+        ? index
+        : -1;
+    })
+    .filter((index) => index >= 0);
+  return starts.flatMap((start, position) => {
+    const first = phases[start];
+    if (first === undefined) {
+      return [];
     }
+    const end = starts[position + 1] ?? phases.length;
+    const run = phases.slice(start, end);
     return [
-      ...lines,
       {
-        key: String(phase.seq),
-        name: phase.name,
-        ...(phase.detail === undefined ? {} : { detail: phase.detail }),
-        at: phase.at,
-        count: 1,
+        key: String(first.seq),
+        name: first.name,
+        ...(first.detail === undefined ? {} : { detail: first.detail }),
+        at: run.at(-1)?.at ?? first.at,
+        count: run.length,
       },
     ];
-  }, []);
-
+  });
+};
 const useAutoscroll = (
   phases: readonly StampedPhase[],
   paused: boolean,

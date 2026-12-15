@@ -66,11 +66,6 @@ interface TreeFinding {
   readonly severity: string;
 }
 
-const NO_SEVERITY: SeverityCounts = { high: 0, medium: 0, low: 0 };
-
-const isSeverityKey = (value: string): value is keyof SeverityCounts =>
-  value === "high" || value === "medium" || value === "low";
-
 /** Tree entries from catalog rows: severity comes from the findings
  * catalog by path (an `error` file carries no finding ids), coverage
  * from the row verdict. */
@@ -78,14 +73,14 @@ interface SeverityEntry {
   readonly severity: string;
 }
 
-const severityOf = (entries: readonly SeverityEntry[]): SeverityCounts =>
-  entries.reduce<SeverityCounts>(
-    (counts, entry) =>
-      isSeverityKey(entry.severity)
-        ? { ...counts, [entry.severity]: counts[entry.severity] + 1 }
-        : counts,
-    { ...NO_SEVERITY },
-  );
+const severityOf = (entries: readonly SeverityEntry[]): SeverityCounts => {
+  const grouped = Map.groupBy(entries, (entry) => entry.severity);
+  return {
+    high: grouped.get("high")?.length ?? 0,
+    medium: grouped.get("medium")?.length ?? 0,
+    low: grouped.get("low")?.length ?? 0,
+  };
+};
 
 const entryFor = (file: TreeFileRow, entries: readonly SeverityEntry[]): FileTreeEntry => {
   const streams = file.streams ?? {};
