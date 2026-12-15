@@ -11,22 +11,27 @@ export interface ErrorType<Args extends readonly unknown[], E extends Error> {
 export const defineErrorType = <Args extends readonly unknown[], E extends Error>(
   name: string,
   build: (args: Args, make: (message: string, options?: ErrorOptions) => E) => E,
-  basePrototype: object = Error.prototype,
+  ...rest: [basePrototype?: object, constructorName?: string]
 ): ErrorType<Args, E> => {
+  const basePrototype = rest[0] ?? Error.prototype;
+  const constructorName = rest[1] ?? name;
   const prototype = Object.create(basePrototype) as E;
-  const marker = function (): void {
-    throw new Error(`use ${name} as a constructor or factory`);
-  };
   const make = (message: string, options?: ErrorOptions): E =>
-    Reflect.construct(Error, options === undefined ? [message] : [message, options], proxy) as E;
+    Reflect.construct(
+      Error,
+      options === undefined ? [message] : [message, options],
+      errorType,
+    ) as E;
   const construct = (args: Args): E => Object.assign(build(args, make), { name });
-  const proxy = new Proxy(marker, {
-    get: (target, property): unknown =>
-      property === "prototype"
-        ? prototype
-        : (target as unknown as Record<PropertyKey, unknown>)[property],
-    apply: (_target, _thisArg, args): unknown => construct(args as unknown as Args),
-    construct: (_target, args): object => construct(args as unknown as Args),
+  const errorType = function (...args: Args): E {
+    return construct(args);
+  };
+  Reflect.defineProperty(errorType, "prototype", { value: prototype });
+  Reflect.defineProperty(errorType, "name", { value: constructorName });
+  Reflect.defineProperty(prototype, "constructor", {
+    value: errorType,
+    writable: true,
+    configurable: true,
   });
-  return proxy as unknown as ErrorType<Args, E>;
+  return errorType as unknown as ErrorType<Args, E>;
 };

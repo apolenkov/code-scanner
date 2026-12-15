@@ -42,6 +42,12 @@ const queueErrorCtor = function (code: ScanQueueError["code"]): ScanQueueError {
 };
 
 Reflect.set(queueErrorCtor, "prototype", queueErrorPrototype);
+Reflect.defineProperty(queueErrorCtor, "name", { value: "ScanQueueError" });
+Reflect.defineProperty(queueErrorPrototype, "constructor", {
+  value: queueErrorCtor,
+  writable: true,
+  configurable: true,
+});
 
 export const ScanQueueError = queueErrorCtor as unknown as {
   new (code: ScanQueueError["code"]): ScanQueueError;

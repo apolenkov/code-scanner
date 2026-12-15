@@ -169,7 +169,7 @@ const scanRowsApi = (db: DatabaseSync, stmts: ScanRowStatements) => ({
   // database (spec dashboard-history).
   backupTo: (file: string) => backup(db, file).then(() => undefined),
   close: () => {
-    if (db.isOpen) db.close();
+    db.close();
   },
 });
 

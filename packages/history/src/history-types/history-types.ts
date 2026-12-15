@@ -57,6 +57,12 @@ const ownershipErrorCtor = function (): HistoryOwnershipError {
 };
 
 Reflect.set(ownershipErrorCtor, "prototype", ownershipErrorPrototype);
+Reflect.defineProperty(ownershipErrorCtor, "name", { value: "HistoryOwnershipError" });
+Reflect.defineProperty(ownershipErrorPrototype, "constructor", {
+  value: ownershipErrorCtor,
+  writable: true,
+  configurable: true,
+});
 
 export const HistoryOwnershipError = ownershipErrorCtor as unknown as {
   new (): HistoryOwnershipError;

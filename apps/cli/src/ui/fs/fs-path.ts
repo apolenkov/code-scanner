@@ -16,6 +16,7 @@ const UiFsError = defineErrorType<[code: string, message: string, status: number
   ([code, message, status], make) =>
     Object.assign(make(message), { code, status, details: undefined }),
   UiApiError.prototype,
+  "UiFsError",
 );
 
 export const outsideHome = (): never => {

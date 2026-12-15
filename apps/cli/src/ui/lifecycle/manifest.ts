@@ -42,10 +42,12 @@ const invalidEntry = (entry: TrackedManifestEntry, duplicate: boolean): boolean 
   );
 };
 
-const duplicatePaths = (entries: readonly TrackedManifestEntry[]): ReadonlySet<string> => {
-  const paths = entries.map((entry) => entry.path);
-  return new Set(paths.filter((path, index) => paths.indexOf(path) !== index));
-};
+const duplicatePaths = (entries: readonly TrackedManifestEntry[]): ReadonlySet<string> =>
+  new Set(
+    [...Map.groupBy(entries, (entry) => entry.path)]
+      .filter(([, grouped]) => grouped.length > 1)
+      .map(([path]) => path),
+  );
 
 export const manifestEntriesForTarget = (
   targetDir: string,

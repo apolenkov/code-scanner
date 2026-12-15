@@ -52,14 +52,15 @@ const requireQueue = (
   return queue;
 };
 
+type QueueHandle = NonNullable<NonNullable<UiRouteContext["runManager"]>["queue"]>;
+
 const dispatchAction = async (
   action: QueueAction,
   input: QueueRouteInput,
-  ticketId: string,
+  queue: QueueHandle,
 ): Promise<void> => {
   const { ctx, req, res } = input;
-  const queue = requireQueue(ctx);
-  res.setHeader("cache-control", "no-store");
+  const ticketId = input.segments[2] ?? "";
   if (action === "snapshot") {
     sendUiJson(res, HTTP_OK, queue.snapshot());
     return;
@@ -74,11 +75,13 @@ const dispatchAction = async (
 };
 
 export const dispatchQueueRoute = async (input: QueueRouteInput): Promise<void> => {
-  const { segments } = input;
+  const { ctx, res, segments } = input;
+  const queue = requireQueue(ctx);
+  res.setHeader("cache-control", "no-store");
   const shape = routeShape(segments);
   const action = actionOf(input.req.method, shape);
   if (action !== undefined) {
-    await dispatchAction(action, input, segments[2] ?? "");
+    await dispatchAction(action, input, queue);
     return;
   }
   if (shape.collection || shape.ticket || shape.cancel) {

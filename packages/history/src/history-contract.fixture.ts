@@ -22,10 +22,14 @@ export const dbPathIn = (dir: string): string => join(dir, "history.db");
 
 export const openStore = (dbPath: string, now?: () => number): HistoryStore => {
   const store = now === undefined ? openHistory(dbPath) : openHistory(dbPath, { now });
-  onTestFinished(() => {
+  const state = { closed: false };
+  const close = (): void => {
+    if (state.closed) return;
     store.close();
-  });
-  return store;
+    Reflect.set(state, "closed", true);
+  };
+  onTestFinished(close);
+  return { ...store, close };
 };
 
 export const finding = (over: Partial<Finding> = {}): Finding => ({

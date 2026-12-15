@@ -21,10 +21,14 @@ export const tempDir = (prefix = "code-scanner-history-test-"): string => {
 
 export const openStore = (dbPath: string): HistoryStore => {
   const store = openHistory(dbPath);
-  onTestFinished(() => {
+  const state = { closed: false };
+  const close = (): void => {
+    if (state.closed) return;
     store.close();
-  });
-  return store;
+    Reflect.set(state, "closed", true);
+  };
+  onTestFinished(close);
+  return { ...store, close };
 };
 
 export const finding = (over: Partial<Finding> = {}): Finding => ({

@@ -57,7 +57,7 @@ interface GateCacheEntry {
   readonly extras: GateExtras;
 }
 type GatesCache = MutableMap<string, GateCacheEntry>;
-const gatesCaches = createMutableMap<UiRouteContext, GatesCache>();
+const gatesCaches = new WeakMap<UiRouteContext, GatesCache>();
 
 const gatesCacheFor = (ctx: UiRouteContext): GatesCache => {
   const existing = gatesCaches.get(ctx);

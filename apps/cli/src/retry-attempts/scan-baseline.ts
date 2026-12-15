@@ -214,7 +214,10 @@ export const warnBaselineInsideTree = async (args: ScanArgs, io: Io): Promise<vo
   const paths = [args.baselinePath, args.writeBaselinePath].filter(
     (path): path is string => path !== undefined,
   );
-  await Promise.all(paths.map((path) => warnBaselinePath(path, target, io)));
+  await paths.reduce<Promise<void>>(
+    (chain, path) => chain.then(() => warnBaselinePath(path, target, io)),
+    Promise.resolve(),
+  );
 };
 
 interface RecordBaselineInput {
