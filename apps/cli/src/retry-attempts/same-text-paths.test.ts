@@ -50,6 +50,29 @@ afterAll(async () => {
   });
 });
 
+/** Runs the real CLI on a fresh repository and returns the exit code and finding paths. */
+const scanRepo = async (
+  repo: string,
+  out: string,
+): Promise<{ readonly code: number; readonly paths: readonly (readonly string[])[] }> => {
+  const errors = createMutableArray<string>();
+  const io: Io = {
+    out: () => undefined,
+    err: (chunk) => errors.push(chunk),
+    env: {
+      PATH: process.env.PATH,
+      CODESCAN_HISTORY_PATH: join(dataDir.get(), "history.db"),
+    },
+    isTty: false,
+  };
+  const code = await main(["scan", repo, "--out", out], io);
+  if (code === 2) throw new Error(errors.join(""));
+  const report = JSON.parse(await readFile(join(out, "findings.json"), "utf8")) as {
+    readonly findings: readonly { readonly paths: string[] }[];
+  };
+  return { code, paths: report.findings.map((finding) => finding.paths) };
+};
+
 /** Scans a fresh repository holding `text` under every name. */
 const scan = async (
   names: readonly string[],
@@ -69,12 +92,10 @@ const scan = async (
     ["init", "-q"],
     ["add", "-f", "."],
   ].forEach((args) => {
-    {
-      execFileSync("/usr/bin/git", args, { cwd: repo, stdio: "ignore" });
-    }
+    execFileSync("/usr/bin/git", args, { cwd: repo, stdio: "ignore" });
   });
   const out = join(root, "out");
-  return splitStep0001(repo, out);
+  return scanRepo(repo, out);
 };
 
 describe.runIf(hasGitleaks)("same text under a name gitleaks skips", () => {
@@ -101,25 +122,3 @@ describe.runIf(hasGitleaks)("same text under a name gitleaks skips", () => {
     });
   });
 });
-
-async function splitStep0001(
-  repo: string,
-  out: string,
-): Promise<{ readonly code: number; readonly paths: readonly (readonly string[])[] }> {
-  const errors = createMutableArray<string>();
-  const io: Io = {
-    out: () => undefined,
-    err: (chunk) => errors.push(chunk),
-    env: {
-      PATH: process.env.PATH,
-      CODESCAN_HISTORY_PATH: join(dataDir.get(), "history.db"),
-    },
-    isTty: false,
-  };
-  const code = await main(["scan", repo, "--out", out], io);
-  if (code === 2) throw new Error(errors.join(""));
-  const report = JSON.parse(await readFile(join(out, "findings.json"), "utf8")) as {
-    readonly findings: readonly { readonly paths: string[] }[];
-  };
-  return { code, paths: report.findings.map((finding) => finding.paths) };
-}

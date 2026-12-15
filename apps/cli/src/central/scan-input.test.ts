@@ -17,11 +17,6 @@ const base = {
 } as const;
 
 describe("centralScanInput", () => {
-  caseStep0001();
-  caseStep0002();
-});
-
-function caseStep0001(): void {
   it("builds one record for CLI and UI when no deadline is set", () => {
     expect(centralScanInput(base)).toEqual({
       targetDir: "/repo",
@@ -34,9 +29,7 @@ function caseStep0001(): void {
       request: fingerprint.request,
     });
   });
-}
 
-function caseStep0002(): void {
   it("omits headSha when unknown and adds the UI deadline to the request", () => {
     const record = centralScanInput({
       ...base,
@@ -49,4 +42,4 @@ function caseStep0002(): void {
       deadlineAt: "2026-01-01T00:00:00Z",
     });
   });
-}
+});

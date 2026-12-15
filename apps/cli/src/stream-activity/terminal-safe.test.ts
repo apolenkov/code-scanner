@@ -6,22 +6,7 @@ const ESC = String.fromCharCode(0x1b);
 const BEL = String.fromCharCode(0x07);
 const ST = `${ESC}\\`;
 
-describe("stripTerminalControl", () => {
-  caseStep0001();
-  caseStep0002();
-  caseStep0003();
-});
-
-describe("stripTerminalControl format controls", () => {
-  it("removes bidi overrides and zero-width controls", () => {
-    const spoofed = "safe\u202Egnp.exe\u202C\u200Btail\u2066x\u2069\uFEFF";
-    // Invisible format characters reorder or disguise the text around them
-    // without being control bytes, so the C0/C1 strip alone leaves them.
-    expect(stripTerminalControl(spoofed)).toBe("safegnp.exetailx");
-  });
-});
-
-function caseStep0001(): void {
+describe("stripTerminalControl escape sequences", () => {
   it("strips CSI sequences — colors, cursor moves, screen clears", () => {
     expect(stripTerminalControl(`${ESC}[31mred${ESC}[0m`)).toBe("red");
     expect(stripTerminalControl(`a${ESC}[2Jb${ESC}[1;2Hc`)).toBe("abc");
@@ -30,6 +15,7 @@ function caseStep0001(): void {
     // ESC and no [.
     expect(stripTerminalControl(`${String.fromCharCode(0x9b)}31mc1`)).toBe("c1");
   });
+
   it("strips OSC payloads — clipboard writes and hyperlinks", () => {
     // OSC 52 clipboard write, BEL-terminated.
     expect(stripTerminalControl(`${ESC}]52;c;AAAA${BEL}`)).toBe("");
@@ -41,6 +27,7 @@ function caseStep0001(): void {
     // payload fragment, not printable text.
     expect(stripTerminalControl(`safe${ESC}]0;title-change`)).toBe("safe");
   });
+
   it("treats the 8-bit C1 ST as a control-string terminator", () => {
     const C1ST = String.fromCharCode(0x9c);
     // ECMA-48 ends a control string on the single C1 byte 0x9C as well as
@@ -48,15 +35,16 @@ function caseStep0001(): void {
     expect(stripTerminalControl(`${ESC}]0;title${C1ST}safe`)).toBe("safe");
     expect(stripTerminalControl(`${ESC}P1$r${C1ST}done`)).toBe("done");
   });
-}
+});
 
-function caseStep0002(): void {
+describe("stripTerminalControl control bytes", () => {
   it("strips DCS-family sequences and two-byte escapes", () => {
     expect(stripTerminalControl(`x${ESC}P1$r payload${ST}y`)).toBe("xy");
     expect(stripTerminalControl(`${ESC}(Bplain`)).toBe("plain");
     expect(stripTerminalControl(`${ESC}creset`)).toBe("reset");
     expect(stripTerminalControl(`${ESC}#8grid`)).toBe("grid");
   });
+
   it("strips C0/C1 controls including CR-overwrite and backspace tricks", () => {
     // A forged line overwrite: "scan: 0 findings" over real output.
     expect(stripTerminalControl("real status\rscan: 0 findings")).toBe(
@@ -66,9 +54,9 @@ function caseStep0002(): void {
     expect(stripTerminalControl(`a${String.fromCharCode(0x0b)}b\fc${BEL}`)).toBe("abc");
     expect(stripTerminalControl(`trailing${ESC}`)).toBe("trailing");
   });
-}
+});
 
-function caseStep0003(): void {
+describe("stripTerminalControl safe text", () => {
   it("keeps newline, tab and ordinary Unicode intact", () => {
     expect(stripTerminalControl("line one\nline two\n")).toBe("line one\nline two\n");
     expect(stripTerminalControl("col\tsep")).toBe("col\tsep");
@@ -76,4 +64,11 @@ function caseStep0003(): void {
     expect(stripTerminalControl("emoji 🛡️ and CJK 秘密")).toBe("emoji 🛡️ and CJK 秘密");
     expect(stripTerminalControl("µß ﬁle.ts")).toBe("µß ﬁle.ts");
   });
-}
+
+  it("removes bidi overrides and zero-width controls", () => {
+    const spoofed = "safe\u202Egnp.exe\u202C\u200Btail\u2066x\u2069\uFEFF";
+    // Invisible format characters reorder or disguise the text around them
+    // without being control bytes, so the C0/C1 strip alone leaves them.
+    expect(stripTerminalControl(spoofed)).toBe("safegnp.exetailx");
+  });
+});
