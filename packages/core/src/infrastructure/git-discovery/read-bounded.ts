@@ -14,19 +14,27 @@ export interface NotBoundedFileError extends Error {
   readonly name: "NotBoundedFileError";
 }
 
-const notBoundedFileErrorPrototype = Object.create(Error.prototype) as NotBoundedFileError;
 const notBoundedFileErrorMarker = function (): void {
   throw new Error("use notBoundedFileError()");
 };
 const notBoundedFileErrorType: typeof notBoundedFileErrorMarker = new Proxy(
   notBoundedFileErrorMarker,
   {
-    get: (target, property): unknown =>
-      property === "prototype"
-        ? notBoundedFileErrorPrototype
-        : (target as unknown as Record<PropertyKey, unknown>)[property],
+    get: (target, property): unknown => {
+      if (property === "prototype") return notBoundedFileErrorPrototype;
+      if (property === "name") return "NotBoundedFileError";
+      return (target as unknown as Record<PropertyKey, unknown>)[property];
+    },
   },
 );
+const notBoundedFileErrorPrototype = Object.create(Error.prototype, {
+  constructor: {
+    value: notBoundedFileErrorType,
+    writable: true,
+    enumerable: false,
+    configurable: true,
+  },
+}) as NotBoundedFileError;
 
 export const NotBoundedFileError = notBoundedFileErrorType;
 

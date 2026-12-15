@@ -9,8 +9,6 @@ import type { FileHandle } from "node:fs/promises";
 import { access, chmod, mkdir, open, rename, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { createStateCell } from "../../application/scan-stream-control/state-cell.js";
-
 const CACHE_FILE_MODE = 0o600;
 const CACHE_DIR_MODE = 0o700;
 const CACHE_FILE_SUFFIX = ".json";
@@ -77,11 +75,10 @@ export type CacheWarn = (message: string) => void;
 /** Forward each distinct notice once per store: every flush re-checks the dir. */
 export const warnOnce = (warn: CacheWarn | undefined): CacheWarn | undefined => {
   if (warn === undefined) return undefined;
-  const sent = createStateCell<ReadonlySet<string>>(new Set());
+  const sent = new Set<string>();
   return (message) => {
-    const seen = sent.get();
-    if (seen.has(message)) return;
-    sent.set(new Set([...seen, message]));
+    if (sent.has(message)) return;
+    sent.add(message);
     warn(message);
   };
 };

@@ -67,16 +67,24 @@ export interface GitDiscoveryError extends Error {
   readonly code: GitDiscoveryErrorCode;
 }
 
-const gitDiscoveryErrorPrototype = Object.create(Error.prototype) as GitDiscoveryError;
 const gitDiscoveryErrorMarker = function (): void {
   throw new Error("use gitDiscoveryError()");
 };
 const gitDiscoveryErrorType: typeof gitDiscoveryErrorMarker = new Proxy(gitDiscoveryErrorMarker, {
-  get: (target, property): unknown =>
-    property === "prototype"
-      ? gitDiscoveryErrorPrototype
-      : (target as unknown as Record<PropertyKey, unknown>)[property],
+  get: (target, property): unknown => {
+    if (property === "prototype") return gitDiscoveryErrorPrototype;
+    if (property === "name") return "GitDiscoveryError";
+    return (target as unknown as Record<PropertyKey, unknown>)[property];
+  },
 });
+const gitDiscoveryErrorPrototype = Object.create(Error.prototype, {
+  constructor: {
+    value: gitDiscoveryErrorType,
+    writable: true,
+    enumerable: false,
+    configurable: true,
+  },
+}) as GitDiscoveryError;
 
 export const GitDiscoveryError = gitDiscoveryErrorType;
 

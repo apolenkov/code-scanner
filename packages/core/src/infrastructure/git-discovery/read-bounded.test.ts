@@ -28,6 +28,7 @@ describe("readBoundedText", () => {
     const error = await readBoundedText(path, 8, MESSAGE).catch((error_: unknown) => error_);
     expect(error).toBeInstanceOf(NotBoundedFileError);
     expect((error as Error).message).toBe(MESSAGE);
+    expect((error as Error).constructor.name).toBe("NotBoundedFileError");
   });
 
   it("rejects a symlink and a FIFO without hanging", async () => {

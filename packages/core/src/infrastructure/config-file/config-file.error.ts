@@ -10,16 +10,24 @@ export interface ConfigFileError extends Error {
   readonly key: string;
 }
 
-const configFileErrorPrototype = Object.create(Error.prototype) as ConfigFileError;
 const configFileErrorMarker = function (): void {
   throw new Error("use configFileError()");
 };
 const configFileErrorType: typeof configFileErrorMarker = new Proxy(configFileErrorMarker, {
-  get: (target, property): unknown =>
-    property === "prototype"
-      ? configFileErrorPrototype
-      : (target as unknown as Record<PropertyKey, unknown>)[property],
+  get: (target, property): unknown => {
+    if (property === "prototype") return configFileErrorPrototype;
+    if (property === "name") return "ConfigFileError";
+    return (target as unknown as Record<PropertyKey, unknown>)[property];
+  },
 });
+const configFileErrorPrototype = Object.create(Error.prototype, {
+  constructor: {
+    value: configFileErrorType,
+    writable: true,
+    enumerable: false,
+    configurable: true,
+  },
+}) as ConfigFileError;
 
 export const ConfigFileError = configFileErrorType;
 

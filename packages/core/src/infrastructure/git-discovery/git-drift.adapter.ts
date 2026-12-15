@@ -91,9 +91,9 @@ interface StatusClasses {
 }
 
 interface StatusState {
-  readonly skipNext: boolean;
-  readonly deleted: ReadonlySet<string>;
-  readonly changed: ReadonlySet<string>;
+  readonly deleted: Set<string>;
+  readonly changed: Set<string>;
+  skipNext: boolean;
 }
 
 const isDeletedStatus = (indexCode: string, worktreeCode: string): boolean =>
@@ -105,7 +105,12 @@ const isModifiedStatus = (indexCode: string, worktreeCode: string): boolean =>
 const hasSecondField = (indexCode: string, worktreeCode: string): boolean =>
   SECOND_FIELD_STATUS_CODES.has(indexCode) || SECOND_FIELD_STATUS_CODES.has(worktreeCode);
 
-const parseStatusRecord = (record: string, state: StatusState): StatusState => {
+const recordStatus = (record: string, state: StatusState): void => {
+  if (state.skipNext) {
+    state.skipNext = false;
+    return;
+  }
+  if (record.length === 0) return;
   const match = STATUS_RECORD_PATTERN.exec(record);
   if (match === null) {
     throw unparseableRecord("status", record);
@@ -114,30 +119,20 @@ const parseStatusRecord = (record: string, state: StatusState): StatusState => {
   const statusPath = path ?? "";
   const indexCode = xy?.[0] ?? " ";
   const worktreeCode = xy?.[1] ?? " ";
-  const skipNext = hasSecondField(indexCode, worktreeCode);
   if (isDeletedStatus(indexCode, worktreeCode)) {
-    return { ...state, skipNext, deleted: new Set([...state.deleted, statusPath]) };
+    state.deleted.add(statusPath);
+  } else if (isModifiedStatus(indexCode, worktreeCode)) {
+    state.changed.add(statusPath);
   }
-  if (isModifiedStatus(indexCode, worktreeCode)) {
-    return { ...state, skipNext, changed: new Set([...state.changed, statusPath]) };
-  }
-  return { ...state, skipNext };
-};
-
-const parseStatusStep = (state: StatusState, record: string): StatusState => {
-  if (state.skipNext) {
-    return { ...state, skipNext: false };
-  }
-  if (record.length === 0) {
-    return state;
-  }
-  return parseStatusRecord(record, state);
+  state.skipNext = hasSecondField(indexCode, worktreeCode);
 };
 
 const parseStatusOutput = (stdout: string): StatusClasses => {
-  const initial: StatusState = { skipNext: false, deleted: new Set(), changed: new Set() };
-  const final = stdout.split(RECORD_SEPARATOR).reduce(parseStatusStep, initial);
-  return { deleted: final.deleted, changed: final.changed };
+  const state: StatusState = { deleted: new Set(), changed: new Set(), skipNext: false };
+  stdout.split(RECORD_SEPARATOR).forEach((record) => {
+    recordStatus(record, state);
+  });
+  return { deleted: state.deleted, changed: state.changed };
 };
 
 const targetStatus = async (exec: ExecFileFn, targetDir: string): Promise<StatusClasses> => {

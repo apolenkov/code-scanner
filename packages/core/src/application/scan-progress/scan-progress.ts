@@ -11,7 +11,6 @@ import type {
   StreamCoverage,
   StreamStatus,
 } from "../scan-stream-control/scan-types.js";
-import { createStateCell } from "../scan-stream-control/state-cell.js";
 
 /** Progress accounting and stream-key helpers for runScan resume state. */
 
@@ -91,12 +90,28 @@ export interface ProgressTracker {
   readonly complete: (scan: GroupScan) => ScanProgress;
 }
 
-const zeroCoverage = (): StreamCoverage => ({ checked: 0, skipped: 0, errors: 0 });
+interface Counter {
+  checked: number;
+  skipped: number;
+  errors: number;
+}
+
+interface TrackerState {
+  readonly counters: Map<DetectorId, Counter>;
+  readonly groupStatuses: Map<string, Map<DetectorId, StreamStatus>>;
+  readonly piDecided: Set<string>;
+  done: number;
+  total: number;
+  phase: ScanPhase;
+  files?: number;
+}
+
+const zeroCounter = (): Counter => ({ checked: 0, skipped: 0, errors: 0 });
 
 /** Snapshots are frozen copies: a consumer may keep any of them and
  * later completions must not reach back into it. */
 const emitProgress = (
-  state: ProgressState,
+  state: TrackerState,
   onProgress: ((progress: ScanProgress) => void) | undefined,
 ): ScanProgress => {
   const perStream = Object.fromEntries(
@@ -114,64 +129,38 @@ const emitProgress = (
   return snapshot;
 };
 
-interface ProgressState {
-  readonly counters: ReadonlyMap<DetectorId, StreamCoverage>;
-  readonly groupStatuses: ReadonlyMap<string, ReadonlyMap<DetectorId, StreamStatus>>;
-  readonly piDecided: ReadonlySet<string>;
-  readonly done: number;
-  readonly total: number;
-  readonly phase: ScanPhase;
-  readonly files?: number;
-}
-
-const bumpCoverage = (
-  counter: StreamCoverage,
-  status: StreamStatus,
-  files: number,
-): StreamCoverage => {
-  if (status === "checked") return { ...counter, checked: counter.checked + files };
-  if (status === "error") return { ...counter, errors: counter.errors + files };
-  return { ...counter, skipped: counter.skipped + files };
+const bumpCounter = (counter: Counter, status: StreamStatus, files: number): void => {
+  if (status === "checked") {
+    counter.checked += files;
+    return;
+  }
+  if (status === "error") {
+    counter.errors += files;
+    return;
+  }
+  counter.skipped += files;
 };
 
 interface StatusUpdateRequest {
-  readonly state: ProgressState;
+  readonly state: TrackerState;
   readonly group: DedupeGroup;
-  readonly statuses: ReadonlyMap<DetectorId, StreamStatus>;
+  readonly statuses: Map<DetectorId, StreamStatus>;
   readonly id: DetectorId;
   readonly status: StreamStatus;
   readonly files: number;
 }
 
-const updatedCounters = (
-  request: StatusUpdateRequest,
-  previous: StreamStatus | undefined,
-  counter: StreamCoverage | undefined,
-): ReadonlyMap<DetectorId, StreamCoverage> => {
-  if (counter === undefined || previous === request.status) {
-    return request.state.counters;
+const updateTrackedStatus = (request: StatusUpdateRequest): void => {
+  const { state, statuses, id, status } = request;
+  const previous = statuses.get(id);
+  const counter = state.counters.get(id);
+  if (counter !== undefined && previous !== status) {
+    if (previous !== undefined) {
+      bumpCounter(counter, reportedStatus(request.group, previous), -request.files);
+    }
+    bumpCounter(counter, reportedStatus(request.group, status), request.files);
   }
-  const before =
-    previous === undefined
-      ? counter
-      : bumpCoverage(counter, reportedStatus(request.group, previous), -request.files);
-  const after = bumpCoverage(before, reportedStatus(request.group, request.status), request.files);
-  return new Map([...request.state.counters, [request.id, after]]);
-};
-
-const updateTrackedStatus = (
-  request: StatusUpdateRequest,
-): {
-  readonly state: ProgressState;
-  readonly statuses: ReadonlyMap<DetectorId, StreamStatus>;
-} => {
-  const { state, statuses } = request;
-  const previous = statuses.get(request.id);
-  const counters = updatedCounters(request, previous, state.counters.get(request.id));
-  return {
-    state: { ...state, counters },
-    statuses: new Map([...statuses, [request.id, request.status]]),
-  };
+  statuses.set(id, status);
 };
 
 /** A final Pi decision that needs no Pi call: a read-phase exclusion (spec
@@ -195,15 +184,12 @@ const piStreamStatus = (status: NonNullable<GroupScan["piStatus"]>): StreamStatu
 
 const recordPiStatus = (
   scan: GroupScan,
-  state: ProgressState,
-  statuses: ReadonlyMap<DetectorId, StreamStatus>,
-): {
-  readonly state: ProgressState;
-  readonly statuses: ReadonlyMap<DetectorId, StreamStatus>;
-} => {
-  if (scan.piStatus === undefined || scan.perStream.has("pi")) return { state, statuses };
-  if (!state.counters.has("pi")) return { state, statuses };
-  return updateTrackedStatus({
+  state: TrackerState,
+  statuses: Map<DetectorId, StreamStatus>,
+): void => {
+  if (scan.piStatus === undefined || scan.perStream.has("pi")) return;
+  if (!state.counters.has("pi")) return;
+  updateTrackedStatus({
     state,
     group: scan.group,
     statuses,
@@ -215,93 +201,74 @@ const recordPiStatus = (
 
 const foldPerStream = (
   scan: GroupScan,
-  state: ProgressState,
-  statuses: ReadonlyMap<DetectorId, StreamStatus>,
-): {
-  readonly state: ProgressState;
-  readonly statuses: ReadonlyMap<DetectorId, StreamStatus>;
-} =>
-  [...scan.perStream].reduce(
-    (acc, [id, status]) =>
-      updateTrackedStatus({
-        state: acc.state,
-        group: scan.group,
-        statuses: acc.statuses,
-        id,
-        status,
-        files: scan.group.paths.length,
-      }),
-    { state, statuses },
-  );
+  state: TrackerState,
+  statuses: Map<DetectorId, StreamStatus>,
+): void => {
+  scan.perStream.forEach((status, id) => {
+    updateTrackedStatus({
+      state,
+      group: scan.group,
+      statuses,
+      id,
+      status,
+      files: scan.group.paths.length,
+    });
+  });
+};
 
 const completeGroup = (
   scan: GroupScan,
   streams: readonly DetectorId[],
-  state: ProgressState,
-): ProgressState => {
+  state: TrackerState,
+): void => {
   const key = scan.group.canonical.path;
   const statuses = state.groupStatuses.get(key) ?? new Map<DetectorId, StreamStatus>();
   const wasComplete = isGroupComplete(streams, statuses, state.piDecided.has(key));
-  const folded = foldPerStream(scan, state, statuses);
-  const withPi = recordPiStatus(scan, folded.state, folded.statuses);
-  const piDecided = piDecidedWithoutCall(scan)
-    ? new Set([...withPi.state.piDecided, key])
-    : withPi.state.piDecided;
-  const isComplete = isGroupComplete(streams, withPi.statuses, piDecided.has(key));
-  return {
-    ...withPi.state,
-    groupStatuses: new Map([...withPi.state.groupStatuses, [key, withPi.statuses]]),
-    piDecided,
-    done: withPi.state.done + Number(isComplete) - Number(wasComplete),
-  };
+  foldPerStream(scan, state, statuses);
+  recordPiStatus(scan, state, statuses);
+  state.groupStatuses.set(key, statuses);
+  if (piDecidedWithoutCall(scan)) state.piDecided.add(key);
+  const isComplete = isGroupComplete(streams, statuses, state.piDecided.has(key));
+  if (isComplete !== wasComplete) {
+    state.done += isComplete ? 1 : -1;
+  }
 };
 
-const beginState = (state: ProgressState, input: BeginProgressInput): ProgressState => {
-  const counters = new Map(
-    [...state.counters].map(([id, counter]) => [
-      id,
-      {
-        ...counter,
-        skipped: counter.skipped + input.readSkipped,
-        errors: counter.errors + (input.readErrors ?? 0),
-      },
-    ]),
-  );
-  return {
-    ...state,
-    total: input.total,
-    phase: "scan",
-    counters,
-    ...(input.files === undefined ? {} : { files: input.files }),
-  };
+const beginState = (state: TrackerState, input: BeginProgressInput): void => {
+  state.total = input.total;
+  if (input.files !== undefined) state.files = input.files;
+  state.counters.forEach((counter) => {
+    counter.skipped += input.readSkipped;
+    counter.errors += input.readErrors ?? 0;
+  });
+  state.phase = "scan";
 };
 
 export const createProgressTracker = (
   streams: readonly DetectorId[],
   onProgress: ((progress: ScanProgress) => void) | undefined,
 ): ProgressTracker => {
-  const cell = createStateCell<ProgressState>({
-    counters: new Map(streams.map((id) => [id, zeroCoverage()])),
+  const state: TrackerState = {
+    counters: new Map(streams.map((id) => [id, zeroCounter()])),
     groupStatuses: new Map(),
     piDecided: new Set(),
     done: 0,
     total: 0,
     phase: "discover",
-  });
-  const emit = (): ScanProgress => emitProgress(cell.get(), onProgress);
+  };
+  const emit = (): ScanProgress => emitProgress(state, onProgress);
   return {
     enter: (phase) => {
-      cell.set({ ...cell.get(), phase });
+      state.phase = phase;
       return emit();
     },
     begin: (input) => {
-      cell.set(beginState(cell.get(), input));
+      beginState(state, input);
       return emit();
     },
     complete: (scan) => {
-      const next = completeGroup(scan, streams, cell.get());
-      cell.set(next);
-      return emitProgress(next, onProgress);
+      completeGroup(scan, streams, state);
+      return emit();
     },
   };
 };

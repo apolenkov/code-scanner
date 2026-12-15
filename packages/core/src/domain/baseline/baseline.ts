@@ -23,29 +23,22 @@ type Ledger = ReadonlyMap<string, number>;
 
 /** Counts the occurrences of each key in one group. */
 const countKeys = (keys: readonly string[]): Ledger =>
-  keys.reduce<Ledger>(
-    (counts, key) => new Map([...counts, [key, (counts.get(key) ?? 0) + 1]] as const),
-    new Map<string, number>(),
+  new Map(
+    [...Map.groupBy(keys, (key) => key)].map(
+      ([key, occurrences]) => [key, occurrences.length] as const,
+    ),
   );
 
 /** True when the ledger covers every needed occurrence, all or nothing. */
 const canSpend = (ledger: Ledger, need: Ledger): boolean =>
   need.size > 0 && [...need].every(([key, count]) => (ledger.get(key) ?? 0) >= count);
 
-/** Spends the keys of one group in a fresh ledger. */
-const spend = (ledger: Ledger, need: Ledger): Ledger =>
-  new Map([
-    ...ledger,
-    ...[...need].map(([key, count]): readonly [string, number] => [
-      key,
-      (ledger.get(key) ?? 0) - count,
-    ]),
-  ]);
-
-interface SuppressionState {
-  readonly ledger: Ledger;
-  readonly suppressed: readonly number[];
-}
+/** Spends the keys of one group in place. */
+const spend = (ledger: Map<string, number>, need: Ledger): void => {
+  need.forEach((count, key) => {
+    ledger.set(key, (ledger.get(key) ?? 0) - count);
+  });
+};
 
 /**
  * Indices of the findings the accepted multiset covers. A group is covered
@@ -58,16 +51,13 @@ export const suppressedFindings = (
   accepted: ReadonlyMap<string, number>,
   digest: KeyDigest,
 ): ReadonlySet<number> => {
-  const step = (
-    state: SuppressionState,
-    finding: KeyedFinding,
-    index: number,
-  ): SuppressionState => {
+  const ledger = new Map(accepted);
+  const suppressed = new Set<number>();
+  findings.forEach((finding, index) => {
     const need = countKeys(baselineKeysOf(finding, digest));
-    return canSpend(state.ledger, need)
-      ? { ledger: spend(state.ledger, need), suppressed: [...state.suppressed, index] }
-      : state;
-  };
-  const final = findings.reduce(step, { ledger: accepted, suppressed: [] });
-  return new Set(final.suppressed);
+    if (!canSpend(ledger, need)) return;
+    spend(ledger, need);
+    suppressed.add(index);
+  });
+  return suppressed;
 };

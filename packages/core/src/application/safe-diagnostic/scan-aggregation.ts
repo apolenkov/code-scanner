@@ -142,15 +142,6 @@ const addDelta = (counter: StreamCoverage, delta: CoverageDelta): StreamCoverage
   return { ...counter, skipped: counter.skipped + delta.files };
 };
 
-const applyDelta = (
-  counters: ReadonlyMap<DetectorId, StreamCoverage>,
-  delta: CoverageDelta,
-): ReadonlyMap<DetectorId, StreamCoverage> => {
-  const current = counters.get(delta.id);
-  if (current === undefined) return counters;
-  return new Map([...counters, [delta.id, addDelta(current, delta)]]);
-};
-
 const scanDeltas = (
   scans: readonly GroupScan[],
   streams: readonly DetectorId[],
@@ -184,11 +175,12 @@ export const sumCoverage = (
     { id, status: "error", files: preDetectionErrors },
     { id, status: "skipped", files: preDetectionSkipped },
   ]);
-  const initial = new Map(streams.map((id) => [id, zeroCoverage()] as const));
-  const counters = [...scanDeltas(scans, streams), ...preDetectionDeltas].reduce(
-    applyDelta,
-    initial,
-  );
+  const deltas = [...scanDeltas(scans, streams), ...preDetectionDeltas];
+  const byStream = Map.groupBy(deltas, (delta) => delta.id);
+  const counters = streams.map((id): readonly [DetectorId, StreamCoverage] => [
+    id,
+    (byStream.get(id) ?? []).reduce(addDelta, zeroCoverage()),
+  ]);
   return Object.fromEntries(counters) as Record<DetectorId, StreamCoverage>;
 };
 

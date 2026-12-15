@@ -4,7 +4,6 @@
 // run's own pending writes, then the inner store.
 
 import type { StoredDetectorResult } from "../detector.port.js";
-import { createStateCell } from "../scan-stream-control/state-cell.js";
 import type { CacheStore } from "./cache.port.js";
 
 export interface DeferredCacheStore {
@@ -16,24 +15,24 @@ export interface DeferredCacheStore {
 }
 
 export const createDeferredCacheStore = (inner: CacheStore): DeferredCacheStore => {
-  const held = createStateCell<ReadonlyMap<string, StoredDetectorResult>>(new Map());
+  const held = new Map<string, StoredDetectorResult>();
   return {
     store: {
-      get: (key) => held.get().get(key) ?? inner.get(key),
+      get: (key) => held.get(key) ?? inner.get(key),
       set: (key, result) => {
-        held.set(new Map([...held.get(), [key, result]]));
+        held.set(key, result);
       },
       flush: () => Promise.resolve(),
     },
     commit: async () => {
-      held.get().forEach((result, key) => {
+      held.forEach((result, key) => {
         inner.set(key, result);
       });
-      held.set(new Map());
+      held.clear();
       await inner.flush();
     },
     discard: () => {
-      held.set(new Map());
+      held.clear();
     },
   };
 };

@@ -79,10 +79,9 @@ const packable = (request: PackableRequest): boolean =>
   );
 
 interface PackPlanState {
-  readonly units: readonly (readonly number[])[];
-  readonly unit: readonly number[];
-  readonly unitIndex: number | undefined;
-  readonly bytes: number;
+  readonly units: number[][];
+  unit: number[];
+  bytes: number;
 }
 
 interface PackPlanRequest {
@@ -97,32 +96,29 @@ const addPackable = (
   state: PackPlanState,
   entry: readonly [number, DedupeGroup],
   request: PackPlanRequest,
-): PackPlanState => {
+): void => {
   const [index, group] = entry;
   const { sizeBytes } = group.canonical;
-  const cut =
+  if (
     state.unit.length > 0 &&
-    (state.bytes + sizeBytes > request.maxBatch || state.unit.length >= MAX_PACK_MEMBERS);
-  const base: PackPlanState = cut ? { ...state, unit: [], unitIndex: undefined, bytes: 0 } : state;
-  if (base.unit.length === 0) {
-    const unit = [index];
-    return {
-      units: [...base.units, unit],
-      unit,
-      unitIndex: base.units.length,
-      bytes: base.bytes + sizeBytes,
-    };
+    (state.bytes + sizeBytes > request.maxBatch || state.unit.length >= MAX_PACK_MEMBERS)
+  ) {
+    state.unit = [];
+    state.bytes = 0;
   }
-  const unit = [...base.unit, index];
-  const units = base.units.map((entry, position) => (position === base.unitIndex ? unit : entry));
-  return { units, unit, unitIndex: base.unitIndex, bytes: base.bytes + sizeBytes };
+  if (state.unit.length === 0) {
+    state.units.push(state.unit);
+  }
+  state.unit.push(index);
+  state.bytes += sizeBytes;
 };
 
 const planStep = (
   state: PackPlanState,
-  [index, group]: readonly [number, DedupeGroup],
+  entry: readonly [number, DedupeGroup],
   request: PackPlanRequest,
-): PackPlanState => {
+): void => {
+  const [index, group] = entry;
   const canPack = packable({
     group,
     streams: request.streams,
@@ -131,9 +127,10 @@ const planStep = (
     scope: request.scope,
   });
   if (!canPack) {
-    return { ...state, units: [...state.units, [index]] };
+    state.units.push([index]);
+    return;
   }
-  return addPackable(state, [index, group], request);
+  addPackable(state, entry, request);
 };
 
 /**
@@ -157,12 +154,9 @@ export const planUnits = (input: PlanUnitsRequest): readonly (readonly number[])
   const maxItem = Math.min(...streams.map(({ batching }) => batching.maxItemBytes));
   const maxBatch = Math.min(...streams.map(({ batching }) => batching.maxBatchBytes));
   const request: PackPlanRequest = { streams, maxItem, maxBatch, piEligible, scope };
-  return groups
-    .map((group, index): readonly [number, DedupeGroup] => [index, group])
-    .reduce<PackPlanState>((state, entry) => planStep(state, entry, request), {
-      units: [],
-      unit: [],
-      unitIndex: undefined,
-      bytes: 0,
-    }).units;
+  const state: PackPlanState = { units: [], unit: [], bytes: 0 };
+  groups.forEach((group, index) => {
+    planStep(state, [index, group], request);
+  });
+  return state.units;
 };

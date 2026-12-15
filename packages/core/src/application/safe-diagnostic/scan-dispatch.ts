@@ -162,7 +162,7 @@ interface UnitDispatch {
   readonly run: RunMember;
   readonly filesSem: Semaphore;
   readonly admission: Semaphore;
-  readonly scanResults: StateCell<ReadonlyMap<number, Settled>>;
+  readonly scanResults: Map<number, Settled>;
 }
 
 const dispatchUnit = (indices: readonly number[], ctx: UnitDispatch): Promise<void> => {
@@ -179,11 +179,10 @@ const dispatchUnit = (indices: readonly number[], ctx: UnitDispatch): Promise<vo
       }),
     )
     .then((settled) => {
-      const entries = indices.flatMap((index, position): readonly [number, Settled][] => {
+      indices.forEach((index, position) => {
         const result = settled[position];
-        return result === undefined ? [] : [[index, result]];
+        if (result !== undefined) ctx.scanResults.set(index, result);
       });
-      ctx.scanResults.set(new Map([...ctx.scanResults.get(), ...entries]));
     });
 };
 
@@ -207,7 +206,7 @@ const createUnitContext = (
   run: (group, prescanned) => scanOneGroup({ group, scope, commit, prescanned }),
   filesSem: commit.filesSem,
   admission: createSemaphore(admissionCapacity(scope)),
-  scanResults: createStateCell<ReadonlyMap<number, Settled>>(new Map()),
+  scanResults: new Map<number, Settled>(),
 });
 
 const dispatchSetup = (
@@ -240,7 +239,7 @@ const dispatchAllUnits = async (
       scope,
     }).map((indices) => dispatchUnit(indices, setup.ctx)),
   );
-  const results = groups.map((_, index) => setup.ctx.scanResults.get().get(index));
+  const results = groups.map((_, index) => setup.ctx.scanResults.get(index));
   return settleGroups(results, setup.flush, scope);
 };
 

@@ -13,33 +13,32 @@ export interface CappedReader {
 }
 
 interface ReadState {
-  readonly total: number;
-  readonly chunks: readonly Buffer[];
+  total: number;
+  readonly chunks: Buffer[];
 }
 
 const readNextChunk = async (
   reader: CappedReader,
   cap: number,
   state: ReadState,
-): Promise<readonly Buffer[]> => {
+): Promise<void> => {
   if (state.total >= cap) {
-    return state.chunks;
+    return;
   }
   const chunk = Buffer.allocUnsafe(Math.min(READ_CHUNK_BYTES, cap - state.total));
   const { bytesRead } = await reader.read(chunk, 0, chunk.length, null);
   if (bytesRead === 0) {
-    return state.chunks;
+    return;
   }
-  return readNextChunk(reader, cap, {
-    total: state.total + bytesRead,
-    chunks: [...state.chunks, chunk.subarray(0, bytesRead)],
-  });
+  state.chunks.push(chunk.subarray(0, bytesRead));
+  state.total += bytesRead;
+  await readNextChunk(reader, cap, state);
 };
 
 /** Reads at most `cap` bytes: pass maxFileBytes + 1 — the extra byte proves
  * the file outgrew the limit without buffering the rest of it. */
 export const readCapped = async (reader: CappedReader, cap: number): Promise<Buffer> => {
-  const chunks = await readNextChunk(reader, cap, { total: 0, chunks: [] });
-  const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
-  return Buffer.concat(chunks, total);
+  const state: ReadState = { total: 0, chunks: [] };
+  await readNextChunk(reader, cap, state);
+  return Buffer.concat(state.chunks, state.total);
 };

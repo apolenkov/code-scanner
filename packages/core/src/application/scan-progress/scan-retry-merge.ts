@@ -3,26 +3,28 @@
 // functions over GroupScan data.
 
 import type { DetectorId } from "../../domain/baseline/finding-kind.js";
+import type { TokenUsage } from "../detector.port.js";
 import type { GroupScan } from "../scan-stream-control/scan-types.js";
+
+const mergedUsage = (previous: TokenUsage | undefined, usage: TokenUsage): TokenUsage => ({
+  input: (previous?.input ?? 0) + usage.input,
+  output: (previous?.output ?? 0) + usage.output,
+  attempts: (previous?.attempts ?? 0) + (usage.attempts ?? 1),
+});
 
 const sumUsage = (
   left: GroupScan["usageByDetector"],
   right: GroupScan["usageByDetector"],
-): GroupScan["usageByDetector"] =>
-  [...right].reduce<GroupScan["usageByDetector"]>((out, [id, usage]) => {
-    const acc = out.get(id);
-    return new Map([
-      ...out,
-      [
-        id,
-        {
-          input: (acc?.input ?? 0) + usage.input,
-          output: (acc?.output ?? 0) + usage.output,
-          attempts: (acc?.attempts ?? 0) + (usage.attempts ?? 1),
-        },
-      ],
-    ]);
-  }, new Map(left));
+): GroupScan["usageByDetector"] => {
+  const updatedLeft = [...left].map(([id, usage]) => {
+    const retry = right.get(id);
+    return [id, retry === undefined ? usage : mergedUsage(usage, retry)] as const;
+  });
+  const addedRight = [...right]
+    .filter(([id]) => !left.has(id))
+    .map(([id, usage]) => [id, mergedUsage(undefined, usage)] as const);
+  return new Map([...updatedLeft, ...addedRight]);
+};
 
 const sumDurations = (
   left: GroupScan["detectorCallMs"],
@@ -30,10 +32,11 @@ const sumDurations = (
 ): GroupScan["detectorCallMs"] => {
   if (left === undefined) return right;
   if (right === undefined) return left;
-  return [...right].reduce<ReadonlyMap<DetectorId, number>>(
-    (out, [id, ms]) => new Map([...out, [id, (out.get(id) ?? 0) + ms]]),
-    new Map(left),
-  );
+  const updatedLeft = [...left].map(([id, ms]) => [id, ms + (right.get(id) ?? 0)] as const);
+  const addedRight = [...right]
+    .filter(([id]) => !left.has(id))
+    .map(([id, ms]) => [id, ms] as const);
+  return new Map([...updatedLeft, ...addedRight]);
 };
 
 /** First error code across the merged per-stream statuses. */

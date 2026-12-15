@@ -156,6 +156,7 @@ describe("listTrackedFiles (part 7)", () => {
     const error = await errorOf(listTrackedFiles(REPO_ROOT, execFailing(spawnError)));
     expect(error).toBeInstanceOf(GitDiscoveryError);
     expect((error as GitDiscoveryError).code).toBe("git-not-found");
+    expect((error as GitDiscoveryError).constructor.name).toBe("GitDiscoveryError");
   });
   it("throws 'not-a-git-repository' when stderr says so", async () => {
     const gitError = Object.assign(new Error("git failed"), {

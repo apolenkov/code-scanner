@@ -10,7 +10,6 @@ import type { DiscoveredEntry } from "../cache-deferred/discovery.port.js";
 import type { FileItemResult, ReadFileItemOptions } from "../cache-deferred/file-source.port.js";
 import type { DedupeGroup, ScanConfig, ScanDeps } from "../scan-stream-control/scan-types.js";
 import { createSemaphore } from "../scan-stream-control/semaphore.js";
-import { createStateCell } from "../scan-stream-control/state-cell.js";
 
 /** Reasons a detector may still cover repo-side (gitleaks scans the
  * worktree itself): they become path-only pseudo-groups for detectors
@@ -38,37 +37,31 @@ const skippedGroup = (
 };
 
 interface ReadBuckets {
-  readonly groups: ReadonlyMap<string, readonly FileRef[]>;
-  readonly skipped: readonly FileVerdict[];
-  readonly skippedGroups: readonly DedupeGroup[];
+  readonly groups: Map<string, FileRef[]>;
+  readonly skipped: FileVerdict[];
+  readonly skippedGroups: DedupeGroup[];
 }
 
-const addSkipped = (state: ReadBuckets, verdict: FileVerdict): ReadBuckets => ({
-  ...state,
-  skipped: [...state.skipped, verdict],
-});
-
 const bucketFailed = (
-  state: ReadBuckets,
+  buckets: ReadBuckets,
   result: FileItemResult & { readonly ok: false },
   entry: DiscoveredEntry,
-): ReadBuckets => {
+): void => {
   const path = entry.path;
   if ("reason" in result) {
     if (DETECTOR_SKIP_REASONS.has(result.reason)) {
-      return {
-        ...state,
-        skippedGroups: [...state.skippedGroups, skippedGroup(entry, result.reason)],
-      };
+      buckets.skippedGroups.push(skippedGroup(entry, result.reason));
+      return;
     }
-    return addSkipped(state, {
+    buckets.skipped.push({
       path,
       verdict: "skipped",
       reason: result.reason,
       findingIds: [],
     });
+    return;
   }
-  return addSkipped(state, {
+  buckets.skipped.push({
     path,
     verdict: "error",
     code: result.error.code,
@@ -97,13 +90,10 @@ const readOrFail = async (
   }
 };
 
-const bucketOne = (
-  state: ReadBuckets,
-  result: FileItemResult,
-  entry: DiscoveredEntry,
-): ReadBuckets => {
+const bucketOne = (buckets: ReadBuckets, result: FileItemResult, entry: DiscoveredEntry): void => {
   if (!result.ok) {
-    return bucketFailed(state, result, entry);
+    bucketFailed(buckets, result, entry);
+    return;
   }
   const file: FileRef = {
     path: entry.path,
@@ -113,10 +103,12 @@ const bucketOne = (
     sizeBytes: result.item.sizeBytes,
   };
   const sha = result.item.sha256;
-  return {
-    ...state,
-    groups: new Map([...state.groups, [sha, [...(state.groups.get(sha) ?? []), file]]]),
-  };
+  const existing = buckets.groups.get(sha);
+  if (existing === undefined) {
+    buckets.groups.set(sha, [file]);
+  } else {
+    existing.push(file);
+  }
 };
 
 /** sha-bucket → DedupeGroup. The canonical is the UTF-16 code-unit-minimum
@@ -182,16 +174,16 @@ export const readEntries = async (
     maxFileBytes: config.maxFileBytes,
     rootDir: config.targetDir,
   };
-  const cell = createStateCell<ReadBuckets>({ groups: new Map(), skipped: [], skippedGroups: [] });
+  const buckets: ReadBuckets = { groups: new Map(), skipped: [], skippedGroups: [] };
   // Bucket each completed read immediately; retaining a results array here
   // would keep every decoded file text alive until the slowest read ends.
   await Promise.all(
     entries.map((entry) =>
       filesSem.run(async () => {
         const result = await readOrFail(deps.fileSource, entry, readOptions);
-        cell.set(bucketOne(cell.get(), result, entry));
+        bucketOne(buckets, result, entry);
       }),
     ),
   );
-  return finishRead(cell.get());
+  return finishRead(buckets);
 };

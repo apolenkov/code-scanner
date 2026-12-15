@@ -68,6 +68,7 @@ describe("readConfigFile", () => {
     );
     expect(error).toBeInstanceOf(ConfigFileError);
     expect((error as ConfigFileError).key).toBe("code-scanner.config.json");
+    expect((error as ConfigFileError).constructor.name).toBe("ConfigFileError");
   });
 });
 

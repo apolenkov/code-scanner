@@ -142,26 +142,27 @@ const compareBySpan = (a: SpannedFinding, b: SpannedFinding): number =>
  * finding joins and the edge extends.
  */
 interface ClusterState {
-  readonly starts: readonly number[];
-  readonly end: number;
+  readonly groups: Finding[][];
+  end: number;
 }
 
-const addToClusters = (
-  state: ClusterState,
-  finding: SpannedFinding,
-  index: number,
-): ClusterState => {
-  if (state.starts.length === 0 || finding.span.startLine > state.end) {
-    return { starts: [...state.starts, index], end: finding.span.endLine };
+const addToCluster = (state: ClusterState, finding: SpannedFinding): void => {
+  const last = state.groups.at(-1);
+  if (last === undefined || finding.span.startLine > state.end) {
+    state.groups.push([finding]);
+    state.end = finding.span.endLine;
+    return;
   }
-  return { starts: state.starts, end: Math.max(state.end, finding.span.endLine) };
+  last.push(finding);
+  state.end = Math.max(state.end, finding.span.endLine);
 };
 
 const clusterByOverlap = (findings: readonly SpannedFinding[]): readonly (readonly Finding[])[] => {
-  const final = findings.reduce<ClusterState>(addToClusters, { starts: [], end: 0 });
-  return final.starts.map((start, position) =>
-    findings.slice(start, final.starts[position + 1] ?? findings.length),
-  );
+  const state: ClusterState = { groups: [], end: 0 };
+  findings.forEach((finding) => {
+    addToCluster(state, finding);
+  });
+  return state.groups;
 };
 
 /** Splits a group (same paths[0]+kind) into merge clusters: overlapping

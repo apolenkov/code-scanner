@@ -39,7 +39,7 @@ interface ReadMember {
 }
 
 /** Prescanned stream outcomes per member: sha256 → detector id → outcome. */
-type Prescanned = ReadonlyMap<string, ReadonlyMap<DetectorId, StreamOutcome>>;
+type Prescanned = Map<string, Map<DetectorId, StreamOutcome>>;
 
 interface OutcomeInsert {
   readonly prescanned: Prescanned;
@@ -48,13 +48,11 @@ interface OutcomeInsert {
   readonly outcome: StreamOutcome;
 }
 
-const withOutcome = (input: OutcomeInsert): Prescanned => {
+const putOutcome = (input: OutcomeInsert): void => {
   const key = input.member.canonical.sha256;
-  const perStream = new Map([
-    ...(input.prescanned.get(key) ?? []),
-    [input.stream.detector.id, input.outcome] as const,
-  ]);
-  return new Map([...input.prescanned, [key, perStream]]);
+  const perStream = input.prescanned.get(key) ?? new Map<DetectorId, StreamOutcome>();
+  perStream.set(input.stream.detector.id, input.outcome);
+  input.prescanned.set(key, perStream);
 };
 
 interface ReadMembersRequest {
@@ -66,7 +64,7 @@ interface ReadMembersRequest {
 }
 
 interface ReadMembersState {
-  readonly members: readonly ReadMember[];
+  readonly members: ReadMember[];
   readonly prescanned: Prescanned;
 }
 
@@ -94,45 +92,33 @@ interface FailureOutcomesRequest {
   readonly failure: string;
 }
 
-const failureOutcomes = (input: FailureOutcomesRequest): Prescanned =>
-  input.neededBy.reduce(
-    (out, stream) =>
-      withOutcome({
-        prescanned: out,
-        member: input.group,
-        stream,
-        outcome: {
-          detector: stream.detector,
-          outcome: readFailureOutcome(input.failure),
-          status: "error",
-        },
-      }),
-    input.state.prescanned,
-  );
+const failureOutcomes = (input: FailureOutcomesRequest): void => {
+  input.neededBy.forEach((stream) => {
+    putOutcome({
+      prescanned: input.state.prescanned,
+      member: input.group,
+      stream,
+      outcome: {
+        detector: stream.detector,
+        outcome: readFailureOutcome(input.failure),
+        status: "error",
+      },
+    });
+  });
+};
 
-const applyRead = (input: ApplyReadRequest): ReadMembersState => {
+const applyRead = (input: ApplyReadRequest): void => {
   const { state, group, read, request } = input;
-  if (group === undefined) return state;
+  if (group === undefined) return;
   const neededBy = neededStreams(group, request);
   if (read.item !== undefined) {
-    if (neededBy.length === 0) return state;
-    return {
-      ...state,
-      members: [...state.members, { group, item: read.item, streams: neededBy }],
-    };
+    if (neededBy.length === 0) return;
+    state.members.push({ group, item: read.item, streams: neededBy });
+    return;
   }
   if (read.failure !== undefined) {
-    return {
-      ...state,
-      prescanned: failureOutcomes({
-        state,
-        group,
-        neededBy,
-        failure: read.failure,
-      }),
-    };
+    failureOutcomes({ state, group, neededBy, failure: read.failure });
   }
-  return state;
 };
 
 /** Re-read every member once; a read failure becomes that member's own
@@ -148,10 +134,11 @@ const readMembers = async (request: ReadMembersRequest): Promise<ReadMembersStat
       }),
     ),
   );
-  return reads.reduce<ReadMembersState>(
-    (state, read, index) => applyRead({ state, group: request.groups[index], read, request }),
-    { members: [], prescanned: new Map() },
-  );
+  const state: ReadMembersState = { members: [], prescanned: new Map() };
+  reads.forEach((read, index) => {
+    applyRead({ state, group: request.groups[index], read, request });
+  });
+  return state;
 };
 
 /** Cache key for a batched member result — only for a stream whose
@@ -226,28 +213,42 @@ interface PrescanStreamRequest {
   readonly prescanned: Prescanned;
 }
 
+const recordOutcomes = (
+  request: PrescanStreamRequest,
+  subset: readonly ReadMember[],
+  timed: { readonly results: readonly DetectorResult[]; readonly elapsed: number },
+): void => {
+  // The call is shared: each member is charged its share of the wall time.
+  const callDurationMs = timed.elapsed / subset.length;
+  subset.forEach((member, index) => {
+    const result = timed.results[index];
+    if (result === undefined) return;
+    putOutcome({
+      prescanned: request.prescanned,
+      member: member.group,
+      stream: request.stream,
+      outcome: memberOutcome({
+        member,
+        result,
+        stream: request.stream,
+        scope: request.scope,
+        callDurationMs,
+      }),
+    });
+  });
+};
+
 /** One stream's shared call over its own subset of the pack members. */
-const prescanStream = async (request: PrescanStreamRequest): Promise<Prescanned> => {
-  const { members, stream, scope, prescanned } = request;
+const prescanStream = async (request: PrescanStreamRequest): Promise<void> => {
+  const { members, stream, scope } = request;
   const subset = members.filter((member) => member.streams.includes(stream));
   const sem = scope.semaphores.get(stream.detector.id);
   if (subset.length === 0 || sem === undefined || streamGated(scope, stream)) {
-    return prescanned;
+    return;
   }
   const timed = await sem.run(() => callBatch(stream, subset, scope));
-  if (timed === undefined) return prescanned;
-  // The call is shared: each member is charged its share of the wall time.
-  const callDurationMs = timed.elapsed / subset.length;
-  return subset.reduce<Prescanned>((out, member, index) => {
-    const result = timed.results[index];
-    if (result === undefined) return out;
-    return withOutcome({
-      prescanned: out,
-      member: member.group,
-      stream,
-      outcome: memberOutcome({ member, result, stream, scope, callDurationMs }),
-    });
-  }, prescanned);
+  if (timed === undefined) return;
+  recordOutcomes(request, subset, timed);
 };
 
 interface PrescanPackRequest {
@@ -273,11 +274,17 @@ export const prescanPack = async (request: PrescanPackRequest): Promise<Prescann
     scope: request.scope,
     filesSem: request.filesSem,
   });
-  return request.streams.reduce<Promise<Prescanned>>(
+  await request.streams.reduce<Promise<void>>(
     (previous, stream) =>
-      previous.then((prescanned) =>
-        prescanStream({ members: read.members, stream, scope: request.scope, prescanned }),
+      previous.then(() =>
+        prescanStream({
+          members: read.members,
+          stream,
+          scope: request.scope,
+          prescanned: read.prescanned,
+        }),
       ),
-    Promise.resolve(read.prescanned),
+    Promise.resolve(),
   );
+  return read.prescanned;
 };

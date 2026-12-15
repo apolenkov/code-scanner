@@ -25,10 +25,6 @@ import { readFileSync } from "node:fs";
 import type { CacheStore } from "../../application/cache-deferred/cache.port.js";
 import type { StoredDetectorResult } from "../../application/detector.port.js";
 import {
-  createStateCell,
-  type StateCell,
-} from "../../application/scan-stream-control/state-cell.js";
-import {
   type CacheWarn,
   ensureCacheDir,
   fileFor,
@@ -44,12 +40,17 @@ export {
   DEFAULT_CACHE_DIR,
 } from "../../application/cache-deferred/cache.port.js";
 
-interface FileCacheState {
-  readonly memory: ReadonlyMap<string, StoredDetectorResult | null>;
-  readonly dirty: ReadonlySet<string>;
+interface FileCacheContext {
+  readonly memory: Map<string, StoredDetectorResult | null>;
+  readonly dirty: Set<string>;
+  readonly cacheDir: string;
+  readonly notice: CacheWarn | undefined;
 }
 
-const initialState = (): FileCacheState => ({ memory: new Map(), dirty: new Set() });
+interface WriteBatchEntry {
+  readonly key: string;
+  readonly result: StoredDetectorResult;
+}
 
 const readFromDisk = (cacheDir: string, key: string): StoredDetectorResult | undefined => {
   try {
@@ -60,72 +61,52 @@ const readFromDisk = (cacheDir: string, key: string): StoredDetectorResult | und
 };
 
 const getEntry = (
-  cell: StateCell<FileCacheState>,
+  memory: Map<string, StoredDetectorResult | null>,
   cacheDir: string,
   key: string,
 ): StoredDetectorResult | undefined => {
-  const state = cell.get();
-  const hit = state.memory.get(key);
+  const hit = memory.get(key);
   if (hit !== undefined) {
     return hit ?? undefined;
   }
   const result = readFromDisk(cacheDir, key);
-  cell.set({
-    ...state,
-    memory: new Map([...state.memory, [key, result ?? null]]),
-  });
+  memory.set(key, result ?? null);
   return result;
 };
 
-const setEntry = (
-  cell: StateCell<FileCacheState>,
-  key: string,
-  result: StoredDetectorResult,
-): void => {
-  const state = cell.get();
-  cell.set({
-    memory: new Map([...state.memory, [key, result]]),
-    dirty: new Set([...state.dirty, key]),
-  });
-};
-
-const writeEntry = async (
-  memory: ReadonlyMap<string, StoredDetectorResult | null>,
-  cacheDir: string,
-  key: string,
-): Promise<void> => {
-  const result = memory.get(key);
-  if (result === undefined || result === null) {
-    return;
-  }
+const writeEntry = async (cacheDir: string, entry: WriteBatchEntry): Promise<void> => {
   const envelope: CacheFileEnvelope = {
     schemaVersion: CACHE_SCHEMA_VERSION,
-    findings: result.findings,
+    findings: entry.result.findings,
   };
-  await writeJsonAtomic(fileFor(cacheDir, key), envelope);
+  await writeJsonAtomic(fileFor(cacheDir, entry.key), envelope);
 };
 
-interface FlushContext {
-  readonly cell: StateCell<FileCacheState>;
-  readonly cacheDir: string;
-  readonly notice: CacheWarn | undefined;
-}
+const snapshotBatch = (
+  memory: ReadonlyMap<string, StoredDetectorResult | null>,
+  batch: readonly string[],
+): readonly WriteBatchEntry[] =>
+  batch.flatMap((key) => {
+    const result = memory.get(key);
+    return result === undefined || result === null ? [] : [{ key, result }];
+  });
 
-const flushEntries = async (context: FlushContext): Promise<void> => {
+const flushEntries = async (context: FileCacheContext): Promise<void> => {
   // Detach the batch BEFORE any await: a set() landing mid-flush is
   // not part of this flush and must stay dirty for the next one —
   // clearing afterwards would silently drop it.
-  const state = context.cell.get();
-  const batch = [...state.dirty];
-  context.cell.set({ ...state, dirty: new Set() });
+  const batch = [...context.dirty];
+  context.dirty.clear();
+  const entries = snapshotBatch(context.memory, batch);
   try {
     await ensureCacheDir(context.cacheDir, context.notice);
-    await Promise.all(batch.map((key) => writeEntry(state.memory, context.cacheDir, key)));
+    await Promise.all(entries.map((entry) => writeEntry(context.cacheDir, entry)));
   } catch (error) {
     // A failed flush retains the batch for retry — writes racing in
     // during the failure are already dirty again on their own.
-    const current = context.cell.get();
-    context.cell.set({ ...current, dirty: new Set([...current.dirty, ...batch]) });
+    batch.forEach((key) => {
+      context.dirty.add(key);
+    });
     throw error;
   }
 };
@@ -139,13 +120,14 @@ const flushEntries = async (context: FlushContext): Promise<void> => {
 export const createFileCacheStore = (cacheDir: string, warn?: CacheWarn): CacheStore => {
   const notice = warnOnce(warn);
   // null — a known miss: no repeated disk read on every get.
-  const cell = createStateCell<FileCacheState>(initialState());
-  const context: FlushContext = { cell, cacheDir, notice };
+  const memory = new Map<string, StoredDetectorResult | null>();
+  const dirty = new Set<string>();
   return {
-    get: (key) => getEntry(cell, cacheDir, key),
+    get: (key) => getEntry(memory, cacheDir, key),
     set: (key, result) => {
-      setEntry(cell, key, result);
+      memory.set(key, result);
+      dirty.add(key);
     },
-    flush: () => flushEntries(context),
+    flush: () => flushEntries({ memory, dirty, cacheDir, notice }),
   };
 };

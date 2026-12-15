@@ -238,24 +238,14 @@ const parseEntry = (raw: unknown, index: number, seen: ReadonlySet<string>): Cus
 /** Validates the `customDetectors` array: per-entry schema, unique ids,
  * no first-party id reuse. Throws ConfigFileError naming
  * `customDetectors[i].<field>` on the first violation. */
-interface CustomParseState {
-  readonly seen: ReadonlySet<string>;
-  readonly specs: readonly CustomDetectorSpec[];
-}
-
-const parseCustomStep = (
-  state: CustomParseState,
-  entry: unknown,
-  index: number,
-): CustomParseState => {
-  const spec = parseEntry(entry, index, state.seen);
-  return { seen: new Set([...state.seen, spec.id]), specs: [...state.specs, spec] };
-};
-
 export const parseCustomDetectors = (raw: unknown): readonly CustomDetectorSpec[] => {
   const list = Array.isArray(raw)
     ? raw
     : bad("customDetectors", "must be an array of detector declarations");
-  const initial: CustomParseState = { seen: new Set(), specs: [] };
-  return list.reduce<CustomParseState>(parseCustomStep, initial).specs;
+  const seen = new Set<string>();
+  return list.map((entry, index) => {
+    const spec = parseEntry(entry, index, seen);
+    seen.add(spec.id);
+    return spec;
+  });
 };

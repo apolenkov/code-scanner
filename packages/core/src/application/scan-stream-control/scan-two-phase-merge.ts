@@ -1,5 +1,5 @@
 import { compareStrings } from "../cache-deferred/compare.js";
-import type { PiSelectionReason } from "../detector.port.js";
+import type { PiSelectionReason, TokenUsage } from "../detector.port.js";
 import type { GroupScan, StreamStatus } from "./scan-types.js";
 
 export const PI_STREAM_ID = "pi";
@@ -32,24 +32,22 @@ const mergePiReviews = (firstPass: GroupScan, piScan: GroupScan): GroupScan["fin
   });
 };
 
-const mergedUsage = (firstPass: GroupScan, piScan: GroupScan): GroupScan["usageByDetector"] =>
-  [...piScan.usageByDetector].reduce<GroupScan["usageByDetector"]>(
-    (usageByDetector, [detector, usage]) => {
-      const previous = usageByDetector.get(detector);
-      return new Map([
-        ...usageByDetector,
-        [
-          detector,
-          {
-            input: (previous?.input ?? 0) + usage.input,
-            output: (previous?.output ?? 0) + usage.output,
-            attempts: (previous?.attempts ?? 0) + (usage.attempts ?? 1),
-          },
-        ],
-      ]);
-    },
-    new Map(firstPass.usageByDetector),
-  );
+const mergeUsage = (previous: TokenUsage | undefined, usage: TokenUsage): TokenUsage => ({
+  input: (previous?.input ?? 0) + usage.input,
+  output: (previous?.output ?? 0) + usage.output,
+  attempts: (previous?.attempts ?? 0) + (usage.attempts ?? 1),
+});
+
+const mergedUsage = (firstPass: GroupScan, piScan: GroupScan): GroupScan["usageByDetector"] => {
+  const updatedLeft = [...firstPass.usageByDetector].map(([detector, usage]) => {
+    const added = piScan.usageByDetector.get(detector);
+    return [detector, added === undefined ? usage : mergeUsage(usage, added)] as const;
+  });
+  const addedRight = [...piScan.usageByDetector]
+    .filter(([detector]) => !firstPass.usageByDetector.has(detector))
+    .map(([detector, usage]) => [detector, mergeUsage(undefined, usage)] as const);
+  return new Map([...updatedLeft, ...addedRight]);
+};
 
 const trackStatusFrom = (status: StreamStatus | undefined): NonNullable<GroupScan["piStatus"]> => {
   if (status === "checked") return "checked";

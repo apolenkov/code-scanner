@@ -154,10 +154,11 @@ const messageSchedule = (block: readonly number[]): readonly number[] => {
       range(WORD_BYTES).map((byteIndex) => at(block, wordIndex * WORD_BYTES + byteIndex)),
     ),
   );
-  return range(ROUND_COUNT - BLOCK_WORDS).reduce<readonly number[]>(
-    (words) => [...words, scheduleTailWord(words)],
-    base,
-  );
+  const schedule = [...base];
+  range(ROUND_COUNT - BLOCK_WORDS).forEach(() => {
+    schedule.push(scheduleTailWord(schedule));
+  });
+  return schedule;
 };
 
 const compressRound = (registers: State, roundKey: number): State => {

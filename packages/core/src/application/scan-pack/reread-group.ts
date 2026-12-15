@@ -72,13 +72,20 @@ interface RereadState {
 
 const rereadMemberInto = async (
   state: RereadState,
-  request: RereadMemberRequest,
+  member: DedupeGroup["members"][number],
+  request: RereadGroupRequest,
 ): Promise<RereadState> => {
   if (state.failure !== undefined || state.abort) return state;
-  const result = await rereadMember(request);
+  const result = await rereadMember({
+    member,
+    group: request.group,
+    config: request.config,
+    deps: request.deps,
+    filesSem: request.filesSem,
+  });
   if (result.status === "aborted") return { ...state, abort: true };
   if (result.status === "failure") return { ...state, failure: result.code };
-  return request.member.path === request.group.canonical.path
+  return member.path === request.group.canonical.path
     ? { ...state, canonicalItem: result.item }
     : state;
 };
@@ -87,8 +94,7 @@ export const rereadGroup = async (
   request: RereadGroupRequest,
 ): Promise<{ item: FileItem | undefined; failure: string | undefined }> => {
   const state = await request.group.members.reduce<Promise<RereadState>>(
-    (previous, member) =>
-      previous.then((current) => rereadMemberInto(current, { ...request, member })),
+    (previous, member) => previous.then((current) => rereadMemberInto(current, member, request)),
     Promise.resolve({ canonicalItem: undefined, abort: false, failure: undefined }),
   );
   if (state.abort) return { item: undefined, failure: undefined };
