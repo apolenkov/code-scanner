@@ -10,13 +10,12 @@ import { pipeline } from "node:stream/promises";
 
 import { decodeFile, readCapped } from "@codescan/core";
 
-import { stageCollisionError } from "./gitleaks-stage-error.js";
-import { cleanSegments, isPathWithinRoot } from "./gitleaks-stage-guards.js";
+import { cleanSegments, isPathWithinRoot, stageCollisionError } from "./gitleaks-stage-guards.js";
 import type { StageCaches } from "./gitleaks-stage-memo.js";
 import { createStageCaches } from "./gitleaks-stage-memo.js";
 import { planTargets, type Targets } from "./gitleaks-stage-names.js";
 
-export { StageCollisionError } from "./gitleaks-stage-error.js";
+export { StageCollisionError } from "./gitleaks-stage-guards.js";
 
 const TEMP_FILE_MODE = 0o600;
 /** Staging subdirectories: private even if a removal of the scan dir is
