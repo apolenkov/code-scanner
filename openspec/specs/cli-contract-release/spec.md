@@ -8,23 +8,12 @@
 
 ### Requirement: Локальная сборка релизного архива CLI
 
-Релизный архив SHALL собираться локально командой
-`node tools/release-archive/release-tarball.ts` после `pnpm build`; CI в репозитории
-SHALL NOT запускать сборок и публиковать артефакты релиза. Архив
-`dist/release/code-scanner-X.Y.Z.tgz` SHALL быть самодостаточным: каталог
-`code-scanner-X.Y.Z/` с `bin/code-scanner`, файлом `VERSION`, собранным CLI,
-ресурсами `dashboard` и `viewer`, профилем Pi и только продуктивными
-зависимостями; запуск требует только Node, `git` и `gitleaks` в PATH. Версия в
-корневом `package.json`, в `apps/cli/package.json` и `CLI_VERSION` SHALL
-совпадать, иначе сборка SHALL завершаться ненулевым кодом с сообщением о
-расхождении; если на коммите стоит тег, он SHALL совпадать с `v<version>`.
-Контрольная сумма SHALL записываться в `code-scanner-X.Y.Z.tgz.sha256` и
-проверяться до распаковки. В архив SHALL NOT попадать `.env*`, `*.db`,
-`code-scanner-report-*`, `.git`, `.worktrees` и dev-зависимости. Проверка
-`node tools/release-archive/release-tarball.ts verify <архив>` SHALL завершаться ненулевым
-кодом при запрещённых путях и запускать распакованный архив во временном
-каталоге вне репозитория: `--version` SHALL печатать версию из `VERSION`, а
-скан синтетического репозитория SHALL находить одну находку.
+Релизный архив SHALL собираться локально командой `node tools/release-archive/release-tarball.ts`
+после `pnpm build`; CI в репозитории SHALL NOT запускать сборок и публиковать артефакты релиза.
+Архив `dist/release/code-scanner-X.Y.Z.tgz` SHALL быть самодостаточным: каталог
+`code-scanner-X.Y.Z/` с `bin/code-scanner`, файлом `VERSION`, собранным CLI, ресурсами `dashboard`
+и `viewer`, профилем Pi и только продуктивными зависимостями; запуск требует только Node, `git` и
+`gitleaks` в PATH.
 
 #### Scenario: Сборка совпадает с версией
 
@@ -33,6 +22,20 @@ SHALL NOT запускать сборок и публиковать артефа
 - **THEN** в `dist/release/` появляются `code-scanner-1.2.3.tgz` и
   `code-scanner-1.2.3.tgz.sha256`, а `bin/code-scanner --version` из
   распакованного архива печатает `1.2.3`
+
+#### Scenario: Запуск из распакованного архива
+
+- **WHEN** архив распакован в пустой каталог, в PATH есть `gitleaks`
+- **THEN** `bin/code-scanner scan <репозиторий> --streams oss` работает без
+  клона, `pnpm` и сборки и не падает на импорте модулей
+
+### Requirement: Совпадение версий и тега релиза
+
+Версия в корневом `package.json`, в `apps/cli/package.json` и `CLI_VERSION` SHALL совпадать, иначе
+сборка SHALL завершаться ненулевым кодом с сообщением о расхождении; если на коммите стоит тег, он
+SHALL совпадать с `v<version>`. Контрольная сумма SHALL записываться в
+`code-scanner-X.Y.Z.tgz.sha256` и проверяться до распаковки. В архив SHALL NOT попадать `.env*`,
+`*.db`, `code-scanner-report-*`, `.git`, `.worktrees` и dev-зависимости.
 
 #### Scenario: Версии расходятся
 
@@ -47,11 +50,12 @@ SHALL NOT запускать сборок и публиковать артефа
 - **THEN** сборка завершается ненулевым кодом, сообщение называет тег и
   ожидаемое `v1.2.3`
 
-#### Scenario: Запуск из распакованного архива
+### Requirement: Проверка архива командой verify
 
-- **WHEN** архив распакован в пустой каталог, в PATH есть `gitleaks`
-- **THEN** `bin/code-scanner scan <репозиторий> --streams oss` работает без
-  клона, `pnpm` и сборки и не падает на импорте модулей
+Проверка `node tools/release-archive/release-tarball.ts verify <архив>` SHALL завершаться
+ненулевым кодом при запрещённых путях и запускать распакованный архив во временном каталоге вне
+репозитория: `--version` SHALL печатать версию из `VERSION`, а скан синтетического репозитория
+SHALL находить одну находку.
 
 #### Scenario: Запрещённый файл в архиве
 

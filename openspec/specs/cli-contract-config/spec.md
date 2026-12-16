@@ -8,28 +8,33 @@
 
 ### Requirement: Доверие к файлу конфигурации
 
-Авто-обнаруженный `code-scanner.config.json` внутри сканируемого
-репозитория MUST считаться недоверенным вводом: применяются только
-`schemaVersion`, `concurrency` и `cache.enabled`; все прочие ключи
-(`streams`, `maxFileBytes`, `piMaxFiles`, `fioTaskTimeoutMs`,
-`customDetectors`, `pi`, `piBatch`, `piBatchMaxFiles`,
-`piBatchMaxInputTokens`, `piWindowTokens`, `piThinking`,
-`domainsFile`, `namesFile`, `out`,
-`cache.dir`) MUST игнорироваться, а проигнорированные ключи MUST
-перечисляться в stderr-предупреждении. Эти ключи MUST применяться только из
-файла, заданного явным `--config <path>`. Удалённые ключи `laya`, `piMode`
-и `piTriageThreshold` в авто-обнаруженном файле MUST игнорироваться с тем
-же предупреждением и MUST NOT давать ошибку: чужой репозиторий с
-устаревшим конфигом остаётся сканируемым. Недоверенный конфиг MUST NOT
-направлять данные сканера (смена endpoint'ов, custom http-детекторы),
-MUST NOT включать небезопасный удалённый HTTP и
-MUST NOT переключать режимы проверки, влияющие на совместное представление
-файлов сервису — включённый по умолчанию пакетный режим `pi` (`piBatch` и
-его границы), окно большого файла `pi` (`piWindowTokens`: шире окно —
-выше риск перефразирования выдержек моделью) и уровень рассуждения `pi`
-(`piThinking`: слабее уровень — выше
-риск пропуска) недоверенный файл не может ни включить, ни выключить, ни
-перенастроить.
+Авто-обнаруженный `code-scanner.config.json` внутри сканируемого репозитория MUST считаться
+недоверенным вводом: применяются только `schemaVersion`, `concurrency` и `cache.enabled`.
+
+#### Scenario: проверка
+
+- WHEN выполняется действие
+- THEN Авто-обнаруженный `code-scanner.config.json` внутри…
+
+### Requirement: Прочие ключи недоверенного конфига
+
+Все прочие ключи (`streams`, `maxFileBytes`, `piMaxFiles`, `fioTaskTimeoutMs`, `customDetectors`,
+`pi`, `piBatch`, `piBatchMaxFiles`, `piBatchMaxInputTokens`, `piWindowTokens`, `piThinking`,
+`domainsFile`, `namesFile`, `out`, `cache.dir`) MUST игнорироваться, а проигнорированные ключи
+MUST перечисляться в stderr-предупреждении. Эти ключи MUST применяться только из файла, заданного
+явным `--config <path>`.
+
+#### Scenario: проверка
+
+- WHEN выполняется действие
+- THEN Все прочие ключи (`streams`, `maxFileBytes`, `piMaxFiles`,…
+
+### Requirement: Удалённые ключи в недоверенном файле
+
+Удалённые ключи `laya`, `piMode` и `piTriageThreshold` в авто-обнаруженном файле MUST
+игнорироваться с тем же предупреждением и MUST NOT давать ошибку: чужой репозиторий с устаревшим
+конфигом остаётся сканируемым. Недоверенный конфиг MUST NOT направлять данные сканера (смена
+endpoint'ов, custom http-детекторы).
 
 #### Scenario: враждебный конфиг репозитория обрезан
 
@@ -42,6 +47,14 @@ MUST NOT переключать режимы проверки, влияющие 
   допустимые ключи в файле, переданном через `--config`, применяются
   полностью, а удалённые `laya`, `piMode` и `piTriageThreshold` в нём
   завершают команду кодом 2.
+
+### Requirement: Запрет HTTP и режимов из недоверенного конфига
+
+Недоверенный конфиг MUST NOT включать небезопасный удалённый HTTP и MUST NOT переключать режимы
+проверки, влияющие на совместное представление файлов сервису — включённый по умолчанию пакетный
+режим `pi` (`piBatch` и его границы), окно большого файла `pi` (`piWindowTokens`: шире окно — выше
+риск перефразирования выдержек моделью) и уровень рассуждения `pi` (`piThinking`: слабее уровень —
+выше риск пропуска) недоверенный файл не может ни включить, ни выключить, ни перенастроить.
 
 #### Scenario: недоверенный файл не выключает пакетный режим
 
@@ -63,14 +76,19 @@ MUST NOT переключать режимы проверки, влияющие 
 
 ### Requirement: Источники внутренних доменов
 
-Множество internal-domain MUST собираться объединением трёх источников:
-встроенный seed (northwind.example, contoso.example, fabrikam.example) ∪ `--domains-file` ∪
-домены, выведенные из env `NO_PROXY`/`no_proxy` (системный список внутренних
-хостов — исходный интент). Из NO_PROXY MUST браться только значения, похожие
-на домены/суффиксы (после нормализации `*.` и `.`-префиксов); порты,
-wildcard `*` и IP-адреса MUST отбрасываться. Объединение дедуплицируется;
-результат виден в preflight-выводе (количество, не значения). Для потока `pi`
-список дополнительно передаётся модели подсказкой (спека detector-pi-agent-prompt «Настроенные внутренние домены в запросе Pi»); значения, не похожие на домен, отбрасываются, а список усекается до 50, о чём `scan` предупреждает в stderr числами без значений.
+Множество internal-domain MUST собираться объединением трёх источников: встроенный seed
+(northwind.example, contoso.example, fabrikam.example) ∪ `--domains-file` ∪ домены, выведенные из
+env `NO_PROXY`/`no_proxy` (системный список внутренних хостов — исходный интент). Из NO_PROXY MUST
+браться только значения, похожие на домены/суффиксы (после нормализации `*.` и `.`-префиксов);
+порты, wildcard `*` и IP-адреса MUST отбрасываться.
+
+```text
+Объединение дедуплицируется; результат виден в preflight-выводе (количество, не значения).
+```
+
+```text
+Для потока `pi` список дополнительно передаётся модели подсказкой (спека detector-pi-agent-prompt «Настроенные внутренние домены в запросе Pi»); значения, не похожие на домен, отбрасываются, а список усекается до 50, о чём `scan` предупреждает в stderr числами без значений.
+```
 
 #### Scenario: NO_PROXY дополняет seed
 
@@ -101,35 +119,16 @@ MUST NOT содержать содержимое файла.
 
 ### Requirement: Файл конфигурации сканера
 
-CLI MUST поддерживать `code-scanner.config.json` (строгий JSON, schema-versioned)
-и флаг `--config <path>`; без флага файл MUST авто-обнаруживаться в корне
-сканируемого репозитория. Поля: `schemaVersion`, `streams`, `concurrency`
-(`agw`, `pi`, `ossWorkers`, `files`), `maxFileBytes`, `cache` (`enabled`,
-`dir`), `domainsFile`, `namesFile`, `piMaxFiles`, `piBatch` (boolean,
-пакетный режим Pi — включён по умолчанию, `false` отключает; только из
-`--config`), `piBatchMaxFiles` (целое
-1..64, по умолчанию 5) и `piBatchMaxInputTokens` (целое > 0, по
-умолчанию 6 000) — границы пакета Pi, только из `--config`,
-`piWindowTokens` (целое > 0, по умолчанию 48 000 — окно оценочных токенов,
-сверх которого файл проверяется потоком `pi` по окнам; спека
-detector-pi-agent; только из `--config`),
-`fioTaskTimeoutMs` (дедлайн задачи проверки ФИО в мс, по умолчанию
-30_000), `out`, `customDetectors` (см. спеку detector-custom), `pi`
-(`modelRevision`, `routeFingerprint` — операторские пины развёртывания
-Pi; оба поля обязательны вместе, формат — безопасный идентификатор
-пина; либо `pinFromEndpoint` — только литерал `true`, закрепление по данным
-эндпоинта (спека detector-pi-agent-limits), несовместимо с двумя пинами). Приоритет MUST быть: CLI-флаг > config-файл > встроенный default.
-Неизвестные ключи, неверные типы и значения вне диапазона
-(concurrency 1..128, maxFileBytes > 0, fioTaskTimeoutMs > 0,
-piBatchMaxInputTokens > 0, piWindowTokens > 0)
-MUST давать
-exit 2 с указанием ключа. Удалённые ключи `laya`, `piMode`,
-`piTriageThreshold` (ADR 0009) в файле, заданном `--config`, MUST давать
-exit 2 с указанием ключа и словом «removed», а не сообщение о
-неизвестном ключе. Отсутствие автоматически обнаруживаемого файла — не
-ошибка (defaults). Файл, явно заданный `--config` и отсутствующий на диске,
-MUST давать пользователю CLI exit 2 с сообщением `config file not found` до
-начала скана.
+CLI MUST поддерживать `code-scanner.config.json` (строгий JSON, schema-versioned) и флаг `--config
+<path>`; без флага файл MUST авто-обнаруживаться в корне сканируемого репозитория.
+
+```text
+Поля: `schemaVersion`, `streams`, `concurrency` (`agw`, `pi`, `ossWorkers`, `files`), `maxFileBytes`, `cache` (`enabled`, `dir`), `domainsFile`, `namesFile`, `piMaxFiles`, `piBatch` (boolean, пакетный режим Pi — включён по умолчанию, `false` отключает; только из `--config`), `piBatchMaxFiles` (целое 1..64, по умолчанию 5) и `piBatchMaxInputTokens` (целое > 0, по умолчанию 6 000) — границы пакета Pi, только из `--config`, `piWindowTokens` (целое > 0, по умолчанию 48 000 — окно оценочных токенов, сверх которого файл проверяется потоком `pi` по окнам; спека detector-pi-agent; только из `--config`), `fioTaskTimeoutMs` (дедлайн задачи проверки ФИО в мс, по умолчанию 30_000), `out`, `customDetectors` (см. спеку detector-custom), `pi` (`modelRevision`, `routeFingerprint` — операторские пины развёртывания Pi; оба поля обязательны вместе, формат — безопасный идентификатор пина; либо `pinFromEndpoint` — только литерал `true`, закрепление по данным эндпоинта (спека detector-pi-agent-limits), несовместимо с двумя пинами).
+```
+
+Приоритет MUST быть: CLI-флаг > config-файл > встроенный default. Неизвестные ключи, неверные типы
+и значения вне диапазона (concurrency 1..128, maxFileBytes > 0, fioTaskTimeoutMs > 0,
+piBatchMaxInputTokens > 0, piWindowTokens > 0) MUST давать exit 2 с указанием ключа.
 
 #### Scenario: приоритет и валидация
 
@@ -137,6 +136,7 @@ MUST давать пользователю CLI exit 2 с сообщением `c
 - WHEN `code-scanner scan .` без `--pi-concurrency` — применяется 2; с
   `--pi-concurrency 6` — применяется 6; при ключе `"concurency"` (опечатка)
   или `concurrency.pi=0` — exit 2 с именем ключа.
+- THEN без флага применяется значение из config-файла, с флагом — значение флага, при невалидном ключе или значении — exit 2 с именем ключа.
 
 #### Scenario: пакетные границы валидируются
 
@@ -154,6 +154,14 @@ MUST давать пользователю CLI exit 2 с сообщением `c
 - WHEN `code-scanner scan .`
 - THEN exit 2 с именем ключа `piWindowTokens`; значение `30000`
   применяется и входит в `configHash`.
+
+### Requirement: Удалённые ключи в явном --config
+
+Удалённые ключи `laya`, `piMode`, `piTriageThreshold` (ADR 0009) в файле, заданном `--config`,
+MUST давать exit 2 с указанием ключа и словом «removed», а не сообщение о неизвестном ключе.
+Отсутствие автоматически обнаруживаемого файла — не ошибка (defaults). Файл, явно заданный
+`--config` и отсутствующий на диске, MUST давать пользователю CLI exit 2 с сообщением `config file
+not found` до начала скана.
 
 #### Scenario: удалённые ключи конфигурации
 

@@ -1,6 +1,6 @@
-// Merge of Pi reviews inside fusion (spec finding-model, Fusion/dedupe):
-// one review per source ID, the most cautious verdict wins a conflict, and
-// the result never depends on the input order.
+// Merge of Pi reviews inside fusion (spec finding-model:
+// "piReviews merge preserves all reviews"): one review per source ID,
+// the most cautious verdict wins a conflict, and the result never depends on the input order.
 
 import type { Finding, PiFindingReview, PiReviewVerdict } from "../../domain/finding.js";
 import { compareStrings } from "../cache-deferred/compare.js";

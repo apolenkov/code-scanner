@@ -4,7 +4,7 @@
 `LLM_API_KEY=… pnpm --filter @codescan/e2e recall:live` (скрипт собирает проект
 и выставляет `LIVE=1`). Тест `packages/e2e/src/recall/recall-live.test.ts` не
 проверяет пороги, он печатает метрики в stdout; требования описаны в
-`openspec/specs/recall-corpus/spec.md`, раздел «Живой замер полноты Pi».
+`openspec/specs/recall-corpus/spec.md`, требования «Живой замер полноты Pi», «Живой замер», «Метрики потоков» и «Фиксация».
 
 ## Условия замера
 
