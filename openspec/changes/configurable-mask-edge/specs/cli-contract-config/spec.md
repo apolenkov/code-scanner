@@ -45,7 +45,7 @@ CLI MUST поддерживать `code-scanner.config.json` (строгий JSO
 <path>`; без флага файл MUST авто-обнаруживаться в корне сканируемого репозитория.
 
 ```text
-Поля: `schemaVersion`, `streams`, `concurrency` (`agw`, `pi`, `ossWorkers`, `files`), `maxFileBytes`, `cache` (`enabled`, `dir`), `domainsFile`, `namesFile`, `piMaxFiles`, `piBatch` (boolean, пакетный режим Pi — включён по умолчанию, `false` отключает; только из `--config`), `piBatchMaxFiles` (целое 1..64, по умолчанию 5) и `piBatchMaxInputTokens` (целое > 0, по умолчанию 6 000) — границы пакета Pi, только из `--config`, `piWindowTokens` (целое > 0, по умолчанию 48 000 — окно оценочных токенов, сверх которого файл проверяется потоком `pi` по окнам; спека detector-pi-agent; только из `--config`), `maskEdge` (целое 0, 1 или 2, по умолчанию 2 — число видимых символов с каждого края выдержки; спека finding-model; только из `--config`), `fioTaskTimeoutMs` (дедлайн задачи проверки ФИО в мс, по умолчанию 30_000), `out`, `customDetectors` (см. спеку detector-custom), `pi` (`modelRevision`, `routeFingerprint` — операторские пины развёртывания Pi; оба поля обязательны вместе, формат — безопасный идентификатор пина; либо `pinFromEndpoint` — только литерал `true`, закрепление по данным эндпоинта (спека detector-pi-agent-limits), несовместимо с двумя пинами).
+Поля: `schemaVersion`, `streams`, `concurrency` (`agw`, `pi`, `ossWorkers`, `files`), `maxFileBytes`, `cache` (`enabled`, `dir`), `domainsFile`, `namesFile`, `piMaxFiles`, `piBatch` (boolean, пакетный режим Pi — включён по умолчанию, `false` отключает; только из `--config`), `piBatchMaxFiles` (целое 1..64, по умолчанию 5) и `piBatchMaxInputTokens` (целое > 0, по умолчанию 6 000) — границы пакета Pi, только из `--config`, `piWindowTokens` (целое > 0, по умолчанию 48 000 — окно оценочных токенов, сверх которого файл проверяется потоком `pi` по окнам; спека detector-pi-agent-windows; только из `--config`), `maskEdge` (целое 0, 1 или 2, по умолчанию 2 — число видимых символов с каждого края выдержки; спека finding-model; только из `--config`), `fioTaskTimeoutMs` (дедлайн задачи проверки ФИО в мс, по умолчанию 30_000), `out`, `customDetectors` (см. спеку detector-custom), `pi` (`modelRevision`, `routeFingerprint` — операторские пины развёртывания Pi; оба поля обязательны вместе, формат — безопасный идентификатор пина; либо `pinFromEndpoint` — только литерал `true`, закрепление по данным эндпоинта (спека detector-pi-agent-limits), несовместимо с двумя пинами).
 ```
 
 Приоритет MUST быть: CLI-флаг > config-файл > встроенный default. Неизвестные ключи, неверные типы
@@ -83,24 +83,3 @@ piBatchMaxInputTokens > 0, piWindowTokens > 0, maskEdge 0..2) MUST давать 
   `maskEdge:1.5` или `maskEdge:"1"`
 - WHEN `code-scanner scan .`
 - THEN exit 2 с именем ключа `maskEdge`; значения 0, 1 и 2 применяются.
-
-#### Scenario: удалённые ключи конфигурации
-
-- GIVEN `--config` указывает на файл с `piMode:"full"`, `laya:{}` или
-  `piTriageThreshold:0.3`
-- WHEN `code-scanner scan .`
-- THEN exit 2 с указанием ключа и словом «removed».
-
-#### Scenario: секция удалённого гейта отклоняется
-
-- GIVEN файл конфигурации с секцией `piGate`, переданный через `--config`
-  или лежащий в проверяемом репозитории
-- WHEN запуск сканирования
-- THEN exit 2 с сообщением, называющим `piGate` неизвестным ключом; скан
-  не начинается.
-
-#### Scenario: явно заданного файла нет
-
-- GIVEN `--config` указывает на отсутствующий файл
-- WHEN `code-scanner scan .`
-- THEN exit 2, в stderr `config file not found`, скан не начинается.
