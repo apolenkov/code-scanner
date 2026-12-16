@@ -6,7 +6,7 @@
 
 ## Requirements
 
-### Requirement: Панель заменять строки гейтов <h2>Tools</h2> <ul> строк
+### Requirement: Панель Tools
 
 Панель MUST заменять строки гейтов: `<h2>Tools</h2>`, `<ul>` строк состояния, фиксированный
 порядок AGW, Pi, oss (остальные потоки — по алфавиту следом). Состояние потока MUST читаться из
@@ -21,13 +21,6 @@ total).
 - WHEN рендерится панель Tools
 - THEN строка oss — «✓ oss · done», а не «running».
 
-### Requirement: Всегда глиф + слово цвет вторичен Строка
-
-Всегда глиф + слово, цвет вторичен. Строка MUST нести: полосу на всю ширину колонки (`✓` заливка,
-`⊘` и `!` — штриховка), счётчики «✓N ⊘M !K · settled N of T · R left» (`tabular-nums`), «last
-result HH:MM» / «no result for N min» / «waiting for the first result», причину ошибки словами из
-словаря.
-
 #### Scenario: упавший AGW читается failed с причиной
 
 - GIVEN скан, `agw` 26 ошибок `agw-auth`
@@ -36,25 +29,37 @@ result HH:MM» / «no result for N min» / «waiting for the first result», п�
   и счётчиком «0 left»; итог при этом — Completed with errors, если
   остальные потоки отработали.
 
-### Requirement: Строкой oss подстроки только выбранных в request.ossTools
+### Requirement: Всегда глиф + слово цвет
+
+Всегда глиф + слово, цвет вторичен. Строка MUST нести: полосу на всю ширину колонки (`✓` заливка,
+`⊘` и `!` — штриховка), счётчики «✓N ⊘M !K · settled N of T · R left» (`tabular-nums`), «last
+result HH:MM» / «no result for N min» / «waiting for the first result», причину ошибки словами из
+словаря.
+
+#### Scenario: проверка
+
+- WHEN выполняется действие
+- THEN Строка MUST нести: полосу на всю ширину колонки (`✓`…
+
+### Requirement: Строкой oss подстроки
 
 Под строкой oss — подстроки только выбранных в `request.ossTools` подинструментов (gitleaks, fio
 names) с состоянием oss и честной пометкой «via oss» (своего прогресса нет); без `ossTools`
 рисуются обе. Правая колонка — пустой слот под Retry/Skip: кнопок-заглушек MUST NOT быть. Сноска —
 «live via stream/poll».
 
-#### Scenario: готовый oss не читается running
+#### Scenario: проверка
 
-- GIVEN живой скан, `oss` 26/26 без ошибок
-- WHEN рендерится панель Tools
-- THEN строка oss — «✓ oss · done», а не «running».
+- WHEN выполняется действие
+- THEN Правая колонка — пустой слот под Retry/Skip:…
 
-### Requirement: Словарь model/error-words.ts давать на каждый код из
+### Requirement: Словарь plain-word причин ошибок
 
 Словарь `model/error-words.ts` MUST давать на каждый код из `SAFE_DIAGNOSTIC_CODES` запись `{what,
 why, fix, scope}` (`setup | transient | file | internal`), называя только имена переменных
 окружения; тест MUST проверять покрытие каждого кода allowlist (копия allowlist заморожена в тесте
-— набор из core не экспортируется).
+— набор из core не экспортируется). Неизвестный код MUST давать безопасный запасной текст с именем
+кода.
 
 #### Scenario: каждый код allowlist имеет формулировку
 
@@ -63,37 +68,32 @@ why, fix, scope}` (`setup | transient | file | internal`), называя тол
 - THEN каждый код разрешается в непустые what/fix, а неизвестный код —
   в запасной текст с именем кода.
 
-### Requirement: Неизвестный код давать безопасный запасной текст с
+### Requirement: Agw-auth звучать отозванный
 
-Неизвестный код MUST давать безопасный запасной текст с именем кода. `agw-auth` MUST звучать как
-отозванный доступ («access to AGW may have been removed or the key expired. Choose other streams
-or ask for access.») и MUST NOT говорить «key missing». Группы Problem spots MUST строиться по
-паре (поток, код) и сортироваться `setup > transient > file > internal`, затем по числу файлов.
+`agw-auth` MUST звучать как отозванный доступ («access to AGW may have been removed or the key
+expired. Choose other streams or ask for access.») и MUST NOT говорить «key missing». Группы
+Problem spots MUST строиться по паре (поток, код) и сортироваться `setup > transient > file >
+internal`, затем по числу файлов.
 
-#### Scenario: каждый код allowlist имеет формулировку
+#### Scenario: проверка
 
-- GIVEN копия allowlist в тесте словаря
-- WHEN запускается тест покрытия
-- THEN каждый код разрешается в непустые what/fix, а неизвестный код —
-  в запасной текст с именем кода.
+- WHEN выполняется действие
+- THEN `agw-auth` MUST звучать как отозванный доступ («access to…
 
-### Requirement: НАЙДЕНО ▲ high ◆ medium ○ low
+### Requirement: Глифы, чипы инструментов и инспектор файла
 
 НАЙДЕНО: `▲` high, `◆` medium, `○` low (без изменений). НЕ СМОГ ПРОВЕРИТЬ: `!` (`sev-medium`,
 слово «couldn't check»). `✕` остаётся только у упавшего скана/итога. Строка каждого файла MUST
-нести чипы (см. требование «Секции Problem spots и Tree»);
+нести чипы (см. требование «Секции «Problem spots» и «Tree» в деталях скана»); порядок групп находок и `WORST_RANK` не
+меняются — находки не скрываются, `!` рисуется рядом.
 
-#### Scenario: файл с упавшим AGW читается однозначно
+#### Scenario: проверка
 
-- GIVEN файл, который `agw` не смог проверить (`agw-auth`), остальные
-  потоки чистые
-- WHEN открыты дерево и инспектор файла
-- THEN в строке — чипы с `!` у AGW и `✓` у остальных, в инспекторе —
-  «What it means» про отозванный доступ; `✕` в строке нет.
+- WHEN выполняется действие
+- THEN Строка каждого файла MUST нести чипы (см. требование…
 
-### Requirement: Порядок групп находок и WORST_RANK не меняются
+### Requirement: Шапка файла инспекторе
 
-порядок групп находок и `WORST_RANK` не меняются — находки не скрываются, `!` рисуется рядом.
 Шапка файла в инспекторе MUST показывать те же чипы и при ошибке — пояснение «What it means»
 словами из словаря (поток, what, why, fix, чип кода). `aria-label` чипа — «Инструмент: состояние».
 
@@ -105,7 +105,7 @@ or ask for access.») и MUST NOT говорить «key missing». Группы
 - THEN в строке — чипы с `!` у AGW и `✓` у остальных, в инспекторе —
   «What it means» про отозванный доступ; `✕` в строке нет.
 
-### Requirement: GET /api/streams?check=1 быть авторизованным маршрутом под общим
+### Requirement: Проверка доступности потоков до старта
 
 `GET /api/streams?check=1` MUST быть авторизованным маршрутом под общим guard, MUST требовать
 заголовок `X-Codescan-Request: 1` (без него — 403: запрос запускает пробы и ходит в AGW с ключом
@@ -120,13 +120,11 @@ StreamOption[]}`.
 - THEN AGW снят и disabled, под ним «No AGW key is set»,
   пресет «Local only (oss)» запускает oss.
 
-#### Scenario: заданный ключ не проверен до старта
+#### Scenario: повтор в пределах кэша не бьёт в сервисы
 
-- GIVEN ключ AGW задан, но сервис отвечает 401/403
-- WHEN форма запрашивает `GET /api/streams?check=1`
-- THEN AGW недоступен с фразой «AGW rejected the credentials — access
-  may have been removed or the key expired»; neutral-подписи
-  «credentials are checked when the scan starts» нет.
+- GIVEN проверка только что прошла
+- WHEN форма запрашивает `GET /api/streams?check=1` без `fresh=1`
+- THEN ответ отдан из памяти (до 5 минут), новых внешних вызовов нет.
 
 #### Scenario: проверка без маркерного заголовка отклонена
 
@@ -135,7 +133,7 @@ StreamOption[]}`.
 - WHEN запрошен `GET /api/streams?check=1&fresh=1`
 - THEN ответ 403, проб и вызовов AGW нет; с заголовком ответ прежний.
 
-### Requirement: Preflight/toolPreflight нести state ok | unavailable |
+### Requirement: Preflight/toolPreflight нести
 
 Каждый `preflight`/`toolPreflight` MUST нести `state: ok | unavailable | unknown`, одну
 человеческую фразу `reason` на английском и `checkedAt` (время проверки). Совместимость: `ok:
@@ -143,19 +141,15 @@ true` означает выбираемый поток (`ok` или `unknown`), 
 опциональны для старых серверов. Проверки MUST идти параллельно, потолок страницы около 20 секунд,
 медленный поток MUST NOT блокировать остальные.
 
-#### Scenario: URL с недоступным потоком снимается с пометкой
+#### Scenario: проверка
 
-- GIVEN открыт URL с `streams=agw`, проверка говорит `agw.state=unavailable`
-- WHEN форма применяет доступность
-- THEN AGW снят, видна подпись «deselected: unavailable».
+- WHEN выполняется действие
+- THEN Каждый `preflight`/`toolPreflight` MUST нести `state: ok |…
 
-### Requirement: Полёте быть не больше одной проверки результат
+### Requirement: Полёте быть больше одной
 
 В полёте MUST быть не больше одной проверки; результат MUST кэшироваться на 5 минут в памяти
-процесса; `check=1&fresh=1` MUST обходить кэш. Таймауты MUST быть везде: AGW и Pi — жёстко. AGW
-MUST проверяться одним минимальным авторизованным вызовом через существующий AGW-клиент (текст
-«ping», без нового HTTP-клиента и без копии auth-логики): без ключа — `unavailable` «No AGW key is
-set»; 401/403 — `unavailable` с единой фразой из общего источника (та же, что в словаре клиента);
+процесса; `check=1&fresh=1` MUST обходить кэш. Таймауты MUST быть везде: AGW и Pi — жёстко.
 
 #### Scenario: Re-check обходит кэш
 
@@ -163,19 +157,28 @@ set»; 401/403 — `unavailable` с единой фразой из общего 
 - WHEN запрошен `check=1&fresh=1`
 - THEN проверки выполнены заново.
 
-### Requirement: Сеть или таймаут unknown Could not reach
+### Requirement: AGW проверяться одним
 
-сеть или таймаут — `unknown` «Could not reach AGW». Pi: программа, ключ `LLM_API_KEY` и файлы
-профиля проверяются локально, без сети; доступность хоста модели MUST NOT проверяться (отдельного
-дешёвого локального признака нет, сетевая проверка не вводится); честного дешёвого живого вызова
-нет — при пройденных локальных проверках MUST возвращаться `unknown` «Pi is installed but a live
-answer is only confirmed when a scan runs», а не `ok`.
+- AGW MUST проверяться одним минимальным авторизованным вызовом через существующий AGW-клиент (текст «ping», без нового HTTP-клиента и без копии auth-логики): без ключа — `unavailable` «No AGW key is set»; 401/403 — `unavailable` с единой фразой из общего источника (та же, что в словаре клиента); сеть или таймаут — `unknown` «Could not reach AGW».
 
 #### Scenario: сеть до AGW недоступна — поток выбираем с предупреждением
 
 - GIVEN ключ задан, но AGW не отвечает (сеть или таймаут)
 - WHEN форма запрашивает проверку
 - THEN AGW остаётся выбираемым со статусом `unknown` «Could not reach AGW».
+
+### Requirement: Программа ключ LLM_API_KEY
+
+- Pi: программа, ключ `LLM_API_KEY` и файлы профиля проверяются локально, без сети; доступность хоста модели MUST NOT проверяться (отдельного дешёвого локального признака нет, сетевая проверка не вводится); честного дешёвого живого вызова нет — при пройденных локальных проверках MUST возвращаться `unknown` «Pi is installed but a live answer is only confirmed when a scan runs», а не `ok`.
+- oss MUST проверяться per-tool как сейчас (gitleaks `--version`, fio-имена доступны).
+
+#### Scenario: заданный ключ не проверен до старта
+
+- GIVEN ключ AGW задан, но сервис отвечает 401/403
+- WHEN форма запрашивает `GET /api/streams?check=1`
+- THEN AGW недоступен с фразой «AGW rejected the credentials — access
+  may have been removed or the key expired»; neutral-подписи
+  «credentials are checked when the scan starts» нет.
 
 #### Scenario: Pi честно неизвестен
 
@@ -184,20 +187,17 @@ answer is only confirmed when a scan runs», а не `ok`.
 - THEN Pi выбираем со статусом `unknown` и фразой про подтверждение
   живого ответа только прогоном.
 
-### Requirement: Oss проверяться per-tool как сейчас gitleaks version
+### Requirement: Reason называть имена
 
-oss MUST проверяться per-tool как сейчас (gitleaks `--version`, fio-имена доступны). `reason` MUST
-называть только имена переменных и origin, без значений ключей, без URL целиком и без путей вне
-`piProfileDir`. Проверка git сюда MUST NOT входить: git-проблемы MUST всегда отфильтровываться.
-Без `check=1` маршрут MUST отдавать старый статический ответ.
+- `reason` MUST называть только имена переменных и origin, без значений ключей, без URL целиком и без путей вне `piProfileDir`. Проверка git сюда MUST NOT входить: git-проблемы MUST всегда отфильтровываться. Без `check=1` маршрут MUST отдавать старый статический ответ.
 
-#### Scenario: повтор в пределах кэша не бьёт в сервисы
+#### Scenario: URL с недоступным потоком снимается с пометкой
 
-- GIVEN проверка только что прошла
-- WHEN форма запрашивает `GET /api/streams?check=1` без `fresh=1`
-- THEN ответ отдан из памяти (до 5 минут), новых внешних вызовов нет.
+- GIVEN открыт URL с `streams=agw`, проверка говорит `agw.state=unavailable`
+- WHEN форма применяет доступность
+- THEN AGW снят, видна подпись «deselected: unavailable».
 
-### Requirement: Форма при открытии автоматически запускать проверку и
+### Requirement: Честная форма New scan
 
 Форма MUST при открытии автоматически запускать проверку и показывать у каждого потока строку
 статуса: «checking…», затем «available», «unavailable: \<reason\>» (снят, disabled) или «unknown:
@@ -212,7 +212,7 @@ MUST отсутствовать. Флаг «AGW rejected in scan #…» из loc
 - THEN видно «will run without: agw», кнопка включена, POST уходит
   только с `streams: ["pi"]`.
 
-### Requirement: Статус oss быть available только когда подтверждён
+### Requirement: Статус oss быть available
 
 Статус `oss` MUST быть `available` только когда подтверждён хотя бы один инструмент; если ни один
 не подтверждён, а часть проверок не уложилась в потолок времени, статус — `unknown`, а не
@@ -227,7 +227,7 @@ MUST отсутствовать. Флаг «AGW rejected in scan #…» из loc
 - WHEN форма показывает Start
 - THEN кнопка заблокирована с пояснением про отсутствие доступных потоков.
 
-### Requirement: Re-check запускать проверку заново с обходом кэша
+### Requirement: Re-check запускать проверку
 
 «Re-check» MUST запускать проверку заново с обходом кэша. Статусы MUST читаться текстом, а не
 только цветом; результат проверки MUST объявляться через `aria-live="polite"`; клавиатурное

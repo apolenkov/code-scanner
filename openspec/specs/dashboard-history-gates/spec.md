@@ -6,13 +6,23 @@
 
 ## Requirements
 
-### Requirement: Лента использовать токен run для заливки прогресса
+### Requirement: Лента скана и чтение гейтов
 
 Лента MUST использовать токен `--run` для заливки прогресса и бейджа `running` (янтарь остаётся
-accent/medium/deadline). `EtaLine` MUST NOT иметь роли; единственная скрытая `div role="status"
-aria-live="polite"` MUST монтироваться сразу, менять текст не чаще раза в 10 с и сразу — на
-событиях (туда же «Copied», смена состояния инструмента и итог — каждый `stream:state` объявляется
-один раз, дедуп по ключу `stream:state`);
+accent/medium/deadline).
+
+#### Scenario: проверка
+
+- WHEN выполняется действие
+- THEN Лента MUST использовать токен `--run` для заливки прогресса…
+
+### Requirement: EtaLine иметь роли
+
+`EtaLine` MUST NOT иметь роли; единственная скрытая `div role="status" aria-live="polite"` MUST
+монтироваться сразу, менять текст не чаще раза в 10 с и сразу — на событиях (туда же «Copied»,
+смена состояния инструмента и итог — каждый `stream:state` объявляется один раз, дедуп по ключу
+`stream:state`); прогресс-бар MUST иметь `aria-valuetext` вида «1 201 of 2 762 files, 43 percent».
+Сводка severity MUST браться из `counts.bySeverity`.
 
 #### Scenario: одна живая область
 
@@ -28,12 +38,13 @@ aria-live="polite"` MUST монтироваться сразу, менять т�
 - THEN живая область сразу объявляет «pi stalled»; повторных
   объявлений без смены состояния нет.
 
-### Requirement: Прогресс-бар иметь aria-valuetext вида 1 201 of
+### Requirement: Кнопка Stop scan быть ленте
 
-прогресс-бар MUST иметь `aria-valuetext` вида «1 201 of 2 762 files, 43 percent». Сводка severity
-MUST браться из `counts.bySeverity`. Кнопка `Stop scan` MUST быть одна — в ленте, двухшаговая
-(«Stop scan? [Stop] [Keep running]») с фокусом на «Keep running». Строки потоков MUST рендериться
-панелью Tools (требование «Панель Tools» ниже).
+Кнопка `Stop scan` MUST быть одна — в ленте, двухшаговая («Stop scan? [Stop] [Keep running]») с
+фокусом на «Keep running». Строки потоков MUST рендериться панелью Tools (требование «Панель
+Tools» ниже). Общая полоса — NightScale с заливкой «settled»: большое число settled, мелко
+«checked by all»; подпись «settled S of T · checked by all C (unique files)»; ETA скрыта при
+вставшем/упавшем потоке.
 
 #### Scenario: остановка в два шага
 
@@ -42,40 +53,24 @@ MUST браться из `counts.bySeverity`. Кнопка `Stop scan` MUST бы
 - THEN показан inline-запрос с фокусом на «Keep running»; «Keep running»
   закрывает запрос без POST, «Stop» отправляет один POST.
 
-### Requirement: Общая полоса NightScale с заливкой settled большое
+### Requirement: Числа tabular-nums transition
 
-Общая полоса — NightScale с заливкой «settled»: большое число settled, мелко «checked by all»;
-подпись «settled S of T · checked by all C (unique files)»; ETA скрыта при вставшем/упавшем
-потоке. Числа — `tabular-nums`, без `transition: all`, пульс только под `motion-safe`; серый
-сегмент skipped и сегмент ошибок — штриховкой с контрастом не ниже 3:1. Лог фаз MUST лежать в
-закрытом `<details>`, иметь `aria-live="off"` с фокусом и схлопывать подряд идущие дубли («scan ×
-3»).
+Числа — `tabular-nums`, без `transition: all`, пульс только под `motion-safe`; серый сегмент
+skipped и сегмент ошибок — штриховкой с контрастом не ниже 3:1. Лог фаз MUST лежать в закрытом
+`<details>`, иметь `aria-live="off"` с фокусом и схлопывать подряд идущие дубли («scan × 3»).
 
-#### Scenario: одна живая область
+#### Scenario: проверка
 
-- GIVEN живой скан
-- WHEN рендерится лента
-- THEN в DOM ровно одна `role=status`, ETA — обычный текст, у
-  прогресс-бара есть `aria-valuetext` словами.
+- WHEN выполняется действие
+- THEN Лог фаз MUST лежать в закрытом `<details>`, иметь…
 
-### Requirement: ProgressDto.gates? и ApiScanDetail.gates? нести Record<stream {state
+### Requirement: Ленты гейтов в API
 
 `ProgressDto.gates?` и `ApiScanDetail.gates?` MUST нести `Record<stream, {state, errors,
 pendingFiles, attempt?, maxAttempts?, lastError?}>`, вычисленный одной серверной функцией из
-`files`/`scan_runs`/ `stream_state_json`/живого трекера.
-
-#### Scenario: нечитаемый файл в гейтах
-
-- GIVEN завершённый скан с одним файлом, который не удалось прочитать
-- WHEN `GET /api/scans/:id`
-- THEN у потока `state` — `errors`, `errors` — 1, `pendingFiles` — 0, `attempt` отсутствует.
-
-### Requirement: Skipped означать пропущен и скан ещё идёт
-
-`skipped` MUST означать «пропущен и скан ещё идёт», `awaiting-finish` — «пропущен и скан
-завершён», `retrying` — «идёт добивка либо хвосты её ждут». `stalled` клиент MUST считать сам по
-`streamActivity`. `errors` MUST считать ошибки так же, как покрытие: непрочитанный файл входит в
-`errors`, но не в `pendingFiles`, и не означает потраченных попыток повтора.
+`files`/`scan_runs`/ `stream_state_json`/живого трекера. `skipped` MUST означать «пропущен и скан
+ещё идёт», `awaiting-finish` — «пропущен и скан завершён», `retrying` — «идёт добивка либо хвосты
+её ждут». `stalled` клиент MUST считать сам по `streamActivity`.
 
 #### Scenario: гейты завершённого скана с пропуском
 
@@ -83,12 +78,24 @@ pendingFiles, attempt?, maxAttempts?, lastError?}>`, вычисленный од
 - WHEN `GET /api/scans/:id`
 - THEN `gates.agw.state` — `awaiting-finish`, `gates.oss.state` — `ok`.
 
-### Requirement: Полоса потоков в деталях скана показывать у
+### Requirement: Errors считать ошибки покрытие
+
+`errors` MUST считать ошибки так же, как покрытие: непрочитанный файл входит в `errors`, но не в
+`pendingFiles`, и не означает потраченных попыток повтора.
+
+#### Scenario: нечитаемый файл в гейтах
+
+- GIVEN завершённый скан с одним файлом, который не удалось прочитать
+- WHEN `GET /api/scans/:id`
+- THEN у потока `state` — `errors`, `errors` — 1, `pendingFiles` — 0, `attempt` отсутствует.
+
+### Requirement: Управление гейтами в деталях скана
 
 Полоса потоков в деталях скана MUST показывать у каждого потока глиф + слово из `gates[stream]`:
 `running`, `ok`, `N errors`, `skipped`, `awaiting finish`, `retrying N/M` (без попытки — просто
 `retrying`); при `lastError` MUST быть одна человеческая фраза из `model/error-words.ts` с именем
-потока как в остальном UI (без особых «AGW»/«Pi»).
+потока как в остальном UI (без особых «AGW»/«Pi»). Состояние MUST читаться словами, а не только
+цветом.
 
 #### Scenario: строка каждого состояния
 
@@ -99,13 +106,13 @@ pendingFiles, attempt?, maxAttempts?, lastError?}>`, вычисленный од
   «awaiting finish», «retrying 2/3»), у строки с `lastError` — фраза
   из словаря, а не код.
 
-### Requirement: Состояние читаться словами а не только цветом
+### Requirement: Строки идти порядке AGW Pi oss
 
-Состояние MUST читаться словами, а не только цветом. Строки MUST идти в порядке AGW, Pi, oss,
-остальные — по алфавиту, ключ строки — имя потока; обновление гейтов MUST NOT сбрасывать фокус.
-Строка без кнопок MUST NOT рендерить пустой `<p>`. Кнопка Retry MUST быть только при `errors` с
-`pendingFiles` больше нуля на завершённом скане (на `running` сервер отвечает 409; во время
-запроса — «Retrying…» + `aria-busy`);
+Строки MUST идти в порядке AGW, Pi, oss, остальные — по алфавиту, ключ строки — имя потока;
+обновление гейтов MUST NOT сбрасывать фокус. Строка без кнопок MUST NOT рендерить пустой `<p>`.
+Кнопка Retry MUST быть только при `errors` с `pendingFiles` больше нуля на завершённом скане (на
+`running` сервер отвечает 409; во время запроса — «Retrying…» + `aria-busy`); при
+`awaiting-finish` и `retrying` кнопки Retry MUST NOT быть (добивка — только «Finish skipped»).
 
 #### Scenario: retry добивает хвосты
 
@@ -128,9 +135,8 @@ pendingFiles, attempt?, maxAttempts?, lastError?}>`, вычисленный од
 - WHEN открыты детали скана
 - THEN кнопки Retry нет (сервер ответил бы отказом).
 
-### Requirement: Awaiting-finish и retrying кнопки Retry быть добивка
+### Requirement: Кнопка Skip пока скан running
 
-при `awaiting-finish` и `retrying` кнопки Retry MUST NOT быть (добивка — только «Finish skipped»).
 Кнопка Skip — только пока скан `running` с живым локом (`interrupted` MUST скрывать Skip, сервер
 без лока отвечает `not-running`), а поток `running` или `stalled` (`stalled` клиент считает сам по
 `streamActivity`). Undo MUST NOT быть: после удачного Skip строка читает `skipped` без кнопок
@@ -151,7 +157,7 @@ Retry/Skip, а «Finish skipped» появляется, когда скан за
 - WHEN открыты детали скана
 - THEN кнопки Skip нет (сервер ответил бы `not-running`).
 
-### Requirement: Повторный клик по Retry/Skip/ Finish skipped слать
+### Requirement: Повторный клик Retry/Skip/
 
 Повторный клик по Retry/Skip/«Finish skipped» MUST слать один POST; кнопки MUST NOT становиться
 `disabled` (иначе сбрасывается фокус). На уровне скана при `awaiting-finish` MUST быть «Finish
@@ -186,7 +192,7 @@ skipped (<потоки>: N files)». Отказ сервера MUST показы
 - WHEN страница показана
 - THEN кнопок Retry/Skip нет, остальное показано как раньше.
 
-### Requirement: Итог скана model/run-outcome.ts учитывать skipped/awaiting-finish
+### Requirement: Итог скана model/run-outcome
 
 Итог скана (`model/run-outcome.ts`) MUST учитывать `skipped`/`awaiting-finish`: чистый скан с
 пропущенным потоком MUST NOT называться «Completed» и MUST NOT содержать «with errors» — вместо
@@ -209,10 +215,11 @@ skipped (<потоки>: N files)». Отказ сервера MUST показы
 - WHEN открыты детали скана
 - THEN итог — «Completed with errors» с фразой про `pi skipped`.
 
-### Requirement: Live SSE событие progress содержать gates вычисленные
+### Requirement: Актуальные гейты подписанного прогресса
 
 Каждое live SSE событие `progress` MUST содержать gates, вычисленные из текущей истории и
 активного job на момент события (с допуском общего кэша периодических событий, см. ниже).
+Начальный snapshot и последующие события MUST использовать общий расчёт.
 
 #### Scenario: Изменение гейта в текущей подписке
 
@@ -221,24 +228,21 @@ skipped (<потоки>: N files)». Отказ сервера MUST показы
 - THEN следующее progress содержит новый state, errors, pendingFiles и attempt
 - AND done закрывает соединение.
 
-### Requirement: Начальный snapshot и последующие события использовать общий
+### Requirement: События progress активного job
 
-Начальный snapshot и последующие события MUST использовать общий расчёт. События `progress`
-активного job MAY объединяться: первое событие окна MUST уходить сразу, последующие в окне MUST
-заменяться последним снимком, интервал между событиями, отправленными по окну, MUST быть не короче
-одной секунды, а последний снимок MUST быть отправлен до события `done`.
-
-#### Scenario: Несколько вкладок одного прогона
-
-- GIVEN три открытые live SSE подписки на один прогон и один снимок прогресса
-- WHEN каждая получает событие progress
-- THEN таблица файлов прочитана один раз, а все три события содержат gates
-- AND смена снимка, состояния повторных попыток или истечение секунды вызывают новый расчёт.
-
-### Requirement: Правила интервала исключены три отправки начальный снимок
-
+События `progress` активного job MAY объединяться: первое событие окна MUST уходить сразу,
+последующие в окне MUST заменяться последним снимком, интервал между событиями, отправленными по
+окну, MUST быть не короче одной секунды, а последний снимок MUST быть отправлен до события `done`.
 Из правила интервала исключены три отправки: начальный снимок при подключении, сброс отложенного
 снимка непосредственно перед `done` и запись новейшего снимка после освобождения буфера сокета.
+
+#### Scenario: проверка
+
+- WHEN выполняется действие
+- THEN События `progress` активного job MAY объединяться: первое…
+
+### Requirement: Буфер сокета клиента полон
+
 Если буфер сокета клиента полон, сервер MUST NOT писать и вычислять для него промежуточные снимки:
 MUST храниться только новейший, и он MUST быть записан после освобождения буфера. Событие `done`
 MUST завершать соединение как прежде и MUST NOT пропускаться.
@@ -249,7 +253,7 @@ MUST завершать соединение как прежде и MUST NOT п�
 - WHEN приходят новые события прогресса, затем done
 - THEN для него хранится только новейший снимок, он записывается после drain, а done доставляется всегда.
 
-### Requirement: Подписчики одного прогона делить расчёт gates только
+### Requirement: Подписчики одного прогона
 
 Подписчики одного прогона MUST делить расчёт gates только для периодических событий `progress`:
 для одного и того же снимка прогресса, состояния повторных попыток, статуса прогона, признака

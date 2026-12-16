@@ -6,25 +6,19 @@
 
 ## Requirements
 
-### Requirement: Все детекторы возвращать находки нормализуемые к Finding
+### Requirement: Нормализованная схема находки
 
 Все детекторы MUST возвращать находки, нормализуемые к `Finding`: `{id, paths[], kind,
 detectors[], severity, span?, excerpt, confidence, detectorVersion, engines?: ("gitleaks" |
 "fio")[], ruleId?: "corp-internal-domain" | "corp-confidentiality-marker", piReviews?[]}`.
+`detectors` содержит потоки-подтверждения; необязательное `engines` содержит безопасные
+идентификаторы движков. Для OSS допустимы `gitleaks` и `fio`.
 
 #### Scenario: схема сериализации
 
 - GIVEN находка от любого детектора
 - WHEN нормализация
 - THEN объект соответствует схеме и round-trip через JSON идентичен.
-
-### Requirement: Detectors содержит потоки-подтверждения необязательное engines содержит
-
-`detectors` содержит потоки-подтверждения; необязательное `engines` содержит безопасные
-идентификаторы движков. Для OSS допустимы `gitleaks` и `fio`. Отсутствующее поле у старой записи
-означает неизвестный движок и MUST NOT выводиться эвристически. Необязательный `ruleId` содержит
-безопасный идентификатор встроенного корпоративного правила; допустимы только перечисленные
-значения allowlist, любой другой RuleID источника MUST отбрасываться при нормализации.
 
 #### Scenario: движок OSS
 
@@ -33,21 +27,13 @@ detectors[], severity, span?, excerpt, confidence, detectorVersion, engines?: ("
 - THEN `engines` содержит соответственно `gitleaks` или `fio`, а ID находки
   не меняется из-за идентификатора движка.
 
-#### Scenario: безопасный идентификатор правила
+### Requirement: Отсутствующее поле старой
 
-- GIVEN находка OSS от встроенного правила `corp-internal-domain` и находка
-  от стороннего RuleID Gitleaks
-- WHEN нормализация
-- THEN первая сохраняет `ruleId:"corp-internal-domain"`, у второй поле
-  отсутствует, а ID находок не меняется из-за идентификатора правила.
-
-### Requirement: Отсутствующий ruleId у старой или сторонней записи
-
-Отсутствующий `ruleId` у старой или сторонней записи MUST NOT восстанавливаться эвристически.
-`engines` и `ruleId` MUST NOT влиять на `id`. `id` MUST быть стабильным хэшем
-(file+kind+line+detector). `span` задаёт строки (`startLine`/`endLine`) и отсутствует у находок,
-относящихся ко всему файлу. Необязательный `piReviews` содержит записи отзывов Pi (спека
-detector-pi-agent) и MUST NOT влиять на `id`.
+Отсутствующее поле у старой записи означает неизвестный движок и MUST NOT выводиться эвристически.
+Необязательный `ruleId` содержит безопасный идентификатор встроенного корпоративного правила;
+допустимы только перечисленные значения allowlist, любой другой RuleID источника MUST
+отбрасываться при нормализации. Отсутствующий `ruleId` у старой или сторонней записи MUST NOT
+восстанавливаться эвристически. `engines` и `ruleId` MUST NOT влиять на `id`.
 
 #### Scenario: безопасный идентификатор правила
 
@@ -57,7 +43,18 @@ detector-pi-agent) и MUST NOT влиять на `id`.
 - THEN первая сохраняет `ruleId:"corp-internal-domain"`, у второй поле
   отсутствует, а ID находок не меняется из-за идентификатора правила.
 
-### Requirement: Kind быть одним из person-name internal-domain credential-secret
+### Requirement: Быть стабильным хэшем
+
+`id` MUST быть стабильным хэшем (file+kind+line+detector). `span` задаёт строки
+(`startLine`/`endLine`) и отсутствует у находок, относящихся ко всему файлу. Необязательный
+`piReviews` содержит записи отзывов Pi (спека detector-pi-agent) и MUST NOT влиять на `id`.
+
+#### Scenario: проверка
+
+- WHEN выполняется действие
+- THEN `id` MUST быть стабильным хэшем (file+kind+line+detector).
+
+### Requirement: Группы видов находок
 
 `kind` MUST быть одним из: `person-name`, `internal-domain`, `credential-secret`,
 `confidentiality-marker`, `personal-data`, `corporate-sensitive`, либо `agw-entity` для сущностей,
@@ -86,7 +83,7 @@ detector-pi-agent) и MUST NOT влиять на `id`.
 - WHEN чтение истории, открытие отчёта или выгрузка
 - THEN находка читается без ошибки с прежним видом и уровнем `medium`.
 
-### Requirement: AGW относит к agw-entity ответы с типами
+### Requirement: AGW относит agw-entity ответы
 
 AGW относит к `agw-entity` ответы с типами, не покрытыми основной классификацией; другие потоки
 могут назначить этот вид явно в конфигурации. `personal-data` — персональные данные помимо ФИО;
@@ -94,32 +91,17 @@ AGW относит к `agw-entity` ответы с типами, не покры
 назначаются находками потока `pi` (и другими потоками по их контрактам); публично доступный
 контакт MUST относиться к `personal-data` независимо от контекста.
 
-#### Scenario: новые виды полны
+#### Scenario: проверка
 
-- GIVEN находки всех видов
-- WHEN группировка каталога по `kind`
-- THEN видны семь категорий: четыре основные, `agw-entity`,
-  `personal-data`, `corporate-sensitive`.
+- WHEN выполняется действие
+- THEN `personal-data` — персональные данные помимо ФИО;…
 
-### Requirement: Severity вычисляться детерминированно как наибольший уровень между
+### Requirement: Важность находки и уровень уверенности
 
 `severity` MUST вычисляться детерминированно как наибольший уровень между базовой важностью вида
 находки и её `confidence`: `credential-secret` и `confidentiality-marker` имеют базовый уровень
-`high`;
-
-#### Scenario: новая находка pi — medium
-
-- GIVEN ответ `pi` с новой находкой `corporate-sensitive`
-- WHEN нормализация
-- THEN находка имеет `confidence:"medium"` и `severity:"medium"`.
-
-### Requirement: Internal-domain и corporate-sensitive medium устаревший classifier-sensitive
-
-`internal-domain` и `corporate-sensitive` — `medium` (устаревший `classifier-sensitive` в старых
-данных — тоже `medium`); `person-name`, `agw-entity` и `personal-data` — `low`. Совпадение со
-списком имён или подтверждение находки другим потоком повышает `confidence`; после слияния находок
-эта уверенность не может быть ниже `medium`. Новые собственные находки `pi` MUST создаваться с
-`confidence:"medium"` — общая политика важности применяется без исключений.
+`high`; `internal-domain` и `corporate-sensitive` — `medium` (устаревший `classifier-sensitive` в
+старых данных — тоже `medium`); `person-name`, `agw-entity` и `personal-data` — `low`.
 
 #### Scenario: два потока подтверждают
 
@@ -127,13 +109,19 @@ AGW относит к `agw-entity` ответы с типами, не покры
 - WHEN fusion
 - THEN одна находка, `detectors:["oss","pi"]`, confidence повышен.
 
+### Requirement: Совпадение со списком имён
+
+Совпадение со списком имён или подтверждение находки другим потоком повышает `confidence`; после
+слияния находок эта уверенность не может быть ниже `medium`. Новые собственные находки `pi` MUST
+создаваться с `confidence:"medium"` — общая политика важности применяется без исключений.
+
 #### Scenario: новая находка pi — medium
 
 - GIVEN ответ `pi` с новой находкой `corporate-sensitive`
 - WHEN нормализация
 - THEN находка имеет `confidence:"medium"` и `severity:"medium"`.
 
-### Requirement: Находки одного файла и вида с пересекающимися
+### Requirement: Fusion/dedupe
 
 Находки одного файла и вида с пересекающимися диапазонами `span` MUST объединяться. В объединённой
 находке MUST сохраняться полный список `detectors`, объединение известных `engines`, наибольшая
@@ -160,7 +148,7 @@ MUST NOT разрешаться выбором одного значения. Н
 - THEN объединённая находка не содержит `ruleId`; ни один идентификатор
   не выбирается произвольно.
 
-### Requirement: PiReviews сливаемых находок объединяться с сохранением всех
+### Requirement: PiReviews сливаемых находок
 
 `piReviews` сливаемых находок MUST объединяться с сохранением всех исходных ID — отзыв MUST NOT
 теряться при слиянии. Если у сливаемых находок несколько отзывов с одним исходным ID и разными
@@ -199,7 +187,7 @@ MUST NOT разрешаться выбором одного значения. Н
   маскируются целиком до «…» — два крайних символа раскрывали бы их
   почти полностью.
 
-### Requirement: Flagged | clean | error | skipped
+### Requirement: Вердикт файла
 
 `flagged | clean | error | skipped(reason)`; verdict `clean` при выключенном или упавшем потоке
 MUST НЕ выставляться как «доказанная чистота» — `summary.json` MUST содержать per-stream coverage
@@ -221,7 +209,7 @@ MUST НЕ выставляться как «доказанная чистота�
 - THEN чтение завершается без ошибки, состояние и причина совпадают с
   записанными.
 
-### Requirement: Файл исключённый на этапе чтения size binary
+### Requirement: Файл исключённый этапе чтения
 
 Файл, исключённый на этапе чтения (`size`, `binary`, `encoding`, `missing`, `symlink`,
 `submodule`, `untracked` или ошибка чтения), MUST NOT получать причину `pi-not-selected`: его
