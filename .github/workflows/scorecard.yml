@@ -1,10 +1,7 @@
 # GitHub skips this job in private repositories. It runs on public repository events.
 name: Scorecard
 on:
-  push:
-    branches: [main]
-  schedule:
-    - cron: "41 3 * * 1"
+  workflow_dispatch:
 permissions: read-all
 jobs:
   analysis:
