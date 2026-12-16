@@ -15,11 +15,14 @@ interface RouteShape {
   readonly cancel: boolean;
 }
 
-const routeShape = (segments: readonly string[]): RouteShape => ({
-  collection: segments.length === COLLECTION_SEGMENTS,
-  ticket: segments.length === TICKET_SEGMENTS,
-  cancel: segments.length === CANCEL_SEGMENTS && segments[TICKET_SEGMENTS] === "cancel",
-});
+const routeShape = (segments: readonly string[]): RouteShape => {
+  const [, , , action] = segments;
+  return {
+    collection: segments.length === COLLECTION_SEGMENTS,
+    ticket: segments.length === TICKET_SEGMENTS,
+    cancel: segments.length === CANCEL_SEGMENTS && action === "cancel",
+  };
+};
 
 type QueueAction = "snapshot" | "ticket" | "cancel";
 
