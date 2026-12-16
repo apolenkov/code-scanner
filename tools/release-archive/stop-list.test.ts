@@ -257,10 +257,10 @@ it("rejects a list inside the repository directly and through a symlink", () => 
 
 it("rejects a link placed in the repository and keeps paths out of the error", () => {
   withTemporaryDirectory((directory) => {
-    const repository = join(directory, "fictitiouswidget");
+    const repository = join(directory, "fictitious-widget");
     mkdirSync(repository);
     const linkedPath = join(repository, "linked-outside.json");
-    symlinkSync(writeList(directory, '["fictitiouswidget"]'), linkedPath);
+    symlinkSync(writeList(directory, '["fictitious-widget"]'), linkedPath);
     const resolveLinked = (): string =>
       resolvePrivateIdentifiersPath(
         { [PRIVATE_IDENTIFIERS_ENV]: linkedPath },
@@ -268,7 +268,7 @@ it("rejects a link placed in the repository and keeps paths out of the error", (
         repository,
       );
     expect(resolveLinked).toThrow(/outside the repository/);
-    expect(resolveLinked).not.toThrow(/fictitiouswidget/);
+    expect(resolveLinked).not.toThrow(/fictitious-widget/);
   });
 });
 

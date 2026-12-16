@@ -57,7 +57,7 @@ const checkKeys = (raw: Record<string, unknown>): void => {
 
 /** Either the operator attests both identity fields (mandatory together: a
  * partial pin silently keeps the other half "unknown" and disables reuse
- * anyway — fail closed on a mis-shaped pin rather than a reuse policy nobody
+ * anyway — fail closed on a malformed pin rather than a reuse policy nobody
  * asked for), or `pinFromEndpoint: true` asks the CLI to take them from what
  * the endpoint reports (ADR 0023). The two ways exclude each other. */
 const parsePins = (obj: Record<string, unknown>): NonNullable<ScanFileConfig["pi"]> => {

@@ -132,7 +132,7 @@ describe("main: exit codes for bad arguments", () => {
 
   it("unknown command → exit 2", async () => {
     const io = ioOf();
-    expect(await main(["frobnicate"], io)).toBe(2);
+    expect(await main(["bogus"], io)).toBe(2);
   });
 
   it("deferred --judge option → usage + exit 2", async () => {

@@ -47,7 +47,7 @@ export interface ScanConfig {
   readonly maskEdge?: MaskEdge;
   /** false = --no-cache / cache.enabled:false. The orchestrator
    * substitutes the null store itself — the composer never wires the
-   * reveal↔cache invariant (it cannot be mis-wired). */
+   * reveal↔cache invariant (it cannot be wired incorrectly). */
   readonly cacheEnabled: boolean;
   /** Hash of the stream configuration — a cache-key component. MUST
    * cover every stream-affecting knob (domains, markers, roster,

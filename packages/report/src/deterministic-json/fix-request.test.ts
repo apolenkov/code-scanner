@@ -186,7 +186,7 @@ const piKindsTest = (): void => {
     expect(request).toContain("`b.ts:L8`");
     // Shared remediation language: no probability claims for model
     // verdicts, and the public-contact rule stays explicit.
-    expect(request).not.toMatch(/probabil/i);
+    expect(request).not.toMatch(new RegExp("probabil", "iu"));
     expect(request).toContain("public contact");
   });
 };

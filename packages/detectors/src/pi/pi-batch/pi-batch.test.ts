@@ -104,8 +104,8 @@ describe("packBatchMembers", () => {
   });
 
   it("is deterministic for identical input", () => {
-    const ests = [100, 4000, 100, 100];
-    expect(packBatchMembers(ests, limits)).toEqual(packBatchMembers(ests, limits));
+    const estimates = [100, 4000, 100, 100];
+    expect(packBatchMembers(estimates, limits)).toEqual(packBatchMembers(estimates, limits));
   });
 });
 

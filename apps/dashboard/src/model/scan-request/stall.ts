@@ -15,7 +15,7 @@ export interface StallLookup {
  * A selected stream with no `streamActivity` entry falls back to
  * `sinceAt` — the first `scan`-phase event, else `scan.startedAt` —
  * so a stream that never moved still ages into `stalled`. Without any
- * baseline the stream stays unstalled. */
+ * baseline the stream is not reported as stalled. */
 export const stalledStreams = ({
   streamActivity,
   now,

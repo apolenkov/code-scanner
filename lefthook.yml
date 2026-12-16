@@ -13,6 +13,11 @@ pre-commit:
     - name: typecheck
       glob: "*.{ts,tsx}"
       run: pnpm typecheck
+    - name: spell
+      glob: "*.{ts,tsx,cts,mts,js,mjs,cjs,md}"
+      exclude:
+        - "README.ru.md"
+      run: pnpm exec cspell --no-progress --no-summary --no-must-find-files {staged_files}
 commit-msg:
   jobs:
     - name: commitlint

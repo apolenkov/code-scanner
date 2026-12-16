@@ -52,7 +52,7 @@ const kindCoverageTests = (): void => {
 
   it("describes the classifier verdict as a model score, never a probability", () => {
     KIND_STEPS["classifier-sensitive"].forEach((step) => {
-      expect(step).not.toMatch(/probabil/i);
+      expect(step).not.toMatch(new RegExp("probabil", "iu"));
     });
     expect(KIND_STEPS["classifier-sensitive"].join("\n")).toContain("model score");
   });

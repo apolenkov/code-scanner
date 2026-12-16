@@ -27,22 +27,22 @@ it("probes a relative command from the config dir, not the target or launch dir"
 });
 
 it("probes the custom command in the config dir; gitleaks and pi inherit the launch dir", async () => {
-  const cwds = createMutableMap<string, string | undefined>();
+  const commandDirectories = createMutableMap<string, string | undefined>();
   await runPreflight(
     baseInput({ streams: ["pi", "oss", "mine"], customDetectors: [customCommandDetector] }),
     baseDeps({
       exec: (cmd, _args, cwd) => {
-        cwds.set(cmd, cwd);
+        commandDirectories.set(cmd, cwd);
         return Promise.resolve(ok);
       },
     }),
   );
-  expect(cwds.get("git")).toBe("/repo");
-  expect(cwds.get("my-detector")).toBe("/cfg");
-  expect(cwds.has("gitleaks")).toBe(true);
-  expect(cwds.get("gitleaks")).toBeUndefined();
-  expect(cwds.has("pi")).toBe(true);
-  expect(cwds.get("pi")).toBeUndefined();
+  expect(commandDirectories.get("git")).toBe("/repo");
+  expect(commandDirectories.get("my-detector")).toBe("/cfg");
+  expect(commandDirectories.has("gitleaks")).toBe(true);
+  expect(commandDirectories.get("gitleaks")).toBeUndefined();
+  expect(commandDirectories.has("pi")).toBe(true);
+  expect(commandDirectories.get("pi")).toBeUndefined();
 });
 
 it("git repo check runs rev-parse in the target dir", async () => {

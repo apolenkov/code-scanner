@@ -100,7 +100,7 @@ describe("release archive verify build paths", () => {
     const message = captureError(() => {
       verify(home);
     });
-    expect(message).toMatch(/entr(?:y|ies) contain/);
+    expect(message).toMatch(/(?:entry|entries) contain/);
     expect(message).toMatch(/temporary directory/);
     expect(message).not.toContain("alice");
 
@@ -164,7 +164,7 @@ describe("release archive verify failures", () => {
     const tmp = createTmp();
     expect(() => {
       verify(join(tmp, "missing.tgz"));
-    }).toThrow(/tar tzf: exit \d+ \(expected 0\)/);
+    }).toThrow(new RegExp("tar tzf: exit \\d+ \\(expected 0\\)"));
   });
 
   it("rejects a CLI whose --version differs from VERSION", () => {
