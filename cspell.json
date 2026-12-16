@@ -2,15 +2,28 @@
   "version": "0.2",
   "language": "en",
   "minWordLength": 3,
+  "description": "Checks English words in code and Markdown. Cyrillic is ignored because Russian prose and string fixtures are not English; README.ru.md is excluded by repository rules; generated build/coverage output is not source.",
   "ignorePaths": [
     ".git/**",
-    "node_modules/**",
-    "dist/**",
-    "coverage/**",
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/coverage/**",
     "README.ru.md",
     "**/README.ru.md"
   ],
-  "ignoreRegExpList": ["string", "/[\\u0400-\\u04FF]+/gu"],
+  "ignoreRegExpList": ["/[\\u0400-\\u04FF]+/gu"],
+  "overrides": [
+    {
+      "filename": ["**/*.{ts,tsx,cts,mts,js,mjs,cjs}"],
+      "description": "Code string literals are message and fixture payloads, not English prose checked by CSpell; quoted prose in Markdown stays checked.",
+      "ignoreRegExpList": ["string"]
+    },
+    {
+      "filename": ["**/*.md"],
+      "description": "Markdown fenced blocks and inline code spans are code samples and commands, not prose; code files are checked separately, and quoted prose stays checked.",
+      "ignoreRegExpList": ["/```[\\s\\S]*?```/g", "/`[^`]*`/g"]
+    }
+  ],
   "dictionaryDefinitions": [
     {
       "name": "project-words",

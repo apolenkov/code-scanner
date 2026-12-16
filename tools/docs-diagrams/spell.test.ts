@@ -18,7 +18,9 @@ const TYPO_CODE =
 const GOOD_CODE =
   '// The message goes to the user.\nexport const receiveMessage = "Русская строка интерфейса";\n';
 const TYPO_MARKDOWN = "# Heading\n\nThe value is teh one.\n";
+const QUOTED_TYPO_MARKDOWN = '# Heading\n\nChoose "recieve message" to proceed.\n';
 const GOOD_MARKDOWN = "# Heading\n\nThe value is the one.\n";
+const STRING_FIXTURE_CODE = 'export const fixture = "teh recieve";\n';
 
 const temporaryDir = (): string => {
   const dir = mkdtempSync(join(tmpdir(), "spell-"));
@@ -62,6 +64,12 @@ const rejectsTypos = (): void => {
   it.each([
     { kind: "code", name: "sample.ts", text: TYPO_CODE, expected: ["teh", "recieve"] },
     { kind: "markdown", name: "sample.md", text: TYPO_MARKDOWN, expected: ["teh"] },
+    {
+      kind: "quoted markdown",
+      name: "sample.md",
+      text: QUOTED_TYPO_MARKDOWN,
+      expected: ["recieve"],
+    },
   ])("rejects a typo in $kind", ({ name, text, expected }) => {
     const result = spellFile(name, text);
     expect(result.status).not.toBe(0);
@@ -75,6 +83,7 @@ const acceptsCorrectText = (): void => {
   it.each([
     { kind: "code", name: "sample.ts", text: GOOD_CODE },
     { kind: "markdown", name: "sample.md", text: GOOD_MARKDOWN },
+    { kind: "code string fixture", name: "sample.ts", text: STRING_FIXTURE_CODE },
   ])("accepts correct $kind", ({ name, text }) => {
     const result = spellFile(name, text);
     expect(result.status, result.stdout + result.stderr).toBe(0);

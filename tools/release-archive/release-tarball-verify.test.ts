@@ -164,7 +164,7 @@ describe("release archive verify failures", () => {
     const tmp = createTmp();
     expect(() => {
       verify(join(tmp, "missing.tgz"));
-    }).toThrow(/tar .*exit \d+ \(expected 0\)/);
+    }).toThrow(new RegExp("tar tzf: exit \\d+ \\(expected 0\\)"));
   });
 
   it("rejects a CLI whose --version differs from VERSION", () => {
