@@ -2,11 +2,11 @@ import type { Linter } from "eslint";
 
 import {
   cliImportFormRestrictions,
+  detectorImportTests,
   importExpressionConfig,
   importExpressionRestrictions,
   relativeDetectorTypeRestriction,
 } from "./import-expressions.ts";
-import { detectorImportTests } from "./test-contour.ts";
 
 // Module-level `let` and `var` are process-wide mutable state: every importer
 // sees the writes. A `let` inside a function is a local counter or cursor,

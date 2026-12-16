@@ -1,6 +1,25 @@
 import type { Linter } from "eslint";
 
-import { detectorImportTests } from "./test-contour.ts";
+// Mocked adapters load after their doubles are installed or refer to external types.
+export const detectorImportTests = [
+  "packages/detectors/src/agw/agw-transport/agw.detector.test.ts",
+  "packages/detectors/src/oss/corp-toml/corp-toml.test.ts",
+  "packages/detectors/src/oss/gitleaks-exec/gitleaks-report.test.ts",
+  "packages/detectors/src/oss/gitleaks-stage-archive/gitleaks-stage.adapter-encoding.test.ts",
+  "packages/detectors/src/oss/gitleaks-stage-archive/gitleaks-stage.adapter.fs-mock.fixture.ts",
+  "packages/detectors/src/oss/gitleaks-stage-archive/gitleaks-stage.adapter.test.ts",
+  "packages/detectors/src/oss/gitleaks-tmp-sweep/gitleaks-tmp-sweep.test.ts",
+  "packages/detectors/src/oss/gitleaks-tmp-sweep/gitleaks.adapter-failures.test.ts",
+  "packages/detectors/src/oss/gitleaks-tmp-sweep/gitleaks.adapter-scan-dir.test.ts",
+  "packages/detectors/src/oss/gitleaks-tmp-sweep/gitleaks.adapter.fs-mock.fixture.ts",
+  "packages/detectors/src/oss/gitleaks-tmp-sweep/gitleaks.adapter.test.ts",
+  "packages/detectors/src/pi/pi-detector/pi.detector-contract.test.ts",
+  "packages/detectors/src/pi/pi-detector/pi.detector-process-failures.test.ts",
+  "packages/detectors/src/pi/pi-detector/pi.detector-windows.test.ts",
+  "packages/detectors/src/pi/pi-detector/pi.detector.fs-mock.fixture.ts",
+  "packages/detectors/src/pi/pi-detector/pi.detector.test.ts",
+  "packages/detectors/src/pi/pi.adapter.test.ts",
+];
 
 // Architectural imports must use statically checked declarations, including
 // type imports. Inline/dynamic imports bypass the boundary rule visitors.
