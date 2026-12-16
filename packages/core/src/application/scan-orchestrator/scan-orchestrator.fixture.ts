@@ -134,24 +134,6 @@ export const createCollector = <T>(): Collector<T> => {
   };
 };
 
-export interface Counters {
-  readonly bump: (key: string) => number;
-  readonly countOf: (key: string) => number;
-}
-
-export const createCounters = (): Counters => {
-  const cell = createStateCell<ReadonlyMap<string, number>>(new Map());
-  return {
-    bump: (key) => {
-      const current = cell.get();
-      const next = (current.get(key) ?? 0) + 1;
-      cell.set(new Map([...current, [key, next]]));
-      return next;
-    },
-    countOf: (key) => cell.get().get(key) ?? 0,
-  };
-};
-
 export interface PeakTracker {
   readonly enter: () => void;
   readonly leave: () => void;

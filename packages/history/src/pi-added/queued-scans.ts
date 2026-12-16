@@ -183,8 +183,7 @@ const queueApi = (ctx: QueueCtx): ScanQueueStore => ({
   pending: () => pendingRecords(ctx),
   get: (ticketId) => getRecord(ctx, ticketId),
   cancel: (ticketId, staleMs) => cancelTicket(ctx, ticketId, staleMs),
-  acquire: (...args) =>
-    acquireTicket(ctx, { id: args[0], scanId: args[1], owner: args[2], staleMs: args[3] }),
+  acquire: (...[id, scanId, owner, staleMs]) => acquireTicket(ctx, { id, scanId, owner, staleMs }),
   recover: (ticketId, staleMs, failure) =>
     inWriteTransaction(ctx.db, () =>
       recoverLocked(ctx, {
@@ -193,13 +192,8 @@ const queueApi = (ctx: QueueCtx): ScanQueueStore => ({
         ...(failure === undefined ? {} : { failure }),
       }),
     ),
-  fail: (...args) =>
-    failTicket(ctx, {
-      id: args[0],
-      code: args[1],
-      staleMs: args[2],
-      ...(args[3] === undefined ? {} : { owner: args[3] }),
-    }),
+  fail: (...[id, code, staleMs, owner]) =>
+    failTicket(ctx, { id, code, staleMs, ...(owner === undefined ? {} : { owner }) }),
 });
 
 export interface ScanQueueApi {

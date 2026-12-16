@@ -177,12 +177,17 @@ const incomplete = (reason: string): readonly ScanDiagnostic[] => [
   { code: DIAG_INCOMPLETE, message: reason },
 ];
 
+const errorNotes = (err: ErrSkip | undefined): readonly ScanDiagnostic[] => {
+  if (err === undefined) return [];
+  return incomplete(err.copyFailed ? COPY_FAILED_REASON : ERR_REASON);
+};
+
 /** What the log of a successful run says was left unscanned. */
 const logNotes = (
   depth: DepthSkip | undefined,
   err: ErrSkip | undefined,
 ): readonly ScanDiagnostic[] => [
-  ...(err === undefined ? [] : incomplete(err.copyFailed ? COPY_FAILED_REASON : ERR_REASON)),
+  ...errorNotes(err),
   ...(depth === undefined
     ? []
     : incomplete(`archive deeper than ${String(ARCHIVE_DEPTH)} not scanned`)),

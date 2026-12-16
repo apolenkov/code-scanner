@@ -160,6 +160,7 @@ interface SymlinkEntry {
 
 type CorpusEntry = TextEntry | BinaryEntry | SymlinkEntry;
 
+/** Byte count used to position corpus markers at chunk boundaries. */
 function utf8Bytes(text: string): number {
   return Buffer.byteLength(text, UTF8);
 }

@@ -28,10 +28,8 @@ const LOOKBACK_16 = -16;
 /** Indexed access under noUncheckedIndexedAccess: callers only address
  * positions the algorithm constructs — lookbacks stay in-bounds for every
  * round and tables are dense, so the `?? 0` gap cannot fire by
- * construction and is excluded from coverage. */
-/* v8 ignore start -- unreachable fallback operand, see the comment above */
+ * construction. */
 const at = (words: readonly number[], index: number): number => words.at(index) ?? 0;
-/* v8 ignore stop */
 
 const range = (count: number): readonly number[] =>
   Array.from({ length: count }, (_, index) => index);
@@ -103,25 +101,13 @@ const ROUND_CONSTANTS: readonly number[] = parseHexTable(ROUND_CONSTANTS_HEX);
 type State = readonly [number, number, number, number, number, number, number, number];
 
 const toState = (words: readonly number[]): State => {
-  /* v8 ignore next -- unreachable guard: toState only reifies the two
-     dense 8-word constant tables this module builds itself */
   if (words.length !== STATE_WORDS) {
     throw new Error(
       `sha256: expected ${String(STATE_WORDS)} state words, got ${String(words.length)}`,
     );
   }
-  /* v8 ignore next -- the `?? 0` fallbacks cannot fire for the dense
-     internal constant tables this is called with; kept for type safety */
-  return [
-    words[0] ?? 0,
-    words[1] ?? 0,
-    words[2] ?? 0,
-    words[3] ?? 0,
-    words[4] ?? 0,
-    words[5] ?? 0,
-    words[6] ?? 0,
-    words[7] ?? 0,
-  ];
+  const [a, b, c, d, e, f, g, h] = words;
+  return [a ?? 0, b ?? 0, c ?? 0, d ?? 0, e ?? 0, f ?? 0, g ?? 0, h ?? 0];
 };
 
 const INITIAL_STATE: State = toState(parseHexTable(INITIAL_STATE_HEX));
@@ -168,16 +154,20 @@ const compressRound = (registers: State, roundKey: number): State => {
   return [(sum1 + sum2) >>> 0, a, b, c, (d + sum1) >>> 0, e, f, g];
 };
 
-const addStates = (x: State, y: State): State => [
-  (x[0] + y[0]) >>> 0,
-  (x[1] + y[1]) >>> 0,
-  (x[2] + y[2]) >>> 0,
-  (x[3] + y[3]) >>> 0,
-  (x[4] + y[4]) >>> 0,
-  (x[5] + y[5]) >>> 0,
-  (x[6] + y[6]) >>> 0,
-  (x[7] + y[7]) >>> 0,
-];
+const addStates = (x: State, y: State): State => {
+  const [a, b, c, d, e, f, g, h] = x;
+  const [aa, bb, cc, dd, ee, ff, gg, hh] = y;
+  return [
+    (a + aa) >>> 0,
+    (b + bb) >>> 0,
+    (c + cc) >>> 0,
+    (d + dd) >>> 0,
+    (e + ee) >>> 0,
+    (f + ff) >>> 0,
+    (g + gg) >>> 0,
+    (h + hh) >>> 0,
+  ];
+};
 
 const compress = (state: State, block: readonly number[]): State => {
   const schedule = messageSchedule(block);

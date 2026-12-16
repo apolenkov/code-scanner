@@ -15,43 +15,18 @@ const recommendedInteractionRule = jsxA11y.configs.recommended.rules[
   "jsx-a11y/no-noninteractive-element-interactions"
 ] as ["error", Record<string, string[]>] | undefined;
 
-const unrestrictedTestContourRules: Linter.RulesRecord = {
-  "max-lines": "off",
-  "max-lines-per-function": "off",
-  complexity: "off",
-  "sonarjs/cognitive-complexity": "off",
-  "sonarjs/no-nested-functions": "off",
-  "@typescript-eslint/no-magic-numbers": "off",
-};
-
 const sharedTestContourRules: Linter.RulesRecord = {
-  ...unrestrictedTestContourRules,
-  // Test literals (fixture counts, expected values, dates) are the
-  // assertion itself — naming each one adds noise, not meaning.
+  // Large scenario suites share fixture setup across related assertions.
+  "max-lines": "off",
+  // Fixture counts and dates are the literal assertion inputs.
   "@typescript-eslint/no-magic-numbers": "off",
-  // Duplicate local test wrappers keep each scenario self-contained.
-  "sonarjs/no-identical-functions": "off",
-  // Tests sort result arrays only to compare them as sets; alphabetical
-  // order is not product behavior under test.
+  // These assertions compare sorted string sets without a custom order.
   "sonarjs/no-alphabetical-sort": "off",
-  // Repeated fixture strings are the test's vocabulary — lifting them to
-  // consts obscures what each assertion literally checks.
+  // Repeated literals identify the same fixture across independent cases.
   "sonarjs/no-duplicate-string": "off",
 };
 
 export const overrideConfig: Linter.Config[] = [
-  {
-    files: ["**/*.config.ts", "eslint-config/*.ts"],
-    rules: {
-      "max-lines": "off",
-      complexity: "off",
-      // Config knobs (ports, thresholds, rule options) ARE the named values —
-      // lifting them to consts above adds indirection, not clarity. Same for
-      // repeated path/glob literals in override lists.
-      "@typescript-eslint/no-magic-numbers": "off",
-      "sonarjs/no-duplicate-string": "off",
-    },
-  },
   // React surface: the report viewer and the dashboard are the only
   // React code in the repo, so react/jsx-a11y/react-hooks are
   // scoped to apps/{viewer,dashboard} instead of the base block.
@@ -71,7 +46,7 @@ export const overrideConfig: Linter.Config[] = [
 
       // jsx-a11y accessibility rules (recommended preset).
       ...jsxA11y.configs.recommended.rules,
-      "jsx-a11y/no-noninteractive-tabindex": ["error", { roles: ["group", "region"] }],
+      "jsx-a11y/no-noninteractive-tabindex": ["error", { roles: [] }],
       // Full v7 recommended preset: the classic two rules plus the
       // React-Compiler-powered diagnostics (purity, set-state-in-effect,
       // immutability, refs, …).
@@ -90,6 +65,14 @@ export const overrideConfig: Linter.Config[] = [
       "react-hooks/hooks": "error",
       "react-hooks/syntax": "error",
     },
+  },
+  {
+    files: [
+      "apps/dashboard/src/components/live-region/phase-log.tsx",
+      "apps/viewer/src/finding-details/findings-table.tsx",
+    ],
+    // Keyboard users need focus on these scrollable regions to scroll them.
+    rules: { "jsx-a11y/no-noninteractive-tabindex": ["error", { roles: ["region"] }] },
   },
   // The focused drawer and its descendants share Escape handling. Preserve
   // the complementary landmark and exempt only its delegated key handler.
@@ -118,9 +101,7 @@ export const overrideConfig: Linter.Config[] = [
       "**/*.fixture.ts",
       "**/*.fixture.tsx",
     ],
-    // jsx-a11y is registered here because the relaxations below reference its
-    // rules by name even outside apps/viewer.
-    plugins: { vitest, "jsx-a11y": jsxA11y },
+    plugins: { vitest },
     rules: {
       // `expect(mock.method)` is the whole point of a spy assertion, but the
       // base rule cannot tell it from a genuine `this`-losing method capture,
@@ -146,33 +127,25 @@ export const overrideConfig: Linter.Config[] = [
       "vitest/require-local-test-context-for-concurrent-snapshots": "error",
       "vitest/valid-describe-callback": "error",
       "vitest/valid-expect-in-promise": "error",
-      ...Object.fromEntries(
-        Object.keys(jsxA11y.configs.recommended.rules).map((rule) => [rule, "off"]),
-      ),
-      // Tests have no size, function-length or complexity budgets. Their
-      // quality is behavioral: useful assertions, deterministic isolation and
-      // correctness-specific lint, not production structure metrics.
-      ...sharedTestContourRules,
-      // Tests assert the behavior of local loopback http:// servers.
+    },
+  },
+  {
+    files: [
+      "apps/cli/src/serve.test.ts",
+      "apps/cli/src/ui/cache-warning/context-refusals.test.ts",
+      "apps/cli/src/ui/export/export-content.test.ts",
+      "apps/cli/src/ui/scan-deps/security.test.ts",
+      "apps/cli/src/ui/scan-deps/server.test.ts",
+      "packages/detectors/src/agw/agw-transport/agw.client.test.ts",
+      "tools/release-archive/stop-list.test.ts",
+    ],
+    rules: {
+      // These tests exercise explicit HTTP input, including rejection of insecure URLs.
       "sonarjs/no-clear-text-protocols": "off",
     },
   },
-  // Non-test-named support code is part of the same unrestricted contour.
   {
-    files: [
-      "apps/*/src/test-utils/**",
-      "packages/*/src/test-utils/**",
-      "**/__fixtures__/**",
-      "**/fixture/**",
-      "**/fixtures/**",
-      "**/*-harness.{ts,tsx}",
-      "**/*.fixture.{ts,tsx}",
-      "**/*.fixtures.{ts,tsx}",
-      "**/*-fixture.{ts,tsx}",
-      "**/*-test-fixture.{ts,tsx}",
-    ],
-    rules: {
-      ...sharedTestContourRules,
-    },
+    files: ["**/*.test.{ts,tsx}", "**/*.fixture.{ts,tsx}"],
+    rules: { ...sharedTestContourRules },
   },
 ];

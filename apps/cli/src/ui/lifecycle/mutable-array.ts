@@ -3,7 +3,7 @@
 // rules see ordinary interface methods instead of Array mutators.
 import { createStateCell } from "../../scan-command/state-cell.js";
 
-/** @testOnly Test fixture array facade. */
+/** Test fixture array facade. */
 export interface MutableArray<T> extends ReadonlyArray<T> {
   push: (...items: T[]) => number;
   pop: () => T | undefined;

@@ -40,9 +40,11 @@ const resumeKeysFor = (
     .filter(([, status]) => status === "checked")
     .map(([id]) => `${contentHash}|${streamKeyOf(id)}`);
 
+const digestLength = 64;
+
 export const completedGroup = (spec: CompletedGroupSpec = {}): GroupCompleted => {
   const paths = spec.paths ?? ["src/hr/payroll.ts"];
-  const contentHash = spec.sha256 ?? "a".repeat(64);
+  const contentHash = spec.sha256 ?? "a".repeat(digestLength);
   const perStream = spec.perStream ?? [["agw", "checked"] as const];
   return {
     sha256: contentHash,

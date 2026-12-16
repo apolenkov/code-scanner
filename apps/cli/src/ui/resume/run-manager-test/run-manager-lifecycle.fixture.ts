@@ -41,7 +41,7 @@ export const startBackgroundScan = async (): Promise<BackgroundScanContext> => {
   return { manager, store, id, manifest, pathsAtDispatch, root };
 };
 
-export const reportTimings = (summary: unknown): object & Record<"totalWallMs", unknown> => {
+const reportTimings = (summary: unknown): object & Record<"totalWallMs", unknown> => {
   if (summary === null || typeof summary !== "object" || !("timings" in summary)) {
     throw new Error("expected Pi report timings in scan history");
   }

@@ -135,7 +135,7 @@ export interface DetectorBatching {
 
 /**
  * Detector port (spec detector-*): the single point where the agw/pi/oss
- * streams meet the orchestration. Adapters live in @codescan/detectors
+ * streams meet the orchestration. Adapters live in `@codescan/detectors`
  * and infrastructure/; only the contract lives here.
  */
 export interface Detector {

@@ -1,4 +1,4 @@
-// The only places where a rule is switched off; each block says why the code cannot satisfy it.
+// Tool-specific exceptions are limited to files that exercise the named behavior.
 import type { Linter } from "eslint";
 
 export const exceptionConfig: Linter.Config[] = [

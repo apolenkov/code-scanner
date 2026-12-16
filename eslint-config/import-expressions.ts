@@ -1,6 +1,6 @@
 import type { Linter } from "eslint";
 
-import { TEST_CONTOUR_IGNORES } from "./test-contour.ts";
+import { detectorImportTests } from "./test-contour.ts";
 
 // Architectural imports must use statically checked declarations, including
 // type imports. Inline/dynamic imports bypass the boundary rule visitors.
@@ -31,25 +31,23 @@ export const cliImportFormRestrictions = [
   },
 ];
 
+export const relativeDetectorTypeRestriction = {
+  selector: String.raw`TSImportType[source.value=/^\./]`,
+  message:
+    "Use static import type declarations for relative detector imports so module-import-boundaries can check them.",
+};
+
 export const importExpressionConfig: Linter.Config[] = [
   {
     files: ["packages/detectors/**/*.{ts,tsx}"],
     rules: {
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: String.raw`TSImportType[source.value=/^\./]`,
-          message:
-            "Use static import type declarations for relative detector imports so module-import-boundaries can check them.",
-        },
-      ],
+      "no-restricted-syntax": ["error", relativeDetectorTypeRestriction],
     },
   },
   // The normal and guard passes both disable inline configuration, so the
   // CLI inline type cannot be hidden behind a local suppression.
   {
     files: ["apps/cli/src/{central,pi}/**/*.ts"],
-    ignores: [...TEST_CONTOUR_IGNORES],
     rules: {
       "no-restricted-syntax": ["error", ...cliImportFormRestrictions],
     },
@@ -62,7 +60,8 @@ export const importExpressionConfig: Linter.Config[] = [
   },
   {
     files: ["packages/detectors/src/**/*.ts"],
-    ignores: [...TEST_CONTOUR_IGNORES],
+    // These mocks load modules after installing doubles or use external type queries.
+    ignores: detectorImportTests,
     rules: {
       "no-restricted-syntax": ["error", ...importExpressionRestrictions],
     },

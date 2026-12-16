@@ -1,23 +1,20 @@
-// Test-contour ignore set — the single list of "this file is test
-// scaffolding, not production coupling" globs. Shared by every policy
-// module that exempts the contour (boundaries, immutability) so the two
-// exemptions cannot drift into different file sets.
-
-// Test contour is exempt from the zone machinery: test files wire fixtures
-// and adapters together and are not production coupling. Specifier-level
-// bans configured on top stay in force for tests — a domain test still has
-// no business spawning a process.
-export const TEST_CONTOUR_IGNORES = [
-  "**/*.test.{ts,tsx}",
-  "**/*.spec.{ts,tsx}",
-  "**/__tests__/**",
-  "**/test-utils/**",
-  "**/__fixtures__/**",
-  "**/fixture/**",
-  "**/fixtures/**",
-  "**/*-harness.{ts,tsx}",
-  "**/*.fixture.{ts,tsx}",
-  "**/*.fixtures.{ts,tsx}",
-  "**/*-fixture.{ts,tsx}",
-  "**/*-test-fixture.{ts,tsx}",
-] as const;
+// Mocked adapters load after their doubles are installed or refer to external types.
+export const detectorImportTests = [
+  "packages/detectors/src/agw/agw-transport/agw.detector.test.ts",
+  "packages/detectors/src/oss/corp-toml/corp-toml.test.ts",
+  "packages/detectors/src/oss/gitleaks-exec/gitleaks-report.test.ts",
+  "packages/detectors/src/oss/gitleaks-stage-archive/gitleaks-stage.adapter-encoding.test.ts",
+  "packages/detectors/src/oss/gitleaks-stage-archive/gitleaks-stage.adapter.fs-mock.fixture.ts",
+  "packages/detectors/src/oss/gitleaks-stage-archive/gitleaks-stage.adapter.test.ts",
+  "packages/detectors/src/oss/gitleaks-tmp-sweep/gitleaks-tmp-sweep.test.ts",
+  "packages/detectors/src/oss/gitleaks-tmp-sweep/gitleaks.adapter-failures.test.ts",
+  "packages/detectors/src/oss/gitleaks-tmp-sweep/gitleaks.adapter-scan-dir.test.ts",
+  "packages/detectors/src/oss/gitleaks-tmp-sweep/gitleaks.adapter.fs-mock.fixture.ts",
+  "packages/detectors/src/oss/gitleaks-tmp-sweep/gitleaks.adapter.test.ts",
+  "packages/detectors/src/pi/pi-detector/pi.detector-contract.test.ts",
+  "packages/detectors/src/pi/pi-detector/pi.detector-process-failures.test.ts",
+  "packages/detectors/src/pi/pi-detector/pi.detector-windows.test.ts",
+  "packages/detectors/src/pi/pi-detector/pi.detector.fs-mock.fixture.ts",
+  "packages/detectors/src/pi/pi-detector/pi.detector.test.ts",
+  "packages/detectors/src/pi/pi.adapter.test.ts",
+];

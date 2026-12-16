@@ -1,9 +1,10 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
+    // Tool dependencies reference browser globals absent from this Node project.
+    "skipLibCheck": true,
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["./**/*.ts"],
-  "exclude": ["types"]
+  "include": ["./**/*.ts"]
 }

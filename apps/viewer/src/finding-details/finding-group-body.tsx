@@ -60,20 +60,23 @@ const GroupHeaderRow = ({
   readonly columns: number;
   readonly renderGroupHeader?: (group: FindingGroup) => React.ReactNode;
   readonly groupBy?: GroupBy;
-}) => (
-  <tr className="max-sm:block">
-    <td
-      colSpan={columns}
-      className="max-sm:block bg-zinc-900 px-4 py-1.5 font-mono text-xs text-zinc-300"
-    >
-      {renderGroupHeader === undefined ? (
-        <DefaultGroupHeader group={group} {...(groupBy === undefined ? {} : { groupBy })} />
-      ) : (
-        renderGroupHeader(group)
-      )}
-    </td>
-  </tr>
-);
+}) => {
+  const grouping = groupBy === undefined ? {} : { groupBy };
+  return (
+    <tr className="max-sm:block">
+      <td
+        colSpan={columns}
+        className="max-sm:block bg-zinc-900 px-4 py-1.5 font-mono text-xs text-zinc-300"
+      >
+        {renderGroupHeader === undefined ? (
+          <DefaultGroupHeader group={group} {...grouping} />
+        ) : (
+          renderGroupHeader(group)
+        )}
+      </td>
+    </tr>
+  );
+};
 
 /** Default group header: file groups get the file path, its verdict badge
  * and the live finding count; key-based groups keep "key · count". */

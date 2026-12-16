@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/stryker-mutator/stryker-js/master/packages/core/schema/stryker-schema.json",
   "testRunner": "command",
   "inPlace": true,
-  "coverageAnalysis": "off",
+  "coverageAnalysis": "perTest",
   "concurrency": 1,
   "mutate": ["src/application/fusion.service.ts", "src/application/masking.service.ts"],
   "thresholds": {

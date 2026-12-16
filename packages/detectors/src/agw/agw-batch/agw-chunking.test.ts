@@ -191,7 +191,8 @@ const generatedTexts: readonly string[] = Array.from({ length: 120 }, (_, textIn
 const lineSpans = (text: string): readonly (readonly [number, number])[] =>
   text.split("\n").reduce<(readonly [number, number])[]>((acc, line) => {
     const start = (acc.at(-1)?.[1] ?? -1) + 1;
-    return [...acc, [start, start + line.length] as const];
+    acc.push([start, start + line.length]);
+    return acc;
   }, []);
 
 const lineOf = (text: string, offset: number): number => text.slice(0, offset).split("\n").length;

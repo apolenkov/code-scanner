@@ -85,20 +85,12 @@ const threadIdOf = (target: string): string =>
 
 const numbered = (found: readonly FakeEntity[]): Thread["entities"] => {
   const unique = [...new Map(found.map((e) => [e.original, e] as const)).values()];
-  return unique.reduce<{
-    readonly entities: Thread["entities"];
-    readonly counters: ReadonlyMap<string, number>;
-  }>(
-    (state, e) => {
-      const n = (state.counters.get(e.type) ?? 0) + 1;
-      const counters = new Map([...state.counters.entries(), [e.type, n] as const]);
-      return {
-        entities: [...state.entities, { ...e, placeholder: `{{${e.type}:${String(n)}}}` }],
-        counters,
-      };
-    },
-    { entities: [], counters: new Map() },
-  ).entities;
+  const counters = new Map<string, number>();
+  return unique.map((e) => {
+    const n = (counters.get(e.type) ?? 0) + 1;
+    counters.set(e.type, n);
+    return { ...e, placeholder: `{{${e.type}:${String(n)}}}` };
+  });
 };
 
 const keepPrefix = (options: FakeOptions, text: string, original: string): number =>
@@ -211,11 +203,13 @@ const files: readonly FileItem[] = [
 const scanEach = async (
   detector: ReturnType<typeof createAgwDetector>,
   items: readonly FileItem[],
-): Promise<readonly DetectorResult[]> =>
-  items.reduce<Promise<readonly DetectorResult[]>>(
-    (previous, file) => previous.then(async (out) => [...out, await detector.scan(inputOf(file))]),
-    Promise.resolve([]),
-  );
+): Promise<readonly DetectorResult[]> => {
+  const results: DetectorResult[] = [];
+  for (const file of items) {
+    results.push(await detector.scan(inputOf(file)));
+  }
+  return results;
+};
 
 const batchOf = (detector: ReturnType<typeof createAgwDetector>) => {
   const { batching } = detector;

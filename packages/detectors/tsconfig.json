@@ -1,6 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    // Tinypool declarations reference missing worker types in this dependency set.
+    "skipLibCheck": true,
     "outDir": "dist",
     "rootDir": "../..",
     "types": ["node"]

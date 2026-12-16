@@ -15,8 +15,7 @@ export default mergeConfig(
           functions: 90,
           lines: 90,
           // Pure domain code carries no I/O to compensate for gaps —
-          // the floor is the same 90/80/90/90 as the package, today it
-          // sits at 100/100/100/100.
+          // keep the same floor as the package even for defensive branches.
           "**/src/domain/**": {
             statements: 90,
             branches: 80,

@@ -27,7 +27,7 @@ const PACKAGE_JSON = "package.json";
 export const VERSION = "1.2.3";
 export const NAME = releaseName(VERSION);
 export const COMMIT_TIME = 1_700_000_000;
-export const OLD_TIME = 1_600_000_000;
+const OLD_TIME = 1_600_000_000;
 
 /** Sets atime and mtime on a tree, as the release script does before packing. */
 const stamp = (path: string, seconds: number): void => {

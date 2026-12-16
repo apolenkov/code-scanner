@@ -6,110 +6,21 @@ import type { Linter } from "eslint";
 import { createTypeScriptImportResolver } from "eslint-import-resolver-typescript";
 import importX from "eslint-plugin-import-x";
 
-import { TEST_CONTOUR_IGNORES } from "./test-contour.ts";
+import {
+  applicationZones,
+  cliZones,
+  detectorPackageZones,
+  detectorSharedZones,
+  detectorStreamZones,
+  domainZones,
+} from "./zones.ts";
 
 const builtinModulePattern = builtinModules
   .map((name) => name.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`))
   .join("|");
 
-// Detector streams are peers: each is an adapter behind the Detector port and
-// must not reach into a sibling's internals. Cross-stream imports are legal
-// only through the sibling's index.ts barrel, so the boundary stays explicit
-// the moment a new edge appears.
-const detectorsDir = "packages/detectors/src";
-const detectorPackageZones = [
-  {
-    target: "packages/detectors",
-    from: "packages",
-    except: ["detectors", "core/src/index.ts"],
-    message:
-      "detectors consume core through its public index.ts port facade, never another package's internals (module-import-boundaries).",
-  },
-  {
-    target: "packages/detectors",
-    from: "apps",
-    message:
-      "detectors must not import composition-root or UI code from apps/ (module-import-boundaries).",
-  },
-];
-const detectorStreams = ["agw", "pi", "oss", "custom"] as const;
-// Non-stream helpers shared by all streams (e.g. shared/http-body.ts) —
-// reachable from every stream, itself forbidden from stream internals.
-const detectorsSharedDir = "shared";
-const detectorStreamZones = detectorStreams.map((stream) => ({
-  target: `${detectorsDir}/${stream}`,
-  from: detectorsDir,
-  except: [
-    stream,
-    detectorsSharedDir,
-    ...detectorStreams
-      .filter((sibling) => sibling !== stream)
-      .map((sibling) => `${sibling}/index.ts`),
-  ],
-  message: `detector stream boundary: '${stream}' may reach a sibling stream only through its index.ts barrel, never an internal path (module-import-boundaries).`,
-}));
-const detectorSharedZones = [
-  {
-    target: `${detectorsDir}/${detectorsSharedDir}`,
-    from: detectorsDir,
-    except: [detectorsSharedDir],
-    message:
-      "shared/ helpers are stream-agnostic: they must not import a stream's internals — move stream-specific logic out of shared/ (module-import-boundaries).",
-  },
-];
-
-// Onion boundary for packages/core: domain is innermost (no I/O, no node
-// builtins, no other layers or packages), application orchestrates through
-// ports (no fs/child_process/http — I/O lives in infrastructure/), and
-// infrastructure is the only layer allowed to touch them. The `from:
-// "packages"` zone shape also bans relative escapes into sibling packages
-// (e.g. ../../report/src/...), which the specifier-level ban on @codescan/*
-// cannot see.
-const domainZones = [
-  {
-    target: "packages/core/src/domain",
-    from: "packages",
-    except: ["core/src/domain"],
-    message:
-      "domain/ is innermost: it may import only within domain/ — never application/, infrastructure/, or another package (module-import-boundaries).",
-  },
-  {
-    target: "packages/core/src/domain",
-    from: "apps",
-    message: "domain/ must not import application code from apps/ (module-import-boundaries).",
-  },
-];
-
-// CLI layout: the dashboard server in apps/cli/src/ui sits on top of the scan
-// and history code, so central/ and pi/ never reach back into it.
-const cliZones = [
-  {
-    target: ["apps/cli/src/central", "apps/cli/src/pi"],
-    from: "apps/cli/src/ui",
-    message:
-      "central/ and pi/ must not import the dashboard server in ui/ (module-import-boundaries).",
-  },
-];
-
-const applicationZones = [
-  {
-    target: "packages/core/src/application",
-    from: "packages",
-    except: ["core/src/domain", "core/src/application"],
-    message:
-      "application/ consumes domain/ and its own files only — infrastructure/ adapters and sibling packages depend on this layer, not vice versa (module-import-boundaries).",
-  },
-  {
-    target: "packages/core/src/application",
-    from: "apps",
-    message:
-      "application/ must not import composition-root code from apps/ (module-import-boundaries).",
-  },
-];
-
-// The shared test-contour list lives in test-contour.ts. The specifier-level
-// bans below stay in force for tests as well — a domain test still has no
-// business spawning a process.
+const domainFiles = "packages/core/src/domain/**/*.ts";
+const applicationFiles = "packages/core/src/application/**/*.ts";
 
 export const boundaryConfig: Linter.Config[] = [
   // Flat config replaces rule options rather than merging them. The generic
@@ -160,7 +71,7 @@ export const boundaryConfig: Linter.Config[] = [
   // hits the TDZ. Keep the value graph acyclic.
   {
     files: ["**/*.{ts,tsx}"],
-    ignores: [...TEST_CONTOUR_IGNORES],
+
     plugins: { "import-x": importX },
     rules: { "import-x/no-cycle": "error" },
   },
@@ -169,8 +80,8 @@ export const boundaryConfig: Linter.Config[] = [
   // node builtins and cross-package specifiers outright — value OR type — so
   // deleting every adapter still leaves a domain that compiles.
   {
-    files: ["packages/core/src/domain/**/*.ts"],
-    ignores: [...TEST_CONTOUR_IGNORES],
+    files: [domainFiles],
+
     plugins: { "import-x": importX },
     rules: {
       "import-x/no-restricted-paths": ["error", { zones: domainZones }],
@@ -178,15 +89,21 @@ export const boundaryConfig: Linter.Config[] = [
   },
   {
     files: ["apps/cli/src/{central,pi}/**/*.ts"],
-    ignores: [...TEST_CONTOUR_IGNORES],
+    // These integration tests wire the layer to its real adapters.
+    ignores: [
+      "apps/cli/src/central/history-request-safety.test.ts",
+      "apps/cli/src/central/history.test.ts",
+      "apps/cli/src/central/run-progress.test.ts",
+      "apps/cli/src/pi/endpoint-resolve.test.ts",
+    ],
     plugins: { "import-x": importX },
     rules: {
       "import-x/no-restricted-paths": ["error", { zones: cliZones }],
     },
   },
   {
-    files: ["packages/core/src/domain/**/*.ts"],
-    ignores: [...TEST_CONTOUR_IGNORES],
+    files: [domainFiles],
+
     rules: {
       "@typescript-eslint/no-restricted-imports": [
         "error",
@@ -206,7 +123,7 @@ export const boundaryConfig: Linter.Config[] = [
   // specifiers and deps stay banned — with a single carve-out for the test
   // runner itself: without `vitest` a test file inside domain/ cannot exist.
   {
-    files: TEST_CONTOUR_IGNORES.map((pattern) => `packages/core/src/domain/${pattern}`),
+    files: ["packages/core/src/domain/**/*.test.ts"],
     rules: {
       "@typescript-eslint/no-restricted-imports": [
         "error",
@@ -226,15 +143,32 @@ export const boundaryConfig: Linter.Config[] = [
   // fs/child_process/http are infrastructure concerns — an application file
   // that needs one is really an adapter and belongs in infrastructure/.
   {
-    files: ["packages/core/src/application/**/*.ts"],
-    ignores: [...TEST_CONTOUR_IGNORES],
+    files: [applicationFiles],
+    // These integration tests wire the layer to its real adapters.
+    ignores: [
+      "packages/core/src/application/cache-deferred/detector-error-findings.test.ts",
+      "packages/core/src/application/safe-diagnostic/scan-coverage-errors.test.ts",
+      "packages/core/src/application/safe-diagnostic/scan-diagnostics.test.ts",
+      "packages/core/src/application/scan-orchestrator/scan-orchestrator-cache-and-read-phase.test.ts",
+      "packages/core/src/application/scan-orchestrator/scan-orchestrator-pi-and-concurrency.test.ts",
+      "packages/core/src/application/scan-orchestrator/scan-orchestrator-resume.test.ts",
+      "packages/core/src/application/scan-orchestrator/scan-orchestrator-stop-and-failures.test.ts",
+      "packages/core/src/application/scan-orchestrator/scan-orchestrator.fixture.ts",
+      "packages/core/src/application/scan-orchestrator/scan-orchestrator.test.ts",
+      "packages/core/src/application/scan-pack/scan-pack-batching-streams.test.ts",
+      "packages/core/src/application/scan-pack/scan-pack-plan.test.ts",
+      "packages/core/src/application/scan-pack/scan-pack.fixture.ts",
+      "packages/core/src/application/scan-pack/scan-pack.test.ts",
+      "packages/core/src/application/scan-stream-control/scan-timings.test.ts",
+      "packages/core/src/application/scan-stream-control/scan-two-phase.test.ts",
+    ],
     plugins: { "import-x": importX },
     rules: {
       "import-x/no-restricted-paths": ["error", { zones: applicationZones }],
     },
   },
   {
-    files: ["packages/core/src/application/**/*.ts"],
+    files: [applicationFiles],
     rules: {
       "@typescript-eslint/no-restricted-imports": [
         "error",
@@ -257,8 +191,8 @@ export const boundaryConfig: Linter.Config[] = [
   // (they are ambient). Ports inject env and transport — the layer must
   // never reach them directly.
   {
-    files: ["packages/core/src/domain/**/*.ts", "packages/core/src/application/**/*.ts"],
-    ignores: [...TEST_CONTOUR_IGNORES],
+    files: [domainFiles, applicationFiles],
+
     rules: {
       "no-restricted-globals": [
         "error",
@@ -300,7 +234,7 @@ export const boundaryConfig: Linter.Config[] = [
   // Detector stream isolation: agw/pi/oss/custom are independent adapters.
   {
     files: ["packages/detectors/src/**/*.ts"],
-    ignores: [...TEST_CONTOUR_IGNORES],
+
     plugins: { "import-x": importX },
     rules: {
       "import-x/no-restricted-paths": [

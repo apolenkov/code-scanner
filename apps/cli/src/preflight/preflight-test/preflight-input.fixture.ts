@@ -40,14 +40,14 @@ export const baseDeps = (over: Partial<PreflightDeps> = {}): PreflightDeps => ({
   ...over,
 });
 
-export const recordingExec =
+const recordingExec =
   (commands: MutableArray<string>): PreflightDeps["exec"] =>
   (cmd) => {
     commands.push(cmd);
     return Promise.resolve(ok);
   };
 
-export const recordingProbe =
+const recordingProbe =
   (urls: MutableArray<string>): PreflightDeps["probeUrl"] =>
   (url) => {
     urls.push(url);

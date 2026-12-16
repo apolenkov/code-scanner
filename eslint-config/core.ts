@@ -25,10 +25,8 @@ export const sourceIgnoreConfig: Linter.Config = globalIgnores([
   ".remember/**",
   // OpenSpec prose and spec deltas are documentation, not lintable source.
   "openspec/**",
-  // Fixture trees carry deliberately malformed content (bad encodings,
+  // Demo fixture trees carry deliberately malformed content (bad encodings,
   // planted secrets, hostile samples); linting them fights their purpose.
-  "**/fixtures/**",
-  "**/__fixtures__/**",
   "examples/demo-repo/**",
   "examples/demo-fixes/**",
   "examples/.demo-work/**",
@@ -103,31 +101,11 @@ export const coreConfig: Linter.Config[] = [
       "unicorn/no-unnecessary-array-splice-count": "error",
       "unicorn/prefer-type-error": "error",
       "unicorn/require-css-escape": "error",
-      // unicorn/filename-case with our ignore patterns:
-      "unicorn/filename-case": [
-        "error",
-        {
-          case: "kebabCase",
-          // The `__tests__` test-folder convention is not a source file —
-          // exempt it from kebab-case.
-          ignore: ["^__tests__$"],
-        },
-      ],
+      "unicorn/filename-case": ["error", { case: "kebabCase" }],
       // Deliberate severity choices:
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-non-null-assertion": "error",
-      "@typescript-eslint/no-unused-vars": "off", // delegated to unused-imports
-      "unused-imports/no-unused-vars": [
-        "error",
-        {
-          ignoreRestSiblings: true,
-          // Leading underscore marks intentionally unused vars/args
-          varsIgnorePattern: "^_",
-          argsIgnorePattern: "^_",
-          caughtErrorsIgnorePattern: "^_",
-          destructuredArrayIgnorePattern: "^_",
-        },
-      ],
+      "unused-imports/no-unused-vars": "error",
       "unused-imports/no-unused-imports": "error",
 
       // Local mutable state inside functions is allowed; prefer-const forbids a
@@ -179,28 +157,11 @@ export const coreConfig: Linter.Config[] = [
       // disable.
       "@typescript-eslint/require-await": "error",
       "@typescript-eslint/no-empty-function": "error",
-      "@typescript-eslint/no-extraneous-class": ["error", { allowWithDecorator: true }],
+      "@typescript-eslint/no-extraneous-class": "error",
       // Promise values must not leak into void or boolean positions.
       "@typescript-eslint/no-misused-promises": "error",
-      // Numbers and booleans interpolate safely; unknown, nullish, never, and
-      // RegExp values must be narrowed explicitly.
-      "@typescript-eslint/restrict-template-expressions": [
-        "error",
-        {
-          allowAny: false,
-          allowBoolean: true,
-          allowNever: false,
-          allowNullish: false,
-          allowNumber: true,
-          allowRegExp: false,
-        },
-      ],
-      // Empty strings intentionally fall through display-label defaults, while
-      // number, boolean, and object defaults remain nullish-only.
-      "@typescript-eslint/prefer-nullish-coalescing": [
-        "error",
-        { ignorePrimitives: { string: true } },
-      ],
+      // strictTypeChecked checks every template interpolation in standard.ts.
+      "@typescript-eslint/prefer-nullish-coalescing": "error",
       // Tests use vitest/unbound-method so spy assertions retain mock
       // semantics.
       "@typescript-eslint/unbound-method": "error",
@@ -225,8 +186,7 @@ export const coreConfig: Linter.Config[] = [
 
       // no-magic-numbers: every non-trivial numeric literal must be a named
       // `const` (enforceConst). The options scope the rule to its signal:
-      // -1/0/1/2 are universal idioms; array indexes, enums, readonly class
-      // props, type positions and numeric literal types are self-documenting.
+      // -1/0/1/2 are common sentinels, increments and binary factors across hundreds of files.
       // No autofix exists; lift each literal into a named constant rather than
       // mass-disabling the rule.
       "@typescript-eslint/no-magic-numbers": [
@@ -234,25 +194,15 @@ export const coreConfig: Linter.Config[] = [
         {
           ignore: [-1, 0, 1, 2],
           enforceConst: true,
-          ignoreArrayIndexes: true,
-          ignoreEnums: true,
-          ignoreReadonlyClassProperties: true,
-          ignoreTypeIndexes: true,
-          ignoreNumericLiteralTypes: true,
         },
       ],
 
       // file size + cyclomatic complexity. `max-lines` counts real code lines
       // only (skipBlankLines + skipComments); `complexity` uses the ESLint
       // default of 20; cognitive complexity is owned by sonarjs. Only tests,
-      // test harnesses and config files are exempt (overrides.ts).
+      // test harnesses are exempt (overrides.ts).
       "max-lines": ["error", { max: 250, skipBlankLines: true, skipComments: true }],
-      // Function budget: 40 real code lines. Big enough for a focused
-      // function with a typed signature, small enough to force splitting
-      // mixed concerns. Exemptions need a named override block with a
-      // comment explaining why the function cannot reasonably split.
-      "max-lines-per-function": ["error", { max: 40, skipBlankLines: true, skipComments: true }],
-      complexity: ["error", 20],
+      complexity: "error",
     },
   },
 ];

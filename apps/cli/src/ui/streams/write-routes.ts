@@ -201,13 +201,11 @@ const parseStreamSegment = (segment: string): DetectorId => {
 };
 
 const streamSegments = (segments: readonly string[]) => {
-  const scanId = segments[2];
-  const stream = segments[4];
-  const action = segments[5];
+  const [, scans, scanId, streams, stream, action] = segments;
   if (
     segments.length !== API_STREAM_ROUTE_SEGMENTS ||
-    segments[1] !== "scans" ||
-    segments[3] !== "streams" ||
+    scans !== "scans" ||
+    streams !== "streams" ||
     scanId === undefined ||
     stream === undefined ||
     action === undefined

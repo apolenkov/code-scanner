@@ -17,7 +17,7 @@ import { TEXT_DIR } from "./gitleaks-stage-archive/gitleaks-stage-names.js";
 
 /** Raw gitleaks JSON entry (before normalization; Secret/Match are
  * plaintext!).
- * @testOnly exported for report-fixture typing; production consumes the
+ * Exported for report-fixture typing; production consumes the
  * normalized GitleaksFileFinding instead. */
 export interface GitleaksReportEntry {
   readonly RuleID: string;

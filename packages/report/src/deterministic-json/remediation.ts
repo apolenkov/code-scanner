@@ -77,8 +77,6 @@ const SEVERITY_RANK: Readonly<Record<string, number>> = {
   low: 2,
 };
 
-/* v8 ignore next -- severity is a closed union and `low` is always in the
-   table, so both fallbacks are unreachable defensive code */
 const severityRank = (severity: string): number =>
   SEVERITY_RANK[severity] ?? SEVERITY_RANK.low ?? 2;
 
@@ -162,10 +160,7 @@ const itemLine = (finding: Finding, path: string, options: MaskOptions): string 
   return `- [ ] ${locator} — ${excerpt} (id \`${finding.id}\`, ${finding.severity}/${finding.confidence}, det: ${finding.detectors.join("+")})`;
 };
 
-/* v8 ignore start -- Finding.paths is always non-empty (normalizeFinding
-   seeds it with the context path), so the fallback is unreachable */
 const firstPath = (finding: Finding): string => finding.paths[0] ?? "";
-/* v8 ignore stop */
 
 /** Checkbox items grouped per file — shared by remediation-plan and
  * fix-request: deterministic order (severity desc, then path, then line),

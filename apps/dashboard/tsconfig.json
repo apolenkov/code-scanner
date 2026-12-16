@@ -5,6 +5,8 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
+    // Tinypool declarations reference missing worker types in this dependency set.
+    "skipLibCheck": true,
     "noEmit": true,
     "types": ["node", "vite/client"]
   },

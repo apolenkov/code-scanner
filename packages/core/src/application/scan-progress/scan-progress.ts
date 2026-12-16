@@ -64,8 +64,7 @@ export interface ResumeKeyParts {
 /** Decodes the content-key grammar shared by history reads and writes. */
 export const parseContentResumeKey = (key: string): ResumeKeyParts | undefined => {
   const match = /^([0-9a-f]{64})\|(paths:[0-9a-f]{64}\|)?([^|]+)$/.exec(key);
-  const sha256 = match?.[1];
-  const streamKey = match?.[3];
+  const [, sha256, , streamKey] = match ?? [];
   return sha256 === undefined || streamKey === undefined ? undefined : { sha256, streamKey };
 };
 
