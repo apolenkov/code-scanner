@@ -1,7 +1,5 @@
 # Code Scanner
 
-[![CI](https://github.com/apolenkov/code-scanner/actions/workflows/ci.yml/badge.svg)](https://github.com/apolenkov/code-scanner/actions/workflows/ci.yml)
-
 Code Scanner checks the files tracked by Git for data that must not leave a
 team: secrets, personal names, internal domains from your list and
 confidentiality markers. The report shows the file, line and kind of every
@@ -52,15 +50,19 @@ report directory; keep reports where access suits their content.
 
 ## How the project is checked
 
-- CI on every pull request: Gitleaks over the tree and the full history,
-  `pnpm audit`, formatting, ESLint with a guard against suppressions, types,
-  OpenSpec validation, repository lint, offline link check, build, a smoke
-  test of the built CLI and tests with coverage thresholds of 90% lines and
-  80% branches in every package except the end-to-end suite.
+- CI runs on manual dispatch (`gh workflow run ci.yml`): Gitleaks over the
+  tree and the full history, `pnpm audit`, formatting, ESLint with a guard
+  against suppressions, types, OpenSpec validation, repository lint, offline
+  link check, build, a smoke test of the built CLI and tests with coverage
+  thresholds of 90% lines and 80% branches in every package except the
+  end-to-end suite.
 - Mutation testing of fusion and masking in the core (Stryker, break
-  threshold 85%) runs weekly in CI and in the pre-push gate, together with
-  a scale smoke test and an online link check.
-- CodeQL and OpenSSF Scorecard run on the public repository.
+  threshold 85%) runs on manual dispatch (`gh workflow run mutation.yml`) and
+  in the pre-push gate, together with a scale smoke test and an online link
+  check.
+- CodeQL (`gh workflow run codeql.yml`) and OpenSSF Scorecard
+  (`gh workflow run scorecard.yml`) run on manual dispatch in the public
+  repository.
 - Requirements live in [`openspec/specs`](openspec/specs), decisions with
   their measurements in [28 ADRs](docs/adr), the threat model in
   [SECURITY.md](SECURITY.md).

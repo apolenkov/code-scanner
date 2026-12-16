@@ -24,12 +24,13 @@
 
 Изменения направляйте в ветку `main` через запрос на слияние
 (pull request, PR) в `github.com/apolenkov/code-scanner`. CI — GitHub Actions
-(`.github/workflows/ci.yml`, ADR 0026): на push в `main` и на каждый PR
-Gitleaks по дереву и всей истории, `pnpm audit`, форматирование, линтер,
-типы, `layers`, `spec:check`, `repo:lint`, `docs:links`, сборка,
-smoke собранного CLI и `test:ci`. Мутационные тесты (`.github/workflows/mutation.yml`) идут раз в
-неделю, по ручному запуску и в PR, которые меняют мутируемые модули, их
-зависимости, тесты или конфигурацию. Релизный архив собирается локально.
+(`.github/workflows/ci.yml`, ADR 0026): по ручному запуску
+(`gh workflow run ci.yml`) проверяет Gitleaks по дереву и всей истории,
+`pnpm audit`, форматирование, линтер, типы, `layers`, `spec:check`,
+`repo:lint`, `docs:links`, сборку, smoke собранного CLI и `test:ci`.
+Мутационные тесты (`.github/workflows/mutation.yml`) идут по ручному запуску
+(`gh workflow run mutation.yml`) и в pre-push. Релизный архив собирается
+локально.
 
 Полные проверки выполняет pre-push (`lefthook.yml`): Gitleaks (дерево и
 история), commitlint коммитов ветки, audit, форматирование, линтер, типы,
@@ -48,9 +49,11 @@ smoke собранного CLI и `test:ci`. Мутационные тесты (
 ### Проверка PR
 
 - Перед push полный локальный гейт должен завершиться успешно на кандидате PR.
-- Откройте PR в `main`; сливайте после ревью, когда CI зелёный. Только
-  pre-push проверяет commitlint, mutation на каждом push, scale-smoke, внешние
-  ссылки и диаграммы Mermaid, поэтому он по-прежнему обязателен.
+- Откройте PR в `main`; сливайте после ревью и успешного полного локального
+  гейта. CI запускается вручную (`gh workflow run ci.yml`), когда нужен
+  отдельный прогон на GitHub. Pre-push проверяет commitlint, mutation на
+  каждом push, scale-smoke, внешние ссылки и диаграммы Mermaid, поэтому он
+  по-прежнему обязателен.
 
 ### Выпуск релиза
 

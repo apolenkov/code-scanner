@@ -33,3 +33,8 @@ checkout), выполняет `pnpm audit --audit-level high`, smoke собра�
 commitlint, mutation на каждом push, scale-smoke, внешние ссылки и диаграммы
 Mermaid. Уточнение к решению: `spec:check`, `repo:lint` и автономная
 проверка ссылок шли в CI и до этого дополнения.
+
+Дополнение 2026-12-16: проверки `.github/workflows/ci.yml`, `mutation.yml`,
+`codeql.yml` и `scorecard.yml` запускаются только вручную через
+`workflow_dispatch`; на PR, push и по расписанию они больше не идут, а полный
+гейт остаётся в pre-push.
