@@ -1,14 +1,13 @@
 import { fileURLToPath } from "node:url";
 
-import { configDefaults, defineConfig } from "vitest/config";
+import { configDefaults, defineConfig, mergeConfig } from "vitest/config";
 
 // Shared coverage shell for every suite: the engine, the report formats and
 // where the report lands are a repo-wide decision, so they live in one place.
-// What each suite measures (`include`/`exclude`) and how strict it is
-// (`thresholds`) stays in that suite's own config — they differ on purpose.
+// Package suites share coverage defaults. The core suite adds a domain floor.
 // `reportsDirectory` is resolved against the merging project's root, so each
 // suite still writes its own `<project>/coverage`.
-export default defineConfig({
+const baseConfig = defineConfig({
   ssr: {
     resolve: {
       // Workspace packages ship conditional exports: "source" →
@@ -40,3 +39,21 @@ export default defineConfig({
     },
   },
 });
+
+export default baseConfig;
+
+// Fixture builders have no production behavior to measure.
+const thresholds = { statements: 90, branches: 80, functions: 90, lines: 90 };
+export const packageConfig = mergeConfig(
+  baseConfig,
+  defineConfig({
+    test: { coverage: { include: ["src/**/*.ts"], exclude: ["src/**/*.fixture.ts"], thresholds } },
+  }),
+);
+
+export const coreConfig = mergeConfig(
+  packageConfig,
+  defineConfig({
+    test: { coverage: { thresholds: { "**/src/domain/**": thresholds } } },
+  }),
+);

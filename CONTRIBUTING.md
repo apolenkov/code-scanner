@@ -126,7 +126,7 @@ Pre-push выставляет `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1`, толь
   `tools/structure-check.ts` ограничивает папку 12 TypeScript-файлами;
   нарушения исправляются переносом файлов.
 - **Слои и проверки**: `pnpm layers` (dependency-cruiser и границы ESLint),
-  `pnpm unused` (knip), `pnpm copies` (jscpd; тесты, фикстуры и `test-utils`
+  `pnpm unused` (knip), `pnpm copies` (jscpd; файлы `*.test.ts` и `*.fixture.ts`
   исключены в `.jscpd.json`, повторы в рабочем коде запрещены). Единый
   локальный гейт — `pnpm check`.
 
