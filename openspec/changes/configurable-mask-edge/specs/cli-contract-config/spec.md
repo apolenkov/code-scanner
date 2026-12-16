@@ -1,6 +1,6 @@
 ## MODIFIED Requirements
 
-### Requirement: Авто-обнаруженный code-scanner.config.json внутри сканируемого репозитория
+### Requirement: Запрет HTTP и режимов в недоверенном конфиге
 
 MUST NOT включать небезопасный удалённый HTTP и MUST NOT переключать режимы проверки, влияющие на
 совместное представление файлов сервису — включённый по умолчанию пакетный режим `pi` (`piBatch` и
@@ -20,7 +20,7 @@ MUST NOT включать небезопасный удалённый HTTP и MU
   полностью, а удалённые `laya`, `piMode` и `piTriageThreshold` в нём
   завершают команду кодом 2.
 
-### Requirement: Все прочие ключи streams maxFileBytes piMaxFiles fioTaskTimeoutMs
+### Requirement: Игнорирование прочих ключей недоверенного конфига
 
 все прочие ключи (`streams`, `maxFileBytes`, `piMaxFiles`, `fioTaskTimeoutMs`, `customDetectors`,
 `pi`, `piBatch`, `piBatchMaxFiles`, `piBatchMaxInputTokens`, `piWindowTokens`, `piThinking`,
@@ -40,7 +40,7 @@ MUST NOT включать небезопасный удалённый HTTP и MU
   полностью, а удалённые `laya`, `piMode` и `piTriageThreshold` в нём
   завершают команду кодом 2.
 
-### Requirement: Ключи применяться только из файла заданного явным
+### Requirement: Недоверенный авто-обнаруженный конфиг
 
 Авто-обнаруженный `code-scanner.config.json` внутри сканируемого репозитория MUST считаться
 недоверенным вводом: применяются только `schemaVersion`, `concurrency` и `cache.enabled`;
@@ -60,7 +60,7 @@ MUST NOT включать небезопасный удалённый HTTP и MU
   полностью, а удалённые `laya`, `piMode` и `piTriageThreshold` в нём
   завершают команду кодом 2.
 
-### Requirement: Включать небезопасный удалённый HTTP и переключать режимы
+### Requirement: Ключи только из явного --config
 
 Эти ключи MUST применяться только из файла, заданного явным `--config <path>`. Ширину маски
 выдержек (`maskEdge`) недоверенный файл тоже не задает: от нее зависят ключи базовой линии, а при
@@ -84,7 +84,7 @@ MUST NOT включать небезопасный удалённый HTTP и MU
 - THEN окно разрешается по встроенному умолчанию, ключ перечислен в
   stderr-предупреждении; тот же файл через `--config` применяет значение.
 
-### Requirement: CLI поддерживать code-scanner.config.json строгий JSON schema-versioned
+### Requirement: Поддержка code-scanner.config.json и --config
 
 CLI MUST поддерживать `code-scanner.config.json` (строгий JSON, schema-versioned) и флаг `--config
 <path>`; либо `pinFromEndpoint` — только литерал `true`, закрепление по данным эндпоинта (спека
@@ -100,7 +100,7 @@ detector-pi-agent-limits), несовместимо с двумя пинами).
   или `concurrency.pi=0` — exit 2 с именем ключа.
 - THEN действует приоритет CLI-флаг > config-файл > встроенный default: применяется 2 без флага и 6 с `--pi-concurrency 6`; при ключе `"concurency"` (опечатка) или `concurrency.pi=0` — exit 2 с именем ключа.
 
-### Requirement: Флага файл авто-обнаруживаться в корне сканируемого репозитория
+### Requirement: Автообнаружение конфигурации в корне репозитория
 
 без флага файл MUST авто-обнаруживаться в корне сканируемого репозитория.
 
@@ -113,7 +113,7 @@ detector-pi-agent-limits), несовместимо с двумя пинами).
   идентичность); при значениях границ вне диапазона или неверного типа —
   exit 2 с именем ключа.
 
-### Requirement: Приоритет быть CLI-флаг > config-файл > встроенный
+### Requirement: Приоритет флага, конфига и встроенного значения
 
 Приоритет MUST быть: CLI-флаг > config-файл > встроенный default.
 
@@ -125,7 +125,7 @@ detector-pi-agent-limits), несовместимо с двумя пинами).
   или `concurrency.pi=0` — exit 2 с именем ключа.
 - THEN действует приоритет CLI-флаг > config-файл > встроенный default: применяется 2 без флага и 6 с `--pi-concurrency 6`; при ключе `"concurency"` (опечатка) или `concurrency.pi=0` — exit 2 с именем ключа.
 
-### Requirement: Поля schemaVersion streams concurrency agw pi ossWorkers
+### Requirement: Валидация полей и диапазонов конфигурации
 
 Неизвестные ключи, неверные типы и значения вне диапазона (concurrency 1..128, maxFileBytes > 0,
 fioTaskTimeoutMs > 0, piBatchMaxInputTokens > 0, piWindowTokens > 0, maskEdge 0..2) MUST давать
@@ -143,7 +143,7 @@ exit 2 с указанием ключа. Поля: `schemaVersion`, `streams`, `
   идентичность); при значениях границ вне диапазона или неверного типа —
   exit 2 с именем ключа.
 
-### Requirement: Config piBatchMaxFiles целое 1..64 по умолчанию 5
+### Requirement: Отклонение удалённых ключей конфигурации
 
 Удалённые ключи `laya`, `piMode`, `piTriageThreshold` (ADR 0009) в файле, заданном `--config`,
 MUST давать exit 2 с указанием ключа и словом «removed», а не сообщение о неизвестном ключе.
@@ -168,7 +168,7 @@ MUST давать exit 2 с указанием ключа и словом «remo
 - WHEN `code-scanner scan .`
 - THEN exit 2 с указанием ключа и словом «removed».
 
-### Requirement: Config fioTaskTimeoutMs дедлайн задачи проверки ФИО в
+### Requirement: Отсутствующий файл явного --config
 
 Файл, явно заданный `--config` и отсутствующий на диске, MUST давать пользователю CLI exit 2 с
 сообщением `config file not found` до начала скана. только из `--config`), `fioTaskTimeoutMs`

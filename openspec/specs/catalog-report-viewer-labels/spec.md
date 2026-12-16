@@ -20,7 +20,7 @@
 - WHEN пользователь кликает файл, затем закрывает ящик
 - THEN фокус возвращается на кнопку этого файла.
 
-### Requirement: Viewer дашборд приписывать
+### Requirement: Единая причина пропуска для viewer и дашборда
 
 Viewer и дашборд MUST приписывать общую причину пропуска каждому потоку только для файлов с
 verdict skipped и причиной missing, symlink, submodule или untracked: такие файлы не доходят до
@@ -52,7 +52,7 @@ scansSkipped; эти причины, detector-skip и pi-not-selected MUST NOT �
 - WHEN показано покрытие Pi
 - THEN показана известная причина одного пропуска и «Skip reasons not recorded».
 
-### Requirement: Подтверждённые безопасные
+### Requirement: Показ piReason при техническом пропуске Pi
 
 Подтверждённые безопасные piReason MUST показываться только у Pi с piStatus technical-skip,
 независимо от общего verdict файла. При отсутствии причин для всех или части пропусков MUST быть
@@ -77,7 +77,7 @@ scansSkipped; эти причины, detector-skip и pi-not-selected MUST NOT �
 - WHEN показано покрытие OSS
 - THEN показано только «Skip reasons not recorded», разбивка причин отсутствует.
 
-### Requirement: Нулевом числе пропусков
+### Requirement: Причины пропусков при нулевых счётчиках
 
 При нулевом числе пропусков причины MUST отсутствовать. Полная разбивка причин по всем потокам не
 поддерживается. StreamCoverage хранит счётчики, ApiFileRow.streams хранит только статусы.
@@ -139,7 +139,7 @@ triage». Существующие счётчики eligible, selected, checked,
 - THEN видимая подпись и доступное имя равны «Pi mode: triage», значения
   счётчиков не меняются.
 
-### Requirement: Строка оставаться скрытой Pi
+### Requirement: Скрытая строка Pi без запуска
 
 Строка MUST оставаться скрытой, если Pi не запускался и все её счётчики равны нулю.
 

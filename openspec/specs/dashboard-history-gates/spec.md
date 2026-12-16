@@ -16,7 +16,7 @@ accent/medium/deadline).
 - WHEN выполняется действие
 - THEN Лента MUST использовать токен `--run` для заливки прогресса…
 
-### Requirement: EtaLine иметь роли
+### Requirement: Единственная живая область ленты скана
 
 `EtaLine` MUST NOT иметь роли; единственная скрытая `div role="status" aria-live="polite"` MUST
 монтироваться сразу, менять текст не чаще раза в 10 с и сразу — на событиях (туда же «Copied»,
@@ -38,7 +38,7 @@ accent/medium/deadline).
 - THEN живая область сразу объявляет «pi stalled»; повторных
   объявлений без смены состояния нет.
 
-### Requirement: Кнопка Stop scan быть ленте
+### Requirement: Кнопка Stop scan в ленте
 
 Кнопка `Stop scan` MUST быть одна — в ленте, двухшаговая («Stop scan? [Stop] [Keep running]») с
 фокусом на «Keep running». Строки потоков MUST рендериться панелью Tools (требование «Панель
@@ -53,7 +53,7 @@ Tools» ниже). Общая полоса — NightScale с заливкой «
 - THEN показан inline-запрос с фокусом на «Keep running»; «Keep running»
   закрывает запрос без POST, «Stop» отправляет один POST.
 
-### Requirement: Числа tabular-nums transition
+### Requirement: Оформление чисел и лога фаз
 
 Числа — `tabular-nums`, без `transition: all`, пульс только под `motion-safe`; серый сегмент
 skipped и сегмент ошибок — штриховкой с контрастом не ниже 3:1. Лог фаз MUST лежать в закрытом
@@ -78,7 +78,7 @@ pendingFiles, attempt?, maxAttempts?, lastError?}>`, вычисленный од
 - WHEN `GET /api/scans/:id`
 - THEN `gates.agw.state` — `awaiting-finish`, `gates.oss.state` — `ok`.
 
-### Requirement: Errors считать ошибки покрытие
+### Requirement: Учёт непрочитанных файлов в errors
 
 `errors` MUST считать ошибки так же, как покрытие: непрочитанный файл входит в `errors`, но не в
 `pendingFiles`, и не означает потраченных попыток повтора.
@@ -106,7 +106,7 @@ pendingFiles, attempt?, maxAttempts?, lastError?}>`, вычисленный од
   «awaiting finish», «retrying 2/3»), у строки с `lastError` — фраза
   из словаря, а не код.
 
-### Requirement: Строки идти порядке AGW Pi oss
+### Requirement: Порядок строк потоков и сохранение фокуса
 
 Строки MUST идти в порядке AGW, Pi, oss, остальные — по алфавиту, ключ строки — имя потока;
 обновление гейтов MUST NOT сбрасывать фокус. Строка без кнопок MUST NOT рендерить пустой `<p>`.
@@ -135,7 +135,7 @@ pendingFiles, attempt?, maxAttempts?, lastError?}>`, вычисленный од
 - WHEN открыты детали скана
 - THEN кнопки Retry нет (сервер ответил бы отказом).
 
-### Requirement: Кнопка Skip пока скан running
+### Requirement: Кнопка Skip во время скана
 
 Кнопка Skip — только пока скан `running` с живым локом (`interrupted` MUST скрывать Skip, сервер
 без лока отвечает `not-running`), а поток `running` или `stalled` (`stalled` клиент считает сам по
@@ -157,7 +157,7 @@ Retry/Skip, а «Finish skipped» появляется, когда скан за
 - WHEN открыты детали скана
 - THEN кнопки Skip нет (сервер ответил бы `not-running`).
 
-### Requirement: Повторный клик Retry/Skip/
+### Requirement: Один POST на клик Retry/Skip
 
 Повторный клик по Retry/Skip/«Finish skipped» MUST слать один POST; кнопки MUST NOT становиться
 `disabled` (иначе сбрасывается фокус). На уровне скана при `awaiting-finish` MUST быть «Finish
@@ -192,7 +192,7 @@ skipped (<потоки>: N files)». Отказ сервера MUST показы
 - WHEN страница показана
 - THEN кнопок Retry/Skip нет, остальное показано как раньше.
 
-### Requirement: Итог скана model/run-outcome
+### Requirement: Итог скана с пропущенными потоками
 
 Итог скана (`model/run-outcome.ts`) MUST учитывать `skipped`/`awaiting-finish`: чистый скан с
 пропущенным потоком MUST NOT называться «Completed» и MUST NOT содержать «with errors» — вместо
@@ -228,7 +228,7 @@ skipped (<потоки>: N files)». Отказ сервера MUST показы
 - THEN следующее progress содержит новый state, errors, pendingFiles и attempt
 - AND done закрывает соединение.
 
-### Requirement: События progress активного job
+### Requirement: Объединение событий progress активного job
 
 События `progress` активного job MAY объединяться: первое событие окна MUST уходить сразу,
 последующие в окне MUST заменяться последним снимком, интервал между событиями, отправленными по
@@ -241,7 +241,7 @@ skipped (<потоки>: N files)». Отказ сервера MUST показы
 - WHEN выполняется действие
 - THEN События `progress` активного job MAY объединяться: первое…
 
-### Requirement: Буфер сокета клиента полон
+### Requirement: Новейший снимок при полном буфере сокета
 
 Если буфер сокета клиента полон, сервер MUST NOT писать и вычислять для него промежуточные снимки:
 MUST храниться только новейший, и он MUST быть записан после освобождения буфера. Событие `done`
@@ -253,7 +253,7 @@ MUST завершать соединение как прежде и MUST NOT п�
 - WHEN приходят новые события прогресса, затем done
 - THEN для него хранится только новейший снимок, он записывается после drain, а done доставляется всегда.
 
-### Requirement: Подписчики одного прогона
+### Requirement: Общий расчёт gates для подписчиков прогона
 
 Подписчики одного прогона MUST делить расчёт gates только для периодических событий `progress`:
 для одного и того же снимка прогресса, состояния повторных попыток, статуса прогона, признака

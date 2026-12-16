@@ -221,7 +221,7 @@ const versionTest = (): void => {
 };
 
 describe("pi.detector", () => {
-  describe("windows for files over the target (spec detector-pi-agent-windows: «Группа чья оценка токенов est формула требования»)", () => {
+  describe("windows for files over the target (spec detector-pi-agent-windows: «Группа с оценкой токенов выше лимита»)", () => {
     windowsWithinTargetTest();
   });
   spawnFailedTest();

@@ -16,7 +16,7 @@
 - WHEN выполняется действие
 - THEN Авто-обнаруженный `code-scanner.config.json` внутри…
 
-### Requirement: Прочие ключи streams
+### Requirement: Прочие ключи недоверенного конфига
 
 Все прочие ключи (`streams`, `maxFileBytes`, `piMaxFiles`, `fioTaskTimeoutMs`, `customDetectors`,
 `pi`, `piBatch`, `piBatchMaxFiles`, `piBatchMaxInputTokens`, `piWindowTokens`, `piThinking`,
@@ -29,7 +29,7 @@ MUST перечисляться в stderr-предупреждении. Эти �
 - WHEN выполняется действие
 - THEN Все прочие ключи (`streams`, `maxFileBytes`, `piMaxFiles`,…
 
-### Requirement: Удалённые ключи laya piMode
+### Requirement: Удалённые ключи в недоверенном файле
 
 Удалённые ключи `laya`, `piMode` и `piTriageThreshold` в авто-обнаруженном файле MUST
 игнорироваться с тем же предупреждением и MUST NOT давать ошибку: чужой репозиторий с устаревшим
@@ -48,7 +48,7 @@ endpoint'ов, custom http-детекторы).
   полностью, а удалённые `laya`, `piMode` и `piTriageThreshold` в нём
   завершают команду кодом 2.
 
-### Requirement: Недоверенный конфиг включать
+### Requirement: Запрет HTTP и режимов из недоверенного конфига
 
 Недоверенный конфиг MUST NOT включать небезопасный удалённый HTTP и MUST NOT переключать режимы
 проверки, влияющие на совместное представление файлов сервису — включённый по умолчанию пакетный
@@ -155,7 +155,7 @@ piBatchMaxInputTokens > 0, piWindowTokens > 0) MUST давать exit 2 с ук�
 - THEN exit 2 с именем ключа `piWindowTokens`; значение `30000`
   применяется и входит в `configHash`.
 
-### Requirement: Удалённые ключи laya piMode 2
+### Requirement: Удалённые ключи в явном --config
 
 Удалённые ключи `laya`, `piMode`, `piTriageThreshold` (ADR 0009) в файле, заданном `--config`,
 MUST давать exit 2 с указанием ключа и словом «removed», а не сообщение о неизвестном ключе.

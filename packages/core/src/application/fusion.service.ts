@@ -20,8 +20,8 @@ import { mergePiReviews } from "./pi-coverage/pi-review-merge.js";
 
 export type { RawFindingInput };
 
-// Finding normalization + fusion (spec finding-model: "normalized schema",
-// "severity and confidence", "fusion/dedupe"). Pure functions without I/O —
+// Finding normalization + fusion (spec finding-model: "normalized finding schema",
+// "finding severity and confidence", "Fusion/dedupe"). Pure functions without I/O —
 // detectors emit RawFindingInput, the orchestrator assembles Finding[] and
 // deduplicates via fuseFindings. RawFindingInput lives in detector.port —
 // it is the detector contract, not a fusion detail.
@@ -258,7 +258,7 @@ const compareFindings = (a: Finding, b: Finding): number =>
   compareStrings(a.id, b.id);
 
 /**
- * Findings of one file and kind with overlapping (spec finding-model): findings with equal (paths[0],
+ * Fusion/dedupe (spec finding-model: "Fusion/dedupe"): findings with equal (paths[0],
  * kind) and overlapping spans — or both spanless — merge. Findings of
  * different kinds or from different files never merge. The input is not
  * mutated; the output is deterministically sorted by (path, kind, line,

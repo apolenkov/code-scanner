@@ -29,7 +29,7 @@ total).
   и счётчиком «0 left»; итог при этом — Completed with errors, если
   остальные потоки отработали.
 
-### Requirement: Всегда глиф + слово цвет
+### Requirement: Стиль строк состояния потока
 
 Всегда глиф + слово, цвет вторичен. Строка MUST нести: полосу на всю ширину колонки (`✓` заливка,
 `⊘` и `!` — штриховка), счётчики «✓N ⊘M !K · settled N of T · R left» (`tabular-nums`), «last
@@ -41,7 +41,7 @@ result HH:MM» / «no result for N min» / «waiting for the first result», п�
 - WHEN выполняется действие
 - THEN Строка MUST нести: полосу на всю ширину колонки (`✓`…
 
-### Requirement: Строкой oss подстроки
+### Requirement: Подстроки инструментов oss в панели
 
 Под строкой oss — подстроки только выбранных в `request.ossTools` подинструментов (gitleaks, fio
 names) с состоянием oss и честной пометкой «via oss» (своего прогресса нет); без `ossTools`
@@ -68,7 +68,7 @@ why, fix, scope}` (`setup | transient | file | internal`), называя тол
 - THEN каждый код разрешается в непустые what/fix, а неизвестный код —
   в запасной текст с именем кода.
 
-### Requirement: Agw-auth звучать отозванный
+### Requirement: Фраза ошибки agw-auth
 
 `agw-auth` MUST звучать как отозванный доступ («access to AGW may have been removed or the key
 expired. Choose other streams or ask for access.») и MUST NOT говорить «key missing». Группы
@@ -92,7 +92,7 @@ internal`, затем по числу файлов.
 - WHEN выполняется действие
 - THEN Строка каждого файла MUST нести чипы (см. требование…
 
-### Requirement: Шапка файла инспекторе
+### Requirement: Шапка файла и чипы в инспекторе
 
 Шапка файла в инспекторе MUST показывать те же чипы и при ошибке — пояснение «What it means»
 словами из словаря (поток, what, why, fix, чип кода). `aria-label` чипа — «Инструмент: состояние».
@@ -133,7 +133,7 @@ StreamOption[]}`.
 - WHEN запрошен `GET /api/streams?check=1&fresh=1`
 - THEN ответ 403, проб и вызовов AGW нет; с заголовком ответ прежний.
 
-### Requirement: Preflight/toolPreflight нести
+### Requirement: Поля state, reason и checkedAt проверки
 
 Каждый `preflight`/`toolPreflight` MUST нести `state: ok | unavailable | unknown`, одну
 человеческую фразу `reason` на английском и `checkedAt` (время проверки). Совместимость: `ok:
@@ -146,7 +146,7 @@ true` означает выбираемый поток (`ok` или `unknown`), 
 - WHEN выполняется действие
 - THEN Каждый `preflight`/`toolPreflight` MUST нести `state: ok |…
 
-### Requirement: Полёте быть больше одной
+### Requirement: Кэш и таймауты проверки потоков
 
 В полёте MUST быть не больше одной проверки; результат MUST кэшироваться на 5 минут в памяти
 процесса; `check=1&fresh=1` MUST обходить кэш. Таймауты MUST быть везде: AGW и Pi — жёстко.
@@ -157,7 +157,7 @@ true` означает выбираемый поток (`ok` или `unknown`), 
 - WHEN запрошен `check=1&fresh=1`
 - THEN проверки выполнены заново.
 
-### Requirement: AGW проверяться одним
+### Requirement: Проверка доступности AGW
 
 - AGW MUST проверяться одним минимальным авторизованным вызовом через существующий AGW-клиент (текст «ping», без нового HTTP-клиента и без копии auth-логики): без ключа — `unavailable` «No AGW key is set»; 401/403 — `unavailable` с единой фразой из общего источника (та же, что в словаре клиента); сеть или таймаут — `unknown` «Could not reach AGW».
 
@@ -167,7 +167,7 @@ true` означает выбираемый поток (`ok` или `unknown`), 
 - WHEN форма запрашивает проверку
 - THEN AGW остаётся выбираемым со статусом `unknown` «Could not reach AGW».
 
-### Requirement: Программа ключ LLM_API_KEY
+### Requirement: Локальная проверка Pi без сети
 
 - Pi: программа, ключ `LLM_API_KEY` и файлы профиля проверяются локально, без сети; доступность хоста модели MUST NOT проверяться (отдельного дешёвого локального признака нет, сетевая проверка не вводится); честного дешёвого живого вызова нет — при пройденных локальных проверках MUST возвращаться `unknown` «Pi is installed but a live answer is only confirmed when a scan runs», а не `ok`.
 - oss MUST проверяться per-tool как сейчас (gitleaks `--version`, fio-имена доступны).
@@ -187,7 +187,7 @@ true` означает выбираемый поток (`ok` или `unknown`), 
 - THEN Pi выбираем со статусом `unknown` и фразой про подтверждение
   живого ответа только прогоном.
 
-### Requirement: Reason называть имена
+### Requirement: Безопасность строки reason
 
 - `reason` MUST называть только имена переменных и origin, без значений ключей, без URL целиком и без путей вне `piProfileDir`. Проверка git сюда MUST NOT входить: git-проблемы MUST всегда отфильтровываться. Без `check=1` маршрут MUST отдавать старый статический ответ.
 
@@ -212,7 +212,7 @@ MUST отсутствовать. Флаг «AGW rejected in scan #…» из loc
 - THEN видно «will run without: agw», кнопка включена, POST уходит
   только с `streams: ["pi"]`.
 
-### Requirement: Статус oss быть available
+### Requirement: Статус доступности oss
 
 Статус `oss` MUST быть `available` только когда подтверждён хотя бы один инструмент; если ни один
 не подтверждён, а часть проверок не уложилась в потолок времени, статус — `unknown`, а не
@@ -227,7 +227,7 @@ MUST отсутствовать. Флаг «AGW rejected in scan #…» из loc
 - WHEN форма показывает Start
 - THEN кнопка заблокирована с пояснением про отсутствие доступных потоков.
 
-### Requirement: Re-check запускать проверку
+### Requirement: Кнопка Re-check и доступность статусов
 
 «Re-check» MUST запускать проверку заново с обходом кэша. Статусы MUST читаться текстом, а не
 только цветом; результат проверки MUST объявляться через `aria-live="polite"`; клавиатурное

@@ -33,7 +33,7 @@ points. Ответ 200: `{hit: {start, end}, hitLine, fileSha, lines: [{n, text,
 - WHEN запрошен `GET /api/scans/:id/context` с заголовком `X-Codescan-Request: 1`
 - THEN ответ 200 с `hit`, `hitLine`, `fileSha`, `lines`; заголовки `Cache-Control: no-store` и `X-Content-Type-Options: nosniff`.
 
-### Requirement: Порядок проверок контекста и запрет утечки строк
+### Requirement: Порядок проверок контекста и запрет утечки
 
 Порядок проверок (каждый отказ — JSON-конверт без побочных эффектов):
 
@@ -109,7 +109,7 @@ DOM.
 - WHEN карточка сворачивается
 - THEN текста строк нет в DOM.
 
-### Requirement: Порядок проверок тексты
+### Requirement: Тексты и порядок проверок карточки контекста
 
 Порядок проверок и тексты: `context:false` в `/api/health` → кнопки нет, строка «Context is off…».
 High severity или `credential-secret` → inline-подтверждение «This line may contain a live secret.
@@ -129,7 +129,7 @@ files are never displayed here…», кнопка исчезает для это
 - WHEN карточка раскрывается
 - THEN запрос не уходит до нажатия «Show line», текста строк нет в DOM.
 
-### Requirement: Строка Found загрузки
+### Requirement: Состояния строки Found и окна контекста
 
 ```text
 Остальные коды → понятные английские тексты с действием (`context-mismatch`, `context-too-large`, `auth-required`, 404, 429), «Try again» только для 503.
@@ -161,7 +161,7 @@ files are never displayed here…», кнопка исчезает для это
 - WHEN выполняется действие
 - THEN Строка «Found» после загрузки контекста MUST показывать…
 
-### Requirement: Тогда строке Found вместо
+### Requirement: Показ значения при единственном совпадении
 
 Тогда в строке «Found» вместо маски показывается само значение (`<code>`, перенос длинного через
 `wrap-anywhere`) и пометка «read from your repository, not stored». Когда совпадения нет или оно
@@ -184,7 +184,7 @@ value, fully hidden»).
 - THEN в строке «Found» остаётся маска и показан текст «exact value not
   isolated — see the highlighted line», сырое значение в строке «Found» отсутствует.
 
-### Requirement: Значение жить состоянии
+### Requirement: Хранение значения контекста в памяти
 
 Значение MUST жить только в состоянии компонента: не в `localStorage`, URL, логах и DOM закрытой
 карточки; сворачивание карточки, смена файла и смена находки MUST сбрасывать значение из DOM.
@@ -196,7 +196,7 @@ value, fully hidden»).
 - WHEN карточка сворачивается
 - THEN значения нет в DOM, видна маска.
 
-### Requirement: Раскрытие карточки
+### Requirement: Автоподгрузка контекста при раскрытии карточки
 
 Раскрытие карточки MUST автоподгружать контекст для severity low и medium, когда `health.context
 === true`, вид находки не `credential-secret` и файл не в списке отказа: запрос уходит без клика
@@ -224,7 +224,7 @@ value, fully hidden»).
 - WHEN карточка раскрывается
 - THEN запрос контекста уходит без клика по кнопке.
 
-### Requirement: Закрытая карточка делать
+### Requirement: Закрытая карточка и очередь запросов
 
 Закрытая карточка MUST NOT делать запросов и MUST NOT содержать контекста в DOM (инвариант S5).
 Клиент MUST выполнять не более одного запроса контекста за раз: при быстром раскрытии нескольких
