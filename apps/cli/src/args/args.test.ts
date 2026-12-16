@@ -349,7 +349,7 @@ describe("parseCliArgs — top level", () => {
   });
 
   it("unknown command is a usage error naming it", () => {
-    expect(() => parseCliArgs(["frobnicate"])).toThrow(/frobnicate/);
+    expect(() => parseCliArgs(["bogus"])).toThrow(/bogus/);
   });
 });
 

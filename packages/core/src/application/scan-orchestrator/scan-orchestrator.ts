@@ -68,7 +68,7 @@ const buildSemaphores = (enabled: readonly Detector[], config: ScanConfig): SemM
 
 /** Cache-store resolution lives inside runScan: reveal or a disabled
  * cache MUST structurally yield the null store — the composer cannot
- * mis-wire plaintext into the cache (security contract, spec D6). */
+ * wire plaintext into the cache incorrectly (security contract, spec D6). */
 const resolveCacheStore = (config: ScanConfig, deps: ScanDeps): CacheStore =>
   config.reveal || !config.cacheEnabled ? createNullCacheStore() : deps.cache;
 

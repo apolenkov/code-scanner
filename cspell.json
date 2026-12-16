@@ -1,0 +1,22 @@
+{
+  "version": "0.2",
+  "language": "en",
+  "minWordLength": 3,
+  "ignorePaths": [
+    ".git/**",
+    "node_modules/**",
+    "dist/**",
+    "coverage/**",
+    "README.ru.md",
+    "**/README.ru.md"
+  ],
+  "ignoreRegExpList": ["string", "/[\\u0400-\\u04FF]+/gu"],
+  "dictionaryDefinitions": [
+    {
+      "name": "project-words",
+      "path": "./cspell-words.txt",
+      "addWords": true
+    }
+  ],
+  "dictionaries": ["project-words"]
+}

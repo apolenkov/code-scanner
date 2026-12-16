@@ -36,7 +36,7 @@ describe("maskSecret", () => {
   });
 
   it("counts code points, not UTF-16 units — no broken surrogates", () => {
-    // emoji = 2 UTF-16 units, 1 code point; «a😀bcdefghi» = 10 code points.
+    // emoji = 2 UTF-16 units, 1 code point; a 9-letter sample with an emoji has 10 code points.
     expect(maskSecret("a😀bcdefghi")).toBe("a😀…hi [10]");
     expect(maskSecret("😀😀😀😀")).toBe("…");
   });
@@ -101,7 +101,7 @@ const aboveEightTest = (): void => {
 
 const codePointsTest = (): void => {
   it("counts code points at every width — no broken surrogate", () => {
-    // a😀bcdefghi = 10 code points, the emoji is the second one.
+    // The same sample has 10 code points, the emoji is the second one.
     expect(maskSecret("a😀bcdefghi", 2)).toBe("a😀…hi [10]");
     expect(maskSecret("a😀bcdefghi", 1)).toBe("a…i [10]");
     expect(maskSecret("😀bcdefghi😎", 1)).toBe("😀…😎 [10]");

@@ -64,7 +64,7 @@ const cacheBypassTest = async (): Promise<void> => {
   expect(setSpy).toHaveBeenCalledTimes(1);
 
   // reveal=true MUST bypass the store — the orchestrator resolves it
-  // internally; a mis-wired composer cannot poison the cache.
+  // internally; an incorrectly wired composer cannot poison the cache.
   getSpy.mockClear();
   setSpy.mockClear();
   await runScan({ ...BASE_CONFIG, streams: ["oss"], reveal: true }, depsFor(files, [oss], cache));
@@ -255,7 +255,7 @@ const recordingTimer = () => {
   return { cancelled, setTimer };
 };
 
-const disposeOnMisconfigTest = async (): Promise<void> => {
+const disposeOnMisconfigurationTest = async (): Promise<void> => {
   const { cancelled, setTimer } = recordingTimer();
   const deps: ScanDeps = {
     ...depsFor(new Map([["a.ts", { text: "x" }]]), []),
@@ -269,7 +269,10 @@ const disposeOnMisconfigTest = async (): Promise<void> => {
 };
 
 describe("runScan (part 6)", () => {
-  it("a misconfigured stream disposes the stop controller before throwing", disposeOnMisconfigTest);
+  it(
+    "a misconfigured stream disposes the stop controller before throwing",
+    disposeOnMisconfigurationTest,
+  );
 });
 
 const disposeOnSinkThrowTest = async (): Promise<void> => {

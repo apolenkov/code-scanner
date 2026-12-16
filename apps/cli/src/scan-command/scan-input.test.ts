@@ -316,7 +316,7 @@ const expectRepoConfigWarning = (warning: string): void => {
   STRIPPED_REPO_KEYS.forEach((key) => {
     expect(warning).toContain(key);
   });
-  // Removed keys (ADR 0009) are not advertised as enableable via --config.
+  // Removed keys (ADR 0009) are not advertised as available to enable via --config.
   const removedLine = warning.split("\n").find((line) => line.includes('"laya"'));
   expect(removedLine).toContain("removed (ADR 0009)");
   expect(removedLine).not.toContain("to enable");

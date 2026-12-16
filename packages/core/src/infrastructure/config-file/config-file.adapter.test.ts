@@ -86,7 +86,7 @@ describe("readConfigFile (part 2)", () => {
 
 describe("parseConfigFile — strict validation naming the key", () => {
   it("rejects an unknown top-level key (typo 'concurency')", () => {
-    const error = parseErrorOf(JSON.stringify({ concurency: { pi: 2 } }));
+    const error = parseErrorOf('{"concurency":{"pi":2}}');
     expect(error).toBeInstanceOf(ConfigFileError);
     expect((error as ConfigFileError).key).toBe("concurency");
   });

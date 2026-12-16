@@ -9,7 +9,8 @@
     "node": ">=26.0.0 <27.0.0"
   },
   "scripts": {
-    "lint": "eslint . --max-warnings 0 && eslint --no-inline-config --config eslint-config/suppression-guard.ts . --max-warnings 0 && ls-lint && node tools/structure-check.ts",
+    "lint": "eslint . --max-warnings 0 && eslint --no-inline-config --config eslint-config/suppression-guard.ts . --max-warnings 0 && pnpm spell && ls-lint && node tools/structure-check.ts",
+    "spell": "cspell --dot --no-progress --no-summary --no-must-find-files \"**/*.{ts,tsx,cts,mts,js,mjs,cjs,md}\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r --if-present run typecheck && pnpm exec tsc6 -p tsconfig.json --noEmit && pnpm exec tsc6 -p tools/tsconfig.json --noEmit && pnpm exec tsc6 -p tools/tsconfig.config.json --noEmit",
@@ -52,6 +53,7 @@
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "^5.1.2",
     "@vitest/eslint-plugin": "^1.6.28",
+    "cspell": "10.7.0",
     "dependency-cruiser": "18.9.1",
     "eslint": "^10.16.0",
     "eslint-import-resolver-typescript": "^4.4.6",
@@ -62,6 +64,7 @@
     "eslint-plugin-project-structure": "3.14.7",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-security": "4.2.1",
     "eslint-plugin-simple-import-sort": "^14.0.0",
     "eslint-plugin-sonarjs": "^4.2.3",
     "eslint-plugin-unicorn": "^80.0.0",

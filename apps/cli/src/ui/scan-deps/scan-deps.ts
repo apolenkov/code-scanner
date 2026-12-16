@@ -216,7 +216,7 @@ export interface AddedScanDepsInput {
 /** ScanDeps for a stream job: seeds the job-local skipped set from a
  * fresh ledger read (a tail retry clears its own flag first), persists
  * findings, and — when silent — leaves the central progress snapshot
- * untouched so the other streams' counters survive the dobivka. */
+ * untouched so the other streams' counters survive the completion pass. */
 export const createAddedScanDeps = (input: AddedScanDepsInput): ScanDeps => {
   const skipped = input.store.getScan(input.scanId)?.streamState?.skipped ?? [];
   skipped.forEach((stream) => input.job.skippedStreams.add(stream));
@@ -236,7 +236,7 @@ export const createAddedScanDeps = (input: AddedScanDepsInput): ScanDeps => {
       ? {}
       : { retryMaxAttempts: input.retryMaxAttempts }),
     // A retry persists findings but never the progress snapshot, so the
-    // other streams' counters survive the dobivka.
+    // other streams' counters survive the completion pass.
     ...(input.silentProgress === true ? { silentProgress: true } : {}),
   });
 };

@@ -1,5 +1,6 @@
 import type { Linter } from "eslint";
 import { projectStructureParser, projectStructurePlugin } from "eslint-plugin-project-structure";
+import security from "eslint-plugin-security";
 
 import { boundaryConfig } from "./eslint-config/boundaries.ts";
 import { coreConfig } from "./eslint-config/core.ts";
@@ -11,6 +12,18 @@ import { sonarjsConfig } from "./eslint-config/sonarjs.ts";
 import { standardConfig } from "./eslint-config/standard.ts";
 import { suppressionConfig, typeDirectiveConfig } from "./eslint-config/suppressions.ts";
 import { folderStructureConfig } from "./folder-structure.config.ts";
+
+// Static security rules for TypeScript sources.
+const securityConfig: Linter.Config = {
+  files: ["**/*.{ts,tsx}"],
+  plugins: { security },
+  rules: {
+    "security/detect-bidi-characters": "error",
+    "security/detect-child-process": "error",
+    "security/detect-eval-with-expression": "error",
+    "security/detect-pseudoRandomBytes": "error",
+  },
+};
 
 // Folder tree and file naming are checked by eslint-plugin-project-structure; the rule needs
 // the project structure parser so ESLint visits every TypeScript file of the tree.
@@ -35,6 +48,7 @@ const eslintConfig: Linter.Config[] = [
   ...projectStructureConfig,
   ...coreConfig,
   sonarjsConfig,
+  securityConfig,
   ...jsdocConfig,
   ...boundaryConfig,
   ...immutabilityConfig,

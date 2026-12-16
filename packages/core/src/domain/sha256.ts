@@ -172,7 +172,8 @@ const addStates = (x: State, y: State): State => {
 const compress = (state: State, block: readonly number[]): State => {
   const schedule = messageSchedule(block);
   const registers = range(ROUND_COUNT).reduce<State>(
-    (regs, round) => compressRound(regs, (at(schedule, round) + at(ROUND_CONSTANTS, round)) >>> 0),
+    (digest, round) =>
+      compressRound(digest, (at(schedule, round) + at(ROUND_CONSTANTS, round)) >>> 0),
     state,
   );
   return addStates(state, registers);

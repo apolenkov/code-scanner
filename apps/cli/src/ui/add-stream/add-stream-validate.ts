@@ -17,7 +17,7 @@ const SAVED_INPUTS_UNAVAILABLE = "saved scan inputs are unavailable";
 const INVALID_REQUEST = "invalid-request";
 
 /** Add-stream mode: a brand-new stream, or a tail retry of an
- * already-covered one (skip/finish-skipped dobivka). */
+ * already-covered one (skip/finish-skipped completion pass). */
 export type AddStreamMode = "add" | "retry";
 
 const RECEIVABLE_STATUSES = new Set(["completed", "stopped-manual", "stopped-deadline"]);

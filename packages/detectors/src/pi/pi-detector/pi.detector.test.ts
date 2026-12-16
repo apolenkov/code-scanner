@@ -80,7 +80,7 @@ const test3 = (): void => {
     const spawn = fakeSpawnResponding(verdictJsonl("no json at all"));
     const result = await detector({ spawnImpl: spawn }).scan(input(item("x")));
     // An unusable verdict must not read as "checked clean": error status
-    // keeps the file uncached and unresumed, so a rerun calls pi again.
+    // keeps the file uncached and not resumed, so a rerun calls pi again.
     // Malformed verdicts are stochastic slips — retried a bounded number
     // of times before surfacing the error, with every attempt's tokens
     // counted.
