@@ -1,24 +1,20 @@
 ## ADDED Requirements
 
-### Requirement: ERR в логе gitleaks означает неполную проверку
+### Requirement: Строка ERR в логе gitleaks означает неполную проверку
 
-Любая строка уровня ERR в логе gitleaks MUST означать, что часть входа не проверена. Остальные файлы MUST оставаться проверенными и MUST NOT получать диагностику `oss-gitleaks-incomplete`.
-
-#### Scenario: ERR называет обычный файл
-
-- **GIVEN** ERR-строка называет staged-путь `src/a.ts`
-- **WHEN** scan без находок
-- **THEN** `src/a.ts` — `error` с кодом `oss-gitleaks-incomplete`, остальные файлы без ошибки, код выхода `3`
-
-### Requirement: Адресация ERR по staged-пути и сохранение находок
-
-Если строка называет staged-путь, ошибку `oss-gitleaks-incomplete` MUST получать этот путь: для записи архива `x.tar.gz!big.zip` — внешний архив `x.tar.gz`, для обычного файла — сам файл. Находки, полученные до ошибки, MUST сохраняться. Результат MUST NOT кэшироваться.
+Любая строка уровня ERR в логе gitleaks MUST означать, что часть входа не проверена. Если строка называет staged-путь, ошибку `oss-gitleaks-incomplete` MUST получать этот путь: для записи архива `x.tar.gz!big.zip` — внешний архив `x.tar.gz`, для обычного файла — сам файл. Находки, полученные до ошибки, MUST сохраняться. Результат MUST NOT кэшироваться. Остальные файлы MUST оставаться проверенными и MUST NOT получать диагностику `oss-gitleaks-incomplete`.
 
 #### Scenario: вложенный архив крупнее предела файла
 
 - **GIVEN** в логе есть `ERR could not copy archive file path=repo/x.tar.gz!big.zip`, а в прогоне есть `x.tar.gz`, `other.zip` и `plain.txt`
 - **WHEN** scan без находок
 - **THEN** `x.tar.gz` — `error` с кодом `oss-gitleaks-incomplete`, `other.zip` и `plain.txt` — `ok`, диагностика только у `x.tar.gz`, код выхода `3`
+
+#### Scenario: ERR называет обычный файл
+
+- **GIVEN** ERR-строка называет staged-путь `src/a.ts`
+- **WHEN** scan без находок
+- **THEN** `src/a.ts` — `error` с кодом `oss-gitleaks-incomplete`, остальные файлы без ошибки, код выхода `3`
 
 ### Requirement: ERR без пути и глубина архива
 
