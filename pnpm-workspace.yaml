@@ -3,23 +3,23 @@ packages:
   - packages/*
 
 catalog:
-  "@types/node": "26.6.5"
-  "@types/react": ^19.3.0
+  "@types/node": "26.6.11"
+  "@types/react": ^19.3.3
   "@types/react-dom": "^19.3.0"
-  "@vitejs/plugin-react": "^6.1.2"
-  "@tailwindcss/vite": ^4.3.3
-  tailwindcss: ^4.3.3
+  "@vitejs/plugin-react": "^6.3.1"
+  "@tailwindcss/vite": ^4.3.5
+  tailwindcss: ^4.3.5
   tsx: "^4.23.15"
-  react: ^19.3.0
-  react-dom: ^19.3.0
+  react: ^19.3.1
+  react-dom: ^19.3.1
   vite: ">=8.1.5 <9"
-  vite-plugin-singlefile: "^2.3.3"
+  vite-plugin-singlefile: "^2.3.4"
   # iconv-lite ships its own types; never add the deprecated @types/iconv-lite
   # stub — its index.d.ts would shadow the bundled typings.
   iconv-lite: "^0.7.3"
-  jsdom: "^30.1.2"
+  jsdom: "^31.0.1"
   tinypool: "^2.2.0"
-  fast-check: "^4.10.2"
+  fast-check: "^4.11.0"
   "@testing-library/react": "^16.3.3"
 
 # pnpm 11+ build script allowlist (native / postinstall tooling).
