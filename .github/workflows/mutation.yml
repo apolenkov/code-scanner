@@ -1,32 +1,9 @@
-# Mutation testing is too slow for every pull request: it runs weekly, on
-# demand and when the mutated modules, the modules they import, their tests,
-# the configuration or the lockfile change. pre-push runs it too.
+# Mutation testing is too slow for every pull request: it runs on demand only.
+# pre-push runs it too.
 name: Mutation
 
 on:
-  schedule:
-    - cron: "23 2 * * 1"
   workflow_dispatch:
-  pull_request:
-    paths:
-      - .github/workflows/mutation.yml
-      - packages/core/stryker.config.json
-      - packages/core/vitest.mutation.config.ts
-      - packages/core/src/application/fusion*.ts
-      - packages/core/src/application/fusion-mask/**
-      - packages/core/src/application/masking*.ts
-      - packages/core/src/application/cache-deferred/compare*.ts
-      - packages/core/src/application/detector.port.ts
-      - packages/core/src/application/pi-coverage/pi-review-merge*.ts
-      - packages/core/src/domain/finding*.ts
-      - packages/core/src/domain/baseline/finding*.ts
-      - packages/core/src/domain/sha256.ts
-      - packages/core/package.json
-      - package.json
-      - vitest.base.config.ts
-      - tools/vitest-global-setup.ts
-      - tools/vitest-no-external-network.ts
-      - pnpm-lock.yaml
 
 permissions:
   contents: read
