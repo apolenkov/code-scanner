@@ -247,3 +247,11 @@ describe("parsePiVerdict with raw control characters", () => {
   rawControlTest();
   rawControlOutsideTest();
 });
+
+it("rejects a long unterminated string with escaped quotes within a second", () => {
+  const pair = String.raw`\"`;
+  const input = `"${pair.repeat(40_000)}`;
+  const start = performance.now();
+  expect(parseModelJson(input)).toBeUndefined();
+  expect(performance.now() - start).toBeLessThan(1000);
+});

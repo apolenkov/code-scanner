@@ -92,19 +92,15 @@ export const extractJsonCandidate = (text: string): string | undefined => {
   return open !== -1 && close > open ? trimmed.slice(open, close + 1) : undefined;
 };
 
-const STRING_LITERAL = /"(?:[^"\\]|\\.)*"/gsu;
-/** A backslash pair or a single character; pairs are kept as they are. */
-const LITERAL_TOKEN = /\\.|./gsu;
-
-/** Escapes raw U+0000-U+001F only inside string literals. The literal
- * pattern consumes backslash pairs, so `\"` does not end a string; the
- * token split keeps every pair intact, so `\<TAB>` stays invalid JSON. */
-const escapeControlsInStrings = (text: string): string =>
-  text.replaceAll(STRING_LITERAL, (literal) =>
-    (literal.match(LITERAL_TOKEN) ?? [])
-      .map((token) => (token < " " ? JSON.stringify(token).slice(1, -1) : token))
-      .join(""),
-  );
+/** Consume each escape pair once, even when the closing quote is missing.
+ * Leave escaped controls invalid so JSON.parse still rejects them. */
+const escapeControlsInStrings = (text: string): string => {
+  let quoted = false;
+  return text.replaceAll(/\\.|./gsu, (token) => {
+    if (token === '"') quoted = !quoted;
+    return quoted && token < " " ? JSON.stringify(token).slice(1, -1) : token;
+  });
+};
 
 /**
  * The one JSON parser for model answers: `JSON.parse`

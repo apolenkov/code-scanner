@@ -194,9 +194,9 @@ describe("createOssDetector (in-process fio, workerCount=0) — signal propagati
 describe("createOssDetector (in-process fio, workerCount=0) — corp config fallback", () => {
   it("falls back to the core INTERNAL_DOMAIN_SEED for the gitleaks corp config", async () => {
     const configToml = vi.fn<(content: string) => void>();
-    const exec: OssExecFileFn = (file, args, options) => {
+    const exec: OssExecFileFn = (file, args) => {
       configToml(readFileSync(args[args.indexOf("--config") + 1] ?? "", "utf8"));
-      return execWithReport([])(file, args, options);
+      return execWithReport([])(file, args);
     };
     const detector = createTestDetector({
       repoRoot: "/repo",

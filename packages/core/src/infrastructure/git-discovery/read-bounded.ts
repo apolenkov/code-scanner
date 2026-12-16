@@ -55,7 +55,8 @@ export const readBoundedText = async (
   }
   const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
-    if (!(await handle.stat()).isFile()) {
+    const live = await handle.stat();
+    if (!live.isFile() || live.dev !== stat.dev || live.ino !== stat.ino || live.size > maxBytes) {
       throw notBoundedFileError(message);
     }
     const buf = await readCapped(handle, maxBytes + 1);
