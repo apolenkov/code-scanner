@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
+    groups:
+      all-updates:
+        patterns: ["*"]
+    ignore:
+      # typescript-eslint requires TypeScript below 6.1
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # OpenSpec 1.14.1 fails strict spec validation.
+      - dependency-name: "@fission-ai/openspec"
+        versions: ["1.14.1"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
+    groups:
+      all-updates:
+        patterns: ["*"]
