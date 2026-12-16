@@ -4,9 +4,8 @@
 // out of the scanned repo even if the directory lives inside it.
 
 import { randomUUID } from "node:crypto";
-import { constants } from "node:fs";
 import type { FileHandle } from "node:fs/promises";
-import { access, chmod, mkdir, open, rename, unlink, writeFile } from "node:fs/promises";
+import { chmod, mkdir, open, rename, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const CACHE_FILE_MODE = 0o600;
@@ -57,15 +56,14 @@ export const writeJsonAtomic = async (target: string, payload: unknown): Promise
 
 const ensureGitignore = async (dir: string): Promise<void> => {
   const gitignore = join(dir, GITIGNORE_NAME);
-  const exists = await access(gitignore, constants.F_OK).then(
-    () => true,
-    () => false,
-  );
-  if (!exists) {
+  try {
     await writeFile(gitignore, GITIGNORE_CONTENTS, {
+      flag: "wx",
       encoding: "utf8",
       mode: CACHE_FILE_MODE,
     });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
   }
 };
 

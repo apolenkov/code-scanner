@@ -340,13 +340,13 @@ describe("createFileCacheStore (part 9)", () => {
 
     const file = join(dir, `${key}.json`);
 
-    expect(statSync(file).mode & 0o777).toBe(0o600);
     expect(readFileSync(join(dir, ".gitignore"), "utf8")).toBe("*\n");
 
     const envelope = JSON.parse(readFileSync(file, "utf8")) as {
       schemaVersion: number;
       findings: Finding[];
     };
+    expect(statSync(file).mode & 0o777).toBe(0o600);
     expect(envelope.schemaVersion).toBe(4);
     expect(envelope.findings).toEqual([finding]);
   });
@@ -520,4 +520,14 @@ const invalidFindingTest = (): void => {
 
 describe("createFileCacheStore (part 15)", () => {
   invalidFindingTest();
+});
+
+it("does not create a file through a dangling cache ignore link", async () => {
+  const dir = tempDir();
+  const target = join(dir, "absent");
+  symlinkSync(target, join(dir, ".gitignore"));
+  const store = createFileCacheStore(dir);
+  store.set(cacheKey("m".repeat(64), "v1", "c"), { findings: [finding] });
+  await store.flush();
+  expect(readdirSync(dir)).not.toContain("absent");
 });

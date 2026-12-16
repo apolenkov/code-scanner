@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { lstat, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -67,10 +67,10 @@ describe("writeBaselineFile — destination safety", () => {
     await symlink(victim, path);
     await writeBaselineFile(path, [KEY_A]);
     expect(await readFile(victim, "utf8")).toBe("untouched");
-    expect((await stat(path)).isFile()).toBe(true);
     expect(JSON.parse(await readFile(path, "utf8"))).toMatchObject({
       keys: [KEY_A],
     });
+    expect((await lstat(path)).isFile()).toBe(true);
   });
 
   it("reports a missing directory without the keys", async () => {

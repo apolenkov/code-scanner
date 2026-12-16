@@ -155,8 +155,8 @@ const plantedSymlinkTest = (): void => {
 
     expect(await readFile(outside, "utf8")).toBe("SENTINEL");
     // The plant is foreign — left alone, still a link to the sentinel.
-    expect((await lstat(planted)).isSymbolicLink()).toBe(true);
     expect(await readFile(planted, "utf8")).toBe("SENTINEL");
+    expect((await lstat(planted)).isSymbolicLink()).toBe(true);
     // The published artifact is a real file, not the renamed symlink.
     const published = join(dir, "findings.json");
     expect((await lstat(published)).isSymbolicLink()).toBe(false);
@@ -193,8 +193,8 @@ const failedCreateTest = (): void => {
 
     await assertSnapshotUnchanged(dir, before);
     expect(await readFile(foreignFile, "utf8")).toBe("FOREIGN-BYTES");
-    expect((await lstat(foreignLink)).isSymbolicLink()).toBe(true);
     expect(await readFile(foreignLink, "utf8")).toBe("OUT");
+    expect((await lstat(foreignLink)).isSymbolicLink()).toBe(true);
     // Promise.all rejects on the first failure — sibling writeDocs may
     // still be in flight; keep the mock armed and wait for them to
     // settle, then only the planted names may remain.

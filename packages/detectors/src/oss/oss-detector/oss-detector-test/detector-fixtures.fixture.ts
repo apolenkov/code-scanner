@@ -44,8 +44,8 @@ export const input = (fileItem: FileItem): DetectorInput => ({
 });
 
 export const execWithReport =
-  (entries: readonly unknown[]): OssExecFileFn =>
-  (_file, args) => {
+  (entries: readonly unknown[]) =>
+  (_file: string, args: readonly string[]): ReturnType<OssExecFileFn> => {
     const index = args.indexOf("--report-path");
     const path = args[index + 1];
     if (path === undefined) throw new Error("no report path");
@@ -93,7 +93,7 @@ const execInspectingStaged =
   (file, args, options) => {
     const stagingRoot = join(options.cwd, "repo");
     inspect(stagingRoot);
-    return execWithReport(entriesFor(stagingRoot))(file, args, options);
+    return execWithReport(entriesFor(stagingRoot))(file, args);
   };
 
 const binaryDeps: GitleaksBinaryDeps = {
