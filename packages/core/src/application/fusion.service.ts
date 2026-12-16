@@ -258,7 +258,7 @@ const compareFindings = (a: Finding, b: Finding): number =>
   compareStrings(a.id, b.id);
 
 /**
- * Fusion/dedupe (spec finding-model): findings with equal (paths[0],
+ * Findings of one file and kind with overlapping (spec finding-model): findings with equal (paths[0],
  * kind) and overlapping spans — or both spanless — merge. Findings of
  * different kinds or from different files never merge. The input is not
  * mutated; the output is deterministically sorted by (path, kind, line,

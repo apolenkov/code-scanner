@@ -1,4 +1,4 @@
-// Merge of Pi reviews inside fusion (spec finding-model, Fusion/dedupe):
+// Merge of Pi reviews inside fusion (spec finding-model, "PiReviews of merged findings are combined preserving all"):
 // one review per source ID, the most cautious verdict wins a conflict, and
 // the result never depends on the input order.
 
