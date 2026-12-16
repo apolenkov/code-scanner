@@ -7,7 +7,7 @@ import { serve, stores, storeWith } from "../../../test-utils/ui-api/ui-server.f
 import type { DriftInfo } from "../../cache-warning/dto.js";
 import { uiReadStoreFrom } from "../../read/read.js";
 
-export const finding = (over: Partial<Finding> = {}): Finding => ({
+const finding = (over: Partial<Finding> = {}): Finding => ({
   id: "0123456789abcdef",
   paths: ["src/hr/payroll.ts"],
   kind: "person-name",
@@ -41,7 +41,7 @@ export interface ContractScanTimes {
 
 type DeadLeaseScan = Pick<NonNullable<Partial<OpenScanInput> | undefined>, "id" | "request">;
 
-export const deadLeaseScan = (): DeadLeaseScan => ({
+const deadLeaseScan = (): DeadLeaseScan => ({
   id: "scan-dead",
   request: {
     v: 1,
@@ -57,7 +57,7 @@ export const deadLeaseScan = (): DeadLeaseScan => ({
   },
 });
 
-export const contractRequestSnapshot = (): ScanRequestSnapshot => ({
+const contractRequestSnapshot = (): ScanRequestSnapshot => ({
   v: 1,
   streams: ["agw", "oss"],
   ossTools: ["gitleaks", "fio"],

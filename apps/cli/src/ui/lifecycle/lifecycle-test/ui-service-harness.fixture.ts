@@ -13,7 +13,7 @@ import { createUiRunManager } from "../../resume/run-manager.js";
 import { createUiServer } from "../../scan-deps/server.js";
 import { createMutableArray } from "../mutable-collections.js";
 
-export const TOKEN = "lifecycle-test-token";
+const TOKEN = "lifecycle-test-token";
 
 export const SCAN_TIMEOUT_MS = 60_000;
 
@@ -31,7 +31,7 @@ export const stores = createMutableArray<ReturnType<typeof openHistory>>();
 
 export const handles = createMutableArray<Awaited<ReturnType<typeof createUiServer>>>();
 
-export const makeRoot = (): string => {
+const makeRoot = (): string => {
   const root = mkdtempSync(join(tmpdir(), "codescan-lifecycle-"));
   roots.push(root);
   return root;
@@ -41,13 +41,13 @@ export const makeRoot = (): string => {
 // PATH lookup for spawned commands.
 const GIT_COMMAND = "/usr/bin/git";
 
-export const git = (cwd: string, args: readonly string[]): void => {
+const git = (cwd: string, args: readonly string[]): void => {
   execFileSync(GIT_COMMAND, [...args], { cwd, stdio: "ignore" });
 };
 
 /** A real git repository whose tracked set contains one fio-detectable
  * Cyrillic name (SURNAME_INITIALS: a surname followed by two initials). */
-export const makeRepo = (root: string): string => {
+const makeRepo = (root: string): string => {
   const repo = join(root, "repo");
   mkdirSync(repo, { recursive: true });
   git(repo, ["init", "-q"]);
@@ -66,7 +66,7 @@ export const makeRepo = (root: string): string => {
   return repo;
 };
 
-export const staticDir = async (root: string): Promise<string> => {
+const staticDir = async (root: string): Promise<string> => {
   const dir = join(root, "ui-dist");
   await mkdir(dir, { recursive: true });
   await writeFile(join(dir, "index.html"), "<!doctype html><title>ui</title>");

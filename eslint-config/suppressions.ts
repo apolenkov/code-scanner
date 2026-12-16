@@ -2,8 +2,6 @@ import eslintComments from "@eslint-community/eslint-plugin-eslint-comments";
 import type { ESLint, Linter } from "eslint";
 import tseslint from "typescript-eslint";
 
-import { TEST_CONTOUR_IGNORES } from "./test-contour.ts";
-
 const eslintCommentsPlugin = eslintComments as unknown as ESLint.Plugin;
 
 // Used by the editor and by an independent CLI pass with inline configuration
@@ -11,21 +9,8 @@ const eslintCommentsPlugin = eslintComments as unknown as ESLint.Plugin;
 export const suppressionConfig: Linter.Config = {
   plugins: { "@eslint-community/eslint-comments": eslintCommentsPlugin },
   rules: {
-    "@eslint-community/eslint-comments/no-use": [
-      "error",
-      {
-        allow: [
-          "eslint-disable",
-          "eslint-disable-line",
-          "eslint-disable-next-line",
-          "eslint-enable",
-        ],
-      },
-    ],
-    "@eslint-community/eslint-comments/require-description": [
-      "error",
-      { ignore: ["eslint-enable"] },
-    ],
+    "@eslint-community/eslint-comments/no-use": "error",
+    "@eslint-community/eslint-comments/require-description": "error",
     "@eslint-community/eslint-comments/no-restricted-disable": [
       "error",
       "@eslint-community/eslint-comments/*",
@@ -70,19 +55,6 @@ export const typeDirectiveConfig: Linter.Config[] = [
     plugins: { "@typescript-eslint": tseslint.plugin },
     rules: {
       "@typescript-eslint/ban-ts-comment": ["error", typeDirectiveOptions],
-    },
-  },
-  {
-    files: [...TEST_CONTOUR_IGNORES],
-    rules: {
-      "@typescript-eslint/ban-ts-comment": [
-        "error",
-        {
-          ...typeDirectiveOptions,
-          "ts-expect-error": "allow-with-description",
-          minimumDescriptionLength: 10,
-        },
-      ],
     },
   },
 ];

@@ -44,7 +44,7 @@ const git = (cwd: string, args: readonly string[]): void => {
   execFileSync(GIT_COMMAND, [...args], { cwd, stdio: "ignore" });
 };
 
-export const makeRepo = async (root: string): Promise<string> => {
+const makeRepo = async (root: string): Promise<string> => {
   const repo = join(root, "repo");
   await mkdir(repo, { recursive: true });
   await writeFile(join(repo, "a.ts"), "export const a = 1;\n");
@@ -106,7 +106,7 @@ const aborted = (signal: AbortSignal): Promise<void> =>
     else signal.addEventListener("abort", () => resolve(), { once: true });
   });
 
-export const stubBuilders =
+const stubBuilders =
   (controls: Readonly<Record<string, StubControl>>): ((input: DetectorsInput) => BuiltDetectors) =>
   (input) => ({
     detectors: input.streams.map((id) => ({
@@ -132,13 +132,13 @@ export const stubBuilders =
     close: () => Promise.resolve(),
   });
 
-export const preflightDeps = {
+const preflightDeps = {
   exec: (): Promise<{ readonly ok: true }> => Promise.resolve({ ok: true as const }),
   probeUrl: (): Promise<{ readonly ok: boolean }> => Promise.resolve({ ok: true }),
   exists: (): Promise<boolean> => Promise.resolve(true),
 };
 
-export const env = (over: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => ({
+const env = (over: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => ({
   AGW_BASE_URL: "https://agw.example.invalid/v1",
   AGW_API_KEY: "sentinel-agw-key",
   AGW_USER_ID: "sentinel-agw-user",

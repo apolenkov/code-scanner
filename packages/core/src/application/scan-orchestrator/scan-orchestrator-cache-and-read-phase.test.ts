@@ -245,13 +245,18 @@ describe("runScan (part 5)", () => {
   it("a throwing file source becomes that file's error verdict", throwingSourceTest);
 });
 
-const disposeOnMisconfigTest = async (): Promise<void> => {
+const recordingTimer = () => {
   const cancelled = createStateCell<readonly number[]>([]);
   const setTimer = (_fn: () => void, ms: number): (() => void) => {
     return () => {
       cancelled.set([...cancelled.get(), ms]);
     };
   };
+  return { cancelled, setTimer };
+};
+
+const disposeOnMisconfigTest = async (): Promise<void> => {
+  const { cancelled, setTimer } = recordingTimer();
   const deps: ScanDeps = {
     ...depsFor(new Map([["a.ts", { text: "x" }]]), []),
     deadline: { at: 5000, graceMs: 50 },
@@ -268,12 +273,7 @@ describe("runScan (part 6)", () => {
 });
 
 const disposeOnSinkThrowTest = async (): Promise<void> => {
-  const cancelled = createStateCell<readonly number[]>([]);
-  const setTimer = (_fn: () => void, ms: number): (() => void) => {
-    return () => {
-      cancelled.set([...cancelled.get(), ms]);
-    };
-  };
+  const { cancelled, setTimer } = recordingTimer();
   const oss = detectorStub("oss", () => okResult([]));
   const deps: ScanDeps = {
     ...depsFor(new Map([["a.ts", { text: "x" }]]), [oss]),

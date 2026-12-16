@@ -17,41 +17,29 @@ const sonarjsRecommended = recommendedPreset as {
   readonly settings: NonNullable<Linter.Config["settings"]>;
 };
 
-// Cognitive-complexity budget: cyclomatic `complexity` stays at 20 in core.ts;
-// this is the readability gate on top of it.
-const COGNITIVE_COMPLEXITY_MAX = 10;
-
 // Full recommended ruleset enabled. Intentional exceptions are documented at
 // their rule entry or at the affected call site.
+const cognitiveLimit = 5;
 export const sonarjsConfig: Linter.Config = {
   files: ["**/*.{ts,tsx,js,jsx,mjs}"],
   plugins: { sonarjs },
   settings: sonarjsRecommended.settings,
   rules: {
     ...sonarjsRecommended.rules,
-    // Rules intentionally delegated to a more specific lint rule or unsuitable
-    // for this codebase remain explicitly disabled.
-    "sonarjs/todo-tag": "off",
-    "sonarjs/no-unused-vars": "off", // covered by TypeScript unused-imports and core no-unused-vars for JS
-    "sonarjs/deprecation": "off", // typed TypeScript deprecation checks; native JS has no typed deprecated API contract
-    "sonarjs/prefer-read-only-props": "off", // suggestion-only React prop immutability is not part of the project contract
-    "sonarjs/no-nested-conditional": "off", // nested ternaries are idiomatic in JSX rendering; cognitive complexity bounds nesting
-    // Comments are in English: Cyrillic is an error unless the comment carries
-    // an allow-cyrillic reason for quoted Russian text.
+    "sonarjs/todo-tag": "error",
+    "sonarjs/no-unused-vars": "error",
+    "sonarjs/deprecation": "error",
+    "sonarjs/prefer-read-only-props": "error",
+    "sonarjs/no-nested-conditional": "error",
     "sonarjs/comment-regex": [
       "error",
       {
-        regularExpression: String.raw`^(?!.*allow-cyrillic: \S)[\s\S]*[\u0400-\u04FF]`,
-        message:
-          "Comments must be in English; Cyrillic is allowed only with an allow-cyrillic reason.",
+        regularExpression: String.raw`[\u0400-\u04FF]`,
+        message: "Comments must be in English.",
       },
     ],
-    // Complexity is bounded for production code; only tests and test
-    // harnesses (fixtures, harness, test-utils) are exempt (see overrides.ts).
-    "sonarjs/cognitive-complexity": ["error", COGNITIVE_COMPLEXITY_MAX],
+    "sonarjs/cognitive-complexity": ["error", cognitiveLimit],
     "sonarjs/no-nested-functions": "error",
-    // Test fixtures contain synthetic IPs and secrets; the test-file override
-    // scopes those values away from this production rule.
     "sonarjs/no-hardcoded-ip": "error",
     "sonarjs/hardcoded-secret-signatures": "error",
     // Behavior-sensitive rules remain enforced; intentional exceptions are

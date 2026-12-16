@@ -12,8 +12,7 @@ import type { RunManager } from "../resume/run-operations.js";
 
 export type { GateDto };
 
-/** Lane input shape.
- * @testOnly Gate-lane unit contour. */
+/** Lane input shape. */
 export interface GatesInput {
   readonly files: readonly HistoryFileRow[];
   /** All ever-enabled streams (scans.streams_json only grows). */

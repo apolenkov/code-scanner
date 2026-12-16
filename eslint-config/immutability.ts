@@ -2,10 +2,11 @@ import type { Linter } from "eslint";
 
 import {
   cliImportFormRestrictions,
+  detectorImportTests,
   importExpressionConfig,
   importExpressionRestrictions,
+  relativeDetectorTypeRestriction,
 } from "./import-expressions.ts";
-import { TEST_CONTOUR_IGNORES } from "./test-contour.ts";
 
 // Module-level `let` and `var` are process-wide mutable state: every importer
 // sees the writes. A `let` inside a function is a local counter or cursor,
@@ -47,7 +48,7 @@ const reduceScopes = reduceCallbacks.flatMap((callback) =>
   ].map((call) => `${call} ${callback}`),
 );
 
-export const accumulatorCopySelectors: readonly {
+const accumulatorCopySelectors: readonly {
   readonly selector: string;
   readonly message: string;
 }[] = [...reduceScopes, ...loopSelectors].flatMap((scope) =>
@@ -60,18 +61,30 @@ export const immutabilityConfig: Linter.Config[] = [
   // Function-local `let` (a loop counter, a cursor, a running accumulator) is
   // allowed as is. A module-level mutable binding — a lazy singleton, a
   // process-wide flag — needs a scoped entry in eslint-config/exceptions.ts.
-  // Tests and fixtures stay imperative and are excluded.
+
   {
     files: ["apps/*/src/**/*.{ts,tsx}", "packages/*/src/**/*.{ts,tsx}"],
-    ignores: [...TEST_CONTOUR_IGNORES],
     rules: {
       "no-restricted-syntax": ["error", mutableBindingRestriction, ...accumulatorCopySelectors],
+    },
+  },
+  // Preserve the relative type import guard when the generic syntax rule replaces it.
+  {
+    files: ["packages/detectors/src/**/*.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        mutableBindingRestriction,
+        relativeDetectorTypeRestriction,
+        ...accumulatorCopySelectors,
+      ],
     },
   },
   // Keep both policies when flat config replaces the generic let-ban options.
   {
     files: ["packages/core/src/{domain,application}/**/*.ts", "packages/detectors/src/**/*.ts"],
-    ignores: [...TEST_CONTOUR_IGNORES],
+    // These mocks load modules after installing doubles or use external type queries.
+    ignores: detectorImportTests,
     rules: {
       "no-restricted-syntax": [
         "error",
@@ -83,7 +96,6 @@ export const immutabilityConfig: Linter.Config[] = [
   },
   {
     files: ["apps/cli/src/{central,pi}/**/*.ts"],
-    ignores: [...TEST_CONTOUR_IGNORES],
     rules: {
       "no-restricted-syntax": [
         "error",
@@ -96,7 +108,6 @@ export const immutabilityConfig: Linter.Config[] = [
   // The accumulator-copy guard also covers the tool scripts and root configs.
   {
     files: ["tools/**/*.ts", "eslint-config/*.ts"],
-    ignores: [...TEST_CONTOUR_IGNORES],
     rules: {
       "no-restricted-syntax": ["error", ...accumulatorCopySelectors],
     },

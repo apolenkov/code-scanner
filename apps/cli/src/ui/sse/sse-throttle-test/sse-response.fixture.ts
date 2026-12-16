@@ -32,7 +32,7 @@ export const fakeRes = (): FakeSseResponse => {
 export const progressWrites = (res: FakeSseResponse): string[] =>
   res.writes.filter((chunk) => chunk.includes("event: progress"));
 
-export const progressSnapshot = (done: number): ProgressDto => ({
+const progressSnapshot = (done: number): ProgressDto => ({
   done,
   total: 10,
   perStream: { oss: { checked: done, skipped: 0, errors: 0 } },

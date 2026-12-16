@@ -54,9 +54,8 @@ const shortReason = (
     return undefined;
   }
   const short = totalFiles - settledOf(entry);
-  return short > 0
-    ? `${stream} never settled ${String(short)} ${short === 1 ? "file" : "files"}`
-    : undefined;
+  const unit = short === 1 ? "file" : "files";
+  return short > 0 ? `${stream} never settled ${String(short)} ${unit}` : undefined;
 };
 
 /** First selected stream that never settled every file, if any.

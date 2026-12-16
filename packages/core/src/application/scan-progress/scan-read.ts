@@ -120,7 +120,6 @@ const bucketOne = (buckets: ReadBuckets, result: FileItemResult, entry: Discover
 const toDedupeGroup = (members: readonly FileRef[]): DedupeGroup => {
   const ordered = [...members].sort((a, b) => compareStrings(a.path, b.path));
   const canonical = ordered.at(0);
-  /* v8 ignore next -- bucketOne creates each bucket with its first member. */
   if (canonical === undefined) {
     throw new Error("dedupe group without entries");
   }

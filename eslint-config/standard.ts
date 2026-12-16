@@ -11,6 +11,9 @@ import tseslint from "typescript-eslint";
 // generated name is rejected: splitContextLines and MAX_1024 stay valid.
 const mechanicalSplitNamePattern = String.raw`^(?!(?:[Ss]plit|[Cc]ase)(?:Step|Context|Object|Array|Type|Setup|Const)\d*(?:Context|Type)?$)(?!.*(?:_t\d+|[A-Za-z]0\d{2,})$).*$`;
 
+const cognitiveLimit = 5;
+const parameterLimit = 3;
+
 export const standardConfig = defineConfig(
   {
     files: ["**/*.ts", "**/*.tsx"],
@@ -28,28 +31,21 @@ export const standardConfig = defineConfig(
         { "ts-ignore": true, "ts-nocheck": true, "ts-expect-error": true, "ts-check": false },
       ],
       "no-warning-comments": ["error", { terms: ["prettier-ignore"], location: "anywhere" }],
+      // Local loop counters and cursors never escape their function.
       "functional/no-let": ["error", { allowInFunctions: true }],
       "functional/no-classes": "error",
       "functional/no-this-expressions": "error",
       "no-continue": "error",
       "no-labels": "error",
-      "sonarjs/cognitive-complexity": ["error", 5],
+      "sonarjs/cognitive-complexity": ["error", cognitiveLimit],
       "max-lines-per-function": ["error", { max: 30, skipBlankLines: true, skipComments: true }],
       "max-depth": ["error", 2],
-      "max-params": ["error", 3],
+      "max-params": ["error", parameterLimit],
       "no-nested-ternary": "error",
       "@typescript-eslint/explicit-module-boundary-types": "error",
       "@typescript-eslint/switch-exhaustiveness-check": "error",
       "@typescript-eslint/naming-convention": [
         "error",
-        {
-          selector: ["function", "typeLike", "parameter", "variable"],
-          // Exception: sha256/assertSha256/cp1251 are established domain
-          // identifiers from origin/main (hash and legacy encoding names), not
-          // split sequence numbers. A `filter` entry has highest priority.
-          filter: { regex: "^(?:sha256|assertSha256|cp1251)$", match: true },
-          format: null,
-        },
         {
           selector: "function",
           format: ["camelCase"],
@@ -79,7 +75,11 @@ export const standardConfig = defineConfig(
   },
   {
     files: [
-      "**/*.config.ts",
+      "apps/*/{vite,vitest}.config.ts",
+      "packages/*/vitest.config.ts",
+      "packages/core/vitest.mutation.config.ts",
+      "tools/vitest.config.ts",
+      "{commitlint,eslint,prettier,vitest.base}.config.ts",
       "eslint-config/suppression-guard.ts",
       ".dependency-cruiser.ts",
       "knip.ts",

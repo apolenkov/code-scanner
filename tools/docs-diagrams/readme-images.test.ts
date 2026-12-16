@@ -54,6 +54,11 @@ const attribute = (tag: string, name: string): string => {
   return match?.[1] ?? match?.[2] ?? match?.[3] ?? "";
 };
 
+const referenceLabel = (match: RegExpExecArray): string => {
+  const explicit = match[2] ?? "";
+  return (explicit === "" ? (match[1] ?? "") : explicit).toLowerCase();
+};
+
 const imagesOf = (text: string): readonly ReadmeImage[] => {
   const definitions = new Map(
     [...text.matchAll(DEFINITION)].map((match) => [
@@ -67,7 +72,7 @@ const imagesOf = (text: string): readonly ReadmeImage[] => {
     offset: match.index,
   }));
   const reference = [...text.matchAll(REFERENCE_IMAGE)].flatMap((match) => {
-    const label = (match[2] || match[1] || "").toLowerCase();
+    const label = referenceLabel(match);
     if (match[2] === undefined && !definitions.has(label)) return [];
     return [
       {

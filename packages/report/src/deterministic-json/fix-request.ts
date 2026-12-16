@@ -99,11 +99,7 @@ const introLines = (findings: readonly Finding[], target: string): readonly stri
 const sectionsOf = (findings: readonly Finding[], options: MaskOptions): string => {
   const byKind = Map.groupBy(findings, (finding) => finding.kind);
   return KIND_ORDER.filter((kind) => byKind.has(kind))
-    .map((kind) =>
-      /* v8 ignore next -- kinds are filtered by `has` first: the lookup
-       always hits, so the fallback is unreachable */
-      sectionFor({ kind, findings: byKind.get(kind) ?? [], options, heading: "###" }),
-    )
+    .map((kind) => sectionFor({ kind, findings: byKind.get(kind) ?? [], options, heading: "###" }))
     .join("\n");
 };
 

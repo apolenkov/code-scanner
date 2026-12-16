@@ -108,17 +108,17 @@ const runCli = async (
       stdio: "inherit",
     });
     child.once("error", rejectRun);
-    child.once("close", (code, signal) =>
-      code === 0
-        ? resolveRun()
-        : rejectRun(
-            new Error(
-              signal === null
-                ? `code-scanner exited with code ${String(code ?? "unknown")}`
-                : `code-scanner was terminated by ${signal}`,
-            ),
-          ),
-    );
+    child.once("close", (code, signal) => {
+      if (code === 0) {
+        resolveRun();
+        return;
+      }
+      const message =
+        signal === null
+          ? `code-scanner exited with code ${String(code ?? "unknown")}`
+          : `code-scanner was terminated by ${signal}`;
+      rejectRun(new Error(message));
+    });
   });
 
 interface ScanArgumentsInput {

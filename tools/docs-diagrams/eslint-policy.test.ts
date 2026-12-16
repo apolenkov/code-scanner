@@ -2,12 +2,7 @@
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
-// Independent import probes need not walk external dependency graphs. The
-// real TSX-cycle probe below uses the unmodified production configuration.
-const eslint = new ESLint({
-  overrideConfig: [{ rules: { "import-x/no-cycle": "off" } }],
-});
-const cycleLint = new ESLint();
+const eslint = new ESLint();
 const guard = new ESLint({
   overrideConfigFile: "eslint-config/suppression-guard.ts",
   allowInlineConfig: false,
@@ -118,7 +113,7 @@ describe("architecture lint module imports", { timeout: 90_000 }, () => {
       await ruleIds(
         'import * as main from "./main.js";\nexport { main };',
         "apps/dashboard/src/app.tsx",
-        cycleLint,
+        eslint,
       ),
     ).toContain("import-x/no-cycle");
   });
@@ -136,10 +131,10 @@ describe("lint suppression policy type directives", { timeout: 90_000 }, () => {
   ])("rejects production type suppressions: %s", async (text) => {
     expect(await ruleIds(text, domain, guard)).toContain("@typescript-eslint/ban-ts-comment");
   });
-  it("retains explained negative type assertions only in tests", async () => {
+  it("rejects even explained negative type assertions in tests", async () => {
     const text =
       "// @ts-expect-error -- verifies rejection of an invalid string assignment\nexport const value: string = 42;";
-    expect(await ruleIds(text, "packages/core/src/domain/finding.test.ts", guard)).not.toContain(
+    expect(await ruleIds(text, "packages/core/src/domain/finding.test.ts", guard)).toContain(
       "@typescript-eslint/ban-ts-comment",
     );
     expect(

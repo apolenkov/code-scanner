@@ -3,8 +3,7 @@
 // source for module-import-boundaries.
 import type { IConfiguration } from "dependency-cruiser";
 
-const TEST_CODE = String.raw`(\.(test|fixture)\.tsx?$|/test-utils/|/test/)`;
-const BROWSER_CODE = String.raw`^apps/(viewer|dashboard)/src/.*(?<!\.test\.tsx?)$`;
+const BROWSER_CODE = "^apps/(viewer|dashboard)/src/";
 
 const config: IConfiguration = {
   forbidden: [
@@ -19,14 +18,15 @@ const config: IConfiguration = {
       name: "browser-without-node",
       severity: "error",
       comment: "Code that runs in the browser takes no Node module.",
-      from: { path: BROWSER_CODE },
+      // The contrast test reads the stylesheet from disk under Node.
+      from: { path: BROWSER_CODE, pathNot: String.raw`^apps/viewer/src/token-contrast\.test\.ts$` },
       to: { dependencyTypes: ["core"] },
     },
     {
       name: "code-without-tests",
       severity: "error",
       comment: "Working code does not import a test.",
-      from: { pathNot: TEST_CODE },
+      from: {},
       to: { path: String.raw`\.test\.tsx?$` },
     },
   ],

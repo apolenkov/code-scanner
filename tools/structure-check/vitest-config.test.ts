@@ -66,7 +66,11 @@ describe("shared test resolution", () => {
     ];
     await cases.reduce(async (previous, testCase, index) => {
       await previous;
-      await checkResolutionCase({ index, ...testCase });
+      await checkResolutionCase({
+        index,
+        conditions: testCase.conditions,
+        selected: testCase.selected,
+      });
     }, Promise.resolve());
   });
 });

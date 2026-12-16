@@ -41,7 +41,7 @@ interface Step {
 
 export const step = (status: number, body: unknown): Step => ({ status, body });
 
-export const urlOf = (url: Parameters<typeof fetch>[0] | URL): string => {
+const urlOf = (url: Parameters<typeof fetch>[0] | URL): string => {
   if (typeof url === "string") return url;
   if (url instanceof URL) return url.href;
   return url.url;

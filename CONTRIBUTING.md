@@ -114,8 +114,7 @@ Pre-push выставляет `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1`, толь
 внешних инструментов. Prettier (`prettier.config.ts`) — ширина 100. История
 подавлений — [ADR 0007](docs/adr/0007-lint-suppression-guard.md).
 
-`@ts-expect-error` допустима только в тестах и их вспомогательных файлах для
-отрицательной проверки типов; объяснение должно быть не короче 10 символов.
+Директива `@ts-expect-error` запрещена также в тестах и фикстурах.
 Доменный и прикладной слои, а также нетестовый код детекторов используют
 статические объявления импортов, включая `import type`: выражения `import()`
 и типы вида `import("…").Type` или `typeof import("…")` не проходят проверку.
@@ -127,7 +126,7 @@ Pre-push выставляет `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1`, толь
   `tools/structure-check.ts` ограничивает папку 12 TypeScript-файлами;
   нарушения исправляются переносом файлов.
 - **Слои и проверки**: `pnpm layers` (dependency-cruiser и границы ESLint),
-  `pnpm unused` (knip), `pnpm copies` (jscpd; тесты, фикстуры и `test-utils`
+  `pnpm unused` (knip), `pnpm copies` (jscpd; файлы `*.test.ts` и `*.fixture.ts`
   исключены в `.jscpd.json`, повторы в рабочем коде запрещены). Единый
   локальный гейт — `pnpm check`.
 
@@ -170,7 +169,7 @@ Pre-push выставляет `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1`, толь
   `command`-раннер (`vitest run` с `vitest.mutation.config.ts`, только тесты этих двух
   модулей): `vitest-runner` 10.0.0 на Vitest 5 не выполняет тесты для большинства
   мутантов (см. `docs/evidence/ci-quality-gates.md`). Когда исправят
-  апстрим, можно вернуть `vitest-runner` с `perTest`. Расширять список `mutate` —
+  апстрим, можно вернуть `vitest-runner`. При `perTest` текущий раннер видит весь набор как один тест. Расширять список `mutate` —
   отдельным решением. Stryker работает в режиме `inPlace`: при жёстком обрыве прогона
   (`kill -9`) в `src/` остаётся инструментированный код — вернуть его командой
   `git checkout -- packages/core/src`.

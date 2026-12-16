@@ -2,6 +2,7 @@
 import type { KnipConfig } from "knip";
 
 const PACKAGE_SOURCES = "**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!";
+// The production graph has no test entry points for fixtures or test utilities.
 const FIXTURE_EXCLUDE = "!src/**/*.fixture.ts!";
 const PACKAGE_PROJECT = [PACKAGE_SOURCES, FIXTURE_EXCLUDE];
 const PACKAGE_ENTRY = "src/{index,cli,main}.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!";
@@ -9,9 +10,11 @@ const UI_PROJECT = "src/**/*.{ts,tsx,css}!";
 const TEST_UTILS_EXCLUDE = "!src/test-utils/**!";
 
 const config: KnipConfig = {
+  // Production analysis cannot see consumers in test suites.
   tags: ["-testOnly"],
-  ignoreBinaries: ["gitleaks", "lychee", "mktemp", "uptime"],
-  lefthook: false,
+  // CI installs the external Rust link checker.
+  ignoreBinaries: ["lychee"],
+  // Public signatures reference these types within their defining modules.
   ignoreExportsUsedInFile: { interface: true, type: true },
   workspaces: {
     ".": {
@@ -21,31 +24,27 @@ const config: KnipConfig = {
         "tools/demo-report/demo-runtime.ts!",
         "tools/types/**/*.d.ts",
       ],
-      project: [
-        "{apps,packages,tools,eslint-config}/**/*.{ts,tsx}",
-        "tools/**/*.ts!",
-        "!tools/**/*.test.ts!",
-      ],
-      ignoreDependencies: ["@commitlint/cli", "type-fest"],
+      project: ["{apps,packages,tools,eslint-config}/**/*.{ts,tsx}", "tools/**/*.ts!"],
+      // Mermaid declarations import RequiredDeep from type-fest.
+      ignoreDependencies: ["type-fest"],
     },
     "packages/detectors": {
-      ignore: ["src/pi/pi-provider.fixture.ts"],
       project: PACKAGE_PROJECT,
       entry: [PACKAGE_ENTRY, "src/**/*.worker.ts!", "scripts/copy-pi-assets.ts!"],
     },
     "apps/cli": {
-      ignore: ["src/pi/provider.fixture.ts"],
       entry: [PACKAGE_ENTRY, "scripts/copy-dashboard-dist.ts!", "scripts/copy-viewer-html.ts!"],
+      // CLI build scripts copy both compiled applications as static assets.
       ignoreDependencies: ["@codescan/dashboard", "@codescan/viewer"],
       project: ["src/**/*.{ts,tsx}!", TEST_UTILS_EXCLUDE, "!src/**/*.fixture.{ts,tsx}!"],
     },
     "packages/core": {
       entry: ["vitest.mutation.config.ts"],
       project: PACKAGE_PROJECT,
+      // Stryker resolves its built-in command runner by name.
       ignoreDependencies: ["@stryker-mutator/command-runner"],
     },
     "packages/history": {
-      ignore: ["src/stored-values.fixture.ts"],
       project: PACKAGE_PROJECT,
     },
     "packages/report": {

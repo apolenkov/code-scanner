@@ -101,13 +101,13 @@ export const reviewFinding: Finding = {
   ],
 };
 
-export const outcomeCoverage = (): ScanOutcome["coverage"] =>
+const outcomeCoverage = (): ScanOutcome["coverage"] =>
   ({
     pi: { checked: 1, skipped: 0, errors: 0 },
     agw: { checked: 1, skipped: 0, errors: 0 },
   }) as ScanOutcome["coverage"];
 
-export const outcomeFiles = (): ScanOutcome["files"] => [
+const outcomeFiles = (): ScanOutcome["files"] => [
   {
     path: "a.ts",
     verdict: "flagged",
@@ -118,7 +118,7 @@ export const outcomeFiles = (): ScanOutcome["files"] => [
   },
 ];
 
-export const outcomeProgress = (coverage: ScanOutcome["coverage"]): ScanOutcome["progress"] => ({
+const outcomeProgress = (coverage: ScanOutcome["coverage"]): ScanOutcome["progress"] => ({
   done: 1,
   total: 1,
   pending: 0,

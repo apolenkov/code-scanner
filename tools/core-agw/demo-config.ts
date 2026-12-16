@@ -53,8 +53,5 @@ export const parseDemoMode = (value: string | undefined): DemoMode => {
   throw new Error(`unknown demo mode: ${value}`);
 };
 
-export const missingCredentialsError = (missing: readonly DemoCredentialVar[]): string =>
-  `Demo preflight failed: missing required environment variable${missing.length === 1 ? "" : "s"}: ${missing.join(", ")}`;
-
 export const EXTERNAL_STREAMS_WARNING =
   "Demo will send synthetic fixture text to the configured AGW and Pi services.";
