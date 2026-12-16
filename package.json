@@ -46,7 +46,7 @@
     "@commitlint/config-conventional": "21.3.0",
     "@commitlint/types": "21.3.0",
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
-    "@fission-ai/openspec": "1.14.0",
+    "@fission-ai/openspec": "1.17.0",
     "@ls-lint/ls-lint": "^2.3.2",
     "@mermaid-js/mermaid-cli": "12.2.0",
     "@types/node": "catalog:",
