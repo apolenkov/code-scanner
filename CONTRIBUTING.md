@@ -29,18 +29,15 @@
 `pnpm audit`, форматирование, линтер, типы, `layers`, `spec:check`,
 `repo:lint`, `docs:links`, сборку, smoke собранного CLI и `test:ci`.
 Мутационные тесты (`.github/workflows/mutation.yml`) идут по ручному запуску
-(`gh workflow run mutation.yml`) и в pre-push. Релизный архив собирается
-локально.
+(`gh workflow run mutation.yml`) и в полном локальном наборе. Релизный архив
+собирается локально.
 
-Полные проверки выполняет pre-push (`lefthook.yml`): Gitleaks (дерево и
-история), commitlint коммитов ветки, audit, форматирование, линтер, типы,
-`layers`, OpenSpec, гигиена репозитория, сборка, smoke CLI, тесты с
-покрытием, mutation,
-документация (включая внешние ссылки и Mermaid) и scale-smoke.
-Нужны локальные Gitleaks, lychee и headless-браузер для диаграмм. Браузер
-ставится один раз командой `pnpm exec puppeteer browsers install chrome-headless-shell`
-(или укажите свой Chrome в `PUPPETEER_EXECUTABLE_PATH`). Pre-push проверяет
-наличие браузера первым шагом и без него останавливается сразу.
+Полный набор перед слиянием — `pnpm check:full` (Gitleaks по дереву и
+истории, commitlint, audit, форматирование, линтер, типы, `layers`, `copies`,
+OpenSpec, `repo:lint`, сборка, smoke CLI, тесты с покрытием, mutation, ссылки,
+диаграммы, scale-smoke). Нужны Gitleaks, lychee и headless-браузер; установка —
+`pnpm exec puppeteer browsers install chrome-headless-shell` (или
+`PUPPETEER_EXECUTABLE_PATH`), проверяется первым шагом.
 
 Для локальной работы используйте SSH-ключ или `gh auth login`.
 Не помещайте токены в URL удалённого репозитория, команды, файлы, обсуждения
@@ -48,12 +45,11 @@
 
 ### Проверка PR
 
-- Перед push полный локальный гейт должен завершиться успешно на кандидате PR.
-- Откройте PR в `main`; сливайте после ревью и успешного полного локального
-  гейта. CI запускается вручную (`gh workflow run ci.yml`), когда нужен
-  отдельный прогон на GitHub. Pre-push проверяет commitlint, mutation на
-  каждом push, scale-smoke, внешние ссылки и диаграммы Mermaid, поэтому он
-  по-прежнему обязателен.
+- Перед слиянием `pnpm check:full` должен пройти на кандидате PR; отправка
+  ветки запускает `pnpm check:push`.
+- Откройте PR в `main`; сливайте после ревью и `pnpm check:full`. CI —
+  вручную (`gh workflow run ci.yml`). Pre-push запускает полный набор для
+  `main` и откатов.
 
 ### Выпуск релиза
 
@@ -75,18 +71,29 @@ CI не собирает и не публикует архив и контрол
 
 `pnpm install` ставит хуки lefthook (скрипт `prepare`, конфигурация `lefthook.yml`):
 
-- pre-commit — `prettier --check` и оба прохода ESLint по проиндексированным
-  файлам, `pnpm typecheck`;
+- pre-commit — `prettier --check`, оба прохода ESLint и `cspell` только по
+  проиндексированным файлам; `typecheck` перенесён в отправку ветки;
 - commit-msg — commitlint (`commitlint.config.ts`): Conventional Commits
-  (плюс `merge:` и `Merge branch …`), scope из списка, заголовок
-  не длиннее 100 знаков;
-- pre-push — полный локальный гейт из `lefthook.yml`; пропусков по `CI`
-  или переменным агента нет.
+  (плюс `merge:` и `Merge branch …`), scope из списка, заголовок до 100 знаков;
+- pre-push — `pnpm check:push`. Обычная ветка проверяет изменённые файлы
+  (формат, ESLint, spell), типы и тесты затронутых пакетов и зависимых от них,
+  секреты и commitlint новых коммитов `origin/main..HEAD`. Тесты изменённых
+  пакетов идут через `--changed origin/main`, тесты и помощники, открывающие
+  файлы напрямую, — при любой правке пакета; зависимые пакеты проходят тесты
+  целиком.
+
+Полный набор с печатной причиной включается при push в `main`, отсутствии
+`origin/main`, сбое отбора и пути вне `src/**` пакетов (настройки, lock-файл,
+`tools/`, хуки, корневые файлы, документация, OpenSpec); `pnpm check:full` и
+`--full` задают его явно. Перед отправкой дерево и индекс должны совпадать с
+`HEAD` по отслеживаемым файлам, а неотслеживаемых исходников в пакетах быть не
+должно; иначе хук останавливается со списком. Без `origin/main` commitlint проверяет последний
+коммит. Отправляемый коммит должен совпадать с `HEAD` (теги
+разыменовываются); push только удалений проверок не требует. Пропусков по `CI`
+или переменным агента нет.
 
 Хуки ставятся в общий каталог git и работают во всех рабочих деревьях
 (`.worktrees/*`) без отдельной установки.
-
-Pre-push проверяет commitlint сообщений коммитов от общей базы с `origin/main`.
 
 ### Проверка закрытых имён
 
@@ -96,10 +103,11 @@ Pre-push проверяет commitlint сообщений коммитов от 
 `~/.config/code-scanner/private-identifiers.json`; формат — JSON-массив
 непустых строк, файл внутри репозитория не ищется. Если списка нет, в CI
 (`CI=true`) и у внешних участников тест пропускается с причиной в выводе.
-Pre-push выставляет `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1`, только когда
-есть каталог `~/.config/code-scanner`; с этой переменной отсутствие файла
-роняет тест. Битый файл и пустой массив роняют тест всегда. При совпадении
-тест печатает путь файла и номер имени в списке, само имя не печатается.
+Полный набор (`pnpm check:full`) выставляет
+`CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1`, только когда есть каталог
+`~/.config/code-scanner`; с этой переменной отсутствие файла роняет тест.
+Битый файл и пустой массив роняют тест всегда. При совпадении тест печатает
+путь файла и номер имени в списке, само имя не печатается.
 
 ## Правила кода
 
@@ -168,7 +176,7 @@ Pre-push выставляет `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1`, толь
   процентов, а чтобы реальный неприкрытый код оставался видимым.
 - **Мутационный пилот**: `pnpm mutation` (Stryker, `packages/core/stryker.config.json`)
   мутирует `fusion.service.ts` и `masking.service.ts`; оценка ниже 85 даёт
-  ненулевой код и валит `pnpm mutation` в pre-push. Тесты Stryker гоняет через
+  ненулевой код и валит `pnpm mutation` в полном наборе `pnpm check:full`. Тесты Stryker гоняет через
   `command`-раннер (`vitest run` с `vitest.mutation.config.ts`, только тесты этих двух
   модулей): `vitest-runner` 10.0.0 на Vitest 5 не выполняет тесты для большинства
   мутантов (см. `docs/evidence/ci-quality-gates.md`). Когда исправят
@@ -225,8 +233,9 @@ Pre-push выставляет `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1`, толь
   `docs/architecture.md` и `docs/architecture-diagrams.md` (карта и схема),
   обнови схемы Mermaid и счётчики.
 - Дельта OpenSpec: последний пункт `tasks.md` — «документы обновлены».
-- Pre-push выполняет audit, scale-smoke, lychee по локальным и внешним
-  ссылкам (включая якоря заголовков), а также `pnpm docs:diagrams`.
+- Полный набор `pnpm check:full` выполняет audit, scale-smoke, lychee по
+  локальным и внешним ссылкам (включая якоря заголовков), а также
+  `pnpm docs:diagrams`.
 
 ## Отчёты и секреты
 

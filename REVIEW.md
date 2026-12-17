@@ -16,4 +16,4 @@
 
 ## Проверки проекта
 
-Из корня выполни `pnpm install --frozen-lockfile`. Для измененного пакета запусти его тесты. При приемке проверь `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm spec:check`, `pnpm repo:lint`, `pnpm build` и `pnpm test`. Полный набор проверок перед отправкой ветки задан в lefthook.yml.
+Из корня выполни `pnpm install --frozen-lockfile`. Для измененного пакета запусти его тесты. При приемке проверь `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm spec:check`, `pnpm repo:lint`, `pnpm build` и `pnpm test`. Полный набор проверок перед слиянием — `pnpm check:full`; быстрый набор при отправке ветки задан в lefthook.yml и tools/checks/check-push.ts.

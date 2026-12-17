@@ -158,6 +158,8 @@ const FOLDERS: string[] = [
   "packages/report/src/deterministic-json",
   "packages/report/src/sarif",
   "tools",
+  "tools/checks",
+  "tools/checks/worktree",
   "tools/core-agw",
   "tools/demo-report",
   "tools/docs-diagrams",

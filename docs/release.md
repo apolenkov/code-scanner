@@ -2,7 +2,7 @@
 
 CI собирает проект и проверяет коммит по ручному запуску (`gh workflow run ci.yml`,
 ADR 0026); сборка релизного архива остаётся локальной, полный гейт
-выполняется локально в pre-push. Подпись
+`pnpm check:full` выполняется локально (и в pre-push для полного набора). Подпись
 выпуска выполняет отдельный workflow
 [`release-sign.yml`](../.github/workflows/release-sign.yml) в GitHub Actions:
 при публикации релиза он добавляет в него `bundle` `cosign` в режиме
