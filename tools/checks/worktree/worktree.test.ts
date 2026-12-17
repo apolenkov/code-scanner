@@ -262,6 +262,26 @@ describe("check:push edits during the checks", { timeout: 30_000 }, () => {
   });
 });
 
+describe("check:push branch switch during the checks", { timeout: 30_000 }, () => {
+  test("a clean switch to another commit stops the push", async () => {
+    const { root, refs } = topicFixture();
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const code = await runPushChecks(root, ["--push-refs", refs], {
+        run: (steps) => {
+          git(root, ["checkout", "-q", "main"]);
+          return Promise.resolve({ passed: steps.map((step) => step.id), failed: [], skipped: [] });
+        },
+      });
+      expect(code).toBe(1);
+      expect(error).toHaveBeenCalledWith(expect.stringContaining("HEAD changed"));
+    } finally {
+      error.mockRestore();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("check:push staged worktree", { timeout: 30_000 }, () => {
   test("a staged test fix is rejected while the committed test fails", async () => {
     const { root, refs } = failingScoreRepo();

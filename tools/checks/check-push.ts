@@ -158,6 +158,18 @@ const rejectDirtyPush = (root: string, refs: readonly PushRef[]): number | undef
   return problem === undefined ? undefined : rejectPush(problem);
 };
 
+/** Files edited or a branch switched while the checks ran leave a result for other code. */
+const rejectMovedPush = (
+  root: string,
+  headSha: string,
+  refs: readonly PushRef[],
+): number | undefined => {
+  if (runGit(root, ["rev-parse", "HEAD"]).stdout !== headSha) {
+    return rejectPush("HEAD changed while the checks were running; push again");
+  }
+  return rejectDirtyPush(root, refs);
+};
+
 const targetIsMainFor = (
   root: string,
   refsProvided: boolean,
@@ -194,8 +206,7 @@ export const runPushChecks = async (
   logPlan(plan, changedCount);
   const code = logSummary(await deps.run(stepsForPlan(root, plan)));
   if (code !== 0) return code;
-  // Files edited while the checks ran would leave a result for code that is not pushed.
-  return rejectDirtyPush(root, parsedRefs.refs) ?? code;
+  return rejectMovedPush(root, headSha, parsedRefs.refs) ?? code;
 };
 
 const main = async (): Promise<number> => {
