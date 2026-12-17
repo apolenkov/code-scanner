@@ -2,8 +2,10 @@ import { DatabaseSync } from "node:sqlite";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type * as runLockModule from "../row-codecs/run-lock.js";
+
 vi.mock("../row-codecs/run-lock.js", async (importOriginal) => {
-  const mod = await importOriginal<typeof import("../row-codecs/run-lock.js")>();
+  const mod = await importOriginal<typeof runLockModule>();
   return {
     ...mod,
     createRunLock: vi.fn(() => {

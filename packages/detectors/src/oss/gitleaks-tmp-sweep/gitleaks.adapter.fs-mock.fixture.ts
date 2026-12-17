@@ -5,11 +5,15 @@
 // fstat), `readRequested` sums the lengths asked of source-file reads and
 // `collideLeaf` makes opening that staging leaf fail with EEXIST (both are
 // node:fs/promises seams below).
+import type * as nodeFs from "node:fs";
+import type * as nodeFsPromises from "node:fs/promises";
+import type { FileHandle } from "node:fs/promises";
+
 import { vi } from "vitest";
 
-type NodeFs = typeof import("node:fs");
-type NodeFsPromises = typeof import("node:fs/promises");
-type NodeFileHandle = import("node:fs/promises").FileHandle;
+type NodeFs = typeof nodeFs;
+type NodeFsPromises = typeof nodeFsPromises;
+type NodeFileHandle = FileHandle;
 
 const configWriteFail = vi.fn<() => boolean>(() => false);
 const rmFail = vi.fn<() => boolean>(() => false);

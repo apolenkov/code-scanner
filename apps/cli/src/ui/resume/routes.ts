@@ -61,7 +61,7 @@ const decodeSegment = (segment: string): string => {
   })();
   // The path was split before decoding, so an encoded separator would smuggle
   // a slash (or a NUL) into a single segment.
-  if (/[\/\\\0]/.test(decoded)) {
+  if (/[/\\\0]/.test(decoded)) {
     throw new UiApiError("invalid-request", MALFORMED_SEGMENT_MESSAGE);
   }
   return decoded;

@@ -58,7 +58,9 @@ export const parseLiveReport = (findingsJson: string, summaryJson: string): Live
   const summary = asRecord(JSON.parse(summaryJson), "summary.json");
   const coverage = asRecord(summary.piCoverage ?? {}, "piCoverage");
   const provenance =
-    summary.piProvenance == null ? undefined : asRecord(summary.piProvenance, "piProvenance");
+    summary.piProvenance === null || summary.piProvenance === undefined
+      ? undefined
+      : asRecord(summary.piProvenance, "piProvenance");
   const facts = [
     `model=${asText(provenance?.modelId, "none")}@${asText(provenance?.modelRevision, "none")}`,
     `detector=${asText(provenance?.detectorVersion, "none")}`,

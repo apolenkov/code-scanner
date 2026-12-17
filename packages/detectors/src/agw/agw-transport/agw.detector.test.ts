@@ -1,4 +1,4 @@
-import type { DetectorInput, FileItem } from "@codescan/core";
+import type { DetectorInput, FileItem, RawFindingInput } from "@codescan/core";
 import { fuseFindings, normalizeFinding } from "@codescan/core";
 import { describe, expect, it, vi } from "vitest";
 
@@ -246,11 +246,7 @@ const overlappingResponder =
     return Promise.resolve(overlapMappingResponse(urlOf(url), currentText(), original));
   };
 
-const fuseSeamFindings = (
-  findings: readonly import("@codescan/core").RawFindingInput[],
-  path: string,
-  reveal: boolean,
-) =>
+const fuseSeamFindings = (findings: readonly RawFindingInput[], path: string, reveal: boolean) =>
   fuseFindings(
     findings.map((finding) => normalizeFinding(finding, { path, detector: "agw", reveal })),
   );

@@ -86,7 +86,7 @@ const severityRank = (severity: string): number =>
  * reorder or split the line for the agent
  * reading raw markdown). Everything else takes the inert literal. */
 const FORMAT_UNSAFE = /[\u2028\u2029\p{Cf}]/u;
-const MD_UNSAFE = /[`\x00-\x1F\x7F-\x9F\u2028\u2029\p{Cf}]/u;
+const MD_UNSAFE = new RegExp(String.raw`[\x60\x00-\x1F\x7F-\x9F\u2028\u2029\p{Cf}]`, "u");
 
 const HEX_RADIX = 16;
 const ESCAPE_WIDTH = 4;

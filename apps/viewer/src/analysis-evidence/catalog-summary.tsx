@@ -44,6 +44,10 @@ const PiProvenanceLine = ({ provenance }: { readonly provenance: PiProvenanceSum
   </p>
 );
 
+const hasProvenance = (
+  provenance: PiProvenanceSummary | null | undefined,
+): provenance is PiProvenanceSummary => provenance !== null && provenance !== undefined;
+
 const formatTriageThreshold = (value: unknown): string =>
   typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1
     ? value.toFixed(2)
@@ -75,7 +79,7 @@ const PiEvidenceSummary = ({
         )}
       </div>
     )}
-    {provenance != null && <PiProvenanceLine provenance={provenance} />}
+    {hasProvenance(provenance) && <PiProvenanceLine provenance={provenance} />}
     <PiPinStatus provenance={provenance} />
   </>
 );

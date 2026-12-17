@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import type * as codescanCore from "@codescan/core";
 import { FINDING_RULE_IDS, INTERNAL_DOMAIN_SEED } from "@codescan/core";
 import { describe, expect, it, vi } from "vitest";
 
@@ -107,7 +108,7 @@ describe("buildGitleaksConfig rule order", () => {
   it("keeps each emitted rule attached to its kind if the core ID order changes", async () => {
     vi.resetModules();
     vi.doMock("@codescan/core", async (importOriginal) => ({
-      ...(await importOriginal<typeof import("@codescan/core")>()),
+      ...(await importOriginal<typeof codescanCore>()),
       FINDING_RULE_IDS: ["corp-confidentiality-marker", "corp-internal-domain"],
     }));
 

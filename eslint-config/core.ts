@@ -5,6 +5,14 @@ import unicorn from "eslint-plugin-unicorn";
 import unusedImports from "eslint-plugin-unused-imports";
 import tseslint from "typescript-eslint";
 
+// A color literal inside a function hides what the value means and repeats the
+// palette across call sites; give each color one named constant instead.
+export const namedColorRestriction = {
+  selector:
+    ":matches(FunctionDeclaration, ArrowFunctionExpression) Literal[value=/^#[0-9a-fA-F]{3,8}$/]",
+  message: "Use a named constant for colors.",
+} as const;
+
 export const sourceIgnoreConfig: Linter.Config = globalIgnores([
   "**/node_modules/**",
   "**/dist/**",
@@ -116,6 +124,65 @@ export const coreConfig: Linter.Config[] = [
       "prefer-const": "error",
       "no-var": "error",
       "no-param-reassign": ["error", { props: true }],
+
+      // ESLint recommended correctness rules. The TypeScript presets replace
+      // the type-checked family but do not enable the JavaScript baseline.
+      "for-direction": "error",
+      "no-async-promise-executor": "error",
+      "no-case-declarations": "error",
+      "no-compare-neg-zero": "error",
+      "no-cond-assign": "error",
+      "no-constant-binary-expression": "error",
+      "no-constant-condition": "error",
+      "no-control-regex": "error",
+      "no-debugger": "error",
+      "no-delete-var": "error",
+      "no-dupe-else-if": "error",
+      "no-duplicate-case": "error",
+      "no-empty": "error",
+      "no-empty-character-class": "error",
+      "no-empty-pattern": "error",
+      "no-empty-static-block": "error",
+      "no-ex-assign": "error",
+      "no-extra-boolean-cast": "error",
+      "no-fallthrough": "error",
+      "no-global-assign": "error",
+      "no-invalid-regexp": "error",
+      "no-irregular-whitespace": "error",
+      "no-loss-of-precision": "error",
+      "no-misleading-character-class": "error",
+      "no-nonoctal-decimal-escape": "error",
+      "no-octal": "error",
+      "no-prototype-builtins": "error",
+      "no-regex-spaces": "error",
+      "no-self-assign": "error",
+      "no-shadow-restricted-names": "error",
+      "no-sparse-arrays": "error",
+      "no-unassigned-vars": "error",
+      "no-unexpected-multiline": "error",
+      "no-unsafe-finally": "error",
+      "no-unsafe-optional-chaining": "error",
+      "no-unused-labels": "error",
+      "no-useless-assignment": "error",
+      "no-useless-backreference": "error",
+      "no-useless-catch": "error",
+      "no-useless-escape": "error",
+      "preserve-caught-error": "error",
+      "require-yield": "error",
+      "use-isnan": "error",
+      "valid-typeof": "error",
+
+      // Explicit comparisons, type-only imports and Latin identifiers.
+      eqeqeq: "error",
+      "@typescript-eslint/consistent-type-imports": "error",
+      "id-match": [
+        "error",
+        "^[A-Za-z_$][A-Za-z0-9_$]*$",
+        { onlyDeclarations: true, properties: false },
+      ],
+
+      // Literal colors live in named module constants.
+      "no-restricted-syntax": ["error", namedColorRestriction],
 
       // ESLint core rules
       "prefer-rest-params": "error",

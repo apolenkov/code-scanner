@@ -22,7 +22,7 @@ import { buildSummary, writeReport } from "@codescan/report";
 import type { RunHistory } from "../central/history.js";
 import type { RunHistorySummary } from "../central/run.js";
 import type { Io } from "../exit-code/io.js";
-import { createProgressPrinter } from "../preflight/progress.js";
+import type { createProgressPrinter } from "../preflight/progress.js";
 import { isInsideDir } from "../preflight/report-paths.js";
 import { stripTerminalControl } from "../stream-activity/terminal-safe.js";
 import type { BuiltDetectors } from "../stream-activity/wire-detectors.js";

@@ -1,3 +1,4 @@
+import type * as codescanViewer from "@codescan/viewer";
 import { groupFindings } from "@codescan/viewer";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
@@ -312,7 +313,7 @@ const testCase19 = (): void => {
 };
 
 vi.mock("@codescan/viewer", async (importActual) => {
-  const actual = await importActual<typeof import("@codescan/viewer")>();
+  const actual = await importActual<typeof codescanViewer>();
   return { ...actual, groupFindings: vi.fn(actual.groupFindings) };
 });
 

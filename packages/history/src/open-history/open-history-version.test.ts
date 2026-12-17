@@ -1,4 +1,5 @@
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import type * as nodeOs from "node:os";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -8,7 +9,7 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 const home = vi.hoisted(() => ({ current: vi.fn<() => string>() }));
 
 vi.mock("node:os", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("node:os")>()),
+  ...(await importOriginal<typeof nodeOs>()),
   homedir: () => home.current(),
 }));
 

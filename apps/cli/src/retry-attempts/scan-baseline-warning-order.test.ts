@@ -1,3 +1,5 @@
+import type * as nodeFsPromises from "node:fs/promises";
+
 import { describe, expect, it, vi } from "vitest";
 
 import type { ScanArgs } from "../args/args.js";
@@ -5,7 +7,7 @@ import type { Io } from "../exit-code/io.js";
 import { createMutableArray } from "../ui/lifecycle/mutable-collections.js";
 
 vi.mock("node:fs/promises", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("node:fs/promises")>();
+  const actual = await importOriginal<typeof nodeFsPromises>();
   return {
     ...actual,
     realpath: (path: string): Promise<string> =>

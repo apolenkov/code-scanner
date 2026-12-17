@@ -1,4 +1,5 @@
-import { Agent, IncomingMessage } from "node:http";
+import type { Agent } from "node:http";
+import { IncomingMessage } from "node:http";
 import { Socket } from "node:net";
 
 import type { HistoryStore } from "@codescan/history";

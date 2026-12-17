@@ -156,7 +156,7 @@ const readJson = async (path: string): Promise<unknown> => {
   try {
     return JSON.parse(text);
   } catch (error) {
-    throw new Error(`demo: ${path} is not valid JSON: ${String(error)}`);
+    throw new Error(`demo: ${path} is not valid JSON: ${String(error)}`, { cause: error });
   }
 };
 

@@ -16,6 +16,7 @@ export const rollbackQuietly = (
       throw new AggregateError(
         [original, rollbackError],
         "history: ROLLBACK failed and the transaction is still open",
+        { cause: rollbackError },
       );
     }
   }

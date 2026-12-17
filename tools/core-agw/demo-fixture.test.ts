@@ -287,7 +287,7 @@ describe("notes/long-mixed-notes.md encoding", () => {
     expect(Math.max(...text.split(/\r?\n/).map((l) => l.length))).toBeGreaterThan(TEXT_WINDOW);
     // Non-BMP chars (emoji) force UTF-8 byte offsets to diverge from
     // UTF-16 line offsets — the trap the window-boundary case checks.
-    expect(/[^\u0000-\uFFFF]/u.test(text)).toBe(true);
+    expect(/[\u{10000}-\u{10FFFF}]/u.test(text)).toBe(true);
     expect(bytes.byteLength).toBeGreaterThan(text.length);
   });
 

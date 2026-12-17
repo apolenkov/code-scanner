@@ -1,5 +1,9 @@
+import type * as codescanDetectors from "@codescan/detectors";
+import type * as codescanHistory from "@codescan/history";
 import type { HistoryStore } from "@codescan/history";
 
+import type * as preflightModule from "../../preflight/preflight.js";
+import type * as reportPathsModule from "../../preflight/report-paths.js";
 import { createMutableArray } from "../../ui/lifecycle/mutable-collections.js";
 import { setField } from "./mutable-fixture.js";
 export const historyPath = { value: "" };
@@ -78,7 +82,7 @@ const storeWriteHooks = (
 export const historyMock = async (
   importOriginal: <M = unknown>() => Promise<M>,
 ): Promise<Record<string, unknown>> => {
-  const actual = await importOriginal<typeof import("@codescan/history")>();
+  const actual = await importOriginal<typeof codescanHistory>();
   return {
     ...actual,
     defaultHistoryPath: () => historyPath.value,
@@ -168,13 +172,13 @@ const mockDetectors = (): Record<string, unknown> => ({
 export const detectorsMock = async (
   importOriginal: <M = unknown>() => Promise<M>,
 ): Promise<Record<string, unknown>> => {
-  const actual = await importOriginal<typeof import("@codescan/detectors")>();
+  const actual = await importOriginal<typeof codescanDetectors>();
   return { ...actual, ...mockDetectors() };
 };
 export const preflightMock = async (
   importOriginal: <M = unknown>() => Promise<M>,
 ): Promise<Record<string, unknown>> => {
-  const actual = await importOriginal<typeof import("../../preflight/preflight.js")>();
+  const actual = await importOriginal<typeof preflightModule>();
   return {
     ...actual,
     runPreflight: async (...args: Parameters<typeof actual.runPreflight>) => {
@@ -190,7 +194,7 @@ export const preflightMock = async (
 export const reportPathsMock = async (
   importOriginal: <M = unknown>() => Promise<M>,
 ): Promise<Record<string, unknown>> => {
-  const actual = await importOriginal<typeof import("../../preflight/report-paths.js")>();
+  const actual = await importOriginal<typeof reportPathsModule>();
   const { symlink: createSymlink } = await import("node:fs/promises");
   return {
     ...actual,

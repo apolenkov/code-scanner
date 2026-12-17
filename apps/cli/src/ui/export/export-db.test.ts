@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type * as nodeSqlite from "node:sqlite";
 
 import { openHistory, type OpenScanInput } from "@codescan/history";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -48,7 +49,7 @@ const runInstrumentedExec = (sql: string, originalExec: (statement: string) => v
 };
 
 vi.mock("node:sqlite", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("node:sqlite")>();
+  const actual = await importOriginal<typeof nodeSqlite>();
   const testDatabaseSync = function testDatabaseSync(
     ...args: ConstructorParameters<typeof actual.DatabaseSync>
   ) {

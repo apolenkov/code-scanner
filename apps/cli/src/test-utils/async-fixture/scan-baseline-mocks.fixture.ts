@@ -1,3 +1,6 @@
+import type * as codescanDetectors from "@codescan/detectors";
+import type * as codescanHistory from "@codescan/history";
+
 import { updateField } from "./mutable-fixture.js";
 export const historyPath = { value: "" };
 
@@ -6,14 +9,14 @@ export const detectorBuilds = { count: 0 };
 export const historyMock = async (
   importOriginal: <M = unknown>() => Promise<M>,
 ): Promise<Record<string, unknown>> => {
-  const actual = await importOriginal<typeof import("@codescan/history")>();
+  const actual = await importOriginal<typeof codescanHistory>();
   return { ...actual, defaultHistoryPath: () => historyPath.value };
 };
 
 export const detectorsMock = async (
   importOriginal: <M = unknown>() => Promise<M>,
 ): Promise<Record<string, unknown>> => {
-  const actual = await importOriginal<typeof import("@codescan/detectors")>();
+  const actual = await importOriginal<typeof codescanDetectors>();
   return {
     ...actual,
     createOssDetector: () => {

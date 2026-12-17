@@ -17,6 +17,11 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true,
+    // Strict option: unreachable code is an error.
+    "allowUnreachableCode": false,
+    // Strict option: unused labels are an error.
+    "allowUnusedLabels": false,
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "isolatedModules": true,

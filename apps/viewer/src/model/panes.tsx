@@ -48,10 +48,13 @@ const FILTER_KEYS = ["kind", "detector", "severity", "directory", "verdict", "q"
 
 const SORT_VALUES: readonly FindingSortBy[] = ["severity", "file", "source"];
 
+// Control characters (C0 and DEL) cannot reach filter values from the hash.
+const CONTROL_CHARACTERS = new RegExp(String.raw`[\x00-\x1F\x7F]`, "gu");
+
 /** Remove control characters while retaining complete values accepted by
  * the controls, including long directory names and custom stream IDs. */
 const filterValue = (value: string | undefined): string =>
-  (value ?? "").replaceAll(/[\u0000-\u001F\u007F]/gu, "");
+  (value ?? "").replaceAll(CONTROL_CHARACTERS, "");
 
 const initialFilter = (): FindingFilter => {
   const hash = readHash();

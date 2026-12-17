@@ -1,4 +1,5 @@
 import { TEST_PI_PROVIDER } from "../../pi/provider.fixture.js";
+import type * as streamsModule from "../../ui/streams/streams.js";
 
 // The built viewer is not a test input: without this the real-scan tests fail
 // in a clean worktree where @codescan/viewer has not been built yet.
@@ -10,7 +11,7 @@ export const viewerTemplateMock = (): Record<string, unknown> => ({
 export const streamsMock = async (
   importOriginal: <M = unknown>() => Promise<M>,
 ): Promise<Record<string, unknown>> => {
-  const mod = await importOriginal<typeof import("../../ui/streams/streams.js")>();
+  const mod = await importOriginal<typeof streamsModule>();
   return {
     ...mod,
     resolveUiInput: async (

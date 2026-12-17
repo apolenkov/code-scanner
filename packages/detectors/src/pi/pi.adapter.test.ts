@@ -1,4 +1,5 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import type * as nodeFsPromises from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -27,7 +28,7 @@ const fsMock = vi.hoisted(() => ({
 }));
 
 vi.mock("node:fs/promises", async (importOriginal) => {
-  const mod = await importOriginal<typeof import("node:fs/promises")>();
+  const mod = await importOriginal<typeof nodeFsPromises>();
   return {
     ...mod,
     writeFile: (

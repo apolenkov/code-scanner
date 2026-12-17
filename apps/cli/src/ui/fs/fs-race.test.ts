@@ -1,3 +1,4 @@
+import type * as nodeFsPromises from "node:fs/promises";
 import { mkdir, mkdtemp, realpath, rename, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,7 +14,7 @@ const fsMock = vi.hoisted(() => ({
 }));
 
 vi.mock("node:fs/promises", async (importOriginal) => {
-  const mod = await importOriginal<typeof import("node:fs/promises")>();
+  const mod = await importOriginal<typeof nodeFsPromises>();
   const wrapped = async (
     path: Parameters<typeof mod.realpath>[0],
     options?: Parameters<typeof mod.realpath>[1],

@@ -7,9 +7,11 @@
 // the open of one path back; `foldTargets` makes O_EXCL creation treat
 // names that differ only by case/NFC as one leaf, as a case-insensitive
 // volume does, on any host filesystem.
+import type * as nodeFsPromises from "node:fs/promises";
+
 import { vi } from "vitest";
 
-type NodeFsPromises = typeof import("node:fs/promises");
+type NodeFsPromises = typeof nodeFsPromises;
 type OpenPath = Parameters<NodeFsPromises["open"]>[0];
 type OpenFlags = Parameters<NodeFsPromises["open"]>[1];
 

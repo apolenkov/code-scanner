@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import type * as nodeFsPromises from "node:fs/promises";
 import { mkdtemp, open, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,7 +9,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { NotBoundedFileError, readBoundedText } from "./read-bounded.js";
 
 vi.mock("node:fs/promises", async (importOriginal) => {
-  const mod = await importOriginal<typeof import("node:fs/promises")>();
+  const mod = await importOriginal<typeof nodeFsPromises>();
   return { ...mod, open: vi.fn(mod.open) };
 });
 
@@ -58,8 +59,7 @@ it("rejects a different regular file opened after validation", async () => {
   const other = join(dir, "replacement");
   await writeFile(path, "a");
   await writeFile(other, "b");
-  const { open: openFile } =
-    await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+  const { open: openFile } = await vi.importActual<typeof nodeFsPromises>("node:fs/promises");
   vi.mocked(open).mockImplementationOnce((_, flags) => openFile(other, flags));
   await expect(readBoundedText(path, 8, MESSAGE)).rejects.toBeInstanceOf(NotBoundedFileError);
 });

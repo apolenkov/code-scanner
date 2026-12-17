@@ -1,4 +1,5 @@
 // Tests for release tarball building, CLI dispatch and release metadata.
+import type * as nodeChildProcess from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -25,7 +26,7 @@ import { cli, main, RELEASE_DIR, verify } from "./release-tarball.js";
 // Only pnpm deploy, git and the built CLI are stubbed; tar is the real one.
 const exec = vi.hoisted(() => vi.fn());
 vi.mock("node:child_process", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("node:child_process")>()),
+  ...(await importOriginal<typeof nodeChildProcess>()),
   execFileSync: exec,
 }));
 
@@ -37,7 +38,7 @@ const cleanup = (): void => {
 describe("the script under plain node", () => {
   it("resolves its imports without a bundler", async () => {
     const { spawnSync: spawn } =
-      await vi.importActual<typeof import("node:child_process")>("node:child_process");
+      await vi.importActual<typeof nodeChildProcess>("node:child_process");
     const run = spawn(
       process.execPath,
       [join(import.meta.dirname, "release-tarball.ts"), "verify", "x.tgz"],
