@@ -20,6 +20,8 @@
     "structure": "ls-lint && node tools/structure-check.ts",
     "check:code": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm layers && pnpm unused && pnpm copies",
     "check": "pnpm check:code && pnpm test",
+    "check:push": "node tools/checks/check-push.ts",
+    "check:full": "node tools/checks/check-push.ts --full",
     "test": "pnpm -r --if-present run test && vitest run --config tools/vitest.config.ts --dir tools --testTimeout=30000",
     "test:ci": "pnpm -r --filter '!@codescan/core' --filter '!@codescan/report' --filter '!@codescan/detectors' --filter '!@codescan/history' --filter '!@codescan/dashboard' --filter '!@codescan/viewer' --if-present run test && pnpm coverage",
     "coverage": "pnpm -r --if-present run coverage && pnpm coverage:tools",

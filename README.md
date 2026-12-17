@@ -56,10 +56,21 @@ report directory; keep reports where access suits their content.
   link check, build, a smoke test of the built CLI and tests with coverage
   thresholds of 90% lines and 80% branches in every package except the
   end-to-end suite.
-- Mutation testing of fusion and masking in the core (Stryker, break
-  threshold 85%) runs on manual dispatch (`gh workflow run mutation.yml`) and
-  in the pre-push gate, together with a scale smoke test and an online link
-  check.
+- Local hooks are scoped: pre-commit runs Prettier, both ESLint passes and
+  spell check on staged files plus commitlint, and pre-push runs
+  `pnpm check:push`. Branch pushes check changed files, types and tests of the
+  changed packages and their dependents, and secrets in new commits since
+  `origin/main`; pushes to `main`, a missing `origin/main`, and changes outside
+  workspace package `src/**` (configuration, lockfile, hooks, tools, root
+  files, documentation and OpenSpec) fall back to the full set with a printed
+  reason. `pnpm check:full` is required before merge and runs Gitleaks over
+  the tree and history, commitlint, audit, formatting, lint, types, layers,
+  copies, OpenSpec validation, repository lint, build, CLI smoke, tests with
+  coverage, mutation testing of fusion and masking (Stryker, break threshold
+  85%), offline and online link checks, architecture diagrams and the scale
+  smoke test.
+- Mutation testing (Stryker) and the full local gate also run on manual
+  dispatch (`gh workflow run mutation.yml`) in CI.
 - CodeQL (`gh workflow run codeql.yml`) and OpenSSF Scorecard
   (`gh workflow run scorecard.yml`) run on manual dispatch in the public
   repository.
