@@ -192,8 +192,10 @@ export const runPushChecks = async (
   const targetIsMain = targetIsMainFor(root, parsedRefs.refs.length > 0, decision);
   const { plan, changedCount } = preparePlan(root, options.fullRequested, targetIsMain);
   logPlan(plan, changedCount);
-  const summary = await deps.run(stepsForPlan(root, plan));
-  return logSummary(summary);
+  const code = logSummary(await deps.run(stepsForPlan(root, plan)));
+  if (code !== 0) return code;
+  // Files edited while the checks ran would leave a result for code that is not pushed.
+  return rejectDirtyPush(root, parsedRefs.refs) ?? code;
 };
 
 const main = async (): Promise<number> => {

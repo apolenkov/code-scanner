@@ -242,6 +242,26 @@ describe("check:push dirty worktree", { timeout: 30_000 }, () => {
   });
 });
 
+describe("check:push edits during the checks", { timeout: 30_000 }, () => {
+  test("a file changed while the checks run stops the push", async () => {
+    const { root, refs } = topicFixture();
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const run = (steps: readonly CheckStep[], edit: boolean) => {
+      if (edit) writeFile(root, "packages/report/src/index.ts", "export const report = 3;\n");
+      return Promise.resolve({ passed: steps.map((step) => step.id), failed: [], skipped: [] });
+    };
+    try {
+      const args = ["--push-refs", refs];
+      expect(await runPushChecks(root, args, { run: (steps) => run(steps, false) })).toBe(0);
+      expect(await runPushChecks(root, args, { run: (steps) => run(steps, true) })).toBe(1);
+      expect(error).toHaveBeenCalledWith(expect.stringContaining("unstaged: packages/report/src"));
+    } finally {
+      error.mockRestore();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("check:push staged worktree", { timeout: 30_000 }, () => {
   test("a staged test fix is rejected while the committed test fails", async () => {
     const { root, refs } = failingScoreRepo();
