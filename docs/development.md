@@ -30,8 +30,6 @@ pnpm format:check && pnpm spec:check && pnpm repo:lint
   (`LIVE_PI_*` и переменная ключа, см. `docs/usage.md`: `pnpm --filter @codescan/e2e recall:live`).
 - `docs/evidence/live-canary.md` — протоколы живых прогонов
   (`LIVE=1 pnpm exec vitest run src/live-canary.test.ts` в `packages/e2e`).
-- `docs/design/` — утвержденные дизайн-брифы. Датированные документы —
-  исторические снимки.
 - `CONTRIBUTING.md` — гейты, правила кода, процесс изменений.
 - `SECURITY.md` — обращение с отчетами и disclosure-политика.
 - `.env.example` — переменные окружения потоков (только имена).

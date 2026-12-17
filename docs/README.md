@@ -5,7 +5,7 @@
 - [checks.md](checks.md): потоки проверок и кэш `pi`.
 - [usage.md](usage.md): требования, запуск, демо, коды выхода, флаги.
 - [security.md](security.md): отчет, дашборд, недоверенный конфиг и `.env`.
-- [demo.md](demo.md): демо и проверка демо-отчета.
+- [demo.md](demo.md): проверка демо-отчета.
 - [add-detector.md](add-detector.md): как добавить еще один детектор.
 - [archive-check-limits.md](archive-check-limits.md): что проверяется в бинарных файлах и архивах.
 - [security-file-boundaries.md](security-file-boundaries.md), [security-dashboard.md](security-dashboard.md), [security-finding-access.md](security-finding-access.md): подробности политики из SECURITY.md.

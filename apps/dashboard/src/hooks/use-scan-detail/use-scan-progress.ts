@@ -10,7 +10,7 @@ import { isAborted, waitForDelay } from "../poll-delay/poll-delay.js";
 
 /** Live progress channel for one scan: SSE on /api/scans/:id/progress, with a
  * polling fallback on GET /api/scans/:id when the stream errors or is
- * unavailable (brief §4 useScanProgress). The poll synthesizes the same
+ * unavailable. The poll synthesizes the same
  * update shape from scan detail so views don't care which mode is live. */
 
 const DEFAULT_POLL_MS = 2000;

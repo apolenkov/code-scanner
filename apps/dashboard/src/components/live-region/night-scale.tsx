@@ -6,7 +6,7 @@ import {
   pluralize,
 } from "../../model/file-adapter/format.js";
 
-/** The night scale — the one loud element (brief §3.4). The progress bar is a
+/** The night scale — the primary visual progress indicator. The progress bar is a
  * time axis: left edge = scan start, right edge = the deadline or an open
  * "now"; fill = share of files processed; an amber tick marks the deadline, a
  * thin ink-2 tick marks the current time. Everything encoded by position is

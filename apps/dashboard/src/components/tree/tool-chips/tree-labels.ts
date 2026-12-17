@@ -13,7 +13,7 @@ export interface Glyph {
 
 const MUTED = "text-ink-2";
 
-/** Full glyph vocabulary (brief §2): ◌ stays reserved — every catalog
+/** Full status glyph vocabulary: ◌ stays reserved — every catalog
  * row carries a verdict today, so "not checked" cannot occur yet. */
 export const TREE_GLYPHS: Readonly<Record<GlyphKey, Glyph>> = {
   error: { glyph: "!", label: "couldn't check", classes: "text-sev-medium" },

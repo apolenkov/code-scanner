@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import type { UrlState } from "../../model/tools-summary/url-state.js";
 import type { NavMode } from "../use-type-ahead/use-url-state.js";
 
-/** Catalog keyboard map (brief §7.7): `/` focuses search, `g` + letter picks
+/** Catalog keyboard map: `/` focuses search, `g` + letter picks
  * the grouping, Esc closes the file drawer. Keys inside editable elements are
  * left alone, except Esc which blurs. */
 

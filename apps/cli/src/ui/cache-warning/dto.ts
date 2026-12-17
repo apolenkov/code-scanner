@@ -1,4 +1,4 @@
-// UI API contract types (the frozen API surface, brief §5): the
+// UI API contract types (the shared HTTP API surface): the
 // DTO shapes and read/write ports behind `code-scanner ui`. Pure types —
 // no I/O. The dashboard keeps its own wire copy in
 // apps/dashboard/src/api/types.ts; contract-sync.test.ts there fails the

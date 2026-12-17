@@ -125,7 +125,7 @@ export const isTerminalStatus = (status: string): boolean =>
   // the incoming value is still an arbitrary wire string.
   (TERMINAL_STATUSES as ReadonlySet<string>).has(status);
 
-/** Upper bound for catalog rows loaded client-side (brief §5). */
+/** Upper bound for catalog rows loaded client-side to cap memory and render cost. */
 export const CATALOG_ROW_CAP = 20_000;
 
 /** Page size for catalog/list pagination requests. */

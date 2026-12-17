@@ -1,6 +1,6 @@
 import type { FindingSortBy, GroupBy } from "@codescan/viewer";
 
-/** Single source of truth for the dashboard's URL query state (brief §2):
+/** Single source of truth for the dashboard's URL query state:
  * the screen is derived from `view`/`scan`, catalog controls live in
  * group/sort/kind/detector/severity/verdict/q/file, launch inputs in
  * path/streams/deadline/resume/add. Absent parameter = default; empty values
