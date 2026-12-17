@@ -1,0 +1,349 @@
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+
+import { describe, expect, test, vi } from "vitest";
+
+import { runPushChecks } from "../check-push.ts";
+import { readWorktreeStatus, runGit } from "../git-context.ts";
+import type { CheckStep } from "../steps.ts";
+
+const GIT_BIN = "/usr/bin/git";
+const ZERO = "0".repeat(40);
+const REPO_ROOT = resolve(import.meta.dirname, "../../..");
+const COMMITLINT_CLI = join(REPO_ROOT, "node_modules", "@commitlint", "cli", "cli.js");
+const SCORE_PATH = "packages/report/src/score.test.ts";
+const FAILING_SCORE = [
+  'import { expect, test } from "vitest";',
+  "",
+  'test("score", () => {',
+  '  expect(Number.parseInt("4", 10)).toBe(5);',
+  "});",
+  "",
+].join("\n");
+const FIXED_SCORE = FAILING_SCORE.replace("toBe(5)", "toBe(4)");
+
+const git = (root: string, args: readonly string[]): void => {
+  const result = spawnSync(GIT_BIN, ["-C", root, ...args], { encoding: "utf8" });
+  if (result.status !== 0) throw new Error(result.stderr);
+};
+
+const writeFile = (root: string, path: string, content: string): void => {
+  mkdirSync(dirname(join(root, path)), { recursive: true });
+  writeFileSync(join(root, path), content);
+};
+
+const REPO_FILES: readonly (readonly [string, string])[] = [
+  [
+    "packages/report/package.json",
+    JSON.stringify({ name: "@codescan/report", scripts: { test: "vitest run" } }),
+  ],
+  ["packages/report/src/index.ts", "export const report = 1;\n"],
+];
+
+const createRepo = (): { readonly root: string; readonly base: string } => {
+  const root = mkdtempSync(join(tmpdir(), "push-checks-worktree-"));
+  git(root, ["init", "-q", "-b", "main"]);
+  git(root, ["config", "user.email", "fixture@example.invalid"]);
+  git(root, ["config", "user.name", "fixture"]);
+  for (const [path, content] of REPO_FILES) writeFile(root, path, content);
+  git(root, ["add", "-A"]);
+  git(root, ["commit", "-q", "-m", "chore: base"]);
+  const base = runGit(root, ["rev-parse", "HEAD"]).stdout;
+  git(root, ["update-ref", "refs/remotes/origin/main", base]);
+  return { root, base };
+};
+
+const commitOnTopic = (
+  root: string,
+  change: {
+    readonly path: string;
+    readonly content: string;
+    readonly message: string;
+  },
+): string => {
+  git(root, ["checkout", "-q", "-b", "topic"]);
+  writeFile(root, change.path, change.content);
+  git(root, ["add", "-A"]);
+  git(root, ["commit", "-q", "-m", change.message]);
+  return runGit(root, ["rev-parse", "HEAD"]).stdout;
+};
+
+const topicFixture = (): {
+  readonly root: string;
+  readonly head: string;
+  readonly refs: string;
+} => {
+  const { root } = createRepo();
+  const head = commitOnTopic(root, {
+    path: "packages/report/src/index.ts",
+    content: "export const report = 2;\n",
+    message: "feat(report): change",
+  });
+  return { root, head, refs: `refs/heads/topic ${head} refs/heads/topic ${ZERO}` };
+};
+
+const failingScoreRepo = (): {
+  readonly root: string;
+  readonly head: string;
+  readonly refs: string;
+} => {
+  const { root } = createRepo();
+  const head = commitOnTopic(root, {
+    path: SCORE_PATH,
+    content: FAILING_SCORE,
+    message: "test(report): check score",
+  });
+  return { root, head, refs: `refs/heads/topic ${head} refs/heads/topic ${ZERO}` };
+};
+
+const runScoreProbe = async (
+  root: string,
+  refs: string,
+): Promise<{ readonly code: number; readonly ran: boolean }> => {
+  let ran = false;
+  const code = await runPushChecks(root, ["--push-refs", refs], {
+    run: (steps) => {
+      ran = true;
+      const text = readFileSync(join(root, SCORE_PATH), "utf8");
+      const failed = text.includes("toBe(5)") ? ["test:changed:@codescan/report"] : [];
+      return Promise.resolve({
+        passed: failed.length === 0 ? steps.map((step) => step.id) : [],
+        failed,
+        skipped: [],
+      });
+    },
+  });
+  return { code, ran };
+};
+
+const createNoOriginRepo = (): string => {
+  const root = mkdtempSync(join(tmpdir(), "push-checks-no-origin-"));
+  try {
+    git(root, ["init", "-q", "-b", "main"]);
+    git(root, ["config", "user.email", "fixture@example.invalid"]);
+    git(root, ["config", "user.name", "fixture"]);
+    writeFile(root, ".gitignore", "node_modules\n");
+    writeFile(root, "package.json", JSON.stringify({ name: "fixture", type: "module" }));
+    writeFile(
+      root,
+      "commitlint.config.ts",
+      readFileSync(join(REPO_ROOT, "commitlint.config.ts"), "utf8"),
+    );
+    symlinkSync(join(REPO_ROOT, "node_modules"), join(root, "node_modules"), "dir");
+    git(root, ["add", ".gitignore", "package.json", "commitlint.config.ts"]);
+    git(root, ["commit", "-q", "-m", "test(report): valid subject"]);
+    return root;
+  } catch (error) {
+    rmSync(root, { recursive: true, force: true });
+    throw error;
+  }
+};
+
+const runFullCommitlintProbe = async (
+  root: string,
+): Promise<{ readonly code: number; readonly args: readonly string[] | undefined }> => {
+  const captured: CheckStep[][] = [];
+  const code = await runPushChecks(root, ["--full"], {
+    run: (steps) => {
+      captured.push([...steps]);
+      const commitlint = steps.find((step) => step.id === "commitlint:commits");
+      const result = spawnSync(
+        process.execPath,
+        [COMMITLINT_CLI, ...(commitlint?.args.slice(2) ?? [])],
+        { cwd: root, encoding: "utf8" },
+      );
+      return Promise.resolve({
+        passed: result.status === 0 ? steps.map((step) => step.id) : [],
+        failed: result.status === 0 ? [] : ["commitlint:commits"],
+        skipped: [],
+      });
+    },
+  });
+  return { code, args: captured[0]?.find((step) => step.id === "commitlint:commits")?.args };
+};
+
+describe("worktree status", { timeout: 30_000 }, () => {
+  test("reports clean and unstaged tracked changes", () => {
+    const { root } = createRepo();
+    try {
+      expect(readWorktreeStatus(root)).toEqual({
+        ok: true,
+        staged: [],
+        unstaged: [],
+        untrackedSources: [],
+      });
+      writeFile(root, "packages/report/src/index.ts", "export const report = 9;\n");
+      expect(readWorktreeStatus(root)).toEqual({
+        ok: true,
+        staged: [],
+        unstaged: ["packages/report/src/index.ts"],
+        untrackedSources: [],
+      });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("worktree status staged changes", { timeout: 30_000 }, () => {
+  test("reports staged tracked changes and untracked package sources", () => {
+    const { root } = createRepo();
+    try {
+      writeFile(root, "packages/report/src/index.ts", "export const report = 9;\n");
+      git(root, ["add", "packages/report/src/index.ts"]);
+      writeFile(root, "packages/report/src/extra.ts", "export const extra = 1;\n");
+      writeFile(root, "packages/report/notes.txt", "notes\n");
+      writeFile(root, "packages/report/src/data.json", "{}\n");
+      const state = readWorktreeStatus(root);
+      expect(state.ok).toBe(true);
+      if (!state.ok) return;
+      expect(state.staged).toEqual(["packages/report/src/index.ts"]);
+      expect(state.unstaged).toEqual([]);
+      expect(state.untrackedSources).toEqual([
+        "packages/report/src/data.json",
+        "packages/report/src/extra.ts",
+      ]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("worktree status errors", { timeout: 30_000 }, () => {
+  test("reports a Git read error", () => {
+    const root = mkdtempSync(join(tmpdir(), "push-checks-not-git-"));
+    try {
+      const state = readWorktreeStatus(root);
+      expect(state.ok).toBe(false);
+      if (state.ok) return;
+      expect(state.error.length).toBeGreaterThan(0);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("check:push dirty worktree", { timeout: 30_000 }, () => {
+  test("an unstaged test fix is rejected while the committed test fails", async () => {
+    const { root, refs } = failingScoreRepo();
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      expect(await runScoreProbe(root, refs)).toEqual({ code: 1, ran: true });
+      writeFile(root, SCORE_PATH, FIXED_SCORE);
+      expect(await runScoreProbe(root, refs)).toEqual({ code: 1, ran: false });
+      expect(error).toHaveBeenCalledWith(expect.stringContaining(`unstaged: ${SCORE_PATH}`));
+      expect(error).toHaveBeenCalledWith(expect.stringContaining("commit or stash"));
+    } finally {
+      error.mockRestore();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("check:push staged worktree", { timeout: 30_000 }, () => {
+  test("a staged test fix is rejected while the committed test fails", async () => {
+    const { root, refs } = failingScoreRepo();
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      writeFile(root, SCORE_PATH, FIXED_SCORE);
+      git(root, ["add", SCORE_PATH]);
+      expect(await runScoreProbe(root, refs)).toEqual({ code: 1, ran: false });
+      expect(error).toHaveBeenCalledWith(expect.stringContaining(`staged: ${SCORE_PATH}`));
+      expect(error).toHaveBeenCalledWith(expect.stringContaining("commit or stash"));
+    } finally {
+      error.mockRestore();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("check:push untracked package source", { timeout: 30_000 }, () => {
+  test("an untracked source file is rejected before selection", async () => {
+    const { root, refs } = topicFixture();
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      writeFile(root, "packages/report/src/extra.ts", "export const extra = 1;\n");
+      let ran = false;
+      const code = await runPushChecks(root, ["--push-refs", refs], {
+        run: () => {
+          ran = true;
+          return Promise.resolve({ passed: [], failed: [], skipped: [] });
+        },
+      });
+      expect(code).toBe(1);
+      expect(ran).toBe(false);
+      expect(error).toHaveBeenCalledWith(
+        expect.stringContaining("untracked package sources: packages/report/src/extra.ts"),
+      );
+      expect(error).toHaveBeenCalledWith(expect.stringContaining("commit or remove"));
+    } finally {
+      error.mockRestore();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("check:push full push dirty worktree", { timeout: 30_000 }, () => {
+  test("a full push is rejected when tracked files differ from HEAD", async () => {
+    const { root, head } = topicFixture();
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      writeFile(root, "packages/report/src/index.ts", "export const report = 99;\n");
+      let ran = false;
+      const refs = `refs/heads/topic ${head} refs/heads/main ${ZERO}`;
+      const code = await runPushChecks(root, ["--push-refs", refs], {
+        run: () => {
+          ran = true;
+          return Promise.resolve({ passed: [], failed: [], skipped: [] });
+        },
+      });
+      expect(code).toBe(1);
+      expect(ran).toBe(false);
+      expect(error).toHaveBeenCalledWith(expect.stringContaining("commit or stash"));
+    } finally {
+      error.mockRestore();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("check:push deletion with dirty worktree", { timeout: 30_000 }, () => {
+  test("a deletion-only push skips checks even with local changes", async () => {
+    const { root, base } = createRepo();
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    try {
+      writeFile(root, "packages/report/src/index.ts", "export const report = 99;\n");
+      let ran = false;
+      const deletion = `refs/heads/old ${ZERO} refs/heads/old ${base}`;
+      const code = await runPushChecks(root, ["--push-refs", deletion], {
+        run: () => {
+          ran = true;
+          return Promise.resolve({ passed: [], failed: [], skipped: [] });
+        },
+      });
+      expect(code).toBe(0);
+      expect(ran).toBe(false);
+    } finally {
+      log.mockRestore();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("check:full without origin/main", { timeout: 30_000 }, () => {
+  test("runs the last-commit commitlint step successfully on a clean repo", async () => {
+    const root = createNoOriginRepo();
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    try {
+      expect(await runFullCommitlintProbe(root)).toEqual({
+        code: 0,
+        args: ["exec", "commitlint", "--last"],
+      });
+    } finally {
+      log.mockRestore();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});

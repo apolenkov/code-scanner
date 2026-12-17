@@ -63,12 +63,15 @@ report directory; keep reports where access suits their content.
   `origin/main`; pushes to `main`, a missing `origin/main`, and changes outside
   workspace package `src/**` (configuration, lockfile, hooks, tools, root
   files, documentation and OpenSpec) fall back to the full set with a printed
-  reason. `pnpm check:full` is required before merge and runs Gitleaks over
-  the tree and history, commitlint, audit, formatting, lint, types, layers,
-  copies, OpenSpec validation, repository lint, build, CLI smoke, tests with
-  coverage, mutation testing of fusion and masking (Stryker, break threshold
-  85%), offline and online link checks, architecture diagrams and the scale
-  smoke test.
+  reason. Before any push the working tree and index must match `HEAD` for
+  tracked files, and no untracked source files may remain in packages; the
+  hook stops with their list. Without `origin/main`, commitlint checks the
+  latest commit. `pnpm check:full` is required before merge and runs Gitleaks
+  over the tree and history, commitlint, audit, formatting, lint, types,
+  layers, copies, OpenSpec validation, repository lint, build, CLI smoke,
+  tests with coverage, mutation testing of fusion and masking (Stryker, break
+  threshold 85%), offline and online link checks, architecture diagrams and
+  the scale smoke test.
 - Mutation testing (Stryker) and the full local gate also run on manual
   dispatch (`gh workflow run mutation.yml`) in CI.
 - CodeQL (`gh workflow run codeql.yml`) and OpenSSF Scorecard

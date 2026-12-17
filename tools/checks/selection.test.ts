@@ -326,6 +326,14 @@ test("the full test step keeps Gitleaks and optional private-list requirements",
   expect(fullCheckSteps(false)).toBe(FULL_CHECK_STEPS);
 });
 
+test("without origin/main the full commitlint step checks the last commit", () => {
+  const step = fullCheckSteps(false, false).find((item) => item.id === "commitlint:commits");
+  expect(step?.args).toEqual(["exec", "commitlint", "--last"]);
+  expect(
+    fullCheckSteps(false, true).find((item) => item.id === "commitlint:commits")?.args,
+  ).toEqual(["exec", "commitlint", "--from", "origin/main", "--to", "HEAD"]);
+});
+
 test("package scripts share the runner and lefthook routes pushes through it", () => {
   const manifest = JSON.parse(
     readFileSync(new URL("../../package.json", import.meta.url), "utf8"),

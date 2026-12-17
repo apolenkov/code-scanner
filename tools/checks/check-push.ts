@@ -3,8 +3,15 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { findRoot, readChangedFiles, resolveCommit, runGit } from "./git-context.ts";
-import { decidePushRefs, parsePushRefs } from "./push-refs.ts";
+import {
+  findRoot,
+  hasOriginMain,
+  readChangedFiles,
+  readWorktreeStatus,
+  resolveCommit,
+  runGit,
+} from "./git-context.ts";
+import { decidePushRefs, parsePushRefs, type PushRef, type PushRefDecision } from "./push-refs.ts";
 import { runSteps, type RunSummary } from "./runner.ts";
 import { type PushPlan, selectPushPlan } from "./selection.ts";
 import { type CheckStep, fullCheckSteps } from "./steps.ts";
@@ -104,6 +111,24 @@ const rejectPush = (message: string): number => {
 const shouldRequirePrivateIdentifiers = (): boolean =>
   existsSync(join(homedir(), ".config", "code-scanner"));
 
+const worktreeProblem = (root: string): string | undefined => {
+  const state = readWorktreeStatus(root);
+  if (!state.ok) {
+    return `cannot compare the working tree and index with HEAD: ${state.error}; fix Git access before pushing`;
+  }
+  const sections: string[] = [];
+  if (state.staged.length > 0) sections.push(`staged: ${state.staged.join(", ")}`);
+  if (state.unstaged.length > 0) sections.push(`unstaged: ${state.unstaged.join(", ")}`);
+  if (state.untrackedSources.length > 0) {
+    sections.push(`untracked package sources: ${state.untrackedSources.join(", ")}`);
+  }
+  if (sections.length === 0) return undefined;
+  return (
+    `working tree or index differs from HEAD (${sections.join("; ")}); ` +
+    "commit or stash tracked changes and commit or remove untracked package sources before pushing"
+  );
+};
+
 const logPlan = (pushPlan: PushPlan, changedCount: number): void => {
   if (pushPlan.kind === "full") {
     console.log(`check:push: running full checks (${pushPlan.reason})`);
@@ -127,6 +152,26 @@ const logSummary = (summary: RunSummary): number => {
   return 0;
 };
 
+const rejectDirtyPush = (root: string, refs: readonly PushRef[]): number | undefined => {
+  if (refs.length === 0) return undefined;
+  const problem = worktreeProblem(root);
+  return problem === undefined ? undefined : rejectPush(problem);
+};
+
+const targetIsMainFor = (
+  root: string,
+  refsProvided: boolean,
+  decision: PushRefDecision,
+): boolean => {
+  if (refsProvided) return decision.targetIsMain;
+  return runGit(root, ["rev-parse", "--abbrev-ref", "HEAD"]).stdout === "main";
+};
+
+const stepsForPlan = (root: string, plan: PushPlan): readonly CheckStep[] =>
+  plan.kind === "full"
+    ? fullCheckSteps(shouldRequirePrivateIdentifiers(), hasOriginMain(root))
+    : plan.steps;
+
 export const runPushChecks = async (
   root: string,
   args: readonly string[],
@@ -142,13 +187,12 @@ export const runPushChecks = async (
     console.log("check:push: push contains only branch deletions; no checks required");
     return 0;
   }
-  const branch = runGit(root, ["rev-parse", "--abbrev-ref", "HEAD"]).stdout;
-  const targetIsMain = parsedRefs.refs.length > 0 ? decision.targetIsMain : branch === "main";
+  const dirty = rejectDirtyPush(root, parsedRefs.refs);
+  if (dirty !== undefined) return dirty;
+  const targetIsMain = targetIsMainFor(root, parsedRefs.refs.length > 0, decision);
   const { plan, changedCount } = preparePlan(root, options.fullRequested, targetIsMain);
   logPlan(plan, changedCount);
-  const steps =
-    plan.kind === "full" ? fullCheckSteps(shouldRequirePrivateIdentifiers()) : plan.steps;
-  const summary = await deps.run(steps);
+  const summary = await deps.run(stepsForPlan(root, plan));
   return logSummary(summary);
 };
 

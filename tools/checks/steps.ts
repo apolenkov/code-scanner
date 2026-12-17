@@ -44,6 +44,11 @@ const fullStep = (id: string, script: string): CheckStep => ({
 const sequential = (steps: readonly CheckStep[]): readonly CheckStep[] =>
   steps.map((step, index) => ({ ...step, phase: index + 1 }));
 
+// Without origin/main a fresh clone has no base branch to compare against.
+// Check only the newest commit: older published history may predate the
+// current commitlint rules and would fail a root..HEAD range.
+const COMMITLINT_WITHOUT_ORIGIN_MAIN_ARGS = ["exec", "commitlint", "--last"] as const;
+
 const FULL_STEPS: readonly CheckStep[] = [
   {
     id: "docs:diagrams-preflight",
@@ -99,11 +104,35 @@ const FULL_STEPS: readonly CheckStep[] = [
 
 export const FULL_CHECK_STEPS: readonly CheckStep[] = sequential(FULL_STEPS);
 
-export const fullCheckSteps = (requirePrivateIdentifiers: boolean): readonly CheckStep[] => {
-  if (!requirePrivateIdentifiers) return FULL_CHECK_STEPS;
-  return FULL_CHECK_STEPS.map((step) =>
+const withOriginMainRange = (
+  steps: readonly CheckStep[],
+  originMainAvailable: boolean,
+): readonly CheckStep[] =>
+  originMainAvailable
+    ? steps
+    : steps.map((step) =>
+        step.id === "commitlint:commits"
+          ? { ...step, args: COMMITLINT_WITHOUT_ORIGIN_MAIN_ARGS }
+          : step,
+      );
+
+const withPrivateIdentifiers = (
+  steps: readonly CheckStep[],
+  requirePrivateIdentifiers: boolean,
+): readonly CheckStep[] => {
+  if (!requirePrivateIdentifiers) return steps;
+  return steps.map((step) =>
     step.id === "test:ci"
       ? { ...step, env: { ...step.env, CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS: "1" } }
       : step,
   );
 };
+
+export const fullCheckSteps = (
+  requirePrivateIdentifiers: boolean,
+  originMainAvailable = true,
+): readonly CheckStep[] =>
+  withPrivateIdentifiers(
+    withOriginMainRange(FULL_CHECK_STEPS, originMainAvailable),
+    requirePrivateIdentifiers,
+  );
