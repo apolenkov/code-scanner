@@ -50,8 +50,12 @@ describe("stop-list identifiers", () => {
   });
 });
 
-const writeList = (directory: string, content: string): string => {
-  const path = join(directory, "private-identifiers.json");
+const writeList = (
+  directory: string,
+  content: string,
+  fileName = "private-identifiers.json",
+): string => {
+  const path = join(directory, fileName);
   writeFileSync(path, content);
   return path;
 };
@@ -65,13 +69,31 @@ const withTemporaryDirectory = <T>(run: (directory: string) => T): T => {
   }
 };
 
-const failureText = (run: () => unknown): string => {
+const captureError = (run: () => unknown): Error => {
   try {
     run();
   } catch (error) {
-    return String(error);
+    if (error instanceof Error) return error;
+    throw new TypeError("expected an Error", { cause: error });
   }
   throw new Error("expected an error");
+};
+
+const valueTexts = (value: unknown, depth: number): readonly string[] => {
+  if (value === undefined || depth > 8) return [];
+  if (value instanceof Error) {
+    return [String(value), value.message, value.stack ?? "", ...valueTexts(value.cause, depth + 1)];
+  }
+  if (typeof value === "object" && value !== null) return [JSON.stringify(value)];
+  return typeof value === "string" ? [value] : [];
+};
+
+const failureText = (run: () => unknown): string => String(captureError(run));
+
+const expectHiddenFailure = (run: () => unknown, label: string): string => {
+  const error = captureError(run);
+  for (const text of valueTexts(error, 0)) expect(text).not.toContain(label);
+  return error.message;
 };
 
 it("uses the environment path before the home config directory", () => {
@@ -201,20 +223,23 @@ it("rejects a link placed in the repository and keeps paths out of the error", (
         directory,
         repository,
       );
-    expect(resolveLinked).toThrow(/outside the repository/);
-    expect(resolveLinked).not.toThrow(/fictitious-widget/);
+    const message = expectHiddenFailure(resolveLinked, "fictitious-widget");
+    expect(message).toContain("outside the repository");
   });
 });
 
 it("skips a missing default file with one clear line", () => {
   withTemporaryDirectory((directory) => {
-    const path = join(directory, "missing.json");
+    const label = "fictitious-skip-label";
+    const path = join(directory, label, "missing.json");
     const state = readPrivateIdentifiers(path);
     expect(state).toEqual({ status: "missing", path });
     const decision = decidePrivateIdentifiers(state, false);
     expect(decision).toMatchObject({ status: "skip", path });
     if (decision.status !== "skip") return;
-    expect(decision.reason).toContain(path);
+    expect(decision.reason).not.toContain(label);
+    expect(decision.reason).not.toContain(path);
+    expect(decision.reason).toContain("not found");
     expect(decision.reason).toContain(PRIVATE_IDENTIFIERS_ENV);
     expect(decision.reason).toContain(REQUIRE_PRIVATE_IDENTIFIERS_ENV);
     expect(decision.reason).toContain("skipped");
@@ -224,11 +249,13 @@ it("skips a missing default file with one clear line", () => {
 
 it("fails a missing file when the environment path is explicit", () => {
   withTemporaryDirectory((directory) => {
-    const path = join(directory, "missing list.json");
+    const label = "fictitious-explicit-label";
+    const path = join(directory, label, "missing list.json");
     const state = readPrivateIdentifiers(path, true);
     expect(state).toEqual({ status: "missing", path, explicit: true });
-    const message = failureText(() => decidePrivateIdentifiers(state, false));
-    expect(message).toContain(path);
+    const message = expectHiddenFailure(() => decidePrivateIdentifiers(state, false), label);
+    expect(message).not.toContain(path);
+    expect(message).toContain("not found");
     expect(message).toContain(PRIVATE_IDENTIFIERS_ENV);
     expect(message).not.toContain("fictitiouswidget");
   });
@@ -236,20 +263,24 @@ it("fails a missing file when the environment path is explicit", () => {
 
 it("fails a missing file when the list is required", () => {
   withTemporaryDirectory((directory) => {
-    const path = join(directory, "missing.json");
+    const label = "fictitious-required-label";
+    const path = join(directory, label, "missing.json");
     const state = readPrivateIdentifiers(path);
-    expect(() => decidePrivateIdentifiers(state, true)).toThrow(path);
-    expect(() => decidePrivateIdentifiers(state, true)).toThrow(REQUIRE_PRIVATE_IDENTIFIERS_ENV);
+    const message = expectHiddenFailure(() => decidePrivateIdentifiers(state, true), label);
+    expect(message).toContain("not found");
+    expect(message).toContain(PRIVATE_IDENTIFIERS_ENV);
+    expect(message).toContain(REQUIRE_PRIVATE_IDENTIFIERS_ENV);
   });
 });
 
 it("fails a list path that cannot be read", () => {
   withTemporaryDirectory((directory) => {
-    const path = join(directory, "list directory");
+    const label = "fictitious-unreadable-label";
+    const path = join(directory, `${label} list directory`);
     mkdirSync(path);
-    const message = failureText(() => readPrivateIdentifiers(path, true));
-    expect(message).toContain(path);
+    const message = expectHiddenFailure(() => readPrivateIdentifiers(path, true), label);
     expect(message).toContain("cannot be read");
+    expect(message).toContain(PRIVATE_IDENTIFIERS_ENV);
     expect(message).not.toContain("fictitiouswidget");
   });
 });
@@ -263,24 +294,37 @@ it.each([
   ["an object entry with extra fields", '[{"name":"fictitiouswidget","note":"extra"}]', /item 1/],
 ] as const)("rejects a broken file: %s", (_label, content, expected) => {
   withTemporaryDirectory((directory) => {
-    const path = writeList(directory, content);
-    expect(() => parsePrivateIdentifiers(path, readFileSync(path, "utf8"))).toThrow(expected);
-    const message = failureText(() => parsePrivateIdentifiers(path, readFileSync(path, "utf8")));
+    const label = "fictitious-format-label";
+    const path = writeList(directory, content, `${label}.json`);
+    const parse = (): unknown => parsePrivateIdentifiers(path, readFileSync(path, "utf8"));
+    expect(parse).toThrow(expected);
+    const message = expectHiddenFailure(parse, label);
+    expect(message).toMatch(expected);
+    expect(message).toContain("invalid format");
+    expect(message).toContain(PRIVATE_IDENTIFIERS_ENV);
     expect(message).not.toContain("fictitiouswidget");
     expect(message).not.toContain("extra");
+    const readMessage = expectHiddenFailure(() => readPrivateIdentifiers(path), label);
+    expect(readMessage).toMatch(expected);
   });
 });
 
 it("rejects an empty list and an empty file", () => {
   withTemporaryDirectory((directory) => {
-    const listPath = writeList(directory, "[]");
-    const listMessage = failureText(() => readPrivateIdentifiers(listPath, true));
+    const listLabel = "fictitious-empty-list-label";
+    const listPath = writeList(directory, "[]", `${listLabel}.json`);
+    const listMessage = expectHiddenFailure(
+      () => readPrivateIdentifiers(listPath, true),
+      listLabel,
+    );
     expect(listMessage).toContain("private identifier list is empty");
-    const emptyFile = join(directory, "blank file.json");
+    expect(listMessage).toContain(PRIVATE_IDENTIFIERS_ENV);
+    const fileLabel = "fictitious-empty-file-label";
+    const emptyFile = join(directory, `${fileLabel}.json`);
     writeFileSync(emptyFile, " \n");
-    const message = failureText(() => readPrivateIdentifiers(emptyFile, true));
-    expect(message).toContain(emptyFile);
+    const message = expectHiddenFailure(() => readPrivateIdentifiers(emptyFile, true), fileLabel);
     expect(message).toContain("private identifier list is empty");
+    expect(message).toContain(PRIVATE_IDENTIFIERS_ENV);
     expect(message).not.toContain("fictitiouswidget");
   });
 });
