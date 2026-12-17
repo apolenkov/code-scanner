@@ -1,4 +1,3 @@
-import type * as nodeFsPromises from "node:fs/promises";
 import {
   mkdir,
   mkdtemp,
@@ -15,7 +14,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createStateCell, setCell } from "../scan-command/state-cell.js";
-import { setField } from "../test-utils/async-fixture/mutable-fixture.js";
+import { setRealpathSwap } from "../test-utils/async-fixture/realpath-race.fixture.js";
 import { openContainedFile } from "./contained-file.js";
 
 const INSIDE = "inside-content-marker-1a2b";
@@ -26,26 +25,11 @@ const OUTSIDE = "outside-secret-marker-9f3c";
 // armed one-shot swap fires between the resolution and the return — exactly
 // the window where a replaced leaf or ancestor escapes the containment
 // check the caller already ran on the returned string.
-const fsMock = vi.hoisted(() => ({
-  swap: undefined as { readonly at: string; readonly run: () => Promise<void> } | undefined,
-}));
-
-vi.mock("node:fs/promises", async (importOriginal) => {
-  const mod = await importOriginal<typeof nodeFsPromises>();
-  const wrapped = async (
-    path: Parameters<typeof mod.realpath>[0],
-    options?: Parameters<typeof mod.realpath>[1],
-  ) => {
-    const resolved = await mod.realpath(path, options);
-    const swap = fsMock.swap;
-    if (String(path) === swap?.at) {
-      setField(fsMock, "swap", undefined);
-      await swap.run();
-    }
-    return resolved;
-  };
-  return { ...mod, realpath: wrapped };
-});
+vi.mock("node:fs/promises", async (importOriginal) =>
+  (await import("../test-utils/async-fixture/realpath-race.fixture.js")).wrapRealpathRace(
+    importOriginal,
+  ),
+);
 
 const sandbox = createStateCell("");
 const root = createStateCell("");
@@ -64,7 +48,7 @@ const setup = async (): Promise<void> => {
 };
 
 afterEach(async () => {
-  setField(fsMock, "swap", undefined);
+  setRealpathSwap(undefined);
   if (sandbox.get() !== "") {
     await rm(sandbox.get(), { recursive: true, force: true });
     setCell(sandbox, "");
@@ -132,7 +116,7 @@ describe("openContainedFile — leaf swap race", () => {
     await writeFile(abs, INSIDE);
     // The realpath resolution is already done when the leaf is replaced —
     // stat() and open() then meet a symlink the containment check never saw.
-    setField(fsMock, "swap", {
+    setRealpathSwap({
       at: abs,
       run: async () => {
         await rename(abs, join(root.get(), "file.txt.orig"));
@@ -163,7 +147,7 @@ describe("openContainedFile — ancestor swap race", () => {
     // The parent component — not the leaf — is redirected after the
     // canonical path is known: O_NOFOLLOW alone cannot see this, the
     // post-open re-canonicalization must.
-    setField(fsMock, "swap", {
+    setRealpathSwap({
       at: abs,
       run: async () => {
         await rename(join(root.get(), "sub"), join(root.get(), "sub.orig"));

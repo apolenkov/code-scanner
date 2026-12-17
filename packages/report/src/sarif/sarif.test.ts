@@ -6,30 +6,17 @@ import type {
   Finding,
   PiCoverageSummary,
   PiFindingReview,
-  PiReportData,
   PiReviewProvenance,
   RawFindingInput,
 } from "@codescan/core";
-import { FINDING_KINDS, normalizeFinding } from "@codescan/core";
+import { FINDING_KINDS, normalizeFinding, piDisabledReport } from "@codescan/core";
 import { describe, expect, it } from "vitest";
 
 import { renderSarif, TOOL_VERSION } from "./sarif.js";
 
 /** Complete pi block of a Pi-disabled run: zero counters + null
  * provenance, caller-supplied — the report layer never synthesizes it. */
-const PI_DISABLED: PiReportData = {
-  piCoverage: {
-    mode: "full",
-    eligible: 0,
-    selected: 0,
-    checked: 0,
-    notSelected: 0,
-    errors: 0,
-    technicalSkipped: 0,
-    calls: 0,
-  },
-  piProvenance: null,
-};
+const PI_DISABLED = piDisabledReport();
 
 const makeFinding = (path: string, raw: Partial<RawFindingInput> = {}, reveal = false): Finding =>
   normalizeFinding(

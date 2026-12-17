@@ -101,86 +101,51 @@ describe("runGitleaksScan: report parsing", () => {
   });
 });
 
+const runMalformedReport = (entries: readonly unknown[]) => {
+  const repo = makeTmp();
+  const malformed: OssExecFileFn = (_file, args) => {
+    writeFileSync(reportPathOf(args), JSON.stringify(entries));
+    return Promise.resolve({ stdout: "", stderr: "" });
+  };
+  return runGitleaksScan({
+    repoRoot: repo,
+    configToml: "",
+    trackedPaths: tracked,
+    exec: malformed,
+    tmpDir: makeTmp(),
+  });
+};
+
 describe("runGitleaksScan: mistyped report entry", () => {
   it("a report array with a mistyped entry → oss-gitleaks-report-parse, not silent clean", async () => {
-    const repo = makeTmp();
-    const malformed: OssExecFileFn = (_file, args) => {
-      writeFileSync(
-        reportPathOf(args),
-        JSON.stringify([
-          { RuleID: "aws-key", File: "docs/doc.md", StartLine: 1 },
-          { RuleID: "aws-key", File: "docs/doc.md", StartLine: "soon" },
-        ]),
-      );
-      return Promise.resolve({ stdout: "", stderr: "" });
-    };
-    const result = await runGitleaksScan({
-      repoRoot: repo,
-      configToml: "",
-      trackedPaths: tracked,
-      exec: malformed,
-      tmpDir: makeTmp(),
-    });
+    const result = await runMalformedReport([
+      { RuleID: "aws-key", File: "docs/doc.md", StartLine: 1 },
+      { RuleID: "aws-key", File: "docs/doc.md", StartLine: "soon" },
+    ]);
     expect(result).toEqual({ ok: false, code: "oss-gitleaks-report-parse" });
   });
 });
 
 describe("runGitleaksScan: non-object report entry", () => {
   it("a non-object report entry → oss-gitleaks-report-parse", async () => {
-    const repo = makeTmp();
-    const malformed: OssExecFileFn = (_file, args) => {
-      writeFileSync(reportPathOf(args), JSON.stringify([{ File: "x" }, 42]));
-      return Promise.resolve({ stdout: "", stderr: "" });
-    };
-    const result = await runGitleaksScan({
-      repoRoot: repo,
-      configToml: "",
-      trackedPaths: tracked,
-      exec: malformed,
-      tmpDir: makeTmp(),
-    });
+    const result = await runMalformedReport([{ File: "x" }, 42]);
     expect(result).toEqual({ ok: false, code: "oss-gitleaks-report-parse" });
   });
 });
 
 describe("runGitleaksScan: report entry without File", () => {
   it("a report entry without File → oss-gitleaks-report-parse (File is mandatory in real output)", async () => {
-    const repo = makeTmp();
-    const malformed: OssExecFileFn = (_file, args) => {
-      writeFileSync(
-        reportPathOf(args),
-        JSON.stringify([
-          { RuleID: "aws-key", File: "docs/doc.md", StartLine: 1 },
-          { RuleID: "aws-key", StartLine: 2 },
-        ]),
-      );
-      return Promise.resolve({ stdout: "", stderr: "" });
-    };
-    const result = await runGitleaksScan({
-      repoRoot: repo,
-      configToml: "",
-      trackedPaths: tracked,
-      exec: malformed,
-      tmpDir: makeTmp(),
-    });
+    const result = await runMalformedReport([
+      { RuleID: "aws-key", File: "docs/doc.md", StartLine: 1 },
+      { RuleID: "aws-key", StartLine: 2 },
+    ]);
     expect(result).toEqual({ ok: false, code: "oss-gitleaks-report-parse" });
   });
 });
 
 describe("runGitleaksScan: all-empty report entry", () => {
   it("an all-empty report entry {} → oss-gitleaks-report-parse, not a silent skip", async () => {
-    const repo = makeTmp();
-    const malformed: OssExecFileFn = (_file, args) => {
-      writeFileSync(reportPathOf(args), JSON.stringify([{}]));
-      return Promise.resolve({ stdout: "", stderr: "" });
-    };
-    const result = await runGitleaksScan({
-      repoRoot: repo,
-      configToml: "",
-      trackedPaths: tracked,
-      exec: malformed,
-      tmpDir: makeTmp(),
-    });
+    const result = await runMalformedReport([{}]);
     expect(result).toEqual({ ok: false, code: "oss-gitleaks-report-parse" });
   });
 });

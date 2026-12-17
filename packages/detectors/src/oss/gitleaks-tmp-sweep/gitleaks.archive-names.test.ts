@@ -2,51 +2,24 @@
 // archive. A plain text under such a name must still be read, and a real
 // compressed file must reach it byte for byte. Real binary only.
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
 import { brotliCompressSync } from "node:zlib";
 
-import { INTERNAL_DOMAIN_SEED } from "@codescan/core";
-import { describe, expect, it, onTestFinished } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { buildGitleaksConfig, DEFAULT_MARKERS } from "../corp-toml/corp-toml.js";
 import { resolveGitleaksBinary } from "../corp-toml/gitleaks-binary.js";
-import { runGitleaksScan } from "./gitleaks.adapter.js";
+import { scanGitleaksFiles, secretOn } from "./gitleaks.adapter.fixture.js";
 
 const gitleaksBin = resolveGitleaksBinary();
 const KEY_LINE = `aws_access_key_id = "${["AKIA", "Q7XJ2MZP5TWN4HVB"].join("")}"\n`;
 /** "confidential" in cp1251. */
 const CP1251_MARKER = Buffer.from("eaeeedf4e8e4e5edf6e8e0ebfcedee0a", "hex");
 
-const scan = async (files: Readonly<Record<string, string | Buffer>>, maxFileBytes?: number) => {
-  const repo = mkdtempSync(join(tmpdir(), "codescan-names-"));
-  onTestFinished(() => {
-    rmSync(repo, { recursive: true, force: true });
-  });
-  Object.entries(files).forEach(([path, content]) => {
-    mkdirSync(dirname(join(repo, path)), { recursive: true });
-    writeFileSync(join(repo, path), content);
-  });
-  const result = await runGitleaksScan({
-    repoRoot: repo,
-    configToml: buildGitleaksConfig(INTERNAL_DOMAIN_SEED, DEFAULT_MARKERS),
-    trackedPaths: new Set(Object.keys(files)),
+const scan = (files: Readonly<Record<string, string | Buffer>>, maxFileBytes?: number) =>
+  scanGitleaksFiles(files, {
+    prefix: "codescan-names-",
     ...(gitleaksBin === undefined ? {} : { binaryPath: gitleaksBin.path }),
     ...(maxFileBytes === undefined ? {} : { maxFileBytes }),
   });
-  if (!result.ok) throw new Error(result.code);
-  return (path: string) =>
-    (result.byFile.get(path) ?? []).map(({ kind, startLine }) => ({
-      kind,
-      startLine,
-    }));
-};
-
-const secretOn = (startLine: number) => ({
-  kind: "credential-secret",
-  startLine,
-});
 
 const archiveNameTest1 = (): void => {
   it.each([

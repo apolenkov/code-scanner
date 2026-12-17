@@ -36,13 +36,16 @@ export const fileItem = (path: string, text: string, sha = path): FileItem => ({
 });
 
 export const rawFinding = (
-  kind: Finding["kind"],
-  line: number,
-  version: string,
+  ...[kind, line, version, excerpt = "secret"]: [
+    kind: Finding["kind"],
+    line: number,
+    version: string,
+    excerpt?: string,
+  ]
 ): RawFindingInput => ({
   kind,
   span: { startLine: line, endLine: line },
-  excerpt: "secret",
+  excerpt,
   confidence: "medium",
   detectorVersion: version,
 });
@@ -100,6 +103,9 @@ export const depsFor = (
   now: () => 0,
   monotonicNow: () => 0,
 });
+
+export const singleFileDeps = (detector: Detector, cache?: CacheStore): ScanDeps =>
+  depsFor(new Map([["a.ts", { text: "x", sha: "a".repeat(64) }]]), [detector], cache);
 
 // Progress / stop / deadline / resume (spec dashboard-history-progress: "live
 // progress and stop", "resume"). Serial concurrency keeps the group

@@ -1,18 +1,17 @@
-import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { createInterface } from "node:readline";
 import { DatabaseSync } from "node:sqlite";
 
 import type { FileVerdict, Finding, GroupCompleted } from "@codescan/core";
 import { describe, expect, it } from "vitest";
 
+import type { ChildHandle } from "../history-contract.fixture.js";
 import {
   completedGroup,
   dbPathIn,
   finding,
   openStore,
-  REPO_ROOT,
   scanInput,
+  spawnHistoryChild,
   tempDir,
 } from "../history-contract.fixture.js";
 import { HistoryOwnershipError } from "../index.js";
@@ -401,22 +400,6 @@ const CROSS_PROCESS_SOURCE = String.raw`
     store.close();
   });
 `;
-
-const spawnHistoryChild = (dbPath: string, source: string) => {
-  const child = spawn(
-    process.execPath,
-    ["--import", "tsx", "--conditions=source", "--input-type=module", "-e", source],
-    {
-      cwd: REPO_ROOT,
-      env: { ...process.env, CODESCAN_HISTORY_DB: dbPath },
-      stdio: ["pipe", "pipe", "pipe"],
-    },
-  );
-  const lines = createInterface({ input: child.stdout });
-  return { child, lines };
-};
-
-type ChildHandle = ReturnType<typeof spawnHistoryChild>;
 
 const crossProcessStep = async (
   store: ReturnType<typeof openStore>,

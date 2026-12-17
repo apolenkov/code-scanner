@@ -1,56 +1,9 @@
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 
-import { createStateCell, setCell, type StateCell } from "../../scan-command/state-cell.js";
-import type { QueueFixture } from "../../test-utils/ui-api/ui-queue-fixture.js";
-import { queueFixture } from "../../test-utils/ui-api/ui-queue-fixture.js";
+import { setCell } from "../../scan-command/state-cell.js";
 import type { UiProgressEvent } from "../cache-warning/dto.js";
 import { createMutableArray } from "../lifecycle/mutable-collections.js";
-
-interface BlockingPreflightFixture {
-  readonly fixture: QueueFixture;
-  readonly gate: PromiseWithResolvers<undefined>;
-  readonly entered: PromiseWithResolvers<undefined>;
-  readonly blockPreflight: StateCell<boolean>;
-}
-
-const queueBlockingFixture = async (): Promise<BlockingPreflightFixture> => {
-  const gate = Promise.withResolvers<undefined>();
-  const entered = Promise.withResolvers<undefined>();
-  const blockPreflight = createStateCell(false);
-  const fixture = await queueFixture({
-    preflightDeps: {
-      exec: async () => {
-        if (blockPreflight.get()) {
-          entered.resolve(undefined);
-          await gate.promise;
-          return {
-            ok: false as const,
-            reason: "failed" as const,
-            detail: "synthetic probe failure",
-          };
-        }
-        return { ok: true as const };
-      },
-    },
-  });
-  return { fixture, gate, entered, blockPreflight };
-};
-
-const startAndWaitForIdle = async (fixture: QueueFixture): Promise<string> => {
-  const { id } = await fixture.manager.start({
-    targetDir: fixture.repo,
-    streams: ["oss"],
-    ossTools: ["fio"],
-  });
-  await vi.waitFor(() => expect(fixture.waiting).toHaveLength(1), {
-    timeout: 30_000,
-  });
-  fixture.waiting[0]?.();
-  await vi.waitFor(() => expect(fixture.store.currentRun()).toBeUndefined(), {
-    timeout: 30_000,
-  });
-  return id;
-};
+import { queueBlockingFixture, startAndWaitForIdle } from "./add-stream-blocking.fixture.js";
 
 const expectTerminalFailure = (events: readonly UiProgressEvent[]): void => {
   expect(events).toEqual([
@@ -65,7 +18,11 @@ it(
   "emits a terminal event to add-stream subscribers when preparation fails",
   { timeout: 30_000 },
   async () => {
-    const { fixture, gate, entered, blockPreflight } = await queueBlockingFixture();
+    const { fixture, gate, entered, blockPreflight } = await queueBlockingFixture({
+      ok: false,
+      reason: "failed",
+      detail: "synthetic probe failure",
+    });
     try {
       const id = await startAndWaitForIdle(fixture);
       setCell(blockPreflight, true);

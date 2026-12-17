@@ -8,6 +8,7 @@ import type { HistoryStore } from "@codescan/history";
 import { openHistory } from "@codescan/history";
 import { expect } from "vitest";
 
+import { createUiHttpClient } from "../../../test-utils/ui-api/ui-http.fixture.js";
 import { uiReadStoreFrom } from "../../read/read.js";
 import { createUiRunManager } from "../../resume/run-manager.js";
 import { createUiServer } from "../../scan-deps/server.js";
@@ -19,11 +20,10 @@ export const SCAN_TIMEOUT_MS = 60_000;
 
 const POLL_MS = 50;
 
-export const AUTH_HEADERS = {
-  "content-type": "application/json",
-  "x-codescan-request": "1",
-  "x-codescan-token": TOKEN,
-};
+const httpClient = createUiHttpClient(TOKEN);
+
+export const AUTH_HEADERS = httpClient.authHeaders;
+export const { get, post } = httpClient;
 
 export const roots = createMutableArray<string>();
 
@@ -117,25 +117,6 @@ export const startUiService = async ({
   handles.push(handle);
   return handle.port;
 };
-
-export const post = (
-  ...[port, path, body, headers = AUTH_HEADERS]: [
-    port: number,
-    path: string,
-    body: unknown,
-    headers?: Record<string, string>,
-  ]
-): Promise<Response> =>
-  fetch(`http://127.0.0.1:${String(port)}${path}`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(body),
-  });
-
-export const get = (port: number, path: string): Promise<Response> =>
-  fetch(`http://127.0.0.1:${String(port)}${path}`, {
-    headers: { "x-codescan-token": TOKEN },
-  });
 
 /** The job runs detached after the 201 — poll the real store until the
  * central writer marks the scan terminal (finishedAt stamped). */

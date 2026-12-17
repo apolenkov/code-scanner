@@ -1,16 +1,15 @@
-import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { createInterface } from "node:readline";
 
 import { describe, expect, it } from "vitest";
 
+import type { ChildHandle } from "../history-contract.fixture.js";
 import {
   completedGroup,
   dbPathIn,
   finding,
   openStore,
-  REPO_ROOT,
   scanInput,
+  spawnHistoryChild,
   tempDir,
 } from "../history-contract.fixture.js";
 import { HistoryOwnershipError } from "../index.js";
@@ -47,22 +46,6 @@ const CRASH_CHILD_SOURCE = String.raw`
   process.stdout.write("ready\n");
   process.stdin.resume();
 `;
-
-const spawnHistoryChild = (dbPath: string, source: string) => {
-  const child = spawn(
-    process.execPath,
-    ["--import", "tsx", "--conditions=source", "--input-type=module", "-e", source],
-    {
-      cwd: REPO_ROOT,
-      env: { ...process.env, CODESCAN_HISTORY_DB: dbPath },
-      stdio: ["pipe", "pipe", "pipe"],
-    },
-  );
-  const lines = createInterface({ input: child.stdout });
-  return { child, lines };
-};
-
-type ChildHandle = ReturnType<typeof spawnHistoryChild>;
 
 interface RecoveredRuns {
   readonly resumedRunId: number;

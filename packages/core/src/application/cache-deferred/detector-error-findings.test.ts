@@ -4,6 +4,10 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { Detector, DetectorResult, RawFindingInput } from "../../index.js";
+import {
+  BASE_CONFIG as ORCH_BASE_CONFIG,
+  singleFileDeps,
+} from "../scan-orchestrator/scan-orchestrator.fixture.js";
 import type { ScanConfig, ScanDeps } from "../scan-orchestrator/scan-orchestrator.js";
 import { runScan } from "../scan-orchestrator/scan-orchestrator.js";
 import { createStateCell } from "../scan-stream-control/state-cell.js";
@@ -11,13 +15,8 @@ import { createStateCell } from "../scan-stream-control/state-cell.js";
 const VALUE = "synthetic-value-0123456789";
 
 const CONFIG: ScanConfig = {
-  targetDir: "/repo",
+  ...ORCH_BASE_CONFIG,
   streams: ["oss"],
-  maxFileBytes: 1024 * 1024,
-  concurrency: { files: 4, agw: 8, pi: 2, oss: 4 },
-  reveal: false,
-  cacheEnabled: true,
-  configHash: "cfg",
 };
 
 const FINDING: RawFindingInput = {
@@ -38,36 +37,6 @@ interface HarnessState {
   readonly calls: readonly string[];
   readonly cache: ReadonlyMap<string, unknown>;
 }
-
-const baseDeps = (
-  detector: Detector,
-  cache: {
-    readonly get: () => undefined;
-    readonly set: (key: string, value: unknown) => void;
-    readonly flush: () => Promise<void>;
-  },
-): ScanDeps => ({
-  detectors: [detector],
-  discovery: {
-    list: () => Promise.resolve([{ path: "a.ts", absPath: "/repo/a.ts", mode: 0o10_0644 }]),
-  },
-  fileSource: {
-    read: () =>
-      Promise.resolve({
-        ok: true as const,
-        item: {
-          path: "a.ts",
-          absPath: "/repo/a.ts",
-          sha256: "a".repeat(64),
-          sizeBytes: 1,
-          text: "x",
-        },
-      }),
-  },
-  cache,
-  now: () => 0,
-  monotonicNow: () => 0,
-});
 
 const harness = (
   behavior: () => DetectorResult,
@@ -90,7 +59,7 @@ const harness = (
     },
     flush: () => Promise.resolve(),
   };
-  return { deps: baseDeps(detector, cache), state: () => cell.get() };
+  return { deps: singleFileDeps(detector, cache), state: () => cell.get() };
 };
 
 const maskedFindingsTest = async (): Promise<void> => {

@@ -1,16 +1,44 @@
+import type { ChildProcessWithoutNullStreams } from "node:child_process";
+import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Interface } from "node:readline";
+import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
 import type { DetectorId, Finding, GroupCompleted } from "@codescan/core";
 import { onTestFinished } from "vitest";
 
-import type { HistoryStore, OpenScanInput, ScanRequestSnapshot } from "./index.js";
+import type {
+  GroupStreamStatus,
+  HistoryStore,
+  OpenScanInput,
+  ScanRequestSnapshot,
+} from "./index.js";
 import { openHistory } from "./index.js";
 
 const SRC_DIR = fileURLToPath(new URL("./", import.meta.url));
-export const REPO_ROOT = join(SRC_DIR, "..", "..", "..");
+const REPO_ROOT = join(SRC_DIR, "..", "..", "..");
+
+export interface ChildHandle {
+  readonly child: ChildProcessWithoutNullStreams;
+  readonly lines: Interface;
+}
+
+export const spawnHistoryChild = (dbPath: string, source: string): ChildHandle => {
+  const child = spawn(
+    process.execPath,
+    ["--import", "tsx", "--conditions=source", "--input-type=module", "-e", source],
+    {
+      cwd: REPO_ROOT,
+      env: { ...process.env, CODESCAN_HISTORY_DB: dbPath },
+      stdio: ["pipe", "pipe", "pipe"],
+    },
+  );
+  const lines = createInterface({ input: child.stdout });
+  return { child, lines };
+};
 
 export const tempDir = (): string => {
   const dir = mkdtempSync(join(tmpdir(), "code-scanner-history-v3-"));
@@ -50,9 +78,12 @@ interface GroupSpec {
   readonly sha256?: string;
   readonly skippedReason?: "size" | "binary";
   readonly findings?: readonly Finding[];
-  readonly perStream?: readonly (readonly [DetectorId, "checked" | "skipped" | "error"])[];
+  readonly perStream?: readonly (readonly [DetectorId, GroupStreamStatus])[];
   readonly errorCode?: string;
   readonly resumeKeys?: readonly string[];
+  readonly piStatus?: GroupCompleted["scan"]["piStatus"];
+  readonly piReason?: GroupCompleted["scan"]["piReason"];
+  readonly piSelectionReason?: GroupCompleted["scan"]["piSelectionReason"];
 }
 
 const groupMember = (
@@ -90,6 +121,11 @@ export const completedGroup = (spec: GroupSpec = {}): GroupCompleted => {
       diagnostics: [],
       usageByDetector: new Map(),
       piCalled: false,
+      ...(spec.piStatus === undefined ? {} : { piStatus: spec.piStatus }),
+      ...(spec.piReason === undefined ? {} : { piReason: spec.piReason }),
+      ...(spec.piSelectionReason === undefined
+        ? {}
+        : { piSelectionReason: spec.piSelectionReason }),
       perStream: new Map(spec.perStream ?? [["oss", "checked"]]),
     },
     resumeKeys: spec.resumeKeys ?? [`${sha256}|oss`],
