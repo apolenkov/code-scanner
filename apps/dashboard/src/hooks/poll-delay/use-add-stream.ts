@@ -6,7 +6,7 @@ import { isApiError } from "../../api/http-api/http-api.js";
 import type { AddStreamRequest, ApiScanDetail, DriftInfo, StreamOption } from "../../api/types.js";
 import { hasDrift } from "../../model/scan-request/scan-request.js";
 
-/** Add-stream flow (brief §2/§6.1): pick a missing stream → see the
+/** Add-stream flow with drift confirmation: pick a missing stream → see the
  * worktree drift (HEAD then vs now, changed files) → an explicit second
  * action confirms. `acknowledgeDrift: true` is posted only when that step
  * rendered real drift — never on a clean preview, so a worktree that changed

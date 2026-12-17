@@ -3,7 +3,7 @@ import { useAddStream } from "../../hooks/poll-delay/use-add-stream.js";
 import { ModalFrame } from "../live-region/modal-frame.js";
 import { DialogBody } from "./add-stream-sections.js";
 
-/** Add-stream dialog (brief §2/§6.1): the state machine lives in
+/** Add-stream dialog with drift confirmation: the state machine lives in
  * useAddStream, the step markup in add-stream-sections; this shell owns the
  * dialog chrome — role, label, Escape-to-close and the card frame. */
 

@@ -180,7 +180,7 @@ pnpm cli scan /path/to/repo --streams oss,agw
 
 ## Другие разделы
 
-- [Демо и проверка демо-отчета](docs/demo.md)
+- [Проверка демо-отчета](docs/demo.md)
 - [Бинарные файлы и архивы: что проверяется](docs/archive-check-limits.md)
 - [Как добавить еще один детектор](docs/add-detector.md)
 

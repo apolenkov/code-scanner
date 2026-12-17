@@ -40,7 +40,7 @@ const testCase4 = (): void => {
 };
 
 describe("TREE_GLYPHS", () => {
-  it("covers the brief vocabulary with glyph, word and color", testCase1);
+  it("covers the status vocabulary with glyph, word and color", testCase1);
 
   it("prefers the scanning glyph on folders while live", testCase2);
 });

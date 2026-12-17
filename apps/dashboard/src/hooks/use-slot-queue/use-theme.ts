@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-/** System theme with a manual override persisted in localStorage (brief §6.4):
+/** System theme with a manual override persisted in localStorage:
  * "system" follows prefers-color-scheme — live, via a change subscription —
  * while an explicit choice writes `data-theme` on <html>, which beats the
  * media query in index.css. */

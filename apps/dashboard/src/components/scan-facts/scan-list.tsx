@@ -15,7 +15,7 @@ import { EngineTags, FlaggedRatio, SeverityCounts } from "./scan-facts.js";
 import { ScanPagination } from "./scan-pagination.js";
 
 /** Scan history rows + infinite scroll: an IntersectionObserver sentinel at
- * the list end requests the next page (offset pagination, brief §2). */
+ * the list end requests the next page via offset pagination. */
 
 interface ScanListProps {
   readonly scans: readonly ApiScanSummary[];

@@ -13,7 +13,7 @@ const CODE_FILE = /\.(?:ts|tsx|mjs)$/u;
 const DOC_FILE =
   /^(?:README[^/]*\.md|ONBOARDING\.md|CONTRIBUTING\.md|SECURITY\.md|docs\/(?:en\/)?[^/]+\.md|(?:apps|packages)\/[^/]+\/readme\.md)$/iu;
 const EXEMPT =
-  /^(?:docs\/(?:adr|evidence|design)\/|openspec\/|tools\/docs-diagrams\/internal-ids\.test\.ts$)|\.fixture\.ts$/u;
+  /^(?:docs\/(?:adr|evidence)\/|openspec\/|tools\/docs-diagrams\/internal-ids\.test\.ts$)|\.fixture\.ts$/u;
 
 /** C0/C1 control codes are not stage codes, so C1 is deliberately absent. */
 const TRACES: readonly (readonly [string, RegExp])[] = [
@@ -90,11 +90,10 @@ describe("public text exclusions", () => {
     });
   });
 
-  it("skips records of decisions, evidence, design notes, specs and fixtures", () => {
+  it("skips records of decisions, evidence, specs and fixtures", () => {
     [
       "docs/adr/0001-c8-mvp-history-reset.md",
       "docs/evidence/recall-pi.md",
-      "docs/design/dashboard.md",
       "openspec/specs/finding-model/spec.md",
       "packages/history/src/stored-values.fixture.ts",
       "tools/docs-diagrams/internal-ids.test.ts",

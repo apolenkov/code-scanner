@@ -16,7 +16,7 @@
 
 ### Requirement: Исключения и управляющие символы в публичных текстах
 
-Тест `tools/docs-diagrams/internal-ids.test.ts` MUST пропускать записи решений и данные: `docs/adr`, `docs/evidence`, `docs/design`, `openspec/`, файлы `*.fixture.ts` и сам тест. Коды C0 и C1 (управляющие символы) MUST NOT считаться нарушением. Потребитель требования: участник проекта, открывающий PR.
+Тест `tools/docs-diagrams/internal-ids.test.ts` MUST пропускать записи решений и данные: `docs/adr`, `docs/evidence`, `openspec/`, файлы `*.fixture.ts` и сам тест. Коды C0 и C1 (управляющие символы) MUST NOT считаться нарушением. Потребитель требования: участник проекта, открывающий PR.
 
 #### Scenario: запись решения
 

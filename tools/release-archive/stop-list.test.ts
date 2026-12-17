@@ -24,7 +24,7 @@ const SKIPPED: readonly RegExp[] = [
   /(^|\/)(pnpm-lock\.yaml|\.gitleaksignore|\.env\.example)$/,
   /\.test\.[cm]?[jt]sx?$/,
   /^(openspec|packages\/e2e\/fixtures)\//,
-  /^docs\/(adr|evidence|design)\//,
+  /^docs\/(adr|evidence)\//,
   /\.(png|svg|jpg|gif|ico|db|tar|gz)$/,
 ];
 

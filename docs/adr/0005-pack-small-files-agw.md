@@ -4,8 +4,8 @@
 - Дата: 2026-09-29
 - Заменено: —
 
-Замеры — ниже; дизайн — в архивной дельте `pack-small-files-agw` (коммит
-`3d284bf`, `openspec/changes/archive/`) и в требованиях `detector-remote-agw-batching`,
+Замеры — ниже; дизайн — в дельте `pack-small-files-agw` (история Git, коммит
+`3d284bf`) и в требованиях `detector-remote-agw-batching`,
 `scan-orchestration-packing`.
 
 ## Контекст
