@@ -326,6 +326,20 @@ test("the full test step keeps Gitleaks and optional private-list requirements",
   expect(fullCheckSteps(false)).toBe(FULL_CHECK_STEPS);
 });
 
+test("the full test step forwards an explicit private-list path", () => {
+  const path = "/lists/private names.json";
+  expect(fullCheckSteps(false, true, path).find((step) => step.id === "test:ci")?.env).toEqual({
+    CODESCAN_REQUIRE_GITLEAKS: "1",
+    CODESCAN_PRIVATE_IDENTIFIERS: path,
+  });
+  expect(fullCheckSteps(true, true, path).find((step) => step.id === "test:ci")?.env).toEqual({
+    CODESCAN_REQUIRE_GITLEAKS: "1",
+    CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS: "1",
+    CODESCAN_PRIVATE_IDENTIFIERS: path,
+  });
+  expect(fullCheckSteps(false, true, "  ")).toBe(FULL_CHECK_STEPS);
+});
+
 test("without origin/main the full commitlint step checks the last commit", () => {
   const step = fullCheckSteps(false, false).find((item) => item.id === "commitlint:commits");
   expect(step?.args).toEqual(["exec", "commitlint", "--last"]);

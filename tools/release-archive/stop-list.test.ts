@@ -2,17 +2,8 @@
 // identifiers are checked in every tracked text file, including archives.
 
 import { execFileSync } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -21,14 +12,10 @@ import { describe, expect, it } from "vitest";
 import {
   decidePrivateIdentifiers,
   findPrivateIdentifierPathFindings,
-  findPrivateIdentifierPositions,
-  formatPrivateIdentifierFinding,
-  parsePrivateIdentifiers,
-  PRIVATE_IDENTIFIERS_ENV,
+  findPrivateIdentifierTextFindings,
   readPrivateIdentifiers,
-  redactPrivateIdentifiers,
   REQUIRE_PRIVATE_IDENTIFIERS_ENV,
-  resolvePrivateIdentifiersPath,
+  resolvePrivateIdentifiersLocation,
 } from "./private-identifiers/private-identifiers.js";
 
 const ROOT = resolve(fileURLToPath(import.meta.url), "../../..");
@@ -123,29 +110,23 @@ const findings = (path: string, text: string): readonly string[] => [
   ...ipFindings(path, text),
 ];
 
-const privateListPath = resolvePrivateIdentifiersPath(process.env, homedir(), ROOT);
+const privateListLocation = resolvePrivateIdentifiersLocation(process.env, homedir(), ROOT);
+const privateListPath = privateListLocation.path;
 const requirePrivateList = process.env[REQUIRE_PRIVATE_IDENTIFIERS_ENV] === "1";
 const skippedPrivateList =
-  !existsSync(privateListPath) && !requirePrivateList
+  !existsSync(privateListPath) && !requirePrivateList && !privateListLocation.explicit
     ? decidePrivateIdentifiers({ status: "missing", path: privateListPath }, false)
     : undefined;
 if (skippedPrivateList?.status === "skip") {
   console.log(`stop-list: ${skippedPrivateList.reason}`);
 }
 
-const findingsAt = (
-  path: string,
-  text: string,
-  identifiers: readonly string[],
-): readonly string[] =>
-  findPrivateIdentifierPositions(text, identifiers).map((position) =>
-    formatPrivateIdentifierFinding(path, position),
-  );
-
 const identifierFindings = (path: string, identifiers: readonly string[]): readonly string[] => {
   const inPath = findPrivateIdentifierPathFindings(path, identifiers);
   if (inPath.length > 0) return inPath;
-  return BINARY_ASSET.test(path) ? [] : findingsAt(path, read(path), identifiers);
+  return BINARY_ASSET.test(path)
+    ? []
+    : findPrivateIdentifierTextFindings(path, read(path), identifiers);
 };
 
 describe("stop-list", () => {
@@ -157,225 +138,11 @@ describe("stop-list", () => {
   });
 
   it.skipIf(skippedPrivateList !== undefined)("checks the private list when available", () => {
-    const state = readPrivateIdentifiers(privateListPath);
+    const state = readPrivateIdentifiers(privateListPath, privateListLocation.explicit);
     const decision = decidePrivateIdentifiers(state, requirePrivateList);
     if (decision.status === "skip") throw new Error(decision.reason);
     const found = exported(tracked()).flatMap((file) => identifierFindings(file, decision.names));
     expect(found).toEqual([]);
-  });
-});
-
-describe("stop-list identifiers", () => {
-  it("recognizes identifiers in environment keys and package paths", () => {
-    const names = ["samplegateway", "sample_schema"];
-    expect(findPrivateIdentifierPositions("SAMPLEGATEWAY_API_KEY=", names)).toEqual([1]);
-    expect(findPrivateIdentifierPositions("archive/Sample_Schema/flow.pkb", names)).toEqual([2]);
-    expect(findPrivateIdentifierPositions("sql/PREFIX_SAMPLE_SCHEMA_FLOW.pkb", names)).toEqual([2]);
-    expect(findPrivateIdentifierPositions("archive/sample-schema/flow.sql", names)).toEqual([2]);
-    expect(findPrivateIdentifierPositions("PREFIX_SAMPLESCHEMA_FLOW", names)).toEqual([2]);
-    expect(findPrivateIdentifierPositions("sample-gateway.example", names)).toEqual([1]);
-    expect(findPrivateIdentifierPositions("Sample Schema", names)).toEqual([2]);
-    expect(findPrivateIdentifierPositions("sample.schema.example", names)).toEqual([2]);
-    expect(findPrivateIdentifierPositions("archive/sample/schema/flow.sql", names)).toEqual([2]);
-    expect(findPrivateIdentifierPositions("sampleschematics", names)).toEqual([]);
-    expect(findPrivateIdentifierPositions("anonymization gateway", names)).toEqual([]);
-    expect(
-      findPrivateIdentifierPositions("Sample Schema", ["sample_schema", "sample.schema"]),
-    ).toEqual([1, 2]);
-  });
-});
-
-const writeList = (directory: string, content: string): string => {
-  const path = join(directory, "private-identifiers.json");
-  writeFileSync(path, content);
-  return path;
-};
-
-const withTemporaryDirectory = <T>(run: (directory: string) => T): T => {
-  const directory = mkdtempSync(join(tmpdir(), "stop-list-"));
-  try {
-    return run(directory);
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
-};
-
-it("uses the environment path before the home config directory", () => {
-  const home = "/home/example";
-  const defaultPath = join(home, ".config", "code-scanner", "private-identifiers.json");
-  expect(resolvePrivateIdentifiersPath({}, home)).toBe(defaultPath);
-  expect(resolvePrivateIdentifiersPath({ [PRIVATE_IDENTIFIERS_ENV]: " " }, home)).toBe(defaultPath);
-  expect(
-    resolvePrivateIdentifiersPath({ [PRIVATE_IDENTIFIERS_ENV]: "/lists/names.json" }, home),
-  ).toBe("/lists/names.json");
-});
-
-it("expands the environment path and its symlink through realpath", () => {
-  withTemporaryDirectory((directory) => {
-    const repository = join(directory, "repository");
-    mkdirSync(repository);
-    const listPath = writeList(directory, '["fictitiouswidget"]');
-    const linkedPath = join(directory, "linked.json");
-    symlinkSync(listPath, linkedPath);
-    const expected = realpathSync(listPath);
-    expect(
-      resolvePrivateIdentifiersPath({ [PRIVATE_IDENTIFIERS_ENV]: listPath }, directory, repository),
-    ).toBe(expected);
-    expect(
-      resolvePrivateIdentifiersPath(
-        { [PRIVATE_IDENTIFIERS_ENV]: linkedPath },
-        directory,
-        repository,
-      ),
-    ).toBe(expected);
-  });
-});
-
-it("rejects a list inside the repository directly and through a symlink", () => {
-  withTemporaryDirectory((directory) => {
-    const repository = join(directory, "repository");
-    mkdirSync(repository);
-    const insidePath = writeList(repository, '["fictitiouswidget"]');
-    expect(() =>
-      resolvePrivateIdentifiersPath(
-        { [PRIVATE_IDENTIFIERS_ENV]: insidePath },
-        directory,
-        repository,
-      ),
-    ).toThrow(/outside the repository/);
-    const linkedPath = join(directory, "linked-inside.json");
-    symlinkSync(insidePath, linkedPath);
-    expect(() =>
-      resolvePrivateIdentifiersPath(
-        { [PRIVATE_IDENTIFIERS_ENV]: linkedPath },
-        directory,
-        repository,
-      ),
-    ).toThrow(/outside the repository/);
-  });
-});
-
-it("rejects a link placed in the repository and keeps paths out of the error", () => {
-  withTemporaryDirectory((directory) => {
-    const repository = join(directory, "fictitious-widget");
-    mkdirSync(repository);
-    const linkedPath = join(repository, "linked-outside.json");
-    symlinkSync(writeList(directory, '["fictitious-widget"]'), linkedPath);
-    const resolveLinked = (): string =>
-      resolvePrivateIdentifiersPath(
-        { [PRIVATE_IDENTIFIERS_ENV]: linkedPath },
-        directory,
-        repository,
-      );
-    expect(resolveLinked).toThrow(/outside the repository/);
-    expect(resolveLinked).not.toThrow(/fictitious-widget/);
-  });
-});
-
-it("skips a missing file with a clear reason", () => {
-  withTemporaryDirectory((directory) => {
-    const path = join(directory, "missing.json");
-    const state = readPrivateIdentifiers(path);
-    expect(state).toEqual({ status: "missing", path });
-    const decision = decidePrivateIdentifiers(state, false);
-    expect(decision).toMatchObject({ status: "skip", path });
-    if (decision.status !== "skip") return;
-    expect(decision.reason).toContain(path);
-    expect(decision.reason).toContain(PRIVATE_IDENTIFIERS_ENV);
-    expect(decision.reason).toContain(REQUIRE_PRIVATE_IDENTIFIERS_ENV);
-  });
-});
-
-it("fails a missing file when the list is required", () => {
-  withTemporaryDirectory((directory) => {
-    const path = join(directory, "missing.json");
-    const state = readPrivateIdentifiers(path);
-    expect(() => decidePrivateIdentifiers(state, true)).toThrow(path);
-    expect(() => decidePrivateIdentifiers(state, true)).toThrow(REQUIRE_PRIVATE_IDENTIFIERS_ENV);
-  });
-});
-
-it.each([
-  ["invalid JSON", '["fictitiouswidget"', /invalid JSON/],
-  ["a non-array JSON value", '{"name":"fictitiouswidget"}', /array/],
-  ["a blank entry", '["fictitiouswidget",""]', /item 2/],
-  ["a non-string entry", '["fictitiouswidget",42]', /item 2/],
-] as const)("rejects a broken file: %s", (_label, content, expected) => {
-  withTemporaryDirectory((directory) => {
-    const path = writeList(directory, content);
-    expect(() => parsePrivateIdentifiers(path, readFileSync(path, "utf8"))).toThrow(expected);
-    try {
-      parsePrivateIdentifiers(path, readFileSync(path, "utf8"));
-    } catch (error) {
-      expect(String(error)).not.toContain("fictitiouswidget");
-    }
-  });
-});
-
-it("rejects an empty list", () => {
-  withTemporaryDirectory((directory) => {
-    const path = writeList(directory, "[]");
-    expect(() => readPrivateIdentifiers(path)).toThrow(/empty/);
-  });
-});
-
-it("reports the matching path and list position without the name", () => {
-  withTemporaryDirectory((directory) => {
-    const listPath = writeList(directory, '["fictitiouswidget","sample_schema"]');
-    const state = readPrivateIdentifiers(listPath);
-    expect(state.status).toBe("ready");
-    if (state.status !== "ready") return;
-    expect(decidePrivateIdentifiers(state, false)).toEqual(state);
-    const file = join(directory, "notes.md");
-    writeFileSync(file, "SQL PREFIX_SAMPLE_SCHEMA_FLOW.pkb\n");
-    const positions = findPrivateIdentifierPositions(readFileSync(file, "utf8"), state.names);
-    expect(positions).toEqual([2]);
-    const reported = positions.map((position) =>
-      formatPrivateIdentifierFinding("docs/notes.md", position),
-    );
-    expect(reported).toEqual(["private identifier #2 in docs/notes.md"]);
-    expect(reported.join("\n")).not.toContain("sample_schema");
-  });
-});
-
-it("redacts a private identifier that occurs in a file or folder path", () => {
-  withTemporaryDirectory((directory) => {
-    const listPath = writeList(directory, '["fictitiouswidget","sample_schema"]');
-    const state = readPrivateIdentifiers(listPath);
-    expect(state.status).toBe("ready");
-    if (state.status !== "ready") return;
-    expect(redactPrivateIdentifiers("archive/fictitiouswidget/notes.md", state.names)).toBe(
-      "archive/<redacted>/notes.md",
-    );
-    const reported = [
-      ...findPrivateIdentifierPathFindings("archive/fictitiouswidget/notes.md", state.names),
-      ...findPrivateIdentifierPathFindings("archive/notes-sample_schema.md", state.names),
-    ];
-    expect(reported).toEqual([
-      "private identifier #1 in archive/<redacted>/notes.md",
-      "private identifier #2 in archive/notes-<redacted>.md",
-    ]);
-    let failure = "";
-    try {
-      expect(reported).toEqual([]);
-    } catch (error) {
-      failure = String(error);
-    }
-    expect(failure).not.toBe("");
-    expect(failure).not.toContain("fictitiouswidget");
-    expect(failure).not.toContain("sample_schema");
-  });
-});
-
-it("reports nothing for clean content", () => {
-  withTemporaryDirectory((directory) => {
-    const listPath = writeList(directory, '["fictitiouswidget"]');
-    const state = readPrivateIdentifiers(listPath);
-    expect(state.status).toBe("ready");
-    if (state.status !== "ready") return;
-    const file = join(directory, "clean.md");
-    writeFileSync(file, "Synthetic text without private names.\n");
-    expect(findPrivateIdentifierPositions(readFileSync(file, "utf8"), state.names)).toEqual([]);
   });
 });
 

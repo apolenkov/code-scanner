@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path";
 
 import { describe, expect, test, vi } from "vitest";
 
+import { PRIVATE_IDENTIFIERS_ENV } from "../../release-archive/private-identifiers/private-identifiers.ts";
 import { runPushChecks } from "../check-push.ts";
 import { readWorktreeStatus, runGit } from "../git-context.ts";
 import type { CheckStep } from "../steps.ts";
@@ -382,6 +383,36 @@ describe("check:full without origin/main", { timeout: 30_000 }, () => {
         args: ["exec", "commitlint", "--last"],
       });
     } finally {
+      log.mockRestore();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("check:full private identifiers path", { timeout: 30_000 }, () => {
+  test("forwards the configured path to the test step", async () => {
+    const root = createNoOriginRepo();
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const previous = process.env[PRIVATE_IDENTIFIERS_ENV];
+    const path = "/lists/private names.json";
+    process.env[PRIVATE_IDENTIFIERS_ENV] = path;
+    try {
+      let stepEnv: Readonly<Record<string, string>> | undefined;
+      const code = await runPushChecks(root, ["--full"], {
+        run: (steps) => {
+          stepEnv = steps.find((step) => step.id === "test:ci")?.env;
+          return Promise.resolve({
+            passed: steps.map((step) => step.id),
+            failed: [],
+            skipped: [],
+          });
+        },
+      });
+      expect(code).toBe(0);
+      expect(stepEnv?.[PRIVATE_IDENTIFIERS_ENV]).toBe(path);
+    } finally {
+      if (previous === undefined) Reflect.deleteProperty(process.env, PRIVATE_IDENTIFIERS_ENV);
+      else process.env[PRIVATE_IDENTIFIERS_ENV] = previous;
       log.mockRestore();
       rmSync(root, { recursive: true, force: true });
     }

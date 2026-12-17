@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { PRIVATE_IDENTIFIERS_ENV } from "../release-archive/private-identifiers/private-identifiers.ts";
 import {
   findRoot,
   hasOriginMain,
@@ -111,6 +112,11 @@ const rejectPush = (message: string): number => {
 const shouldRequirePrivateIdentifiers = (): boolean =>
   existsSync(join(homedir(), ".config", "code-scanner"));
 
+const privateIdentifiersPath = (): string | undefined => {
+  const path = process.env[PRIVATE_IDENTIFIERS_ENV];
+  return path === undefined || path.trim() === "" ? undefined : path;
+};
+
 const worktreeProblem = (root: string): string | undefined => {
   const state = readWorktreeStatus(root);
   if (!state.ok) {
@@ -181,7 +187,11 @@ const targetIsMainFor = (
 
 const stepsForPlan = (root: string, plan: PushPlan): readonly CheckStep[] =>
   plan.kind === "full"
-    ? fullCheckSteps(shouldRequirePrivateIdentifiers(), hasOriginMain(root))
+    ? fullCheckSteps(
+        shouldRequirePrivateIdentifiers(),
+        hasOriginMain(root),
+        privateIdentifiersPath(),
+      )
     : plan.steps;
 
 export const runPushChecks = async (
