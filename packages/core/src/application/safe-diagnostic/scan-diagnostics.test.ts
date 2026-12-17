@@ -8,19 +8,18 @@
 import { describe, expect, it } from "vitest";
 
 import type { Detector, DetectorResult } from "../../index.js";
-import type { ScanConfig, ScanDeps } from "../scan-orchestrator/scan-orchestrator.js";
+import {
+  BASE_CONFIG as ORCH_BASE_CONFIG,
+  singleFileDeps,
+} from "../scan-orchestrator/scan-orchestrator.fixture.js";
+import type { ScanConfig } from "../scan-orchestrator/scan-orchestrator.js";
 import { runScan } from "../scan-orchestrator/scan-orchestrator.js";
 
 const SECRET = "AKIAIOSFODNN7EXAMPLE";
 
 const BASE_CONFIG: ScanConfig = {
-  targetDir: "/repo",
+  ...ORCH_BASE_CONFIG,
   streams: ["oss"],
-  maxFileBytes: 1024 * 1024,
-  concurrency: { files: 4, agw: 8, pi: 2, oss: 4 },
-  reveal: false,
-  cacheEnabled: true,
-  configHash: "cfg",
 };
 
 const detector = (behavior: () => DetectorResult | Promise<DetectorResult>): Detector => ({
@@ -29,32 +28,7 @@ const detector = (behavior: () => DetectorResult | Promise<DetectorResult>): Det
   scan: async () => behavior(),
 });
 
-const depsFor = (d: Detector): ScanDeps => ({
-  detectors: [d],
-  discovery: {
-    list: () => Promise.resolve([{ path: "a.ts", absPath: "/repo/a.ts", mode: 0o10_0644 }]),
-  },
-  fileSource: {
-    read: () =>
-      Promise.resolve({
-        ok: true as const,
-        item: {
-          path: "a.ts",
-          absPath: "/repo/a.ts",
-          sha256: "a".repeat(64),
-          sizeBytes: 1,
-          text: "x",
-        },
-      }),
-  },
-  cache: {
-    get: () => undefined,
-    set: () => undefined,
-    flush: () => Promise.resolve(),
-  },
-  now: () => 0,
-  monotonicNow: () => 0,
-});
+const depsFor = (d: Detector) => singleFileDeps(d);
 
 const ALLOWLISTED_ERROR_CODES = [
   "oss-gitleaks-exit",

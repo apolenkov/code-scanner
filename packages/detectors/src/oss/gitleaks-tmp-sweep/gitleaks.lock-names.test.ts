@@ -2,17 +2,11 @@
 // every name in the table must be staged under a readable name and the
 // finding must map back to the tracked path. Real binary only.
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { describe, expect, it } from "vitest";
 
-import { INTERNAL_DOMAIN_SEED } from "@codescan/core";
-import { describe, expect, it, onTestFinished } from "vitest";
-
-import { buildGitleaksConfig, DEFAULT_MARKERS } from "../corp-toml/corp-toml.js";
 import { resolveGitleaksBinary } from "../corp-toml/gitleaks-binary.js";
 import { stagedName } from "../gitleaks-stage-archive/gitleaks-stage-names.js";
-import { runGitleaksScan } from "./gitleaks.adapter.js";
+import { scanGitleaksFiles, secretOn } from "./gitleaks.adapter.fixture.js";
 
 const gitleaksBin = resolveGitleaksBinary();
 const KEY_LINE = `aws_access_key_id = "${["AKIA", "Q7XJ2MZP5TWN4HVB"].join("")}"\n`;
@@ -45,33 +39,11 @@ const NAMES: readonly string[] = [
   "db/DatabaseXrefactorlog",
 ];
 
-const scan = async (files: Readonly<Record<string, string | Buffer>>) => {
-  const repo = mkdtempSync(join(tmpdir(), "codescan-lock-names-"));
-  onTestFinished(() => {
-    rmSync(repo, { recursive: true, force: true });
-  });
-  Object.entries(files).forEach(([path, content]) => {
-    mkdirSync(dirname(join(repo, path)), { recursive: true });
-    writeFileSync(join(repo, path), content);
-  });
-  const result = await runGitleaksScan({
-    repoRoot: repo,
-    configToml: buildGitleaksConfig(INTERNAL_DOMAIN_SEED, DEFAULT_MARKERS),
-    trackedPaths: new Set(Object.keys(files)),
+const scan = (files: Readonly<Record<string, string | Buffer>>) =>
+  scanGitleaksFiles(files, {
+    prefix: "codescan-lock-names-",
     ...(gitleaksBin === undefined ? {} : { binaryPath: gitleaksBin.path }),
   });
-  if (!result.ok) throw new Error(result.code);
-  return (path: string) =>
-    (result.byFile.get(path) ?? []).map(({ kind, startLine }) => ({
-      kind,
-      startLine,
-    }));
-};
-
-const secretOn = (startLine: number) => ({
-  kind: "credential-secret",
-  startLine,
-});
 
 const filesFrom = (paths: readonly string[]): Record<string, string> =>
   Object.fromEntries(paths.map((path, index) => [path, `# ${String(index)}\n${KEY_LINE}`]));

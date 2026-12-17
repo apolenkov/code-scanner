@@ -8,6 +8,7 @@ import { openHistory } from "@codescan/history";
 
 import type { BuiltDetectors, DetectorsInput } from "../../../stream-activity/wire-detectors.js";
 import { setField } from "../../../test-utils/async-fixture/mutable-fixture.js";
+import { createUiHttpClient } from "../../../test-utils/ui-api/ui-http.fixture.js";
 import {
   createMutableArray,
   createMutableSet,
@@ -26,11 +27,10 @@ const POLL_MS = 25;
 
 const GIT_COMMAND = "/usr/bin/git";
 
-export const AUTH_HEADERS = {
-  "content-type": "application/json",
-  "x-codescan-request": "1",
-  "x-codescan-token": TOKEN,
-};
+const httpClient = createUiHttpClient(TOKEN);
+
+export const AUTH_HEADERS = httpClient.authHeaders;
+export const { get, post } = httpClient;
 
 export const roots = createMutableArray<string>();
 
@@ -193,25 +193,6 @@ export const harness = async (
   const port = await startUiServer(root, manager, store);
   return { repo, store, manager, port };
 };
-
-export const post = (
-  ...[port, path, body, headers = AUTH_HEADERS]: [
-    port: number,
-    path: string,
-    body: unknown,
-    headers?: Record<string, string>,
-  ]
-): Promise<Response> =>
-  fetch(`http://127.0.0.1:${String(port)}${path}`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(body),
-  });
-
-export const get = (port: number, path: string): Promise<Response> =>
-  fetch(`http://127.0.0.1:${String(port)}${path}`, {
-    headers: { "x-codescan-token": TOKEN },
-  });
 
 export const waitFor = async (what: string, check: () => boolean): Promise<void> => {
   const deadline = Date.now() + SCAN_TIMEOUT_MS;

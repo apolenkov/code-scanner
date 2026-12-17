@@ -1,4 +1,3 @@
-import type * as nodeFsPromises from "node:fs/promises";
 import { mkdir, mkdtemp, realpath, rename, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -6,34 +5,19 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createStateCell, setCell } from "../../scan-command/state-cell.js";
-import { setField } from "../../test-utils/async-fixture/mutable-fixture.js";
+import { setRealpathSwap } from "../../test-utils/async-fixture/realpath-race.fixture.js";
 import { listUiDirectories } from "./fs.js";
 
-const fsMock = vi.hoisted(() => ({
-  swap: undefined as { readonly at: string; readonly run: () => Promise<void> } | undefined,
-}));
-
-vi.mock("node:fs/promises", async (importOriginal) => {
-  const mod = await importOriginal<typeof nodeFsPromises>();
-  const wrapped = async (
-    path: Parameters<typeof mod.realpath>[0],
-    options?: Parameters<typeof mod.realpath>[1],
-  ) => {
-    const resolved = await mod.realpath(path, options);
-    const swap = fsMock.swap;
-    if (String(path) === swap?.at) {
-      setField(fsMock, "swap", undefined);
-      await swap.run();
-    }
-    return resolved;
-  };
-  return { ...mod, realpath: wrapped };
-});
+vi.mock("node:fs/promises", async (importOriginal) =>
+  (await import("../../test-utils/async-fixture/realpath-race.fixture.js")).wrapRealpathRace(
+    importOriginal,
+  ),
+);
 
 const sandbox = createStateCell("");
 
 afterEach(async () => {
-  setField(fsMock, "swap", undefined);
+  setRealpathSwap(undefined);
   if (sandbox.get() !== "") {
     await rm(sandbox.get(), { recursive: true, force: true });
     setCell(sandbox, "");
@@ -53,7 +37,7 @@ describe("folder browser entry containment during enumeration", () => {
       await mkdir(join(target, ".git"), { recursive: true });
       // Resolution reports the original directory, but subsequent metadata
       // reads see the replacement. Keep the symlink in place after the read.
-      setField(fsMock, "swap", {
+      setRealpathSwap({
         at: repo,
         run: async () => {
           await rename(repo, join(sandbox.get(), "original"));

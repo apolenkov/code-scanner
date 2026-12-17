@@ -16,6 +16,22 @@ const probeDeps = (env: NodeJS.ProcessEnv) => ({
   exists: () => Promise.resolve(true),
 });
 
+const checkWithMissingPi = async (env: NodeJS.ProcessEnv) => {
+  const checker = createStreamChecker(env, {
+    ...probeDeps({}),
+    exec: (cmd: string) =>
+      cmd === "pi"
+        ? Promise.resolve({
+            ok: false as const,
+            reason: "not-found" as const,
+            detail: "pi not found",
+          })
+        : Promise.resolve({ ok: true as const }),
+  });
+  const { options } = await checker.check();
+  return { options, pi: options.find((o) => o.id === "pi") };
+};
+
 describe("createStreamChecker — unavailable AGW configuration", () => {
   it("marks missing keys unavailable without leaking values", async () => {
     const checker = createStreamChecker({}, probeDeps({}));
@@ -50,22 +66,7 @@ describe("createStreamChecker — unavailable AGW configuration", () => {
 
 describe("createStreamChecker — execution hints", () => {
   it("keeps the terminal-only --streams oss hint out of dashboard verdicts", async () => {
-    const checker = createStreamChecker(
-      {},
-      {
-        ...probeDeps({}),
-        exec: (cmd: string) =>
-          cmd === "pi"
-            ? Promise.resolve({
-                ok: false as const,
-                reason: "not-found" as const,
-                detail: "pi not found",
-              })
-            : Promise.resolve({ ok: true as const }),
-      },
-    );
-    const { options } = await checker.check();
-    const pi = options.find((o) => o.id === "pi");
+    const { options, pi } = await checkWithMissingPi({});
     expect(pi?.preflight?.ok).toBe(false);
     expect(JSON.stringify(options)).not.toContain("--streams oss");
   });
@@ -251,22 +252,7 @@ describe("createStreamChecker — Pi preflight", () => {
   });
 
   it("marks Pi unavailable when the binary is missing", async () => {
-    const checker = createStreamChecker(
-      { LLM_API_KEY: "d" },
-      {
-        ...probeDeps({}),
-        exec: (cmd: string) =>
-          cmd === "pi"
-            ? Promise.resolve({
-                ok: false as const,
-                reason: "not-found" as const,
-                detail: "pi not found",
-              })
-            : Promise.resolve({ ok: true as const }),
-      },
-    );
-    const { options } = await checker.check();
-    const pi = options.find((o) => o.id === "pi");
+    const { pi } = await checkWithMissingPi({ LLM_API_KEY: "d" });
     expect(pi?.preflight?.ok).toBe(false);
     expect(pi?.preflight?.state).toBe("unavailable");
   });

@@ -1,6 +1,6 @@
 // Tests for summary.json construction, counts and Pi metadata passthrough.
-import type { FileVerdict, PiCoverageSummary, PiReportData, ScanOutcome } from "@codescan/core";
-import { normalizeFinding } from "@codescan/core";
+import type { FileVerdict, PiCoverageSummary, ScanOutcome } from "@codescan/core";
+import { normalizeFinding, piDisabledReport } from "@codescan/core";
 import { describe, expect, it } from "vitest";
 
 import { buildSummary } from "./summary.js";
@@ -15,19 +15,7 @@ const coverage = {
 
 /** Pi-disabled run: zero eligibility counters and the mandated null
  * provenance — the caller states this, the summary passes it through. */
-const PI_DISABLED: PiReportData = {
-  piCoverage: {
-    mode: "full",
-    eligible: 0,
-    selected: 0,
-    checked: 0,
-    notSelected: 0,
-    errors: 0,
-    technicalSkipped: 0,
-    calls: 0,
-  },
-  piProvenance: null,
-};
+const PI_DISABLED = piDisabledReport();
 
 const outcome: ScanOutcome = {
   findings: [],
