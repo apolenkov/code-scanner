@@ -1,4 +1,5 @@
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import type * as nodeFsPromises from "node:fs/promises";
 import { chmod } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,12 +9,11 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { ensureCacheDir, warnOnce } from "./cache-disk.js";
 
 vi.mock("node:fs/promises", async (importOriginal) => {
-  const real = await importOriginal<typeof import("node:fs/promises")>();
+  const real = await importOriginal<typeof nodeFsPromises>();
   return { ...real, chmod: vi.fn(real.chmod) };
 });
 
-const realChmod = (await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises"))
-  .chmod;
+const realChmod = (await vi.importActual<typeof nodeFsPromises>("node:fs/promises")).chmod;
 
 afterEach(() => {
   vi.mocked(chmod).mockImplementation(realChmod);

@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import type * as nodeFs from "node:fs";
 import {
   chmodSync,
   existsSync,
@@ -26,7 +27,7 @@ import {
 const fsSpy = vi.hoisted(() => ({ rmOptions: vi.fn() }));
 
 vi.mock("node:fs", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("node:fs")>();
+  const actual = await importOriginal<typeof nodeFs>();
   return {
     ...actual,
     rmSync: ((path: string, options?: unknown) => {

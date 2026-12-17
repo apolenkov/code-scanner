@@ -1,5 +1,10 @@
 // One source of the full check composition and shared fast-check definitions.
 // `check:full` and the safe fallback of `check:push` execute this list.
+import {
+  PRIVATE_IDENTIFIERS_ENV,
+  REQUIRE_PRIVATE_IDENTIFIERS_ENV,
+} from "../release-archive/private-identifiers/private-identifiers.ts";
+
 export interface CheckStep {
   readonly id: string;
   readonly command: string;
@@ -119,20 +124,26 @@ const withOriginMainRange = (
 const withPrivateIdentifiers = (
   steps: readonly CheckStep[],
   requirePrivateIdentifiers: boolean,
+  privateIdentifiersPath?: string,
 ): readonly CheckStep[] => {
-  if (!requirePrivateIdentifiers) return steps;
+  const env: Record<string, string> = {};
+  if (requirePrivateIdentifiers) env[REQUIRE_PRIVATE_IDENTIFIERS_ENV] = "1";
+  if (privateIdentifiersPath !== undefined && privateIdentifiersPath.trim() !== "") {
+    env[PRIVATE_IDENTIFIERS_ENV] = privateIdentifiersPath;
+  }
+  if (Object.keys(env).length === 0) return steps;
   return steps.map((step) =>
-    step.id === "test:ci"
-      ? { ...step, env: { ...step.env, CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS: "1" } }
-      : step,
+    step.id === "test:ci" ? { ...step, env: { ...step.env, ...env } } : step,
   );
 };
 
 export const fullCheckSteps = (
   requirePrivateIdentifiers: boolean,
   originMainAvailable = true,
+  privateIdentifiersPath?: string,
 ): readonly CheckStep[] =>
   withPrivateIdentifiers(
     withOriginMainRange(FULL_CHECK_STEPS, originMainAvailable),
     requirePrivateIdentifiers,
+    privateIdentifiersPath,
   );

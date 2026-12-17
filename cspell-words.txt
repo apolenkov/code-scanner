@@ -58,6 +58,7 @@ fstat
 fstats
 fulcio
 fullwidth
+gfm
 ghp
 giga
 gitlink

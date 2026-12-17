@@ -14,7 +14,7 @@ const DEPTH_EXCEEDED_MARK = "skipping archive: exceeds max archive depth";
 const ERR_LINE = /(?:^|\s)ERR(?:\s|$)/u;
 const COPY_FAILED_MARK = "could not copy archive file";
 
-const ANSI = /\u001B\[[\d;]*m/gu;
+const ANSI = new RegExp(String.raw`\x1B\[[\d;]*m`, "gu");
 
 /** Removes the ANSI colours gitleaks may put around log fields. */
 export const stripAnsi = (text: string): string => text.replaceAll(ANSI, "");

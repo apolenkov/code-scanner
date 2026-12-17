@@ -1,5 +1,7 @@
 import type { Linter } from "eslint";
 
+import { namedColorRestriction } from "./core.ts";
+
 // Mocked adapters load after their doubles are installed or refer to external types.
 export const detectorImportTests = [
   "packages/detectors/src/agw/agw-transport/agw.detector.test.ts",
@@ -60,7 +62,7 @@ export const importExpressionConfig: Linter.Config[] = [
   {
     files: ["packages/detectors/**/*.{ts,tsx}"],
     rules: {
-      "no-restricted-syntax": ["error", relativeDetectorTypeRestriction],
+      "no-restricted-syntax": ["error", namedColorRestriction, relativeDetectorTypeRestriction],
     },
   },
   // The normal and guard passes both disable inline configuration, so the
@@ -68,13 +70,13 @@ export const importExpressionConfig: Linter.Config[] = [
   {
     files: ["apps/cli/src/{central,pi}/**/*.ts"],
     rules: {
-      "no-restricted-syntax": ["error", ...cliImportFormRestrictions],
+      "no-restricted-syntax": ["error", namedColorRestriction, ...cliImportFormRestrictions],
     },
   },
   {
     files: ["packages/core/src/{domain,application}/**/*.ts"],
     rules: {
-      "no-restricted-syntax": ["error", ...importExpressionRestrictions],
+      "no-restricted-syntax": ["error", namedColorRestriction, ...importExpressionRestrictions],
     },
   },
   {
@@ -82,7 +84,7 @@ export const importExpressionConfig: Linter.Config[] = [
     // These mocks load modules after installing doubles or use external type queries.
     ignores: detectorImportTests,
     rules: {
-      "no-restricted-syntax": ["error", ...importExpressionRestrictions],
+      "no-restricted-syntax": ["error", namedColorRestriction, ...importExpressionRestrictions],
     },
   },
 ];

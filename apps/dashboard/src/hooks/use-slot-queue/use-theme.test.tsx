@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useTheme } from "./use-theme.js";
 
 const THEME_ATTRIBUTE = "data-theme";
+const LIGHT_THEME_COLOR = "#f6f5f2";
+const DARK_THEME_COLOR = "#15171c";
 
 const testCase1 = (): void => {
   vi.spyOn(window.localStorage, "getItem").mockImplementation(() => {
@@ -33,19 +35,19 @@ const addThemeMeta = (media: string, content: string): void => {
 };
 
 const testCase3 = (): void => {
-  addThemeMeta("(prefers-color-scheme: light)", "#f6f5f2");
-  addThemeMeta("(prefers-color-scheme: dark)", "#15171c");
+  addThemeMeta("(prefers-color-scheme: light)", LIGHT_THEME_COLOR);
+  addThemeMeta("(prefers-color-scheme: dark)", DARK_THEME_COLOR);
   const { result } = renderTheme(false);
   act(() => result.current.setChoice("dark"));
   const colors = [...document.querySelectorAll("meta[name=theme-color]")].map((meta) =>
     meta.getAttribute("content"),
   );
-  expect(colors).toEqual(["#15171c", "#15171c"]);
+  expect(colors).toEqual([DARK_THEME_COLOR, DARK_THEME_COLOR]);
   act(() => result.current.setChoice("system"));
   const restored = [...document.querySelectorAll("meta[name=theme-color]")].map((meta) =>
     meta.getAttribute("content"),
   );
-  expect(restored).toEqual(["#f6f5f2", "#15171c"]);
+  expect(restored).toEqual([LIGHT_THEME_COLOR, DARK_THEME_COLOR]);
 };
 
 const testCase4 = (): void => {

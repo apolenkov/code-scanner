@@ -3,7 +3,7 @@
  * through a deferred value so typing never blocks the list. */
 
 import type { TreeState } from "../../../hooks/use-slot-queue/use-tree-state.js";
-import { buildFileTree } from "../../../model/file-adapter/file-tree.js";
+import type { buildFileTree } from "../../../model/file-adapter/file-tree.js";
 import type { FailedTool, TreeFilter } from "../../../model/tools-summary/tree-visible.js";
 import { useTreeModel } from "../tool-chips/tree-hooks.js";
 import { ReadyPane } from "./tree-ready.js";

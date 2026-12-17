@@ -13,7 +13,7 @@ import {
 } from "../../api/api-context/dashboard-api.js";
 import { fetchAllPages } from "../../api/http-api/paging.js";
 import type { ApiFileRow } from "../../api/types.js";
-import { toViewerFileVerdicts } from "../../model/file-adapter/file-adapter.js";
+import type { toViewerFileVerdicts } from "../../model/file-adapter/file-adapter.js";
 
 export interface CatalogData {
   readonly findings: Awaited<ReturnType<DashboardApi["findings"]>>["items"];

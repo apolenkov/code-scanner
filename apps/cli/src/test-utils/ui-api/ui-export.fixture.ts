@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import type { DetectorId, Finding, GroupCompleted, PiFindingReview } from "@codescan/core";
+import type { DetectorId, FileRef, Finding, GroupCompleted, PiFindingReview } from "@codescan/core";
 import type { ScanRequestSnapshot } from "@codescan/history";
 import { defaultHistoryPath, openHistory } from "@codescan/history";
 import { vi } from "vitest";
@@ -135,10 +135,7 @@ const evidenceFields = (evidence: RecordGroupEvidence): Partial<GroupCompleted["
 const fileRefFor = (
   path: string,
   contentHash: string,
-): Pick<
-  import("@codescan/core").FileRef,
-  "path" | "absPath" | "mode" | "sha256" | "sizeBytes"
-> => ({
+): Pick<FileRef, "path" | "absPath" | "mode" | "sha256" | "sizeBytes"> => ({
   path,
   absPath: `/repo/${path}`,
   mode: 0o10_0644,

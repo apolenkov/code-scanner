@@ -1,6 +1,8 @@
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 
+import type * as codescanCore from "@codescan/core";
+import type * as codescanReport from "@codescan/report";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { setField } from "../test-utils/async-fixture/mutable-fixture.js";
@@ -32,7 +34,7 @@ import {
 } from "./run-report-test/run-report-setup.fixture.js";
 
 vi.mock("@codescan/core", async () => {
-  const actual = await vi.importActual<typeof import("@codescan/core")>("@codescan/core");
+  const actual = await vi.importActual<typeof codescanCore>("@codescan/core");
   return {
     ...actual,
     runScan: (config: unknown) => {
@@ -43,7 +45,7 @@ vi.mock("@codescan/core", async () => {
 });
 
 vi.mock("@codescan/report", async () => {
-  const actual = await vi.importActual<typeof import("@codescan/report")>("@codescan/report");
+  const actual = await vi.importActual<typeof codescanReport>("@codescan/report");
   return {
     ...actual,
     writeReport: (...args: Parameters<typeof actual.writeReport>) => {

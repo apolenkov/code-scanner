@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { DetectorInput, OssTool } from "@codescan/core";
+import type * as codescanDetectors from "@codescan/detectors";
 import * as detectorExports from "@codescan/detectors";
 import { describe, expect, it, vi } from "vitest";
 
@@ -20,7 +21,7 @@ const detectorsMock = vi.hoisted(() => ({
 }));
 
 vi.mock("@codescan/detectors", async (importOriginal) => {
-  const mod = await importOriginal<typeof import("@codescan/detectors")>();
+  const mod = await importOriginal<typeof codescanDetectors>();
   detectorsMock.createPiDetector.mockImplementation(mod.createPiDetector);
   detectorsMock.createOssDetector.mockImplementation(mod.createOssDetector);
   detectorsMock.createAgwDetector.mockImplementation(mod.createAgwDetector);

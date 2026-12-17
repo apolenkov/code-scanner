@@ -1,3 +1,4 @@
+import type * as nodeFsPromises from "node:fs/promises";
 import { chmod, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -13,7 +14,7 @@ import { createUiRunManager } from "../resume/run-manager.js";
 import { createUiCacheDeps } from "./cache-warning.js";
 
 vi.mock("node:fs/promises", async (importOriginal) => {
-  const real = await importOriginal<typeof import("node:fs/promises")>();
+  const real = await importOriginal<typeof nodeFsPromises>();
   return { ...real, chmod: vi.fn(real.chmod) };
 });
 
@@ -36,7 +37,7 @@ afterEach(async () => {
 });
 
 const failChmodUnder = async (cacheDir: string): Promise<void> => {
-  const real = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+  const real = await vi.importActual<typeof nodeFsPromises>("node:fs/promises");
   vi.mocked(chmod).mockImplementation((path, mode) =>
     typeof path === "string" && path.startsWith(cacheDir)
       ? Promise.reject(
@@ -49,7 +50,7 @@ const failChmodUnder = async (cacheDir: string): Promise<void> => {
 };
 
 const mockChmodFailureAt = async (cacheDir: string, code: string): Promise<void> => {
-  const real = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+  const real = await vi.importActual<typeof nodeFsPromises>("node:fs/promises");
   vi.mocked(chmod).mockImplementation((path, mode) =>
     path === cacheDir
       ? Promise.reject(Object.assign(new Error("synthetic-private-error"), { code }))

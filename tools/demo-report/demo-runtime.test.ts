@@ -1,5 +1,7 @@
 // Tests for demo preflight, environment and scan execution.
+import type * as nodeChildProcess from "node:child_process";
 import { EventEmitter } from "node:events";
+import type * as nodeFsPromises from "node:fs/promises";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,11 +17,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("node:child_process", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("node:child_process")>()),
+  ...(await importOriginal<typeof nodeChildProcess>()),
   spawn: mocks.spawn,
 }));
 vi.mock("node:fs/promises", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("node:fs/promises")>()),
+  ...(await importOriginal<typeof nodeFsPromises>()),
   access: mocks.access,
 }));
 vi.mock("@codescan/core", () => ({

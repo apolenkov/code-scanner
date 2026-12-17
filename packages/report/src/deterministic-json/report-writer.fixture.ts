@@ -1,4 +1,5 @@
 // Shared report-writer test fixtures and temp-directory lifecycle helpers.
+import type * as nodeFsPromises from "node:fs/promises";
 import { mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,7 +10,7 @@ import { afterEach, onTestFinished, vi } from "vitest";
 
 import type { buildSummary } from "../sarif/summary.js";
 
-const actualFs = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+const actualFs = await vi.importActual<typeof nodeFsPromises>("node:fs/promises");
 export const realWriteFile = actualFs.writeFile;
 export const realRename = actualFs.rename;
 

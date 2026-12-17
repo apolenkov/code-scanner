@@ -1,3 +1,4 @@
+import type * as codescanCore from "@codescan/core";
 import type { ScanDeps } from "@codescan/core";
 import type { HistoryStore } from "@codescan/history";
 import { describe, expect, it, vi } from "vitest";
@@ -12,7 +13,7 @@ import { createLocalJob, executeUiJob, type LocalJob } from "./job.js";
 const coreMock = vi.hoisted(() => ({ runScan: vi.fn() }));
 
 vi.mock("@codescan/core", async (importOriginal) => {
-  const mod = await importOriginal<typeof import("@codescan/core")>();
+  const mod = await importOriginal<typeof codescanCore>();
   coreMock.runScan.mockImplementation(mod.runScan);
   return { ...mod, runScan: coreMock.runScan };
 });

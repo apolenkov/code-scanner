@@ -1,5 +1,6 @@
 import type { Linter } from "eslint";
 
+import { namedColorRestriction } from "./core.ts";
 import {
   cliImportFormRestrictions,
   detectorImportTests,
@@ -65,7 +66,12 @@ export const immutabilityConfig: Linter.Config[] = [
   {
     files: ["apps/*/src/**/*.{ts,tsx}", "packages/*/src/**/*.{ts,tsx}"],
     rules: {
-      "no-restricted-syntax": ["error", mutableBindingRestriction, ...accumulatorCopySelectors],
+      "no-restricted-syntax": [
+        "error",
+        namedColorRestriction,
+        mutableBindingRestriction,
+        ...accumulatorCopySelectors,
+      ],
     },
   },
   // Preserve the relative type import guard when the generic syntax rule replaces it.
@@ -74,6 +80,7 @@ export const immutabilityConfig: Linter.Config[] = [
     rules: {
       "no-restricted-syntax": [
         "error",
+        namedColorRestriction,
         mutableBindingRestriction,
         relativeDetectorTypeRestriction,
         ...accumulatorCopySelectors,
@@ -88,6 +95,7 @@ export const immutabilityConfig: Linter.Config[] = [
     rules: {
       "no-restricted-syntax": [
         "error",
+        namedColorRestriction,
         mutableBindingRestriction,
         ...importExpressionRestrictions,
         ...accumulatorCopySelectors,
@@ -99,6 +107,7 @@ export const immutabilityConfig: Linter.Config[] = [
     rules: {
       "no-restricted-syntax": [
         "error",
+        namedColorRestriction,
         mutableBindingRestriction,
         ...cliImportFormRestrictions,
         ...accumulatorCopySelectors,
@@ -109,7 +118,7 @@ export const immutabilityConfig: Linter.Config[] = [
   {
     files: ["tools/**/*.ts", "eslint-config/*.ts"],
     rules: {
-      "no-restricted-syntax": ["error", ...accumulatorCopySelectors],
+      "no-restricted-syntax": ["error", namedColorRestriction, ...accumulatorCopySelectors],
     },
   },
 ];

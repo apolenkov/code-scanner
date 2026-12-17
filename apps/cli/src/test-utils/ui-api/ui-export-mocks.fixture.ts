@@ -1,9 +1,11 @@
+import type * as codescanReport from "@codescan/report";
+
 export const reportControl = { failAfterWrite: false };
 
 export const reportMock = async (
   importOriginal: <M = unknown>() => Promise<M>,
 ): Promise<Record<string, unknown>> => {
-  const actual = await importOriginal<typeof import("@codescan/report")>();
+  const actual = await importOriginal<typeof codescanReport>();
   return {
     ...actual,
     writeReport: async (...args: Parameters<typeof actual.writeReport>) => {

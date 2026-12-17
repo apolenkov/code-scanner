@@ -1,7 +1,7 @@
 import type { StreamOption } from "../../api/types.js";
 import type { StreamSelection } from "../../components/scan-facts/stream-checkboxes.js";
 import { StreamCheckboxes } from "../../components/scan-facts/stream-checkboxes.js";
-import { useScanForm } from "../../hooks/use-scan-detail/use-scan-form.js";
+import type { useScanForm } from "../../hooks/use-scan-detail/use-scan-form.js";
 import { availableOssTools } from "../../model/scan-request/scan-request.js";
 
 /** Leading characters of a scan id shown in notes. */

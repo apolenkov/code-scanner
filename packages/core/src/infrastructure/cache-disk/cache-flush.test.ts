@@ -3,6 +3,7 @@
 // flush keeps its batch dirty for retry instead of being cleared.
 
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import type * as nodeFsPromises from "node:fs/promises";
 import { open, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,11 +15,11 @@ import { normalizeFinding } from "../../application/fusion.service.js";
 import { createFileCacheStore } from "./cache.adapter.js";
 
 vi.mock("node:fs/promises", async (importOriginal) => {
-  const real = await importOriginal<typeof import("node:fs/promises")>();
+  const real = await importOriginal<typeof nodeFsPromises>();
   return { ...real, open: vi.fn(real.open), writeFile: vi.fn(real.writeFile) };
 });
 
-const realFs = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+const realFs = await vi.importActual<typeof nodeFsPromises>("node:fs/promises");
 const realOpen = realFs.open;
 const realWriteFile = realFs.writeFile;
 

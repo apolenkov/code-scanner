@@ -1,3 +1,4 @@
+import type * as nodeFsPromises from "node:fs/promises";
 import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,7 +13,7 @@ import { listUiDirectories } from "./fs.js";
 const realpathCalls = vi.hoisted(() => ({ count: 0 }));
 
 vi.mock("node:fs/promises", async (importOriginal) => {
-  const mod = await importOriginal<typeof import("node:fs/promises")>();
+  const mod = await importOriginal<typeof nodeFsPromises>();
   const counted = async (
     path: Parameters<typeof mod.realpath>[0],
     options?: Parameters<typeof mod.realpath>[1],

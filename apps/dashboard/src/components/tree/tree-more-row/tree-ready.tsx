@@ -2,7 +2,7 @@
  * tree-pane.tsx to stay in lint budget. */
 
 import type { TreeState } from "../../../hooks/use-slot-queue/use-tree-state.js";
-import { buildFileTree } from "../../../model/file-adapter/file-tree.js";
+import type { buildFileTree } from "../../../model/file-adapter/file-tree.js";
 import type { FailedTool, TreeFilter } from "../../../model/tools-summary/tree-visible.js";
 import { TreeContent } from "../tool-chips/tree-content.js";
 import { usePaneFilters, useReadyExtras } from "../tool-chips/tree-hooks.js";

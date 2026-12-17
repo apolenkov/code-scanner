@@ -1,6 +1,7 @@
 import { rmSync } from "node:fs";
 
 import type { DetectorId } from "@codescan/core";
+import type * as codescanDetectors from "@codescan/detectors";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { forEachSequential } from "../../test-utils/async-fixture/async-fixture.js";
@@ -31,7 +32,7 @@ import {
 } from "./gate-control-test/scenarios.fixture.js";
 
 vi.mock("@codescan/detectors", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@codescan/detectors")>()),
+  ...(await importOriginal<typeof codescanDetectors>()),
   defaultWorkerCount: () => 4,
 }));
 

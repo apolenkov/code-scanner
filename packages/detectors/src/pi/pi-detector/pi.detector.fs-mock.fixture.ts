@@ -2,6 +2,8 @@
 // real module; `mkdtemp` is only counted (pre-abort must not even create
 // the profile dir) and `rm` can be forced to fail (cleanup must not
 // mask the primary result).
+import type * as nodeFsPromises from "node:fs/promises";
+
 import { vi } from "vitest";
 
 const mkdtempRecorder = vi.fn<(prefix: unknown) => void>(() => undefined);
@@ -30,7 +32,7 @@ export const fsPromisesMock = {
 export const mockNodeFsPromises = async (
   importOriginal: <T>() => Promise<T>,
 ): Promise<Record<string, unknown>> => {
-  const mod = await importOriginal<typeof import("node:fs/promises")>();
+  const mod = await importOriginal<typeof nodeFsPromises>();
   realRm.mockImplementation((path, options) => mod.rm(path, { ...options, force: true }));
   return {
     ...mod,
