@@ -67,18 +67,26 @@ export const resolvePrivateIdentifiersPath = (
   repositoryRoot: string = REPOSITORY_ROOT,
 ): string => resolvePrivateIdentifiersLocation(env, home, repositoryRoot).path;
 
-const parseJson = (raw: string, source: string): unknown => {
+const formatError = (detail: string): TypeError =>
+  new TypeError(
+    `private identifiers list has invalid format: ${detail}; check ${PRIVATE_IDENTIFIERS_ENV}`,
+  );
+
+const emptyListError = (): TypeError =>
+  new TypeError(`private identifier list is empty; check ${PRIVATE_IDENTIFIERS_ENV}`);
+
+const parseJson = (raw: string): unknown => {
   try {
     const parsed: unknown = JSON.parse(raw);
     return parsed;
   } catch {
-    throw new TypeError(`${source}: invalid JSON`);
+    throw formatError("invalid JSON");
   }
 };
 
-const parseEntry = (value: unknown, index: number, source: string): string => {
+const parseEntry = (value: unknown, index: number): string => {
   if (typeof value !== "string" || value.trim() === "") {
-    throw new TypeError(`${source}: item ${String(index + 1)} must be a non-empty string`);
+    throw formatError(`item ${String(index + 1)} must be a non-empty string`);
   }
   return value.toLowerCase();
 };
@@ -87,14 +95,14 @@ export type PrivateIdentifiersState =
   | { readonly status: "missing"; readonly path: string; readonly explicit?: boolean }
   | { readonly status: "ready"; readonly path: string; readonly names: readonly string[] };
 
-const parseList = (raw: string, path: string): readonly string[] => {
-  if (raw.trim() === "") throw new TypeError(`${path}: private identifier list is empty`);
-  const parsed = parseJson(raw, path);
+const parseList = (raw: string): readonly string[] => {
+  if (raw.trim() === "") throw emptyListError();
+  const parsed = parseJson(raw);
   if (!Array.isArray(parsed)) {
-    throw new TypeError(`${path}: expected an array of non-empty strings`);
+    throw formatError("expected an array of non-empty strings");
   }
-  if (parsed.length === 0) throw new TypeError(`${path}: private identifier list is empty`);
-  return parsed.map((value: unknown, index) => parseEntry(value, index, path));
+  if (parsed.length === 0) throw emptyListError();
+  return parsed.map((value: unknown, index) => parseEntry(value, index));
 };
 
 /** Pure list read: undefined content is a missing file, broken content throws. */
@@ -106,7 +114,7 @@ export const parsePrivateIdentifiers = (
   if (raw === undefined) {
     return explicit ? { status: "missing", path, explicit: true } : { status: "missing", path };
   }
-  return { status: "ready", path, names: parseList(raw, path) };
+  return { status: "ready", path, names: parseList(raw) };
 };
 
 export type PrivateIdentifiersDecision =
@@ -118,13 +126,12 @@ const missingListError = (
 ): Error => {
   if (state.explicit === true) {
     return new Error(
-      `private identifiers list not found at ${state.path}; ` +
-        `${PRIVATE_IDENTIFIERS_ENV} points to a missing file`,
+      `private identifiers list not found; ${PRIVATE_IDENTIFIERS_ENV} points to a missing file`,
     );
   }
   return new Error(
-    `private identifiers list not found at ${state.path}; ` +
-      `${REQUIRE_PRIVATE_IDENTIFIERS_ENV}=1 requires it`,
+    `private identifiers list not found; check ${PRIVATE_IDENTIFIERS_ENV} ` +
+      `(${REQUIRE_PRIVATE_IDENTIFIERS_ENV}=1 requires it)`,
   );
 };
 
@@ -138,7 +145,7 @@ export const decidePrivateIdentifiers = (
     status: "skip",
     path: state.path,
     reason:
-      `private identifiers list not found at ${state.path}; skipped ` +
+      `private identifiers list not found; skipped ` +
       `(set ${PRIVATE_IDENTIFIERS_ENV} to its path or ${REQUIRE_PRIVATE_IDENTIFIERS_ENV}=1 to fail)`,
   };
 };
@@ -148,7 +155,9 @@ const readListContent = (path: string): string | undefined => {
   try {
     return readFileSync(path, "utf8");
   } catch {
-    throw new TypeError(`${path}: private identifier list cannot be read`);
+    throw new TypeError(
+      `private identifiers list cannot be read; check ${PRIVATE_IDENTIFIERS_ENV}`,
+    );
   }
 };
 
