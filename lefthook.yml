@@ -1,6 +1,9 @@
 pre-commit:
   parallel: true
   jobs:
+    - name: standards
+      # Hash-pinned copy of the shared code standard; fails when standards/ drifts from version.json.
+      run: pnpm run standards:verify
     - name: format
       run: pnpm exec prettier --check --ignore-unknown {staged_files}
     # Both `pnpm lint` passes: the regular one and the suppression guard.
@@ -23,6 +26,10 @@ commit-msg:
       run: pnpm exec commitlint --edit {1}
 pre-push:
   jobs:
+    - name: standards
+      # Hash-pinned copy of the shared code standard; the fast pre-commit check may have been bypassed
+      # by merge commits, so verify the copy again before anything leaves the machine.
+      run: pnpm run standards:verify
     - name: check
       # A constant file keeps the job enabled when lefthook sees no push files
       # (empty commits, deletions, mismatched refs); the command ignores it.
