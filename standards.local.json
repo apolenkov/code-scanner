@@ -1,0 +1,4 @@
+{
+  "eslint": "The repository lints through its own eslint-config/ presets (typescript-eslint, sonarjs, comment-regex, jsdoc, boundaries, project-structure), so it does not import the hash-pinned standards/eslint.ts; that copy stays byte-identical to the shared release and its integrity is checked by `pnpm standards:verify`.",
+  "tsconfig-base": "Package builds emit JavaScript, so tsconfig.base.json cannot extend the shared noEmit base; it repeats the same strict flags and adds lib, paths and emit options."
+}

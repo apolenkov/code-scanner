@@ -38,6 +38,10 @@ export const sourceIgnoreConfig: Linter.Config = globalIgnores([
   "examples/demo-repo/**",
   "examples/demo-fixes/**",
   "examples/.demo-work/**",
+  // Hash-pinned copy of the shared code standard: the files must match upstream
+  // byte for byte, so repository rule layers cannot edit them. Their integrity
+  // is verified by `pnpm standards:verify` instead.
+  "standards/**",
 ]);
 
 export const coreConfig: Linter.Config[] = [

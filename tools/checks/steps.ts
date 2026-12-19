@@ -74,6 +74,7 @@ const FULL_STEPS: readonly CheckStep[] = [
     args: ["audit", "--audit-level", "high"],
     phase: 2,
   },
+  fullStep("standards:verify", "standards:verify"),
   fullStep("format:check", "format:check"),
   fullStep("lint", "lint"),
   fullStep("typecheck", "typecheck"),

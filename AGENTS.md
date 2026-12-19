@@ -7,7 +7,8 @@
 
 ## Команды
 
-- Единый гейт — `pnpm check` (`typecheck`, `lint` с `ls-lint` и проверкой
+- Единый гейт — `pnpm check` (`standards:verify` — хеш-копия общего
+  стандарта кода в `standards/`, `typecheck`, `lint` с `ls-lint` и проверкой
   структуры папок, `format:check`, `layers`, `unused`, `test`).
   Перед «готово» также `spec:check`, `repo:lint`, `build`.
   Перед слиянием обязателен полный набор `pnpm check:full` (Gitleaks, mutation,

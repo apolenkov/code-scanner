@@ -294,6 +294,7 @@ test("full steps retain every previous check in sequential phases", () => {
     "secrets:full",
     "commitlint:commits",
     "audit:dependencies",
+    "standards:verify",
     "format:check",
     "lint",
     "typecheck",
