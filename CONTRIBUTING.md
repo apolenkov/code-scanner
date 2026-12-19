@@ -22,7 +22,8 @@
 
 Изменения направляйте в ветку `main` через запрос на слияние
 (pull request, PR) в `github.com/apolenkov/code-scanner`. CI — GitHub Actions
-(`.github/workflows/ci.yml`, ADR 0026): по ручному запуску
+(ADR 0026): `pr.yml` на каждый PR запускает формат, типы, ESLint по изменённым
+файлам и быстрые тесты; `ci.yml` по ручному запуску
 (`gh workflow run ci.yml`) проверяет Gitleaks по дереву и всей истории,
 `pnpm audit`, форматирование, линтер, типы, `layers`, `spec:check`,
 `repo:lint`, `docs:links`, сборку, smoke собранного CLI и `test:ci`.
@@ -45,7 +46,7 @@ OpenSpec, `repo:lint`, сборка, smoke CLI, тесты с покрытием
 
 - Перед слиянием `pnpm check:full` должен пройти на кандидате PR; отправка
   ветки запускает `pnpm check:push`.
-- Откройте PR в `main`; сливайте после ревью и `pnpm check:full`. CI —
+- Откройте PR в `main`; сливайте после ревью и `pnpm check:full`. Полный CI —
   вручную (`gh workflow run ci.yml`). Pre-push запускает полный набор для
   `main` и откатов.
 
@@ -55,7 +56,6 @@ OpenSpec, `repo:lint`, сборка, smoke CLI, тесты с покрытием
 CI не собирает и не публикует архив и контрольную сумму; подпись выпуска
 добавляет workflow `.github/workflows/release-sign.yml` — `cosign` в режиме
 `keyless` по OIDC-токену GitHub Actions, без входа выпускающего и ключа.
-Порядок и команды — в `docs/release.md`, «Подпись и публикация».
 
 Порядок и команды — в [docs/release.md, «Подпись и публикация»](docs/release.md#подпись-и-публикация): версия одним
 коммитом (`version` в корневом `package.json`, `apps/cli/package.json`,

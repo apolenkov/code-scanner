@@ -50,7 +50,11 @@ report directory; keep reports where access suits their content.
 
 ## How the project is checked
 
-- CI runs on manual dispatch (`gh workflow run ci.yml`): Gitleaks over the
+- Pull requests get light checks that take about two minutes
+  (`.github/workflows/pr.yml`, also on manual dispatch): formatting, types,
+  folder structure, ESLint on the changed files, spell check and the unit
+  tests of the core, detectors, report, history, dashboard and viewer packages.
+- The full CI runs on manual dispatch (`gh workflow run ci.yml`): Gitleaks over the
   tree and the full history, `pnpm audit`, formatting, ESLint with a guard
   against suppressions, types, OpenSpec validation, repository lint, offline
   link check, build, a smoke test of the built CLI and tests with coverage
