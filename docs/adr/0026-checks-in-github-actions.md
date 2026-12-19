@@ -38,3 +38,13 @@ Mermaid. Уточнение к решению: `spec:check`, `repo:lint` и ав
 `codeql.yml` и `scorecard.yml` запускаются только вручную через
 `workflow_dispatch`; на PR, push и по расписанию они больше не идут, а полный
 гейт остаётся в pre-push.
+
+Дополнение 2026-12-19: на каждый PR и по ручному запуску работает лёгкий
+`.github/workflows/pr.yml` с правом токена `contents: read` и действиями,
+закреплёнными по SHA. Три параллельные задачи на пять минут каждая: формат,
+типы и структура папок; ESLint (оба прохода) по файлам, изменённым в PR, и
+орфография; модульные тесты пакетов core, detectors, report, history, dashboard
+и viewer. Тяжёлые шаги остаются в `ci.yml` по ручному запуску и в pre-push:
+Gitleaks, audit, OpenSpec, документация, сборка, покрытие и mutation. Остальные
+workflow (`ci.yml`, `mutation.yml`, `codeql.yml`, `scorecard.yml`) по-прежнему
+запускаются только вручную.
