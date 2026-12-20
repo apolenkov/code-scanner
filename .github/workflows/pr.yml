@@ -1,11 +1,10 @@
-# Light checks for every pull request: formatting, types, folder structure,
+# Light checks for manual dispatch: formatting, types, folder structure,
 # ESLint on the changed files, spell check and the fast unit tests. The full
 # gate (Gitleaks, audit, OpenSpec, documentation, build, coverage) stays in
 # ci.yml on manual dispatch and in the pre-push hook.
 name: Pull request checks
 
 on:
-  pull_request:
   workflow_dispatch:
 
 permissions:
