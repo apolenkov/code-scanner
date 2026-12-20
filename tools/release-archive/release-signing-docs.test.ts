@@ -21,7 +21,8 @@ describe("release signing documentation", () => {
     expect(release).toContain("cosign sign-blob");
     expect(release).toContain("cosign verify-blob");
     expect(release).toContain("code-scanner-X.Y.Z.tgz.sigstore.json");
-    expect(release).toContain("release` типа `published`");
+    expect(release).not.toContain("release` типа `published`");
+    expect(release).toContain("публикация релиза его не запускает");
     expect(release).toContain("workflow_dispatch");
   });
 
