@@ -21,8 +21,8 @@ describe("release signing documentation", () => {
     expect(release).toContain("cosign sign-blob");
     expect(release).toContain("cosign verify-blob");
     expect(release).toContain("code-scanner-X.Y.Z.tgz.sigstore.json");
-    expect(release).toContain("release` типа `published`");
-    expect(release).toContain("workflow_dispatch");
+    expect(release).not.toContain("release` типа `published`");
+    expect(release).toContain("публикация релиза его не запускает");
   });
 
   it("checks the checksum before signing", () => {
@@ -40,6 +40,19 @@ describe("release signing documentation", () => {
     expect(release).toContain("code-scanner-X.Y.Z.tgz.sha256");
     expect(release).toContain("code-scanner-X.Y.Z.tgz.sigstore.json");
     expect(release).toContain("не распространяйте архив");
+  });
+});
+
+describe("release signing order", () => {
+  it("publishes the release only after the bundle is attached", () => {
+    const draftAt = release.indexOf("--draft --verify-tag");
+    const signAt = release.indexOf("Запустите `Release signature` вручную");
+    const publishAt = release.indexOf("--draft=false");
+    expect(draftAt).toBeGreaterThan(-1);
+    expect(signAt).toBeGreaterThan(draftAt);
+    expect(publishAt).toBeGreaterThan(signAt);
+    expect(release).not.toContain("Опубликуйте\n   релиз.");
+    expect(release).toContain("workflow_dispatch");
   });
 });
 

@@ -1,5 +1,5 @@
 // Tests for the light pull request GitHub workflow.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
@@ -14,8 +14,8 @@ const jobsSection = workflow.slice(workflow.indexOf("\njobs:\n"));
 const jobBlocks = jobsSection.split(/^ {2}(?=[a-z][a-z-]*:$)/m).slice(1);
 
 describe("pull request workflow triggers", () => {
-  it("starts on pull requests and by hand", () => {
-    expect(workflow).toMatch(/^on:\n {2}pull_request:\n {2}workflow_dispatch:\n/m);
+  it("starts only on manual dispatch", () => {
+    expect(workflow).toMatch(/^on:\n {2}workflow_dispatch:\n\npermissions:/m);
   });
 
   it("never runs untrusted pull request code with repository secrets", () => {
@@ -100,5 +100,26 @@ describe("pull request workflow weight", () => {
     expect(workflow).toContain("fetch-depth: 2");
     expect(workflow).toContain("git diff --name-only -z --diff-filter=ACMR HEAD^1 HEAD");
     expect(workflow).toContain(filesExpansion);
+  });
+});
+
+describe("every repository workflow", () => {
+  const directory = new URL("../.github/workflows/", import.meta.url);
+  const files = readdirSync(directory).filter((name) => /\.ya?ml$/u.test(name));
+
+  it("covers the workflow directory", () => {
+    expect(files).toContain("release-sign.yml");
+  });
+
+  it.each(files)("%s starts only on manual dispatch", (name) => {
+    const text = readFileSync(new URL(name, directory), "utf8").split("\n");
+    const start = text.indexOf("on:");
+    const end = text.findIndex((line, index) => index > start && /^[a-z]/u.test(line));
+    const triggers = text
+      .slice(start + 1, end)
+      .filter((line) => /^ {2}\S/u.test(line))
+      .map((line) => line.trim());
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(triggers).toEqual(["workflow_dispatch:"]);
   });
 });

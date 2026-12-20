@@ -45,9 +45,8 @@ node tools/release-archive/release-tarball.ts verify dist/release/code-scanner-X
 
 Подпись выполняет workflow
 [`release-sign.yml`](../.github/workflows/release-sign.yml) в GitHub Actions.
-Он запускается после публикации GitHub-релиза (`release` типа `published`), а
-вручную — только на теге релиза (`workflow_dispatch` → «Use workflow from: tag
-vX.Y.Z»). Workflow получает короткоживущий OIDC-токен GitHub Actions
+Он запускается только вручную и только на теге релиза (`workflow_dispatch` →
+«Use workflow from: tag vX.Y.Z»); публикация релиза его не запускает. Workflow получает короткоживущий OIDC-токен GitHub Actions
 (`id-token: write`), скачивает из релиза архив и `.sha256`, проверяет
 контрольную сумму, подписывает архив `cosign sign-blob` в режиме `keyless` и до
 загрузки проверяет свежий `bundle` командой `cosign verify-blob` с точной
@@ -62,14 +61,17 @@ vX.Y.Z»). Workflow получает короткоживущий OIDC-токе�
 Порядок выпуска:
 
 1. Соберите и проверьте архив по блокам выше.
-2. Создайте GitHub-релиз для тега и приложите к нему ровно два файла:
-   `code-scanner-X.Y.Z.tgz` и `code-scanner-X.Y.Z.tgz.sha256`. Опубликуйте
-   релиз.
-3. Дождитесь зелёного запуска `Release signature`. Он сам добавит третий
-   файл — `code-scanner-X.Y.Z.tgz.sigstore.json`. Проверьте, что в релизе
-   ровно три ассета, а запуск workflow зелёный.
+2. Отправьте тег и создайте для него черновик GitHub-релиза (не публикуйте).
+   Приложите к черновику ровно два файла: `code-scanner-X.Y.Z.tgz` и
+   `code-scanner-X.Y.Z.tgz.sha256`, например
+   `gh release create vX.Y.Z --draft --verify-tag <архив> <архив>.sha256`.
+3. Запустите `Release signature` вручную на теге релиза и дождитесь зелёного
+   запуска. Он добавит в черновик третий файл —
+   `code-scanner-X.Y.Z.tgz.sigstore.json`.
+4. Проверьте, что в черновике ровно три ассета, а запуск workflow зелёный, и
+   только затем опубликуйте релиз: `gh release edit vX.Y.Z --draft=false`.
 
-Если workflow упал, релиз остаётся без подписи: не распространяйте архив.
+Если workflow упал, не публикуйте черновик и не распространяйте архив.
 Откройте лог, исправьте причину и перезапустите workflow на том же теге
 вручную. Он скачает ассеты заново, подпишет их и заменит прежний `bundle`
 только после успешной проверки. Повторный запуск также нужен, если ассеты
