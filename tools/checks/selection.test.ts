@@ -136,6 +136,19 @@ test("the fast plan carries changed file arguments and filters", () => {
   ]);
 });
 
+test("a changed dependent still runs its entire suite once", () => {
+  const files = ["packages/core/src/index.ts", "packages/report/src/index.ts"];
+  const plan = fastPlan(selectPushPlan(changedInput(files)));
+  expect(stepOf(plan, "test:changed:@codescan/core")).toBeDefined();
+  expect(stepOf(plan, "test:changed:@codescan/report")).toBeUndefined();
+  expect(stepOf(plan, "test:dependents:@codescan/report")?.args).toEqual([
+    "--dir",
+    "packages/report",
+    "run",
+    "test",
+  ]);
+});
+
 test("tests of the changed package and its dependents use the right scopes", () => {
   const plan = fastPlan(selectPushPlan(changedInput(["packages/core/src/domain/finding.ts"])));
   expect(plan.affectedPackages).toEqual([

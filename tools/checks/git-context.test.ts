@@ -46,6 +46,8 @@ const REPO_FILES: readonly (readonly [string, string])[] = [
     }),
   ],
   ["packages/report/src/index.ts", "export const report = 1;\n"],
+  ["packages/report/src/io.fixture.ts", 'import { readFile } from "node:fs/promises";\n'],
+  ["packages/report/src/io.fixtures.ts", 'import { readFile } from "node:fs/promises";\n'],
   ["packages/report/src/read.ts", 'import { readFileSync } from "node:fs";\n'],
   ["packages/report/src/reader.test.ts", 'import { readFileSync } from "node:fs";\n'],
   [
@@ -154,6 +156,8 @@ describe("real Git file readers", { timeout: 30_000 }, () => {
   test("file-reading tests are found and production modules are ignored", () => {
     withRepo(({ root }) => {
       expect(readFileReadingTests(root, "packages/report").toSorted()).toEqual([
+        "src/io.fixture.ts",
+        "src/io.fixtures.ts",
         "src/reader.test.ts",
         "src/test-utils/helper.ts",
       ]);
@@ -175,6 +179,8 @@ describe("real Git workspace packages", { timeout: 30_000 }, () => {
         ["@codescan/report", "packages/report", ["@codescan/core"], true],
       ]);
       expect(packages.find((pkg) => pkg.dir === "packages/report")?.fileReadingTests).toEqual([
+        "src/io.fixture.ts",
+        "src/io.fixtures.ts",
         "src/reader.test.ts",
         "src/test-utils/helper.ts",
       ]);

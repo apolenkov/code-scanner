@@ -31,7 +31,7 @@ const PACKAGE_ROOTS = ["apps", "packages"] as const;
 const IN_PACKAGE_SRC = /^(?:apps|packages)\/[^/]+\/src\//u;
 const SOURCE_EXTENSION = /\.(?:[cm]?[jt]sx?)$/u;
 const FILE_ACCESS_PATTERN = String.raw`from ['"](node:)?fs(/promises)?['"]|import\.meta\.glob`;
-const TEST_CODE = /\.test\.[cm]?tsx?$|\.fixtures\.ts$|\/(?:tests|test-utils|test-support)\//u;
+const TEST_CODE = /\.test\.[cm]?tsx?$|\.fixtures?\.ts$|\/(?:tests|test-utils|test-support)\//u;
 
 export const runGit = (root: string, args: readonly string[]): GitResult => {
   const result = spawnSync(GIT_BIN, ["-C", root, ...args], { encoding: "utf8" });
