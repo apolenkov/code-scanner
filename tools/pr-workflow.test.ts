@@ -14,8 +14,8 @@ const jobsSection = workflow.slice(workflow.indexOf("\njobs:\n"));
 const jobBlocks = jobsSection.split(/^ {2}(?=[a-z][a-z-]*:$)/m).slice(1);
 
 describe("pull request workflow triggers", () => {
-  it("starts on pull requests and by hand", () => {
-    expect(workflow).toMatch(/^on:\n {2}pull_request:\n {2}workflow_dispatch:\n/m);
+  it("starts only on manual dispatch", () => {
+    expect(workflow).toMatch(/^on:\n {2}workflow_dispatch:\n\npermissions:/m);
   });
 
   it("never runs untrusted pull request code with repository secrets", () => {
