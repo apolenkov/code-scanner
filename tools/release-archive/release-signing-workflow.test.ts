@@ -12,8 +12,8 @@ const workflow = readFileSync(
 const shellVar = (name: string): string => "$" + `{${name}}`;
 
 describe("release signature workflow", () => {
-  it("runs on a published release and manually on a tag", () => {
-    expect(workflow).toContain("release:\n    types: [published]");
+  it("runs only manually on a tag", () => {
+    expect(workflow).not.toContain("release:\n    types: [published]");
     expect(workflow).toContain("workflow_dispatch:");
     expect(workflow).toContain("refs/tags/*");
     expect(workflow).toContain(String.raw`^v[0-9]+\.[0-9]+\.[0-9]+$`);
