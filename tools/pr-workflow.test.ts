@@ -105,7 +105,7 @@ describe("pull request workflow weight", () => {
 
 describe("every repository workflow", () => {
   const directory = new URL("../.github/workflows/", import.meta.url);
-  const files = readdirSync(directory).filter((name) => name.endsWith(".yml"));
+  const files = readdirSync(directory).filter((name) => /\.ya?ml$/u.test(name));
 
   it("covers the workflow directory", () => {
     expect(files).toContain("release-sign.yml");
