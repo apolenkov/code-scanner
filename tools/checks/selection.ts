@@ -243,8 +243,11 @@ export const selectPushPlan = (input: SelectionInput): PushPlan => {
   const direct = packagesTouchedBy(input.changedFiles, input.packages);
   const directPackages = direct.map((pkg) => pkg.name);
   const affectedPackages = affectedPackagesFor(input.changedFiles, input.packages);
-  const directSet = new Set(directPackages);
-  const dependentPackages = affectedPackages.filter((name) => !directSet.has(name));
+  const affected = new Set(affectedPackages);
+  const dependentPackages = input.packages
+    .filter((pkg) => pkg.dependencies.some((name) => affected.has(name)))
+    .map((pkg) => pkg.name);
+  const changedOnly = direct.filter((pkg) => !dependentPackages.includes(pkg.name));
   return {
     kind: "fast",
     affectedPackages,
@@ -252,7 +255,7 @@ export const selectPushPlan = (input: SelectionInput): PushPlan => {
     dependentPackages,
     steps: [
       ...checkSteps(input.existingFiles, affectedPackages),
-      ...directTestSteps(direct),
+      ...directTestSteps(changedOnly),
       ...dependentTestSteps(dependentPackages, input.packages),
     ],
   };
