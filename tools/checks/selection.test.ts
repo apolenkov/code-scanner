@@ -318,10 +318,9 @@ test("the hook runs the full set without mutation, in three phases", () => {
 test("the hook runs each step as check:full does, only in parallel", () => {
   const steps = pushCheckSteps(FULL_CHECK_STEPS);
   for (const full of FULL_CHECK_STEPS.filter((step) => !["lint", "mutation"].includes(step.id))) {
-    expect(steps.find((step) => step.id === full.id)).toMatchObject({
-      command: full.command,
-      args: full.args,
-    });
+    const pushed = steps.find((step) => step.id === full.id);
+    expect(pushed).toMatchObject({ command: full.command, args: full.args });
+    expect(pushed?.env).toEqual(full.env);
   }
 });
 
