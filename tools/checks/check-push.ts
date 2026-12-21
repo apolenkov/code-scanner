@@ -137,7 +137,7 @@ const worktreeProblem = (root: string): string | undefined => {
 
 const logPlan = (pushPlan: PushPlan, changedCount: number, fullRequested: boolean): void => {
   if (pushPlan.kind === "full") {
-    const scope = fullRequested ? "full checks" : "all checks except mutation";
+    const scope = fullRequested ? "full checks" : "the push set of checks";
     console.log(`check:push: running ${scope} (${pushPlan.reason})`);
     return;
   }
