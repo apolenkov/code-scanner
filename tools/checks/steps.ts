@@ -39,6 +39,9 @@ export const ESLINT_GUARD_FAST_ARGS = [
   "node_modules/.cache/eslint-suppression/",
 ] as const;
 
+const LINT = "lint";
+const COMMITS_STEP = "commitlint:commits";
+
 const fullStep = (id: string, script: string): CheckStep => ({
   id,
   command: "pnpm",
@@ -63,7 +66,7 @@ const FULL_STEPS: readonly CheckStep[] = [
   },
   { id: "secrets:full", command: "node", args: ["tools/checks/secret-scan.ts"], phase: 1 },
   {
-    id: "commitlint:commits",
+    id: COMMITS_STEP,
     command: "pnpm",
     args: ["exec", "commitlint", "--from", "origin/main", "--to", "HEAD"],
     phase: 1,
@@ -76,7 +79,7 @@ const FULL_STEPS: readonly CheckStep[] = [
   },
   fullStep("standards:verify", "standards:verify"),
   fullStep("format:check", "format:check"),
-  fullStep("lint", "lint"),
+  fullStep(LINT, LINT),
   fullStep("typecheck", "typecheck"),
   fullStep("layers", "layers"),
   fullStep("copies", "copies"),
@@ -117,9 +120,7 @@ const withOriginMainRange = (
   originMainAvailable
     ? steps
     : steps.map((step) =>
-        step.id === "commitlint:commits"
-          ? { ...step, args: COMMITLINT_WITHOUT_ORIGIN_MAIN_ARGS }
-          : step,
+        step.id === COMMITS_STEP ? { ...step, args: COMMITLINT_WITHOUT_ORIGIN_MAIN_ARGS } : step,
       );
 
 const withPrivateIdentifiers = (
@@ -137,6 +138,42 @@ const withPrivateIdentifiers = (
     step.id === "test:ci" ? { ...step, env: { ...step.env, ...env } } : step,
   );
 };
+
+// The push hook must finish within a minute. Mutation testing alone takes about three, so it
+// stays in `check:full`, which every merge requires.
+const MANUAL_ONLY_STEPS = new Set(["mutation"]);
+// Later steps read the build output; the rest of the first phase is short.
+const PUSH_FIRST_PHASE = new Set([
+  "docs:diagrams-preflight",
+  "secrets:full",
+  COMMITS_STEP,
+  "build",
+]);
+// The parts of the `lint` script, run side by side.
+const LINT_PARTS = ["lint:eslint", "lint:guard", "spell", "ls-lint", "structure:size"];
+// The pool takes steps in list order, so the longest ones start first.
+const LONGEST_PUSH_STEPS = [
+  "test:ci",
+  ...LINT_PARTS.filter((part) => part !== "spell"),
+  "typecheck",
+];
+
+const splitLint = (step: CheckStep): readonly CheckStep[] =>
+  step.id === LINT ? LINT_PARTS.map((part) => fullStep(part, part)) : [step];
+
+const longestFirst = (step: CheckStep): number => {
+  const index = LONGEST_PUSH_STEPS.indexOf(step.id);
+  return index === -1 ? LONGEST_PUSH_STEPS.length : index;
+};
+
+export const pushCheckSteps = (full: readonly CheckStep[]): readonly CheckStep[] =>
+  full
+    .filter((step) => !MANUAL_ONLY_STEPS.has(step.id))
+    .flatMap(splitLint)
+    .map((step) => ({ ...step, phase: PUSH_FIRST_PHASE.has(step.id) ? 1 : 2 }))
+    .toSorted(
+      (left, right) => left.phase - right.phase || longestFirst(left) - longestFirst(right),
+    );
 
 export const fullCheckSteps = (
   requirePrivateIdentifiers: boolean,

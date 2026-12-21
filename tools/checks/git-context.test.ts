@@ -336,7 +336,7 @@ describe("check:push fast branch failures", { timeout: 30_000 }, () => {
 });
 
 describe("check:push full set", { timeout: 30_000 }, () => {
-  test("push to main and --full run the full set", async () => {
+  test("push to main skips only mutation and --full runs it", async () => {
     const { root } = createRepo();
     const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
     try {
@@ -345,13 +345,14 @@ describe("check:push full set", { timeout: 30_000 }, () => {
       const run = captureRun();
       const refs = `refs/heads/topic ${head} refs/heads/main ${ZERO}`;
       expect(await runPushChecks(root, ["--push-refs", refs], run.deps)).toBe(0);
-      expect(run.captured[0]?.map((step) => step.id)).toEqual(
-        expect.arrayContaining(["docs:lychee-online", "mutation", "e2e:scale-smoke"]),
-      );
+      const hook = run.captured[0]?.map((step) => step.id);
+      expect(hook).toEqual(expect.arrayContaining(["test:ci", "e2e:scale-smoke"]));
+      expect(hook).not.toContain("mutation");
       expect(await runPushChecks(root, ["--full"], run.deps)).toBe(0);
       expect(run.captured[1]?.map((step) => step.id)).toEqual(
-        run.captured[0]?.map((step) => step.id),
+        expect.arrayContaining(["test:ci", "mutation"]),
       );
+      expect(log).toHaveBeenCalledWith(expect.stringContaining("all checks except mutation"));
       expect(log).toHaveBeenCalledWith(expect.stringContaining("running full checks"));
     } finally {
       log.mockRestore();
@@ -370,7 +371,7 @@ describe("check:push missing origin/main", { timeout: 30_000 }, () => {
       git(root, ["update-ref", "-d", "refs/remotes/origin/main"]);
       const run = captureRun();
       expect(await runPushChecks(root, [], run.deps)).toBe(0);
-      expect(run.captured[0]?.map((step) => step.id)).toContain("mutation");
+      expect(run.captured[0]?.map((step) => step.id)).toContain("test:ci");
       expect(log).toHaveBeenCalledWith(expect.stringContaining("origin/main is not available"));
     } finally {
       log.mockRestore();
@@ -398,13 +399,13 @@ describe("check:push selection failure", { timeout: 30_000 }, () => {
 });
 
 describe("check:push from main", { timeout: 30_000 }, () => {
-  test("a manual check on main runs the full set", async () => {
+  test("a manual check on main runs the hook set", async () => {
     const { root } = createRepo();
     const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
     try {
       const run = captureRun();
       expect(await runPushChecks(root, [], run.deps)).toBe(0);
-      expect(run.captured[0]?.map((step) => step.id)).toContain("mutation");
+      expect(run.captured[0]?.map((step) => step.id)).toContain("test:ci");
       expect(log).toHaveBeenCalledWith(expect.stringContaining("push targets main"));
     } finally {
       log.mockRestore();

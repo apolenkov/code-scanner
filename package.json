@@ -9,7 +9,9 @@
     "node": ">=26.0.0 <27.0.0"
   },
   "scripts": {
-    "lint": "eslint . --max-warnings 0 && eslint --no-inline-config --config eslint-config/suppression-guard.ts . --max-warnings 0 && pnpm spell && ls-lint && node tools/structure-check.ts",
+    "lint": "pnpm lint:eslint && pnpm lint:guard && pnpm spell && pnpm ls-lint && pnpm structure:size",
+    "lint:eslint": "eslint . --max-warnings 0 --concurrency=4",
+    "lint:guard": "eslint --no-inline-config --config eslint-config/suppression-guard.ts . --max-warnings 0",
     "spell": "cspell --dot --no-progress --no-summary --no-must-find-files \"**/*.{ts,tsx,cts,mts,js,mjs,cjs,md}\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -20,6 +22,7 @@
     "standards:verify": "node standards/verify-hash.ts",
     "ls-lint": "ls-lint",
     "structure": "ls-lint && node tools/structure-check.ts",
+    "structure:size": "node tools/structure-check.ts",
     "check:code": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm layers && pnpm unused && pnpm copies",
     "check": "pnpm standards:verify && pnpm check:code && pnpm test",
     "check:push": "node tools/checks/check-push.ts",

@@ -14,6 +14,7 @@ import {
   ESLINT_GUARD_FAST_ARGS,
   FULL_CHECK_STEPS,
   fullCheckSteps,
+  pushCheckSteps,
 } from "./steps.ts";
 import type { WorkspacePackage } from "./workspace.ts";
 
@@ -299,6 +300,34 @@ test("a long refusal list is truncated to ten paths", () => {
   const reason = fullReason(changedInput(paths));
   expect(reason).toContain("docs/file-9.md");
   expect(reason).not.toContain("docs/file-10.md");
+});
+
+const lintParts = ["lint:eslint", "lint:guard", "spell", "ls-lint", "structure:size"];
+
+test("the hook runs the full set without mutation, with lint split, in two phases", () => {
+  const steps = pushCheckSteps(FULL_CHECK_STEPS);
+  const expected = FULL_CHECK_STEPS.map((step) => step.id)
+    .filter((id) => id !== "mutation")
+    .flatMap((id) => (id === "lint" ? lintParts : [id]));
+  expect(steps.map((step) => step.id).toSorted()).toEqual(expected.toSorted());
+  expect(steps.filter((step) => step.phase === 1).map((step) => step.id)).toEqual([
+    "docs:diagrams-preflight",
+    "secrets:full",
+    "commitlint:commits",
+    "build",
+  ]);
+  expect(new Set(steps.map((step) => step.phase))).toEqual(new Set([1, 2]));
+  expect(steps.find((step) => step.phase === 2)?.id).toBe("test:ci");
+});
+
+test("the split lint steps are exactly the parts of the lint script", () => {
+  const manifest = JSON.parse(readFileSync("package.json", "utf8")) as {
+    scripts: Record<string, string>;
+  };
+  const parts = pushCheckSteps(FULL_CHECK_STEPS)
+    .filter((step) => lintParts.includes(step.id))
+    .map((step) => `pnpm ${step.id}`);
+  expect(manifest.scripts.lint?.split(" && ").toSorted()).toEqual(parts.toSorted());
 });
 
 test("full steps retain every previous check in sequential phases", () => {
