@@ -1,1 +1,0 @@
-- [x] Verify the nested and file-level cases and document identifier scope.
