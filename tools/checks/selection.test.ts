@@ -304,11 +304,11 @@ test("a long refusal list is truncated to ten paths", () => {
 
 const lintParts = ["lint:eslint", "lint:guard", "spell", "ls-lint", "structure:size"];
 
-test("the hook runs the full set without mutation, in three phases", () => {
+test("the hook runs the full set without the long checks, in three phases", () => {
   const steps = pushCheckSteps(FULL_CHECK_STEPS);
   const expected = FULL_CHECK_STEPS.map((step) => step.id)
-    .filter((id) => id !== "mutation")
-    .flatMap((id) => (id === "lint" ? lintParts : [id]));
+    .flatMap((id) => (id === "lint" ? lintParts : [id]))
+    .filter((id) => id !== "mutation" && id !== "lint:eslint");
   expect(steps.map((step) => step.id).toSorted()).toEqual(expected.toSorted());
   expect(steps.filter((step) => step.phase === 1).map((step) => step.id)).toContain("ls-lint");
   expect(steps.filter((step) => step.phase === 2).map((step) => step.id)).toEqual(["build"]);
@@ -331,7 +331,10 @@ test("the split lint steps are exactly the parts of the lint script", () => {
   const parts = pushCheckSteps(FULL_CHECK_STEPS)
     .filter((step) => lintParts.includes(step.id))
     .map((step) => `pnpm ${step.id}`);
-  expect(manifest.scripts.lint?.split(" && ").toSorted()).toEqual(parts.toSorted());
+  // The type-aware lint is the one part that only `check:full` runs.
+  expect(manifest.scripts.lint?.split(" && ").toSorted()).toEqual(
+    [...parts, "pnpm lint:eslint"].toSorted(),
+  );
 });
 
 test("full steps retain every previous check in sequential phases", () => {
