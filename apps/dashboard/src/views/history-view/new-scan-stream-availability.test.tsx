@@ -206,7 +206,7 @@ const testCase10 = async (): Promise<void> => {
   await fillPath(api, "/repo/erp");
   fireEvent.click(screen.getByRole("button", { name: /start scan/i }));
   expect(await screen.findByText(/AGW_API_KEY/)).toBeDefined();
-  expect(screen.getByText(/Checks run again on Start/)).toBeDefined();
+  expect(await screen.findByText(/Checks run again on Start/)).toBeDefined();
 };
 
 const testCase11 = async (): Promise<void> => {
