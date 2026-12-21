@@ -15,7 +15,7 @@ import {
 import { decidePushRefs, parsePushRefs, type PushRef, type PushRefDecision } from "./push-refs.ts";
 import { runSteps, type RunSummary } from "./runner.ts";
 import { type PushPlan, selectPushPlan } from "./selection.ts";
-import { type CheckStep, fullCheckSteps } from "./steps.ts";
+import { type CheckStep, fullCheckSteps, pushCheckSteps } from "./steps.ts";
 import { listPackages, type WorkspacePackage } from "./workspace.ts";
 
 interface RepoContext {
@@ -135,9 +135,10 @@ const worktreeProblem = (root: string): string | undefined => {
   );
 };
 
-const logPlan = (pushPlan: PushPlan, changedCount: number): void => {
+const logPlan = (pushPlan: PushPlan, changedCount: number, fullRequested: boolean): void => {
   if (pushPlan.kind === "full") {
-    console.log(`check:push: running full checks (${pushPlan.reason})`);
+    const scope = fullRequested ? "full checks" : "the push set of checks";
+    console.log(`check:push: running ${scope} (${pushPlan.reason})`);
     return;
   }
   const direct = pushPlan.directPackages.join(", ") || "none";
@@ -185,14 +186,19 @@ const targetIsMainFor = (
   return runGit(root, ["rev-parse", "--abbrev-ref", "HEAD"]).stdout === "main";
 };
 
-const stepsForPlan = (root: string, plan: PushPlan): readonly CheckStep[] =>
-  plan.kind === "full"
-    ? fullCheckSteps(
-        shouldRequirePrivateIdentifiers(),
-        hasOriginMain(root),
-        privateIdentifiersPath(),
-      )
-    : plan.steps;
+const stepsForPlan = (
+  root: string,
+  plan: PushPlan,
+  fullRequested: boolean,
+): readonly CheckStep[] => {
+  if (plan.kind !== "full") return plan.steps;
+  const full = fullCheckSteps(
+    shouldRequirePrivateIdentifiers(),
+    hasOriginMain(root),
+    privateIdentifiersPath(),
+  );
+  return fullRequested ? full : pushCheckSteps(full);
+};
 
 export const runPushChecks = async (
   root: string,
@@ -213,8 +219,8 @@ export const runPushChecks = async (
   if (dirty !== undefined) return dirty;
   const targetIsMain = targetIsMainFor(root, parsedRefs.refs.length > 0, decision);
   const { plan, changedCount } = preparePlan(root, options.fullRequested, targetIsMain);
-  logPlan(plan, changedCount);
-  const code = logSummary(await deps.run(stepsForPlan(root, plan)));
+  logPlan(plan, changedCount, options.fullRequested);
+  const code = logSummary(await deps.run(stepsForPlan(root, plan, options.fullRequested)));
   if (code !== 0) return code;
   return rejectMovedPush(root, headSha, parsedRefs.refs) ?? code;
 };

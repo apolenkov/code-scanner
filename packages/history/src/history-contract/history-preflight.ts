@@ -7,9 +7,12 @@ import { HISTORY_SCHEMA_VERSION, readSchemaVersion, unsupportedSchema } from "./
 
 export type HistoryOpenPlan = "fresh" | "current";
 
+/** How long a history handle waits for another process to release the database. */
+export const BUSY_TIMEOUT_MS = 5000;
+
 const openReadOnlyHistory = (dbPath: string): DatabaseSync => {
   try {
-    return new DatabaseSync(dbPath, { readOnly: true });
+    return new DatabaseSync(dbPath, { readOnly: true, timeout: BUSY_TIMEOUT_MS });
   } catch {
     throw new Error("history: cannot inspect database; no changes made");
   }

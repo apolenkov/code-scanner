@@ -1,5 +1,5 @@
 # Mutation testing is too slow for every pull request: it runs on demand only.
-# pre-push runs it too.
+# `pnpm check:full` runs it too.
 name: Mutation
 
 on:

@@ -22,7 +22,10 @@ import { createConsolidatedRead } from "../cache-warning/consolidated-read.js";
 import { createFileWrites } from "../cache-warning/file-writes.js";
 import { findingFromRow } from "../history-contract/history-finding-rows.js";
 import type { HistoryOpenPlan } from "../history-contract/history-preflight.js";
-import { preflightHistoryDatabase } from "../history-contract/history-preflight.js";
+import {
+  BUSY_TIMEOUT_MS,
+  preflightHistoryDatabase,
+} from "../history-contract/history-preflight.js";
 import { fileFromRow, resumeKeyFromRow } from "../history-contract/history-rows.js";
 import { scanFromRow } from "../history-contract/history-run-rows.js";
 import { createHistorySchema } from "../history-contract/history-schema.js";
@@ -46,7 +49,6 @@ const HISTORY_DB_NAME = "history.db";
 const MEMORY_DB = ":memory:";
 /** Two writers (dashboard + scanner process) contend on the singleton
  * lock — brief writer waits beat instant SQLITE_BUSY. */
-const BUSY_TIMEOUT_MS = 5000;
 
 /** Default central history location (spec dashboard-history). */
 export const defaultHistoryPath = (): string => join(homedir(), HISTORY_DIR_NAME, HISTORY_DB_NAME);
