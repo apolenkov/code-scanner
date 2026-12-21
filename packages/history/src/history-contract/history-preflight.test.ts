@@ -1,3 +1,5 @@
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -76,7 +78,32 @@ const directoryTest = (): void => {
   });
 };
 
+// Holds an exclusive lock from another process, because the preflight blocks this one.
+const HOLD_LOCK_MS = 400;
+const lockHolderSource = (dbPath: string): string => `
+import { DatabaseSync } from "node:sqlite";
+const db = new DatabaseSync(${JSON.stringify(dbPath)});
+db.exec("BEGIN EXCLUSIVE");
+process.stdout.write("LOCKED");
+setTimeout(() => { db.exec("COMMIT"); db.close(); }, ${String(HOLD_LOCK_MS)});
+`;
+
+const busyWriterTest = (): void => {
+  it("waits for another process to release the database instead of failing", async () => {
+    const dbPath = databaseWith("PRAGMA user_version = 12");
+    const holder = spawn(process.execPath, ["--input-type=module", "-e", lockHolderSource(dbPath)]);
+    onTestFinished(() => {
+      holder.kill();
+    });
+    const exited = once(holder, "exit");
+    await once(holder.stdout, "data");
+    expect(preflightHistoryDatabase(dbPath)).toBe("current");
+    await exited;
+  });
+};
+
 describe("history preflight", () => {
+  busyWriterTest();
   missingOrEmptyTest();
   currentVersionTest();
   unsupportedVersionTest();
