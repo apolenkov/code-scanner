@@ -67,8 +67,7 @@ report directory; keep reports where access suits their content.
   `origin/main`; pushes to `main`, a missing `origin/main`, and changes outside
   workspace package `src/**` (configuration, lockfile, hooks, tools, root
   files, documentation and OpenSpec) fall back to the push set with a printed reason: every
-  full check except mutation testing and the scale smoke test, tests without coverage thresholds,
-  ESLint with its cache. Before any push the working tree and index must match `HEAD` for
+  full check except mutation testing, run in parallel. Before any push the working tree and index must match `HEAD` for
   tracked files, and no untracked source files may remain in packages; the
   hook stops with their list. Without `origin/main`, commitlint checks the
   latest commit. `pnpm check:full` is required before merge and runs Gitleaks

@@ -304,25 +304,25 @@ test("a long refusal list is truncated to ten paths", () => {
 
 const lintParts = ["lint:eslint", "lint:guard", "spell", "ls-lint", "structure:size"];
 
-test("the hook runs the full set without the long checks, in three phases", () => {
+test("the hook runs the full set without mutation, in three phases", () => {
   const steps = pushCheckSteps(FULL_CHECK_STEPS);
   const expected = FULL_CHECK_STEPS.map((step) => step.id)
-    .filter((id) => id !== "mutation" && id !== "e2e:scale-smoke")
-    .flatMap((id) => (id === "lint" ? lintParts : [id === "test:ci" ? "test" : id]));
+    .filter((id) => id !== "mutation")
+    .flatMap((id) => (id === "lint" ? lintParts : [id]));
   expect(steps.map((step) => step.id).toSorted()).toEqual(expected.toSorted());
   expect(steps.filter((step) => step.phase === 1).map((step) => step.id)).toContain("ls-lint");
   expect(steps.filter((step) => step.phase === 2).map((step) => step.id)).toEqual(["build"]);
-  expect(steps.find((step) => step.phase === 3)?.id).toBe("test");
+  expect(steps.find((step) => step.phase === 3)?.id).toBe("test:ci");
 });
 
-test("the hook lints with the cache and tests without coverage", () => {
+test("the hook runs each step as check:full does, only in parallel", () => {
   const steps = pushCheckSteps(FULL_CHECK_STEPS);
-  const argsOf = (id: string): readonly string[] =>
-    steps.find((step) => step.id === id)?.args ?? [];
-  expect(argsOf("lint:eslint")).toContain("--cache");
-  expect(argsOf("lint:guard")).toContain("--cache");
-  expect(argsOf("test")).toEqual(["test"]);
-  expect(steps.find((step) => step.id === "test")?.env).toEqual({ CODESCAN_REQUIRE_GITLEAKS: "1" });
+  for (const full of FULL_CHECK_STEPS.filter((step) => !["lint", "mutation"].includes(step.id))) {
+    expect(steps.find((step) => step.id === full.id)).toMatchObject({
+      command: full.command,
+      args: full.args,
+    });
+  }
 });
 
 test("the split lint steps are exactly the parts of the lint script", () => {

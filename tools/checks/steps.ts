@@ -47,7 +47,6 @@ const NAMES_STEP = "ls-lint";
 const ESLINT_STEP = "lint:eslint";
 const GUARD_STEP = "lint:guard";
 const CI_TESTS_STEP = "test:ci";
-const PUSH_TESTS_STEP = "test";
 const COMMITS_STEP = "commitlint:commits";
 
 const fullStep = (id: string, script: string): CheckStep => ({
@@ -147,9 +146,9 @@ const withPrivateIdentifiers = (
   );
 };
 
-// The push hook must finish within a minute. Mutation testing and the scale smoke run take too
-// long for it, so they stay in `check:full`, which every merge requires.
-const MANUAL_ONLY_STEPS = new Set(["mutation", "e2e:scale-smoke"]);
+// The push hook must finish within a minute. Mutation testing alone takes several minutes, so it
+// runs only in `check:full`, which every merge requires.
+const MANUAL_ONLY_STEPS = new Set(["mutation"]);
 // These run one after another: ls-lint fails when a build rewrites a folder it is walking, and
 // later steps read the build output.
 const PUSH_EARLY_PHASES = new Map([
@@ -163,23 +162,14 @@ const PUSH_MAIN_PHASE = 3;
 // The parts of the `lint` script, run side by side.
 const LINT_PARTS = [ESLINT_STEP, GUARD_STEP, "spell", NAMES_STEP, "structure:size"];
 // The pool takes steps in list order, so the longest ones start first.
-const LONGEST_PUSH_STEPS = [PUSH_TESTS_STEP, ESLINT_STEP, TYPES_STEP, FORMAT_STEP];
-// The hook lints with the ESLint cache and tests without coverage; `check:full` does neither.
-const PUSH_ARGS = new Map<string, readonly string[]>([
-  [ESLINT_STEP, [...ESLINT_FAST_ARGS, "--concurrency=4", "."]],
-  [GUARD_STEP, [...ESLINT_GUARD_FAST_ARGS, "."]],
-]);
-
+const LONGEST_PUSH_STEPS = [CI_TESTS_STEP, ESLINT_STEP, TYPES_STEP, FORMAT_STEP];
 const splitLint = (step: CheckStep): readonly CheckStep[] =>
   step.id === LINT ? LINT_PARTS.map((part) => fullStep(part, part)) : [step];
 
-const forPush = (step: CheckStep): CheckStep => {
-  const phase = PUSH_EARLY_PHASES.get(step.id) ?? PUSH_MAIN_PHASE;
-  if (step.id === CI_TESTS_STEP) {
-    return { ...step, id: PUSH_TESTS_STEP, args: [PUSH_TESTS_STEP], phase };
-  }
-  return { ...step, args: PUSH_ARGS.get(step.id) ?? step.args, phase };
-};
+const forPush = (step: CheckStep): CheckStep => ({
+  ...step,
+  phase: PUSH_EARLY_PHASES.get(step.id) ?? PUSH_MAIN_PHASE,
+});
 
 const longestFirst = (step: CheckStep): number => {
   const index = LONGEST_PUSH_STEPS.indexOf(step.id);

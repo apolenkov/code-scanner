@@ -346,9 +346,10 @@ describe("check:push full set", { timeout: 30_000 }, () => {
       const refs = `refs/heads/topic ${head} refs/heads/main ${ZERO}`;
       expect(await runPushChecks(root, ["--push-refs", refs], run.deps)).toBe(0);
       const hook = run.captured[0]?.map((step) => step.id);
-      expect(hook).toEqual(expect.arrayContaining(["test", "docs:lychee-online"]));
+      expect(hook).toEqual(
+        expect.arrayContaining(["test:ci", "docs:lychee-online", "e2e:scale-smoke"]),
+      );
       expect(hook).not.toContain("mutation");
-      expect(hook).not.toContain("e2e:scale-smoke");
       expect(await runPushChecks(root, ["--full"], run.deps)).toBe(0);
       expect(run.captured[1]?.map((step) => step.id)).toEqual(
         expect.arrayContaining(["test:ci", "mutation", "e2e:scale-smoke"]),
@@ -372,7 +373,7 @@ describe("check:push missing origin/main", { timeout: 30_000 }, () => {
       git(root, ["update-ref", "-d", "refs/remotes/origin/main"]);
       const run = captureRun();
       expect(await runPushChecks(root, [], run.deps)).toBe(0);
-      expect(run.captured[0]?.map((step) => step.id)).toContain("test");
+      expect(run.captured[0]?.map((step) => step.id)).toContain("test:ci");
       expect(log).toHaveBeenCalledWith(expect.stringContaining("origin/main is not available"));
     } finally {
       log.mockRestore();
@@ -406,7 +407,7 @@ describe("check:push from main", { timeout: 30_000 }, () => {
     try {
       const run = captureRun();
       expect(await runPushChecks(root, [], run.deps)).toBe(0);
-      expect(run.captured[0]?.map((step) => step.id)).toContain("test");
+      expect(run.captured[0]?.map((step) => step.id)).toContain("test:ci");
       expect(log).toHaveBeenCalledWith(expect.stringContaining("push targets main"));
     } finally {
       log.mockRestore();

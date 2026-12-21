@@ -183,12 +183,12 @@ Pre-push MUST запускать `pnpm check:push` для изменений в�
 ### Requirement: Полный набор при откате pre-push
 
 Pre-push MUST запускать для `main`, отсутствия `origin/main` и других причин отката все
-проверки `pnpm check:full`, кроме mutation и scale-smoke; тесты без порогов покрытия, ESLint с кэшем.
+проверки `pnpm check:full`, кроме mutation.
 
 #### Scenario: Откат на полный набор
 
 - **WHEN** pre-push получил причину отката из `tools/checks/selection.ts`
-- **THEN** выполняются все шаги `pnpm check:full`, кроме названных, в трёх фазах
+- **THEN** выполняются все шаги `pnpm check:full`, кроме mutation, в трёх фазах
 
 ### Requirement: Ручной запуск мутационных тестов
 
