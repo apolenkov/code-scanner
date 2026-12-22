@@ -1,4 +1,10 @@
-## ADDED Requirements
+# recall-comparison Specification
+
+## Purpose
+
+Спецификация описывает замер потока `oss` рядом с отдельными сканерами секретов на размеченном корпусе `recall-v1`.
+
+## Requirements
 
 ### Requirement: Сравнение с отдельными сканерами
 

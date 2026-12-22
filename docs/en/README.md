@@ -14,6 +14,12 @@ the code and the Russian text win.
 | [Decisions](decisions.md)               | One line per architecture decision record, with the outcome        | [docs/adr/](../adr/README.md)                      |
 | [How it was built](how-it-was-built.md) | Agents, public history, decisions that changed direction           | [docs/how-it-was-built.md](../how-it-was-built.md) |
 
+## Measurements
+
+[Scanner comparison](../evidence/scanner-comparison.md) (in Russian): the `oss`
+stream next to gitleaks and trufflehog on the labelled synthetic corpus, with the
+command that reproduces the numbers.
+
 ## What the checks guard
 
 - `pnpm lang:check` fails when a file in this directory contains Cyrillic

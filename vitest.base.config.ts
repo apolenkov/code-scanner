@@ -32,7 +32,7 @@ const baseConfig = defineConfig({
     exclude: [...configDefaults.exclude, "**/dist/**"],
     coverage: {
       provider: "v8",
-      // Vitest 4 dropped `coverage.all`: each package sets `coverage.include`,
+      // There is no `coverage.all`: each package sets `coverage.include`,
       // and never-loaded files inside it count as 0% in the report.
       reporter: ["text", "json-summary", "lcov", "html"],
       reportsDirectory: "./coverage",

@@ -1,6 +1,6 @@
 // Builds the self-contained release archive code-scanner-<version>.tgz:
 // `pnpm deploy --prod` of @codescan/cli (built dist, dashboard, viewer, Pi
-// profile and production node_modules) plus VERSION and bin/code-scanner, and
+// profile and production node_modules) plus LICENSE, VERSION and bin/code-scanner, and
 // its checksum file code-scanner-<version>.tgz.sha256.
 // Needs `pnpm build` first. Usage: node tools/release-archive/release-tarball.ts (writes to
 // dist/release; the path is fixed so a typo cannot make the script erase
@@ -9,7 +9,15 @@
 // When HEAD carries a tag, it must equal v<version>.
 import { execFileSync } from "node:child_process";
 import { hash } from "node:crypto";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -90,7 +98,7 @@ const writeReleaseWrapper = (root: string, version: string): string => {
   return wrapper;
 };
 
-/** Deploys the CLI into `root` and adds VERSION and bin/code-scanner; returns the wrapper path. */
+/** Deploys the CLI into `root` and adds LICENSE, VERSION and bin/code-scanner; returns the wrapper. */
 const stage = (repo: string, root: string, version: string): string => {
   execFileSync("pnpm", ["--filter", "@codescan/cli", "deploy", ...DEPLOY_FLAGS, root], {
     cwd: repo,
@@ -99,6 +107,8 @@ const stage = (repo: string, root: string, version: string): string => {
   // Drop deploy bookkeeping: it is not needed at runtime and names build paths.
   removeDeployJunk(root);
   trimDeployManifest(root);
+  // Packages carry no license file of their own: the archive ships the repository one.
+  copyFileSync(join(repo, "LICENSE"), join(root, "LICENSE"));
   return writeReleaseWrapper(root, version);
 };
 

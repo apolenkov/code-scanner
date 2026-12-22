@@ -9,7 +9,7 @@ finding and masks the matched text by default.
 
 ![Code Scanner HTML report on a synthetic repository: before fixes, 22 findings in 13 of 26 files including a secret; after fixes, 8 findings in 5 files and no secret](docs/images/demo-report.gif)
 
-The report above comes from `NO_PROXY='' pnpm demo:local` on a synthetic
+The report above comes from `pnpm demo:local` on a synthetic
 repository, before and after a fixed set of edits. Matched text stays masked, for
 example `gh…r8 [40]`.
 
@@ -31,6 +31,9 @@ you pass with `--config`; a configuration file inside the scanned repository
 cannot turn them on.
 The scanner checks the current tracked files, not the commit history: run
 `gitleaks git . --redact` for the history.
+How the `oss` stream measures against gitleaks and trufflehog on a labelled
+synthetic corpus: [scanner comparison](docs/evidence/scanner-comparison.md)
+(in Russian).
 
 ## Quick start
 
@@ -40,7 +43,7 @@ You need Node.js 26, pnpm 12.12.0, Git and Gitleaks 8.
 pnpm install --frozen-lockfile
 pnpm build
 pnpm cli scan /path/to/repository   # local oss stream, masked report
-NO_PROXY='' pnpm demo:local         # synthetic before/after demo
+pnpm demo:local                     # synthetic before/after demo
 pnpm cli ui                         # local dashboard on 127.0.0.1:7070
 ```
 
@@ -80,7 +83,7 @@ report directory; keep reports where access suits their content.
   (`gh workflow run scorecard.yml`) run on manual dispatch in the public
   repository.
 - Requirements live in [`openspec/specs`](openspec/specs), decisions with
-  their measurements in [28 ADRs](docs/adr), the threat model in
+  their measurements in [24 ADRs](docs/adr), the threat model in
   [SECURITY.md](SECURITY.md).
 
 ## How this project is built

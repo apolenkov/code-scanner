@@ -115,6 +115,7 @@ export const captureError = (action: () => void): string => {
 export const makeRepo = (tmp: string, cliVersion = VERSION, rootVersion = VERSION): string => {
   const repo = join(tmp, "repo");
   mkdirSync(join(repo, "apps/cli"), { recursive: true });
+  writeFileSync(join(repo, "LICENSE"), "MIT License\n");
   writeFileSync(join(repo, PACKAGE_JSON), JSON.stringify({ version: rootVersion }));
   writeFileSync(join(repo, "apps/cli/package.json"), JSON.stringify({ version: cliVersion }));
   return repo;

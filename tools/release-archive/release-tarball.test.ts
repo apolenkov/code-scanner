@@ -174,6 +174,19 @@ describe("release archive main checksum", () => {
   });
 });
 
+describe("release archive license", () => {
+  beforeEach(setupReleaseSpies);
+  afterEach(cleanup);
+
+  it("ships the repository license inside the archive", () => {
+    const tmp = createTmp();
+    const repo = makeRepo(tmp);
+    stubTools(exec);
+    main(repo);
+    expect(readFileSync(join(repo, RELEASE_DIR, NAME, "LICENSE"), "utf8")).toBe("MIT License\n");
+  });
+});
+
 describe("release archive main version checks", () => {
   beforeEach(setupReleaseSpies);
   afterEach(cleanup);

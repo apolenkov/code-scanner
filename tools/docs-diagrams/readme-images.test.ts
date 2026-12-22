@@ -4,9 +4,9 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-// Requirement "Demo and architecture images" (openspec change
-// showcase-repository-quality): every README image carries alt text and
-// stays under 400 KB, and the demo report shows up before the quick start,
+// Demo and architecture images (spec repository-checks): every README image
+// carries alt text and stays under 400 KB, and the demo report shows up before
+// the quick start,
 // so a visitor sees the scanner's output without installing anything.
 const ROOT = new URL("../../", import.meta.url);
 const MAX_IMAGE_BYTES = 400 * 1000;
