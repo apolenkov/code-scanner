@@ -11,7 +11,8 @@ finding and masks the matched text by default.
 
 The report above comes from `pnpm demo:local` on a synthetic
 repository, before and after a fixed set of edits. Matched text stays masked, for
-example `gh…r8 [40]`.
+example `gh…r8 [40]`. The images predate the current report summary: it no
+longer shows their `not selected` and `Gate: off` lines.
 
 ## What it adds to Gitleaks
 
