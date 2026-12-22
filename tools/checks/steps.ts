@@ -3,7 +3,7 @@
 import {
   PRIVATE_IDENTIFIERS_ENV,
   REQUIRE_PRIVATE_IDENTIFIERS_ENV,
-} from "../release-archive/private-identifiers/private-identifiers.ts";
+} from "../repository/private-identifiers/private-identifiers.ts";
 
 export interface CheckStep {
   readonly id: string;
@@ -68,7 +68,7 @@ const FULL_STEPS: readonly CheckStep[] = [
   {
     id: "docs:diagrams-preflight",
     command: "node",
-    args: ["tools/docs-diagrams.ts", "--check"],
+    args: ["tools/docs/docs-diagrams.ts", "--check"],
     phase: 1,
   },
   { id: "secrets:full", command: "node", args: ["tools/checks/secret-scan.ts"], phase: 1 },
@@ -93,7 +93,7 @@ const FULL_STEPS: readonly CheckStep[] = [
   fullStep("spec:check", "spec:check"),
   fullStep("repo:lint", "repo:lint"),
   fullStep(BUILD_STEP, BUILD_STEP),
-  { id: "cli:smoke", command: "node", args: ["tools/cli-smoke.ts"], phase: 2 },
+  { id: "cli:smoke", command: "node", args: ["tools/release/cli-smoke.ts"], phase: 2 },
   {
     id: CI_TESTS_STEP,
     command: "pnpm",

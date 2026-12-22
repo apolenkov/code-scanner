@@ -1,6 +1,6 @@
 // The evidence page of the comparison names what a reader needs to repeat it
-// (OpenSpec change scanner-comparison, capability recall-corpus). The
-// numbers on it are checked against a real run by recall-compare.test.ts.
+// (spec capability recall-comparison). The numbers on it are checked against a
+// real run by recall-compare.test.ts.
 
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";

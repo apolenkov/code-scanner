@@ -1,5 +1,5 @@
 // Runs the bare scanners over a corpus working tree for the comparison with
-// the `oss` stream (OpenSpec capability recall-corpus). Both tools run with
+// the `oss` stream (spec capability recall-comparison). Both tools run with
 // their own defaults: no config file, no network verification. `.git` is
 // excluded for trufflehog (gitleaks `dir` does not read it), so every run
 // reads the same files.

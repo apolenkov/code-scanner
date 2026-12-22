@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   listFixturePaths,
   materializeDemoFixture,
-} from "../../../../../tools/core-agw/demo-fixture.js";
+} from "../../../../../tools/demo/fixture/demo-fixture.js";
 import type { AgwCompleted } from "../agw-transport/agw.client.js";
 import { createAgwDetector } from "../agw-transport/agw.detector.js";
 import { type BatchPorts, scanBatch } from "./agw-batch.js";

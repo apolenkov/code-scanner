@@ -1,12 +1,14 @@
 # Выпуск релиза
 
-Лёгкие проверки `pr.yml` идут на каждый PR, а полный CI собирает проект и
-проверяет коммит по ручному запуску (`gh workflow run ci.yml`, ADR 0026); сборка релизного архива остаётся локальной, полный гейт
-`pnpm check:full` выполняется локально вручную (набор отправки в pre-push короче). Подпись
+CI собирает проект и проверяет коммит по ручному запуску
+(`gh workflow run ci.yml`, ADR 0026); сборка релизного архива остаётся
+локальной, полный гейт `pnpm check:full` выполняется локально вручную (набор
+отправки в pre-push короче). Подпись
 выпуска выполняет отдельный workflow
 [`release-sign.yml`](../.github/workflows/release-sign.yml) в GitHub Actions:
-при публикации релиза он добавляет в него `bundle` `cosign` в режиме
-`keyless`. Интерактивного входа выпускающего, личного ключа и секретов нет.
+по ручному запуску на теге релиза, пока релиз в черновике, он добавляет в него
+`bundle` `cosign` в режиме `keyless`. Интерактивного входа выпускающего,
+личного ключа и секретов нет.
 
 Поднимите версию одним коммитом в PR: `version` в корневом `package.json` и
 в `apps/cli/package.json`, `CLI_VERSION` в `apps/cli/src/args/args.ts`; тест
@@ -24,12 +26,12 @@ git clone --branch vX.Y.Z https://github.com/apolenkov/code-scanner.git "$d/src"
 cd "$d/src"
 pnpm install --frozen-lockfile
 pnpm build
-node tools/release-archive/release-tarball.ts
+node tools/release/release-tarball.ts
 (cd dist/release && shasum -a 256 -c code-scanner-X.Y.Z.tgz.sha256)
-node tools/release-archive/release-tarball.ts verify dist/release/code-scanner-X.Y.Z.tgz
+node tools/release/release-tarball.ts verify dist/release/code-scanner-X.Y.Z.tgz
 ```
 
-`tools/release-archive/release-tarball.ts` кладёт в `dist/release` архив и файл контрольной
+`tools/release/release-tarball.ts` кладёт в `dist/release` архив и файл контрольной
 суммы `code-scanner-X.Y.Z.tgz.sha256`. Он падает, если версии в `package.json`,
 `apps/cli/package.json` и `CLI_VERSION` расходятся, а также если на коммите
 есть тег и он не равен `v<version>`. Если тега нет, сравнение

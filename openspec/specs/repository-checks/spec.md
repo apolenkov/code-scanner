@@ -50,28 +50,10 @@ E2E MUST дать Vitest TMPDIR (mkdtemp, cs-e2e-run-* в системном tmp
 - **WHEN** Vitest вернул не 0
 - **THEN** вернуть тот же код, об остатках сообщить
 
-### Requirement: Проверки GitHub CI
-
-CI по ручному запуску (`workflow_dispatch`) SHALL проверять формат, ESLint с защитой от подавлений, типы, сборку, тесты с
-действующими порогами покрытия, OpenSpec и гигиену репозитория. CI SHALL проверять локальные
-ссылки в автономном режиме, если проверка проходит в чистом checkout. CI SHALL проверять Gitleaks
-дерево коммита и всю историю, выполнять `pnpm audit` уровня high, smoke собранного CLI и `test:ci`
-с обязательным Gitleaks.
-
-#### Scenario: Секрет в истории
-
-- **WHEN** проверяемый коммит содержит секрет, который следующий коммит удалил
-- **THEN** шаг Gitleaks по истории завершается ошибкой
-
-#### Scenario: Ошибка в спецификации или структуре
-
-- **WHEN** ручной запуск CI выполняется на коммите с ошибкой в OpenSpec или с нарушением правил `repo:lint`
-- **THEN** соответствующий шаг CI завершается ошибкой
-
 ### Requirement: Проверки коммита по проиндексированным файлам
 
-Pre-commit MUST запускать `prettier --check`, оба прохода ESLint и `cspell` только по
-проиндексированным файлам. Полный `typecheck` MUST NOT выполняться в pre-commit: он
+Pre-commit MUST запускать `gitleaks git --pre-commit --staged`, `prettier --check`, оба прохода ESLint и `cspell`
+только по проиндексированным изменениям. Полный `typecheck` MUST NOT выполняться в pre-commit: он
 перенесён в отправку ветки. `commit-msg` MUST запускать commitlint сообщения коммита.
 
 #### Scenario: Коммит изменённых файлов
@@ -190,33 +172,9 @@ Pre-push MUST запускать для `main`, отсутствия `origin/mai
 - **WHEN** pre-push получил причину отката из `tools/checks/selection.ts`
 - **THEN** выполняются все шаги `pnpm check:full`, кроме названных, в трёх фазах
 
-### Requirement: Ручной запуск мутационных тестов
-
-Мутационные тесты ядра SHALL запускаться отдельным процессом по ручному запуску
-(`workflow_dispatch`) и в полном локальном наборе `pnpm check:full`.
-
-#### Scenario: Ручной запуск и полный набор
-
-- **WHEN** запущен workflow `mutation.yml` или `pnpm check:full`
-- **THEN** мутационные тесты ядра выполняются; обычная отправка ветки их не запускает
-
-### Requirement: CodeQL и Scorecard
-
-CodeQL для JavaScript и TypeScript с набором `security-and-quality` и Scorecard SHALL запускаться по ручному запуску (`workflow_dispatch`) только в публичном репозитории. Действия GitHub SHALL использовать полные SHA.
-
-#### Scenario: Закрытый репозиторий
-
-- **WHEN** GitHub запускает один из процессов в закрытом репозитории
-- **THEN** GitHub пропускает задание без ошибки и без публикации SARIF
-
-#### Scenario: Публичный репозиторий
-
-- **WHEN** GitHub запускает один из процессов в публичном репозитории
-- **THEN** условие разрешает старт задания
-
 ### Requirement: Лицензия и файлы GitHub
 
-Поля `license` и файлы LICENSE всех пакетов SHALL указывать MIT. Репозиторий SHALL содержать CODEOWNERS для владельца, русские шаблоны PR и задач и ссылку на закрытый канал сообщений об уязвимостях.
+Поля `license` всех пакетов и корневой файл LICENSE SHALL указывать MIT; отдельных файлов LICENSE в пакетах нет, а релизный архив SHALL содержать копию корневого. Репозиторий SHALL содержать CODEOWNERS для владельца, русские шаблоны PR и задач и ссылку на закрытый канал сообщений об уязвимостях.
 
 #### Scenario: Сообщение об уязвимости
 
@@ -253,7 +211,7 @@ README SHALL объяснять назначение сканера, показ�
 
 ### Requirement: Проверка закрытых имён ищет список вне репозитория
 
-Тест `tools/release-archive/stop-list.test.ts` MUST брать список имён из `CODESCAN_PRIVATE_IDENTIFIERS`, иначе из `~/.config/code-scanner/private-identifiers.json`. Формат — JSON-массив непустых строк без лишних полей; путь в репозитории MUST NOT поддерживаться, пробелы и символическая ссылка MUST поддерживаться. Потребитель: участник проекта.
+Тест `tools/repository/stop-list.test.ts` MUST брать список имён из `CODESCAN_PRIVATE_IDENTIFIERS`, иначе из `~/.config/code-scanner/private-identifiers.json`. Формат — JSON-массив непустых строк без лишних полей; путь в репозитории MUST NOT поддерживаться, пробелы и символическая ссылка MUST поддерживаться. Потребитель: участник проекта.
 
 #### Scenario: неверный файл
 

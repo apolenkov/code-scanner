@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { resolvePrivateIdentifiersLocation } from "../release-archive/private-identifiers/private-identifiers.ts";
+import { resolvePrivateIdentifiersLocation } from "../repository/private-identifiers/private-identifiers.ts";
 import {
   findRoot,
   hasOriginMain,

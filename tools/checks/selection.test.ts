@@ -269,7 +269,7 @@ test.each([
   "CONTRIBUTING.md",
   "docs/usage.md",
   "openspec/specs/repository-checks/spec.md",
-  "tools/docs-diagrams.ts",
+  "tools/docs/docs-diagrams.ts",
   "packages/report/package.json",
   "packages/report/tsconfig.json",
   "packages/report/vitest.config.ts",
@@ -282,8 +282,8 @@ test.each([
 
 test("config and check fixtures with mixed src changes still force full", () => {
   expect(
-    fullReason(changedInput(["apps/cli/src/main.ts", "tools/docs-en.ts", "README.md"])),
-  ).toContain("tools/docs-en.ts");
+    fullReason(changedInput(["apps/cli/src/main.ts", "tools/docs/docs-en.ts", "README.md"])),
+  ).toContain("tools/docs/docs-en.ts");
 });
 
 test("paths outside known package src are refused", () => {
@@ -408,5 +408,6 @@ test("package scripts share the runner and lefthook routes pushes through it", (
   expect(hook).toContain('pnpm check:push --push-refs "$push_refs"');
   expect(hook).not.toContain("name: typecheck");
   expect(hook).toContain("use_stdin: true");
+  expect(hook).toContain("run: gitleaks git --pre-commit --staged --no-banner --redact");
   expect(hook).toContain('files: "echo lefthook.yml"');
 });
