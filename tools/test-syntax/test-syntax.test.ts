@@ -1,0 +1,88 @@
+// Tests for the repository ban on silently disabled tests.
+import { globSync } from "node:fs";
+
+import { ESLint, type Linter } from "eslint";
+import { describe, expect, it } from "vitest";
+
+// The bans come from standards/test-syntax.ts through eslint-config/overrides.ts. The cases run
+// on one real file; the last test proves that the rule reaches every test file of the repository.
+
+const eslint = new ESLint();
+const ruleName = "test-syntax/banned";
+// A real file: typed linting needs a path the TypeScript project knows. Its content is replaced.
+const source = "tools/docs-diagrams/spell.test.ts";
+const header = 'import { describe, expect, it, test } from "vitest";\n';
+const body = "() => { expect(1 + 1).toBe(2); }";
+
+const rulesOf = async (code: string): Promise<readonly (string | null)[]> => {
+  const [result] = await eslint.lintText(`${header}${code}\n`, { filePath: source });
+  return (result?.messages ?? []).map((message) => message.ruleId);
+};
+
+const isBanned = async (file: string): Promise<boolean> => {
+  const config = (await eslint.calculateConfigForFile(file)) as Linter.Config | undefined;
+  const entry = config?.rules?.[ruleName];
+  return Array.isArray(entry) && entry[0] === 2;
+};
+
+const disabled = [
+  'test.todo("x");',
+  'it.todo("x");',
+  'describe.todo("x");',
+  `test("x", { skip: true }, ${body});`,
+  `test("x", { todo: true }, ${body});`,
+  `it("x", { only: true }, ${body});`,
+  `describe("x", { skip: true }, ${body});`,
+  `test("x", { ["skip"]: true }, ${body});`,
+  'test.concurrent.todo("x");',
+  'describe.concurrent.todo("x");',
+  'it.skipIf(false).todo("x");',
+  `it.concurrent("x", { skip: true }, ${body});`,
+  `test.sequential("x", { todo: true }, ${body});`,
+  `it.each([1])("x %s", { skip: true }, ${body});`,
+  `it.for([1])("x %s", { todo: true }, ${body});`,
+  `it.skipIf(false)("x", { todo: true }, ${body});`,
+  `it.concurrent.each([1])("x %s", { skip: true }, ${body});`,
+  `it.skipIf(false).each([1])("x %s", { todo: true }, ${body});`,
+];
+
+const running = [
+  `it("x", ${body});`,
+  `it("x", { timeout: 5 }, ${body});`,
+  `it("x", { skip: false }, ${body});`,
+  `it.concurrent("x", { retry: 1 }, ${body});`,
+  'it.each([{ skip: true }])("x %o", (value) => { expect(value.skip).toBe(true); });',
+  `it.skipIf(process.platform === "win32")("x", ${body});`,
+];
+
+describe("banned test syntax", () => {
+  it.each(disabled)(
+    "rejects a test that does not run: %s",
+    async (code) => {
+      expect(await rulesOf(code)).toContain(ruleName);
+    },
+    30_000,
+  );
+
+  it.each(running)(
+    "accepts a running test: %s",
+    async (code) => {
+      expect(await rulesOf(code)).not.toContain(ruleName);
+    },
+    30_000,
+  );
+});
+
+describe("reach of the ban", () => {
+  it("applies to every test and fixture file", async () => {
+    const files = globSync(
+      "{apps,packages,tools,eslint-config}/**/*.{test,spec,fixture}.{ts,tsx}",
+      {
+        exclude: ["**/node_modules/**", "**/dist/**"],
+      },
+    );
+    const reached = await Promise.all(files.map(async (file) => isBanned(file)));
+    expect(files.length).toBeGreaterThan(0);
+    expect(files.filter((_, index) => reached[index] === false)).toEqual([]);
+  }, 60_000);
+});

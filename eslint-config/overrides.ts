@@ -1,9 +1,10 @@
 import vitest from "@vitest/eslint-plugin";
-import type { ESLint, Linter } from "eslint";
+import type { ESLint, Linter, Rule } from "eslint";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 import react from "eslint-plugin-react";
 import reactHooks from "eslint-plugin-react-hooks";
 
+import { testSyntaxRules } from "../standards/test-syntax.ts";
 import type {} from "../tools/types/eslint-plugin-jsx-a11y.d.ts";
 
 const reactHooksPlugin = reactHooks as unknown as ESLint.Plugin;
@@ -24,6 +25,57 @@ const sharedTestContourRules: Linter.RulesRecord = {
   "sonarjs/no-alphabetical-sort": "off",
   // Repeated literals identify the same fixture across independent cases.
   "sonarjs/no-duplicate-string": "off",
+};
+
+// Banned test patterns: the shared list of standards/test-syntax.ts (only, todo, silent or
+// unconditional skips, tests registered under if or a ternary) and its chained vitest spellings.
+const root = "/^(test|it|describe|suite)$/";
+const modifier = "/^(only|todo)$/";
+const option = "/^(only|skip|todo)$/";
+// Chains such as it.concurrent.only() or it.skipIf(condition).only(): the shared list sees one level.
+const chainedModifier = [
+  "callee.object.object.name",
+  "callee.object.object.object.name",
+  "callee.object.callee.object.name",
+]
+  .map((path) => `[${path}=${root}]`)
+  .join(", ");
+// it.concurrent(name, options), it.each(cases)(name, options): the shared list sees it(name, options).
+const chainedCall = [
+  "callee.object.name",
+  "callee.object.object.name",
+  "callee.callee.object.name",
+  "callee.callee.object.object.name",
+  "callee.callee.object.callee.object.name",
+  "callee.tag.object.name",
+]
+  .map((path) => `[${path}=${root}]`)
+  .join(", ");
+
+const chainedRules = [
+  {
+    selector: `CallExpression:matches(${chainedModifier})[callee.property.name=${modifier}]`,
+    message: "Do not use only or todo on tests; keep the test running or remove it.",
+  },
+  {
+    selector: `CallExpression:matches(${chainedCall}) > ObjectExpression > Property:matches([key.name=${option}], [key.value=${option}]):not([value.type='Literal'][value.value=false])`,
+    message: "Do not pass only, skip or todo options to tests; keep the test running or remove it.",
+  },
+];
+
+// A rule of its own: flat config replaces the options of no-restricted-syntax in every layer,
+// so sharing that name would drop either the layer lists or these bans.
+const bannedTestSyntax: Rule.RuleModule = {
+  meta: { type: "problem", schema: [] },
+  create: (context) =>
+    Object.fromEntries(
+      [...testSyntaxRules, ...chainedRules].map(({ selector, message }) => [
+        selector,
+        (node: Rule.Node) => {
+          context.report({ node, message });
+        },
+      ]),
+    ),
 };
 
 export const overrideConfig: Linter.Config[] = [
@@ -101,8 +153,9 @@ export const overrideConfig: Linter.Config[] = [
       "**/*.fixture.ts",
       "**/*.fixture.tsx",
     ],
-    plugins: { vitest },
+    plugins: { vitest, "test-syntax": { rules: { banned: bannedTestSyntax } } },
     rules: {
+      "test-syntax/banned": "error",
       // `expect(mock.method)` is the whole point of a spy assertion, but the
       // base rule cannot tell it from a genuine `this`-losing method capture,
       // so it demanded a disable at every site. The vitest rule understands

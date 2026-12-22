@@ -166,6 +166,7 @@ const FOLDERS: string[] = [
   "tools/release-archive",
   "tools/release-archive/private-identifiers",
   "tools/structure-check",
+  "tools/test-syntax",
   "tools/types",
 ];
 
