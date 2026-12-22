@@ -44,6 +44,31 @@ const disabled = [
   `it.skipIf(false)("x", { todo: true }, ${body});`,
   `it.concurrent.each([1])("x %s", { skip: true }, ${body});`,
   `it.skipIf(false).each([1])("x %s", { todo: true }, ${body});`,
+  `it.concurrent.only("x", ${body});`,
+  `it.concurrent.skip("x", ${body});`,
+  `it.only.each([1])("x %s", ${body});`,
+  `describe.skip.each([1])("x %s", ${body});`,
+  `it.concurrent.each([1]).only("x", ${body});`,
+  'it.skipIf(false).concurrent.todo("x");',
+  `it.skipIf(false).concurrent("x", { skip: true }, ${body});`,
+  `it.skipIf(false).sequential("x", { todo: true }, ${body});`,
+  `it.skipIf(false).concurrent.sequential.each([1])("x %s", { skip: true }, ${body});`,
+  `it.each\`a\`("x $a", { skip: true }, ${body});`,
+];
+
+const conditional = [
+  `if (Date.now() > 0) it("x", ${body});`,
+  `Date.now() > 0 ? it("x", ${body}) : null;`,
+  `Date.now() > 0 && test("x", ${body});`,
+  `Date.now() > 0 || test("x", ${body});`,
+  `if (Date.now() > 0) it.concurrent("x", ${body});`,
+  `if (Date.now() > 0) it.each([1])("x %s", ${body});`,
+  `if (Date.now() > 0) it.skipIf(false)("x", ${body});`,
+  `if (Date.now() > 0) it.each\`a\`("x $a", ${body});`,
+  `if (Date.now() > 0) { [1].at(0); } else describe.each([1])("x %s", ${body});`,
+  `Date.now() > 0 ? it.for([1])("x %s", ${body}) : null;`,
+  `Date.now() > 0 && it.sequential("x", ${body});`,
+  `Date.now() > 0 && it.skipIf(false).concurrent.each([1])("x %s", ${body});`,
 ];
 
 const running = [
@@ -53,6 +78,11 @@ const running = [
   `it.concurrent("x", { retry: 1 }, ${body});`,
   'it.each([{ skip: true }])("x %o", (value) => { expect(value.skip).toBe(true); });',
   `it.skipIf(process.platform === "win32")("x", ${body});`,
+  `it.skipIf(Date.now() > 0 && Date.now() > 1)("x", ${body});`,
+  `it.concurrent.each([1])("x %s", ${body});`,
+  `describe.each([1])("x %s", () => { it("y", ${body}); });`,
+  'it("x", () => { expect(/a/.test("a") && true).toBe(true); });',
+  'it("x", () => { if (Date.now() > 0) test.info(); expect(1).toBe(1); });',
 ];
 
 describe("banned test syntax", () => {
@@ -73,7 +103,25 @@ describe("banned test syntax", () => {
   );
 });
 
+describe("conditional registration", () => {
+  it.each(conditional)(
+    "rejects a test registered under a condition: %s",
+    async (code) => {
+      expect(await rulesOf(code)).toContain(ruleName);
+    },
+    30_000,
+  );
+});
+
 describe("reach of the ban", () => {
+  it("keeps the no-restricted-syntax list of the layer", async () => {
+    const rules = await rulesOf(
+      'export const a = (xs: readonly number[]): readonly number[] => xs.reduce((acc, x) => [...acc, x], []);\ntest.todo("x");',
+    );
+    expect(rules).toContain("no-restricted-syntax");
+    expect(rules).toContain(ruleName);
+  }, 30_000);
+
   it("applies to every test and fixture file", async () => {
     const files = globSync(
       "{apps,packages,tools,eslint-config}/**/*.{test,spec,fixture}.{ts,tsx}",

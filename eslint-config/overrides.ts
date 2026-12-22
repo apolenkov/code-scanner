@@ -28,54 +28,88 @@ const sharedTestContourRules: Linter.RulesRecord = {
 };
 
 // Banned test patterns: the shared list of standards/test-syntax.ts (only, todo, silent or
-// unconditional skips, tests registered under if or a ternary) and its chained vitest spellings.
-const root = "/^(test|it|describe|suite)$/";
-const modifier = "/^(only|todo)$/";
-const option = "/^(only|skip|todo)$/";
-// Chains such as it.concurrent.only() or it.skipIf(condition).only(): the shared list sees one level.
-const chainedModifier = [
-  "callee.object.object.name",
-  "callee.object.object.object.name",
-  "callee.object.callee.object.name",
-]
-  .map((path) => `[${path}=${root}]`)
-  .join(", ");
-// it.concurrent(name, options), it.each(cases)(name, options): the shared list sees it(name, options).
-const chainedCall = [
-  "callee.object.name",
-  "callee.object.object.name",
-  "callee.callee.object.name",
-  "callee.callee.object.object.name",
-  "callee.callee.object.callee.object.name",
-  "callee.tag.object.name",
-]
-  .map((path) => `[${path}=${root}]`)
-  .join(", ");
+// unconditional skips, tests registered under if or a ternary) plus a walk over vitest chains of
+// any depth, such as it.skipIf(condition).concurrent.each(cases), which the shared list misses.
+const testRoots = new Set(["test", "it", "describe", "suite"]);
+const disabling = new Set(["only", "skip", "todo"]);
+// Chain steps that still register a test; anything else, such as test.step or test.info, does not.
+const registrars = new Set(
+  "concurrent sequential shuffle each for skipIf runIf fails only skip todo describe serial parallel".split(
+    " ",
+  ),
+);
+const conditionals = new Set(["IfStatement", "ConditionalExpression", "LogicalExpression"]);
+const modifierMessage =
+  "Do not use only, skip or todo on tests; keep the test running or remove it.";
+const optionMessage =
+  "Do not pass only, skip or todo options to tests; keep the test running or remove it.";
+const conditionalMessage =
+  "Do not register tests under if, a ternary or a logical operator; use a loop or skipIf.";
 
-const chainedRules = [
-  {
-    selector: `CallExpression:matches(${chainedModifier})[callee.property.name=${modifier}]`,
-    message: "Do not use only or todo on tests; keep the test running or remove it.",
-  },
-  {
-    selector: `CallExpression:matches(${chainedCall}) > ObjectExpression > Property:matches([key.name=${option}], [key.value=${option}]):not([value.type='Literal'][value.value=false])`,
-    message: "Do not pass only, skip or todo options to tests; keep the test running or remove it.",
-  },
-];
+interface ChainNode {
+  readonly type: string;
+  readonly name?: string;
+  readonly value?: unknown;
+  readonly key?: ChainNode;
+  readonly object?: ChainNode;
+  readonly property?: ChainNode;
+  readonly callee?: ChainNode;
+  readonly tag?: ChainNode;
+  readonly arguments?: readonly ChainNode[];
+  readonly properties?: readonly ChainNode[];
+}
+
+const nameOf = (node: ChainNode | undefined): string => node?.name ?? String(node?.value);
+
+// The names along a chain that starts at a test root: it.concurrent.each(cases) gives
+// ["it", "concurrent", "each"]. Any other chain gives an empty list.
+const chainOf = (node: ChainNode): readonly string[] => {
+  const next = node.object ?? node.callee ?? node.tag;
+  if (next === undefined) return testRoots.has(nameOf(node)) ? [nameOf(node)] : [];
+  const chain = chainOf(next);
+  if (chain.length === 0 || node.property === undefined) return chain;
+  return [...chain, nameOf(node.property)];
+};
+
+// { skip: false } keeps the test running; any other value may switch it off.
+const isDisablingProperty = (property: ChainNode): boolean =>
+  disabling.has(nameOf(property.key)) && (property.value as ChainNode).value !== false;
+
+const hasDisablingOption = (call: ChainNode): boolean =>
+  (call.arguments ?? []).some((argument) => argument.properties?.some(isDisablingProperty));
 
 // A rule of its own: flat config replaces the options of no-restricted-syntax in every layer,
 // so sharing that name would drop either the layer lists or these bans.
 const bannedTestSyntax: Rule.RuleModule = {
   meta: { type: "problem", schema: [] },
-  create: (context) =>
-    Object.fromEntries(
-      [...testSyntaxRules, ...chainedRules].map(({ selector, message }) => [
+  create: (context) => {
+    const report = (node: Rule.Node, message: string): void => {
+      context.report({ node, message });
+    };
+    const checkCall = (node: Rule.Node): void => {
+      const call = node as ChainNode;
+      const [root, ...steps] = chainOf(call);
+      if (root === undefined || !steps.every((step) => registrars.has(step))) return;
+      if (hasDisablingOption(call)) report(node, optionMessage);
+      const ancestors = context.sourceCode.getAncestors(node);
+      if (ancestors.some(({ type }) => conditionals.has(type))) report(node, conditionalMessage);
+    };
+    const shared = testSyntaxRules.map(
+      ({ selector, message }): [string, (node: Rule.Node) => void] => [
         selector,
-        (node: Rule.Node) => {
-          context.report({ node, message });
+        (node) => {
+          report(node, message);
         },
-      ]),
-    ),
+      ],
+    );
+    return {
+      ...Object.fromEntries(shared),
+      CallExpression: checkCall,
+      MemberExpression: (node) => {
+        if (disabling.has(chainOf(node).at(-1) ?? "")) report(node, modifierMessage);
+      },
+    };
+  },
 };
 
 export const overrideConfig: Linter.Config[] = [
