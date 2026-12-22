@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it, onTestFinished } from "vitest";
 
+import { allowedSkips } from "./allowed-skips.ts";
 import { judgeRun } from "./reporter.ts";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
@@ -56,15 +57,39 @@ describe("run result", () => {
   });
 });
 
-describe("named skips", () => {
-  const skip = { file: "a.test.ts", name: "case", reason: "why" };
-  const test = { file: `${root}a.test.ts`, name: "suite > case", todo: false };
+const skip = { file: "a.test.ts", names: ["suite > case"], reason: "why" };
+const test = { file: `${root}a.test.ts`, name: "suite > case", todo: false };
 
+describe("named skips", () => {
   it("accepts a listed skip while its condition holds", () => {
     expect(judgeRun({ executed: 1, notRun: [test], minimum: 1 }, [skip])).toEqual([]);
     expect(
       judgeRun({ executed: 1, notRun: [test], minimum: 1 }, [{ ...skip, when: () => false }]),
     ).toHaveLength(1);
+  });
+});
+
+describe("names of listed skips", () => {
+  it.each([
+    ["packages/e2e/src/live-canary.test.ts", "live canary > agw: a new test"],
+    [
+      "packages/detectors/src/oss/corp-toml/corp-toml.test.ts",
+      "buildGitleaksConfig — real gitleaks binary: a new test",
+    ],
+  ])("rejects a new test of %s that shares words with a listed one", (file, name) => {
+    const added = { file: `${root}${file}`, name, todo: false };
+    expect(judgeRun({ executed: 1, notRun: [added], minimum: 1 })).toHaveLength(1);
+  });
+
+  it("matches the listed names whole", () => {
+    for (const { file, names } of allowedSkips) {
+      const added = names.map((name) => ({
+        file: `${root}${file}`,
+        name: `${name} and more`,
+        todo: false,
+      }));
+      expect(judgeRun({ executed: 1, notRun: added, minimum: 1 }), file).toHaveLength(names.length);
+    }
   });
 
   it("never accepts a todo test", () => {
