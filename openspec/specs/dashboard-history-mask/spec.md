@@ -1,4 +1,10 @@
-## ADDED Requirements
+# dashboard-history-mask Specification
+
+## Purpose
+
+Спека описывает показ значения в строке Found по маске выдержки: ширину видимых краёв маски и отказ от поиска значения для маски без краёв. Выделена из `dashboard-history-context`; общие требования области — там.
+
+## Requirements
 
 ### Requirement: Определение ширины краёв маски по выдержке
 

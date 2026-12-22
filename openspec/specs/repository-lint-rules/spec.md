@@ -1,4 +1,10 @@
-## ADDED Requirements
+# repository-lint-rules Specification
+
+## Purpose
+
+Спека описывает правило ESLint о локальном изменяемом состоянии: запрет `let` и `var` на верхнем уровне модуля и присваивания параметрам в рабочем коде.
+
+## Requirements
 
 ### Requirement: Изменяемое состояние в рабочем коде
 

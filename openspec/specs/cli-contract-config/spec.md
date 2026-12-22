@@ -19,7 +19,7 @@
 ### Requirement: Прочие ключи недоверенного конфига
 
 Все прочие ключи (`streams`, `maxFileBytes`, `piMaxFiles`, `fioTaskTimeoutMs`, `customDetectors`,
-`pi`, `piBatch`, `piBatchMaxFiles`, `piBatchMaxInputTokens`, `piWindowTokens`, `piThinking`,
+`pi`, `piBatch`, `piBatchMaxFiles`, `piBatchMaxInputTokens`, `piWindowTokens`, `piThinking`, `maskEdge`,
 `domainsFile`, `namesFile`, `out`, `cache.dir`) MUST игнорироваться, а проигнорированные ключи
 MUST перечисляться в stderr-предупреждении. Эти ключи MUST применяться только из файла, заданного
 явным `--config <path>`.
@@ -74,6 +74,19 @@ endpoint'ов, custom http-детекторы).
 - THEN окно разрешается по встроенному умолчанию, ключ перечислен в
   stderr-предупреждении; тот же файл через `--config` применяет значение.
 
+### Requirement: Ширина маски в недоверенном конфиге
+
+Ширину маски выдержек (`maskEdge`) недоверенный файл MUST NOT задавать: от неё зависят ключи
+базовой линии, а при ширине 0 замена значения на другое той же длины остаётся подавленной.
+Явный `--config` MUST применять `maskEdge`.
+
+#### Scenario: недоверенный файл не задаёт ширину маски
+
+- GIVEN в целевом репозитории `code-scanner.config.json` с `maskEdge: 0`
+- WHEN `code-scanner scan .` без `--config`
+- THEN ширина маски равна встроенному значению 2, ключ перечислен в
+  stderr-предупреждении; тот же файл через `--config` применяет 0.
+
 ### Requirement: Источники внутренних доменов
 
 Множество internal-domain MUST собираться объединением трёх источников: встроенный seed
@@ -123,12 +136,12 @@ CLI MUST поддерживать `code-scanner.config.json` (строгий JSO
 <path>`; без флага файл MUST авто-обнаруживаться в корне сканируемого репозитория.
 
 ```text
-Поля: `schemaVersion`, `streams`, `concurrency` (`agw`, `pi`, `ossWorkers`, `files`), `maxFileBytes`, `cache` (`enabled`, `dir`), `domainsFile`, `namesFile`, `piMaxFiles`, `piBatch` (boolean, пакетный режим Pi — включён по умолчанию, `false` отключает; только из `--config`), `piBatchMaxFiles` (целое 1..64, по умолчанию 5) и `piBatchMaxInputTokens` (целое > 0, по умолчанию 6 000) — границы пакета Pi, только из `--config`, `piWindowTokens` (целое > 0, по умолчанию 48 000 — окно оценочных токенов, сверх которого файл проверяется потоком `pi` по окнам; спека detector-pi-agent; только из `--config`), `fioTaskTimeoutMs` (дедлайн задачи проверки ФИО в мс, по умолчанию 30_000), `out`, `customDetectors` (см. спеку detector-custom), `pi` (`modelRevision`, `routeFingerprint` — операторские пины развёртывания Pi; оба поля обязательны вместе, формат — безопасный идентификатор пина; либо `pinFromEndpoint` — только литерал `true`, закрепление по данным эндпоинта (спека detector-pi-agent-limits), несовместимо с двумя пинами).
+Поля: `schemaVersion`, `streams`, `concurrency` (`agw`, `pi`, `ossWorkers`, `files`), `maxFileBytes`, `cache` (`enabled`, `dir`), `domainsFile`, `namesFile`, `piMaxFiles`, `piBatch` (boolean, пакетный режим Pi — включён по умолчанию, `false` отключает; только из `--config`), `piBatchMaxFiles` (целое 1..64, по умолчанию 5) и `piBatchMaxInputTokens` (целое > 0, по умолчанию 6 000) — границы пакета Pi, только из `--config`, `piWindowTokens` (целое > 0, по умолчанию 48 000 — окно оценочных токенов, сверх которого файл проверяется потоком `pi` по окнам; спека detector-pi-agent-windows; только из `--config`), `maskEdge` (целое 0, 1 или 2, по умолчанию 2 — число видимых символов с каждого края выдержки; спека finding-model; только из `--config`), `fioTaskTimeoutMs` (дедлайн задачи проверки ФИО в мс, по умолчанию 30_000), `out`, `customDetectors` (см. спеку detector-custom), `pi` (`modelRevision`, `routeFingerprint` — операторские пины развёртывания Pi; оба поля обязательны вместе, формат — безопасный идентификатор пина; либо `pinFromEndpoint` — только литерал `true`, закрепление по данным эндпоинта (спека detector-pi-agent-limits), несовместимо с двумя пинами).
 ```
 
 Приоритет MUST быть: CLI-флаг > config-файл > встроенный default. Неизвестные ключи, неверные типы
 и значения вне диапазона (concurrency 1..128, maxFileBytes > 0, fioTaskTimeoutMs > 0,
-piBatchMaxInputTokens > 0, piWindowTokens > 0) MUST давать exit 2 с указанием ключа.
+piBatchMaxInputTokens > 0, piWindowTokens > 0, maskEdge 0..2) MUST давать exit 2 с указанием ключа.
 
 #### Scenario: приоритет и валидация
 
@@ -154,6 +167,13 @@ piBatchMaxInputTokens > 0, piWindowTokens > 0) MUST давать exit 2 с ук�
 - WHEN `code-scanner scan .`
 - THEN exit 2 с именем ключа `piWindowTokens`; значение `30000`
   применяется и входит в `configHash`.
+
+#### Scenario: ширина маски валидируется
+
+- GIVEN `--config` указывает на файл с `maskEdge:3`, `maskEdge:-1`,
+  `maskEdge:1.5` или `maskEdge:"1"`
+- WHEN `code-scanner scan .`
+- THEN exit 2 с именем ключа `maskEdge`; значения 0, 1 и 2 применяются.
 
 ### Requirement: Удалённые ключи в явном --config
 

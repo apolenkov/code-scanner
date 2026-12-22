@@ -1,4 +1,10 @@
-## ADDED Requirements
+# finding-ranges Specification
+
+## Purpose
+
+Спека описывает объединение пересекающихся диапазонов строк находок при слиянии без расширения на аргументы функции.
+
+## Requirements
 
 ### Requirement: Aggregate overlapping line ranges
 
