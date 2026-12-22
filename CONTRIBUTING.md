@@ -24,14 +24,14 @@
 (pull request, PR) в `github.com/apolenkov/code-scanner`. CI — GitHub Actions
 (ADR 0026), все workflow запускаются только вручную. `ci.yml`
 (`gh workflow run ci.yml`) проверяет Gitleaks по дереву и всей истории,
-`pnpm audit`, форматирование, линтер, типы, `layers`, `copies`, `spec:check`,
+`pnpm audit`, форматирование, линтер, `ls-lint`, `spell`, типы, `layers`, `copies`, `spec:check`,
 `repo:lint`, `docs:links`, сборку, smoke собранного CLI и `test:ci`.
 Мутационные тесты (`.github/workflows/mutation.yml`) идут по ручному запуску
 (`gh workflow run mutation.yml`) и в полном локальном наборе. Релизный архив
 собирается локально.
 
 Полный набор перед слиянием — `pnpm check:full` (Gitleaks по дереву и
-истории, commitlint, audit, форматирование, линтер, типы, `layers`, `copies`,
+истории, commitlint, audit, форматирование, линтер, `ls-lint`, `spell`, типы, `layers`, `copies`,
 OpenSpec, `repo:lint`, сборка, smoke CLI, тесты с покрытием, mutation, ссылки,
 диаграммы, scale-smoke). Нужны Gitleaks, lychee и headless-браузер; установка —
 `pnpm exec puppeteer browsers install chrome-headless-shell` (или
@@ -86,7 +86,7 @@ CI не собирает и не публикует архив и контрол
 `HEAD` по отслеживаемым файлам, а неотслеживаемых исходников в пакетах быть не
 должно; иначе хук останавливается со списком. Без `origin/main` commitlint проверяет последний
 коммит. Отправляемый коммит должен совпадать с `HEAD` (теги
-разыменовываются); push только удалений проверок не требует. Пропусков по `CI`
+разыменовываются); push только удалений проходит одни статические проверки. Пропусков по `CI`
 или переменным агента нет.
 
 Хуки ставятся в общий каталог git и работают во всех рабочих деревьях

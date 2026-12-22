@@ -16,7 +16,7 @@ pnpm spec:check && pnpm repo:lint
 ```
 
 Перед слиянием обязателен полный локальный набор `pnpm check:full` (Gitleaks
-по дереву и истории, commitlint, audit, форматирование и линтер, типы,
+по дереву и истории, commitlint, audit, форматирование, линтер, `ls-lint`, `spell`, типы,
 `layers`, `copies`, OpenSpec, `repo:lint`, сборка, smoke CLI, тесты с
 покрытием, mutation, ссылки, диаграммы и scale-smoke). Отправка ветки
 автоматически запускает статические проверки и `pnpm check:push` (см. `CONTRIBUTING.md`).

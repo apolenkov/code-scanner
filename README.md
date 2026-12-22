@@ -57,7 +57,7 @@ report directory; keep reports where access suits their content.
 - No GitHub workflow starts by itself: pull requests get no automatic checks.
   The CI runs on manual dispatch (`gh workflow run ci.yml`): Gitleaks over the
   tree and the full history, `pnpm audit`, formatting, ESLint with a guard
-  against suppressions, types, OpenSpec validation, repository lint, offline
+  against suppressions, file names, spelling, types, OpenSpec validation, repository lint, offline
   link check, build, a smoke test of the built CLI and tests with coverage
   thresholds of 90% lines and 80% branches in every package except the
   end-to-end suite.
@@ -75,8 +75,8 @@ report directory; keep reports where access suits their content.
   tracked files, and no untracked source files may remain in packages; the
   hook stops with their list. Without `origin/main`, commitlint checks the
   latest commit. `pnpm check:full` is required before merge and runs Gitleaks
-  over the tree and history, commitlint, audit, formatting, lint, types,
-  layers, copies, OpenSpec validation, repository lint, build, CLI smoke,
+  over the tree and history, commitlint, audit, formatting, lint, file names,
+  spelling, types, layers, copies, OpenSpec validation, repository lint, build, CLI smoke,
   tests with coverage, mutation testing of fusion and masking (Stryker, break
   threshold 85%), offline and online link checks, architecture diagrams and
   the scale smoke test.
