@@ -19,6 +19,12 @@ const rulesOf = async (code: string): Promise<readonly (string | null)[]> => {
   return (result?.messages ?? []).map((message) => message.ruleId);
 };
 
+const messagesOf = async (code: string): Promise<readonly string[]> => {
+  const [result] = await eslint.lintText(`${header}${code}\n`, { filePath: source });
+  const banned = (result?.messages ?? []).filter((message) => message.ruleId === ruleName);
+  return banned.map((message) => message.message);
+};
+
 const isBanned = async (file: string): Promise<boolean> => {
   const config = (await eslint.calculateConfigForFile(file)) as Linter.Config | undefined;
   const entry = config?.rules?.[ruleName];
@@ -108,6 +114,46 @@ describe("conditional registration", () => {
     "rejects a test registered under a condition: %s",
     async (code) => {
       expect(await rulesOf(code)).toContain(ruleName);
+    },
+    30_000,
+  );
+});
+
+const emptyMessage = "Give every test a body; a test without one checks nothing.";
+
+const hollow = [
+  'it("x", () => {});',
+  'it("x", () => {\n  // later\n});',
+  'test("x", async () => {\n  /* later */\n});',
+  'it("x", function () {\n  // later\n});',
+  'it("x", { timeout: 5 }, () => {});',
+  'it.concurrent("x", () => {});',
+  'it.each([1])("x %s", () => {\n  // later\n});',
+  'test("x", { timeout: 5 });',
+];
+
+// Ready rules cover these forms.
+const ready: readonly (readonly [string, string])[] = [
+  ['it("x");', "vitest/no-disabled-tests"],
+  ['test("x");', "vitest/no-disabled-tests"],
+  ['it("x", () => { expect(true).toBe(true); });', "sonarjs/no-trivial-assertions"],
+  ['it("x", () => { expect("a").toEqual("a"); });', "vitest/prefer-to-be"],
+  [`describe("s", () => { it("x", ${body}); it("x", ${body}); });`, "vitest/no-identical-title"],
+];
+
+describe("hollow tests", () => {
+  it.each(hollow)(
+    "rejects %s",
+    async (code) => {
+      expect(await messagesOf(code)).toContain(emptyMessage);
+    },
+    30_000,
+  );
+
+  it.each(ready)(
+    "rejects %s",
+    async (code, rule) => {
+      expect(await rulesOf(code)).toContain(rule);
     },
     30_000,
   );

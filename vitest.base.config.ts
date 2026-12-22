@@ -2,6 +2,8 @@ import { fileURLToPath } from "node:url";
 
 import { configDefaults, defineConfig, mergeConfig } from "vitest/config";
 
+import { runResultReporter } from "./tools/test-run/reporter.ts";
+
 // Shared coverage shell for every suite: the engine, the report formats and
 // where the report lands are a repo-wide decision, so they live in one place.
 // Package suites share coverage defaults. The core suite adds a domain floor.
@@ -23,6 +25,12 @@ const baseConfig = defineConfig({
     // measured; 30 s is a margin, not a derived bound. Races are fixed in
     // tests, not by this timeout.
     testTimeout: 30_000,
+    // The last reporter fails a run with unexpected skips, todo or too few executed tests.
+    reporters: [
+      "default",
+      ...(process.env.GITHUB_ACTIONS === "true" ? ["github-actions"] : []),
+      runResultReporter(),
+    ],
     // Throwaway HOME and TMPDIR per run, removed on teardown.
     globalSetup: [
       fileURLToPath(new URL("tools/test-setup/vitest-global-setup.ts", import.meta.url)),

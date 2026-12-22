@@ -8,8 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc6 --noEmit -p tsconfig.json",
-    "test": "vitest run",
-    "coverage": "vitest run --coverage"
+    "test": "TEST_MIN_EXECUTED=750 vitest run",
+    "coverage": "TEST_MIN_EXECUTED=750 vitest run --coverage"
   },
   "dependencies": {
     "@codescan/core": "workspace:*",

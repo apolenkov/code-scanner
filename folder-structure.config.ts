@@ -168,6 +168,7 @@ const FOLDERS: string[] = [
   "tools/release",
   "tools/repository",
   "tools/repository/private-identifiers",
+  "tools/test-run",
   "tools/test-setup",
   "tools/types",
 ];
