@@ -52,8 +52,8 @@ E2E MUST дать Vitest TMPDIR (mkdtemp, cs-e2e-run-* в системном tmp
 
 ### Requirement: Проверки коммита по проиндексированным файлам
 
-Pre-commit MUST запускать `prettier --check`, оба прохода ESLint и `cspell` только по
-проиндексированным файлам. Полный `typecheck` MUST NOT выполняться в pre-commit: он
+Pre-commit MUST запускать `gitleaks git --pre-commit --staged`, `prettier --check`, оба прохода ESLint и `cspell`
+только по проиндексированным изменениям. Полный `typecheck` MUST NOT выполняться в pre-commit: он
 перенесён в отправку ветки. `commit-msg` MUST запускать commitlint сообщения коммита.
 
 #### Scenario: Коммит изменённых файлов

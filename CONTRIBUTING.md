@@ -64,8 +64,8 @@ CI не собирает и не публикует архив и контрол
 
 `pnpm install` ставит хуки lefthook (скрипт `prepare`, конфигурация `lefthook.yml`):
 
-- pre-commit — `prettier --check`, оба прохода ESLint и `cspell` только по
-  проиндексированным файлам; `typecheck` перенесён в отправку ветки;
+- pre-commit — `gitleaks`, `prettier --check`, оба прохода ESLint и `cspell`
+  только по проиндексированным изменениям; `typecheck` — в отправке ветки;
 - commit-msg — commitlint (`commitlint.config.ts`): Conventional Commits
   (плюс `merge:` и `Merge branch …`), scope из списка, заголовок до 100 знаков;
 - pre-push — `pnpm check:push`. Обычная ветка проверяет изменённые файлы

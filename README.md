@@ -60,8 +60,8 @@ report directory; keep reports where access suits their content.
   link check, build, a smoke test of the built CLI and tests with coverage
   thresholds of 90% lines and 80% branches in every package except the
   end-to-end suite.
-- Local hooks are scoped: pre-commit runs Prettier, both ESLint passes and
-  spell check on staged files plus commitlint, and pre-push runs
+- Local hooks are scoped: pre-commit runs a Gitleaks secret scan, Prettier, both
+  ESLint passes and spell check on staged changes plus commitlint, and pre-push runs
   `pnpm check:push`. Branch pushes check changed files, types and tests of the
   changed packages and their dependents, and secrets in new commits since
   `origin/main`; pushes to `main`, a missing `origin/main`, and changes outside
