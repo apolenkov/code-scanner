@@ -36,29 +36,37 @@ pre-push:
   piped: true
   jobs:
     # The mandatory scripts of standards/checks.json by name; tools/checks/steps.ts has the same list.
-    # A push without files, such as the deletion of a branch, skips them.
+    # A constant file keeps each job enabled when lefthook sees no push files (an empty commit, a branch that is
+    # not checked out); the command ignores it.
     - name: standards
-      run: node --run standards:verify
+      files: echo lefthook.yml
+      run: ": {files} && node --run standards:verify"
     - name: ls-lint
-      run: node --run ls-lint
+      files: echo lefthook.yml
+      run: ": {files} && node --run ls-lint"
     - name: format
-      run: node --run format
+      files: echo lefthook.yml
+      run: ": {files} && node --run format"
     - name: spell
-      run: node --run spell
+      files: echo lefthook.yml
+      run: ": {files} && node --run spell"
     - name: copies
-      run: node --run copies
+      files: echo lefthook.yml
+      run: ": {files} && node --run copies"
     - name: layers
-      run: node --run layers
+      files: echo lefthook.yml
+      run: ": {files} && node --run layers"
     - name: unused
-      run: node --run unused
+      files: echo lefthook.yml
+      run: ": {files} && node --run unused"
     - name: typecheck
-      run: node --run typecheck
+      files: echo lefthook.yml
+      run: ": {files} && node --run typecheck"
     - name: lint
-      run: node --run lint
+      files: echo lefthook.yml
+      run: ": {files} && node --run lint"
     # Secrets, commit messages, the build and the tests.
     - name: check
-      # A constant file keeps the job enabled when lefthook sees no push files
-      # (empty commits, deletions, mismatched refs); the command ignores it.
       files: "echo lefthook.yml"
       use_stdin: true
       run: |

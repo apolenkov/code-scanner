@@ -372,7 +372,10 @@ test("package scripts share the runner and lefthook routes pushes through it", (
 
 test("the pre-push hook runs exactly the scripts that check:push leaves out, before it", () => {
   const push = readRepoText("lefthook.yml").split("pre-push:")[1] ?? "";
-  const scripts = Array.from(push.matchAll(/^ {6}run: node --run (\S+)$/gmu), ([, name]) => name);
+  const scripts = Array.from(
+    push.matchAll(/^ {6}files: echo lefthook\.yml\n {6}run: ": \{files\} && node --run (\S+)"$/gmu),
+    ([, name]) => name,
+  );
   expect(scripts).toEqual(HOOK_SCRIPTS);
   expect(push.lastIndexOf("node --run ")).toBeLessThan(push.indexOf("name: check"));
 });
