@@ -65,7 +65,9 @@ const nameOf = (node: ChainNode | undefined): string => node?.name ?? String(nod
 // ["it", "concurrent", "each"]. Any other chain gives an empty list.
 const chainOf = (node: ChainNode): readonly string[] => {
   const next = node.object ?? node.callee ?? node.tag;
-  if (next === undefined) return testRoots.has(nameOf(node)) ? [nameOf(node)] : [];
+  if (next === undefined) {
+    return node.type === "Identifier" && testRoots.has(nameOf(node)) ? [nameOf(node)] : [];
+  }
   const chain = chainOf(next);
   if (chain.length === 0 || node.property === undefined) return chain;
   return [...chain, nameOf(node.property)];
