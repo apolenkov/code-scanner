@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PRIVATE_IDENTIFIERS_ENV } from "../release-archive/private-identifiers/private-identifiers.ts";
+import { resolvePrivateIdentifiersLocation } from "../release-archive/private-identifiers/private-identifiers.ts";
 import {
   findRoot,
   hasOriginMain,
@@ -112,9 +112,11 @@ const rejectPush = (message: string): number => {
 const shouldRequirePrivateIdentifiers = (): boolean =>
   existsSync(join(homedir(), ".config", "code-scanner"));
 
+// Tests run under a throwaway HOME, so the default list location is resolved here, under the
+// real one, and handed to the test step as an explicit path.
 const privateIdentifiersPath = (): string | undefined => {
-  const path = process.env[PRIVATE_IDENTIFIERS_ENV];
-  return path === undefined || path.trim() === "" ? undefined : path;
+  const location = resolvePrivateIdentifiersLocation(process.env, homedir());
+  return location.explicit || shouldRequirePrivateIdentifiers() ? location.path : undefined;
 };
 
 const worktreeProblem = (root: string): string | undefined => {

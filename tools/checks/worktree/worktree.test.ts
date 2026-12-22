@@ -418,3 +418,46 @@ describe("check:full private identifiers path", { timeout: 30_000 }, () => {
     }
   });
 });
+
+const runFullCapturingTestEnv = async (root: string) => {
+  let env: Readonly<Record<string, string>> | undefined;
+  await runPushChecks(root, ["--full"], {
+    run: (steps) => {
+      env = steps.find((step) => step.id === "test:ci")?.env;
+      return Promise.resolve({ passed: [], failed: [], skipped: [] });
+    },
+  });
+  return env;
+};
+
+const testStepEnv = async (withDirectory: boolean) => {
+  const root = createNoOriginRepo();
+  const home = mkdtempSync(join(tmpdir(), "codescan-home-"));
+  if (withDirectory) mkdirSync(join(home, ".config", "code-scanner"), { recursive: true });
+  const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+  vi.stubEnv("HOME", home);
+  vi.stubEnv(PRIVATE_IDENTIFIERS_ENV, "");
+  try {
+    return { env: await runFullCapturingTestEnv(root), home };
+  } finally {
+    vi.unstubAllEnvs();
+    log.mockRestore();
+    rmSync(root, { recursive: true, force: true });
+    rmSync(home, { recursive: true, force: true });
+  }
+};
+
+describe("check:full default private identifiers path", { timeout: 30_000 }, () => {
+  // The test step runs under a throwaway HOME, so it cannot find the list by itself.
+  test("forwards the default list path when the list directory exists", async () => {
+    const { env, home } = await testStepEnv(true);
+    expect(env?.[PRIVATE_IDENTIFIERS_ENV]).toBe(
+      join(home, ".config", "code-scanner", "private-identifiers.json"),
+    );
+  });
+
+  test("forwards no path when the list directory is absent", async () => {
+    const { env } = await testStepEnv(false);
+    expect(env).not.toHaveProperty(PRIVATE_IDENTIFIERS_ENV);
+  });
+});
