@@ -114,6 +114,10 @@ export const overrideConfig: Linter.Config[] = [
       "vitest/unbound-method": "error",
       // Keep only failure-prevention rules; preference/style rules belong to
       // production code quality, not the test contour.
+      // Also reports a test without a function.
+      "vitest/no-disabled-tests": "error",
+      // Turns toEqual(true) into toBe(true), which sonarjs/no-trivial-assertions rejects.
+      "vitest/prefer-to-be": "error",
       "vitest/no-done-callback": "error",
       "vitest/no-duplicate-hooks": "error",
       // `.only` fails the run under CI but only reports a skip locally, so this

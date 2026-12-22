@@ -16,8 +16,8 @@
     "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc6 -p tsconfig.build.json && node dist/apps/cli/scripts/copy-viewer-html.js && node dist/apps/cli/scripts/copy-dashboard-dist.js",
     "dev": "tsx src/cli.ts",
     "typecheck": "tsc6 --noEmit -p tsconfig.json",
-    "test": "pnpm --filter @codescan/viewer build && vitest run",
-    "coverage": "pnpm --filter @codescan/viewer build && vitest run --coverage"
+    "test": "pnpm --filter @codescan/viewer build && TEST_MIN_EXECUTED=750 vitest run",
+    "coverage": "pnpm --filter @codescan/viewer build && TEST_MIN_EXECUTED=750 vitest run --coverage"
   },
   "dependencies": {
     "@codescan/core": "workspace:*",
