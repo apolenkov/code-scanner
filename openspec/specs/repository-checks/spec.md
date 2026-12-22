@@ -281,12 +281,12 @@ README SHALL объяснять назначение сканера, показ�
 
 ### Requirement: Переменная полного набора для закрытых имён
 
-Полный набор (`pnpm check:full`, включая pre-push) MUST передавать `CODESCAN_PRIVATE_IDENTIFIERS` шагу `test:ci` и выставлять `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1`, только если есть каталог `~/.config/code-scanner`. Потребитель: участник проекта.
+Полный набор (`pnpm check:full`, включая pre-push) MUST передавать шагу `test:ci` путь из `CODESCAN_PRIVATE_IDENTIFIERS`, а без переменной при каталоге `~/.config/code-scanner` — путь по умолчанию из настоящего HOME: тесты идут с временным HOME. `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1` выставляется, только если этот каталог есть. Потребитель: участник проекта.
 
 #### Scenario: Каталог списка есть
 
 - **WHEN** выполняется `pnpm check:full` и каталог существует
-- **THEN** `test:ci` получает `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1`
+- **THEN** `test:ci` получает `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1` и путь к списку
 
 #### Scenario: Задан путь к списку
 
