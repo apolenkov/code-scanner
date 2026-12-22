@@ -227,7 +227,7 @@ export const allowedSkips: readonly AllowedSkip[] = [
     reason: OPT_IN,
   },
   {
-    file: "tools/release-archive/stop-list.test.ts",
+    file: "tools/repository/stop-list.test.ts",
     names: ["stop-list > checks the private list when available"],
     reason: "the private list is not on this machine",
   },

@@ -182,4 +182,5 @@ Git repository, the `before/` and `after/` reports, a shared `history.db` and
 services and fails when one is missing. It never falls back to the local mode.
 
 Reports of the local demo: [before](../images/demo-before.png) and
-[after](../images/demo-after.png).
+[after](../images/demo-after.png). The images predate the current report
+summary: it no longer shows their `not selected` and `Gate: off` lines.

@@ -4,6 +4,9 @@ pre-commit:
     - name: standards
       # Hash-pinned copy of the shared code standard; fails when standards/ drifts from version.json.
       run: pnpm run standards:verify
+    - name: secrets
+      # Staged changes only; the tree and the history are scanned on push.
+      run: gitleaks git --pre-commit --staged --no-banner --redact
     - name: format
       run: pnpm exec prettier --check --ignore-unknown {staged_files}
     # Both `pnpm lint` passes: the regular one and the suppression guard.

@@ -1,4 +1,4 @@
-# GitHub skips this job in private repositories. It runs on public repository events.
+# Manual dispatch only. The job runs in a public repository; a private one skips it.
 name: CodeQL
 on:
   workflow_dispatch:

@@ -22,10 +22,9 @@
 
 Изменения направляйте в ветку `main` через запрос на слияние
 (pull request, PR) в `github.com/apolenkov/code-scanner`. CI — GitHub Actions
-(ADR 0026): `pr.yml` на каждый PR запускает формат, типы, ESLint по изменённым
-файлам и быстрые тесты; `ci.yml` по ручному запуску
+(ADR 0026), все workflow запускаются только вручную. `ci.yml`
 (`gh workflow run ci.yml`) проверяет Gitleaks по дереву и всей истории,
-`pnpm audit`, форматирование, линтер, типы, `layers`, `spec:check`,
+`pnpm audit`, форматирование, линтер, типы, `layers`, `copies`, `spec:check`,
 `repo:lint`, `docs:links`, сборку, smoke собранного CLI и `test:ci`.
 Мутационные тесты (`.github/workflows/mutation.yml`) идут по ручному запуску
 (`gh workflow run mutation.yml`) и в полном локальном наборе. Релизный архив
@@ -44,10 +43,7 @@ OpenSpec, `repo:lint`, сборка, smoke CLI, тесты с покрытием
 
 ### Проверка PR
 
-- Перед слиянием `pnpm check:full` должен пройти на кандидате PR; отправка
-  ветки запускает `pnpm check:push`.
-- Откройте PR в `main`; сливайте после ревью и `pnpm check:full`. Полный CI —
-  вручную (`gh workflow run ci.yml`). Для `main` и откатов pre-push запускает набор отправки (ниже).
+Откройте PR в `main`; сливайте после ревью и `pnpm check:full` на кандидате.
 
 ### Выпуск релиза
 
@@ -68,8 +64,8 @@ CI не собирает и не публикует архив и контрол
 
 `pnpm install` ставит хуки lefthook (скрипт `prepare`, конфигурация `lefthook.yml`):
 
-- pre-commit — `prettier --check`, оба прохода ESLint и `cspell` только по
-  проиндексированным файлам; `typecheck` перенесён в отправку ветки;
+- pre-commit — `gitleaks`, `prettier --check`, оба прохода ESLint и `cspell`
+  только по проиндексированным изменениям; `typecheck` — в отправке ветки;
 - commit-msg — commitlint (`commitlint.config.ts`): Conventional Commits
   (плюс `merge:` и `Merge branch …`), scope из списка, заголовок до 100 знаков;
 - pre-push — `pnpm check:push`. Обычная ветка проверяет изменённые файлы
@@ -95,7 +91,7 @@ CI не собирает и не публикует архив и контрол
 
 ### Проверка закрытых имён
 
-Тест `tools/release-archive/stop-list.test.ts` сверяет отслеживаемые файлы со
+Тест `tools/repository/stop-list.test.ts` сверяет отслеживаемые файлы со
 списком имён. Путь задаёт `CODESCAN_PRIVATE_IDENTIFIERS` (пробелы и
 символическая ссылка допустимы), иначе
 `~/.config/code-scanner/private-identifiers.json`; файл в репозитории
@@ -131,7 +127,7 @@ CI не собирает и не публикует архив и контрол
 
 - **Имена и структура**: `ls-lint` — kebab-case имён и тесты `*.test.ts`/
   `*.test.tsx`; `folder-structure.config.ts` описывает дерево папок;
-  `tools/structure-check.ts` ограничивает папку 12 TypeScript-файлами;
+  `tools/lint/structure-check.ts` ограничивает папку 12 TypeScript-файлами;
   нарушения исправляются переносом файлов.
 - **Слои и проверки**: `pnpm layers` (dependency-cruiser и границы ESLint),
   `pnpm unused` (knip), `pnpm copies` (jscpd; файлы `*.test.ts` и `*.fixture.ts`
@@ -142,7 +138,7 @@ CI не собирает и не публикует архив и контрол
   ошибок, тесты. Документация (`docs/`, `openspec/`, корневые `*.md`) —
   русская проза, кроме английского `README.md` (русская копия —
   `README.ru.md`) и английского слоя `docs/en/` (его проверяет
-  `tools/docs-en.ts`). Контролирует `pnpm lang:check`;
+  `tools/docs/docs-en.ts`). Контролирует `pnpm lang:check`;
   доменные данные (ФИО-фикстуры, списки маркеров) — в whitelisted файлах.
 - **Onion-архитектура** enforced ESLint-boundaries: `core/domain` без
   импортов наружу; `core/application` без node builtins — только порты;

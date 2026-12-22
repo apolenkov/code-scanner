@@ -22,7 +22,7 @@
 @earendil-works/pi-coding-agent`, затем `pi --version` (тот же вызов делает
   preflight). Совместимость профиля `code-secret-scan` проверена живой
   канарейкой на Pi `1.1.0` 11.10.2026
-  ([`docs/evidence/live-canary.md`](docs/evidence/live-canary.md)); замер
+  ([как проверять](docs/recall-measurements.md#проверка-подключения-внешних-потоков)); замер
   `docs/evidence/direct-vs-pi.md` сделан на Pi `1.0.2`. Профиль идёт вместе со
   сканером, отдельно его ставить не нужно. Без `pi` и ключей работает
   локальный запуск `--streams oss`.

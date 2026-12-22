@@ -32,15 +32,19 @@ const baseConfig = defineConfig({
       runResultReporter(),
     ],
     // Throwaway HOME and TMPDIR per run, removed on teardown.
-    globalSetup: [fileURLToPath(new URL("tools/vitest-global-setup.ts", import.meta.url))],
+    globalSetup: [
+      fileURLToPath(new URL("tools/test-setup/vitest-global-setup.ts", import.meta.url)),
+    ],
     // A test must not reach a non-loopback host through the global fetch.
-    setupFiles: [fileURLToPath(new URL("tools/vitest-no-external-network.ts", import.meta.url))],
+    setupFiles: [
+      fileURLToPath(new URL("tools/test-setup/vitest-no-external-network.ts", import.meta.url)),
+    ],
     // Compiled output must never be re-run as tests: packages emit
     // dist/**/*.test.js copies that would double-run suites and go stale.
     exclude: [...configDefaults.exclude, "**/dist/**"],
     coverage: {
       provider: "v8",
-      // Vitest 4 dropped `coverage.all`: each package sets `coverage.include`,
+      // There is no `coverage.all`: each package sets `coverage.include`,
       // and never-loaded files inside it count as 0% in the report.
       reporter: ["text", "json-summary", "lcov", "html"],
       reportsDirectory: "./coverage",

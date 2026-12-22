@@ -13,7 +13,6 @@ banlist
 baselined
 behaviour
 behaviours
-bfloat
 bidi
 bsdtar
 canonicalisation

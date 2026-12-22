@@ -9,9 +9,10 @@ finding and masks the matched text by default.
 
 ![Code Scanner HTML report on a synthetic repository: before fixes, 22 findings in 13 of 26 files including a secret; after fixes, 8 findings in 5 files and no secret](docs/images/demo-report.gif)
 
-The report above comes from `NO_PROXY='' pnpm demo:local` on a synthetic
+The report above comes from `pnpm demo:local` on a synthetic
 repository, before and after a fixed set of edits. Matched text stays masked, for
-example `gh…r8 [40]`.
+example `gh…r8 [40]`. The images predate the current report summary: it no
+longer shows their `not selected` and `Gate: off` lines.
 
 ## What it adds to Gitleaks
 
@@ -31,6 +32,9 @@ you pass with `--config`; a configuration file inside the scanned repository
 cannot turn them on.
 The scanner checks the current tracked files, not the commit history: run
 `gitleaks git . --redact` for the history.
+How the `oss` stream measures against gitleaks and trufflehog on a labelled
+synthetic corpus: [scanner comparison](docs/evidence/scanner-comparison.md)
+(in Russian).
 
 ## Quick start
 
@@ -40,7 +44,7 @@ You need Node.js 26, pnpm 12.12.0, Git and Gitleaks 8.
 pnpm install --frozen-lockfile
 pnpm build
 pnpm cli scan /path/to/repository   # local oss stream, masked report
-NO_PROXY='' pnpm demo:local         # synthetic before/after demo
+pnpm demo:local                     # synthetic before/after demo
 pnpm cli ui                         # local dashboard on 127.0.0.1:7070
 ```
 
@@ -50,18 +54,15 @@ report directory; keep reports where access suits their content.
 
 ## How the project is checked
 
-- Pull requests get light checks that take about two minutes
-  (`.github/workflows/pr.yml`, also on manual dispatch): formatting, types,
-  folder structure, ESLint on the changed files, spell check and the unit
-  tests of the core, detectors, report, history, dashboard and viewer packages.
-- The full CI runs on manual dispatch (`gh workflow run ci.yml`): Gitleaks over the
+- No GitHub workflow starts by itself: pull requests get no automatic checks.
+  The CI runs on manual dispatch (`gh workflow run ci.yml`): Gitleaks over the
   tree and the full history, `pnpm audit`, formatting, ESLint with a guard
   against suppressions, types, OpenSpec validation, repository lint, offline
   link check, build, a smoke test of the built CLI and tests with coverage
   thresholds of 90% lines and 80% branches in every package except the
   end-to-end suite.
-- Local hooks are scoped: pre-commit runs Prettier, both ESLint passes and
-  spell check on staged files plus commitlint, and pre-push runs
+- Local hooks are scoped: pre-commit runs a Gitleaks secret scan, Prettier, both
+  ESLint passes and spell check on staged changes plus commitlint, and pre-push runs
   `pnpm check:push`. Branch pushes check changed files, types and tests of the
   changed packages and their dependents, and secrets in new commits since
   `origin/main`; pushes to `main`, a missing `origin/main`, and changes outside
@@ -77,13 +78,13 @@ report directory; keep reports where access suits their content.
   tests with coverage, mutation testing of fusion and masking (Stryker, break
   threshold 85%), offline and online link checks, architecture diagrams and
   the scale smoke test.
-- Mutation testing (Stryker) and the full local gate also run on manual
-  dispatch (`gh workflow run mutation.yml`) in CI.
+- Mutation testing (Stryker) runs in `pnpm check:full` and in CI on manual
+  dispatch (`gh workflow run mutation.yml`).
 - CodeQL (`gh workflow run codeql.yml`) and OpenSSF Scorecard
   (`gh workflow run scorecard.yml`) run on manual dispatch in the public
   repository.
 - Requirements live in [`openspec/specs`](openspec/specs), decisions with
-  their measurements in [28 ADRs](docs/adr), the threat model in
+  their measurements in [24 ADRs](docs/adr), the threat model in
   [SECURITY.md](SECURITY.md).
 
 ## How this project is built

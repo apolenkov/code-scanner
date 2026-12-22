@@ -4,7 +4,7 @@ import jsxA11y from "eslint-plugin-jsx-a11y";
 import react from "eslint-plugin-react";
 import reactHooks from "eslint-plugin-react-hooks";
 
-import { bannedTestSyntax } from "../tools/test-syntax/test-syntax-rule.ts";
+import { bannedTestSyntax } from "../tools/lint/test-syntax-rule.ts";
 import type {} from "../tools/types/eslint-plugin-jsx-a11y.d.ts";
 
 const reactHooksPlugin = reactHooks as unknown as ESLint.Plugin;
@@ -143,7 +143,7 @@ export const overrideConfig: Linter.Config[] = [
       "apps/cli/src/ui/scan-deps/security.test.ts",
       "apps/cli/src/ui/scan-deps/server.test.ts",
       "packages/detectors/src/agw/agw-transport/agw.client.test.ts",
-      "tools/release-archive/stop-list.test.ts",
+      "tools/repository/stop-list.test.ts",
     ],
     rules: {
       // These tests exercise explicit HTTP input, including rejection of insecure URLs.

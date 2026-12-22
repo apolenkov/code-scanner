@@ -1,7 +1,6 @@
 // Readers of the bare scanners' reports for the comparison with the `oss`
-// stream (OpenSpec change scanner-comparison, capability recall-corpus). The
-// bare tools know no finding kinds: every finding they report is a
-// `credential-secret`. A finding without a line is kept without a span, so the
+// stream (spec capability recall-comparison). The bare tools know no finding kinds:
+// every finding they report is a `credential-secret`. A finding without a line is kept without a span, so the
 // metrics count it as "unlocated" instead of hiding it.
 
 import type { FindingKind } from "@codescan/core";

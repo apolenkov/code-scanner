@@ -7,3 +7,4 @@
 \btriage\b
 \bpi-?gate
 \bkev\b
+\bpr\.yml\b

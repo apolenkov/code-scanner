@@ -8,7 +8,7 @@
 
 ### Requirement: Локальная сборка релизного архива CLI
 
-Релизный архив SHALL собираться локально командой `node tools/release-archive/release-tarball.ts`
+Релизный архив SHALL собираться локально командой `node tools/release/release-tarball.ts`
 после `pnpm build`; CI в репозитории SHALL NOT собирать релизный архив и SHALL NOT публиковать
 архив или файл контрольной суммы. Единственный ассет релиза, который добавляет CI, — подпись,
 созданная по требованию «Принцип и права workflow подписи релизов».
@@ -16,7 +16,7 @@
 #### Scenario: Сборка совпадает с версией
 
 - **WHEN** на коммите `main` с версией `1.2.3`, помеченном тегом `v1.2.3`,
-  выполнены `pnpm build` и `node tools/release-archive/release-tarball.ts`
+  выполнены `pnpm build` и `node tools/release/release-tarball.ts`
 - **THEN** в `dist/release/` появляются `code-scanner-1.2.3.tgz` и
   `code-scanner-1.2.3.tgz.sha256`, а `bin/code-scanner --version` из
   распакованного архива печатает `1.2.3`
@@ -57,7 +57,7 @@ SHALL совпадать с `v<version>`. Контрольная сумма SHAL
 
 ### Requirement: Проверка архива командой verify
 
-Проверка `node tools/release-archive/release-tarball.ts verify <архив>` SHALL завершаться
+Проверка `node tools/release/release-tarball.ts verify <архив>` SHALL завершаться
 ненулевым кодом при запрещённых путях и запускать распакованный архив во временном каталоге вне
 репозитория: `--version` SHALL печатать версию из `VERSION`, а скан синтетического репозитория
 SHALL находить одну находку.
@@ -65,7 +65,7 @@ SHALL находить одну находку.
 #### Scenario: Запрещённый файл в архиве
 
 - **WHEN** в собранный архив попал `.env`, `.git/` или файл `*.db`
-- **THEN** `node tools/release-archive/release-tarball.ts verify <архив>` завершается
+- **THEN** `node tools/release/release-tarball.ts verify <архив>` завершается
   ненулевым кодом и перечисляет такие пути
 
 ### Requirement: Релизный архив без учётной записи сборщика
