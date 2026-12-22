@@ -3,9 +3,6 @@ ls: {}
 
 # Dependencies and generated build and coverage files have external names.
 ignore:
-  # Git data and installed packages are not files of the repository.
-  - .git
-  - node_modules
   # Listed one level deep on purpose: a `**` pattern makes ls-lint walk every dependency tree (18 s).
   - "{apps,packages}/*/node_modules"
   - "{apps,packages}/*/dist"

@@ -284,7 +284,15 @@ test("full steps retain every previous check in sequential phases", () => {
     "secrets:full",
     "commitlint:commits",
     "audit:dependencies",
-    ...HOOK_SCRIPTS,
+    "standards:verify",
+    "ls-lint",
+    "format",
+    "spell",
+    "copies",
+    "layers",
+    "unused",
+    "typecheck",
+    "lint",
     "spec:check",
     "repo:lint",
     "build",
@@ -336,6 +344,18 @@ test("without origin/main the full commitlint step checks the last commit", () =
 
 const readRepoText = (name: string): string =>
   readFileSync(new URL(`../../${name}`, import.meta.url), "utf8");
+
+test("the lint script runs both ESLint passes and the folder size check", () => {
+  const manifest = JSON.parse(readRepoText("package.json")) as {
+    readonly scripts: Readonly<Record<string, string>>;
+  };
+  // Nothing else runs the second pass and the size check on the whole repository.
+  expect(manifest.scripts.lint?.split(" && ")).toEqual([
+    "pnpm lint:eslint",
+    "pnpm lint:guard",
+    "pnpm structure:size",
+  ]);
+});
 
 test("package scripts share the runner and lefthook routes pushes through it", () => {
   const manifest = JSON.parse(readRepoText("package.json")) as {
