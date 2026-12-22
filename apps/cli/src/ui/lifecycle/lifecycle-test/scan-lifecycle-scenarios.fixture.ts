@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { HistoryStore, OpenScanInput } from "@codescan/history";
 import { expect } from "vitest";
 
+import { HTTP_STATUS } from "../../../test-utils/async-fixture/test-values.fixture.js";
 import type { ApiScanDetail } from "../../cache-warning/dto.js";
 import {
   AUTH_HEADERS,
@@ -13,28 +14,30 @@ import {
   waitForTerminal,
 } from "./ui-service-harness.fixture.js";
 
+const SCANS_PATH = "/api/scans";
+
 export const verifyAuthGate = async (port: number, repo: string): Promise<void> => {
   // The gate rejects a wrong token before any handler side effects.
   const denied = await post(
     port,
-    "/api/scans",
+    SCANS_PATH,
     { targetDir: repo, streams: ["oss"], ossTools: ["fio"] },
     { ...AUTH_HEADERS, "x-codescan-token": "wrong-token" },
   );
-  expect(denied.status).toBe(403);
-  const emptyList = await get(port, "/api/scans").then(
+  expect(denied.status).toBe(HTTP_STATUS.forbidden);
+  const emptyList = await get(port, SCANS_PATH).then(
     (res) => res.json() as Promise<{ scans: unknown[]; total: number }>,
   );
   expect(emptyList.total).toBe(0);
 };
 
 export const startAuthorizedScan = async (port: number, repo: string): Promise<string> => {
-  const started = await post(port, "/api/scans", {
+  const started = await post(port, SCANS_PATH, {
     targetDir: repo,
     streams: ["oss"],
     ossTools: ["fio"],
   });
-  expect(started.status).toBe(201);
+  expect(started.status).toBe(HTTP_STATUS.created);
   const { id } = (await started.json()) as { id: string };
   expect(id).toMatch(/^[0-9a-f-]{36}$/);
   return id;
@@ -103,7 +106,7 @@ export const exportAuthorizedReport = async (
   // into an operator-named destination.
   const outDir = join(root, "exported-report");
   const exported = await post(port, `/api/scans/${id}/report`, { outDir });
-  expect(exported.status).toBe(201);
+  expect(exported.status).toBe(HTTP_STATUS.created);
   await verifyExportedReport(exported, outDir);
 };
 
@@ -141,7 +144,7 @@ export const legacyScanCases: readonly LegacyScanCase[] = [
 export const removedFeatureRoutes: readonly RemovedFeatureRoute[] = [
   {
     route: "resume",
-    path: "/api/scans",
+    path: SCANS_PATH,
     body: (repo: string) => ({
       targetDir: repo,
       streams: ["oss"],
@@ -205,7 +208,7 @@ export const expectRemovedFeatureRejected = async ({
   store,
 }: RemovedFeatureRejection): Promise<void> => {
   const res = await post(port, path, requestBody(repo));
-  expect(res.status).toBe(422);
+  expect(res.status).toBe(HTTP_STATUS.unprocessable);
   const body = (await res.json()) as {
     error: { code: string; message: string };
   };

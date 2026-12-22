@@ -64,14 +64,18 @@ const CardActions = ({ group, busy, setUrl }: CardActionsProps) => (
   <div className="mt-2 flex gap-2">
     <button
       type="button"
-      onClick={() => setUrl({ scan: group.latest.id }, "push")}
+      onClick={() => {
+        setUrl({ scan: group.latest.id }, "push");
+      }}
       className={ACTION_BUTTON}
     >
       Open
     </button>
     <button
       type="button"
-      onClick={() => setUrl(newScanPatch(group.targetDir), "push")}
+      onClick={() => {
+        setUrl(newScanPatch(group.targetDir), "push");
+      }}
       className={ACTION_BUTTON}
     >
       {busy ? "Queue scan" : "Scan now"}

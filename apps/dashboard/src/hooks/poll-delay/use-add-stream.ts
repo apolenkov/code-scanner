@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import type { Dispatch, RefObject } from "react";
 import { useCallback, useEffect, useReducer, useRef } from "react";
 
 import type { DashboardApi } from "../../api/api-context/dashboard-api.js";
@@ -53,28 +53,13 @@ const reduce = (state: DialogState, action: DialogAction): DialogState => {
     case "busy":
       return { ...state, busy: true, error: null, busyScanId: null };
     case "confirm":
-      return {
-        step: { name: "confirm", pending: action.pending },
-        busy: false,
-        error: null,
-        busyScanId: null,
-      };
+      return { ...INITIAL, step: { name: "confirm", pending: action.pending } };
     case "starting":
-      return {
-        step: { name: "starting", option: action.option },
-        busy: true,
-        error: null,
-        busyScanId: null,
-      };
+      return { ...INITIAL, step: { name: "starting", option: action.option }, busy: true };
     case "error":
       // Back to the picker: keeping the step at "starting" leaves the
       // "starting …" line on screen after the launch failed.
-      return {
-        step: { name: "pick" },
-        busy: false,
-        error: action.message,
-        busyScanId: action.busyScanId ?? null,
-      };
+      return { ...INITIAL, error: action.message, busyScanId: action.busyScanId ?? null };
     case "reset":
       return INITIAL;
   }
@@ -237,6 +222,25 @@ export interface AddStreamView {
   readonly reset: () => void;
 }
 
+/** Reads the drift of the scan for the chosen stream and moves the dialog to its confirm step. */
+const usePick = (
+  api: DashboardApi,
+  scanId: ApiScanDetail["id"],
+  dispatch: Dispatch<DialogAction>,
+): AddStreamView["pick"] =>
+  useCallback(
+    async (option: StreamOption): Promise<void> => {
+      dispatch({ type: "busy" });
+      try {
+        const drift = await api.drift(scanId);
+        dispatch({ type: "confirm", pending: { option, drift } });
+      } catch (error) {
+        dispatch({ type: "error", message: errorMessage(error) });
+      }
+    },
+    [api, scanId, dispatch],
+  );
+
 export const useAddStream = ({
   scan,
   options,
@@ -248,24 +252,14 @@ export const useAddStream = ({
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const confirmRef = useRef<HTMLButtonElement>(null);
   useConfirmFocus(state.step.name, confirmRef);
-
-  const pick = useCallback(
-    async (option: StreamOption): Promise<void> => {
-      dispatch({ type: "busy" });
-      try {
-        const drift = await api.drift(scan.id);
-        dispatch({ type: "confirm", pending: { option, drift } });
-      } catch (error) {
-        dispatch({ type: "error", message: errorMessage(error) });
-      }
-    },
-    [api, scan.id],
-  );
+  const pick = usePick(api, scan.id, dispatch);
 
   useAutoPick(options, initialStream, pick);
 
   const confirm = (pending: ConfirmStep): Promise<void> =>
     confirmStream({ api, scanId: scan.id, dispatch, onStarted, onClose }, pending);
-  const reset = (): void => dispatch({ type: "reset" });
+  const reset = (): void => {
+    dispatch({ type: "reset" });
+  };
   return { state, confirmRef, pick, confirm, reset };
 };

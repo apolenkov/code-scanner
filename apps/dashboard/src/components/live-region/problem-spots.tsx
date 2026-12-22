@@ -24,7 +24,9 @@ const FileButton = ({
   <li className="flex flex-wrap items-baseline gap-x-3 font-mono text-xs">
     <button
       type="button"
-      onClick={() => setUrl({ file: row.path }, "push")}
+      onClick={() => {
+        setUrl({ file: row.path }, "push");
+      }}
       className="break-all rounded-[2px] text-left text-ink hover:text-accent"
     >
       {row.path}

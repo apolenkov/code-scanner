@@ -262,9 +262,15 @@ const hangingFetch =
         return;
       }
       seen(signal);
-      signal.addEventListener("abort", () => reject(new Error("aborted")), {
-        once: true,
-      });
+      signal.addEventListener(
+        "abort",
+        () => {
+          reject(new Error("aborted"));
+        },
+        {
+          once: true,
+        },
+      );
     });
 
 const preAbortedTest = (): void => {
@@ -312,7 +318,9 @@ const abortDuringSleepTest = (): void => {
       const response = await script(url, init);
       if (calls.calls.length === 2) {
         // The first poll is answered; the client now sleeps 60 s.
-        setTimeout(() => controller.abort(), 5);
+        setTimeout(() => {
+          controller.abort();
+        }, 5);
       }
       return response;
     };

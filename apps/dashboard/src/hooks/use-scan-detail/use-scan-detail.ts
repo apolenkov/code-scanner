@@ -99,8 +99,12 @@ const useAddDialog = (
   setUrl: (patch: Partial<UrlState>, mode: NavMode) => void,
 ) => ({
   addDialogOpen: url.add !== null,
-  openAddDialog: (): void => setUrl({ add: "open" }, "push"),
-  closeAddDialog: (): void => setUrl({ add: null }, "replace"),
+  openAddDialog: (): void => {
+    setUrl({ add: "open" }, "push");
+  },
+  closeAddDialog: (): void => {
+    setUrl({ add: null }, "replace");
+  },
 });
 
 const useExportReport = (api: DashboardApi, scanId: string) => {
@@ -115,9 +119,15 @@ const useExportReport = (api: DashboardApi, scanId: string) => {
     setExportError(false);
     void api
       .exportReport(scanId)
-      .then(({ outDir }) => setExportPath(outDir))
-      .catch(() => setExportError(true))
-      .finally(() => setExporting(false));
+      .then(({ outDir }) => {
+        setExportPath(outDir);
+      })
+      .catch(() => {
+        setExportError(true);
+      })
+      .finally(() => {
+        setExporting(false);
+      });
   };
   return { exporting, exportPath, exportError, exportCurrent };
 };

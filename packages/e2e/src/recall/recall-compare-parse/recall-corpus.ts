@@ -139,7 +139,9 @@ const emitCase = (state: TextState, ctx: TextContext, entry: IndexedCase): void 
 };
 
 const emitCases = (ctx: TextContext, state: TextState, entries: readonly IndexedCase[]): void => {
-  entries.forEach((entry) => emitCase(state, ctx, entry));
+  entries.forEach((entry) => {
+    emitCase(state, ctx, entry);
+  });
 };
 
 const addFiller = (ctx: TextContext, state: TextState, count: number): void => {

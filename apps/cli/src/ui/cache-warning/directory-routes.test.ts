@@ -74,7 +74,9 @@ const raw = (
           rejectResponse(error instanceof Error ? error : new Error(String(error)));
         }
       });
-      res.on("aborted", () => rejectResponse(new Error("response aborted")));
+      res.on("aborted", () => {
+        rejectResponse(new Error("response aborted"));
+      });
     });
     req.on("error", rejectResponse);
     req.end();

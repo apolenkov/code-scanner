@@ -271,7 +271,11 @@ describe("createStreamChecker — concurrent checks", () => {
         ...probeDeps({}),
         agwPing: () => {
           updateCell(pings, (currentValue) => currentValue + 1);
-          return new Promise((resolve) => setTimeout(() => resolve("ok" as const), 20));
+          return new Promise((resolve) =>
+            setTimeout(() => {
+              resolve("ok" as const);
+            }, 20),
+          );
         },
       },
     );

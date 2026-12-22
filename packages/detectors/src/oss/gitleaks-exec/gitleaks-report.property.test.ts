@@ -72,20 +72,22 @@ const arbitraryInput = fc.oneof(
 
 const parseInputsTest = (): void => {
   it("never throws anything but TypeError/SyntaxError on arbitrary input", () => {
-    expect(() => fc.assert(fc.property(arbitraryInput, parsesOrRejectsCleanly), RUN)).not.toThrow();
+    expect(() => {
+      fc.assert(fc.property(arbitraryInput, parsesOrRejectsCleanly), RUN);
+    }).not.toThrow();
   });
 };
 
 const trackedPathsTest = (): void => {
   it("returns only tracked non-empty paths with spans taken from the report", () => {
-    expect(() =>
+    expect(() => {
       fc.assert(
         fc.property(fc.array(validEntry, { maxLength: 8 }), (entries) =>
           holdsTrackedShape(entries),
         ),
         RUN,
-      ),
-    ).not.toThrow();
+      );
+    }).not.toThrow();
   });
 };
 
@@ -105,14 +107,14 @@ const holdsEndLine = (start: number, extent: number): boolean => {
 
 const endLineTest = (): void => {
   it("defaults EndLine to StartLine and preserves an ordered span", () => {
-    expect(() =>
+    expect(() => {
       fc.assert(
         fc.property(fc.integer({ min: 1, max: 1000 }), fc.nat({ max: 50 }), (start, extent) =>
           holdsEndLine(start, extent),
         ),
         RUN,
-      ),
-    ).not.toThrow();
+      );
+    }).not.toThrow();
   });
 };
 

@@ -61,14 +61,18 @@ const closeActiveServer = async (): Promise<void> => {
     return;
   }
   await new Promise<void>((resolveClose) => {
-    server.close(() => resolveClose());
+    server.close(() => {
+      resolveClose();
+    });
   });
   setCell(activeServer, undefined);
 };
 
 const rawGetStatus = async (url: string, path: string): Promise<number> =>
   new Promise<number>((resolveStatus) => {
-    const req = request(url, { method: "GET", path }, (res) => resolveStatus(res.statusCode ?? 0));
+    const req = request(url, { method: "GET", path }, (res) => {
+      resolveStatus(res.statusCode ?? 0);
+    });
     req.end();
   });
 

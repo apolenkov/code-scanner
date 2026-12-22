@@ -16,12 +16,12 @@ const testCase1 = async (): Promise<void> => {
   expect(api.addStream).not.toHaveBeenCalled();
   // Explicit confirm: the operator presses "Run anyway".
   fireEvent.click(screen.getByRole("button", { name: /run anyway/i }));
-  await waitFor(() =>
+  await waitFor(() => {
     expect(api.addStream).toHaveBeenCalledWith("s1", {
       detectorId: "agw",
       acknowledgeDrift: true,
-    }),
-  );
+    });
+  });
 };
 
 const testCase2 = async (): Promise<void> => {
@@ -39,7 +39,9 @@ const testCase3 = async (): Promise<void> => {
   fireEvent.click(screen.getByRole("button", { name: /AGW service/ }));
   expect(await screen.findByText(/matches the scan/i)).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: /run agw service/i }));
-  await waitFor(() => expect(api.addStream).toHaveBeenCalledTimes(1));
+  await waitFor(() => {
+    expect(api.addStream).toHaveBeenCalledTimes(1);
+  });
 };
 
 const testCase4 = async (): Promise<void> => {
@@ -49,11 +51,11 @@ const testCase4 = async (): Promise<void> => {
   fireEvent.click(await screen.findByRole("button", { name: /run agw service/i }));
   // A clean preview must not blind the server-side drift check: the POST
   // carries no acknowledgeDrift, so a real drift still earns its warning.
-  await waitFor(() =>
+  await waitFor(() => {
     expect(api.addStream).toHaveBeenCalledWith("s1", {
       detectorId: "agw",
-    }),
-  );
+    });
+  });
 };
 
 const testCase5 = async (): Promise<void> => {
@@ -68,20 +70,20 @@ const testCase5 = async (): Promise<void> => {
   const { onStarted, onClose } = renderDialog(api);
   fireEvent.click(screen.getByRole("button", { name: /AGW service/ }));
   fireEvent.click(await screen.findByRole("button", { name: /run agw service/i }));
-  await waitFor(() =>
+  await waitFor(() => {
     expect(addStream).toHaveBeenNthCalledWith(1, "s1", {
       detectorId: "agw",
-    }),
-  );
+    });
+  });
   // The 409 re-opens the confirmation, now showing the real drift.
   expect(await screen.findByText(/worktree drifted/i)).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: /run anyway/i }));
-  await waitFor(() =>
+  await waitFor(() => {
     expect(addStream).toHaveBeenNthCalledWith(2, "s1", {
       detectorId: "agw",
       acknowledgeDrift: true,
-    }),
-  );
+    });
+  });
   expect(onStarted).toHaveBeenCalledWith(12);
   expect(onClose).toHaveBeenCalledTimes(1);
 };
@@ -98,12 +100,12 @@ const testCase6 = async (): Promise<void> => {
   fireEvent.click(screen.getByRole("button", { name: /AGW service/ }));
   expect(await screen.findByText(/worktree drifted/i)).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: /run anyway/i }));
-  await waitFor(() =>
+  await waitFor(() => {
     expect(api.addStream).toHaveBeenCalledWith("s1", {
       detectorId: "agw",
       acknowledgeDrift: true,
-    }),
-  );
+    });
+  });
 };
 
 const testCase7 = async (): Promise<void> => {
@@ -129,7 +131,9 @@ const testCase8 = async (): Promise<void> => {
   const { onClose } = renderDialog(api);
   fireEvent.click(screen.getByRole("button", { name: /AGW service/ }));
   fireEvent.click(await screen.findByRole("button", { name: /run agw service/i }));
-  await waitFor(() => expect(addStream).toHaveBeenCalledTimes(1));
+  await waitFor(() => {
+    expect(addStream).toHaveBeenCalledTimes(1);
+  });
   const cancel = screen.getByRole("button", { name: /cancel/i });
   expect((cancel as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(cancel);

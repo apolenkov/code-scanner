@@ -37,7 +37,9 @@ const testCase1 = async (): Promise<void> => {
   fireEvent.click(screen.getByRole("button", { name: /browse/i }));
   expect(await screen.findByRole("dialog", { name: "Choose a folder" })).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "Select folder" }));
-  await waitFor(() => expect(harness.url().path).toBe("/home/op"));
+  await waitFor(() => {
+    expect(harness.url().path).toBe("/home/op");
+  });
   expect(screen.queryByRole("dialog", { name: "Choose a folder" })).toBeNull();
 };
 
@@ -62,7 +64,9 @@ const testCase2 = async (): Promise<void> => {
   expect(alert.textContent).toMatch(/Another scan is running/);
   const link = await within(alert).findByRole("link", { name: /open it/i });
   fireEvent.click(link);
-  await waitFor(() => expect(harness.url().scan).toBe("s-busy"));
+  await waitFor(() => {
+    expect(harness.url().scan).toBe("s-busy");
+  });
 };
 
 const testCase3 = async (): Promise<void> => {
@@ -91,7 +95,9 @@ const testCase4 = async (): Promise<void> => {
   expect(card?.getAttribute("aria-live")).toBe("polite");
   expect(screen.queryByRole("button", { name: /start scan/i })).toBeNull();
   expect(harness.url().scan).toBeNull();
-  await waitFor(() => expect(api.queueTicket).toHaveBeenCalledWith("t1"));
+  await waitFor(() => {
+    expect(api.queueTicket).toHaveBeenCalledWith("t1");
+  });
 };
 
 const testCase5 = async (): Promise<void> => {
@@ -109,7 +115,9 @@ const testCase5 = async (): Promise<void> => {
   await fillPath(api, "/repo/erp");
   await screen.findByRole("checkbox", { name: "AGW service" });
   fireEvent.click(screen.getByRole("button", { name: /start scan/i }));
-  await waitFor(() => expect(harness.url().scan).toBe("s-late"));
+  await waitFor(() => {
+    expect(harness.url().scan).toBe("s-late");
+  });
 };
 
 const testCase6 = async (): Promise<void> => {
@@ -138,10 +146,14 @@ const testCase8 = async (): Promise<void> => {
     throw new TypeError("expected the queued card with a live region");
   }
   fireEvent.click(within(card).getByRole("button", { name: "Cancel" }));
-  await waitFor(() => expect(api.cancelQueued).toHaveBeenCalledWith("t1"));
+  await waitFor(() => {
+    expect(api.cancelQueued).toHaveBeenCalledWith("t1");
+  });
   expect(await screen.findByRole("button", { name: /start scan/i })).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-  await waitFor(() => expect(api.createScan).toHaveBeenCalledTimes(2));
+  await waitFor(() => {
+    expect(api.createScan).toHaveBeenCalledTimes(2);
+  });
   const first = vi.mocked(api.createScan).mock.calls[0]?.[0];
   const second = vi.mocked(api.createScan).mock.calls[1]?.[0];
   expect(second).toEqual(first);

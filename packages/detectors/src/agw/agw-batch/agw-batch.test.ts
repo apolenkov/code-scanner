@@ -155,20 +155,29 @@ const fakeGetResponse = (context: FakeContext, target: string): Promise<Response
 };
 
 /** State is per thread, like the service: requests may interleave. */
+const threadStore = (): Pick<FakeContext, "recordThread" | "threadOf"> => {
+  const threadRecorder = vi.fn<(id: string, thread: Thread) => void>();
+  return {
+    recordThread: (id, thread) => {
+      threadRecorder(id, thread);
+    },
+    threadOf: (id) =>
+      threadRecorder.mock.calls.filter(([threadId]) => threadId === id).at(-1)?.[1] ?? {
+        text: "",
+        entities: [],
+      },
+  };
+};
+
 const createFakeAgw = (options: FakeOptions = {}) => {
   const submittedRecorder = vi.fn<(text: string) => void>();
-  const threadRecorder = vi.fn<(id: string, thread: Thread) => void>();
-  const threadOf = (id: string): Thread =>
-    threadRecorder.mock.calls.filter(([threadId]) => threadId === id).at(-1)?.[1] ?? {
-      text: "",
-      entities: [],
-    };
   const context: FakeContext = {
     options,
-    recordSubmitted: (text) => submittedRecorder(text),
+    recordSubmitted: (text) => {
+      submittedRecorder(text);
+    },
     submittedCount: () => submittedRecorder.mock.calls.length,
-    recordThread: (id, thread) => threadRecorder(id, thread),
-    threadOf,
+    ...threadStore(),
   };
   const fetchImpl = ((url: Parameters<typeof fetch>[0] | URL, init?: RequestInit) => {
     const target = urlOf(url);

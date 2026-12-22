@@ -22,28 +22,33 @@ interface Settled<T> {
   readonly error?: Error;
 }
 
+/** Starts one run and returns its cancellation: a late answer of a cancelled run is dropped. */
+const startLoad = <T>(
+  load: () => Promise<T>,
+  onSettled: (result: Settled<T>) => void,
+): (() => void) => {
+  const controller = new AbortController();
+  const settle = (result: Settled<T>): void => {
+    if (!controller.signal.aborted) onSettled(result);
+  };
+  load().then(
+    (data) => {
+      settle({ load, data });
+    },
+    (error: unknown) => {
+      settle({ load, error: toError(error) });
+    },
+  );
+  return () => {
+    controller.abort();
+  };
+};
+
 export const useResource = <T>(load: () => Promise<T>): Resource<T> => {
   const [entry, setEntry] = useState<Settled<T> | null>(null);
   const [nonce, bumpNonce] = useReducer((tick: number) => tick + 1, 0);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    load().then(
-      (data) => {
-        if (!controller.signal.aborted) {
-          setEntry({ load, data });
-        }
-      },
-      (error: unknown) => {
-        if (!controller.signal.aborted) {
-          setEntry({ load, error: toError(error) });
-        }
-      },
-    );
-    return () => {
-      controller.abort();
-    };
-  }, [load, nonce]);
+  useEffect(() => startLoad(load, setEntry), [load, nonce]);
 
   // A settled entry is only visible while it belongs to the current load —
   // an older resource's data never fills the gap while the new one loads.

@@ -1,90 +1,101 @@
-// The repository-wide TypeScript code standard: strict types, small functions, typed edges.
-import { defineConfig } from "eslint/config";
+// The shared code standard and the rules that this repository keeps stricter than it.
+import type { ESLint, Linter } from "eslint";
 import functional from "eslint-plugin-functional";
 import { importX } from "eslint-plugin-import-x";
-import simpleImportSort from "eslint-plugin-simple-import-sort";
+import { projectStructurePlugin } from "eslint-plugin-project-structure";
 import sonarjs from "eslint-plugin-sonarjs";
 import tseslint from "typescript-eslint";
+
+import { folderStructureConfig } from "../folder-structure.config.ts";
+
+const typescriptFiles = ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"];
+
+/** Settings of tools that load a config only by its default export. */
+export const defaultExportFiles: readonly string[] = [
+  "apps/*/{vite,vitest}.config.ts",
+  "packages/e2e/vitest.config.ts",
+  "packages/core/vitest.mutation.config.ts",
+  "tools/vitest.config.ts",
+  "{commitlint,eslint,prettier}.config.ts",
+  "eslint-config/suppression-guard.ts",
+  ".dependency-cruiser.ts",
+  "knip.ts",
+];
+
+// Flat config replaces the options of a rule, and other options than the shared ones would weaken
+// the standard. So the stricter variant of a rule is the same rule under a second plugin name.
+// These plugins declare their types without the rules.
+const typescriptRules = (tseslint.plugin as ESLint.Plugin).rules ?? {};
+const structureRules = (projectStructurePlugin as ESLint.Plugin).rules ?? {};
+const repositoryPlugin = {
+  rules: {
+    "comment-regex": sonarjs.rules["comment-regex"],
+    "consistent-type-imports": typescriptRules["consistent-type-imports"],
+    "folder-structure": structureRules["folder-structure"],
+    "naming-convention": typescriptRules["naming-convention"],
+    "no-classes": functional.rules["no-classes"],
+    "no-magic-numbers": typescriptRules["no-magic-numbers"],
+    "restrict-template-expressions": typescriptRules["restrict-template-expressions"],
+  },
+} as unknown as ESLint.Plugin;
 
 // Names produced by mechanical test splitting (a generated prefix, a zero-padded
 // sequence number or a _t1 suffix) hide meaning behind numbers. Only a whole
 // generated name is rejected: splitContextLines and MAX_1024 stay valid.
 const mechanicalSplitNamePattern = String.raw`^(?!(?:[Ss]plit|[Cc]ase)(?:Step|Context|Object|Array|Type|Setup|Const)\d*(?:Context|Type)?$)(?!.*(?:_t\d+|[A-Za-z]0\d{2,})$).*$`;
 
-const cognitiveLimit = 5;
-const parameterLimit = 3;
-
-export const standardConfig = defineConfig(
+export const stricterConfig: Linter.Config[] = [
   {
-    files: ["**/*.ts", "**/*.tsx"],
-    extends: [tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],
-    plugins: {
-      functional,
-      "import-x": importX,
-      "simple-import-sort": simpleImportSort,
-      sonarjs,
-    },
-    linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: "error" },
+    files: typescriptFiles,
+    plugins: { "import-x": importX, repository: repositoryPlugin },
     rules: {
-      "@typescript-eslint/ban-ts-comment": [
+      // Every folder with code is listed; the shared rule knows only the folders of the root.
+      "repository/folder-structure": ["error", folderStructureConfig],
+      // The standard allows quoted Russian with a reason; the code here needs none.
+      "repository/comment-regex": [
         "error",
-        { "ts-ignore": true, "ts-nocheck": true, "ts-expect-error": true, "ts-check": false },
+        {
+          regularExpression: String.raw`[\u0400-\u04FF]`,
+          message: "Comments must be in English.",
+        },
       ],
-      "no-warning-comments": ["error", { terms: ["prettier-ignore"], location: "anywhere" }],
-      // Local loop counters and cursors never escape their function.
-      "functional/no-let": ["error", { allowInFunctions: true }],
-      "functional/no-classes": "error",
-      "functional/no-this-expressions": "error",
-      "no-continue": "error",
-      "no-labels": "error",
-      "sonarjs/cognitive-complexity": ["error", cognitiveLimit],
-      "max-lines-per-function": ["error", { max: 30, skipBlankLines: true, skipComments: true }],
-      "max-depth": ["error", 2],
-      "max-params": ["error", parameterLimit],
-      "no-nested-ternary": "error",
-      "@typescript-eslint/explicit-module-boundary-types": "error",
-      "@typescript-eslint/switch-exhaustiveness-check": "error",
-      "@typescript-eslint/naming-convention": [
+      // The standard allows classes of errors and types such as `typeof import("…")` in tests.
+      "repository/no-classes": "error",
+      "repository/consistent-type-imports": "error",
+      // The standard allows numbers in a template string.
+      "repository/restrict-template-expressions": [
         "error",
         {
-          selector: "function",
-          format: ["camelCase"],
-          custom: { regex: mechanicalSplitNamePattern, match: true },
+          ...{ allowAny: false, allowBoolean: false, allowNever: false },
+          ...{ allowNullish: false, allowNumber: false, allowRegExp: false },
         },
+      ],
+      "repository/naming-convention": [
+        "error",
         {
-          selector: "typeLike",
-          format: ["PascalCase"],
-          custom: { regex: mechanicalSplitNamePattern, match: true },
-        },
-        {
-          selector: "parameter",
-          format: null,
-          custom: { regex: mechanicalSplitNamePattern, match: true },
-        },
-        {
-          selector: "variable",
+          selector: ["function", "parameter", "typeLike", "variable"],
           format: null,
           custom: { regex: mechanicalSplitNamePattern, match: true },
         },
       ],
-      "simple-import-sort/imports": "error",
-      "simple-import-sort/exports": "error",
-      // A separate rule, so the no-restricted-syntax lists of the layer configs stay in force.
+      // Also rejects `export { config as default }`.
       "import-x/no-default-export": "error",
     },
   },
   {
-    files: [
-      "apps/*/{vite,vitest}.config.ts",
-      "packages/*/vitest.config.ts",
-      "packages/core/vitest.mutation.config.ts",
-      "tools/vitest.config.ts",
-      "{commitlint,eslint,prettier,vitest.base}.config.ts",
-      "eslint-config/suppression-guard.ts",
-      ".dependency-cruiser.ts",
-      "knip.ts",
-    ],
+    files: typescriptFiles,
+    // Tests and their fixtures state sample inputs and expected results as literals.
+    ignores: ["**/*.test.*", "**/*.fixture.*"],
+    rules: {
+      // enforceConst: a number gets its name from a `const`, never from a `let`; an index is a
+      // number too.
+      "repository/no-magic-numbers": ["error", { ignore: [-1, 0, 1, 2], enforceConst: true }],
+    },
+  },
+  {
+    // The other packages re-export a ready config, which is a default export too.
+    files: [...defaultExportFiles, "packages/*/vitest.config.ts"],
     // Exception (import-x/no-default-export): these tools load a config only by its default export.
     rules: { "import-x/no-default-export": "off" },
   },
-);
+];

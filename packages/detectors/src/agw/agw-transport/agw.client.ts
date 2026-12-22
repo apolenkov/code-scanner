@@ -207,7 +207,9 @@ interface EvaluationSignal {
 
 const deadlineSignal = (deadlineMs: number, outerSignal?: AbortSignal): EvaluationSignal => {
   const controller = new AbortController();
-  const deadlineTimer = setTimeout(() => controller.abort(), deadlineMs);
+  const deadlineTimer = setTimeout(() => {
+    controller.abort();
+  }, deadlineMs);
   deadlineTimer.unref();
   // The caller's stop signal joins the internal deadline: whichever fires
   // first aborts in-flight HTTP (a scan stop must reach the wire, not
@@ -216,7 +218,12 @@ const deadlineSignal = (deadlineMs: number, outerSignal?: AbortSignal): Evaluati
     outerSignal === undefined
       ? controller.signal
       : AbortSignal.any([outerSignal, controller.signal]);
-  return { signal, clear: () => clearTimeout(deadlineTimer) };
+  return {
+    signal,
+    clear: () => {
+      clearTimeout(deadlineTimer);
+    },
+  };
 };
 
 /**

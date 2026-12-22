@@ -111,7 +111,9 @@ const enqueueTwoTickets = async (
   url: string,
   request: StartScanRequest,
 ): Promise<{ readonly secondId: string; readonly thirdId: string }> => {
-  await vi.waitFor(() => expect(fixture.waiting).toHaveLength(1));
+  await vi.waitFor(() => {
+    expect(fixture.waiting).toHaveLength(1);
+  });
   const second = await queueRequest(url, "api/scans", request);
   expect(second).toMatchObject({
     status: 202,

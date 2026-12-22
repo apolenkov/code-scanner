@@ -149,7 +149,9 @@ const testCase10 = async (): Promise<void> => {
   expect(header.classList.contains("wrap-anywhere")).toBe(true);
 
   fireEvent.click(within(header).getByRole("button", { name: "Export report" }));
-  await waitFor(() => expect(api.exportReport).toHaveBeenCalledWith("s1"));
+  await waitFor(() => {
+    expect(api.exportReport).toHaveBeenCalledWith("s1");
+  });
 };
 
 const testCase11 = async (): Promise<void> => {

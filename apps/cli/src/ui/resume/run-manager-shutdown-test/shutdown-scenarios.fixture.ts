@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { HistoryStore } from "@codescan/history";
 import { expect, vi } from "vitest";
 
+import { CLOCK } from "../../../test-utils/async-fixture/test-values.fixture.js";
 import {
   builder,
   createRepo,
@@ -28,6 +29,8 @@ import {
   type TailRetryState,
 } from "./shutdown-detectors.fixture.js";
 import { advancingClock } from "./shutdown-run-steps.fixture.js";
+
+const CHECKED_FILE = "checked.ts";
 
 export interface PreflightFailureScenario {
   readonly repo: string;
@@ -99,7 +102,9 @@ export const startPreflightFailureScenario = async (): Promise<PreflightFailureS
   };
   const initial = createUiRunManager(options);
   const { id } = await initial.start({ targetDir: repo, streams: ["agw"] });
-  await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"));
+  await vi.waitFor(() => {
+    expect(store.getScan(id)?.status).toBe("completed");
+  });
   const probing = deferred();
   const release = deferred();
   const manager = failingResumeManager(options, probing, release);
@@ -122,7 +127,9 @@ export const startFinishSkippedScenario = async (): Promise<FinishSkippedScenari
     buildDetectors: skippedRetryDetectors(tracking),
   });
   const { id } = await manager.start({ targetDir: repo, streams: ["oss", "agw"] });
-  await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"));
+  await vi.waitFor(() => {
+    expect(store.getScan(id)?.status).toBe("completed");
+  });
   return { store, manager, id, state, retried, cleaning, release };
 };
 
@@ -151,7 +158,7 @@ export const startNeverDrainingScenario = async (): Promise<NeverDrainingScenari
     store,
     historyPath,
     env: env(),
-    now: advancingClock(1000, 2000),
+    now: advancingClock(CLOCK.started, CLOCK.finished),
     preflightDeps,
     buildDetectors: builder(undefined, neverDrainingDetector(started)),
     ...manifest,
@@ -167,10 +174,10 @@ const prepareTailRetryRepo = async (): Promise<{
   readonly repo: string;
   readonly store: HistoryStore;
 }> => {
-  const { root, historyPath, repo, store } = await createRepo(["source.ts", "b.ts", "checked.ts"]);
+  const { root, historyPath, repo, store } = await createRepo(["source.ts", "b.ts", CHECKED_FILE]);
   await writeFile(join(repo, "b.ts"), "export const b = 2;\n");
-  await writeFile(join(repo, "checked.ts"), "export const checked = true;\n");
-  execFileSync(GIT_COMMAND, ["add", "b.ts", "checked.ts"], { cwd: repo });
+  await writeFile(join(repo, CHECKED_FILE), "export const checked = true;\n");
+  execFileSync(GIT_COMMAND, ["add", "b.ts", CHECKED_FILE], { cwd: repo });
   execFileSync(GIT_COMMAND, ["commit", "--quiet", "-m", "second file"], { cwd: repo });
   await writeFile(
     join(repo, "code-scanner.config.json"),
@@ -195,6 +202,8 @@ export const startTailRetryScenario = async (added: boolean): Promise<TailRetryS
     targetDir: repo,
     streams: added ? ["oss"] : ["oss", "agw"],
   });
-  await vi.waitFor(() => expect(store.lockState(id)).toBeUndefined());
+  await vi.waitFor(() => {
+    expect(store.lockState(id)).toBeUndefined();
+  });
   return { manager, store, id, state, calls };
 };

@@ -54,12 +54,18 @@ it("restricts add-stream to saved paths after drift confirmation", async () => {
     detectorId: "pi",
     acknowledgeDrift: true,
   });
-  await vi.waitFor(() => expect(store.scanRuns(id)).toHaveLength(2), {
-    timeout: 5000,
-  });
-  await vi.waitFor(() => expect(store.scanRuns(id)[1]?.status).toBe("completed"), {
-    timeout: 5000,
-  });
+  await vi.waitFor(
+    () => {
+      expect(store.scanRuns(id)).toHaveLength(2);
+    },
+    { timeout: 5000 },
+  );
+  await vi.waitFor(
+    () => {
+      expect(store.scanRuns(id)[1]?.status).toBe("completed");
+    },
+    { timeout: 5000 },
+  );
   expect(store.getScan(id)?.status).toBe("completed");
   expect(scanned.paths).toContain("source.ts");
   expect(scanned.paths).not.toContain("added.ts");
@@ -73,9 +79,12 @@ it("allows add-stream after a stopped scan and keeps the original path set", asy
     ossTools: ["gitleaks"],
     acknowledgeDrift: true,
   });
-  await vi.waitFor(() => expect(store.scanRuns(id)[1]?.status).toBe("completed"), {
-    timeout: 5000,
-  });
+  await vi.waitFor(
+    () => {
+      expect(store.scanRuns(id)[1]?.status).toBe("completed");
+    },
+    { timeout: 5000 },
+  );
   expect(store.getScan(id)?.status).toBe("stopped-manual");
   expect(tracking.ossPaths).toEqual(["source.ts"]);
   expect(tracking.detectorPathSets).toEqual([["source.ts"], ["source.ts"], ["source.ts"]]);
@@ -100,9 +109,12 @@ it("requires drift confirmation when resuming a stopped scan", async () => {
     resumeFrom: id,
     acknowledgeDrift: true,
   });
-  await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"), {
-    timeout: 5000,
-  });
+  await vi.waitFor(
+    () => {
+      expect(store.getScan(id)?.status).toBe("completed");
+    },
+    { timeout: 5000 },
+  );
   expect(tracking.agwPaths).toEqual(["source.ts", "source.ts"]);
 });
 
@@ -123,9 +135,12 @@ it("resumes an interrupted run and reruns only unfinished groups", async () => {
     streams: ["agw"],
     resumeFrom: id,
   });
-  await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"), {
-    timeout: 5000,
-  });
+  await vi.waitFor(
+    () => {
+      expect(store.getScan(id)?.status).toBe("completed");
+    },
+    { timeout: 5000 },
+  );
 
   expect(agwPaths).toEqual(["zz-last.ts"]);
   const runs = store.scanRuns(id);
@@ -141,9 +156,12 @@ it("recomputes a resumed Pi-snapshot scan whose fingerprint changed, in the same
   expect(store.getScan(id)?.configHash).toBe("old-hash");
 
   await manager.start({ targetDir: repo, streams: ["agw"], resumeFrom: id });
-  await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"), {
-    timeout: 5000,
-  });
+  await vi.waitFor(
+    () => {
+      expect(store.getScan(id)?.status).toBe("completed");
+    },
+    { timeout: 5000 },
+  );
 
   const newHash = store.getScan(id)?.configHash ?? "";
   expect(newHash).not.toBe("old-hash");
@@ -195,9 +213,12 @@ it("refuses to resume a scan whose lease is alive elsewhere", async () => {
     buildDetectors: builder(),
   });
   const { id } = await manager.start({ targetDir: repo, streams: ["agw"] });
-  await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"), {
-    timeout: 5000,
-  });
+  await vi.waitFor(
+    () => {
+      expect(store.getScan(id)?.status).toBe("completed");
+    },
+    { timeout: 5000 },
+  );
 
   holdLiveRunLease(historyPath, id);
 

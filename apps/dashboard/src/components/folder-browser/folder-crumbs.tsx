@@ -37,7 +37,9 @@ const LeadCrumbs = ({
       <span key={crumb.label} className="flex items-center gap-1">
         <button
           type="button"
-          onClick={() => onGo(crumb.path)}
+          onClick={() => {
+            onGo(crumb.path);
+          }}
           className="text-xs text-accent underline underline-offset-2"
         >
           {crumb.label}

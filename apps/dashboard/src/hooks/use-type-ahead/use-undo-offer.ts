@@ -19,7 +19,9 @@ export const useUndoOffer = (): UndoOffer => {
     if (undoRequest === null) {
       return;
     }
-    const timer = setTimeout(() => setUndoRequest(null), UNDO_MS);
+    const timer = setTimeout(() => {
+      setUndoRequest(null);
+    }, UNDO_MS);
     return () => {
       clearTimeout(timer);
     };

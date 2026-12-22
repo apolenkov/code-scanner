@@ -89,11 +89,18 @@ const Host = () => {
       <ScanHeader
         scan={makeScanDetail()}
         onResume={() => undefined}
-        onAddStream={() => setOpen(true)}
+        onAddStream={() => {
+          setOpen(true);
+        }}
         onExport={() => undefined}
       />
       {open && (
-        <ModalFrame label="Add stream" onClose={() => setOpen(false)}>
+        <ModalFrame
+          label="Add stream"
+          onClose={() => {
+            setOpen(false);
+          }}
+        >
           <button type="button">Choose stream</button>
         </ModalFrame>
       )}

@@ -9,13 +9,25 @@ import { TEST_PI_PROVIDER } from "../pi-provider.fixture.js";
 import type { PiDetectorOptions } from "./pi.detector.js";
 import { createPiDetector } from "./pi.detector.js";
 
+/** Hex digits of a SHA-256 digest. */
+const SHA256_LENGTH = 64;
+
+/** Lines that name a person; the other lines are filler. */
+const NAME_LINES = new Map(
+  Object.entries({
+    1: "// Автор: Иван Петров",
+    15: "// Ревью: Пётр Сидоров",
+    30: "// Правки: Анна Кузнецова",
+  }),
+);
+
 export type { FakeChild };
 export { createFakeChild };
 
 export const item = (text: string, path = "src/a.ts"): FileItem => ({
   path,
   absPath: `/repo/${path}`,
-  sha256: "x".repeat(64),
+  sha256: "x".repeat(SHA256_LENGTH),
   sizeBytes: text.length,
   text,
 });
@@ -49,11 +61,8 @@ export const verdict = (findings: unknown[]): { findings: unknown[] } => ({
 // middle and the last line; windowTokens 190 splits it into three
 // windows (asserted in pi-windows tests).
 export const WINDOWED = Array.from({ length: 30 }, (_, index) => {
-  const line = index + 1;
-  if (line === 1) return "// Автор: Иван Петров";
-  if (line === 15) return "// Ревью: Пётр Сидоров";
-  if (line === 30) return "// Правки: Анна Кузнецова";
-  return `const value${String(line)} = ${String(line)}; // filler to fill the window`;
+  const line = String(index + 1);
+  return NAME_LINES.get(line) ?? `const value${line} = ${line}; // filler to fill the window`;
 }).join("\n");
 
 export const stdinOf = (spawn: ReturnType<typeof vi.fn>, call: number): string =>

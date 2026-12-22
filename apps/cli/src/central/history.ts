@@ -51,6 +51,25 @@ const throwRecordErrors = (errors: readonly unknown[]): void => {
   }
 };
 
+/** The calls of a running scan go to both sinks, the central one first. */
+const forwardProgress = (
+  central: CentralRunState,
+  local: RunHistory,
+): Pick<RunHistory, "onProgress" | "onGroupCompleted" | "onReadPhaseVerdicts"> => ({
+  onProgress: (progress) => {
+    central.onProgress(progress);
+    local.onProgress(progress);
+  },
+  onGroupCompleted: (group) => {
+    central.onGroupCompleted(group);
+    local.onGroupCompleted(group);
+  },
+  onReadPhaseVerdicts: (files) => {
+    central.onReadPhaseVerdicts(files);
+    local.onReadPhaseVerdicts(files);
+  },
+});
+
 export const combineRunHistory = (central: CentralRunState, local: RunHistory): RunHistory => {
   const recordBoth = (write: (history: RunHistory) => void): void => {
     central.assertOwned();
@@ -58,22 +77,25 @@ export const combineRunHistory = (central: CentralRunState, local: RunHistory): 
   };
 
   return {
-    onProgress: (progress) => {
-      central.onProgress(progress);
-      local.onProgress(progress);
+    ...forwardProgress(central, local),
+    recordManifest: (entries) => {
+      recordBoth((history) => {
+        history.recordManifest(entries);
+      });
     },
-    onGroupCompleted: (group) => {
-      central.onGroupCompleted(group);
-      local.onGroupCompleted(group);
+    recordManifestHashes: (hashes) => {
+      recordBoth((history) => {
+        history.recordManifestHashes(hashes);
+      });
     },
-    onReadPhaseVerdicts: (files) => {
-      central.onReadPhaseVerdicts(files);
-      local.onReadPhaseVerdicts(files);
+    finish: (status, summary) => {
+      recordBoth((history) => {
+        history.finish(status, summary);
+      });
     },
-    recordManifest: (entries) => recordBoth((history) => history.recordManifest(entries)),
-    recordManifestHashes: (hashes) => recordBoth((history) => history.recordManifestHashes(hashes)),
-    finish: (status, summary) => recordBoth((history) => history.finish(status, summary)),
-    close: () => local.close(),
+    close: () => {
+      local.close();
+    },
   };
 };
 
@@ -169,12 +191,18 @@ const localRunHistory = (
   runId: number,
 ): RunHistory => ({
   onProgress: localProgress(store, input),
-  onGroupCompleted: (group) =>
-    store.recordGroup(input.scanId, group, { owner: input.owner, runId }),
-  onReadPhaseVerdicts: (files) =>
-    store.recordReadVerdicts(input.scanId, files, { owner: input.owner }),
-  recordManifest: (entries) => store.recordManifest(input.scanId, entries, input.owner),
-  recordManifestHashes: (hashes) => store.recordManifestHashes(input.scanId, hashes, input.owner),
+  onGroupCompleted: (group) => {
+    store.recordGroup(input.scanId, group, { owner: input.owner, runId });
+  },
+  onReadPhaseVerdicts: (files) => {
+    store.recordReadVerdicts(input.scanId, files, { owner: input.owner });
+  },
+  recordManifest: (entries) => {
+    store.recordManifest(input.scanId, entries, input.owner);
+  },
+  recordManifestHashes: (hashes) => {
+    store.recordManifestHashes(input.scanId, hashes, input.owner);
+  },
   finish: localFinish(store, input),
   close: localClose(store, input),
 });

@@ -171,7 +171,11 @@ const earlyPersistenceTest = async (): Promise<void> => {
   const bothObservedBeforeRelease = await Promise.race([
     Promise.all([secondStarted.promise, firstCompleted.promise]).then(() => true),
     new Promise<boolean>((resolve) => {
-      timeoutHandle.set(setTimeout(() => resolve(false), 2000));
+      timeoutHandle.set(
+        setTimeout(() => {
+          resolve(false);
+        }, 2000),
+      );
     }),
   ]);
   const timeout = timeoutHandle.get();

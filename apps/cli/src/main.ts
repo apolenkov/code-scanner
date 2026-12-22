@@ -126,7 +126,9 @@ const createUiManager = ({ parsed, io, store, historyPath }: UiManagerInput): Ui
     historyPath,
     env: io.env,
     ...(parsed.configPath === undefined ? {} : { inputDeps: { configPath: parsed.configPath } }),
-    warn: (line) => io.err(`${line}\n`),
+    warn: (line) => {
+      io.err(`${line}\n`);
+    },
   });
 
 interface UiServerOptionsInput extends UiManagerInput {

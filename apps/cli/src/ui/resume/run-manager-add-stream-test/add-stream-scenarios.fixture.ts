@@ -70,7 +70,7 @@ export const createReadPhaseExclusionRepo = async (): Promise<ReadPhaseExclusion
   // A NUL byte makes blob.bin a binary pseudo-group; link.ts is a
   // tracked symlink cut before any detector. Committed, so the
   // stream added later sees no drift.
-  await writeFile(join(repo, "blob.bin"), Buffer.from([0x50, 0x00, 0x51]));
+  await writeFile(join(repo, "blob.bin"), Buffer.from("P\0Q"));
   await symlink("source.ts", join(repo, "link.ts"));
   execFileSync(GIT_COMMAND, ["add", "blob.bin", "link.ts"], { cwd: repo });
   execFileSync(GIT_COMMAND, ["commit", "--quiet", "-m", "exclusions"], {

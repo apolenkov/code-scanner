@@ -1,31 +1,13 @@
 {
+  "extends": "./standards/tsconfig-base.json",
   "compilerOptions": {
-    "target": "ES2022",
-    "lib": ["ES2024"],
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "allowImportingTsExtensions": true,
     // Package builds emit JS; rewriting relative .ts specifiers keeps allowImportingTsExtensions legal.
+    "noEmit": false,
     "rewriteRelativeImportExtensions": true,
-    "erasableSyntaxOnly": true,
     "allowJs": false,
-    "strict": true,
-    "exactOptionalPropertyTypes": true,
-    "noUncheckedIndexedAccess": true,
-    "noImplicitOverride": true,
-    "noImplicitReturns": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true,
-    "noUncheckedSideEffectImports": true,
-    // Strict option: unreachable code is an error.
-    "allowUnreachableCode": false,
-    // Strict option: unused labels are an error.
-    "allowUnusedLabels": false,
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "verbatimModuleSyntax": true,
     "paths": {
       "@codescan/core": ["./packages/core/src/index.ts"],
       "@codescan/detectors": ["./packages/detectors/src/index.ts"],

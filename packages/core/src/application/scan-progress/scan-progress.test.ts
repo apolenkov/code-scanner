@@ -263,9 +263,9 @@ describe("statusOf", () => {
 const trackerCountsTest = (): void => {
   it("counts per-stream statuses like coverage and emits immutable snapshots", () => {
     const emitted = snapshotsCell();
-    const tracker = createProgressTracker(["oss", "pi"], (p) =>
-      emitted.add({ done: p.done, pending: p.pending }),
-    );
+    const tracker = createProgressTracker(["oss", "pi"], (p) => {
+      emitted.add({ done: p.done, pending: p.pending });
+    });
     expect(tracker.enter("discover")).toMatchObject({ done: 0, total: 0, pending: 0 });
     const started = tracker.begin({ total: 2, readSkipped: 1 });
     expect(started).toMatchObject({ done: 0, total: 2, pending: 2 });

@@ -26,13 +26,17 @@ const fileFilterSpecs = (
     label: "Verdict",
     value: filter.verdict,
     options: distinct(report.files.map((file) => file.verdict)),
-    onChange: (verdict) => onFilter({ ...filter, verdict }),
+    onChange: (verdict) => {
+      onFilter({ ...filter, verdict });
+    },
   }),
   selectField({
     label: "Directory",
     value: filter.directory,
     options: fileDirectories(report.files),
-    onChange: (directory) => onFilter({ ...filter, directory }),
+    onChange: (directory) => {
+      onFilter({ ...filter, directory });
+    },
   }),
 ];
 
@@ -47,7 +51,9 @@ const FlaggedOnly = ({
     <input
       type="checkbox"
       checked={filter.flagged === true}
-      onChange={(event) => onFilter({ ...filter, flagged: event.target.checked ? true : null })}
+      onChange={(event) => {
+        onFilter({ ...filter, flagged: event.target.checked ? true : null });
+      }}
     />
     Flagged Only
   </label>
@@ -92,15 +98,22 @@ export const FilesPane = ({ report }: { readonly report: ReportData }): React.JS
   const [filter, setFilter] = useState<FileFilter>(ALL_FILES);
   const [selected, setSelected] = useState<ViewerFile | null>(null);
   const files = filterFiles(report.files, filter);
-  const onSelect = (file: ViewerFile): void =>
+  const onSelect = (file: ViewerFile): void => {
     setSelected((previous) => (previous?.path === file.path ? null : file));
+  };
 
   return (
     <section>
       <FileFilterBar report={report} filter={filter} onFilter={setFilter} />
       <ReportCatalogSummary report={report} />
       <FilesTable files={files} selectedPath={selected?.path ?? null} onSelect={onSelect} />
-      <SelectedFileDrawer report={report} file={selected} onClose={() => setSelected(null)} />
+      <SelectedFileDrawer
+        report={report}
+        file={selected}
+        onClose={() => {
+          setSelected(null);
+        }}
+      />
     </section>
   );
 };

@@ -168,7 +168,9 @@ const timerFor = (): NonNullable<ScanDeps["setTimer"]> => (callback, ms) => {
   const timer = setTimeout(callback, ms);
   // unref: a deadline guard must not hold the process open.
   timer.unref();
-  return () => clearTimeout(timer);
+  return () => {
+    clearTimeout(timer);
+  };
 };
 
 export const createUiScanDeps = (input: UiScanDepsInput): ScanDeps => {
@@ -219,7 +221,9 @@ export interface AddedScanDepsInput {
  * untouched so the other streams' counters survive the completion pass. */
 export const createAddedScanDeps = (input: AddedScanDepsInput): ScanDeps => {
   const skipped = input.store.getScan(input.scanId)?.streamState?.skipped ?? [];
-  skipped.forEach((stream) => input.job.skippedStreams.add(stream));
+  skipped.forEach((stream) => {
+    input.job.skippedStreams.add(stream);
+  });
   return createUiScanDeps({
     ...(input.warn === undefined ? {} : { warn: input.warn }),
     config: input.config,

@@ -10,7 +10,9 @@ const testCase1 = async (): Promise<void> => {
   vi.stubGlobal("navigator", { clipboard: { writeText } });
   render(<CopyPath path="/work/sample-app" />);
   fireEvent.click(screen.getByRole("button", { name: "Copy path: /work/sample-app" }));
-  await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith("/work/sample-app"));
+  await vi.waitFor(() => {
+    expect(writeText).toHaveBeenCalledWith("/work/sample-app");
+  });
 };
 
 const testCase2 = (): void => {

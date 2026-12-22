@@ -266,7 +266,9 @@ describe("demo entry point", () => {
     // The static import above already evaluated the module with a different argv.
     vi.resetModules();
     await import("./demo.js");
-    await vi.waitFor(() => expect(stubProcess.exitCode).toBe(1));
+    await vi.waitFor(() => {
+      expect(stubProcess.exitCode).toBe(1);
+    });
 
     expect(error).toHaveBeenCalledWith("unknown demo mode: bogus");
   });

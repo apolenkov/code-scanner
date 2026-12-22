@@ -1,8 +1,0 @@
-{
-  "format": "typescript",
-  "minLines": 8,
-  "minTokens": 30,
-  "threshold": 0,
-  "reporters": ["console"],
-  "ignore": ["**/*.test.ts", "**/*.fixture.ts"]
-}

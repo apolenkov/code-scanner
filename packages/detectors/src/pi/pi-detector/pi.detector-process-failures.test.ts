@@ -176,7 +176,9 @@ const abortMidRunTest = (): void => {
     });
     // Wait until the child is actually spawned — aborting earlier would
     // exercise the pre-abort path, not the mid-run one.
-    await vi.waitFor(() => expect(spawn).toHaveBeenCalled());
+    await vi.waitFor(() => {
+      expect(spawn).toHaveBeenCalled();
+    });
     controller.abort();
     expect(await pending).toMatchObject({ status: "skipped" });
     expect(spawn).toHaveBeenCalledTimes(1);

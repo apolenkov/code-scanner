@@ -43,9 +43,9 @@ const testCase1 = async (): Promise<void> => {
       defaultOpen
     />,
   );
-  await waitFor(() =>
-    expect(screen.getAllByText("Баранов А. В.").some((node) => node.tagName === "CODE")).toBe(true),
-  );
+  await waitFor(() => {
+    expect(screen.getAllByText("Баранов А. В.").some((node) => node.tagName === "CODE")).toBe(true);
+  });
   const hits = screen.getAllByText("Баранов А. В.");
   expect(hits.length).toBeGreaterThan(0);
   expect(hits.some((node) => node.tagName === "CODE")).toBe(true);
@@ -62,7 +62,9 @@ const testCase2 = async (): Promise<void> => {
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Show in context" }));
-  await waitFor(() => expect(screen.getByText(/exact value not isolated/)).toBeDefined());
+  await waitFor(() => {
+    expect(screen.getByText(/exact value not isolated/)).toBeDefined();
+  });
   expect(screen.getByText(/ab…yz/)).toBeDefined();
 };
 
@@ -106,9 +108,9 @@ const testCase4 = async (): Promise<void> => {
       defaultOpen
     />,
   );
-  await waitFor(() =>
-    expect(screen.getAllByText("Баранов А. В.").some((node) => node.tagName === "CODE")).toBe(true),
-  );
+  await waitFor(() => {
+    expect(screen.getAllByText("Баранов А. В.").some((node) => node.tagName === "CODE")).toBe(true);
+  });
   expect(screen.getAllByText("Баранов А. В.").length).toBeGreaterThan(0);
   const card = container.querySelector("[data-finding-card]");
   if (card === null) {
@@ -116,7 +118,9 @@ const testCase4 = async (): Promise<void> => {
   }
   card.removeAttribute("open");
   fireEvent(card, new Event("toggle", { bubbles: false }));
-  await waitFor(() => expect(screen.queryByText("Баранов А. В.")).toBeNull());
+  await waitFor(() => {
+    expect(screen.queryByText("Баранов А. В.")).toBeNull();
+  });
 };
 
 const testCase5 = async (): Promise<void> => {
@@ -135,10 +139,12 @@ const testCase5 = async (): Promise<void> => {
   }
   card.setAttribute("open", "");
   fireEvent(card, new Event("toggle", { bubbles: false }));
-  await waitFor(() => expect(context).toHaveBeenCalledTimes(1));
-  await waitFor(() =>
-    expect(screen.getAllByText("Баранов А. В.").some((node) => node.tagName === "CODE")).toBe(true),
-  );
+  await waitFor(() => {
+    expect(context).toHaveBeenCalledTimes(1);
+  });
+  await waitFor(() => {
+    expect(screen.getAllByText("Баранов А. В.").some((node) => node.tagName === "CODE")).toBe(true);
+  });
 };
 
 const testCase6 = async (): Promise<void> => {
@@ -156,10 +162,14 @@ const testCase6 = async (): Promise<void> => {
     throw new Error("finding card missing");
   }
   toggleCard(card, true);
-  await waitFor(() => expect(context).toHaveBeenCalledTimes(1));
+  await waitFor(() => {
+    expect(context).toHaveBeenCalledTimes(1);
+  });
   await expectFoundValue();
   toggleCard(card, false);
-  await waitFor(() => expect(screen.queryByText(/Context loaded/)).toBeNull());
+  await waitFor(() => {
+    expect(screen.queryByText(/Context loaded/)).toBeNull();
+  });
   toggleCard(card, true);
   await expectFoundValue();
   expect(context).toHaveBeenCalledTimes(1);
@@ -254,10 +264,14 @@ const testCase9 = async (): Promise<void> => {
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Show in context" }));
-  await waitFor(() => expect(screen.getByText("line in b")).toBeDefined());
+  await waitFor(() => {
+    expect(screen.getByText("line in b")).toBeDefined();
+  });
   expect(context).toHaveBeenCalledWith("s1", "src/b.ts", { line: 12 });
   fireEvent.click(screen.getByRole("button", { name: /Copy path:line/ }));
-  await waitFor(() => expect(writeText).toHaveBeenCalledWith("src/b.ts:12"));
+  await waitFor(() => {
+    expect(writeText).toHaveBeenCalledWith("src/b.ts:12");
+  });
   expect(onCopied).toHaveBeenCalledWith("Copied");
 };
 
@@ -276,7 +290,9 @@ const testCase12 = (): Promise<void> => {
   const onCopied = vi.fn();
   render(<FindingCard finding={{ ...finding }} onCopied={onCopied} />);
   fireEvent.click(screen.getByRole("button", { name: /Copy path:line/ }));
-  return vi.waitFor(() => expect(onCopied).toHaveBeenCalled());
+  return vi.waitFor(() => {
+    expect(onCopied).toHaveBeenCalled();
+  });
 };
 
 const testCase13 = (): void => {
@@ -318,14 +334,18 @@ const testCase14 = async (): Promise<void> => {
   expect(screen.queryByText("live secret line")).toBeNull();
 
   fireEvent.click(screen.getByRole("button", { name: "Show line" }));
-  await waitFor(() => expect(screen.getByText("live secret line")).toBeDefined());
+  await waitFor(() => {
+    expect(screen.getByText("live secret line")).toBeDefined();
+  });
   expect(context).toHaveBeenCalledTimes(1);
   expect(screen.getByRole("status", { name: "" })).toBeDefined();
   const current = screen.getByText("finding line").closest("li");
   expect(current?.getAttribute("aria-current")).toBe("true");
 
   fireEvent.click(screen.getByRole("button", { name: "Hide context" }));
-  await waitFor(() => expect(screen.queryByText("live secret line")).toBeNull());
+  await waitFor(() => {
+    expect(screen.queryByText("live secret line")).toBeNull();
+  });
 };
 
 const testCase15 = (): void => {
@@ -350,7 +370,9 @@ const testCase16 = async (): Promise<void> => {
   );
   fireEvent.click(screen.getByRole("button", { name: "Show in context" }));
   expect(screen.queryByText(/live secret/)).toBeNull();
-  await waitFor(() => expect(screen.getByText("plain line")).toBeDefined());
+  await waitFor(() => {
+    expect(screen.getByText("plain line")).toBeDefined();
+  });
   expect(context).toHaveBeenCalledTimes(1);
 };
 
@@ -379,7 +401,9 @@ const testCase18 = async (): Promise<void> => {
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Show in context" }));
-  await waitFor(() => expect(screen.getByText(/never displayed here/)).toBeDefined());
+  await waitFor(() => {
+    expect(screen.getByText(/never displayed here/)).toBeDefined();
+  });
   expect(screen.queryByRole("button", { name: /context/i })).toBeNull();
 };
 
@@ -396,9 +420,13 @@ const testCase19 = async (): Promise<void> => {
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Show in context" }));
-  await waitFor(() => expect(screen.getByRole("button", { name: "Try again" })).toBeDefined());
+  await waitFor(() => {
+    expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
+  });
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-  await waitFor(() => expect(screen.getByText("recovered line")).toBeDefined());
+  await waitFor(() => {
+    expect(screen.getByText("recovered line")).toBeDefined();
+  });
 };
 
 const testCase20 = async (): Promise<void> => {
@@ -413,7 +441,9 @@ const testCase20 = async (): Promise<void> => {
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Show in context" }));
-  await waitFor(() => expect(screen.getByText(/not in scan commit a1b2c3d/)).toBeDefined());
+  await waitFor(() => {
+    expect(screen.getByText(/not in scan commit a1b2c3d/)).toBeDefined();
+  });
   expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 };
 
@@ -427,7 +457,9 @@ const testCase21 = async (): Promise<void> => {
       defaultOpen
     />,
   );
-  await waitFor(() => expect(screen.getByText("plain line")).toBeDefined());
+  await waitFor(() => {
+    expect(screen.getByText("plain line")).toBeDefined();
+  });
   const card = container.querySelector("[data-finding-card]");
   expect(card?.hasAttribute("open")).toBe(true);
   card?.removeAttribute("open");
@@ -435,7 +467,9 @@ const testCase21 = async (): Promise<void> => {
     throw new Error("finding card missing");
   }
   fireEvent(card, new Event("toggle", { bubbles: false }));
-  await waitFor(() => expect(screen.queryByText("plain line")).toBeNull());
+  await waitFor(() => {
+    expect(screen.queryByText("plain line")).toBeNull();
+  });
 };
 
 describe("FindingCard", () => {

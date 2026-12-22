@@ -15,7 +15,9 @@ const listen = (handler: Parameters<typeof createServer>[1]): Promise<number> =>
   new Promise((resolveListen) => {
     const server = createServer(handler);
     servers.push(server);
-    server.listen(0, "127.0.0.1", () => resolveListen((server.address() as AddressInfo).port));
+    server.listen(0, "127.0.0.1", () => {
+      resolveListen((server.address() as AddressInfo).port);
+    });
   });
 
 afterEach(async () => {

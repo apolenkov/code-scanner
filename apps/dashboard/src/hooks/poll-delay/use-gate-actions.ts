@@ -148,9 +148,14 @@ export const useGateActions = (
     rowOf: (stream) => rows[stream] ?? idleRow(),
     finishing,
     finishError,
-    runRetry: (stream) => retryIfIdle({ api, scanId, setRow, onJobStarted, rows }, stream),
-    runSkip: (stream) => skipIfIdle({ api, scanId, setRow, rows }, stream),
-    runFinish: () =>
-      finishOnce({ api, scanId, setFinishing, setFinishError, onJobStarted, finishing }),
+    runRetry: (stream) => {
+      retryIfIdle({ api, scanId, setRow, onJobStarted, rows }, stream);
+    },
+    runSkip: (stream) => {
+      skipIfIdle({ api, scanId, setRow, rows }, stream);
+    },
+    runFinish: () => {
+      finishOnce({ api, scanId, setFinishing, setFinishError, onJobStarted, finishing });
+    },
   };
 };

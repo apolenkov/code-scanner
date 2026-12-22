@@ -16,6 +16,7 @@ behaviours
 bidi
 bsdtar
 canonicalisation
+chezmoi
 chunker
 cjk
 codenames
@@ -82,7 +83,6 @@ jpe
 laya
 ledgered
 lfs
-lintable
 llm
 lookback
 lookbacks

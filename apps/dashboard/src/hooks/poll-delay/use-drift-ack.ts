@@ -47,9 +47,10 @@ export interface DriftAcknowledgmentState {
 /** Drift acknowledgment checkbox state, keyed to the resume id + path. */
 export const useDriftAcknowledgment = (url: UrlState): DriftAcknowledgmentState => {
   const [acknowledgment, setAcknowledgment] = useState<DriftAcknowledgment | null>(null);
-  const setDriftAcknowledged = (checked: boolean): void =>
+  const setDriftAcknowledged = (checked: boolean): void => {
     setAcknowledgment(
       checked && url.resume !== null ? { resume: url.resume, path: url.path } : null,
     );
+  };
   return { acknowledgment, setDriftAcknowledged };
 };

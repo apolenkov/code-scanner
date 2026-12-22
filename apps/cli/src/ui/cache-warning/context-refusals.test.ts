@@ -18,6 +18,8 @@ import {
 } from "../../test-utils/ui-api/ui-context.fixture.js";
 import type { ApiContextResponse } from "./dto.js";
 
+const FOREIGN_HOST = "evil.invalid";
+
 beforeEach(resetFixtures);
 afterEach(cleanupFixtures);
 
@@ -265,7 +267,7 @@ describe("context request guards", () => {
       port,
       "scan-1",
       { path: "note.md", line: "1" },
-      { ...AUTH_HEADERS, origin: "http://evil.invalid" },
+      { ...AUTH_HEADERS, origin: `http://${FOREIGN_HOST}` },
     );
     expect(foreign.status).toBe(403);
   });

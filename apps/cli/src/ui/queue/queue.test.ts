@@ -40,7 +40,9 @@ describe("UI scan queue serial starts", { timeout: 30_000 }, () => {
     const f = await setup();
     const first = await f.start();
     expect(first).toMatchObject({ id: expect.any(String) as unknown });
-    await vi.waitFor(() => expect(f.waiting).toHaveLength(1));
+    await vi.waitFor(() => {
+      expect(f.waiting).toHaveLength(1);
+    });
     const second = await f.start();
     const id = ticketId(second);
     expect(second).toMatchObject({ position: 1 });
@@ -77,7 +79,9 @@ describe("UI scan queue capacity and cancellation", { timeout: 30_000 }, () => {
     if (id === undefined) throw new Error("expected a pending ticket");
     f.queue.cancel(id);
     expect(f.queue.ticket(id)).toEqual({ state: "cancelled" });
-    expect(() => f.queue.cancel(id)).toThrow(expect.objectContaining({ code: "not-queued" }));
+    expect(() => {
+      f.queue.cancel(id);
+    }).toThrow(expect.objectContaining({ code: "not-queued" }));
     expect(f.queue.snapshot().items[0]?.position).toBe(1);
     expect(ticketId(await f.start())).toBeTypeOf("string");
     expect(f.store.listScans({ limit: 100, offset: 0 })).toHaveLength(1);
@@ -110,15 +114,19 @@ describe("UI scan queue foreign lease and shutdown", { timeout: 30_000 }, () => 
 
 const expectQueuedTicketToStart = async (f: QueueScenario, id: string): Promise<void> => {
   f.waiting[0]?.();
-  await vi.waitFor(() =>
+  await vi.waitFor(() => {
     expect(f.queue.ticket(id)).toMatchObject({
       state: "started",
       scanId: expect.any(String) as unknown,
-    }),
-  );
-  await vi.waitFor(() => expect(f.store.listScans({ limit: 100, offset: 0 })).toHaveLength(2));
+    });
+  });
+  await vi.waitFor(() => {
+    expect(f.store.listScans({ limit: 100, offset: 0 })).toHaveLength(2);
+  });
   expect(f.store.listScans({ limit: 100, offset: 0 })).toHaveLength(2);
-  expect(() => f.queue.cancel(id)).toThrow(expect.objectContaining({ code: "not-queued" }));
+  expect(() => {
+    f.queue.cancel(id);
+  }).toThrow(expect.objectContaining({ code: "not-queued" }));
 };
 
 const expectFailedThenStarted = async (
@@ -126,17 +134,21 @@ const expectFailedThenStarted = async (
   badId: string,
   goodId: string,
 ): Promise<void> => {
-  await vi.waitFor(() =>
+  await vi.waitFor(() => {
     expect(f.queue.ticket(badId)).toMatchObject({
       state: "failed",
       error: {
         code: "preflight-failed",
         message: expect.any(String) as unknown,
       },
-    }),
-  );
-  await vi.waitFor(() => expect(f.queue.ticket(goodId)).toMatchObject({ state: "started" }));
-  await vi.waitFor(() => expect(f.waiting).toHaveLength(1));
+    });
+  });
+  await vi.waitFor(() => {
+    expect(f.queue.ticket(goodId)).toMatchObject({ state: "started" });
+  });
+  await vi.waitFor(() => {
+    expect(f.waiting).toHaveLength(1);
+  });
 };
 
 const expectForeignLeaseToGateThenAdvance = async (f: QueueScenario): Promise<void> => {

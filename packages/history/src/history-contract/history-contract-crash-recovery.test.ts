@@ -84,12 +84,12 @@ const inspectRunRecovery = (store: HistoryStore, finishedAt: number): RecoveredR
 
 const finishRecoveredRun = (store: HistoryStore, runs: RecoveredRuns): void => {
   // The stale owner is fenced out by the token change.
-  expect(() =>
+  expect(() => {
     store.recordGroup("scan-crash", completedGroup(), {
       owner: "owner-child",
       runId: runs.deadRunId,
-    }),
-  ).toThrow(HistoryOwnershipError);
+    });
+  }).toThrow(HistoryOwnershipError);
   // Only the unfinished group reruns under the new owner.
   store.recordGroup(
     "scan-crash",

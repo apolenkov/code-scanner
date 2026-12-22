@@ -37,7 +37,9 @@ const testCase1 = async (): Promise<void> => {
   if (toggle.textContent === "Show in context") {
     fireEvent.click(toggle);
   }
-  await waitFor(() => expect(screen.getByText(/not in scan commit unknown/)).toBeDefined());
+  await waitFor(() => {
+    expect(screen.getByText(/not in scan commit unknown/)).toBeDefined();
+  });
   expect(screen.queryByText(/zzz999/)).toBeNull();
 };
 

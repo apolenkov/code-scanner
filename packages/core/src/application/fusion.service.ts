@@ -212,14 +212,18 @@ const mergedConfidence = (members: readonly Finding[], detectorCount: number): C
 const enginesOf = (members: readonly Finding[]): readonly FindingEngineId[] =>
   uniqueSorted(members.flatMap((member) => member.engines ?? []));
 
-const ruleIdsOf = (members: readonly Finding[]): readonly FindingRuleId[] =>
-  uniqueSorted(members.flatMap((member) => (member.ruleId === undefined ? [] : [member.ruleId])));
+/** The rule of the cluster when every member that names one names the same. */
+const commonRuleIdOf = (members: readonly Finding[]): FindingRuleId | undefined => {
+  const ruleIds = uniqueSorted(
+    members.flatMap((member) => (member.ruleId === undefined ? [] : [member.ruleId])),
+  );
+  return ruleIds.length === 1 ? ruleIds[0] : undefined;
+};
 
 const mergeCluster = (members: readonly Finding[]): Finding => {
   const { kind } = headOf(members);
   const detectors = uniqueSorted(members.flatMap((member) => member.detectors));
   const engines = enginesOf(members);
-  const ruleIds = ruleIdsOf(members);
   const paths = uniqueSorted(members.flatMap((member) => member.paths));
   // Spec "severity and confidence": severity is derived from
   // kind+confidence. Confirmation by a second detector raises confidence
@@ -229,14 +233,10 @@ const mergeCluster = (members: readonly Finding[]): Finding => {
   const confidence = mergedConfidence(members, detectors.length);
   const span = mergedSpan(members);
   const piReviews = mergePiReviews(members);
-  const ruleId = ruleIds.length === 1 ? ruleIds[0] : undefined;
+  const ruleId = commonRuleIdOf(members);
+  const startLine = span?.startLine ?? FILE_LEVEL_LINE;
   return {
-    id: stableFindingId(
-      paths[0] ?? "",
-      kind,
-      span?.startLine ?? FILE_LEVEL_LINE,
-      detectors[0] ?? "oss",
-    ),
+    id: stableFindingId(paths[0] ?? "", kind, startLine, detectors[0] ?? "oss"),
     paths,
     kind,
     detectors,

@@ -18,7 +18,9 @@ describe("onOutputError", () => {
 
   it("rethrows other stream errors", () => {
     const exit = vi.fn();
-    expect(() => onOutputError(errno("EIO"), exit)).toThrow("EIO");
+    expect(() => {
+      onOutputError(errno("EIO"), exit);
+    }).toThrow("EIO");
     expect(exit).not.toHaveBeenCalled();
   });
 
@@ -27,7 +29,9 @@ describe("onOutputError", () => {
     (code) => {
       requestStop();
       const exit = vi.fn();
-      expect(() => onOutputError(errno(code), exit)).not.toThrow();
+      expect(() => {
+        onOutputError(errno(code), exit);
+      }).not.toThrow();
       expect(exit).not.toHaveBeenCalled();
     },
   );

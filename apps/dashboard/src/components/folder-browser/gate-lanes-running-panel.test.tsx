@@ -98,9 +98,10 @@ const testCase2 = (state: "errors" | "retrying"): void => {
   expect(gates.getByRole("button", { name: "Skip" })).toBeDefined();
 };
 
-const testCase3 = async (status: "completed" | "stopped-deadline"): Promise<void> => {
-  vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(NOW);
+/** Renders a running AGW stream that stopped reporting; resolves with its stream handlers. */
+const renderStalledAgw = async (
+  status: "completed" | "stopped-deadline",
+): Promise<StreamHandlers> => {
   const handlers = Promise.withResolvers<StreamHandlers>();
   const scan = makeScanDetail({
     status,
@@ -119,27 +120,38 @@ const testCase3 = async (status: "completed" | "stopped-deadline"): Promise<void
     handlers.resolve(next);
     return () => undefined;
   });
-  const next = await waitFor(() => handlers.promise);
+  return waitFor(() => handlers.promise);
+};
+
+const testCase3 = async (status: "completed" | "stopped-deadline"): Promise<void> => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOW);
+  const next = await renderStalledAgw(status);
   const { tools, gates } = regions();
   expect(tools.getByText(/agw ·/).textContent).toContain("stalled");
   expect(gates.getByText(/agw ·/).textContent).toContain("stalled");
   expect(gates.getByRole("button", { name: "Skip" })).toBeDefined();
-  act(() => next.onDone({ status: "stopped-manual", at: NOW }));
+  act(() => {
+    next.onDone({ status: "stopped-manual", at: NOW });
+  });
   expect(tools.getByText(/agw ·/).textContent).toContain("stopped short");
   expect(gates.queryByRole("button", { name: "Skip" })).toBeNull();
 };
 
-const testCase4 = async (): Promise<void> => {
-  vi.useFakeTimers();
-  vi.setSystemTime(NOW);
-  const handlers = Promise.withResolvers<StreamHandlers>();
-  const scan = makeScanDetail({
+const finishedAgwScan = () =>
+  makeScanDetail({
     status: "completed",
     startedAt: NOW - 600_000,
     streams: ["agw"],
     request: { streams: ["agw"] },
     activeJob,
   });
+
+const testCase4 = async (): Promise<void> => {
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW);
+  const handlers = Promise.withResolvers<StreamHandlers>();
+  const scan = finishedAgwScan();
   const openStream: OpenStream = (_id, next) => {
     handlers.resolve(next);
     return () => undefined;
@@ -151,7 +163,9 @@ const testCase4 = async (): Promise<void> => {
   expect(tools.getByText(/agw ·/).textContent).not.toContain("stalled");
   await advance(90_000);
   const next = await handlers.promise;
-  act(() => next.onProgress({ ...activeJob, at: Date.now() }));
+  act(() => {
+    next.onProgress({ ...activeJob, at: Date.now() });
+  });
   const fresh = { ...activeJob, at: Date.now() };
   view.rerender(<RunningPanel {...props} scan={{ ...scan, activeJob: fresh }} pendingJobId={7} />);
   await advance(60_000);

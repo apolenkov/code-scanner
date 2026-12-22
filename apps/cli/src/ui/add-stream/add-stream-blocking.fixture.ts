@@ -42,12 +42,18 @@ export const startAndWaitForIdle = async (fixture: QueueFixture): Promise<string
     streams: ["oss"],
     ossTools: ["fio"],
   });
-  await vi.waitFor(() => expect(fixture.waiting).toHaveLength(1), {
-    timeout: 30_000,
-  });
+  await vi.waitFor(
+    () => {
+      expect(fixture.waiting).toHaveLength(1);
+    },
+    { timeout: 30_000 },
+  );
   fixture.waiting[0]?.();
-  await vi.waitFor(() => expect(fixture.store.currentRun()).toBeUndefined(), {
-    timeout: 30_000,
-  });
+  await vi.waitFor(
+    () => {
+      expect(fixture.store.currentRun()).toBeUndefined();
+    },
+    { timeout: 30_000 },
+  );
   return id;
 };

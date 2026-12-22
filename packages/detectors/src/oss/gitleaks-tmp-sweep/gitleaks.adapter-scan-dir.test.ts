@@ -62,7 +62,9 @@ describe("runGitleaksScan: abort during staging copy", () => {
       { length: 400 },
       (_, index) => `d${String(index % 8)}/f${String(index)}.txt`,
     );
-    paths.forEach((path) => writeRepoFile(repo, path));
+    paths.forEach((path) => {
+      writeRepoFile(repo, path);
+    });
     const tmp = makeTmp();
     const controller = new AbortController();
     const exec = vi.fn<OssExecFileFn>();

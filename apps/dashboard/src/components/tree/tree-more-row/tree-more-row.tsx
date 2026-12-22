@@ -29,7 +29,9 @@ export const MoreRow = (props: MoreRowProps): React.JSX.Element => {
       aria-selected={false}
       tabIndex={active ? 0 : -1}
       data-path={key}
-      onClick={() => onAction(row)}
+      onClick={() => {
+        onAction(row);
+      }}
       onKeyDown={onKeyDown}
       className={ROW_BUTTON_CLASSES}
       style={{ paddingLeft: `${String((row.level + 1) * INDENT_PX)}px` }}

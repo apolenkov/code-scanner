@@ -368,14 +368,18 @@ const testCase11 = (): void => {
     phase: { name: "scan" },
     at: 5,
   };
-  act(() => source.emit("progress", progress));
+  act(() => {
+    source.emit("progress", progress);
+  });
   expect(hook.result.current.progress).toEqual(progress);
   expect(hook.result.current.mode).toBe("sse");
 };
 
 const testCase12 = (): void => {
   const { hook, source } = open();
-  act(() => source.emit("progress", { done: "x" }));
+  act(() => {
+    source.emit("progress", { done: "x" });
+  });
   expect(hook.result.current.progress).toBeNull();
   expect(hook.result.current.mode).toBe("poll");
   expect(source.closed).toBe(true);
@@ -383,7 +387,9 @@ const testCase12 = (): void => {
 
 const testCase13 = (): void => {
   const { hook, source } = open();
-  act(() => source.emit("done", { status: 3 }));
+  act(() => {
+    source.emit("done", { status: 3 });
+  });
   expect(hook.result.current.terminal).toBeNull();
   expect(hook.result.current.mode).toBe("poll");
 };

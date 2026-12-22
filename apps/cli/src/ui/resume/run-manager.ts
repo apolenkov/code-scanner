@@ -119,7 +119,9 @@ const createStart =
     const central = deps.openRun(job.controller, request.resumeFrom, hooks?.ticketId);
     job.setOwnerToken(central.owner);
     deps.jobs.set(central.scanId, job);
-    hooks?.acquired(() => job.controller.abort());
+    hooks?.acquired(() => {
+      job.controller.abort();
+    });
     try {
       await deps.prepare(request, central, job);
       return { id: central.scanId };

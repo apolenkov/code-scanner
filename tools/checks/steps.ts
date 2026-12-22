@@ -15,46 +15,25 @@ export interface CheckStep {
 }
 
 export const MAX_PARALLEL_STEPS = 4;
-export const ESLINT_FAST_ARGS = [
-  "exec",
-  "eslint",
-  "--max-warnings",
-  "0",
-  "--no-warn-ignored",
-  "--cache",
-  "--cache-location",
-  "node_modules/.cache/eslint/",
-] as const;
-export const ESLINT_GUARD_FAST_ARGS = [
-  "exec",
-  "eslint",
-  "--no-inline-config",
-  "--config",
-  "eslint-config/suppression-guard.ts",
-  "--max-warnings",
-  "0",
-  "--no-warn-ignored",
-  "--cache",
-  "--cache-location",
-  "node_modules/.cache/eslint-suppression/",
-] as const;
 
-const LINT = "lint";
-const FORMAT_STEP = "format:check";
-const TYPES_STEP = "typecheck";
 const BUILD_STEP = "build";
-const NAMES_STEP = "ls-lint";
-const ESLINT_STEP = "lint:eslint";
-const GUARD_STEP = "lint:guard";
 const CI_TESTS_STEP = "test:ci";
 const COMMITS_STEP = "commitlint:commits";
 
-const fullStep = (id: string, script: string): CheckStep => ({
-  id,
-  command: "pnpm",
-  args: [script],
-  phase: 2,
-});
+/** The scripts that lefthook.yml runs by name before `check:push`; that set does not repeat them. */
+export const HOOK_SCRIPTS: readonly string[] = [
+  "standards:verify",
+  "ls-lint",
+  "format",
+  "spell",
+  "copies",
+  "layers",
+  "unused",
+  "typecheck",
+  "lint",
+];
+
+const scriptStep = (id: string): CheckStep => ({ id, command: "pnpm", args: [id], phase: 2 });
 
 const sequential = (steps: readonly CheckStep[]): readonly CheckStep[] =>
   steps.map((step, index) => ({ ...step, phase: index + 1 }));
@@ -84,15 +63,10 @@ const FULL_STEPS: readonly CheckStep[] = [
     args: ["audit", "--audit-level", "high"],
     phase: 2,
   },
-  fullStep("standards:verify", "standards:verify"),
-  fullStep(FORMAT_STEP, FORMAT_STEP),
-  fullStep(LINT, LINT),
-  fullStep(TYPES_STEP, TYPES_STEP),
-  fullStep("layers", "layers"),
-  fullStep("copies", "copies"),
-  fullStep("spec:check", "spec:check"),
-  fullStep("repo:lint", "repo:lint"),
-  fullStep(BUILD_STEP, BUILD_STEP),
+  ...HOOK_SCRIPTS.map(scriptStep),
+  scriptStep("spec:check"),
+  scriptStep("repo:lint"),
+  scriptStep(BUILD_STEP),
   { id: "cli:smoke", command: "node", args: ["tools/release/cli-smoke.ts"], phase: 2 },
   {
     id: CI_TESTS_STEP,
@@ -101,9 +75,9 @@ const FULL_STEPS: readonly CheckStep[] = [
     phase: 2,
     env: { CODESCAN_REQUIRE_GITLEAKS: "1" },
   },
-  fullStep("mutation", "mutation"),
-  fullStep("docs:links", "docs:links"),
-  fullStep("docs:diagrams", "docs:diagrams"),
+  scriptStep("mutation"),
+  scriptStep("docs:links"),
+  scriptStep("docs:diagrams"),
   {
     id: "docs:lychee-online",
     command: "lychee",
@@ -146,43 +120,31 @@ const withPrivateIdentifiers = (
   );
 };
 
-// The push hook must finish within a minute. Mutation testing and the type-aware lint of the whole
-// repository do not fit, so they run only in `check:full`, which every merge requires.
-const MANUAL_ONLY_STEPS = new Set(["mutation", ESLINT_STEP]);
-// These run one after another: ls-lint fails when a build rewrites a folder it is walking, and
-// later steps read the build output.
+// Mutation testing takes minutes, so it runs only in `check:full`, which every merge requires.
+const OUTSIDE_PUSH_STEPS = new Set(["mutation", ...HOOK_SCRIPTS]);
+// Later steps read the build output, so the build runs alone.
 const PUSH_EARLY_PHASES = new Map([
   ["docs:diagrams-preflight", 1],
   ["secrets:full", 1],
   [COMMITS_STEP, 1],
-  [NAMES_STEP, 1],
   [BUILD_STEP, 2],
 ]);
 const PUSH_MAIN_PHASE = 3;
-// The parts of the `lint` script, run side by side.
-const LINT_PARTS = [ESLINT_STEP, GUARD_STEP, "spell", NAMES_STEP, "structure:size"];
-// The pool takes steps in list order, so the longest ones start first.
-const LONGEST_PUSH_STEPS = [CI_TESTS_STEP, TYPES_STEP, FORMAT_STEP];
-const splitLint = (step: CheckStep): readonly CheckStep[] =>
-  step.id === LINT ? LINT_PARTS.map((part) => fullStep(part, part)) : [step];
 
 const forPush = (step: CheckStep): CheckStep => ({
   ...step,
   phase: PUSH_EARLY_PHASES.get(step.id) ?? PUSH_MAIN_PHASE,
 });
 
-const longestFirst = (step: CheckStep): number => {
-  const index = LONGEST_PUSH_STEPS.indexOf(step.id);
-  return index === -1 ? LONGEST_PUSH_STEPS.length : index;
-};
-
 export const pushCheckSteps = (full: readonly CheckStep[]): readonly CheckStep[] =>
   full
-    .flatMap(splitLint)
-    .filter((step) => !MANUAL_ONLY_STEPS.has(step.id))
+    .filter((step) => !OUTSIDE_PUSH_STEPS.has(step.id))
     .map(forPush)
+    // The pool takes steps in list order, so the longest one, the tests, starts first.
     .toSorted(
-      (left, right) => left.phase - right.phase || longestFirst(left) - longestFirst(right),
+      (left, right) =>
+        left.phase - right.phase ||
+        Number(right.id === CI_TESTS_STEP) - Number(left.id === CI_TESTS_STEP),
     );
 
 export const fullCheckSteps = (

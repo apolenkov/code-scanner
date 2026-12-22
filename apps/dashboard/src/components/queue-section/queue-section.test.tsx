@@ -46,7 +46,9 @@ const testCase3 = async (): Promise<void> => {
   expect(await screen.findByText("Cancelling…")).toBeDefined();
   expect(cancelQueued).toHaveBeenCalledWith("t1");
   cancellation.resolve(undefined);
-  await waitFor(() => expect(queue).toHaveBeenCalledTimes(2));
+  await waitFor(() => {
+    expect(queue).toHaveBeenCalledTimes(2);
+  });
 };
 
 const testCase4 = async (): Promise<void> => {

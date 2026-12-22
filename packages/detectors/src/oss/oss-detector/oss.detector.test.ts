@@ -243,7 +243,9 @@ describe("createOssDetector (in-process fio, workerCount=0) — abort mid-run", 
     const controller = new AbortController();
     const hanging: OssExecFileFn = (_file, _args, options) =>
       new Promise((_resolve, reject) => {
-        options.signal?.addEventListener("abort", () => reject(new Error("killed")));
+        options.signal?.addEventListener("abort", () => {
+          reject(new Error("killed"));
+        });
       });
     const detector = createTestDetector({
       repoRoot: "/repo",

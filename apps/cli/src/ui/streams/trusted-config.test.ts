@@ -40,7 +40,9 @@ const startCompletedPiScan = async (
   fixture: QueueFixture,
 ): Promise<string> => {
   const { id } = await manager.start({ targetDir: fixture.repo, streams: ["pi"] });
-  await vi.waitFor(() => expect(fixture.store.getScan(id)?.status).toBe("completed"));
+  await vi.waitFor(() => {
+    expect(fixture.store.getScan(id)?.status).toBe("completed");
+  });
   return id;
 };
 
@@ -49,7 +51,9 @@ const resumeCompletedPiScan = async (
   { fixture, id }: StoredScan,
 ): Promise<void> => {
   await manager.start({ targetDir: fixture.repo, streams: ["pi"], resumeFrom: id });
-  await vi.waitFor(() => expect(fixture.store.scanRuns(id)[1]?.status).toBe("completed"));
+  await vi.waitFor(() => {
+    expect(fixture.store.scanRuns(id)[1]?.status).toBe("completed");
+  });
 };
 
 const expectDriftRefusal = async (
@@ -79,7 +83,9 @@ const extendStoredPiScan = async ({
     expect(fixture.store.scanRuns(id)).toHaveLength(2);
     await writeOperatorConfig(configPath, { pi: TEST_PI_PROVIDER });
     await next.addStream(id, { detectorId: "oss", ossTools: ["fio"] });
-    await vi.waitFor(() => expect(fixture.store.scanRuns(id)[2]?.status).toBe("completed"));
+    await vi.waitFor(() => {
+      expect(fixture.store.scanRuns(id)[2]?.status).toBe("completed");
+    });
   } finally {
     await first.shutdown();
     await next.shutdown();

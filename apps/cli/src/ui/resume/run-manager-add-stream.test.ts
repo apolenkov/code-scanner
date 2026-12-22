@@ -45,9 +45,13 @@ it(
     const calls = createMutableArray<string>();
     const manager = createPiCaptureManager(store, historyPath, calls);
     const { id } = await manager.start({ targetDir: repo, streams: ["oss"] });
-    await vi.waitFor(() => expect(store.lockState(id)).toBeUndefined());
+    await vi.waitFor(() => {
+      expect(store.lockState(id)).toBeUndefined();
+    });
     await manager.addStream(id, { detectorId: "pi" });
-    await vi.waitFor(() => expect(store.lockState(id)).toBeUndefined());
+    await vi.waitFor(() => {
+      expect(store.lockState(id)).toBeUndefined();
+    });
     expect(calls).toEqual(["source.ts"]);
     expect(store.files(id)[0]?.piStatus).toBe("checked");
     await manager.shutdown();
@@ -63,19 +67,25 @@ it(
     const manager = createPathDriftManager(store, historyPath, scannedPathSets);
 
     const { id } = await manager.start({ targetDir: repo, streams: ["oss"] });
-    await vi.waitFor(() => expect(store.lockState(id)).toBeUndefined());
+    await vi.waitFor(() => {
+      expect(store.lockState(id)).toBeUndefined();
+    });
     expect(pathSetSignatures(scannedPathSets)).toEqual(["a.ts", "b.ts"]);
     expect(store.findings(id)).toEqual([]);
 
     await writeFile(join(repo, "b.ts"), firstContent);
     await resumeOssScan(manager, repo, id);
-    await vi.waitFor(() => expect(store.lockState(id)).toBeUndefined());
+    await vi.waitFor(() => {
+      expect(store.lockState(id)).toBeUndefined();
+    });
     expect(pathSetSignatures(scannedPathSets)).toEqual(["a.ts", "a.ts,b.ts", "b.ts"]);
     expect(hasJoinedShaFinding(store, id)).toBe(true);
     expect(store.files(id).every((file) => file.verdict === "flagged")).toBe(true);
 
     await resumeOssScan(manager, repo, id);
-    await vi.waitFor(() => expect(store.lockState(id)).toBeUndefined());
+    await vi.waitFor(() => {
+      expect(store.lockState(id)).toBeUndefined();
+    });
     expect(store.scanRuns(id).map((run) => run.status)).toEqual([
       "completed",
       "completed",
@@ -95,16 +105,21 @@ it(
     const started = deferred();
     const manager = createBinarySkipManager(store, historyPath, started);
     const { id } = await manager.start({ targetDir: repo, streams: ["oss"] });
-    await vi.waitFor(() => expect(store.lockState(id)).toBeUndefined());
+    await vi.waitFor(() => {
+      expect(store.lockState(id)).toBeUndefined();
+    });
     await manager.addStream(id, {
       detectorId: "pi",
       acknowledgeDrift: true,
     });
     await started.promise;
     await manager.stop(id);
-    await vi.waitFor(() => expect(store.lockState(id)).toBeUndefined(), {
-      timeout: 5000,
-    });
+    await vi.waitFor(
+      () => {
+        expect(store.lockState(id)).toBeUndefined();
+      },
+      { timeout: 5000 },
+    );
     const binary = store.files(id).find((file) => file.path === "z.bin");
     expect(binary).toMatchObject({
       piStatus: "technical-skip",
@@ -123,17 +138,23 @@ it("refuses a repeated pi add-stream whose interrupted run predates the +batch d
   const started = deferred();
   const manager = createInterruptedBatchPiManager(store, historyPath, { started, piSuffix });
   const { id } = await manager.start({ targetDir: repo, streams: ["oss"] });
-  await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"), {
-    timeout: 5000,
-  });
+  await vi.waitFor(
+    () => {
+      expect(store.getScan(id)?.status).toBe("completed");
+    },
+    { timeout: 5000 },
+  );
 
   // The pre-default binary's pi add-stream was interrupted mid-run.
   await manager.addStream(id, { detectorId: "pi" });
   await started.promise;
   await manager.stop(id);
-  await vi.waitFor(() => expect(store.lockState(id)).toBeUndefined(), {
-    timeout: 5000,
-  });
+  await vi.waitFor(
+    () => {
+      expect(store.lockState(id)).toBeUndefined();
+    },
+    { timeout: 5000 },
+  );
   const interrupted = store.scanRuns(id).find((run) => run.streamKey === "pi");
   expect(interrupted?.detectorFp).toBe("pi@test-v1");
   expect(interrupted?.status).not.toBe("completed");
@@ -157,9 +178,12 @@ it(
       piReason: "file-excluded",
     };
     const { id } = await manager.start({ targetDir: repo, streams: ["pi"] });
-    await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"), {
-      timeout: REAL_SCAN_TIMEOUT_MS,
-    });
+    await vi.waitFor(
+      () => {
+        expect(store.getScan(id)?.status).toBe("completed");
+      },
+      { timeout: REAL_SCAN_TIMEOUT_MS },
+    );
     expectReadPhaseExcludedRows(store, id, excluded);
     const exportedBefore = await manager.exportReport(id, join(root, "export-before"));
     expect(exportedBefore.files).toContain("summary.json");
@@ -167,9 +191,12 @@ it(
     // A stream added without Pi re-reads the target; the stored Pi
     // state of the excluded rows survives (spec dashboard-history-coverage).
     await manager.addStream(id, { detectorId: "agw" });
-    await vi.waitFor(() => expect(store.scanRuns(id)[1]?.status).toBe("completed"), {
-      timeout: REAL_SCAN_TIMEOUT_MS,
-    });
+    await vi.waitFor(
+      () => {
+        expect(store.scanRuns(id)[1]?.status).toBe("completed");
+      },
+      { timeout: REAL_SCAN_TIMEOUT_MS },
+    );
     expectReadPhaseExcludedRows(store, id, excluded);
     const exportedAfter = await manager.exportReport(id, join(root, "export-after"));
     expect(exportedAfter.files).toContain("summary.json");

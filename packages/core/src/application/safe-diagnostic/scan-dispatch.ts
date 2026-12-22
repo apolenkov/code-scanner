@@ -194,7 +194,9 @@ const dispatchSetup = (
   const flush = createFlushChain(scope.runDeps.cache);
   const commit: GroupCommit = {
     piEligible,
-    noteComplete: () => flush.noteComplete(),
+    noteComplete: () => {
+      flush.noteComplete();
+    },
     persist,
     filesSem,
   };

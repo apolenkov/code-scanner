@@ -250,7 +250,11 @@ export const createUiPersistentScanQueue = (deps: QueueDeps): UiPersistentScanQu
     submit: (request) => submit(ctx, request),
     snapshot: () => snapshot(ctx),
     ticket: (ticketId) => ticketState(ctx, ticketId),
-    cancel: (ticketId) => cancel(ctx, ticketId),
-    shutdown: () => shutdown(ctx),
+    cancel: (ticketId) => {
+      cancel(ctx, ticketId);
+    },
+    shutdown: () => {
+      shutdown(ctx);
+    },
   };
 };

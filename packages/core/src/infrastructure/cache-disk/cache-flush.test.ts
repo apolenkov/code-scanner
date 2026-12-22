@@ -25,7 +25,9 @@ const realWriteFile = realFs.writeFile;
 
 const tempDir = (): string => {
   const dir = mkdtempSync(join(tmpdir(), "codescan-cache-flush-"));
-  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  onTestFinished(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
   return dir;
 };
 

@@ -90,13 +90,19 @@ export const readJsonBody = (req: IncomingMessage): Promise<unknown> =>
       resolveBody,
       rejectBody,
     };
-    req.on("data", (chunk: Buffer) => onBodyData(reader, chunk));
-    req.on("end", () => onBodyEnd(reader));
+    req.on("data", (chunk: Buffer) => {
+      onBodyData(reader, chunk);
+    });
+    req.on("end", () => {
+      onBodyEnd(reader);
+    });
     req.on("error", rejectBody);
     // A client that gives up mid-upload never emits "end" — settle the
     // promise instead of parking the handler on a dead connection. The
     // socket error is not guaranteed to reach `req`, so close without
     // readableEnded means the body read aborted — under the cap that is
     // an invalid request, past it the 413 error still wins.
-    req.on("close", () => onBodyClose(reader));
+    req.on("close", () => {
+      onBodyClose(reader);
+    });
   });

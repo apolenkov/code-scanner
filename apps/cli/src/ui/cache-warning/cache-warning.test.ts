@@ -91,9 +91,13 @@ const startFailingCacheScan = async (code: string) => {
     streams: ["oss"],
     ossTools: ["fio"],
   });
-  await vi.waitFor(() => expect(f.waiting).toHaveLength(1));
+  await vi.waitFor(() => {
+    expect(f.waiting).toHaveLength(1);
+  });
   f.waiting[0]?.();
-  await vi.waitFor(() => expect(f.store.getScan(id)?.status).toBe("completed"));
+  await vi.waitFor(() => {
+    expect(f.store.getScan(id)?.status).toBe("completed");
+  });
   return { f, id, manager, warn };
 };
 

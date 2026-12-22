@@ -126,7 +126,11 @@ const abortBetweenWindowsTest = (): void => {
       const child = createFakeChild();
       child.respond(verdictJsonl(verdict([])));
       // Abort after this window answered and before the next starts.
-      child.on("close", () => queueMicrotask(() => controller.abort()));
+      child.on("close", () => {
+        queueMicrotask(() => {
+          controller.abort();
+        });
+      });
       return child;
     });
     const result = await detector({
@@ -149,13 +153,15 @@ const abortWithFindingTest = (): void => {
       const child = createFakeChild();
       child.respond(verdictJsonl(verdict([finding(1, "Иван Петров")])));
       // Abort only once this window has answered and before the next starts.
-      child.on("close", () => queueMicrotask(() => controller.abort()));
+      child.on("close", () => {
+        queueMicrotask(() => {
+          controller.abort();
+        });
+      });
       return child;
     });
-    const result = await detector({
-      spawnImpl: spawn,
-      windowTokens: WINDOW_TOKENS,
-    }).scan({ item: item(WINDOWED), signal: controller.signal });
+    const windowed = detector({ spawnImpl: spawn, windowTokens: WINDOW_TOKENS });
+    const result = await windowed.scan({ item: item(WINDOWED), signal: controller.signal });
     expect(result).toMatchObject({
       status: "error",
       code: "pi-scan-aborted",
@@ -194,7 +200,9 @@ const abortDuringLaterWindowTest = (): void => {
       spawnImpl: spawn,
       windowTokens: WINDOW_TOKENS,
     }).scan({ item: item(WINDOWED), signal: controller.signal });
-    await vi.waitFor(() => expect(spawn).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => {
+      expect(spawn).toHaveBeenCalledTimes(2);
+    });
     controller.abort();
     const result = await pending;
     expect(result).toMatchObject({

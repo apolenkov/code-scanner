@@ -148,13 +148,17 @@ const omittedOwnerFenceTest = (): void => {
   expect(() => store.openScan(scanInput({ id: "scan-2" }))).toThrow(HistoryOwnershipError);
   expect(() => store.resumeScan("scan-1")).toThrow(HistoryOwnershipError);
   expect(() => store.openStreamRun("scan-1", "pi", "pi@1", "cfg-1")).toThrow(HistoryOwnershipError);
-  expect(() => store.recordGroup("scan-1", completedGroup())).toThrow(HistoryOwnershipError);
-  expect(() =>
+  expect(() => {
+    store.recordGroup("scan-1", completedGroup());
+  }).toThrow(HistoryOwnershipError);
+  expect(() => {
     store.recordReadVerdicts("scan-1", [
       { path: "x.ts", verdict: "skipped", reason: "symlink", findingIds: [] },
-    ]),
-  ).toThrow(HistoryOwnershipError);
-  expect(() => store.mergeStreamSkipped("scan-1", "agw", ["x.ts"])).toThrow(HistoryOwnershipError);
+    ]);
+  }).toThrow(HistoryOwnershipError);
+  expect(() => {
+    store.mergeStreamSkipped("scan-1", "agw", ["x.ts"]);
+  }).toThrow(HistoryOwnershipError);
   expect(store.finishScanRun(streamRunId, { status: "completed" })).toBe(false);
   expect(store.updateProgress("scan-1", 1, 3)).toBe(false);
   expect(store.finishScan("scan-1", "completed", undefined, 2000)).toBe(false);
@@ -176,15 +180,21 @@ const fencedWriterNoLeakTest = (): void => {
     { path: "x.ts", verdict: "skipped", reason: "symlink", findingIds: [] },
   ];
   ["scan-1", "ghost-scan"].forEach((scanId) => {
-    expect(() => store.recordGroup(scanId, completedGroup())).toThrow(HistoryOwnershipError);
-    expect(() => store.recordGroup(scanId, completedGroup(), { owner: "owner-b" })).toThrow(
-      HistoryOwnershipError,
-    );
-    expect(() => store.recordReadVerdicts(scanId, batch)).toThrow(HistoryOwnershipError);
-    expect(() => store.recordReadVerdicts(scanId, batch, { owner: "owner-b" })).toThrow(
-      HistoryOwnershipError,
-    );
-    expect(() => store.mergeStreamSkipped(scanId, "agw", ["x.ts"])).toThrow(HistoryOwnershipError);
+    expect(() => {
+      store.recordGroup(scanId, completedGroup());
+    }).toThrow(HistoryOwnershipError);
+    expect(() => {
+      store.recordGroup(scanId, completedGroup(), { owner: "owner-b" });
+    }).toThrow(HistoryOwnershipError);
+    expect(() => {
+      store.recordReadVerdicts(scanId, batch);
+    }).toThrow(HistoryOwnershipError);
+    expect(() => {
+      store.recordReadVerdicts(scanId, batch, { owner: "owner-b" });
+    }).toThrow(HistoryOwnershipError);
+    expect(() => {
+      store.mergeStreamSkipped(scanId, "agw", ["x.ts"]);
+    }).toThrow(HistoryOwnershipError);
   });
 };
 
@@ -195,9 +205,13 @@ const runFencedWriterNoLeak = (): void => {
 const mergeSkippedScanTest = (): void => {
   const store = openStore(dbPathIn(tempDir()));
   // A ghost scan matched zero rows and succeeded silently.
-  expect(() => store.mergeStreamSkipped("ghost", "agw", ["x.ts"])).toThrow(/unknown scan/);
+  expect(() => {
+    store.mergeStreamSkipped("ghost", "agw", ["x.ts"]);
+  }).toThrow(/unknown scan/);
   store.openScan(scanInput());
-  expect(() => store.mergeStreamSkipped("scan-1", "agw", ["x.ts"])).not.toThrow();
+  expect(() => {
+    store.mergeStreamSkipped("scan-1", "agw", ["x.ts"]);
+  }).not.toThrow();
 };
 
 const runMergeSkippedScan = (): void => {
@@ -288,15 +302,15 @@ interface GroupKeyScenario {
 }
 
 const expectGroupKeyFences = (input: GroupKeyScenario): void => {
-  expect(() => input.store.recordGroup("scan-1", input.group, { owner: input.owner })).toThrow(
-    /runId/,
-  );
-  expect(() =>
+  expect(() => {
+    input.store.recordGroup("scan-1", input.group, { owner: input.owner });
+  }).toThrow(/runId/);
+  expect(() => {
     input.store.recordGroup("scan-1", input.group, {
       owner: input.owner,
       runId: input.runId + 1,
-    }),
-  ).toThrow(/runId/);
+    });
+  }).toThrow(/runId/);
   expectCompletedKeys(input.store, {
     streamKey: "oss",
     fp: { inputFp: "cfg-1" },
@@ -350,12 +364,12 @@ const otherScanOwnerTest = (): void => {
   store.acquireRun("scan-1", "owner-a", STALE);
   store.openScan(scanInput(), "owner-a");
 
-  expect(() =>
+  expect(() => {
     store.recordGroup("scan-2", completedGroup(), {
       owner: "owner-a",
       runId: otherRunId,
-    }),
-  ).toThrow(HistoryOwnershipError);
+    });
+  }).toThrow(HistoryOwnershipError);
   expect(
     store.finishScan("scan-2", "completed", undefined, 2000, {
       owner: "owner-a",

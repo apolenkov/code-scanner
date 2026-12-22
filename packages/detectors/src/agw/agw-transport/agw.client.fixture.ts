@@ -2,6 +2,9 @@ import { vi } from "vitest";
 
 import type { AgwConfig } from "./agw.client.js";
 
+const HTTP_OK = 200;
+const HTTP_ACCEPTED = 202;
+
 export const AGW_TEST_URL = "https://agw.example.invalid/v1";
 
 export const config = (overrides: Partial<AgwConfig> = {}): AgwConfig => ({
@@ -27,7 +30,9 @@ export interface CallLog {
 export const callLog = (): CallLog => {
   const recorder = vi.fn<(url: string, init: RequestInit) => void>();
   return {
-    record: (url, init) => recorder(urlOf(url), init ?? {}),
+    record: (url, init) => {
+      recorder(urlOf(url), init ?? {});
+    },
     get calls(): readonly RecordedCall[] {
       return recorder.mock.calls.map(([url, init]) => ({ url, init }));
     },
@@ -59,12 +64,12 @@ export const scriptedFetch =
     return Promise.resolve(new Response(JSON.stringify(next.body), { status: next.status }));
   };
 
-export const SUBMIT_OK = step(202, {
+export const SUBMIT_OK = step(HTTP_ACCEPTED, {
   status: "CREATED",
   threadId: "t-1",
   taskId: "k-1",
 });
-export const POLL_COMPLETED = step(200, {
+export const POLL_COMPLETED = step(HTTP_OK, {
   status: "COMPLETED",
   anonymizedText: "Привет {{PERSON:1}}, код {{CODE:1}}",
   // scores:null + summary:[] + file:null — a valid COMPLETED (observed
@@ -73,7 +78,7 @@ export const POLL_COMPLETED = step(200, {
   scores: null,
   file: null,
 });
-export const MAPPING_OK = step(200, {
+export const MAPPING_OK = step(HTTP_OK, {
   text: [
     { original: "Иван Петров", placeholder: "{{PERSON:1}}", type: "PERSON" },
     { original: "x1y2", placeholder: "{{CODE:1}}", type: "CUSTOM" },

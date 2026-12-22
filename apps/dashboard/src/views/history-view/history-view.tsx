@@ -28,9 +28,9 @@ const RepoFilter = ({
       type="search"
       className={INPUT_CLASS}
       value={repo ?? ""}
-      onChange={(event) =>
-        setUrl({ repo: event.target.value === "" ? null : event.target.value }, "replace")
-      }
+      onChange={(event) => {
+        setUrl({ repo: event.target.value === "" ? null : event.target.value }, "replace");
+      }}
     />
   </label>
 );
@@ -48,9 +48,19 @@ const HistoryList = ({ scans, pages, repo, setUrl }: HistoryListProps) => (
     hasMore={pages.hasMore}
     loadingMore={pages.loadingMore}
     onLoadMore={pages.loadMore}
-    onOpen={(scanId) => setUrl({ scan: scanId }, "push")}
-    onResume={(scanId) => setUrl({ view: "new", resume: scanId }, "push")}
-    {...(repo === null ? {} : { onClearFilter: () => setUrl({ repo: null }, "replace") })}
+    onOpen={(scanId) => {
+      setUrl({ scan: scanId }, "push");
+    }}
+    onResume={(scanId) => {
+      setUrl({ view: "new", resume: scanId }, "push");
+    }}
+    {...(repo === null
+      ? {}
+      : {
+          onClearFilter: () => {
+            setUrl({ repo: null }, "replace");
+          },
+        })}
   />
 );
 
@@ -76,8 +86,12 @@ const ProjectSection = ({
       scans={scans}
       hasMore={false}
       onLoadMore={pages.loadMore}
-      onOpen={(scanId) => setUrl({ scan: scanId }, "push")}
-      onResume={(scanId) => setUrl({ view: "new", resume: scanId }, "push")}
+      onOpen={(scanId) => {
+        setUrl({ scan: scanId }, "push");
+      }}
+      onResume={(scanId) => {
+        setUrl({ view: "new", resume: scanId }, "push");
+      }}
     />
   </details>
 );

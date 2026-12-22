@@ -113,7 +113,9 @@ describe("runGitleaksScan: staging a cp1251 source", () => {
       repoRoot: repo,
       configToml: "[extend]\nuseDefault = true\n",
       trackedPaths: new Set(["sql/pkg.pkb"]),
-      exec: execCapturingStaged((buffer) => staged(buffer)),
+      exec: execCapturingStaged((buffer) => {
+        staged(buffer);
+      }),
       tmpDir: makeTmp(),
     });
     expect(staged.mock.calls[0]?.[0]?.equals(Buffer.from(MARKER_TEXT, "utf8"))).toBe(true);
@@ -137,7 +139,9 @@ describe("runGitleaksScan: staging raw bytes over maxFileBytes", () => {
       configToml: "[extend]\nuseDefault = true\n",
       trackedPaths: new Set(["sql/pkg.pkb"]),
       maxFileBytes: source.byteLength - 1,
-      exec: execCapturingStaged((buffer) => staged(buffer)),
+      exec: execCapturingStaged((buffer) => {
+        staged(buffer);
+      }),
       tmpDir: makeTmp(),
     });
     expect(result.ok).toBe(true);
@@ -160,7 +164,9 @@ describe("runGitleaksScan: file grown since fstat", () => {
         configToml: "[extend]\nuseDefault = true\n",
         trackedPaths: new Set(["sql/pkg.pkb"]),
         maxFileBytes,
-        exec: execCapturingStaged((buffer) => staged(buffer)),
+        exec: execCapturingStaged((buffer) => {
+          staged(buffer);
+        }),
         tmpDir: makeTmp(),
       });
       expect(result.ok).toBe(true);

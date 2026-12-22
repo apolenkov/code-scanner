@@ -3,6 +3,7 @@ import { expect } from "vitest";
 
 import { createStateCell, updateCell } from "../../../scan-command/state-cell.js";
 import { setField } from "../../../test-utils/async-fixture/mutable-fixture.js";
+import { HTTP_STATUS } from "../../../test-utils/async-fixture/test-values.fixture.js";
 import type { ApiScanDetail, ProgressDto } from "../../cache-warning/dto.js";
 import {
   agwKeys,
@@ -62,12 +63,12 @@ export const expectPartiallyCheckedSkip = async ({
     targetDir: repo,
     streams: ["agw", "oss"],
   });
-  expect(started.status).toBe(201);
+  expect(started.status).toBe(HTTP_STATUS.created);
   const { id } = (await started.json()) as { id: string };
   await waitFor("agw held on b.ts", () => slow.calls.includes("b.ts"));
   await waitFor("a.ts landed", () => store.consolidatedFiles(id).length > 0);
   const skipped = await post(port, `/api/scans/${id}/streams/agw/skip`, {});
-  expect(skipped.status).toBe(200);
+  expect(skipped.status).toBe(HTTP_STATUS.ok);
   expect(await skipped.json()).toEqual({ skipped: "agw" });
   setField(slow, "released", true);
   slow.release();
@@ -124,7 +125,7 @@ export const expectRetryReRunsTails = async ({
   const detail = (await (await get(port, `/api/scans/${id}`)).json()) as ApiScanDetail;
   expect(detail.gates?.agw?.state).toBe("errors");
   const retry = await post(port, `/api/scans/${id}/streams/agw/retry`, {});
-  expect(retry.status).toBe(202);
+  expect(retry.status).toBe(HTTP_STATUS.accepted);
   const { jobId } = (await retry.json()) as { jobId: number };
   expect(typeof jobId).toBe("number");
   await waitForStreamRun(store, id, "agw");
@@ -152,11 +153,11 @@ export const skipBothHeldStreams = async ({
 }: SkipBothHeldStreamsInput): Promise<void> => {
   await waitFor("agw held", () => slowA.calls.length >= 2);
   expect(await post(port, `/api/scans/${id}/streams/agw/skip`, {}).then((res) => res.status)).toBe(
-    200,
+    HTTP_STATUS.ok,
   );
   await waitFor("oss held", () => slowB.calls.length >= 2);
   expect(await post(port, `/api/scans/${id}/streams/oss/skip`, {}).then((res) => res.status)).toBe(
-    200,
+    HTTP_STATUS.ok,
   );
   setField(slowA, "released", true);
   setField(slowB, "released", true);
@@ -180,7 +181,7 @@ export const expectFinishedSkippedOutcome = async ({
     skipped: ["agw", "oss"],
   });
   const finished = await post(port, `/api/scans/${id}/finish-skipped`, {});
-  expect(finished.status).toBe(202);
+  expect(finished.status).toBe(HTTP_STATUS.accepted);
   await waitForStreamRun(store, id, "agw");
   await waitForStreamRun(store, id, "oss");
   await waitFor("flags cleared", () => store.getScan(id)?.streamState === undefined);
@@ -204,16 +205,16 @@ export const expectInvalidGateRequestsRejected = async ({
   const { id } = (await started.json()) as { id: string };
   await waitForTerminal(store, id);
   const skipDone = await post(port, `/api/scans/${id}/streams/oss/skip`, {});
-  expect(skipDone.status).toBe(409);
+  expect(skipDone.status).toBe(HTTP_STATUS.conflict);
   expect(skipDone.headers.get("content-type")).toContain("application/json");
   const skipUnknown = await post(port, `/api/scans/${id}/streams/nope/skip`, {});
-  expect(skipUnknown.status).toBe(422);
+  expect(skipUnknown.status).toBe(HTTP_STATUS.unprocessable);
   const retryUnknown = await post(port, `/api/scans/${id}/streams/nope/retry`, {});
-  expect(retryUnknown.status).toBe(422);
+  expect(retryUnknown.status).toBe(HTTP_STATUS.unprocessable);
   const retryClean = await post(port, `/api/scans/${id}/streams/oss/retry`, {});
-  expect(retryClean.status).toBe(422);
+  expect(retryClean.status).toBe(HTTP_STATUS.unprocessable);
   const malformed = await post(port, `/api/scans/${id}/streams/%2F/retry`, {});
-  expect(malformed.status).toBe(422);
+  expect(malformed.status).toBe(HTTP_STATUS.unprocessable);
 };
 
 interface BusyRetryInput {
@@ -233,14 +234,14 @@ export const expectBusyRetryAndForeignOriginRejected = async ({
   });
   const running = (await second.json()) as { id: string };
   const retryBusy = await post(port, `/api/scans/${running.id}/streams/oss/retry`, {});
-  expect(retryBusy.status).toBe(409);
+  expect(retryBusy.status).toBe(HTTP_STATUS.conflict);
   const foreign = await post(
     port,
     `/api/scans/${running.id}/streams/oss/skip`,
     {},
     { ...AUTH_HEADERS, origin: "http://evil.test" },
   );
-  expect(foreign.status).toBe(403);
+  expect(foreign.status).toBe(HTTP_STATUS.forbidden);
   await waitForTerminal(store, running.id);
 };
 

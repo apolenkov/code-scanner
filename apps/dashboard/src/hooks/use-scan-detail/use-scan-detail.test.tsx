@@ -51,13 +51,19 @@ const useDetailWithUrl = (api: DashboardApi) => {
 const testCase1 = async (): Promise<void> => {
   const api = makeApi();
   const { result } = renderHook(() => useDetailWithUrl(api));
-  await waitFor(() => expect(result.current.detail.scanResource.loading).toBe(false));
+  await waitFor(() => {
+    expect(result.current.detail.scanResource.loading).toBe(false);
+  });
   expect(result.current.detail.addDialogOpen).toBe(false);
-  act(() => result.current.detail.openAddDialog());
+  act(() => {
+    result.current.detail.openAddDialog();
+  });
   expect(result.current.detail.addDialogOpen).toBe(true);
   // Browser Back drops `?add=` — the dialog must follow the URL rather
   // than keeping its own copy of the state.
-  act(() => result.current.back());
+  act(() => {
+    result.current.back();
+  });
   expect(result.current.detail.addDialogOpen).toBe(false);
 };
 
@@ -71,31 +77,51 @@ const testCase2 = async (): Promise<void> => {
     .mockReturnValueOnce(second.promise);
   const api = { ...makeApi(), exportReport } as unknown as DashboardApi;
   const { result } = renderDetail(api);
-  act(() => result.current.exportCurrent());
-  await waitFor(() => expect(result.current.exportPath).toBe("/out/first"));
-  act(() => result.current.exportCurrent());
+  act(() => {
+    result.current.exportCurrent();
+  });
+  await waitFor(() => {
+    expect(result.current.exportPath).toBe("/out/first");
+  });
+  act(() => {
+    result.current.exportCurrent();
+  });
   // The second export is still running: the first path must not linger.
   expect(result.current.exporting).toBe(true);
   expect(result.current.exportPath).toBeNull();
-  act(() =>
-    second.resolve({ outDir: "/out/second" } as Awaited<ReturnType<DashboardApi["exportReport"]>>),
-  );
-  await waitFor(() => expect(result.current.exportPath).toBe("/out/second"));
+  act(() => {
+    second.resolve({ outDir: "/out/second" } as Awaited<ReturnType<DashboardApi["exportReport"]>>);
+  });
+  await waitFor(() => {
+    expect(result.current.exportPath).toBe("/out/second");
+  });
 };
 
 const testCase3 = async (): Promise<void> => {
   const api = makeApi();
   vi.mocked(api.stopScan).mockResolvedValue({ status: "stopping" });
   const { result } = renderDetail(api, true);
-  await waitFor(() => expect(result.current.scanResource.loading).toBe(false));
-  act(() => result.current.stopRequest.stop("header"));
-  await waitFor(() => expect(api.stopScan).toHaveBeenCalledTimes(1));
+  await waitFor(() => {
+    expect(result.current.scanResource.loading).toBe(false);
+  });
+  act(() => {
+    result.current.stopRequest.stop("header");
+  });
+  await waitFor(() => {
+    expect(api.stopScan).toHaveBeenCalledTimes(1);
+  });
   expect(result.current.stopRequest.sent).toBe(true);
-  act(() => result.current.markJobStarted(42));
+  act(() => {
+    result.current.markJobStarted(42);
+  });
   expect(result.current.stopRequest.sent).toBe(false);
   expect(result.current.stopRequest.error).toBeUndefined();
-  act(() => result.current.stopRequest.stop("panel"));
-  await waitFor(() => expect(api.stopScan).toHaveBeenCalledTimes(2));
+  act(() => {
+    result.current.stopRequest.stop("panel");
+  });
+  await waitFor(() => {
+    expect(api.stopScan).toHaveBeenCalledTimes(2);
+  });
   expect(result.current.stopRequest.sent).toBe(true);
 };
 
@@ -106,12 +132,16 @@ const testCase4 = async (): Promise<void> => {
     .mockReturnValueOnce(old.promise)
     .mockResolvedValue({ status: "stopping" });
   const { result } = renderDetail(api);
-  await waitFor(() => expect(result.current.scanResource.loading).toBe(false));
+  await waitFor(() => {
+    expect(result.current.scanResource.loading).toBe(false);
+  });
   act(() => {
     result.current.stopRequest.stop("header");
     result.current.markJobStarted(43);
   });
-  act(() => result.current.stopRequest.stop("panel"));
+  act(() => {
+    result.current.stopRequest.stop("panel");
+  });
   await act(async () => {
     old.reject(new Error("old job refused"));
     await Promise.resolve();
@@ -126,9 +156,15 @@ const testCase5 = async (): Promise<void> => {
   vi.spyOn(window, "confirm").mockReturnValue(true);
   const api = makeApi();
   const { result } = renderDetail(api);
-  await waitFor(() => expect(result.current.scanResource.loading).toBe(false));
-  act(() => result.current.stopRequest.stop("header"));
-  await waitFor(() => expect(result.current.stopRequest.error?.message).toBe("stop refused"));
+  await waitFor(() => {
+    expect(result.current.scanResource.loading).toBe(false);
+  });
+  act(() => {
+    result.current.stopRequest.stop("header");
+  });
+  await waitFor(() => {
+    expect(result.current.stopRequest.error?.message).toBe("stop refused");
+  });
   expect(result.current.stopRequest.errorSource).toBe("header");
 };
 
@@ -211,7 +247,9 @@ const testCase10 = async (): Promise<void> => {
   await advance(0);
   expect(vi.mocked(api.files).mock.calls).toHaveLength(1);
   // The terminal event lands while the catalog request is in flight.
-  act(() => result.current.refreshAfterJob());
+  act(() => {
+    result.current.refreshAfterJob();
+  });
   await advance(0);
   // No stacked request: the trailing read waits on the shared promise.
   expect(vi.mocked(api.files).mock.calls).toHaveLength(1);
@@ -230,7 +268,9 @@ const testCase11 = async (): Promise<void> => {
   const api = makeApi();
   vi.mocked(api.planned).mockResolvedValue({ paths: ["src/a.ts"], truncated: false });
   const { result } = renderDetail(api);
-  await waitFor(() => expect(result.current.plannedPaths).toEqual(["src/a.ts"]));
+  await waitFor(() => {
+    expect(result.current.plannedPaths).toEqual(["src/a.ts"]);
+  });
   expect(result.current.plannedTruncated).toBe(false);
   expect(vi.mocked(api.planned).mock.calls).toHaveLength(1);
 };
@@ -239,7 +279,9 @@ const testCase12 = async (): Promise<void> => {
   const api = makeApi();
   vi.mocked(api.planned).mockResolvedValue(null);
   const { result } = renderDetail(api);
-  await waitFor(() => expect(result.current.catalogResource.loading).toBe(false));
+  await waitFor(() => {
+    expect(result.current.catalogResource.loading).toBe(false);
+  });
   expect(result.current.plannedPaths).toBeUndefined();
   expect(result.current.plannedTruncated).toBe(false);
 };

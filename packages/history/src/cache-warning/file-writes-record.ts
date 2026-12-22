@@ -178,33 +178,20 @@ const recordGroupPaths = (
 };
 
 export const fencedRecordGroup = (ctx: FileWritesCtx, input: RecordGroupInput): void => {
-  ctx.lock.assertOwner(input.owner, input.scanId);
+  const { scanId, group, owner, runId } = input;
+  ctx.lock.assertOwner(owner, scanId);
   // Existence is probed inside the write transaction, behind the
   // ownership check — a fenced-out caller learns only ownership loss,
   // never whether the scan id exists.
-  const scan = ctx.requireScan(input.scanId);
-  assertActiveRun(ctx, {
-    scanId: input.scanId,
-    owner: input.owner,
-    runId: input.runId,
-  });
-  const superseded = supersedeCheckedStreams(ctx, input.scanId, input.group);
-  insertFindings(ctx, {
-    scanId: input.scanId,
-    group: input.group,
-    reveal: scan.reveal,
-    runId: input.runId,
-  });
+  const scan = ctx.requireScan(scanId);
+  assertActiveRun(ctx, { scanId, owner, runId });
+  const superseded = supersedeCheckedStreams(ctx, scanId, group);
+  insertFindings(ctx, { scanId, group, reveal: scan.reveal, runId });
   // "This emission flags this path": the re-attributed paths are
   // exactly what paths_json just stored — one set per group lets
   // every row decide coverage without re-reading the findings
   // table. See fileVerdictParts for the verdict precedence.
-  const findingPaths = new Set(input.group.scan.findings.flatMap((f) => f.paths));
+  const findingPaths = new Set(group.scan.findings.flatMap((f) => f.paths));
   recordGroupPaths(ctx, input, { findingPaths, superseded });
-  persistResumeKeys({
-    statements: ctx.stmts,
-    scanId: input.scanId,
-    group: input.group,
-    runId: input.runId,
-  });
+  persistResumeKeys({ statements: ctx.stmts, scanId, group, runId });
 };

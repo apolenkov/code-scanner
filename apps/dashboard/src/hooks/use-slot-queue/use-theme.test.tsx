@@ -21,7 +21,9 @@ const testCase2 = (): void => {
     throw new Error("storage blocked");
   });
   const { result } = renderTheme(false);
-  act(() => result.current.setChoice("dark"));
+  act(() => {
+    result.current.setChoice("dark");
+  });
   expect(result.current.effective).toBe("dark");
   expect(document.documentElement.dataset.theme).toBe("dark");
 };
@@ -38,12 +40,16 @@ const testCase3 = (): void => {
   addThemeMeta("(prefers-color-scheme: light)", LIGHT_THEME_COLOR);
   addThemeMeta("(prefers-color-scheme: dark)", DARK_THEME_COLOR);
   const { result } = renderTheme(false);
-  act(() => result.current.setChoice("dark"));
+  act(() => {
+    result.current.setChoice("dark");
+  });
   const colors = [...document.querySelectorAll("meta[name=theme-color]")].map((meta) =>
     meta.getAttribute("content"),
   );
   expect(colors).toEqual([DARK_THEME_COLOR, DARK_THEME_COLOR]);
-  act(() => result.current.setChoice("system"));
+  act(() => {
+    result.current.setChoice("system");
+  });
   const restored = [...document.querySelectorAll("meta[name=theme-color]")].map((meta) =>
     meta.getAttribute("content"),
   );
@@ -59,7 +65,9 @@ const testCase4 = (): void => {
 
 const testCase5 = (): void => {
   const { result } = renderTheme(true);
-  act(() => result.current.setChoice("light"));
+  act(() => {
+    result.current.setChoice("light");
+  });
   expect(result.current.effective).toBe("light");
   expect(document.documentElement.dataset.theme).toBe("light");
   expect(window.localStorage.getItem("codescan:theme")).toBe("light");
@@ -75,9 +83,13 @@ const testCase6 = (): void => {
 
 const testCase7 = (): void => {
   const { result } = renderTheme(false);
-  act(() => result.current.setChoice("dark"));
+  act(() => {
+    result.current.setChoice("dark");
+  });
   expect(document.documentElement.dataset.theme).toBe("dark");
-  act(() => result.current.setChoice("system"));
+  act(() => {
+    result.current.setChoice("system");
+  });
   expect(result.current.effective).toBe("light");
   expect(document.documentElement.dataset.theme).toBeUndefined();
   expect(window.localStorage.getItem("codescan:theme")).toBe("system");
@@ -125,7 +137,9 @@ const testCase8 = (): void => {
 const testCase9 = (): void => {
   const control = stubMedia(false);
   const { result } = renderHook(() => useTheme());
-  act(() => result.current.setChoice("dark"));
+  act(() => {
+    result.current.setChoice("dark");
+  });
   act(() => {
     control.setMatches(true);
     control.fire();

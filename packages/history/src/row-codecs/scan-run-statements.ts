@@ -36,6 +36,21 @@ const prepareRunRows = (db: DatabaseSync) => ({
   ),
 });
 
+// Keys a matching-fingerprint run completed for this streamKey. The
+// '|'+streamKey suffix is matched positionally (substr, not LIKE) so a
+// streamKey like 'oss' can never swallow 'oss:fio' keys. kind='scan'
+// runs qualify on input_fp alone — their detector set is fingerprinted
+// through request_json.detectors, gated by the caller before this
+// read; 'stream' runs must match streamKey and (when given)
+// detectorFp. Rows with run_id IS NULL never join.
+const KEYS_FOR_STREAM_SQL = `SELECT g.resume_key FROM groups_done g
+     JOIN scan_runs r ON r.id = g.run_id
+     WHERE g.scan_id = ?
+       AND r.input_fp = ?
+       AND substr(g.resume_key, -length(?) - 1) = '|' || ?
+       AND (r.kind = 'scan' OR r.detector_id = ?)
+       AND (? IS NULL OR r.kind = 'scan' OR r.detector_fp = ?)`;
+
 const prepareRecovery = (db: DatabaseSync) => ({
   // resumeScan's crash-recovery companion: a still-open run under a lease
   // the caller just proved it owns is crash residue — the lock is held
@@ -58,22 +73,7 @@ const prepareRecovery = (db: DatabaseSync) => ({
        ORDER BY id DESC LIMIT 1
      )`,
   ),
-  // Keys a matching-fingerprint run completed for this streamKey. The
-  // '|'+streamKey suffix is matched positionally (substr, not LIKE) so a
-  // streamKey like 'oss' can never swallow 'oss:fio' keys. kind='scan'
-  // runs qualify on input_fp alone — their detector set is fingerprinted
-  // through request_json.detectors, gated by the caller before this
-  // read; 'stream' runs must match streamKey and (when given)
-  // detectorFp. Rows with run_id IS NULL never join.
-  keysForStream: db.prepare(
-    `SELECT g.resume_key FROM groups_done g
-     JOIN scan_runs r ON r.id = g.run_id
-     WHERE g.scan_id = ?
-       AND r.input_fp = ?
-       AND substr(g.resume_key, -length(?) - 1) = '|' || ?
-       AND (r.kind = 'scan' OR r.detector_id = ?)
-       AND (? IS NULL OR r.kind = 'scan' OR r.detector_fp = ?)`,
-  ),
+  keysForStream: db.prepare(KEYS_FOR_STREAM_SQL),
 });
 
 const prepareStoredResultReads = (db: DatabaseSync) => ({

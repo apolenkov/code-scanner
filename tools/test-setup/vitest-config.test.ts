@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createVitest } from "vitest/node";
 
-import baseConfig from "../../vitest.base.config.js";
+import { baseConfig } from "../../vitest.base.config.js";
 
 const writeSyntheticPackage = async (
   packageDir: string,

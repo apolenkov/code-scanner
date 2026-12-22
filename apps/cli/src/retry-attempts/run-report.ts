@@ -41,8 +41,11 @@ const enabledEgressWarnings = (config: ResolvedScanConfig): readonly string[] =>
     : []),
 ];
 
-export const warnEnabledEgress = (config: ResolvedScanConfig, io: Io): void =>
-  enabledEgressWarnings(config).forEach((warning) => io.err(`${warning}\n`));
+export const warnEnabledEgress = (config: ResolvedScanConfig, io: Io): void => {
+  enabledEgressWarnings(config).forEach((warning) => {
+    io.err(`${warning}\n`);
+  });
+};
 
 const defaultWarn = (line: string): void => {
   process.stderr.write(`${stripTerminalControl(line)}\n`);
@@ -52,13 +55,21 @@ const defaultWarn = (line: string): void => {
 export const warnUiEgress = (
   config: ResolvedScanConfig,
   warn: (line: string) => void = defaultWarn,
-): void => enabledEgressWarnings(config).forEach((line) => warn(line));
+): void => {
+  enabledEgressWarnings(config).forEach((line) => {
+    warn(line);
+  });
+};
 
 /** One-time run-input warnings — the same channel the egress warnings ride. */
 export const warnInputNotices = (
   notices: readonly string[],
   warn: (line: string) => void = defaultWarn,
-): void => notices.forEach((line) => warn(line));
+): void => {
+  notices.forEach((line) => {
+    warn(line);
+  });
+};
 
 interface ExecuteScanInput {
   readonly targetDir: string;
@@ -124,8 +135,9 @@ const scanDepsFrom = (input: ExecuteScanInput): ScanDeps => ({
     input.printer.onProgress(progress);
     input.history.onProgress(progress);
   },
-  onDiscoveredEntries: (entries) =>
-    input.history.recordManifest(entries.map(({ path, mode }) => ({ path, mode }))),
+  onDiscoveredEntries: (entries) => {
+    input.history.recordManifest(entries.map(({ path, mode }) => ({ path, mode })));
+  },
   onReadPhaseHashes: input.history.recordManifestHashes,
   onGroupCompleted: input.history.onGroupCompleted,
   onReadPhaseVerdicts: input.history.onReadPhaseVerdicts,
@@ -133,7 +145,9 @@ const scanDepsFrom = (input: ExecuteScanInput): ScanDeps => ({
     const timer = setTimeout(fn, ms);
     // unref: a deadline guard must not hold the process open.
     timer.unref();
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+    };
   },
 });
 

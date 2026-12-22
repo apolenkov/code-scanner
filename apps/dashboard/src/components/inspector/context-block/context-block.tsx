@@ -84,8 +84,12 @@ const CodeLine = ({
 const ContextSkeleton = () => {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
-    const timer = window.setTimeout(() => setVisible(true), SKELETON_DELAY_MS);
-    return () => window.clearTimeout(timer);
+    const timer = window.setTimeout(() => {
+      setVisible(true);
+    }, SKELETON_DELAY_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, []);
   if (!visible) {
     return null;

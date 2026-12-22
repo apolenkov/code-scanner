@@ -187,7 +187,9 @@ const liveAreaOf = (
     setUrl={body.setUrl}
     announcement={liveMessage}
     {...(body.openStream === undefined ? {} : { openStream: body.openStream })}
-    onShowErrors={() => setTreeFilter("errors")}
+    onShowErrors={() => {
+      setTreeFilter("errors");
+    }}
   />
 );
 

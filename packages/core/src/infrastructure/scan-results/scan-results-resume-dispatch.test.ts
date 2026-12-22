@@ -177,7 +177,9 @@ describe("Pi results without an immutable model revision", () => {
       {
         ...depsFor(files, [pi], cache),
         resume: { completed: resumeMap([["a.ts|pi", []]]) },
-        onGroupCompleted: (group) => resumedEvents.add(group),
+        onGroupCompleted: (group) => {
+          resumedEvents.add(group);
+        },
       },
     );
     await runScan({ ...BASE_CONFIG, streams: ["pi"] }, depsFor(files, [pi], cache));
@@ -333,7 +335,9 @@ describe("text-free persistence events", () => {
       { ...BASE_CONFIG, streams: ["oss"] },
       {
         ...depsFor(files, [detectorStub("oss", () => okResult([]))]),
-        onGroupCompleted: (g) => completed.add(g),
+        onGroupCompleted: (g) => {
+          completed.add(g);
+        },
       },
     );
     expect(completed.items()).toHaveLength(1);
@@ -362,7 +366,9 @@ describe("aborted groups stay pending", () => {
       {
         ...depsFor(files, [oss]),
         signal: controller.signal,
-        onGroupCompleted: (g) => completed.add(g),
+        onGroupCompleted: (g) => {
+          completed.add(g);
+        },
       },
     );
     // a checked → done; b was admitted before stop and is an explicit skip;

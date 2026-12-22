@@ -38,9 +38,12 @@ export const startParentSymlinkScan = async (): Promise<ParentSymlinkScan> => {
     buildDetectors: recordingDetectorBuilder(receivedText),
   });
   const { id } = await manager.start({ targetDir: repo, streams: ["agw"] });
-  await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"), {
-    timeout: 5000,
-  });
+  await vi.waitFor(
+    () => {
+      expect(store.getScan(id)?.status).toBe("completed");
+    },
+    { timeout: 5000 },
+  );
   return { manager, store, repo, outside, receivedText, id };
 };
 
@@ -51,9 +54,12 @@ export const prepareDriftedScan = async (): Promise<{
   const { historyPath, repo, store } = await createRepo();
   const manager = createUiRunManager(baseManagerOptions(store, historyPath));
   const { id } = await manager.start({ targetDir: repo, streams: ["agw"] });
-  await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"), {
-    timeout: 5000,
-  });
+  await vi.waitFor(
+    () => {
+      expect(store.getScan(id)?.status).toBe("completed");
+    },
+    { timeout: 5000 },
+  );
   await writeFile(join(repo, "source.ts"), "const changed = true;\n");
   await writeFile(join(repo, "added.ts"), "const added = true;\n");
   execFileSync(GIT_COMMAND, ["add", "added.ts"], { cwd: repo });

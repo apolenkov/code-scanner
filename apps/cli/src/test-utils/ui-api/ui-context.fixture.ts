@@ -12,6 +12,7 @@ import { createMutableArray } from "../../ui/lifecycle/mutable-collections.js";
 import { uiReadStoreFrom } from "../../ui/read/read.js";
 import { createUiServer } from "../../ui/scan-deps/server.js";
 import { forEachSequential } from "../async-fixture/async-fixture.js";
+import { FILE_MODE } from "../async-fixture/test-values.fixture.js";
 
 type UiServerHandle = Awaited<ReturnType<typeof createUiServer>>;
 
@@ -89,7 +90,7 @@ const recordSeedFiles = (store: HistoryStore, id: string, spec: SeedSpec): void 
     id,
     Object.keys(spec.files).map((path) => ({
       path,
-      mode: spec.modes?.[path] ?? 0o10_0644,
+      mode: spec.modes?.[path] ?? FILE_MODE,
     })),
   );
   store.recordManifestHashes(

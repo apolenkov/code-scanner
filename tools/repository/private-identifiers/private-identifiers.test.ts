@@ -365,7 +365,9 @@ it("prints nothing extra in matching output", () => {
     expect(output).not.toContain("sample_schema");
     expect(output).not.toContain("fictitiouswidget");
     expect(output).not.toContain("SQL PREFIX");
-    const failure = failureText(() => expect(reported).toEqual([]));
+    const failure = failureText(() => {
+      expect(reported).toEqual([]);
+    });
     expect(failure).not.toContain("sample_schema");
     expect(failure).not.toContain("fictitiouswidget");
   });
@@ -406,7 +408,9 @@ it("redacts a private identifier that occurs in a file or folder path", () => {
       "private identifier #1 in archive/<redacted>/notes.md",
       "private identifier #2 in archive/notes-<redacted>.md",
     ]);
-    const failure = failureText(() => expect(reported).toEqual([]));
+    const failure = failureText(() => {
+      expect(reported).toEqual([]);
+    });
     expect(failure).not.toBe("");
     expect(failure).not.toContain("fictitiouswidget");
     expect(failure).not.toContain("sample_schema");

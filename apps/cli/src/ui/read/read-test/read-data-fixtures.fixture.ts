@@ -15,6 +15,7 @@ import type { GroupStreamStatus, HistoryFileRow, HistoryStore } from "@codescan/
 import { openHistory } from "@codescan/history";
 
 import { historicJevFingerprint, judgmentInputHash } from "../../../exit-code/judge-overlay.js";
+import { SHA256_LENGTH } from "../../../test-utils/async-fixture/test-values.fixture.js";
 import { requestSnapshot, roots, stores } from "../../../test-utils/ui-api/ui-read.fixture.js";
 
 export type PiCoverageInput = PiCoverageCounts & {
@@ -180,7 +181,7 @@ export const recordJudgedGroup = (
 
 export const checkedOssFileRow = (): HistoryFileRow => ({
   path: "src/a.ts",
-  sha256: "a".repeat(64),
+  sha256: "a".repeat(SHA256_LENGTH),
   verdict: "clean",
   skipReason: undefined,
   errorCode: undefined,
@@ -196,7 +197,7 @@ export const failedOssFileRow = (checked: HistoryFileRow, errorCode: string): Hi
 
 export const piEvidenceFileRow = (): HistoryFileRow => ({
   path: "src/a.ts",
-  sha256: "a".repeat(64),
+  sha256: "a".repeat(SHA256_LENGTH),
   verdict: "clean",
   skipReason: undefined,
   errorCode: undefined,

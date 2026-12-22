@@ -206,6 +206,16 @@ export const runGit = (request: RunGitRequest): Promise<ExecOutput> =>
 
 const FILTER_KEY = /^filter\.(.+)\.(?:clean|smudge|process)$/;
 
+/** Names of the filter drivers among the listed config keys, each once. */
+const filterDrivers = (keys: string): readonly string[] => [
+  ...new Set(
+    keys.split(RECORD_SEPARATOR).flatMap((key) => {
+      const name = FILTER_KEY.exec(key)?.[1];
+      return name === undefined ? [] : [name];
+    }),
+  ),
+];
+
 /** `git status` re-hashes stat-dirty files through the `filter.<name>.*`
  * drivers of the target's (untrusted) config, i.e. runs its commands.
  * Reading the config executes nothing; the returned `-c` pairs blank every
@@ -222,21 +232,16 @@ export const noFilterArgs = async (
     args: ["config", "--list", "--null", "--name-only"],
     invocation,
   });
-  const drivers = new Set(
-    stdout.split(RECORD_SEPARATOR).flatMap((key) => {
-      const name = FILTER_KEY.exec(key)?.[1];
-      return name === undefined ? [] : [name];
-    }),
-  );
+  const drivers = filterDrivers(stdout);
   // `-c` splits at the first "=", so such a driver cannot be blanked.
-  if ([...drivers].some((name) => name.includes("="))) {
+  if (drivers.some((name) => name.includes("="))) {
     throw gitDiscoveryError(
       invocation.failureCode,
       `${invocation.label}: refusing a git filter driver whose name contains "="`,
     );
   }
   // required=false: a blanked git-lfs style driver must not abort status.
-  return [...drivers].flatMap((name) =>
+  return drivers.flatMap((name) =>
     ["clean=", "smudge=", "process=", "required=false"].flatMap((setting) => [
       "-c",
       `filter.${name}.${setting}`,

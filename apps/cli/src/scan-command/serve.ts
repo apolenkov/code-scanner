@@ -185,7 +185,9 @@ const requestListener =
     if (sendUiSessionBootstrap(req, res, options)) {
       return;
     }
-    serveRequest(root, req, res).catch(() => failResponse(res));
+    serveRequest(root, req, res).catch(() => {
+      failResponse(res);
+    });
   };
 
 /** listen() on the loopback port; bind failures map to ServeError. */
@@ -213,10 +215,25 @@ const listenLoopback = (server: Server, port: number): Promise<void> =>
 
 const closeServer = (server: Server): Promise<void> =>
   new Promise<void>((resolveClose, rejectClose) => {
-    server.close((error) => (error === undefined ? resolveClose() : rejectClose(error)));
+    server.close((error) => {
+      if (error === undefined) resolveClose();
+      else rejectClose(error);
+    });
     // Idle keep-alive sockets keep server.close() waiting forever.
     server.closeAllConnections();
   });
+
+/** Canonical root — request containment compares realpaths, so the base
+ * must be canonical too (e.g. macOS tmpdir lives behind /var →
+ * /private/var). */
+const canonicalRoot = async (reportDir: string): Promise<string> => {
+  const root = await orUndefined(realpath(resolve(reportDir)));
+  const info = root === undefined ? undefined : await orUndefined(stat(root));
+  if (root === undefined || !info?.isDirectory()) {
+    throw new ServeError(`report directory not found: ${reportDir}`);
+  }
+  return root;
+};
 
 /**
  * Serves `reportDir` on 127.0.0.1. `port: 0` picks a free port (tests).
@@ -226,14 +243,7 @@ export const serveReport = async (
   reportDir: string,
   options: ServeOptions = {},
 ): Promise<ServeHandle> => {
-  // Canonical root — request containment compares realpaths, so the base
-  // must be canonical too (e.g. macOS tmpdir lives behind /var →
-  // /private/var).
-  const root = await orUndefined(realpath(resolve(reportDir)));
-  const info = root === undefined ? undefined : await orUndefined(stat(root));
-  if (root === undefined || !info?.isDirectory()) {
-    throw new ServeError(`report directory not found: ${reportDir}`);
-  }
+  const root = await canonicalRoot(reportDir);
   const requestedPort = options.port ?? DEFAULT_SERVE_PORT;
   const portState: StateCell<number> = createStateCell(requestedPort);
   const gateState: GateState = {

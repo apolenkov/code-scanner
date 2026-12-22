@@ -28,6 +28,8 @@ export const VERSION = "1.2.3";
 export const NAME = releaseName(VERSION);
 export const COMMIT_TIME = 1_700_000_000;
 const OLD_TIME = 1_600_000_000;
+const MS_PER_SECOND = 1000;
+const EXECUTABLE_MODE = 0o755;
 
 /** Sets atime and mtime on a tree, as the release script does before packing. */
 const stamp = (path: string, seconds: number): void => {
@@ -37,7 +39,7 @@ const stamp = (path: string, seconds: number): void => {
       stamp(join(path, entry), seconds);
     });
   }
-  const time = new Date(seconds * 1000);
+  const time = new Date(seconds * MS_PER_SECOND);
   if (stat.isSymbolicLink()) lutimesSync(path, time, time);
   else utimesSync(path, time, time);
 };
@@ -87,7 +89,7 @@ export const pack = (tmp: string, files: Record<string, string>): string => {
     const path = join(src, NAME, rel);
     mkdirSync(join(path, ".."), { recursive: true });
     writeFileSync(path, text);
-    if (rel.startsWith("bin/")) chmodSync(path, 0o755);
+    if (rel.startsWith("bin/")) chmodSync(path, EXECUTABLE_MODE);
   });
   stamp(join(src, NAME), COMMIT_TIME);
   const tarFile = join(tmp, `${NAME}.tar`);

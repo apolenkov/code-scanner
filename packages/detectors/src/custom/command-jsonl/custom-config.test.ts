@@ -152,7 +152,9 @@ const childEnvTest = (): void => {
     // The assertion rides the real seam: the child env the detector hands to
     // spawn must carry the resolved secret and nothing outside the allowlist.
     const envs = vi.fn<(env: Readonly<Record<string, string>>) => void>();
-    const spawnImpl = closingSpawn((env) => envs(env));
+    const spawnImpl = closingSpawn((env) => {
+      envs(env);
+    });
     const detector = createCustomDetector(config, {
       envImpl: {
         TOOL_KEY: "v",

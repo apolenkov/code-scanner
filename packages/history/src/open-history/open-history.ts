@@ -230,7 +230,9 @@ const buildScanRuns = (parts: HistoryDatabaseParts, scanById: (scanId: string) =
     },
     lock: parts.lock,
     now: parts.now,
-    insertScanRow: (input) => insertQueuedScanRow(parts.queue, parts.stmts, input),
+    insertScanRow: (input) => {
+      insertQueuedScanRow(parts.queue, parts.stmts, input);
+    },
     requireScan: scanById,
   });
 

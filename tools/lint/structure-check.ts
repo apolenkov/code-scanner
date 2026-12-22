@@ -61,7 +61,9 @@ export const checkStructure = (root = "."): readonly string[] => {
 
 export const main = (root = "."): number => {
   const violations = checkStructure(root);
-  violations.forEach((violation) => console.error(`structure: ${violation}`));
+  violations.forEach((violation) => {
+    console.error(`structure: ${violation}`);
+  });
   if (violations.length > 0) return 1;
   const folders = scan(root);
   console.log(

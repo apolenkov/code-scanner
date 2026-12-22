@@ -34,7 +34,9 @@ const ThemeCycle = ({
       type="button"
       aria-label={`Theme: ${theme.choice}`}
       title="Switch theme"
-      onClick={() => theme.setChoice(next)}
+      onClick={() => {
+        theme.setChoice(next);
+      }}
       className="min-h-8 rounded-[2px] border border-transparent px-2.5 text-xs text-ink-2 hover:bg-surface"
     >
       {themeGlyph(theme.choice)}

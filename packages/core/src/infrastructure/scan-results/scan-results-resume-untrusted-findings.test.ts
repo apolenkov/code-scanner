@@ -93,7 +93,9 @@ const runInvalidSibling = async (patch: Record<string, unknown>): Promise<Invali
   const firstEvents = createCollector<GroupCompleted>();
   const out = await scanOss(files, [oss], {
     cache: cache.store,
-    onGroupCompleted: (group) => firstEvents.add(group),
+    onGroupCompleted: (group) => {
+      firstEvents.add(group);
+    },
   });
   return { oss, cache, firstEvents, out };
 };
@@ -112,7 +114,9 @@ const invalidFieldsTest = async (): Promise<void> => {
   const firstEvents = createCollector<GroupCompleted>();
   const first = await scanOss(files, [oss], {
     cache: cache.store,
-    onGroupCompleted: (group) => firstEvents.add(group),
+    onGroupCompleted: (group) => {
+      firstEvents.add(group);
+    },
   });
   expectInvalidFindingOutcome(first, { checked: 0, skipped: 0, errors: 1 });
   expect(firstEvents.items().flatMap((group) => group.resumeKeys)).toEqual([]);
@@ -147,7 +151,9 @@ const malformedFindingsTest = async (
   const oss = detectorStub("oss", () => (calls.bump("oss") === 1 ? malformed : okResult([])));
   const events = createCollector<GroupCompleted>();
   const out = await scanOss(files, [oss], {
-    onGroupCompleted: (group) => events.add(group),
+    onGroupCompleted: (group) => {
+      events.add(group);
+    },
   });
   expectInvalidFindingOutcome(out, { checked: 0, skipped: 0, errors: 1 });
   expect(out.findings).toHaveLength(expectedValid);
@@ -171,7 +177,9 @@ const preNormalizationCacheTest = async (): Promise<void> => {
   const detectorVersion = "oss@test";
   const previousKey = sha256Hex(JSON.stringify([fileSha, detectorVersion, BASE_CONFIG.configHash]));
   const cacheDir = mkdtempSync(join(tmpdir(), "code-scanner-cache-v1-resume-"));
-  onTestFinished(() => rmSync(cacheDir, { recursive: true, force: true }));
+  onTestFinished(() => {
+    rmSync(cacheDir, { recursive: true, force: true });
+  });
   writeFileSync(
     join(cacheDir, `${previousKey}.json`),
     JSON.stringify({ schemaVersion: 1, findings: [] }),

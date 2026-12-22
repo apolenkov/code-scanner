@@ -15,8 +15,12 @@ export const lazyOf = <T>(): Lazy<T> => {
         void Promise.resolve()
           .then(build)
           .then(
-            (value) => deferred.resolve(value),
-            (error: unknown) => deferred.reject(error),
+            (value) => {
+              deferred.resolve(value);
+            },
+            (error: unknown) => {
+              deferred.reject(error);
+            },
           );
       }
       return deferred.promise;

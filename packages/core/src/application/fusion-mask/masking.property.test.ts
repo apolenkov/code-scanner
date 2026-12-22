@@ -17,7 +17,7 @@ const middle = fc.array(fc.constantFrom("M", "N", "X", "😎"), {
 
 describe("maskSecret properties", () => {
   it("a value longer than 8 code points leaks none of its middle", () => {
-    expect(() =>
+    expect(() => {
       fc.assert(
         fc.property(edge, middle, edge, (head, mid, tail) => {
           const count = head.length + mid.length + tail.length;
@@ -28,19 +28,19 @@ describe("maskSecret properties", () => {
           );
         }),
         PARAMS,
-      ),
-    ).not.toThrow();
+      );
+    }).not.toThrow();
   });
   it("a value of at most 8 code points is fully hidden", () => {
-    expect(() =>
+    expect(() => {
       fc.assert(
         fc.property(
           fc.string({ unit: "grapheme", maxLength: 8 }),
           (value) => Array.from(value).length > 8 || maskSecret(value) === "…",
         ),
         PARAMS,
-      ),
-    ).not.toThrow();
+      );
+    }).not.toThrow();
   });
 });
 
@@ -53,7 +53,7 @@ const longValue = fc.string({
 
 describe("maskSecret width properties", () => {
   it("a width of k shows at most k characters on each side", () => {
-    expect(() =>
+    expect(() => {
       fc.assert(
         fc.property(longValue, fc.constantFrom(...WIDTHS), (value, width) => {
           const chars = Array.from(value);
@@ -65,32 +65,32 @@ describe("maskSecret width properties", () => {
           );
         }),
         PARAMS,
-      ),
-    ).not.toThrow();
+      );
+    }).not.toThrow();
   });
   it("a narrower width never shows a character a wider one hides", () => {
-    expect(() =>
+    expect(() => {
       fc.assert(
         fc.property(longValue, (value) => {
           const head = (width: 0 | 1 | 2): string => maskSecret(value, width).split("…")[0] ?? "";
           return head(2).startsWith(head(1)) && head(1).startsWith(head(0)) && head(0) === "";
         }),
         PARAMS,
-      ),
-    ).not.toThrow();
+      );
+    }).not.toThrow();
   });
 });
 
 describe("maskSecret width properties (part 2)", () => {
   it("width 0 output is the ellipsis and the length, whatever the value", () => {
-    expect(() =>
+    expect(() => {
       fc.assert(
         fc.property(fc.string({ unit: "grapheme", maxLength: 40 }), (value) => {
           const length = Array.from(value).length;
           return maskSecret(value, 0) === (length <= 8 ? "…" : `… [${String(length)}]`);
         }),
         PARAMS,
-      ),
-    ).not.toThrow();
+      );
+    }).not.toThrow();
   });
 });

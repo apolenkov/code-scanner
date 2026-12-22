@@ -124,11 +124,8 @@ export const chunkText = (
       // advancing) — fail loudly instead.
       throw new RangeError("agw chunking did not advance");
     }
-    chunks.push({
-      text: config.text.slice(plan.start, plan.cut.end),
-      offset: plan.start,
-      startLine: lineAt(lineStarts, plan.start),
-    });
+    const startLine = lineAt(lineStarts, plan.start);
+    chunks.push({ text: text.slice(plan.start, plan.cut.end), offset: plan.start, startLine });
     start = nextStart(config, plan.start, plan.cut);
     previous = plan.cut;
   }

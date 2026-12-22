@@ -153,6 +153,9 @@ const schemaVersionField = (raw: Record<string, unknown>): number | undefined =>
   );
 };
 
+const piBatchMaxFilesField = (raw: Record<string, unknown>): number | undefined =>
+  boundedIntField(raw, { key: "piBatchMaxFiles", max: PI_BATCH_MAX_FILES_MAX });
+
 const parseRoot = (raw: Record<string, unknown>): ScanFileConfig => {
   checkKeys(raw, ROOT_KEYS, "");
   return {
@@ -166,10 +169,7 @@ const parseRoot = (raw: Record<string, unknown>): ScanFileConfig => {
     ...withOptionalField("namesFile", stringField(raw, "namesFile")),
     ...withOptionalField("piMaxFiles", positiveIntField(raw, "piMaxFiles")),
     ...withOptionalField("piBatch", booleanField(raw, "piBatch")),
-    ...withOptionalField(
-      "piBatchMaxFiles",
-      boundedIntField(raw, { key: "piBatchMaxFiles", max: PI_BATCH_MAX_FILES_MAX }),
-    ),
+    ...withOptionalField("piBatchMaxFiles", piBatchMaxFilesField(raw)),
     ...withOptionalField("piBatchMaxInputTokens", positiveIntField(raw, "piBatchMaxInputTokens")),
     ...withOptionalField("piWindowTokens", positiveIntField(raw, "piWindowTokens")),
     ...withOptionalField("piThinking", piThinkingField(raw)),

@@ -127,7 +127,9 @@ export const DetailHeader = ({
 }): React.JSX.Element => (
   <ScanHeader
     scan={scan}
-    onResume={() => setUrl({ view: "new", resume: scan.id, scan: null }, "push")}
+    onResume={() => {
+      setUrl({ view: "new", resume: scan.id, scan: null }, "push");
+    }}
     onAddStream={detail.openAddDialog}
     onExport={detail.exportCurrent}
     exporting={detail.exporting}

@@ -36,7 +36,9 @@ const gatedPreflight = () => {
   const entered = Promise.withResolvers<undefined>();
   return {
     entered: entered.promise,
-    release: () => gate.resolve(undefined),
+    release: () => {
+      gate.resolve(undefined);
+    },
     exec: async () => {
       entered.resolve(undefined);
       await gate.promise;
@@ -67,9 +69,12 @@ describe("UI scan queue FIFO race", { timeout: 30_000 }, () => {
       secondId,
       thirdId,
     ]);
-    await vi.waitFor(() => expect(f.waiting).toHaveLength(1), {
-      timeout: 30_000,
-    });
+    await vi.waitFor(
+      () => {
+        expect(f.waiting).toHaveLength(1);
+      },
+      { timeout: 30_000 },
+    );
     f.waiting[0]?.();
     await expectRaceAdvancesInOrder(f, secondId, thirdId);
   });
@@ -141,7 +146,9 @@ describe("UI scan queue queued-ticket cancellation", { timeout: 30_000 }, () => 
       await gate.entered;
       f.manager.queue.cancel(id);
       gate.release();
-      await vi.waitFor(() => expect(f.store.currentRun()).toBeUndefined());
+      await vi.waitFor(() => {
+        expect(f.store.currentRun()).toBeUndefined();
+      });
       expect(f.manager.queue.ticket(id)).toEqual({ state: "cancelled" });
       expect(f.store.listScans({ limit: 100, offset: 0 })).toEqual([]);
       expect(f.waiting).toEqual([]);
@@ -178,9 +185,13 @@ describe("UI scan queue post-shutdown add-stream", { timeout: 30_000 }, () => {
   it("rejects add-stream after shutdown without reopening a central lease", async () => {
     const f = await setup();
     const first = scanId(await f.manager.queue.submit(requestFor(f)));
-    await vi.waitFor(() => expect(f.waiting).toHaveLength(1));
+    await vi.waitFor(() => {
+      expect(f.waiting).toHaveLength(1);
+    });
     f.waiting[0]?.();
-    await vi.waitFor(() => expect(f.store.currentRun()).toBeUndefined());
+    await vi.waitFor(() => {
+      expect(f.store.currentRun()).toBeUndefined();
+    });
     await f.manager.shutdown();
     await expect(
       f.manager.addStream(first, { detectorId: "oss", ossTools: ["gitleaks"] }),
@@ -195,9 +206,12 @@ const expectRaceAdvancesInOrder = async (
   secondId: string,
   thirdId: string,
 ): Promise<void> => {
-  await vi.waitFor(() => expect(f.waiting).toHaveLength(2), {
-    timeout: 30_000,
-  });
+  await vi.waitFor(
+    () => {
+      expect(f.waiting).toHaveLength(2);
+    },
+    { timeout: 30_000 },
+  );
   expect(f.manager.queue.ticket(secondId)).toMatchObject({
     state: "started",
   });
@@ -206,9 +220,12 @@ const expectRaceAdvancesInOrder = async (
     position: 1,
   });
   f.waiting[1]?.();
-  await vi.waitFor(() => expect(f.waiting).toHaveLength(3), {
-    timeout: 30_000,
-  });
+  await vi.waitFor(
+    () => {
+      expect(f.waiting).toHaveLength(3);
+    },
+    { timeout: 30_000 },
+  );
   expect(f.manager.queue.ticket(thirdId)).toMatchObject({ state: "started" });
   expect(f.manager.queue.snapshot().items).toEqual([]);
 };
@@ -221,7 +238,9 @@ const submitUnderForeignLease = async (f: QueueFixture, foreign: HistoryStore): 
 };
 
 const expectScanPublished = async (f: QueueFixture, id: string): Promise<void> => {
-  await vi.waitFor(() => expect(f.manager.queue.ticket(id)).toMatchObject({ state: "started" }));
+  await vi.waitFor(() => {
+    expect(f.manager.queue.ticket(id)).toMatchObject({ state: "started" });
+  });
   const status = f.manager.queue.ticket(id);
   if (status.state !== "started") throw new Error("expected a started ticket");
   expect(f.store.getScan(status.scanId)?.targetDir).toBe(f.repo);

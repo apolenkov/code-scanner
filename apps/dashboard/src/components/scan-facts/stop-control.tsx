@@ -70,11 +70,8 @@ const StopFailure = ({ error }: { readonly error: Error | undefined }) =>
     </span>
   );
 
-export const StopControl = ({
-  stopping,
-  stopError,
-  onStop,
-}: StopControlProps): React.JSX.Element => {
+export const StopControl = (props: StopControlProps): React.JSX.Element => {
+  const { stopping, stopError, onStop } = props;
   const [confirming, setConfirming] = useState(false);
   const keepRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -89,9 +86,13 @@ export const StopControl = ({
       ) : (
         <StopButtons
           confirming={confirming}
-          onAsk={() => setConfirming(true)}
+          onAsk={() => {
+            setConfirming(true);
+          }}
           onConfirm={onStop}
-          onKeep={() => setConfirming(false)}
+          onKeep={() => {
+            setConfirming(false);
+          }}
           keepRef={keepRef}
         />
       )}

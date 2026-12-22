@@ -2,7 +2,7 @@
 
 /* ── Name pools (most frequent surnames and names, Cyrillic is the payload) ── */
 
-export const SURNAMES: readonly string[] = [
+export const MALE_SURNAMES: readonly string[] = [
   "Иванов",
   "Смирнов",
   "Кузнецов",
@@ -25,6 +25,8 @@ export const SURNAMES: readonly string[] = [
   "Николаев",
   "Королёв",
   "Соловьёв",
+];
+export const FEMALE_SURNAMES: readonly string[] = [
   "Иванова",
   "Смирнова",
   "Кузнецова",
@@ -32,7 +34,8 @@ export const SURNAMES: readonly string[] = [
   "Васильева",
   "Соколова",
 ];
-export const FIRST_NAMES: readonly string[] = [
+export const SURNAMES: readonly string[] = [...MALE_SURNAMES, ...FEMALE_SURNAMES];
+export const MALE_NAMES: readonly string[] = [
   "Александр",
   "Сергей",
   "Дмитрий",
@@ -45,6 +48,8 @@ export const FIRST_NAMES: readonly string[] = [
   "Артём",
   "Владимир",
   "Олег",
+];
+export const FEMALE_NAMES: readonly string[] = [
   "Анна",
   "Мария",
   "Елена",
@@ -52,7 +57,8 @@ export const FIRST_NAMES: readonly string[] = [
   "Наталья",
   "Татьяна",
 ];
-export const PATRONYMICS: readonly string[] = [
+export const FIRST_NAMES: readonly string[] = [...MALE_NAMES, ...FEMALE_NAMES];
+export const MALE_PATRONYMICS: readonly string[] = [
   "Александрович",
   "Сергеевич",
   "Дмитриевич",
@@ -63,18 +69,16 @@ export const PATRONYMICS: readonly string[] = [
   "Николаевич",
   "Петрович",
   "Владимирович",
+];
+const FEMALE_PATRONYMICS: readonly string[] = [
   "Александровна",
   "Сергеевна",
   "Дмитриевна",
   "Андреевна",
   "Ивановна",
 ];
-export const MALE_SURNAMES = SURNAMES.slice(0, 22);
-export const MALE_NAMES = FIRST_NAMES.slice(0, 12);
-export const MALE_PATRONYMICS = PATRONYMICS.slice(0, 10);
+export const PATRONYMICS: readonly string[] = [...MALE_PATRONYMICS, ...FEMALE_PATRONYMICS];
 export const YO_SURNAMES = ["Фёдоров", "Семёнов", "Королёв", "Соловьёв"];
-export const FEMALE_SURNAMES = SURNAMES.slice(22);
-export const FEMALE_NAMES = FIRST_NAMES.slice(12);
 export const LATIN_NAMES = ["Ivan", "Maria", "Sergey", "Anna", "Dmitry", "Elena"];
 export const LATIN_SURNAMES = ["Petrov", "Smirnova", "Ivanov", "Kuznetsova", "Popov"];
 

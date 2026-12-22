@@ -12,6 +12,9 @@ import type { OssExecFileFn } from "../../gitleaks-tmp-sweep/gitleaks.adapter.js
 import type { OssDetector, OssDetectorOptions } from "../oss.detector.js";
 import { createOssDetector } from "../oss.detector.js";
 
+/** Hex digits of a SHA-256 digest. */
+const SHA256_LENGTH = 64;
+
 export const makeTmp = (): string => {
   const dir = mkdtempSync(join(tmpdir(), "oss-det-test-"));
   onTestFinished(() => {
@@ -33,7 +36,7 @@ const makeTrackedRepo = (trackedPaths: ReadonlySet<string>): string => {
 export const item = (path: string, text: string): FileItem => ({
   path,
   absPath: `/repo/${path}`,
-  sha256: "0".repeat(64),
+  sha256: "0".repeat(SHA256_LENGTH),
   sizeBytes: text.length,
   text,
 });
@@ -71,16 +74,21 @@ const CYRILLIC_LAST = 0x4_4f;
 
 const CP1251_FIRST = 0xc0;
 
+/** The letters that stand outside the main range. */
+const CP1251_YO = new Map(Object.entries({ Ё: 0xa8, ё: 0xb8 }));
+
+const ASCII_END = 0x80;
+
 export const cp1251 = (text: string): Buffer =>
   Buffer.from(
     Array.from(text).map((char) => {
       const codePoint = char.codePointAt(0) ?? 0;
-      if (char === "Ё") return 0xa8;
-      if (char === "ё") return 0xb8;
+      const yo = CP1251_YO.get(char);
+      if (yo !== undefined) return yo;
       if (codePoint >= CYRILLIC_FIRST && codePoint <= CYRILLIC_LAST) {
         return codePoint - CYRILLIC_FIRST + CP1251_FIRST;
       }
-      if (codePoint < 0x80) return codePoint;
+      if (codePoint < ASCII_END) return codePoint;
       throw new Error(`no cp1251 mapping for ${char}`);
     }),
   );
@@ -127,7 +135,9 @@ export const hangingPool = (): {
           return Promise.reject(new Error("already aborted"));
         }
         return new Promise((_resolve, reject) => {
-          signal?.addEventListener("abort", () => reject(new Error("aborted")));
+          signal?.addEventListener("abort", () => {
+            reject(new Error("aborted"));
+          });
         });
       },
       close: () => Promise.resolve(),

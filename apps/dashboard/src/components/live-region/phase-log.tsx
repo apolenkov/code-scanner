@@ -92,6 +92,36 @@ const AutoscrollToggle = ({
   </div>
 );
 
+/** Scrollable frame of the log; it tells when the pointer enters and leaves. */
+const LogFrame = ({
+  frameRef,
+  lines,
+  onHover,
+}: {
+  readonly frameRef: React.RefObject<HTMLDivElement | null>;
+  readonly lines: readonly LogLine[];
+  readonly onHover: (inside: boolean) => void;
+}) => (
+  <div
+    ref={frameRef}
+    role="region"
+    aria-label="phase log"
+    aria-live="off"
+    tabIndex={0}
+    onMouseEnter={() => {
+      onHover(true);
+    }}
+    onMouseLeave={() => {
+      onHover(false);
+    }}
+    className="max-h-40 overflow-y-auto border border-rule bg-surface px-3 py-2 font-mono text-xs text-ink-2"
+  >
+    <ol>
+      <PhaseLines lines={lines} />
+    </ol>
+  </div>
+);
+
 export const PhaseLog = ({
   phases,
 }: {
@@ -104,21 +134,13 @@ export const PhaseLog = ({
   return (
     <details>
       <summary className="cursor-pointer font-mono text-xs text-ink-2">Activity</summary>
-      <AutoscrollToggle paused={paused} onToggle={() => setPaused((current) => !current)} />
-      <div
-        ref={frameRef}
-        role="region"
-        aria-label="phase log"
-        aria-live="off"
-        tabIndex={0}
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-        className="max-h-40 overflow-y-auto border border-rule bg-surface px-3 py-2 font-mono text-xs text-ink-2"
-      >
-        <ol>
-          <PhaseLines lines={visible} />
-        </ol>
-      </div>
+      <AutoscrollToggle
+        paused={paused}
+        onToggle={() => {
+          setPaused((current) => !current);
+        }}
+      />
+      <LogFrame frameRef={frameRef} lines={visible} onHover={setPaused} />
     </details>
   );
 };

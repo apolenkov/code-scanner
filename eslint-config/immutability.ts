@@ -1,13 +1,16 @@
 import type { Linter } from "eslint";
 
-import { namedColorRestriction } from "./core.ts";
 import {
   cliImportFormRestrictions,
   detectorImportTests,
   importExpressionConfig,
   importExpressionRestrictions,
   relativeDetectorTypeRestriction,
-} from "./import-expressions.ts";
+  restrictSyntax,
+  settingsRestrictions,
+  type SyntaxRestriction,
+} from "./restricted-syntax.ts";
+import { defaultExportFiles } from "./standard.ts";
 
 // Module-level `let` and `var` are process-wide mutable state: every importer
 // sees the writes. A `let` inside a function is a local counter or cursor,
@@ -49,76 +52,62 @@ const reduceScopes = reduceCallbacks.flatMap((callback) =>
   ].map((call) => `${call} ${callback}`),
 );
 
-const accumulatorCopySelectors: readonly {
-  readonly selector: string;
-  readonly message: string;
-}[] = [...reduceScopes, ...loopSelectors].flatMap((scope) =>
+const accumulatorCopySelectors: readonly SyntaxRestriction[] = [
+  ...reduceScopes,
+  ...loopSelectors,
+].flatMap((scope) =>
   copySelectors(scope).map((selector) => ({ selector, message: ACCUMULATOR_COPY_MESSAGE })),
 );
 
 export const immutabilityConfig: Linter.Config[] = [
+  ...restrictSyntax({ files: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"] }),
   ...importExpressionConfig,
   // ── Immutability regime: no module-level `let`/`var` in production source. ──
   // Function-local `let` (a loop counter, a cursor, a running accumulator) is
   // allowed as is. A module-level mutable binding — a lazy singleton, a
   // process-wide flag — needs a scoped entry in eslint-config/exceptions.ts.
-
-  {
+  ...restrictSyntax({
     files: ["apps/*/src/**/*.{ts,tsx}", "packages/*/src/**/*.{ts,tsx}"],
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        namedColorRestriction,
-        mutableBindingRestriction,
-        ...accumulatorCopySelectors,
-      ],
-    },
-  },
+    restrictions: [mutableBindingRestriction, ...accumulatorCopySelectors],
+  }),
   // Preserve the relative type import guard when the generic syntax rule replaces it.
-  {
+  ...restrictSyntax({
     files: ["packages/detectors/src/**/*.ts"],
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        namedColorRestriction,
-        mutableBindingRestriction,
-        relativeDetectorTypeRestriction,
-        ...accumulatorCopySelectors,
-      ],
-    },
-  },
+    restrictions: [
+      mutableBindingRestriction,
+      relativeDetectorTypeRestriction,
+      ...accumulatorCopySelectors,
+    ],
+  }),
   // Keep both policies when flat config replaces the generic let-ban options.
-  {
+  ...restrictSyntax({
     files: ["packages/core/src/{domain,application}/**/*.ts", "packages/detectors/src/**/*.ts"],
     // These mocks load modules after installing doubles or use external type queries.
     ignores: detectorImportTests,
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        namedColorRestriction,
-        mutableBindingRestriction,
-        ...importExpressionRestrictions,
-        ...accumulatorCopySelectors,
-      ],
-    },
-  },
-  {
+    restrictions: [
+      mutableBindingRestriction,
+      ...importExpressionRestrictions,
+      ...accumulatorCopySelectors,
+    ],
+  }),
+  ...restrictSyntax({
     files: ["apps/cli/src/{central,pi}/**/*.ts"],
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        namedColorRestriction,
-        mutableBindingRestriction,
-        ...cliImportFormRestrictions,
-        ...accumulatorCopySelectors,
-      ],
-    },
-  },
+    restrictions: [
+      mutableBindingRestriction,
+      ...cliImportFormRestrictions,
+      ...accumulatorCopySelectors,
+    ],
+  }),
   // The accumulator-copy guard also covers the tool scripts and root configs.
-  {
+  ...restrictSyntax({
     files: ["tools/**/*.ts", "eslint-config/*.ts"],
+    restrictions: accumulatorCopySelectors,
+  }),
+  {
+    files: [...defaultExportFiles],
+    // Exception (ExportDefaultDeclaration): these tools load a config only by its default export.
     rules: {
-      "no-restricted-syntax": ["error", namedColorRestriction, ...accumulatorCopySelectors],
+      "no-restricted-syntax": ["error", ...settingsRestrictions, ...accumulatorCopySelectors],
     },
   },
 ];

@@ -71,17 +71,21 @@ const copySelectedRows = ({ source, destination, scanId, reveal }: CopySelectedI
   const indexes = indexStatements(source);
   destination.exec("PRAGMA foreign_keys = ON; PRAGMA journal_mode = DELETE; BEGIN");
   try {
-    tables.forEach((table) => destination.exec(table.sql));
+    tables.forEach((table) => {
+      destination.exec(table.sql);
+    });
     tables
       .filter((table) => table.name !== "run_lock" && table.name !== "queued_scans")
-      .forEach((table) =>
+      .forEach((table) => {
         copyTableScanRows(source, destination, {
           table: table.name,
           scanId,
           reveal,
-        }),
-      );
-    indexes.forEach((sql) => destination.exec(sql));
+        });
+      });
+    indexes.forEach((sql) => {
+      destination.exec(sql);
+    });
     destination.exec(`PRAGMA user_version = ${String(HISTORY_SCHEMA_VERSION)}; COMMIT`);
   } catch (error) {
     rollbackQuietly(destination, error);

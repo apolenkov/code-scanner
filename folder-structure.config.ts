@@ -180,6 +180,7 @@ const SEQUENCE_FILE_PREFIX = "(?!^(?:helper|part|step|chunk)-[0-9]+.)";
 const FILE_RULES: StructureRule[] = [
   { name: `${SEQUENCE_FILE_PREFIX}{kebab-case}(.{kebab-case})**.ts` },
   { name: `${SEQUENCE_FILE_PREFIX}{kebab-case}(.{kebab-case})**.tsx` },
+  { name: "{kebab-case}.d.cts" },
 ];
 
 const parentOf = (path: string): string =>

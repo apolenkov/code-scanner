@@ -12,7 +12,7 @@ import type { OssExecFileFn } from "./gitleaks.adapter.js";
 import { runGitleaksScan } from "./gitleaks.adapter.js";
 
 // The staleness threshold of the temp sweep is one hour (spec detector-oss-rules-runtime).
-export const STALE_TEMP_AGE_MS = 60 * 60 * 1000;
+export const STALE_TEMP_AGE_MS = 3_600_000;
 
 export const makeTmp = (): string => {
   const dir = mkdtempSync(join(tmpdir(), "oss-test-"));

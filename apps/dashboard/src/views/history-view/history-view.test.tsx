@@ -45,12 +45,14 @@ const testCase3 = async (): Promise<void> => {
   await screen.findByText("erp");
   // The sentinel observer is created in an effect after hasMore flips —
   // wait for it instead of assuming the effect already ran.
-  await waitFor(() => expect(lastIntersectionObserver()).not.toBeNull());
+  await waitFor(() => {
+    expect(lastIntersectionObserver()).not.toBeNull();
+  });
   lastIntersectionObserver()?.trigger();
   expect(await screen.findByText("billing")).toBeDefined();
-  await waitFor(() =>
-    expect(api.listScans).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 1 })),
-  );
+  await waitFor(() => {
+    expect(api.listScans).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 1 }));
+  });
 };
 
 const testCase4 = async (): Promise<void> => {
@@ -68,9 +70,9 @@ const testCase5 = async (): Promise<void> => {
   installIntersectionObserver();
   const api = apiWith([page([], 0)]);
   renderHistory(api, "erp");
-  await waitFor(() =>
-    expect(api.listScans).toHaveBeenCalledWith(expect.objectContaining({ repo: "erp" })),
-  );
+  await waitFor(() => {
+    expect(api.listScans).toHaveBeenCalledWith(expect.objectContaining({ repo: "erp" }));
+  });
 };
 
 const testCase6 = async (): Promise<void> => {
@@ -159,7 +161,9 @@ const testCase11 = async (): Promise<void> => {
   expect([...document.querySelectorAll("details")].at(-1)?.open).toBe(false);
   fireEvent.click(button);
   await screen.findByText(/older · 1 scan/);
-  await waitFor(() => expect(observedElements().length).toBeGreaterThan(0));
+  await waitFor(() => {
+    expect(observedElements().length).toBeGreaterThan(0);
+  });
   const sentinel = observedElements().at(-1);
   expect(sentinel?.closest("details")).toBeNull();
   act(() => {

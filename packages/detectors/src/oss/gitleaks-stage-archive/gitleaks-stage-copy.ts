@@ -276,6 +276,17 @@ export interface StageOneInput {
   readonly index: number;
 }
 
+const openNoFollow = async (path: string): ReturnType<typeof open> => {
+  const noFollow = fs.constants.O_NOFOLLOW;
+  if (noFollow === 0) {
+    throw new Error("Secure no-follow file open is unavailable");
+  }
+  // O_NONBLOCK: a leaf swapped to a FIFO in the lstat→open window must
+  // not park a pool thread on a writer that never comes — the fstat/inode
+  // check of the caller still refuses the non-regular descriptor.
+  return open(path, fs.constants.O_RDONLY | noFollow | fs.constants.O_NONBLOCK);
+};
+
 /** Copies one tracked file; resolves to its staged names relative to
  * `scanRoot` (see stagedName and textCopyName), or `undefined` when the file
  * was skipped. `index` is unique per file of the run. */
@@ -288,17 +299,7 @@ export const stageOne = async ({
 }: StageOneInput): Promise<readonly string[] | undefined> => {
   const source = await inspectTrackedFile(root, trackedPath, limits.caches);
   if (source === undefined) return undefined;
-  const noFollow = fs.constants.O_NOFOLLOW;
-  if (noFollow === 0) {
-    throw new Error("Secure no-follow file open is unavailable");
-  }
-  // O_NONBLOCK: a leaf swapped to a FIFO in the lstat→open window must
-  // not park a pool thread on a writer that never comes — the fstat/inode
-  // check below still refuses the non-regular descriptor.
-  const handle = await open(
-    source.path,
-    fs.constants.O_RDONLY | noFollow | fs.constants.O_NONBLOCK,
-  );
+  const handle = await openNoFollow(source.path);
   try {
     const opened = await handle.stat();
     if (!opened.isFile() || opened.dev !== source.stat.dev || opened.ino !== source.stat.ino) {

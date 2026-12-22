@@ -116,7 +116,9 @@ export const useStopRequest = ({ api, scanId, onSent, jobId }: StopRequestInput)
   const current = state.scope === scope ? state : freshStop(scope);
   const launch: StopLaunch = { api, scanId, scope, onSent, sent: current.sent, dispatch };
   return {
-    stop: (source) => stopOnce(launch, source),
+    stop: (source) => {
+      stopOnce(launch, source);
+    },
     sent: current.sent,
     error: current.error,
     errorSource: current.errorSource,

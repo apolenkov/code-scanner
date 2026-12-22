@@ -87,24 +87,31 @@ interface ScanPlan {
   readonly built: BuiltDetectors;
 }
 
-/** Canonical dirs, report-dir boundary and detector wiring. */
-const planScan = async (resolved: ResolvedInput, io: Io): Promise<ScanPlan> => {
-  const { config } = resolved;
-  // Validate the report destination before creating it. Canonical paths
-  // keep symlink aliases from bypassing the target boundary.
-  const targetDir = await realpath(resolved.targetDir);
-  const outPath = resolve(config.out ?? defaultOutDir(targetDir));
-  const canonicalOutPath = await canonicalizeReportPath(outPath);
-  if (dirsOverlap(targetDir, canonicalOutPath)) {
+const requireOutsideTarget = (targetDir: string, outDir: string): void => {
+  if (dirsOverlap(targetDir, outDir)) {
     throw new Error("report directory must be outside the scan target");
   }
+};
+
+/** Creates the report directory outside the scan target and returns its canonical path. */
+const createOutDir = async (targetDir: string, out: string | undefined): Promise<string> => {
+  const outPath = resolve(out ?? defaultOutDir(targetDir));
+  // Validate the report destination before creating it. Canonical paths
+  // keep symlink aliases from bypassing the target boundary.
+  requireOutsideTarget(targetDir, await canonicalizeReportPath(outPath));
   await mkdir(outPath, { recursive: true });
   const outDir = await realpath(outPath);
   // Recheck the path used after mkdir in case an ancestor changed after the
   // pre-creation boundary check.
-  if (dirsOverlap(targetDir, outDir)) {
-    throw new Error("report directory must be outside the scan target");
-  }
+  requireOutsideTarget(targetDir, outDir);
+  return outDir;
+};
+
+/** Canonical dirs, report-dir boundary and detector wiring. */
+const planScan = async (resolved: ResolvedInput, io: Io): Promise<ScanPlan> => {
+  const { config } = resolved;
+  const targetDir = await realpath(resolved.targetDir);
+  const outDir = await createOutDir(targetDir, config.out);
   const tracked = (await listTrackedFiles(targetDir)).filter(
     (entry) => !isInsideDir(outDir, entry.absPath),
   );
@@ -150,7 +157,9 @@ const openReportHistory = (input: ReportHistoryInput): RunHistory => {
 
 const cacheFor = (config: ScanConfig, io: Io): CacheStore =>
   config.cacheEnabled
-    ? createFileCacheStore(config.cacheDir, (line) => io.err(`warning: ${line}\n`))
+    ? createFileCacheStore(config.cacheDir, (line) => {
+        io.err(`warning: ${line}\n`);
+      })
     : createNullCacheStore();
 
 interface RunSession {
@@ -181,17 +190,11 @@ const openRunSession = async ({
   const fingerprint = buildRequestFingerprint(resolved, plan.built, {
     env: io.env,
   });
-  const headSha = await gitHeadSha(plan.targetDir);
+  const { targetDir } = plan;
+  const headSha = await gitHeadSha(targetDir);
   const startedAt = Date.now();
-  central.openScan(
-    centralScanInput({
-      targetDir: plan.targetDir,
-      headSha,
-      config: resolved.config,
-      fingerprint,
-      startedAt,
-    }),
-  );
+  const { config } = resolved;
+  central.openScan(centralScanInput({ targetDir, headSha, config, fingerprint, startedAt }));
   resources.set({ ...resources.get(), scanOpened: true });
   const history = openReportHistory({ resolved, plan, central, fingerprint, headSha, startedAt });
   resources.set({ ...resources.get(), history });
@@ -217,9 +220,9 @@ const recordFullScan = async (
   ) {
     return;
   }
-  await writeFullScanMark(fullScanDir(io.env), Date.now()).catch((error: unknown) =>
-    io.err(`warning: cannot record the full scan date: ${String(error)}\n`),
-  );
+  await writeFullScanMark(fullScanDir(io.env), Date.now()).catch((error: unknown) => {
+    io.err(`warning: cannot record the full scan date: ${String(error)}\n`);
+  });
 };
 
 interface PreparedScanOptions {

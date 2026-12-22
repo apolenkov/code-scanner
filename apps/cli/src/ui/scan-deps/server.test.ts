@@ -16,6 +16,8 @@ import {
 } from "../../test-utils/ui-api/ui-server.fixture.js";
 import { uiReadStoreFrom } from "../read/read.js";
 
+const FOREIGN_HOST = "evil.com";
+
 const TOKEN = "tok-secret";
 
 const sessionCookieOf = (res: RawResponse): string => {
@@ -70,7 +72,7 @@ describe("security gate over HTTP — Origin", () => {
     expect(
       (
         await raw(port, {
-          headers: { host: `127.0.0.1:${String(port)}`, origin: "http://evil.com" },
+          headers: { host: `127.0.0.1:${String(port)}`, origin: `http://${FOREIGN_HOST}` },
         })
       ).status,
     ).toBe(403);
@@ -210,7 +212,7 @@ describe("token-mode browser handoff — cookie refusals", () => {
     const foreign = await raw(port, {
       method: "POST",
       path: "/api/scans",
-      headers: { ...MUTATION_HEADERS, cookie, origin: "http://evil.com" },
+      headers: { ...MUTATION_HEADERS, cookie, origin: `http://${FOREIGN_HOST}` },
       body: "{}",
     });
     expect(foreign.status).toBe(403);

@@ -9,7 +9,7 @@ describe("parsePiJsonl properties", () => {
       fc.jsonValue().map((value) => JSON.stringify(value)),
       fc.string(),
     );
-    expect(() =>
+    expect(() => {
       fc.assert(
         fc.property(fc.array(line), (lines) => {
           const message = parsePiJsonl(lines.join("\n"));
@@ -21,7 +21,7 @@ describe("parsePiJsonl properties", () => {
           );
         }),
         { seed: 20_260_929, numRuns: 300 },
-      ),
-    ).not.toThrow();
+      );
+    }).not.toThrow();
   });
 });

@@ -113,7 +113,13 @@ const interruptibleScan = async (
   if (id === "pi") {
     started.resolve();
     await new Promise<void>((resolve) => {
-      signal.addEventListener("abort", () => resolve(), { once: true });
+      signal.addEventListener(
+        "abort",
+        () => {
+          resolve();
+        },
+        { once: true },
+      );
     });
     return { status: "error" as const, code: "test-aborted" };
   }

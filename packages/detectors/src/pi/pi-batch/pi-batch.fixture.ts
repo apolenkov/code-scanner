@@ -12,6 +12,9 @@ import { piBatchSkillPath, piProfileDir } from "../pi.adapter.js";
 import { TEST_PI_PROVIDER } from "../pi-provider.fixture.js";
 import type { PiBatchPorts } from "./pi-batch.js";
 
+/** Hex digits of a SHA-256 digest. */
+const SHA256_LENGTH = 64;
+
 export type { FakeChild };
 export { createFakeChild };
 
@@ -26,7 +29,7 @@ export const scratch = (): string => {
 export const item = (text: string, path = "a.ts"): FileItem => ({
   path,
   absPath: `/repo/${path}`,
-  sha256: "x".repeat(64),
+  sha256: "x".repeat(SHA256_LENGTH),
   sizeBytes: text.length,
   text,
 });

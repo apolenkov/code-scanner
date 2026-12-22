@@ -49,7 +49,9 @@ export const GroupByRow = ({
           key={option.value}
           type="button"
           aria-pressed={group === option.value}
-          onClick={() => setUrl({ group: option.value }, "push")}
+          onClick={() => {
+            setUrl({ group: option.value }, "push");
+          }}
           className={`${GROUP_BUTTON} ${
             group === option.value
               ? "border-b-2 border-accent bg-surface text-ink"
@@ -68,6 +70,22 @@ interface CatalogShortcutHelpProps {
   readonly setEnabled: (enabled: boolean) => void;
 }
 
+const ShortcutList = () => (
+  <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+    <li>
+      <kbd>/</kbd> Search
+    </li>
+    {Object.entries(GROUP_KEYS).map(([key, value]) => (
+      <li key={key}>
+        <kbd>g {key}</kbd> {GROUP_OPTIONS.find((option) => option.value === value)?.label}
+      </li>
+    ))}
+    <li>
+      <kbd>Escape</kbd> Close File Drawer or Leave Input
+    </li>
+  </ul>
+);
+
 export const CatalogShortcutHelp = ({
   enabled,
   setEnabled,
@@ -78,23 +96,13 @@ export const CatalogShortcutHelp = ({
       <input
         type="checkbox"
         checked={enabled}
-        onChange={(event) => setEnabled(event.target.checked)}
+        onChange={(event) => {
+          setEnabled(event.target.checked);
+        }}
       />
       Enable Character Shortcuts
     </label>
-    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-      <li>
-        <kbd>/</kbd> Search
-      </li>
-      {Object.entries(GROUP_KEYS).map(([key, value]) => (
-        <li key={key}>
-          <kbd>g {key}</kbd> {GROUP_OPTIONS.find((option) => option.value === value)?.label}
-        </li>
-      ))}
-      <li>
-        <kbd>Escape</kbd> Close File Drawer or Leave Input
-      </li>
-    </ul>
+    <ShortcutList />
   </details>
 );
 
@@ -110,21 +118,27 @@ const findingSpecs = ({ findings, url, patchFilter }: FilterSpecInput) => [
     label: "Kind",
     value: url.kind,
     options: distinct(findings.map((f) => f.kind)),
-    onChange: (kind) => patchFilter({ kind }),
+    onChange: (kind) => {
+      patchFilter({ kind });
+    },
     formatOption: findingKindLabel,
   }),
   selectField({
     label: "Source",
     value: url.detector,
     options: distinct(findings.flatMap((f) => [...f.detectors])),
-    onChange: (detector) => patchFilter({ detector }),
+    onChange: (detector) => {
+      patchFilter({ detector });
+    },
     formatOption: streamTag,
   }),
   selectField({
     label: "Severity",
     value: url.severity,
     options: distinct(findings.map((f) => f.severity)),
-    onChange: (severity) => patchFilter({ severity }),
+    onChange: (severity) => {
+      patchFilter({ severity });
+    },
   }),
 ];
 
@@ -133,7 +147,9 @@ const verdictSpec = ({ files, url, patchFilter }: FilterSpecInput) =>
     label: "Verdict",
     value: url.verdict,
     options: distinct(files.map((f) => f.verdict)),
-    onChange: (verdict) => patchFilter({ verdict }),
+    onChange: (verdict) => {
+      patchFilter({ verdict });
+    },
   });
 
 const catalogFilterSpecs = (input: FilterSpecInput) => [...findingSpecs(input), verdictSpec(input)];
@@ -154,9 +170,9 @@ const SearchInput = ({
       type="search"
       className={FILTER_INPUT}
       value={url.q ?? ""}
-      onChange={(event) =>
-        setUrl({ q: event.target.value === "" ? null : event.target.value }, "replace")
-      }
+      onChange={(event) => {
+        setUrl({ q: event.target.value === "" ? null : event.target.value }, "replace");
+      }}
     />
   </label>
 );
@@ -169,6 +185,12 @@ interface CatalogFilterBarProps {
   readonly truncated: boolean;
   readonly searchRef: RefObject<HTMLInputElement | null>;
 }
+
+const TruncatedNote = () => (
+  <span className="text-xs text-ink-2">
+    catalog truncated at {formatCount(CATALOG_ROW_CAP)} rows — refine the filters
+  </span>
+);
 
 export const CatalogFilterBar = ({
   findings,
@@ -183,16 +205,19 @@ export const CatalogFilterBar = ({
       findings,
       files,
       url,
-      patchFilter: (patch) => setUrl(patch, "push"),
+      patchFilter: (patch) => {
+        setUrl(patch, "push");
+      },
     }).map((spec) => (
       <FilterSelect key={spec.label} spec={spec} />
     ))}
-    <FindingSortSelect value={url.sort} onChange={(sort) => setUrl({ sort }, "push")} />
+    <FindingSortSelect
+      value={url.sort}
+      onChange={(sort) => {
+        setUrl({ sort }, "push");
+      }}
+    />
     <SearchInput url={url} setUrl={setUrl} searchRef={searchRef} />
-    {truncated && (
-      <span className="text-xs text-ink-2">
-        catalog truncated at {formatCount(CATALOG_ROW_CAP)} rows — refine the filters
-      </span>
-    )}
+    {truncated && <TruncatedNote />}
   </FilterBar>
 );

@@ -30,9 +30,12 @@ it("stops an active detector and waits for its group to drain", async () => {
   const { manager, store, id } = await startAbortingScanScenario();
   await manager.stop(id);
 
-  await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("stopped-manual"), {
-    timeout: 5000,
-  });
+  await vi.waitFor(
+    () => {
+      expect(store.getScan(id)?.status).toBe("stopped-manual");
+    },
+    { timeout: 5000 },
+  );
   expect(store.lockState(id)).toBeUndefined();
   expect(store.files(id)).toHaveLength(1);
 });
@@ -113,17 +116,23 @@ it.each([false, true])(
     const scenario = await startTailRetryScenario(added);
     if (added) {
       await scenario.manager.addStream(scenario.id, { detectorId: "agw" });
-      await vi.waitFor(() => expect(scenario.store.lockState(scenario.id)).toBeUndefined());
+      await vi.waitFor(() => {
+        expect(scenario.store.lockState(scenario.id)).toBeUndefined();
+      });
     }
     setField(scenario.state, "round", 1);
     scenario.calls.clear();
     await scenario.manager.retryStream(scenario.id, { detectorId: "agw" });
-    await vi.waitFor(() => expect(scenario.store.lockState(scenario.id)).toBeUndefined());
+    await vi.waitFor(() => {
+      expect(scenario.store.lockState(scenario.id)).toBeUndefined();
+    });
     expect(scenario.calls.toSorted()).toEqual(["b.ts", "source.ts"]);
     setField(scenario.state, "round", 2);
     scenario.calls.clear();
     await scenario.manager.retryStream(scenario.id, { detectorId: "agw" });
-    await vi.waitFor(() => expect(scenario.store.lockState(scenario.id)).toBeUndefined());
+    await vi.waitFor(() => {
+      expect(scenario.store.lockState(scenario.id)).toBeUndefined();
+    });
     expect(scenario.calls).toEqual(["b.ts"]);
     expect(
       scenario.store.files(scenario.id).every((file) => file.streams.get("agw") === "checked"),

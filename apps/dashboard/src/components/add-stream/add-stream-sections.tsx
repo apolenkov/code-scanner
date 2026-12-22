@@ -65,7 +65,9 @@ const ConfirmActions = ({
       ref={confirmRef}
       type="button"
       disabled={busy}
-      onClick={() => onConfirm(pending)}
+      onClick={() => {
+        onConfirm(pending);
+      }}
       className={`${ACTION_CLASS} border-accent text-accent`}
     >
       {drifted ? "Run anyway" : `Run ${pending.option.label}`}
@@ -113,7 +115,9 @@ const PickStep = ({ options, busy, onPick }: PickStepProps) => (
         <button
           type="button"
           disabled={busy || option.preflight?.ok === false}
-          onClick={() => onPick(option)}
+          onClick={() => {
+            onPick(option);
+          }}
           className={`${ACTION_CLASS} w-full text-left`}
         >
           {option.label}

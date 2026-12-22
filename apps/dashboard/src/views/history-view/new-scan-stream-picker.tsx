@@ -51,10 +51,22 @@ const PresetBar = ({ form }: { readonly form: ScanForm }) => {
   const options = form.streamOptions.data?.options ?? [];
   return (
     <div className="flex flex-wrap gap-2 pb-2">
-      <button type="button" className={PRESET_BUTTON} onClick={() => applyLocal(form, options)}>
+      <button
+        type="button"
+        className={PRESET_BUTTON}
+        onClick={() => {
+          applyLocal(form, options);
+        }}
+      >
         Local only (oss)
       </button>
-      <button type="button" className={PRESET_BUTTON} onClick={() => applyOssPi(form, options)}>
+      <button
+        type="button"
+        className={PRESET_BUTTON}
+        onClick={() => {
+          applyOssPi(form, options);
+        }}
+      >
         oss + Pi
       </button>
       <RecheckButton form={form} />

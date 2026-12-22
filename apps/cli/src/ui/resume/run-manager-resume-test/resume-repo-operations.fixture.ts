@@ -5,6 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 
 import { openHistory } from "@codescan/history";
 
+import { CLOCK, LEASE_MS } from "../../../test-utils/async-fixture/test-values.fixture.js";
 import { GIT_COMMAND, resources } from "../../../test-utils/ui-api/ui-run-manager.fixture.js";
 
 export const writeDriftedWorktree = async (repo: string): Promise<void> => {
@@ -35,9 +36,9 @@ export const ageStoredPiFingerprint = (historyPath: string, id: string): void =>
 };
 
 export const holdStaleRunLease = (historyPath: string, id: string): void => {
-  const dead = openHistory(historyPath, { now: () => 1000 });
+  const dead = openHistory(historyPath, { now: () => CLOCK.started });
   resources.stores.push(dead);
-  const deadToken = dead.acquireRun(id, "dead-owner", 45_000);
+  const deadToken = dead.acquireRun(id, "dead-owner", LEASE_MS);
   if (deadToken === undefined) throw new Error("expected the run lease");
   dead.resumeScan(id, { owner: deadToken });
 };
@@ -45,7 +46,7 @@ export const holdStaleRunLease = (historyPath: string, id: string): void => {
 export const holdLiveRunLease = (historyPath: string, id: string): void => {
   const live = openHistory(historyPath);
   resources.stores.push(live);
-  const liveToken = live.acquireRun(id, "live-owner", 45_000);
+  const liveToken = live.acquireRun(id, "live-owner", LEASE_MS);
   if (liveToken === undefined) throw new Error("expected the run lease");
   live.resumeScan(id, { owner: liveToken });
 };

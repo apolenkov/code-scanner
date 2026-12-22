@@ -1,7 +1,7 @@
 // Vitest configuration for the tools test suite.
 import { defineConfig, mergeConfig } from "vitest/config";
 
-import baseConfig from "../vitest.base.config.js";
+import { baseConfig } from "../vitest.base.config.js";
 
 export default mergeConfig(
   baseConfig,

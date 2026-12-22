@@ -113,16 +113,16 @@ const requestContext = (input: RequestInput): void => {
     });
 };
 
-export const useFindingContext = ({
-  api,
-  scanId,
-  path,
-  line,
-  session,
-}: FindingContextInput): FindingContext => {
+export const useFindingContext = (input: FindingContextInput): FindingContext => {
+  const { api, scanId, path, line, session } = input;
   const [state, setState] = useState<ContextState>(IDLE_STATE);
   const [controller, setController] = useState(() => new AbortController());
-  useEffect(() => () => controller.abort(), [controller]);
+  useEffect(
+    () => () => {
+      controller.abort();
+    },
+    [controller],
+  );
   const load = useCallback((): void => {
     const next = new AbortController();
     setController((current) => {

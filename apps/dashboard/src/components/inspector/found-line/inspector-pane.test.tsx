@@ -106,7 +106,9 @@ const testCase4 = async (): Promise<void> => {
   const { rerender } = render(<InspectorPane {...props} selected="src/a.ts" />);
   fireEvent.click(screen.getByRole("button", { name: "Show in context" }));
   fireEvent.click(screen.getByRole("button", { name: "Show line" }));
-  await waitFor(() => expect(screen.getByText("secret line twelve")).toBeDefined());
+  await waitFor(() => {
+    expect(screen.getByText("secret line twelve")).toBeDefined();
+  });
   expect(context).toHaveBeenCalledWith("s1", "src/a.ts", { line: 12 });
 
   rerender(<InspectorPane {...props} selected="src/b.ts" />);

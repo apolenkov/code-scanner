@@ -9,7 +9,9 @@ const abortFailure = (): Error => Object.assign(new Error("deadline"), { name: "
 const abortedResponseTest = (): void => {
   it("observes a rejected reader when cancellation precedes body reading", async () => {
     const body = new ReadableStream<Uint8Array>({
-      start: (controller) => controller.error(new Error("aborted response body")),
+      start: (controller) => {
+        controller.error(new Error("aborted response body"));
+      },
     });
     await expect(
       readCappedBody(new Response(body), {

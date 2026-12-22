@@ -13,7 +13,9 @@ const testCase1 = (): void => {
 const testCase2 = (): void => {
   setLocation("/");
   const { result } = renderHook(() => useUrlState());
-  act(() => result.current.setUrl({ scan: "7" }, "push"));
+  act(() => {
+    result.current.setUrl({ scan: "7" }, "push");
+  });
   expect(window.location.search).toBe("?scan=7");
   expect(result.current.state.scan).toBe("7");
 };
@@ -21,7 +23,9 @@ const testCase2 = (): void => {
 const testCase3 = (): void => {
   setLocation("/?scan=7");
   const { result } = renderHook(() => useUrlState());
-  act(() => result.current.setUrl({ q: "ivan" }, "replace"));
+  act(() => {
+    result.current.setUrl({ q: "ivan" }, "replace");
+  });
   expect(window.location.search).toContain("q=ivan");
   expect(window.location.search).toContain("scan=7");
 };
@@ -29,8 +33,12 @@ const testCase3 = (): void => {
 const testCase4 = (): void => {
   setLocation("/");
   const { result } = renderHook(() => useUrlState());
-  act(() => result.current.setUrl({ scan: "7" }, "push"));
-  act(() => result.current.setUrl({ group: "file" }, "push"));
+  act(() => {
+    result.current.setUrl({ scan: "7" }, "push");
+  });
+  act(() => {
+    result.current.setUrl({ group: "file" }, "push");
+  });
   expect(result.current.state.group).toBe("file");
   // jsdom does not traverse pushState entries deterministically; simulate
   // what the browser does on Back: location reverts, popstate fires.
@@ -45,7 +53,9 @@ const testCase4 = (): void => {
 const testCase5 = (): void => {
   setLocation("/?scan=7&kind=person-name");
   const { result } = renderHook(() => useUrlState());
-  act(() => result.current.setUrl({ kind: null }, "push"));
+  act(() => {
+    result.current.setUrl({ kind: null }, "push");
+  });
   expect(window.location.search).toBe("?scan=7");
 };
 

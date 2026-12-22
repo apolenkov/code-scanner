@@ -43,7 +43,9 @@ export const FilterSelect = ({ spec }: { readonly spec: SelectSpec }): React.JSX
     <select
       className="min-h-8 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-zinc-200"
       value={spec.value ?? ""}
-      onChange={(event) => spec.onChange(event.target.value === "" ? null : event.target.value)}
+      onChange={(event) => {
+        spec.onChange(event.target.value === "" ? null : event.target.value);
+      }}
     >
       <option value="">All</option>
       {spec.options.map((option) => (
@@ -62,6 +64,22 @@ const isWide = (): boolean =>
   typeof window.matchMedia !== "function" ||
   window.matchMedia(WIDE_QUERY).matches;
 
+/** The summary is hidden from sm up, so a panel closed on a phone would
+ * stay unreachable after the window widens: reopen it on that transition. */
+const useReopenWhenWide = (setOpen: (open: boolean) => void): void => {
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const media = window.matchMedia(WIDE_QUERY);
+    const onChange = () => {
+      if (media.matches) setOpen(true);
+    };
+    media.addEventListener("change", onChange);
+    return () => {
+      media.removeEventListener("change", onChange);
+    };
+  }, [setOpen]);
+};
+
 /** Filters sit in a disclosure that starts closed on phones, so results are
  * the first thing on a 375px screen; wide screens show them open. */
 export const FilterBar = ({
@@ -70,21 +88,13 @@ export const FilterBar = ({
   readonly children: React.ReactNode;
 }): React.JSX.Element => {
   const [open, setOpen] = useState(isWide);
-  // The summary is hidden from sm up, so a panel closed on a phone would
-  // stay unreachable after the window widens: reopen it on that transition.
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const media = window.matchMedia(WIDE_QUERY);
-    const onChange = () => {
-      if (media.matches) setOpen(true);
-    };
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
-  }, []);
+  useReopenWhenWide(setOpen);
   return (
     <details
       open={open}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
+      onToggle={(event) => {
+        setOpen(event.currentTarget.open);
+      }}
       className="border-b border-zinc-800"
     >
       <summary className="min-h-10 cursor-pointer px-4 py-2 text-sm text-zinc-300 sm:hidden">
@@ -113,7 +123,9 @@ export const FindingSortSelect = ({
     <select
       className="min-h-8 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-zinc-200"
       value={value}
-      onChange={(event) => onChange(event.target.value as FindingSortBy)}
+      onChange={(event) => {
+        onChange(event.target.value as FindingSortBy);
+      }}
     >
       {SORT_OPTIONS.map((option) => (
         <option key={option.value} value={option.value}>

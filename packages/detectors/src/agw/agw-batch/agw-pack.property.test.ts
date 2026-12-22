@@ -47,12 +47,12 @@ const scaleTexts = Array.from({ length: 500 }, (_, index) => ({
 
 const packPropertiesTest = (): void => {
   it("members slice back to their text, keep order, respect the limit", () => {
-    expect(() =>
+    expect(() => {
       fc.assert(
         fc.property(items, (input) => holdsPackInvariants(input, LIMIT)),
         PARAMS,
-      ),
-    ).not.toThrow();
+      );
+    }).not.toThrow();
     // the same invariants at scale, where packing must really split
     expect(packTexts(scaleTexts, SCALE_LIMIT).length).toBeGreaterThan(1);
     expect(holdsPackInvariants(scaleTexts, SCALE_LIMIT)).toBe(true);
@@ -106,12 +106,12 @@ const rebasePropertyInput = fc
 
 const rebaseTest = (): void => {
   it("an entity inside one member is rebased to that member's text", () => {
-    expect(() =>
+    expect(() => {
       fc.assert(
         fc.property(rebasePropertyInput, (input) => holdsRebaseInvariant(input)),
         PARAMS,
-      ),
-    ).not.toThrow();
+      );
+    }).not.toThrow();
   });
 };
 

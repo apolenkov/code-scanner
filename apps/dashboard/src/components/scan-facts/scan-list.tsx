@@ -137,7 +137,9 @@ const ScanRow = ({
     {(isResumableStatus(scan.status) || scan.interrupted === true) && onResume !== undefined && (
       <button
         type="button"
-        onClick={() => onResume(scan.id)}
+        onClick={() => {
+          onResume(scan.id);
+        }}
         aria-label={`Resume scan ${scan.repoName} ${timeLabel(scan)}`}
         className="min-h-8 rounded-[2px] border border-control px-2 py-1 text-xs text-ink hover:bg-surface"
       >

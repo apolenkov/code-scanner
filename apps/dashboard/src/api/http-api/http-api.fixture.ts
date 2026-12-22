@@ -1,12 +1,14 @@
 import { type Mock, vi } from "vitest";
 
-const jsonResponse = (body: unknown, status = 200): Response =>
+const HTTP_OK = 200;
+
+const jsonResponse = (body: unknown, status = HTTP_OK): Response =>
   new Response(JSON.stringify(body), {
     status,
     headers: { "content-type": "application/json; charset=utf-8" },
   });
 
-export const makeFetch = (body: unknown, status = 200): Mock<typeof fetch> =>
+export const makeFetch = (body: unknown, status = HTTP_OK): Mock<typeof fetch> =>
   vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(body, status));
 
 export const requestUrl = (input: RequestInfo | URL | undefined): URL => {
