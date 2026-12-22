@@ -15,7 +15,7 @@
     "spell": "cspell --dot --no-progress --no-summary --no-must-find-files \"**/*.{ts,tsx,cts,mts,js,mjs,cjs,md}\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "pnpm -r --if-present run typecheck && pnpm exec tsc6 -p tsconfig.json --noEmit && pnpm exec tsc6 -p tools/tsconfig.json --noEmit && pnpm exec tsc6 -p tools/tsconfig.config.json --noEmit",
+    "typecheck": "pnpm -r --if-present run typecheck && pnpm exec tsc6 -p tsconfig.json --noEmit && pnpm exec tsc6 -p tools/tsconfig.json --noEmit",
     "layers": "depcruise --config .dependency-cruiser.ts apps packages tools eslint-config",
     "unused": "knip --production --no-progress",
     "copies": "jscpd --format typescript --min-lines 8 --min-tokens 30 --threshold 0 --reporters console apps packages tools eslint-config",

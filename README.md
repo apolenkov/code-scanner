@@ -50,11 +50,8 @@ report directory; keep reports where access suits their content.
 
 ## How the project is checked
 
-- Pull requests get light checks that take about two minutes
-  (`.github/workflows/pr.yml`, also on manual dispatch): formatting, types,
-  folder structure, ESLint on the changed files, spell check and the unit
-  tests of the core, detectors, report, history, dashboard and viewer packages.
-- The full CI runs on manual dispatch (`gh workflow run ci.yml`): Gitleaks over the
+- No GitHub workflow starts by itself: pull requests get no automatic checks.
+  The CI runs on manual dispatch (`gh workflow run ci.yml`): Gitleaks over the
   tree and the full history, `pnpm audit`, formatting, ESLint with a guard
   against suppressions, types, OpenSpec validation, repository lint, offline
   link check, build, a smoke test of the built CLI and tests with coverage
@@ -77,8 +74,8 @@ report directory; keep reports where access suits their content.
   tests with coverage, mutation testing of fusion and masking (Stryker, break
   threshold 85%), offline and online link checks, architecture diagrams and
   the scale smoke test.
-- Mutation testing (Stryker) and the full local gate also run on manual
-  dispatch (`gh workflow run mutation.yml`) in CI.
+- Mutation testing (Stryker) runs in `pnpm check:full` and in CI on manual
+  dispatch (`gh workflow run mutation.yml`).
 - CodeQL (`gh workflow run codeql.yml`) and OpenSSF Scorecard
   (`gh workflow run scorecard.yml`) run on manual dispatch in the public
   repository.

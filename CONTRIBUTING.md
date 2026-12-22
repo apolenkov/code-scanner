@@ -22,10 +22,9 @@
 
 Изменения направляйте в ветку `main` через запрос на слияние
 (pull request, PR) в `github.com/apolenkov/code-scanner`. CI — GitHub Actions
-(ADR 0026): `pr.yml` на каждый PR запускает формат, типы, ESLint по изменённым
-файлам и быстрые тесты; `ci.yml` по ручному запуску
+(ADR 0026), все workflow запускаются только вручную. `ci.yml`
 (`gh workflow run ci.yml`) проверяет Gitleaks по дереву и всей истории,
-`pnpm audit`, форматирование, линтер, типы, `layers`, `spec:check`,
+`pnpm audit`, форматирование, линтер, типы, `layers`, `copies`, `spec:check`,
 `repo:lint`, `docs:links`, сборку, smoke собранного CLI и `test:ci`.
 Мутационные тесты (`.github/workflows/mutation.yml`) идут по ручному запуску
 (`gh workflow run mutation.yml`) и в полном локальном наборе. Релизный архив
@@ -44,10 +43,7 @@ OpenSpec, `repo:lint`, сборка, smoke CLI, тесты с покрытием
 
 ### Проверка PR
 
-- Перед слиянием `pnpm check:full` должен пройти на кандидате PR; отправка
-  ветки запускает `pnpm check:push`.
-- Откройте PR в `main`; сливайте после ревью и `pnpm check:full`. Полный CI —
-  вручную (`gh workflow run ci.yml`). Для `main` и откатов pre-push запускает набор отправки (ниже).
+Откройте PR в `main`; сливайте после ревью и `pnpm check:full` на кандидате.
 
 ### Выпуск релиза
 
