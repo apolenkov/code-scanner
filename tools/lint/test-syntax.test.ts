@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 const eslint = new ESLint();
 const ruleName = "test-syntax/banned";
 // A real file: typed linting needs a path the TypeScript project knows. Its content is replaced.
-const source = "tools/docs-diagrams/spell.test.ts";
+const source = "tools/lint/spell.test.ts";
 const header = 'import { describe, expect, it, test } from "vitest";\n';
 const body = "() => { expect(1 + 1).toBe(2); }";
 

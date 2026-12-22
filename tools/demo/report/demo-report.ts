@@ -1,6 +1,6 @@
 // Summarises validated demo scan reports for comparison output.
-import type { DemoMode } from "../core-agw/demo-config.js";
-import { projectFindingEvidence } from "../core-agw/demo-finding-projection.js";
+import type { DemoMode } from "../demo-config.js";
+import { projectFindingEvidence } from "./demo-finding-projection.js";
 import type { DemoRunSummaryInput, JsonRecord } from "./demo-report-common.js";
 import { reportString, reportStrings } from "./demo-report-common.js";
 import { validateDemoReport } from "./demo-report-validation.js";

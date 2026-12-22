@@ -15,7 +15,7 @@ MUST быть закреплено по полному SHA с комментар
 #### Scenario: Правка workflow
 
 - **WHEN** в workflow появляется триггер кроме ручного запуска или действие без полного SHA
-- **THEN** тест `tools/pr-workflow.test.ts` завершается ошибкой
+- **THEN** тест `tools/repository/workflows.test.ts` завершается ошибкой
 
 ### Requirement: Проверки GitHub CI
 

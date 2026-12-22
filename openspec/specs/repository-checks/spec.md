@@ -211,7 +211,7 @@ README SHALL объяснять назначение сканера, показ�
 
 ### Requirement: Проверка закрытых имён ищет список вне репозитория
 
-Тест `tools/release-archive/stop-list.test.ts` MUST брать список имён из `CODESCAN_PRIVATE_IDENTIFIERS`, иначе из `~/.config/code-scanner/private-identifiers.json`. Формат — JSON-массив непустых строк без лишних полей; путь в репозитории MUST NOT поддерживаться, пробелы и символическая ссылка MUST поддерживаться. Потребитель: участник проекта.
+Тест `tools/repository/stop-list.test.ts` MUST брать список имён из `CODESCAN_PRIVATE_IDENTIFIERS`, иначе из `~/.config/code-scanner/private-identifiers.json`. Формат — JSON-массив непустых строк без лишних полей; путь в репозитории MUST NOT поддерживаться, пробелы и символическая ссылка MUST поддерживаться. Потребитель: участник проекта.
 
 #### Scenario: неверный файл
 

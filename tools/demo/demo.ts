@@ -5,21 +5,21 @@ import { writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { type DemoMode, parseDemoMode } from "./core-agw/demo-config.js";
-import {
-  createAfterDemoCommit,
-  createBeforeDemoCommit,
-  listDemoFixturePaths,
-} from "./core-agw/demo-git.js";
-import { DEMO_EXPECTED_FILE_COUNT, DEMO_WORK_ROOT } from "./core-agw/demo-paths.js";
-import { assertStableDemoModels, type DemoRunSummary } from "./demo-report/demo-report.js";
-import { createDemoRunDir } from "./demo-report/demo-run-dir.js";
+import { type DemoMode, parseDemoMode } from "./demo-config.js";
+import { DEMO_EXPECTED_FILE_COUNT, DEMO_WORK_ROOT } from "./demo-paths.js";
+import { createDemoRunDir } from "./demo-run-dir.js";
 import {
   executeDemoScan,
   loadDemoEnvironment,
   preflightDemo,
   warnDemoMode,
-} from "./demo-report/demo-runtime.js";
+} from "./demo-runtime.js";
+import {
+  createAfterDemoCommit,
+  createBeforeDemoCommit,
+  listDemoFixturePaths,
+} from "./fixture/demo-git.js";
+import { assertStableDemoModels, type DemoRunSummary } from "./report/demo-report.js";
 
 const PRIVATE_FILE_MODE = 0o600;
 

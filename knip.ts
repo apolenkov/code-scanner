@@ -20,8 +20,12 @@ const config: KnipConfig = {
     ".": {
       entry: [
         "vitest.base.config.ts",
-        "tools/*.ts!",
-        "tools/demo-report/demo-runtime.ts!",
+        "tools/vitest.config.ts!",
+        "tools/demo/{demo,demo-runtime}.ts!",
+        "tools/docs/{docs-diagrams,docs-en,docs-stale-terms,lang-check}.ts!",
+        "tools/lint/structure-check.ts!",
+        "tools/release/{cli-smoke,release-tarball}.ts!",
+        "tools/test-setup/{vitest-global-setup,vitest-no-external-network}.ts!",
         "tools/types/**/*.d.ts",
       ],
       project: ["{apps,packages,tools,eslint-config}/**/*.{ts,tsx}", "tools/**/*.ts!"],

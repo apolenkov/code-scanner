@@ -14,7 +14,7 @@ export default mergeConfig(
         exclude: [
           "tools/**/*.test.ts",
           "tools/**/*.fixture.ts",
-          "tools/vitest-global-setup.ts",
+          "tools/test-setup/vitest-global-setup.ts",
           "tools/**/*.d.ts",
           "tools/vitest.config.ts",
         ],

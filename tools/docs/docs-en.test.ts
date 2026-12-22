@@ -11,7 +11,7 @@ import {
   findMissingFlags,
   main,
   usageFromSource,
-} from "../docs-en.js";
+} from "./docs-en.js";
 
 describe("findCyrillic", () => {
   it("reports prose lines with Cyrillic and ignores code", () => {

@@ -11,7 +11,7 @@ import {
   isFile,
   main,
   missingBrowserMessage,
-} from "../docs-diagrams.js";
+} from "./docs-diagrams.js";
 
 const BROWSER = "/cache/chrome-headless-shell/chrome-headless-shell";
 

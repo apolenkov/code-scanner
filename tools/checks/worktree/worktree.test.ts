@@ -5,7 +5,7 @@ import { dirname, join, resolve } from "node:path";
 
 import { describe, expect, test, vi } from "vitest";
 
-import { PRIVATE_IDENTIFIERS_ENV } from "../../release-archive/private-identifiers/private-identifiers.ts";
+import { PRIVATE_IDENTIFIERS_ENV } from "../../repository/private-identifiers/private-identifiers.ts";
 import { runPushChecks } from "../check-push.ts";
 import { readWorktreeStatus, runGit } from "../git-context.ts";
 import type { CheckStep } from "../steps.ts";

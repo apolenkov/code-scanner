@@ -54,7 +54,7 @@
 
 ### Requirement: Публичные тексты без внутренних кодов и ссылок на закрытые планы
 
-Тест `tools/docs-diagrams/internal-ids.test.ts` MUST завершаться ошибкой с путем и номером строки, если отслеживаемый файл кода (`.ts`, `.tsx`, `.mjs`) или пользовательский документ (`README*.md`, `ONBOARDING.md`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/*.md`, `docs/en/*.md`, `readme.md` в `apps/*` и `packages/*`) содержит ссылку на план в любом регистре (`plan C6`, `plan §P6`, `audit plan`), код этапа как отдельное слово (C2 до C19, P1 до P9, T10 до T19) или слово MR.
+Тест `tools/repository/internal-ids.test.ts` MUST завершаться ошибкой с путем и номером строки, если отслеживаемый файл кода (`.ts`, `.tsx`, `.mjs`) или пользовательский документ (`README*.md`, `ONBOARDING.md`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/*.md`, `docs/en/*.md`, `readme.md` в `apps/*` и `packages/*`) содержит ссылку на план в любом регистре (`plan C6`, `plan §P6`, `audit plan`), код этапа как отдельное слово (C2 до C19, P1 до P9, T10 до T19) или слово MR.
 
 #### Scenario: ссылка на план в комментарии
 
@@ -68,7 +68,7 @@
 
 ### Requirement: Исключения и управляющие символы в публичных текстах
 
-Тест `tools/docs-diagrams/internal-ids.test.ts` MUST пропускать записи решений и данные: `docs/adr`, `docs/evidence`, `openspec/`, файлы `*.fixture.ts` и сам тест. Коды C0 и C1 (управляющие символы) MUST NOT считаться нарушением. Потребитель требования: участник проекта, открывающий PR.
+Тест `tools/repository/internal-ids.test.ts` MUST пропускать записи решений и данные: `docs/adr`, `docs/evidence`, `openspec/`, файлы `*.fixture.ts` и сам тест. Коды C0 и C1 (управляющие символы) MUST NOT считаться нарушением. Потребитель требования: участник проекта, открывающий PR.
 
 #### Scenario: запись решения
 
@@ -115,16 +115,16 @@
 
 ### Requirement: Полнота английского слоя
 
-Проверка `tools/docs-en.ts` в `pnpm repo:lint` MUST завершаться ошибкой, если `docs/en/decisions.md` не называет файл из `docs/adr/` или `docs/en/usage.md` не называет флаг текста справки CLI.
+Проверка `tools/docs/docs-en.ts` в `pnpm repo:lint` MUST завершаться ошибкой, если `docs/en/decisions.md` не называет файл из `docs/adr/` или `docs/en/usage.md` не называет флаг текста справки CLI.
 
 #### Scenario: новое решение без строки в перечне
 
 - GIVEN в `docs/adr/` добавлен файл `9999-example.md`, а `docs/en/decisions.md` его не называет
 - WHEN запущен `pnpm repo:lint`
-- THEN проверка `tools/docs-en.ts` завершается ошибкой с именем файла.
+- THEN проверка `tools/docs/docs-en.ts` завершается ошибкой с именем файла.
 
 #### Scenario: новый флаг без описания
 
 - GIVEN в тексте справки CLI появился флаг `--example`, а `docs/en/usage.md` его не называет
 - WHEN запущен `pnpm repo:lint`
-- THEN проверка `tools/docs-en.ts` завершается ошибкой с именем флага.
+- THEN проверка `tools/docs/docs-en.ts` завершается ошибкой с именем флага.

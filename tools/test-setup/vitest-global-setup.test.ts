@@ -5,7 +5,7 @@ import { dirname } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { setup } from "../vitest-global-setup.js";
+import { setup } from "./vitest-global-setup.js";
 
 const expectIsolatedDirectories = (
   root: string,

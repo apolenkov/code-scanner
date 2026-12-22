@@ -6,8 +6,8 @@ import {
   PI_REVIEW_VERDICTS,
 } from "@codescan/core";
 
-import type { JsonRecord } from "../demo-report/demo-report-common.js";
-import { reportRecord, reportRecords, reportString } from "../demo-report/demo-report-common.js";
+import type { JsonRecord } from "./demo-report-common.js";
+import { reportRecord, reportRecords, reportString } from "./demo-report-common.js";
 
 const projectSpan = (value: unknown) => {
   const raw = reportRecord(value);

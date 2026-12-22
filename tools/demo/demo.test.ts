@@ -23,7 +23,7 @@ vi.mock("./demo-runtime.js", () => ({
   executeDemoScan: mocks.executeDemoScan,
   warnDemoMode: mocks.warnDemoMode,
 }));
-vi.mock("../core-agw/demo-git.js", () => ({
+vi.mock("./fixture/demo-git.js", () => ({
   listDemoFixturePaths: mocks.listDemoFixturePaths,
   createBeforeDemoCommit: mocks.createBeforeDemoCommit,
   createAfterDemoCommit: mocks.createAfterDemoCommit,
@@ -32,9 +32,9 @@ vi.mock("./demo-run-dir.js", () => ({
   createDemoRunDir: mocks.createDemoRunDir,
 }));
 
-import { DEMO_EXPECTED_FILE_COUNT, DEMO_WORK_ROOT } from "../core-agw/demo-paths.js";
-import { main } from "../demo.js";
-import type { DemoRunSummary } from "./demo-report.js";
+import { main } from "./demo.js";
+import { DEMO_EXPECTED_FILE_COUNT, DEMO_WORK_ROOT } from "./demo-paths.js";
+import type { DemoRunSummary } from "./report/demo-report.js";
 
 const PATHS = Array.from(
   { length: DEMO_EXPECTED_FILE_COUNT },
@@ -256,7 +256,7 @@ describe("demo entry point", () => {
       ...process,
       argv: [
         process.argv[0] ?? "node",
-        fileURLToPath(new URL("../demo.ts", import.meta.url)),
+        fileURLToPath(new URL("./demo.ts", import.meta.url)),
         "bogus",
       ],
       exitCode: undefined,
@@ -265,7 +265,7 @@ describe("demo entry point", () => {
 
     // The static import above already evaluated the module with a different argv.
     vi.resetModules();
-    await import("../demo.js");
+    await import("./demo.js");
     await vi.waitFor(() => expect(stubProcess.exitCode).toBe(1));
 
     expect(error).toHaveBeenCalledWith("unknown demo mode: bogus");

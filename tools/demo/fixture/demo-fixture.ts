@@ -10,9 +10,9 @@ import { cp, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import fixtureValues from "../../examples/demo-values.json" with { type: "json" };
+import fixtureValues from "../../../examples/demo-values.json" with { type: "json" };
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
 /** Absolute path of the "before" corpus. */
 export const DEMO_FIXTURE_DIR = join(ROOT, "examples", "demo-repo");

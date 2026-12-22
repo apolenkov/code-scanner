@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 // another directory the smoke test silently checked nothing.
 const defaultCli = resolve(
   dirname(fileURLToPath(import.meta.url)),
-  "../apps/cli/dist/apps/cli/src/cli.js",
+  "../../apps/cli/dist/apps/cli/src/cli.js",
 );
 const cli = resolve(process.argv[2] ?? defaultCli);
 const root = mkdtempSync(join(tmpdir(), "cli-smoke-"));

@@ -38,12 +38,12 @@ vi.mock("../../apps/cli/src/preflight/preflight.js", () => ({
 vi.mock("../../apps/cli/src/ui/lifecycle/preflight.js", () => ({
   createUiPreflightDeps: (env: unknown) => ({ env }),
 }));
-vi.mock("./demo-report.js", () => ({
+vi.mock("./report/demo-report.js", () => ({
   summarizeDemoRun: mocks.summarizeDemoRun,
 }));
 
-import { EXTERNAL_STREAMS_WARNING } from "../core-agw/demo-config.js";
-import { DEMO_CLI_PATH, DEMO_DOMAIN_FILE } from "../core-agw/demo-paths.js";
+import { EXTERNAL_STREAMS_WARNING } from "./demo-config.js";
+import { DEMO_CLI_PATH, DEMO_DOMAIN_FILE } from "./demo-paths.js";
 import {
   executeDemoScan,
   loadDemoEnvironment,

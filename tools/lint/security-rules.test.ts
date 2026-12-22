@@ -5,7 +5,7 @@ import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
 const ROOT = resolve(import.meta.dirname, "../..");
-const SAMPLE_PATH = "tools/docs-diagrams/security-rules.test.ts";
+const SAMPLE_PATH = "tools/lint/security-rules.test.ts";
 const eslint = new ESLint({ cwd: ROOT });
 
 const CASES = [

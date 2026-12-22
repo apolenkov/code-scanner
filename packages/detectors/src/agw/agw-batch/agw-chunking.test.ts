@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { materializeDemoFixture } from "../../../../../tools/core-agw/demo-fixture.js";
+import { materializeDemoFixture } from "../../../../../tools/demo/fixture/demo-fixture.js";
 import type { TextChunk } from "./agw-chunking.js";
 import { AGW_CHUNK_CHARS, AGW_CHUNK_OVERLAP_CHARS, chunkText } from "./agw-chunking.js";
 

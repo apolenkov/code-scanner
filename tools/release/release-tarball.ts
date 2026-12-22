@@ -2,9 +2,9 @@
 // `pnpm deploy --prod` of @codescan/cli (built dist, dashboard, viewer, Pi
 // profile and production node_modules) plus LICENSE, VERSION and bin/code-scanner, and
 // its checksum file code-scanner-<version>.tgz.sha256.
-// Needs `pnpm build` first. Usage: node tools/release-archive/release-tarball.ts (writes to
+// Needs `pnpm build` first. Usage: node tools/release/release-tarball.ts (writes to
 // dist/release; the path is fixed so a typo cannot make the script erase
-// something else) and node tools/release-archive/release-tarball.ts verify <archive>, which
+// something else) and node tools/release/release-tarball.ts verify <archive>, which
 // inspects the archive and runs it from a temp dir outside the repository.
 // When HEAD carries a tag, it must equal v<version>.
 import { execFileSync } from "node:child_process";

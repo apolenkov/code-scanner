@@ -24,7 +24,7 @@ command that reproduces the numbers.
 
 - `pnpm lang:check` fails when a file in this directory contains Cyrillic
   letters outside code.
-- `tools/docs-en.ts`, part of `pnpm repo:lint`, fails when an ADR file has no
+- `tools/docs/docs-en.ts`, part of `pnpm repo:lint`, fails when an ADR file has no
   entry in [decisions.md](decisions.md) or when a flag of `code-scanner --help`
   is missing from [usage.md](usage.md).
 - `pnpm docs:stale` reads these files too and rejects removed terms;

@@ -11,15 +11,10 @@ import { AGW_BASE_URL_ENV, piProfileDir } from "@codescan/detectors";
 
 import { runPreflight } from "../../apps/cli/src/preflight/preflight.js";
 import { createUiPreflightDeps } from "../../apps/cli/src/ui/lifecycle/preflight.js";
-import { type DemoMode, EXTERNAL_STREAMS_WARNING, planDemoRun } from "../core-agw/demo-config.js";
-import { hashDemoPaths } from "../core-agw/demo-git.js";
-import {
-  DEMO_CLI_PATH,
-  DEMO_DOMAIN_FILE,
-  DEMO_ENV_FILE,
-  DEMO_ROOT,
-} from "../core-agw/demo-paths.js";
-import { type DemoRunSummary, summarizeDemoRun } from "./demo-report.js";
+import { type DemoMode, EXTERNAL_STREAMS_WARNING, planDemoRun } from "./demo-config.js";
+import { DEMO_CLI_PATH, DEMO_DOMAIN_FILE, DEMO_ENV_FILE, DEMO_ROOT } from "./demo-paths.js";
+import { hashDemoPaths } from "./fixture/demo-git.js";
+import { type DemoRunSummary, summarizeDemoRun } from "./report/demo-report.js";
 
 const BASE_ENV_KEYS = ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL"] as const;
 

@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { checkStructure, main } from "../structure-check.js";
+import { checkStructure, main } from "./structure-check.js";
 
 const withFixture = (populate: (root: string) => void, check: (root: string) => void): void => {
   const root = mkdtempSync(join(tmpdir(), "structure-check-"));

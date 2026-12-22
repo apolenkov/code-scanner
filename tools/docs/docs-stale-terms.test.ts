@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { findStale, main, parseTerms } from "../docs-stale-terms.js";
+import { findStale, main, parseTerms } from "./docs-stale-terms.js";
 
 const terms = parseTerms(String.raw`# c
 \blaya\b`);

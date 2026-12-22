@@ -45,7 +45,7 @@ afterEach(() => {
   vi.resetModules();
 });
 it("checks both summary modes and removes the isolated smoke fixture", async () => {
-  await import("../cli-smoke.ts");
+  await import("./cli-smoke.ts");
   expect(state.cleanup).toHaveBeenCalledExactlyOnceWith("/fixture", {
     recursive: true,
     force: true,
@@ -53,7 +53,7 @@ it("checks both summary modes and removes the isolated smoke fixture", async () 
 });
 it("rejects an incomplete scan even with the expected exit code", async () => {
   state.status.mockReturnValue("incomplete");
-  await expect(import("../cli-smoke.ts")).rejects.toThrow(/completed/);
+  await expect(import("./cli-smoke.ts")).rejects.toThrow(/completed/);
   expect(state.cleanup).toHaveBeenCalledOnce();
 });
 it("accepts translated docs and source fixtures", async () => {
@@ -64,7 +64,7 @@ it("accepts translated docs and source fixtures", async () => {
     "src/main.ts": "export {}",
     "src/main.test.ts": "пример",
   });
-  await expect(import("../lang-check.ts")).resolves.toBeDefined();
+  await expect(import("../docs/lang-check.ts")).resolves.toBeDefined();
 });
 it("reports the source line and untranslated prose before failing", async () => {
   state.files.mockReturnValue({
@@ -75,7 +75,7 @@ it("reports the source line and untranslated prose before failing", async () => 
   vi.spyOn(process, "exit").mockImplementation(() => {
     throw new Error("gate failed");
   });
-  await expect(import("../lang-check.ts")).rejects.toThrow("gate failed");
+  await expect(import("../docs/lang-check.ts")).rejects.toThrow("gate failed");
   expect(errors).toHaveBeenCalledWith(expect.stringContaining("src/app.ts:2"));
   expect(errors).toHaveBeenCalledWith(expect.stringContaining("docs/file.md"));
 });

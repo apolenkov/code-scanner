@@ -13,7 +13,7 @@ const CODE_FILE = /\.(?:ts|tsx|mjs)$/u;
 const DOC_FILE =
   /^(?:README[^/]*\.md|ONBOARDING\.md|CONTRIBUTING\.md|SECURITY\.md|docs\/(?:en\/)?[^/]+\.md|(?:apps|packages)\/[^/]+\/readme\.md)$/iu;
 const EXEMPT =
-  /^(?:docs\/(?:adr|evidence)\/|openspec\/|tools\/docs-diagrams\/internal-ids\.test\.ts$)|\.fixture\.ts$/u;
+  /^(?:docs\/(?:adr|evidence)\/|openspec\/|tools\/repository\/internal-ids\.test\.ts$)|\.fixture\.ts$/u;
 
 /** C0/C1 control codes are not stage codes, so C1 is deliberately absent. */
 const TRACES: readonly (readonly [string, RegExp])[] = [
@@ -96,7 +96,7 @@ describe("public text exclusions", () => {
       "docs/evidence/recall-pi.md",
       "openspec/specs/finding-model/spec.md",
       "packages/history/src/stored-values.fixture.ts",
-      "tools/docs-diagrams/internal-ids.test.ts",
+      "tools/repository/internal-ids.test.ts",
     ].forEach((path) => {
       expect(findTraces(path, "plan C6 and C8 and MR")).toEqual([]);
     });

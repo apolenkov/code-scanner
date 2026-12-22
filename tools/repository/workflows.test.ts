@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-const directory = new URL("../.github/workflows/", import.meta.url);
+const directory = new URL("../../.github/workflows/", import.meta.url);
 const files = readdirSync(directory).filter((name) => /\.ya?ml$/u.test(name));
 
 const linesOf = (name: string): readonly string[] =>

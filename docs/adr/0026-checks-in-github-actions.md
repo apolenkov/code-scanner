@@ -14,7 +14,7 @@
 Workflow GitHub Actions запускаются только вручную (`workflow_dispatch`):
 `ci.yml`, `mutation.yml`, `codeql.yml`, `scorecard.yml` и `release-sign.yml`. На
 pull request, push и по расписанию проверки не идут. Действия закреплены по
-полному SHA; это и ручной запуск проверяет тест `tools/pr-workflow.test.ts`.
+полному SHA; это и ручной запуск проверяет тест `tools/repository/workflows.test.ts`.
 
 `.github/workflows/ci.yml` на `ubuntu-latest` проверяет Gitleaks дерево коммита и
 всю историю (полный checkout), выполняет `pnpm audit --audit-level high`,

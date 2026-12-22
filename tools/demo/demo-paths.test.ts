@@ -4,13 +4,13 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { listDemoFixturePaths } from "./demo-git.js";
 import {
   DEMO_DOMAIN_FILE,
   DEMO_EXPECTED_FILE_COUNT,
   DEMO_ROOT,
   DEMO_WORK_ROOT,
 } from "./demo-paths.js";
+import { listDemoFixturePaths } from "./fixture/demo-git.js";
 
 describe("demo paths", () => {
   it("anchors every path at the repository root", async () => {

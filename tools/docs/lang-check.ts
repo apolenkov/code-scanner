@@ -3,7 +3,7 @@
 // Cyrillic allowed only in detection-domain data files and test fixtures;
 // project documentation (*.md in docs/, openspec/, root)
 // is Russian prose, except docs/en, the English layer checked by
-// tools/docs-en.ts.
+// tools/docs/docs-en.ts.
 //
 // Run via `pnpm lang:check` (also part of `pnpm repo:lint`).
 
@@ -67,7 +67,7 @@ const listTrackedFiles = (): readonly string[] => {
 const trackedFiles = listTrackedFiles();
 
 const isSource = (p: string): boolean => /\.(ts|tsx)$/.test(p);
-// docs/en is the English layer: tools/docs-en.ts checks it, so it is exempt here.
+// docs/en is the English layer: tools/docs/docs-en.ts checks it, so it is exempt here.
 const isDoc = (p: string): boolean =>
   p.endsWith(".md") && DOC_SCOPE.test(p) && !p.startsWith("docs/en/");
 

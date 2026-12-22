@@ -226,7 +226,7 @@ export const overrideConfig: Linter.Config[] = [
       "apps/cli/src/ui/scan-deps/security.test.ts",
       "apps/cli/src/ui/scan-deps/server.test.ts",
       "packages/detectors/src/agw/agw-transport/agw.client.test.ts",
-      "tools/release-archive/stop-list.test.ts",
+      "tools/repository/stop-list.test.ts",
     ],
     rules: {
       // These tests exercise explicit HTTP input, including rejection of insecure URLs.
