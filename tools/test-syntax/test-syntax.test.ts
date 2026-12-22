@@ -19,6 +19,12 @@ const rulesOf = async (code: string): Promise<readonly (string | null)[]> => {
   return (result?.messages ?? []).map((message) => message.ruleId);
 };
 
+const messagesOf = async (code: string): Promise<readonly string[]> => {
+  const [result] = await eslint.lintText(`${header}${code}\n`, { filePath: source });
+  const banned = (result?.messages ?? []).filter((message) => message.ruleId === ruleName);
+  return banned.map((message) => message.message);
+};
+
 const isBanned = async (file: string): Promise<boolean> => {
   const config = (await eslint.calculateConfigForFile(file)) as Linter.Config | undefined;
   const entry = config?.rules?.[ruleName];
@@ -108,6 +114,98 @@ describe("conditional registration", () => {
     "rejects a test registered under a condition: %s",
     async (code) => {
       expect(await rulesOf(code)).toContain(ruleName);
+    },
+    30_000,
+  );
+});
+
+const emptyMessage = "Do not leave a test empty; write its assertions or remove it.";
+const constantMessage =
+  "Do not switch tests off with a constant skipIf or runIf condition; keep the test running or remove it.";
+const optionMessage =
+  "Do not pass only, skip or todo options to tests; keep the test running or remove it.";
+const modifierMessage =
+  "Do not use only, skip or todo on tests; keep the test running or remove it.";
+const conditionalMessage =
+  "Do not register tests under if, a ternary or a logical operator; use a loop or skipIf.";
+const alias = 'import { test as check, describe as group } from "vitest";\n';
+
+const rejected: readonly (readonly [string, string])[] = [
+  ['it("x", () => {});', emptyMessage],
+  ['it("x", () => {\n  // later\n});', emptyMessage],
+  ['test("x", async () => {\n  /* later */\n});', emptyMessage],
+  ['it("x", function () {\n  // later\n});', emptyMessage],
+  ['it("x", () => {\n  // later\n}, 5000);', emptyMessage],
+  ['it("x", { timeout: 5 }, () => {});', emptyMessage],
+  ['it("x", () => { ; });', emptyMessage],
+  ['it("x", () => { return; });', emptyMessage],
+  ['it("x", () => undefined);', emptyMessage],
+  ['it.concurrent("x", () => {});', emptyMessage],
+  ['it.each([1])("x %s", () => {\n  // later\n});', emptyMessage],
+  ['it.skipIf(Date.now() > 0)("x", () => {});', emptyMessage],
+  ['it("x");', emptyMessage],
+  ['test.each([1])("x %s");', emptyMessage],
+  [`it.skipIf(true)("x", ${body});`, constantMessage],
+  [`it.runIf(false)("x", ${body});`, constantMessage],
+  [`describe.skipIf(true)("x", () => { it("y", ${body}); });`, constantMessage],
+  [`it.skipIf(1)("x", ${body});`, constantMessage],
+  [`it.skipIf("yes")("x", ${body});`, constantMessage],
+  [`it.skipIf(!false)("x", ${body});`, constantMessage],
+  [`it.skipIf(true as boolean)("x", ${body});`, constantMessage],
+  [`it.skipIf(Date.now() > 0 || true)("x", ${body});`, constantMessage],
+  [`it.skipIf(1 === 1)("x", ${body});`, constantMessage],
+  [`it.runIf(0)("x", ${body});`, constantMessage],
+  [`it.skipIf(\`yes\`)("x", ${body});`, constantMessage],
+  [`it.runIf(\`\`)("x", ${body});`, constantMessage],
+  [`it.runIf(null)("x", ${body});`, constantMessage],
+  [`it.runIf(undefined)("x", ${body});`, constantMessage],
+  [`it.runIf()("x", ${body});`, constantMessage],
+  [`it.runIf(Date.now() > 0 && false)("x", ${body});`, constantMessage],
+  [`const off = false;\nit.runIf(off)("x", ${body});`, constantMessage],
+  [`it.concurrent.runIf(false).each([1])("x %s", ${body});`, constantMessage],
+  [`${alias}check("x", { skip: true }, ${body});`, optionMessage],
+  [`${alias}group("x", { todo: true }, ${body});`, optionMessage],
+  [`import check from "node:test";\ncheck("x", { skip: true }, ${body});`, optionMessage],
+  [`import { it as check } from "node:test";\ncheck("x", { skip: true }, ${body});`, optionMessage],
+  [`${alias}check.skip("x", ${body});`, modifierMessage],
+  [`${alias}check.todo("x");`, modifierMessage],
+  [`${alias}if (Date.now() > 0) check("x", ${body});`, conditionalMessage],
+  [`${alias}check.skipIf(true)("x", ${body});`, constantMessage],
+  [`${alias}check("x", () => {});`, emptyMessage],
+];
+
+const accepted = [
+  `it("x", ${body});`,
+  'it("x", () => expect(1).toBe(1));',
+  'it("x", async () => { await expect(Promise.resolve(1)).resolves.toBe(1); });',
+  `it.skipIf(false)("x", ${body});`,
+  `it.runIf(true)("x", ${body});`,
+  `it.skipIf(\`\`)("x", ${body});`,
+  `it.runIf(\`yes\`)("x", ${body});`,
+  `it.skipIf()("x", ${body});`,
+  `const off = Date.now() > 0;\nit.runIf(off)("x", ${body});`,
+  `let off = false;\noff = Date.now() > 0;\nit.runIf(off)("x", ${body});`,
+  'const run = (): void => { expect(1).toBe(1); };\nit("x", run);',
+  'it.each([() => {}])("x %o", (value) => { expect(value).toBeDefined(); });',
+  'describe("x", () => {});',
+  `${alias}check("x", { skip: false }, ${body});`,
+  `${alias}check("x", ${body});`,
+  'import { join as check } from "node:path";\ncheck("x", "skip");',
+];
+
+describe("empty, constant and aliased tests", () => {
+  it.each(rejected)(
+    "rejects %s",
+    async (code, message) => {
+      expect(await messagesOf(code)).toContain(message);
+    },
+    30_000,
+  );
+
+  it.each(accepted)(
+    "accepts %s",
+    async (code) => {
+      expect(await messagesOf(code)).toEqual([]);
     },
     30_000,
   );
