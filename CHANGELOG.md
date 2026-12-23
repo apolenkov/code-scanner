@@ -8,8 +8,8 @@
   to 5 seconds instead of failing at once with `database is locked`.
 - A malformed Pi answer with a long unterminated string no longer stalls the
   scan: its parsing time now grows linearly with the length.
-- A config or baseline file that is replaced by another file, or grows past
-  its size limit, between the check and the read is now rejected.
+- A config or baseline file replaced by another file between the check and the
+  read is now rejected.
 - The cache no longer creates a file through a dangling symbolic link in place
   of its `.gitignore`.
 
