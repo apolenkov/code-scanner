@@ -108,7 +108,7 @@ SHALL находить одну находку.
 
 ### Requirement: Принцип и права workflow подписи релизов
 
-Новый релизный архив SHALL подписываться в GitHub Actions workflow `.github/workflows/release-sign.yml` в режиме `keyless`, без интерактивного входа выпускающего, личного долгоживущего ключа и секретов. Workflow SHALL получать OIDC-токен GitHub Actions (`permissions: id-token: write`) и SHALL иметь право загрузки ассета в релиз (`contents: write`). Workflow SHALL запускаться после публикации GitHub-релиза (`release` типа `published`) и вручную на теге релиза (`workflow_dispatch`).
+Новый релизный архив SHALL подписываться в GitHub Actions workflow `.github/workflows/release-sign.yml` в режиме `keyless`, без интерактивного входа выпускающего, личного долгоживущего ключа и секретов. Workflow SHALL получать OIDC-токен GitHub Actions (`permissions: id-token: write`) и SHALL иметь право загрузки ассета в релиз (`contents: write`). Workflow SHALL запускаться только вручную на теге релиза (`workflow_dispatch`); публикация релиза SHALL NOT запускать его.
 
 #### Scenario: Ручной запуск на теге
 
@@ -121,14 +121,14 @@ SHALL находить одну находку.
 
 Тег SHALL соответствовать шаблону `v<X.Y.Z>`, а имя архива SHALL быть `code-scanner-X.Y.Z.tgz`. Workflow SHALL скачать из этого же релиза ровно архив и файл `code-scanner-X.Y.Z.tgz.sha256` и SHALL проверить контрольную сумму до подписи. Сборка архива, файла контрольной суммы и любых других ассетов релиза в CI SHALL NOT выполняться. Подпись SHALL создаваться командой `cosign sign-blob --yes --bundle "$archive.sigstore.json" "$archive"` на точном скачанном архиве.
 
-#### Scenario: Публикация релиза запускает подпись
+#### Scenario: Ручная подпись черновика релиза
 
-- **GIVEN** GitHub-релиз тега `vX.Y.Z` с ассетами `code-scanner-X.Y.Z.tgz` и
+- **GIVEN** черновик GitHub-релиза тега `vX.Y.Z` с ассетами `code-scanner-X.Y.Z.tgz` и
   `code-scanner-X.Y.Z.tgz.sha256`
-- **WHEN** релиз опубликован и workflow скачал ассеты, проверил контрольную
-  сумму, подписал архив и проверил `bundle` с ожидаемыми `identity` и
-  `issuer`
-- **THEN** в релизе появляется ровно один новый ассет
+- **WHEN** выпускающий запустил workflow вручную на этом теге, а workflow скачал
+  ассеты, проверил контрольную сумму, подписал архив и проверил `bundle` с
+  ожидаемыми `identity` и `issuer`
+- **THEN** в черновике появляется ровно один новый ассет
   `code-scanner-X.Y.Z.tgz.sigstore.json`, проверенный повторно после загрузки
 
 ### Requirement: Проверка bundle подписи до и после загрузки
