@@ -53,12 +53,12 @@ const holdsPositionInvariants = ({ source, a, b, placeholders }: PositionCase): 
 
 const positionsPropertyTest = (): void => {
   it("every position slices back to the original or its whitespace variant", () => {
-    expect(() =>
+    expect(() => {
       fc.assert(
         fc.property(positionInput, (input) => holdsPositionInvariants(input)),
         PARAMS,
-      ),
-    ).not.toThrow();
+      );
+    }).not.toThrow();
   });
 };
 

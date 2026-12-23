@@ -98,7 +98,9 @@ export const fillPath = async (api: DashboardApi, value: string): Promise<void> 
   fireEvent.change(screen.getByLabelText(/target directory/i), {
     target: { value },
   });
-  await waitFor(() => expect(api.streams).toHaveBeenCalled());
+  await waitFor(() => {
+    expect(api.streams).toHaveBeenCalled();
+  });
 };
 
 export const getInput = (label: string | RegExp): HTMLInputElement => {

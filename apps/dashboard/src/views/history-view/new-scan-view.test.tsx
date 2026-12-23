@@ -22,7 +22,9 @@ const testCase2 = async (): Promise<void> => {
   await fillPath(api, "/repo/erp");
   fireEvent.click(await screen.findByRole("checkbox", { name: "pi secrets" }));
   fireEvent.click(screen.getByRole("button", { name: /start scan/i }));
-  await waitFor(() => expect(view.url().scan).not.toBeNull());
+  await waitFor(() => {
+    expect(view.url().scan).not.toBeNull();
+  });
   expect(view.url()).toMatchObject({
     path: null,
     streams: [],
@@ -43,13 +45,13 @@ const testCase3 = async (): Promise<void> => {
   const harness = renderNewScan(api);
   const input = getInput(/target directory/i);
 
-  await waitFor(() =>
+  await waitFor(() => {
     expect(
       [...document.querySelectorAll<HTMLOptionElement>("datalist option")].map(
         (option) => option.value,
       ),
-    ).toEqual(["/repo/newest", "/repo/older"]),
-  );
+    ).toEqual(["/repo/newest", "/repo/older"]);
+  });
   expect(api.listScans).toHaveBeenCalledWith({ limit: 8, offset: 0 });
   expect(input.getAttribute("list")).toBe("recent-targets");
 
@@ -81,7 +83,9 @@ const testCase5 = async (): Promise<void> => {
   const api = makeApi();
   renderNewScan(api);
 
-  await waitFor(() => expect(api.listScans).toHaveBeenCalledWith({ limit: 8, offset: 0 }));
+  await waitFor(() => {
+    expect(api.listScans).toHaveBeenCalledWith({ limit: 8, offset: 0 });
+  });
   expect(getInput(/target directory/i)).toBeDefined();
   expect(document.querySelector("datalist")).toBeNull();
 };
@@ -94,50 +98,53 @@ const testCase6 = async (): Promise<void> => {
   await fillPath(api, "/repo/manual");
   fireEvent.click(screen.getByRole("button", { name: /start scan/i }));
 
-  await waitFor(() =>
+  await waitFor(() => {
     expect(api.createScan).toHaveBeenCalledWith({
       targetDir: "/repo/manual",
       streams: ["agw"],
-    }),
-  );
+    });
+  });
   expect(screen.queryByRole("alert")).toBeNull();
   expect(api.listScans).toHaveBeenCalledWith({ limit: 8, offset: 0 });
   expect(document.querySelector("datalist option")).toBeNull();
 };
 
+const OPTIONS_WITHOUT_GITLEAKS = OPTIONS.map((option) =>
+  option.id === "oss"
+    ? { ...option, toolPreflight: { gitleaks: { ok: false }, fio: { ok: true } } }
+    : option,
+);
+
 const testCase7 = async (): Promise<void> => {
   const api = makeApi();
   renderNewScan(api, { streams: ["oss"], path: "/repo/tools" });
   await screen.findByRole("checkbox", { name: "fio names" });
-  await waitFor(() => expect(getInput("gitleaks").checked).toBe(true));
-  vi.mocked(api.streams).mockResolvedValue({
-    options: OPTIONS.map((option) =>
-      option.id === "oss"
-        ? {
-            ...option,
-            toolPreflight: { gitleaks: { ok: false }, fio: { ok: true } },
-          }
-        : option,
-    ),
+  await waitFor(() => {
+    expect(getInput("gitleaks").checked).toBe(true);
   });
+  vi.mocked(api.streams).mockResolvedValue({ options: OPTIONS_WITHOUT_GITLEAKS });
   fireEvent.click(screen.getByRole("button", { name: /re-check/i }));
-  await waitFor(() => expect(getInput("gitleaks").disabled).toBe(true));
+  await waitFor(() => {
+    expect(getInput("gitleaks").disabled).toBe(true);
+  });
   expect(getInput("gitleaks").checked).toBe(false);
   expect(getInput("fio names").checked).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: /start scan/i }));
-  await waitFor(() =>
+  await waitFor(() => {
     expect(api.createScan).toHaveBeenCalledWith({
       targetDir: "/repo/tools",
       streams: ["oss"],
       ossTools: ["fio"],
-    }),
-  );
+    });
+  });
 };
 
 const testCase8 = async (): Promise<void> => {
   renderNewScan(makeApi(), { streams: ["oss"] });
   await screen.findByRole("checkbox", { name: "gitleaks" });
-  await waitFor(() => expect(getInput("gitleaks").checked).toBe(true));
+  await waitFor(() => {
+    expect(getInput("gitleaks").checked).toBe(true);
+  });
   expect(getInput("fio names").checked).toBe(true);
   fireEvent.click(getInput("fio names"));
   expect(getInput("fio names").checked).toBe(false);
@@ -148,17 +155,21 @@ const testCase9 = async (): Promise<void> => {
   const harness = renderNewScan(api, { streams: ["oss"] });
   await fillPath(api, "/repo/erp");
   await screen.findByRole("checkbox", { name: "OSS bundle" });
-  await waitFor(() => expect(getInput("fio names").checked).toBe(true));
+  await waitFor(() => {
+    expect(getInput("fio names").checked).toBe(true);
+  });
   fireEvent.click(screen.getByRole("checkbox", { name: "fio names" }));
   fireEvent.click(screen.getByRole("button", { name: /start scan/i }));
-  await waitFor(() =>
+  await waitFor(() => {
     expect(api.createScan).toHaveBeenCalledWith({
       targetDir: "/repo/erp",
       streams: ["oss"],
       ossTools: ["gitleaks"],
-    }),
-  );
-  await waitFor(() => expect(harness.url().scan).toBe("s-new"));
+    });
+  });
+  await waitFor(() => {
+    expect(harness.url().scan).toBe("s-new");
+  });
   expect(harness.url().view).toBe("history");
 };
 
@@ -173,13 +184,13 @@ const testCase10 = async (): Promise<void> => {
     target: { value: "07:00" },
   });
   fireEvent.click(screen.getByRole("button", { name: /start scan/i }));
-  await waitFor(() =>
+  await waitFor(() => {
     expect(api.createScan).toHaveBeenCalledWith(
       expect.objectContaining({
         deadlineAt: nextDeadline("07:00", new Date()).toISOString(),
       }),
-    ),
-  );
+    );
+  });
 };
 
 const testCase11 = async (): Promise<void> => {

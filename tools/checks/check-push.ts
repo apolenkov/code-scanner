@@ -21,7 +21,6 @@ import { listPackages, type WorkspacePackage } from "./workspace.ts";
 interface RepoContext {
   readonly branch: string;
   readonly changedFiles: readonly string[];
-  readonly existingFiles: readonly string[];
   readonly originMainAvailable: boolean;
   readonly gitError?: string;
 }
@@ -60,14 +59,13 @@ const readRepoContext = (root: string): RepoContext => {
     "refs/remotes/origin/main^{commit}",
   ]);
   if (!originMain.ok) {
-    return { branch, changedFiles: [], existingFiles: [], originMainAvailable: false };
+    return { branch, changedFiles: [], originMainAvailable: false };
   }
   const diff = readChangedFiles(root, "origin/main");
   if (!diff.ok) {
     return {
       branch,
       changedFiles: [],
-      existingFiles: [],
       originMainAvailable: true,
       gitError: diff.error ?? "git diff failed",
     };
@@ -75,7 +73,6 @@ const readRepoContext = (root: string): RepoContext => {
   return {
     branch,
     changedFiles: diff.files,
-    existingFiles: diff.files.filter((path) => existsSync(join(root, path))),
     originMainAvailable: true,
   };
 };
@@ -89,7 +86,6 @@ const preparePlan = (root: string, fullRequested: boolean, targetIsMain: boolean
     const packages: readonly WorkspacePackage[] = listPackages(root);
     const plan = selectPushPlan({
       changedFiles: context.changedFiles,
-      existingFiles: context.existingFiles,
       targetIsMain,
       originMainAvailable: context.originMainAvailable,
       ...(context.gitError === undefined ? {} : { gitError: context.gitError }),

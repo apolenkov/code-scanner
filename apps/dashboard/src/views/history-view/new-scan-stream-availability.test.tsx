@@ -55,7 +55,9 @@ const renderNewScan = (api: DashboardApi, initial: Partial<UrlState> = {}) => {
       <NewScanView
         api={api}
         url={url}
-        setUrl={(patch) => setUrlState((prev) => ({ ...prev, ...patch }))}
+        setUrl={(patch) => {
+          setUrlState((prev) => ({ ...prev, ...patch }));
+        }}
       />
     );
   };
@@ -66,7 +68,9 @@ const fillPath = async (api: DashboardApi, value: string): Promise<void> => {
   fireEvent.change(screen.getByLabelText(/target directory/i), {
     target: { value },
   });
-  await waitFor(() => expect(api.streams).toHaveBeenCalled());
+  await waitFor(() => {
+    expect(api.streams).toHaveBeenCalled();
+  });
 };
 
 const testCase1 = async (): Promise<void> => {
@@ -80,12 +84,14 @@ const testCase1 = async (): Promise<void> => {
 const testCase2 = async (): Promise<void> => {
   renderNewScan(makeApi(), { streams: ["agw"] });
   await screen.findByRole("checkbox", { name: /AGW service/ });
-  await waitFor(() => expect(screen.getByText(/deselected: unavailable/)).toBeDefined());
+  await waitFor(() => {
+    expect(screen.getByText(/deselected: unavailable/)).toBeDefined();
+  });
   expect(screen.getByRole("checkbox", { name: /AGW service/ })).toHaveProperty("checked", false);
   // External streams stay opt-in: the fallback preselects only oss.
-  await waitFor(() =>
-    expect(screen.getByRole("checkbox", { name: /OSS bundle/ })).toHaveProperty("checked", true),
-  );
+  await waitFor(() => {
+    expect(screen.getByRole("checkbox", { name: /OSS bundle/ })).toHaveProperty("checked", true);
+  });
   expect(screen.getByRole("checkbox", { name: /pi secrets/ })).toHaveProperty("checked", false);
   expect(globalThis.localStorage.getItem("codescan.streams.selection.v1") ?? "").not.toContain(
     "agw",
@@ -97,23 +103,27 @@ const testCase3 = async (): Promise<void> => {
   renderNewScan(api, { streams: ["pi"] });
   await fillPath(api, "/repo/erp");
   fireEvent.click(await screen.findByRole("button", { name: /Local only/ }));
-  await waitFor(() => expect(api.createScan).not.toHaveBeenCalled());
+  await waitFor(() => {
+    expect(api.createScan).not.toHaveBeenCalled();
+  });
   fireEvent.click(screen.getByRole("button", { name: /start scan/i }));
-  await waitFor(() =>
-    expect(api.createScan).toHaveBeenCalledWith(expect.objectContaining({ streams: ["oss"] })),
-  );
+  await waitFor(() => {
+    expect(api.createScan).toHaveBeenCalledWith(expect.objectContaining({ streams: ["oss"] }));
+  });
 };
 
 const testCase4 = async (): Promise<void> => {
   const api = makeApi();
   renderNewScan(api, { streams: ["agw", "pi"] });
-  await waitFor(() => expect(screen.getByText(/will run without: agw/)).toBeDefined());
+  await waitFor(() => {
+    expect(screen.getByText(/will run without: agw/)).toBeDefined();
+  });
   expect(screen.getByRole("button", { name: /start scan/i })).not.toHaveProperty("disabled", true);
   await fillPath(api, "/repo/erp");
   fireEvent.click(screen.getByRole("button", { name: /start scan/i }));
-  await waitFor(() =>
-    expect(api.createScan).toHaveBeenCalledWith(expect.objectContaining({ streams: ["pi"] })),
-  );
+  await waitFor(() => {
+    expect(api.createScan).toHaveBeenCalledWith(expect.objectContaining({ streams: ["pi"] }));
+  });
 };
 
 const testCase5 = async (): Promise<void> => {
@@ -122,7 +132,9 @@ const testCase5 = async (): Promise<void> => {
   await screen.findByText(/deselected: unavailable/);
   await fillPath(api, "/repo/erp");
   fireEvent.click(screen.getByRole("button", { name: /start scan/i }));
-  await waitFor(() => expect(api.createScan).toHaveBeenCalled());
+  await waitFor(() => {
+    expect(api.createScan).toHaveBeenCalled();
+  });
   const request = vi.mocked(api.createScan).mock.calls[0]?.[0];
   expect(request?.streams ?? []).not.toContain("agw");
   expect(request?.streams.length ?? 0).toBeGreaterThan(0);
@@ -142,10 +154,14 @@ const testCase6 = async (): Promise<void> => {
   );
   renderNewScan(api, { streams: ["pi"] });
   const pi = await screen.findByRole("checkbox", { name: /pi secrets/ });
-  await waitFor(() => expect(pi).toHaveProperty("checked", true));
+  await waitFor(() => {
+    expect(pi).toHaveProperty("checked", true);
+  });
   piOk.mockReturnValue(false);
   fireEvent.click(screen.getByRole("button", { name: /re-check/i }));
-  await waitFor(() => expect(screen.getByText(/deselected: unavailable/)).toBeDefined());
+  await waitFor(() => {
+    expect(screen.getByText(/deselected: unavailable/)).toBeDefined();
+  });
   expect(screen.getByRole("checkbox", { name: /pi secrets/ })).toHaveProperty("checked", false);
 };
 
@@ -186,7 +202,9 @@ const testCase9 = async (): Promise<void> => {
   await fillPath(api, "/repo/erp");
   fireEvent.click(screen.getByRole("button", { name: /start scan/i }));
   const alert = await screen.findByRole("alert");
-  await waitFor(() => expect(document.activeElement).toBe(alert));
+  await waitFor(() => {
+    expect(document.activeElement).toBe(alert);
+  });
 };
 
 const testCase10 = async (): Promise<void> => {
@@ -245,7 +263,9 @@ const testCase13 = async (): Promise<void> => {
   renderNewScan(api);
   await screen.findByRole("checkbox", { name: /AGW service/ });
   fireEvent.click(screen.getByRole("button", { name: /re-check/i }));
-  await waitFor(() => expect(vi.mocked(api.streams)).toHaveBeenCalledWith(true));
+  await waitFor(() => {
+    expect(vi.mocked(api.streams)).toHaveBeenCalledWith(true);
+  });
 };
 
 const testCase14 = async (): Promise<void> => {

@@ -49,7 +49,9 @@ const readSseUntilClose = (port: number, path: string): Promise<string> =>
     const req = request({ host: "127.0.0.1", port, path, headers: SSE_HEADERS }, (res) => {
       const chunks = createMutableArray<Buffer>();
       res.on("data", (c: Buffer) => chunks.push(c));
-      res.on("end", () => resolveSse(Buffer.concat(chunks).toString("utf8")));
+      res.on("end", () => {
+        resolveSse(Buffer.concat(chunks).toString("utf8"));
+      });
     });
     req.on("error", rejectSse);
     req.end();
@@ -92,7 +94,9 @@ const openRetryingProgressStream = async (
     runManager: manager,
   });
   const body = readSseUntilClose(port, "/api/scans/scan-1/progress");
-  await vi.waitFor(() => expect(manager.subscriberCount("scan-1")).toBe(1));
+  await vi.waitFor(() => {
+    expect(manager.subscriberCount("scan-1")).toBe(1);
+  });
   options.store.recordGroup("scan-1", completedGroup());
   options.attempts.set("agw", 2);
   manager.emit("scan-1", {
@@ -132,7 +136,9 @@ const createForeignRetry = (): ForeignRetrySetup => {
 
 const recordAgwRetryAndCheckSnapshot = async (context: ForeignRetryContext) => {
   const { store, owner, active, observed } = context;
-  await vi.waitFor(() => expect(observed.body).toContain('"checkedByAll":0'));
+  await vi.waitFor(() => {
+    expect(observed.body).toContain('"checkedByAll":0');
+  });
   const snapshot = store.getScan("scan-1")?.progress;
   store.recordGroup("scan-1", completedGroup({ perStream: [["agw", "checked"]] }), {
     owner,
@@ -143,7 +149,9 @@ const recordAgwRetryAndCheckSnapshot = async (context: ForeignRetryContext) => {
 };
 
 const expectAgwGateFrame = async (observed: { readonly body: string }): Promise<void> => {
-  await vi.waitFor(() => expect(observed.body.match(/event: progress/gu)).toHaveLength(2));
+  await vi.waitFor(() => {
+    expect(observed.body.match(/event: progress/gu)).toHaveLength(2);
+  });
   const gateOnly = observed.body
     .split("\n")
     .filter((line) => line.startsWith("data: "))
@@ -170,7 +178,9 @@ const startOssRetry = (context: ForeignRetryContext): void => {
 };
 
 const expectIntersectionComplete = async (observed: { readonly body: string }): Promise<void> => {
-  await vi.waitFor(() => expect(observed.body).toContain('"checkedByAll":1'));
+  await vi.waitFor(() => {
+    expect(observed.body).toContain('"checkedByAll":1');
+  });
   expect(observed.body.match(/event: progress/gu)).toHaveLength(3);
   expect(observed.body).not.toContain("src/hr/payroll.ts");
 };
@@ -184,7 +194,9 @@ const finishObservedStream = async (context: ForeignRetryContext): Promise<void>
   });
   store.releaseRun(owner);
   try {
-    await vi.waitFor(() => expect(observed.body).toContain("event: done"));
+    await vi.waitFor(() => {
+      expect(observed.body).toContain("event: done");
+    });
   } finally {
     stream.destroy();
   }
@@ -204,7 +216,9 @@ const readProgressStreamingDone = (port: number, manager: FakeManager): Promise<
           });
         }
       });
-      res.on("end", () => resolveSse(Buffer.concat(chunks).toString("utf8")));
+      res.on("end", () => {
+        resolveSse(Buffer.concat(chunks).toString("utf8"));
+      });
     });
     req.on("error", rejectSse);
     req.end();

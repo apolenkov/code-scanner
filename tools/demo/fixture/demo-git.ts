@@ -35,14 +35,15 @@ const git = (repoDir: string, args: readonly string[]): Promise<string> =>
       "git",
       [...args],
       { cwd: repoDir, env: gitEnv(), encoding: "utf8", shell: false },
-      (error, stdout, stderr) =>
-        error === null
-          ? resolveGit(stdout.trim())
-          : // The raw execFile error drops what the command printed: keep the
-            // captured streams so a fixture failure is diagnosable.
-            rejectGit(
-              new Error(`git ${args.join(" ")} failed: ${error.message}\n${stderr.trim()}`),
-            ),
+      (error, stdout, stderr) => {
+        if (error === null) {
+          resolveGit(stdout.trim());
+          return;
+        }
+        // The raw execFile error drops what the command printed: keep the
+        // captured streams so a fixture failure is diagnosable.
+        rejectGit(new Error(`git ${args.join(" ")} failed: ${error.message}\n${stderr.trim()}`));
+      },
     );
   });
 

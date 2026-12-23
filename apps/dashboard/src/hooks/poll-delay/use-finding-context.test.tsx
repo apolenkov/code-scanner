@@ -60,7 +60,9 @@ const testCase1 = async (): Promise<void> => {
     result.current.load();
   });
   expect(result.current.status).toBe("loading");
-  await waitFor(() => expect(result.current.status).toBe("loaded"));
+  await waitFor(() => {
+    expect(result.current.status).toBe("loaded");
+  });
   expect(result.current.data?.lines[0]?.text).toBe("hello");
   act(() => {
     result.current.reset();
@@ -85,7 +87,9 @@ const testCase2 = async (): Promise<void> => {
   });
   // Let the first request leave the queue: reset/reload must race an
   // in-flight request, not a queued run that never starts.
-  await waitFor(() => expect(api.context).toHaveBeenCalledTimes(1));
+  await waitFor(() => {
+    expect(api.context).toHaveBeenCalledTimes(1);
+  });
   act(() => {
     result.current.reset();
   });
@@ -93,7 +97,9 @@ const testCase2 = async (): Promise<void> => {
     result.current.load();
   });
   first.resolve(body("stale"));
-  await waitFor(() => expect(result.current.status).toBe("loaded"));
+  await waitFor(() => {
+    expect(result.current.status).toBe("loaded");
+  });
   expect(result.current.data?.lines[0]?.text).toBe("second");
 };
 
@@ -116,7 +122,9 @@ const testCase3 = async (): Promise<void> => {
     });
     vi.useRealTimers();
     gate.resolve(body("slow"));
-    await waitFor(() => expect(result.current.status).toBe("loaded"));
+    await waitFor(() => {
+      expect(result.current.status).toBe("loaded");
+    });
     expect(result.current.data?.lines[0]?.text).toBe("slow");
   } finally {
     vi.useRealTimers();
@@ -139,12 +147,16 @@ const testCase4 = async (): Promise<void> => {
   });
   // The first request must be in flight before the second load
   // invalidates it; a queued run that never starts sends nothing.
-  await waitFor(() => expect(api.context).toHaveBeenCalledTimes(1));
+  await waitFor(() => {
+    expect(api.context).toHaveBeenCalledTimes(1);
+  });
   act(() => {
     result.current.load();
   });
   hanging.resolve(body("stale"));
-  await waitFor(() => expect(result.current.status).toBe("loaded"));
+  await waitFor(() => {
+    expect(result.current.status).toBe("loaded");
+  });
   expect(result.current.data?.lines[0]?.text).toBe("second");
 };
 
@@ -158,7 +170,9 @@ const testCase5 = async (): Promise<void> => {
   act(() => {
     result.current.load();
   });
-  await waitFor(() => expect(result.current.status).toBe("error"));
+  await waitFor(() => {
+    expect(result.current.status).toBe("error");
+  });
   expect(result.current.error?.message).toBe("boom");
 };
 
@@ -172,7 +186,9 @@ const testCase6 = async (): Promise<void> => {
   act(() => {
     result.current.load();
   });
-  await waitFor(() => expect(result.current.status).toBe("loaded"));
+  await waitFor(() => {
+    expect(result.current.status).toBe("loaded");
+  });
   expect(context).toHaveBeenCalledTimes(1);
   act(() => {
     result.current.reset();
@@ -181,10 +197,32 @@ const testCase6 = async (): Promise<void> => {
   act(() => {
     result.current.load();
   });
-  await waitFor(() => expect(result.current.status).toBe("loaded"));
+  await waitFor(() => {
+    expect(result.current.status).toBe("loaded");
+  });
   expect(context).toHaveBeenCalledTimes(1);
   expect(result.current.data?.lines[0]?.text).toBe("hello");
 };
+
+/** Two mounted blocks of the same scan: the first and the second finding. */
+const renderBlockPair = (api: DashboardApi) => {
+  const blockOf = (path: string, line: number) =>
+    renderHook(() => useFindingContext({ api, scanId: "s1", path, line })).result;
+  return { first: blockOf("docs/A.md", 1), second: blockOf("docs/B.md", 2) };
+};
+
+type ContextBlock = ReturnType<typeof renderBlockPair>["first"];
+
+const load = (block: ContextBlock): void => {
+  act(() => {
+    block.current.load();
+  });
+};
+
+const expectStatus = (block: ContextBlock, status: string): Promise<void> =>
+  waitFor(() => {
+    expect(block.current.status).toBe(status);
+  });
 
 const testCase7 = async (): Promise<void> => {
   const first = deferred();
@@ -194,25 +232,24 @@ const testCase7 = async (): Promise<void> => {
       .mockReturnValueOnce(first.promise)
       .mockResolvedValue(body("second")),
   } as unknown as DashboardApi;
-  const hookA = renderHook(() =>
-    useFindingContext({ api, scanId: "s1", path: "docs/A.md", line: 1 }),
-  );
-  const hookB = renderHook(() =>
-    useFindingContext({ api, scanId: "s1", path: "docs/B.md", line: 2 }),
-  );
-  act(() => hookA.result.current.load());
-  act(() => hookB.result.current.load());
-  expect(hookB.result.current.status).toBe("loading");
-  act(() => hookB.result.current.reset());
-  expect(hookB.result.current.status).toBe("idle");
-  act(() => first.resolve(body("one")));
-  await waitFor(() => expect(hookA.result.current.status).toBe("loaded"));
+  const blocks = renderBlockPair(api);
+  load(blocks.first);
+  load(blocks.second);
+  expect(blocks.second.current.status).toBe("loading");
+  act(() => {
+    blocks.second.current.reset();
+  });
+  expect(blocks.second.current.status).toBe("idle");
+  act(() => {
+    first.resolve(body("one"));
+  });
+  await expectStatus(blocks.first, "loaded");
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
   });
   expect(api.context).toHaveBeenCalledTimes(1);
-  expect(hookB.result.current.status).toBe("idle");
-  expect(hookB.result.current.data).toBeUndefined();
+  expect(blocks.second.current.status).toBe("idle");
+  expect(blocks.second.current.data).toBeUndefined();
 };
 
 const testCase8 = async (): Promise<void> => {
@@ -220,30 +257,27 @@ const testCase8 = async (): Promise<void> => {
   const first = deferred();
   const second = deferred();
   const api = orderedApi(first, second, log);
-  const firstHook = renderHook(() =>
-    useFindingContext({ api, scanId: "s1", path: "docs/A.md", line: 1 }),
-  );
-  const secondHook = renderHook(() =>
-    useFindingContext({ api, scanId: "s1", path: "docs/B.md", line: 2 }),
-  );
+  const blocks = renderBlockPair(api);
   act(() => {
-    firstHook.result.current.load();
-    secondHook.result.current.load();
+    blocks.first.current.load();
+    blocks.second.current.load();
   });
-  await waitFor(() => expect(log).toHaveBeenCalledWith("first-start"));
+  await waitFor(() => {
+    expect(log).toHaveBeenCalledWith("first-start");
+  });
   expect(log).not.toHaveBeenCalledWith("second-start");
-  act(() => first.resolve(body("one")));
-  await waitFor(() => expect(secondHook.result.current.status).toBe("loading"));
+  act(() => {
+    first.resolve(body("one"));
+  });
+  await expectStatus(blocks.second, "loading");
   expect(log).toHaveBeenCalledWith("second-start");
-  act(() => second.resolve(body("two")));
-  await waitFor(() => expect(firstHook.result.current.status).toBe("loaded"));
-  await waitFor(() => expect(secondHook.result.current.status).toBe("loaded"));
-  expect(log.mock.calls.map(([entry]) => entry)).toEqual([
-    "first-start",
-    "first-end",
-    "second-start",
-    "second-end",
-  ]);
+  act(() => {
+    second.resolve(body("two"));
+  });
+  await expectStatus(blocks.first, "loaded");
+  await expectStatus(blocks.second, "loaded");
+  const order = ["first-start", "first-end", "second-start", "second-end"];
+  expect(log.mock.calls.map(([entry]) => entry)).toEqual(order);
 };
 
 describe("useFindingContext", () => {

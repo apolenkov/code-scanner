@@ -7,6 +7,7 @@ const eslintCommentsPlugin = eslintComments as unknown as ESLint.Plugin;
 // Used by the editor and by an independent CLI pass with inline configuration
 // disabled. Otherwise a source comment can disable the suppression guard itself.
 export const suppressionConfig: Linter.Config = {
+  files: ["**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
   plugins: { "@eslint-community/eslint-comments": eslintCommentsPlugin },
   rules: {
     "@eslint-community/eslint-comments/no-use": "error",
@@ -51,7 +52,7 @@ const typeDirectiveOptions = {
 
 export const typeDirectiveConfig: Linter.Config[] = [
   {
-    files: ["**/*.{ts,tsx,js,jsx,mjs,cjs}"],
+    files: ["**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
     plugins: { "@typescript-eslint": tseslint.plugin },
     rules: {
       "@typescript-eslint/ban-ts-comment": ["error", typeDirectiveOptions],

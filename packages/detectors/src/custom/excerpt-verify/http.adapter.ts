@@ -205,9 +205,13 @@ interface DeadlineLink {
 const linkDeadline = (timeoutMs: number, outer?: AbortSignal): DeadlineLink => {
   const controller = new AbortController();
   // unref: a deadline guard must not keep the process alive on its own.
-  const deadline = setTimeout(() => controller.abort(), timeoutMs);
+  const deadline = setTimeout(() => {
+    controller.abort();
+  }, timeoutMs);
   deadline.unref();
-  const linkOuter = (): void => controller.abort();
+  const linkOuter = (): void => {
+    controller.abort();
+  };
   outer?.addEventListener("abort", linkOuter, { once: true });
   return {
     controller,

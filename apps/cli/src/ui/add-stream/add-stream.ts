@@ -74,29 +74,19 @@ const launchOptionsFor = ({
   request,
   mode,
 }: LaunchOptionsInput): StreamLaunchOptions => {
-  const store = dependencies.options.store;
+  const { store } = dependencies.options;
+  const { scan, runs, savedRequest } = prepared;
+  const scanId = scan.id;
   if (mode === "add") {
-    return {
-      tools: request.ossTools,
-      completedFor: completedResultsForAdd({
-        store,
-        scanId: prepared.scan.id,
-        runs: prepared.runs,
-      }),
-      silent: false,
-    };
+    const completedFor = completedResultsForAdd({ store, scanId, runs });
+    return { tools: request.ossTools, completedFor, silent: false };
   }
+  const savedDetectors = savedRequest.detectors;
   // A tail retry re-runs the saved tool subset — a different subset
   // would key another stream and resume nothing.
   return {
-    tools: ossToolsOf(prepared.savedRequest.ossTools),
-    completedFor: completedResultsForRetry({
-      store,
-      scanId: prepared.scan.id,
-      scan: prepared.scan,
-      savedDetectors: prepared.savedRequest.detectors,
-      runs: prepared.runs,
-    }),
+    tools: ossToolsOf(savedRequest.ossTools),
+    completedFor: completedResultsForRetry({ store, scanId, scan, savedDetectors, runs }),
     silent: true,
   };
 };

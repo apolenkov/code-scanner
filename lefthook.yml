@@ -8,34 +8,65 @@ pre-commit:
       # Staged changes only; the tree and the history are scanned on push.
       run: gitleaks git --pre-commit --staged --no-banner --redact
     - name: format
-      run: pnpm exec prettier --check --ignore-unknown {staged_files}
-    # Both `pnpm lint` passes: the regular one and the suppression guard.
+      run: pnpm run format:staged {staged_files}
+    # Every staged file: the folder structure rule also covers documents and settings.
     - name: lint
+      run: pnpm run lint:staged {staged_files}
+    # The second pass ignores inline comments, so none of them can switch the first one off.
+    - name: lint-guard
       glob: "*.{ts,tsx,cts,mts,js,mjs,cjs,jsx}"
-      run: >-
-        pnpm exec eslint --max-warnings 0 --no-warn-ignored --cache
-        --cache-location node_modules/.cache/eslint/ {staged_files} &&
-        pnpm exec eslint --no-inline-config --config eslint-config/suppression-guard.ts
-        --max-warnings 0 --no-warn-ignored --cache
-        --cache-location node_modules/.cache/eslint-suppression/ {staged_files}
+      run: pnpm run lint:guard:staged {staged_files}
+    - name: ls-lint
+      run: pnpm run ls-lint
+    # Only the packages with changes and the packages that depend on them.
+    - name: typecheck
+      run: pnpm run typecheck:staged
     - name: spell
       glob: "*.{ts,tsx,cts,mts,js,mjs,cjs,md}"
       exclude:
         - "README.ru.md"
-      run: pnpm exec cspell --no-progress --no-summary --no-must-find-files {staged_files}
+      run: pnpm run spell:staged {staged_files}
 commit-msg:
   jobs:
     - name: commitlint
       run: pnpm exec commitlint --edit {1}
 pre-push:
+  # One after another, the short ones first: a failure stops the rest, and the build of the last job
+  # does not rewrite folders that these checks read.
+  piped: true
   jobs:
+    # The mandatory scripts of standards/checks.json by name; tools/checks/steps.ts has the same list.
+    # A constant file keeps each job enabled when lefthook sees no push files (an empty commit, a branch that is
+    # not checked out); the command ignores it.
     - name: standards
-      # Hash-pinned copy of the shared code standard; the fast pre-commit check may have been bypassed
-      # by merge commits, so verify the copy again before anything leaves the machine.
-      run: pnpm run standards:verify
+      files: echo lefthook.yml
+      run: ": {files} && node --run standards:verify"
+    - name: ls-lint
+      files: echo lefthook.yml
+      run: ": {files} && node --run ls-lint"
+    - name: format
+      files: echo lefthook.yml
+      run: ": {files} && node --run format"
+    - name: spell
+      files: echo lefthook.yml
+      run: ": {files} && node --run spell"
+    - name: copies
+      files: echo lefthook.yml
+      run: ": {files} && node --run copies"
+    - name: layers
+      files: echo lefthook.yml
+      run: ": {files} && node --run layers"
+    - name: unused
+      files: echo lefthook.yml
+      run: ": {files} && node --run unused"
+    - name: typecheck
+      files: echo lefthook.yml
+      run: ": {files} && node --run typecheck"
+    - name: lint
+      files: echo lefthook.yml
+      run: ": {files} && node --run lint"
+    # Secrets, commit messages, the build and the tests.
     - name: check
-      # A constant file keeps the job enabled when lefthook sees no push files
-      # (empty commits, deletions, mismatched refs); the command ignores it.
       files: "echo lefthook.yml"
       use_stdin: true
       run: |

@@ -12,7 +12,9 @@ export { completedGroup, dbPathIn, finding, openStore } from "../history-contrac
 
 export const tempDir = (prefix = "code-scanner-history-test-"): string => {
   const dir = mkdtempSync(join(tmpdir(), prefix));
-  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  onTestFinished(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
   return dir;
 };
 

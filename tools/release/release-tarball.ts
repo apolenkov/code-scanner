@@ -114,6 +114,20 @@ const stage = (repo: string, root: string, version: string): string => {
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
+/** Stops the release when the package, the built CLI and the tag name different versions. */
+const requireSameVersions = (repo: string, version: string, wrapper: string): void => {
+  const cliVersion = execFileSync(wrapper, ["--version"], { encoding: "utf8" }).trim();
+  const problems = checkVersions({
+    root: readVersion(join(repo, "package.json")),
+    cli: version,
+    cliVersion,
+    tag: tagAtHead(repo),
+  });
+  if (problems.length === 0) return;
+  console.error(`release-tarball: ${problems.join("; ")}`);
+  process.exit(1);
+};
+
 export const main = (repo: string = REPO): void => {
   const outDir = resolve(repo, RELEASE_DIR);
   const version = readVersion(join(repo, "apps/cli/package.json"));
@@ -122,21 +136,7 @@ export const main = (repo: string = REPO): void => {
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
   const staged = join(outDir, name);
-  const wrapper = stage(repo, staged, version);
-
-  const cliVersion = execFileSync(wrapper, ["--version"], {
-    encoding: "utf8",
-  }).trim();
-  const problems = checkVersions({
-    root: readVersion(join(repo, "package.json")),
-    cli: version,
-    cliVersion,
-    tag: tagAtHead(repo),
-  });
-  if (problems.length > 0) {
-    console.error(`release-tarball: ${problems.join("; ")}`);
-    process.exit(1);
-  }
+  requireSameVersions(repo, version, stage(repo, staged, version));
 
   stampTree(staged, commitSeconds);
   const archive = join(outDir, `${name}.tgz`);

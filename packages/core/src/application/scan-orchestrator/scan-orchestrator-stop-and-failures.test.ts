@@ -195,14 +195,11 @@ const deadlineTimerTest = async (): Promise<void> => {
   const oss = abortingDetector(seenAbort);
   const running = runScan(
     { ...BASE_CONFIG, streams: ["oss"], concurrency: SERIAL },
-    {
-      ...depsFor(sixFiles(), [oss]),
-      now: () => 0,
-      deadline: { at: 1000, graceMs: 50 },
-      setTimer,
-    },
+    { ...depsFor(sixFiles(), [oss]), now: () => 0, deadline: { at: 1000, graceMs: 50 }, setTimer },
   );
-  await vi.waitFor(() => expect(oss.calls).toEqual(["a.ts"]));
+  await vi.waitFor(() => {
+    expect(oss.calls).toEqual(["a.ts"]);
+  });
   expect(timers.get().map((t) => t.ms)).toEqual([1000]);
   // Deadline fires: grace timer armed, detectors still running.
   timers.get()[0]?.fn();
@@ -293,9 +290,9 @@ const deferredOss = (cells: DeferredCells): ReturnType<typeof detectorStub> =>
           cells.order.add(`settled:${path}`);
           resolve(result);
         };
-        input.signal.addEventListener("abort", () =>
-          finish({ status: "error", code: "oss-aborted" }),
-        );
+        input.signal.addEventListener("abort", () => {
+          finish({ status: "error", code: "oss-aborted" });
+        });
         cells.finishers.set(new Map([...cells.finishers.get(), [path, finish]]));
       }),
   );
@@ -363,7 +360,9 @@ const drainOnSinkErrorTest = async (): Promise<void> => {
   });
   // oss limit 4 with admission window 8 → a–d detector calls are in
   // flight; e/f wait behind the stream semaphore until one slot frees.
-  await vi.waitFor(() => expect(env.finishers().size).toBe(4));
+  await vi.waitFor(() => {
+    expect(env.finishers().size).toBe(4);
+  });
   env.finishers().get("a.ts")?.(okResult([]));
   const failure = await observed;
   // Let every already-queued microtask run — a leaked dispatch or a
@@ -399,7 +398,9 @@ const drainOnProgressErrorTest = async (): Promise<void> => {
       }
     },
   });
-  await vi.waitFor(() => expect(env.finishers().size).toBe(4));
+  await vi.waitFor(() => {
+    expect(env.finishers().size).toBe(4);
+  });
   env.finishers().get("a.ts")?.(okResult([]));
   const failure = await observed;
   await new Promise((resolve) => setTimeout(resolve, 0));

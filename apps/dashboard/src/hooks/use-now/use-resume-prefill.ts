@@ -25,12 +25,8 @@ export interface ResumePrefillDeps {
 
 const nextKey = (_current: string | null, next: string): string | null => next;
 
-export const useResumePrefill = ({
-  resources,
-  url,
-  setUrl,
-  setOssTools,
-}: ResumePrefillDeps): void => {
+export const useResumePrefill = (deps: ResumePrefillDeps): void => {
+  const { resources, url, setUrl, setOssTools } = deps;
   const { data: detail } = resources.resume;
   const { data: streamOptions } = resources.streamOptions;
   const [prefilledFields, setPrefilledFields] = useReducer(nextKey, null);
@@ -38,8 +34,9 @@ export const useResumePrefill = ({
   useEffect(
     function prefillResumedScan() {
       if (detail === null || detail === undefined || url.resume === null) return;
-      const streams = detail.request?.streams ?? [...detail.streams];
-      const savedTools = detail.request?.ossTools;
+      const { request } = detail;
+      const streams = request?.streams ?? [...detail.streams];
+      const savedTools = request?.ossTools;
       // URL fields settle independently from delayed OSS defaults, so a
       // late option response cannot replay the prefill over operator edits.
       if (prefilledFields !== url.resume) {

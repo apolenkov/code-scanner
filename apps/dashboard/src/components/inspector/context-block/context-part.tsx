@@ -97,8 +97,12 @@ const useGate = (
       setGateOpen(false);
       load();
     },
-    openGate: () => setGateOpen(true),
-    cancelGate: () => setGateOpen(false),
+    openGate: () => {
+      setGateOpen(true);
+    },
+    cancelGate: () => {
+      setGateOpen(false);
+    },
   };
 };
 

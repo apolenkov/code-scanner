@@ -6,19 +6,20 @@
 pnpm check
 ```
 
-Он запускает `typecheck`, `lint` (ESLint, `ls-lint` и проверку дерева папок),
-`format:check`, `layers`, `unused`, `copies` и `test`. Отдельные шаги:
+Он запускает `typecheck`, `lint` (ESLint и проверку дерева папок),
+`ls-lint`, `spell`, `format`, `layers`, `unused`, `copies` и `test`. Отдельные шаги:
 
 ```bash
 pnpm lint && pnpm typecheck && pnpm test
-pnpm format:check && pnpm spec:check && pnpm repo:lint
+pnpm format && pnpm ls-lint && pnpm spell
+pnpm spec:check && pnpm repo:lint
 ```
 
 Перед слиянием обязателен полный локальный набор `pnpm check:full` (Gitleaks
-по дереву и истории, commitlint, audit, форматирование и линтер, типы,
+по дереву и истории, commitlint, audit, форматирование, линтер, `ls-lint`, `spell`, типы,
 `layers`, `copies`, OpenSpec, `repo:lint`, сборка, smoke CLI, тесты с
 покрытием, mutation, ссылки, диаграммы и scale-smoke). Отправка ветки
-автоматически запускает быстрый `pnpm check:push` (см. `CONTRIBUTING.md`).
+автоматически запускает статические проверки и `pnpm check:push` (см. `CONTRIBUTING.md`).
 
 - `docs/architecture.md` — архитектура и потоки данных; слои и точки
   расширения — `docs/layers-and-extension.md`.

@@ -12,7 +12,10 @@ import { vi } from "vitest";
 import { historicJevFingerprint } from "../../exit-code/judge-overlay.js";
 import { createMutableArray } from "../../ui/lifecycle/mutable-collections.js";
 import { setField } from "../async-fixture/mutable-fixture.js";
+import { SHA256_LENGTH } from "../async-fixture/test-values.fixture.js";
 import { reportControl } from "./ui-export-mocks.fixture.js";
+
+const SCAN_FINISHED_AT = 1030;
 
 const roots = createMutableArray<string>();
 
@@ -81,7 +84,7 @@ const testFinding = (id: string, path: string, excerpt: string): Finding => ({
 });
 
 export const testSha = (value: string): string =>
-  Buffer.from(value).toString("hex").padEnd(64, "0").slice(0, 64);
+  Buffer.from(value).toString("hex").padEnd(SHA256_LENGTH, "0").slice(0, SHA256_LENGTH);
 
 interface RecordGroupEvidence {
   readonly piStatus?: GroupCompleted["scan"]["piStatus"];
@@ -234,7 +237,7 @@ export const recordScan = (store: ReturnType<typeof openHistory>, input: RecordS
       usage: { piTokens: { input: 0, output: 0 }, piCalls: 0 },
       timings: { totalWallMs: 30, layaCallMs: 0, piCallMs: 0 },
     },
-    1030,
+    SCAN_FINISHED_AT,
     { runDetail: input.detail },
   );
 };

@@ -1,6 +1,7 @@
 import { type HistoryStore, openHistory } from "@codescan/history";
 import { expect, vi } from "vitest";
 
+import { CLOCK } from "../../../test-utils/async-fixture/test-values.fixture.js";
 import {
   builder,
   createRepo,
@@ -12,6 +13,13 @@ import { createMutableArray, type MutableArray } from "../../lifecycle/mutable-c
 import { createUiRunManager, type UiRunManager } from "../run-manager.js";
 import type { TrackedManifestEntry } from "../run-operations.js";
 import { baseManagerOptions, openedScan, openForeignStreamRun } from "./scan-history.fixture.js";
+
+const REMOTE_SCAN_ID = "scan-remote";
+const SSE_SCAN_ID = "scan-sse";
+const POLL_INTERVAL_MS = 25;
+/** Files of the opened scan: all of them, and how many are done at each step. */
+const TOTAL_FILES = 10;
+const DONE = { atStart: 4, first: 5, second: 6 } as const;
 
 export interface BackgroundScanContext {
   readonly manager: UiRunManager;
@@ -35,9 +43,12 @@ export const startBackgroundScan = async (): Promise<BackgroundScanContext> => {
     ...manifest,
   });
   const { id } = await manager.start({ targetDir: repo, streams: ["agw"] });
-  await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"), {
-    timeout: REAL_SCAN_TIMEOUT_MS,
-  });
+  await vi.waitFor(
+    () => {
+      expect(store.getScan(id)?.status).toBe("completed");
+    },
+    { timeout: REAL_SCAN_TIMEOUT_MS },
+  );
   return { manager, store, id, manifest, pathsAtDispatch, root };
 };
 
@@ -72,16 +83,16 @@ export const prepareRemoteProgressScan = (): {
   readonly runId: number;
 } => {
   const store = openHistory(":memory:");
-  store.openScan(openedScan("scan-remote"));
-  store.updateProgress("scan-remote", 4, 10);
-  store.finishScan("scan-remote", "completed", null, 2000);
+  store.openScan(openedScan(REMOTE_SCAN_ID));
+  store.updateProgress(REMOTE_SCAN_ID, DONE.atStart, TOTAL_FILES);
+  store.finishScan(REMOTE_SCAN_ID, "completed", null, CLOCK.finished);
   const { owner, runId } = openForeignStreamRun(store, {
-    scanId: "scan-remote",
+    scanId: REMOTE_SCAN_ID,
     stream: "pi",
     version: "pi@1",
     startedAt: 3000,
   });
-  store.updateProgress("scan-remote", 5, 10, owner);
+  store.updateProgress(REMOTE_SCAN_ID, DONE.first, TOTAL_FILES, owner);
   const manager = createUiRunManager({ store });
   return { store, manager, owner, runId };
 };
@@ -93,10 +104,10 @@ export const prepareForeignPollingScan = (): {
 } => {
   vi.useFakeTimers({ now: 10_000 });
   const store = openHistory(":memory:", { now: () => Date.now() });
-  store.openScan(openedScan("scan-sse"));
-  store.finishScan("scan-sse", "stopped-deadline", null, 2000);
+  store.openScan(openedScan(SSE_SCAN_ID));
+  store.finishScan(SSE_SCAN_ID, "stopped-deadline", null, CLOCK.finished);
   const { owner, runId } = openForeignStreamRun(store, {
-    scanId: "scan-sse",
+    scanId: SSE_SCAN_ID,
     stream: "agw",
     version: "agw@1",
   });
@@ -108,18 +119,18 @@ export const pollForeignRun = async (
   owner: string,
   runId: number,
 ): Promise<MutableArray<UiProgressEvent>> => {
-  const manager = createUiRunManager({ store, pollIntervalMs: 25 });
+  const manager = createUiRunManager({ store, pollIntervalMs: POLL_INTERVAL_MS });
   const events = createMutableArray<UiProgressEvent>();
-  const unsubscribe = manager.subscribe("scan-sse", (event) => {
+  const unsubscribe = manager.subscribe(SSE_SCAN_ID, (event) => {
     events.push(event);
   });
-  store.updateProgress("scan-sse", 5, 10, owner);
-  await vi.advanceTimersByTimeAsync(25);
-  store.updateProgress("scan-sse", 6, 10, owner);
-  await vi.advanceTimersByTimeAsync(25);
+  store.updateProgress(SSE_SCAN_ID, DONE.first, TOTAL_FILES, owner);
+  await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
+  store.updateProgress(SSE_SCAN_ID, DONE.second, TOTAL_FILES, owner);
+  await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
   store.finishScanRun(runId, { owner, status: "completed", markStream: "agw" });
   store.releaseRun(owner);
-  await vi.advanceTimersByTimeAsync(25);
+  await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
   unsubscribe();
   return events;
 };
@@ -142,9 +153,12 @@ export const startFioSelectionScan = async (): Promise<{
     streams: ["oss"],
     ossTools: ["fio"],
   });
-  await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"), {
-    timeout: 5000,
-  });
+  await vi.waitFor(
+    () => {
+      expect(store.getScan(id)?.status).toBe("completed");
+    },
+    { timeout: 5000 },
+  );
   return { store, selected };
 };
 
@@ -159,8 +173,11 @@ export const startEmptyManifestScan = async (): Promise<{
     ...manifest,
   });
   const { id } = await manager.start({ targetDir: repo, streams: ["agw"] });
-  await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"), {
-    timeout: 5000,
-  });
+  await vi.waitFor(
+    () => {
+      expect(store.getScan(id)?.status).toBe("completed");
+    },
+    { timeout: 5000 },
+  );
   return { id, manifest };
 };

@@ -35,6 +35,16 @@ const LocationCell = ({ finding }: { readonly finding: ViewerFinding }) => (
   </td>
 );
 
+const InspectorButton = ({ onOpen }: { readonly onOpen: () => void }) => (
+  <button
+    type="button"
+    onClick={onOpen}
+    className="mt-1 inline-flex min-h-6 w-fit cursor-pointer items-center rounded-sm px-1 text-xs text-zinc-300 underline decoration-dotted underline-offset-2"
+  >
+    Open in inspector
+  </button>
+);
+
 const ExcerptCell = ({
   finding,
   excerptMode,
@@ -55,13 +65,11 @@ const ExcerptCell = ({
     {onOpenInspector === undefined ? (
       <FindingDetails finding={finding} excerptMode={excerptMode} />
     ) : (
-      <button
-        type="button"
-        onClick={() => onOpenInspector(finding)}
-        className="mt-1 inline-flex min-h-6 w-fit cursor-pointer items-center rounded-sm px-1 text-xs text-zinc-300 underline decoration-dotted underline-offset-2"
-      >
-        Open in inspector
-      </button>
+      <InspectorButton
+        onOpen={() => {
+          onOpenInspector(finding);
+        }}
+      />
     )}
   </td>
 );

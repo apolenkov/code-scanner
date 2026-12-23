@@ -177,6 +177,15 @@ interface ReadPhase {
   readonly skipped: readonly FileVerdict[];
 }
 
+const readPhaseHashesOf = (
+  groups: readonly DedupeGroup[],
+): readonly { readonly path: string; readonly sha256: string }[] =>
+  groups.flatMap((group) =>
+    group.skippedReason === undefined
+      ? group.paths.map((path) => ({ path, sha256: group.canonical.sha256 }))
+      : [],
+  );
+
 /** discover → read + the manifest/hash/read-verdict sink emissions. */
 const discoverAndRead = async (scope: RunScope): Promise<ReadPhase> => {
   const { config, deps, runDeps, tracker, callSink } = scope;
@@ -187,11 +196,7 @@ const discoverAndRead = async (scope: RunScope): Promise<ReadPhase> => {
   callSink(() => deps.onDiscoveredEntries?.(entries));
   tracker.enter("read");
   const { groups, skipped } = await readEntries(entries, config, runDeps);
-  const readPhaseHashes = groups.flatMap((group) =>
-    group.skippedReason === undefined
-      ? group.paths.map((path) => ({ path, sha256: group.canonical.sha256 }))
-      : [],
-  );
+  const readPhaseHashes = readPhaseHashesOf(groups);
   callSink(() => deps.onReadPhaseHashes?.(readPhaseHashes));
   // Pure read-phase verdicts never become groups — emit them up front
   // so the history writer's files rows match ScanOutcome.files even

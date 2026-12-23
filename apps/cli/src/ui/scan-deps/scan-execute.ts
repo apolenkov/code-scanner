@@ -106,10 +106,14 @@ const openScanOrResume = ({
 const manifestRecorders = (options: UiRunManagerOptions, central: CentralRun) => ({
   recordTrackedManifest:
     options.recordTrackedManifest ??
-    ((scanId, records) => options.store.recordManifest(scanId, records, central.owner)),
+    ((scanId, records) => {
+      options.store.recordManifest(scanId, records, central.owner);
+    }),
   recordTrackedHashes:
     options.recordTrackedHashes ??
-    ((scanId, hashes) => options.store.recordManifestHashes(scanId, hashes, central.owner)),
+    ((scanId, hashes) => {
+      options.store.recordManifestHashes(scanId, hashes, central.owner);
+    }),
 });
 
 /** Seeds the job-local skipped set from the resumed scan: an ordinary

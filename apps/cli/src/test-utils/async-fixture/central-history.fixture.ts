@@ -10,6 +10,7 @@ import { TEST_PI_PROVIDER } from "../../pi/provider.fixture.js";
 import { buildRequestFingerprint } from "../../preflight/request-fingerprint.js";
 import type { ResolvedInput } from "../../scan-command/scan-input.js";
 import type { BuiltDetectors } from "../../stream-activity/wire-detectors.js";
+import { SHA256_LENGTH } from "./test-values.fixture.js";
 
 const findingsFor = (excerpt: string): readonly Finding[] => [
   {
@@ -63,7 +64,7 @@ const scanFor = (
 });
 
 export const completedGroup = (excerpt: string): GroupCompleted => {
-  const sha256 = "a".repeat(64);
+  const sha256 = "a".repeat(SHA256_LENGTH);
   const findings = findingsFor(excerpt);
   const perStream = new Map<DetectorId, "checked" | "skipped" | "error">([["oss", "checked"]]);
   return {
@@ -79,9 +80,9 @@ export const request = {
   judge: "off",
   maxFileBytes: 1_048_576,
   inputHashes: {
-    internalDomains: "1".repeat(64),
-    roster: "2".repeat(64),
-    customSpecs: "3".repeat(64),
+    internalDomains: "1".repeat(SHA256_LENGTH),
+    roster: "2".repeat(SHA256_LENGTH),
+    customSpecs: "3".repeat(SHA256_LENGTH),
   },
   detectors: ["oss@0.1.0+gl:abcdef"],
 } as const;
@@ -90,7 +91,7 @@ export const HTTP_HEADER_ENV = "CODESCAN_HTTP_HEADER";
 
 export const COMMAND_HEADER_ENV = "CODESCAN_COMMAND_HEADER";
 
-export const GITLEAKS_DIGEST = "a".repeat(64);
+export const GITLEAKS_DIGEST = "a".repeat(SHA256_LENGTH);
 
 const CUSTOM_HTTP_ID = "custom-http";
 const CUSTOM_COMMAND_ID = "custom-command";

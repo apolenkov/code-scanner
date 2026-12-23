@@ -60,9 +60,13 @@ const expectManifestRejected = (
   matcher: RegExp | undefined,
 ): void => {
   if (matcher === undefined) {
-    expect(() => store.recordManifest("scan-1", entries)).toThrow();
+    expect(() => {
+      store.recordManifest("scan-1", entries);
+    }).toThrow();
   } else {
-    expect(() => store.recordManifest("scan-1", entries)).toThrow(matcher);
+    expect(() => {
+      store.recordManifest("scan-1", entries);
+    }).toThrow(matcher);
   }
   expect(store.manifest("scan-1")).toBeUndefined();
 };
@@ -84,7 +88,9 @@ const runEmptyManifest = (): void => {
   });
   expect(raw.prepare("SELECT * FROM scan_manifest").all()).toEqual([]);
   raw.close();
-  expect(() => store.recordManifest("empty", [])).toThrow(/manifest/i);
+  expect(() => {
+    store.recordManifest("empty", []);
+  }).toThrow(/manifest/i);
 };
 
 const emptyManifestTest = (): void => {
@@ -179,9 +185,9 @@ const runRollback = (): void => {
 
   const original = [{ path: "src/a.ts", mode: REGULAR_MODE }];
   store.recordManifest("scan-1", original);
-  expect(() =>
-    store.recordManifest("scan-1", [{ path: "src/other.ts", mode: REGULAR_MODE }]),
-  ).toThrow(/manifest/i);
+  expect(() => {
+    store.recordManifest("scan-1", [{ path: "src/other.ts", mode: REGULAR_MODE }]);
+  }).toThrow(/manifest/i);
   expect(store.manifest("scan-1")).toEqual(original);
 };
 
@@ -203,12 +209,12 @@ const openHashManifestStore = (): HistoryStore => {
 };
 
 const expectInvalidHashRejected = (store: HistoryStore): void => {
-  expect(() =>
+  expect(() => {
     store.recordManifestHashes("scan-1", [
       { path: "src/a.ts", sha256: sha("a") },
       { path: "src/b.ts", sha256: "invalid" },
-    ]),
-  ).toThrow(/sha/i);
+    ]);
+  }).toThrow(/sha/i);
   expect(store.manifest("scan-1")).toEqual(initialHashManifest);
 };
 
@@ -258,15 +264,15 @@ const runFencedManifest = (): void => {
   if (ownerB === undefined) {
     throw new Error("expected owner-b lock");
   }
-  expect(() =>
-    store.recordManifest("scan-1", [{ path: "src/a.ts", mode: REGULAR_MODE }], ownerA),
-  ).toThrow(HistoryOwnershipError);
+  expect(() => {
+    store.recordManifest("scan-1", [{ path: "src/a.ts", mode: REGULAR_MODE }], ownerA);
+  }).toThrow(HistoryOwnershipError);
   expect(store.manifest("scan-1")).toBeUndefined();
 
   store.recordManifest("scan-1", [{ path: "src/a.ts", mode: REGULAR_MODE }], ownerB);
-  expect(() =>
-    store.recordManifestHashes("scan-1", [{ path: "src/a.ts", sha256: sha("a") }], ownerA),
-  ).toThrow(HistoryOwnershipError);
+  expect(() => {
+    store.recordManifestHashes("scan-1", [{ path: "src/a.ts", sha256: sha("a") }], ownerA);
+  }).toThrow(HistoryOwnershipError);
   store.recordManifestHashes("scan-1", [{ path: "src/a.ts", sha256: sha("a") }], ownerB);
   expect(store.manifest("scan-1")).toEqual([
     { path: "src/a.ts", mode: REGULAR_MODE, sha256: sha("a") },

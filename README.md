@@ -57,24 +57,26 @@ report directory; keep reports where access suits their content.
 - No GitHub workflow starts by itself: pull requests get no automatic checks.
   The CI runs on manual dispatch (`gh workflow run ci.yml`): Gitleaks over the
   tree and the full history, `pnpm audit`, formatting, ESLint with a guard
-  against suppressions, types, OpenSpec validation, repository lint, offline
+  against suppressions, file names, spelling, types, OpenSpec validation, repository lint, offline
   link check, build, a smoke test of the built CLI and tests with coverage
   thresholds of 90% lines and 80% branches in every package except the
   end-to-end suite.
 - Local hooks are scoped: pre-commit runs a Gitleaks secret scan, Prettier, both
-  ESLint passes and spell check on staged changes plus commitlint, and pre-push runs
-  `pnpm check:push`. Branch pushes check changed files, types and tests of the
-  changed packages and their dependents, and secrets in new commits since
+  ESLint passes and spell check on staged changes, file names, types of the affected
+  packages, plus commitlint. Pre-push runs the static checks of the whole repository
+  (formatting, both ESLint passes, types, layers, copies, unused code, spelling and
+  file names) and then `pnpm check:push`. Branch pushes run the tests of the
+  changed packages and their dependents, and look for secrets in new commits since
   `origin/main`; pushes to `main`, a missing `origin/main`, and changes outside
   workspace package `src/**` (configuration, lockfile, hooks, tools, root
   files, documentation and OpenSpec) fall back to the push set with a printed reason: every
-  full check except mutation testing and the whole-repository ESLint run, which stay in
-  `pnpm check:full`. Before any push the working tree and index must match `HEAD` for
+  full check except mutation testing, which stays in `pnpm check:full`, and the
+  static checks that the hook has already run. Before any push the working tree and index must match `HEAD` for
   tracked files, and no untracked source files may remain in packages; the
   hook stops with their list. Without `origin/main`, commitlint checks the
   latest commit. `pnpm check:full` is required before merge and runs Gitleaks
-  over the tree and history, commitlint, audit, formatting, lint, types,
-  layers, copies, OpenSpec validation, repository lint, build, CLI smoke,
+  over the tree and history, commitlint, audit, formatting, lint, file names,
+  spelling, types, layers, copies, OpenSpec validation, repository lint, build, CLI smoke,
   tests with coverage, mutation testing of fusion and masking (Stryker, break
   threshold 85%), offline and online link checks, architecture diagrams and
   the scale smoke test.

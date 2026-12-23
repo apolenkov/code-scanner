@@ -49,14 +49,12 @@ export interface RunLock extends RunLockOperations {
   readonly owns: (owner: string | undefined, scanId?: string) => boolean;
 }
 
-const prepareRunLockStatements = (db: DatabaseSync) => ({
-  // Single-statement acquire/steal: the UPSERT lands only when no row
-  // exists, the same owner already holds it, or the heartbeat is stale —
-  // changes=1 means the lock is ours. Anything else is a live foreign
-  // owner and returns undefined. Synchronous — there is no await in the
-  // store, so the atomic-before-await contract holds by construction.
-  acquire: db.prepare(
-    `INSERT INTO run_lock (id, owner_token, pid, scan_id, heartbeat_at,
+// Single-statement acquire/steal: the UPSERT lands only when no row
+// exists, the same owner already holds it, or the heartbeat is stale —
+// changes=1 means the lock is ours. Anything else is a live foreign
+// owner and returns undefined. Synchronous — there is no await in the
+// store, so the atomic-before-await contract holds by construction.
+const ACQUIRE_SQL = `INSERT INTO run_lock (id, owner_token, pid, scan_id, heartbeat_at,
        stop_requested)
      VALUES (1, ?, ?, ?, ?, 0)
      ON CONFLICT (id) DO UPDATE SET
@@ -66,8 +64,10 @@ const prepareRunLockStatements = (db: DatabaseSync) => ({
        heartbeat_at = excluded.heartbeat_at,
        stop_requested = 0
      WHERE run_lock.owner_token = excluded.owner_token
-        OR run_lock.heartbeat_at < ?`,
-  ),
+        OR run_lock.heartbeat_at < ?`;
+
+const prepareRunLockStatements = (db: DatabaseSync) => ({
+  acquire: db.prepare(ACQUIRE_SQL),
   pulse: db.prepare("UPDATE run_lock SET heartbeat_at = ? WHERE owner_token = ?"),
   lockByToken: db.prepare("SELECT scan_id, stop_requested FROM run_lock WHERE owner_token = ?"),
   anyLock: db.prepare("SELECT 1 FROM run_lock WHERE id = 1"),

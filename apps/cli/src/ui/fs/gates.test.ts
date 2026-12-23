@@ -288,7 +288,7 @@ it("rejects retry of a routine skipped binary with invalid-request", () => {
     getScan: () => scan,
     manifest: () => [{ path: "a.ts" }],
   } as unknown as Parameters<typeof assertStreamRequest>[0]["store"];
-  expect(() =>
+  expect(() => {
     assertStreamRequest({
       store: store,
       scanId: "s1",
@@ -296,6 +296,6 @@ it("rejects retry of a routine skipped binary with invalid-request", () => {
       runs: [],
       request: { detectorId: "oss" },
       mode: "retry",
-    }),
-  ).toThrow(expect.objectContaining({ code: "invalid-request" }));
+    });
+  }).toThrow(expect.objectContaining({ code: "invalid-request" }));
 });

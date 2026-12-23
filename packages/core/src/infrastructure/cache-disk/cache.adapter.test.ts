@@ -40,7 +40,9 @@ const finding: Finding = {
 
 const tempDir = (): string => {
   const dir = mkdtempSync(join(tmpdir(), "code-scanner-cache-test-"));
-  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  onTestFinished(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
   return dir;
 };
 

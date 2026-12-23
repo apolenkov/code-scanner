@@ -13,6 +13,8 @@ import { createStateCell, requireCell, setCell } from "./scan-command/state-cell
 import { forEachSequential } from "./test-utils/async-fixture/async-fixture.js";
 import { createMutableArray } from "./ui/lifecycle/mutable-collections.js";
 
+const FOREIGN_HOST = "evil.com";
+
 const HTML = "<!doctype html><html><body>viewer</body></html>";
 const OUTSIDE_SENTINEL = "outside-file-content-7c1a";
 
@@ -67,13 +69,13 @@ const collectRawResponse = (
 ): void => {
   const chunks = createMutableArray<Buffer>();
   res.on("data", (chunk: Buffer) => chunks.push(chunk));
-  res.on("end", () =>
+  res.on("end", () => {
     resolveRaw({
       status: res.statusCode ?? 0,
       headers: res.headers,
       body: Buffer.concat(chunks).toString("utf8"),
-    }),
-  );
+    });
+  });
 };
 
 // Raw request helper — fetch() cannot set Host/Origin to foreign values.
@@ -213,7 +215,7 @@ describe("serveReport — Origin validation", () => {
     const { port } = await setup();
     await forEachSequential(
       [
-        "http://evil.com",
+        `http://${FOREIGN_HOST}`,
         "null",
         `http://127.0.0.1:${String(port + 1)}`,
         `https://127.0.0.1:${String(port)}`,

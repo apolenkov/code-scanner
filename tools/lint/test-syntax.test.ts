@@ -88,7 +88,7 @@ const running = [
   `it.concurrent.each([1])("x %s", ${body});`,
   `describe.each([1])("x %s", () => { it("y", ${body}); });`,
   'it("x", () => { expect(/a/.test("a") && true).toBe(true); });',
-  'it("x", () => { if (Date.now() > 0) test.info(); expect(1).toBe(1); });',
+  'it("x", () => { if (Date.now() > 0) test.info(); expect(1 + 1).toBe(2); });',
 ];
 
 describe("banned test syntax", () => {

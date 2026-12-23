@@ -33,7 +33,9 @@ export const ResumeDriftNotice = ({
       type="checkbox"
       aria-label="Confirm changed repository before resume"
       checked={checked}
-      onChange={(event) => onChange(event.target.checked)}
+      onChange={(event) => {
+        onChange(event.target.checked);
+      }}
     />
     <span>
       Repository changed since this scan. Resume uses the saved file list and current content;
@@ -50,7 +52,13 @@ export const RevealOption = ({
   readonly onChange: (checked: boolean) => void;
 }): React.JSX.Element => (
   <label className="flex items-start gap-2 text-xs text-ink-2">
-    <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+    <input
+      type="checkbox"
+      checked={checked}
+      onChange={(event) => {
+        onChange(event.target.checked);
+      }}
+    />
     <span>
       Reveal excerpts for this scan
       <span className="mt-0.5 block text-xs">

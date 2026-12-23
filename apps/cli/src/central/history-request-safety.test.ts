@@ -314,7 +314,9 @@ describe("central and report histories", () => {
     try {
       openStopScan(central);
       expect(store.requestStop("stop-scan")).toBe(true);
-      expect(() => central.assertOwned()).not.toThrow();
+      expect(() => {
+        central.assertOwned();
+      }).not.toThrow();
       expect(controller.signal.aborted).toBe(true);
       central.finish("stopped-manual", undefined);
     } finally {

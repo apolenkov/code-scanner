@@ -91,6 +91,26 @@ const SUPERSEDE_SQL = `UPDATE findings SET superseded = 1
   )
   RETURNING paths_json`;
 
+// A group may emit again on resume when another stream checks it:
+// recordGroup merges per-stream outcomes and recomputes the verdict,
+// so the row converges to the merged truth instead of keeping the
+// first emission's outcome. Replays rewrite identical values — the
+// upsert is idempotent. sha256 is latest-wins: the row tracks the
+// path's current content version and stale findings fall out of the
+// consolidated view by version mismatch.
+const UPSERT_FILE_SQL = `INSERT INTO files (scan_id, path, sha256, verdict, skip_reason,
+       error_code, streams_json, pi_status, pi_reason, pi_selection_reason)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (scan_id, path) DO UPDATE SET
+       sha256 = excluded.sha256,
+       verdict = excluded.verdict,
+       skip_reason = excluded.skip_reason,
+       error_code = excluded.error_code,
+       streams_json = excluded.streams_json,
+       pi_status = excluded.pi_status,
+       pi_reason = excluded.pi_reason,
+       pi_selection_reason = excluded.pi_selection_reason`;
+
 const prepareFindings = (db: DatabaseSync) => ({
   insertFinding: db.prepare(INSERT_FINDING_SQL),
   runStreamKey: db.prepare("SELECT detector_id FROM scan_runs WHERE id = ? AND kind = 'stream'"),
@@ -104,27 +124,7 @@ const prepareFileRows = (db: DatabaseSync) => ({
        pi_status, pi_reason, pi_selection_reason
      FROM files WHERE scan_id = ? AND path = ?`,
   ),
-  // A group may emit again on resume when another stream checks it:
-  // recordGroup merges per-stream outcomes and recomputes the verdict,
-  // so the row converges to the merged truth instead of keeping the
-  // first emission's outcome. Replays rewrite identical values — the
-  // upsert is idempotent. sha256 is latest-wins: the row tracks the
-  // path's current content version and stale findings fall out of the
-  // consolidated view by version mismatch.
-  upsertFile: db.prepare(
-    `INSERT INTO files (scan_id, path, sha256, verdict, skip_reason,
-       error_code, streams_json, pi_status, pi_reason, pi_selection_reason)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT (scan_id, path) DO UPDATE SET
-       sha256 = excluded.sha256,
-       verdict = excluded.verdict,
-       skip_reason = excluded.skip_reason,
-       error_code = excluded.error_code,
-       streams_json = excluded.streams_json,
-       pi_status = excluded.pi_status,
-       pi_reason = excluded.pi_reason,
-       pi_selection_reason = excluded.pi_selection_reason`,
-  ),
+  upsertFile: db.prepare(UPSERT_FILE_SQL),
   // Stored paths missing from the current index: the new stream cannot
   // check them, so the merge records "skipped" per path. Verdict stays —
   // coverage bookkeeping only.

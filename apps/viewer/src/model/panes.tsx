@@ -158,7 +158,13 @@ export const FindingsPane = ({ report }: { readonly report: Report }): React.JSX
         grouped={view.groupBy !== "none"}
         groupBy={view.groupBy}
         excerptMode={excerptModeOf(report.summary)}
-        {...(view.filtered ? { onClearFilters: () => view.setFilter(ALL_FINDINGS) } : {})}
+        {...(view.filtered
+          ? {
+              onClearFilters: () => {
+                view.setFilter(ALL_FINDINGS);
+              },
+            }
+          : {})}
       />
     </section>
   );

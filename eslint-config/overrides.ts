@@ -19,12 +19,8 @@ const recommendedInteractionRule = jsxA11y.configs.recommended.rules[
 const sharedTestContourRules: Linter.RulesRecord = {
   // Large scenario suites share fixture setup across related assertions.
   "max-lines": "off",
-  // Fixture counts and dates are the literal assertion inputs.
-  "@typescript-eslint/no-magic-numbers": "off",
   // These assertions compare sorted string sets without a custom order.
   "sonarjs/no-alphabetical-sort": "off",
-  // Repeated literals identify the same fixture across independent cases.
-  "sonarjs/no-duplicate-string": "off",
 };
 
 export const overrideConfig: Linter.Config[] = [
@@ -136,22 +132,14 @@ export const overrideConfig: Linter.Config[] = [
     },
   },
   {
-    files: [
-      "apps/cli/src/serve.test.ts",
-      "apps/cli/src/ui/cache-warning/context-refusals.test.ts",
-      "apps/cli/src/ui/export/export-content.test.ts",
-      "apps/cli/src/ui/scan-deps/security.test.ts",
-      "apps/cli/src/ui/scan-deps/server.test.ts",
-      "packages/detectors/src/agw/agw-transport/agw.client.test.ts",
-      "tools/repository/stop-list.test.ts",
-    ],
-    rules: {
-      // These tests exercise explicit HTTP input, including rejection of insecure URLs.
-      "sonarjs/no-clear-text-protocols": "off",
-    },
-  },
-  {
     files: ["**/*.test.{ts,tsx}", "**/*.fixture.{ts,tsx}"],
     rules: { ...sharedTestContourRules },
+  },
+  {
+    files: ["**/*.test.{ts,tsx}"],
+    // Stricter than the standard, which sets no limit in tests.
+    rules: {
+      "max-lines-per-function": ["error", { max: 30, skipBlankLines: true, skipComments: true }],
+    },
   },
 ];

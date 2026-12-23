@@ -49,7 +49,9 @@ const floodedBlockedClient = (): BlockedProgressClient => {
   emitProgress(0);
   const readsAfterFirst = filesReads();
   const writesAfterFirst = res.writes.length;
-  Array.from({ length: 1000 }, (_, index) => index + 1).forEach((done) => emitProgress(done));
+  Array.from({ length: 1000 }, (_, index) => index + 1).forEach((done) => {
+    emitProgress(done);
+  });
   return { res, listener, emitProgress, filesReads, readsAfterFirst, writesAfterFirst };
 };
 
@@ -64,7 +66,9 @@ describe("SSE progress coalescing — burst reads", () => {
     const baseline = filesReads();
     expect(baseline).toBe(1);
 
-    Array.from({ length: 1000 }, (_, index) => index + 1).forEach((done) => onProgress(done));
+    Array.from({ length: 1000 }, (_, index) => index + 1).forEach((done) => {
+      onProgress(done);
+    });
     expect(filesReads() - baseline).toBeLessThanOrEqual(1);
 
     vi.advanceTimersByTime(1000);

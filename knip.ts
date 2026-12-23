@@ -16,6 +16,8 @@ const config: KnipConfig = {
   ignoreBinaries: ["lychee"],
   // Public signatures reference these types within their defining modules.
   ignoreExportsUsedInFile: { interface: true, type: true },
+  // The shared standard exports parts that other repositories connect.
+  ignoreIssues: { "standards/**": ["exports"] },
   workspaces: {
     ".": {
       entry: [
@@ -28,7 +30,11 @@ const config: KnipConfig = {
         "tools/test-setup/{vitest-global-setup,vitest-no-external-network}.ts!",
         "tools/types/**/*.d.ts",
       ],
-      project: ["{apps,packages,tools,eslint-config}/**/*.{ts,tsx}", "tools/**/*.ts!"],
+      project: [
+        "{apps,packages,tools,eslint-config}/**/*.{ts,tsx}",
+        "standards/**/*.ts",
+        "tools/**/*.ts!",
+      ],
       // Mermaid declarations import RequiredDeep from type-fest.
       ignoreDependencies: ["type-fest"],
     },

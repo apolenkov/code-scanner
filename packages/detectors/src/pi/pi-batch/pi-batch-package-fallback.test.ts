@@ -166,7 +166,9 @@ const abortedMembersTest = (): void => {
       input(item("a"), controller.signal),
       input(item("b"), controller.signal),
     ]);
-    await vi.waitFor(() => expect(spawn).toHaveBeenCalled());
+    await vi.waitFor(() => {
+      expect(spawn).toHaveBeenCalled();
+    });
     controller.abort();
     const results = await pending;
     expect(scanFile).not.toHaveBeenCalled();

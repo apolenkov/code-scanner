@@ -18,6 +18,9 @@ import type {
 } from "./index.js";
 import { openHistory } from "./index.js";
 
+/** Hex digits of a SHA-256 digest. */
+const SHA256_LENGTH = 64;
+
 const SRC_DIR = fileURLToPath(new URL("./", import.meta.url));
 const REPO_ROOT = join(SRC_DIR, "..", "..", "..");
 
@@ -42,7 +45,9 @@ export const spawnHistoryChild = (dbPath: string, source: string): ChildHandle =
 
 export const tempDir = (): string => {
   const dir = mkdtempSync(join(tmpdir(), "code-scanner-history-v3-"));
-  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  onTestFinished(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
   return dir;
 };
 
@@ -110,7 +115,7 @@ const groupOf = (
 
 export const completedGroup = (spec: GroupSpec = {}): GroupCompleted => {
   const paths = spec.paths ?? ["src/a.ts"];
-  const sha256 = spec.sha256 ?? "a".repeat(64);
+  const sha256 = spec.sha256 ?? "a".repeat(SHA256_LENGTH);
   return {
     sha256,
     paths,
@@ -142,7 +147,7 @@ export const request = (over: Partial<ScanRequestSnapshot> = {}): ScanRequestSna
     roster: "h-roster",
     customSpecs: "h-spec",
   },
-  detectors: [`oss@0.1.0+gl:${"a".repeat(64)}`, "pi@0.1.0"],
+  detectors: [`oss@0.1.0+gl:${"a".repeat(SHA256_LENGTH)}`, "pi@0.1.0"],
   ...over,
 });
 

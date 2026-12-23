@@ -17,7 +17,9 @@ export const createShutdown =
   (deps: ShutdownDeps): (() => Promise<void>) =>
   async () => {
     deps.lifecycle.set(true);
-    deps.jobs.forEach((job) => job.controller.abort());
+    deps.jobs.forEach((job) => {
+      job.controller.abort();
+    });
     // ponytail: polling the job map; subscribe to per-job completion if the
     // 50 ms granularity ever matters.
     const until = deps.now() + SHUTDOWN_WAIT_MS;

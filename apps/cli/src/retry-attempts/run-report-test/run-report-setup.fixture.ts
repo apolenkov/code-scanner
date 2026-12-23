@@ -15,6 +15,8 @@ import { vi } from "vitest";
 import { createProgressPrinter } from "../../preflight/progress.js";
 import { createMutableArray, type MutableArray } from "../../ui/lifecycle/mutable-collections.js";
 
+const TECHNICAL_SKIP = "technical-skip";
+
 export interface FinishRecord {
   readonly status: string;
   readonly summary: unknown;
@@ -202,7 +204,7 @@ const nounFile = (
   path: index === 0 ? "a.ts" : "b.ts",
   verdict: index === 0 && findingCount > 0 ? "flagged" : "clean",
   findingIds: index === 0 ? findings.map(({ id }) => id) : [],
-  piStatus: "technical-skip",
+  piStatus: TECHNICAL_SKIP,
   piReason: "pi-disabled",
 });
 
@@ -236,7 +238,7 @@ export const outcomeForNounCase = (findingCount: number, fileCount: number): Sca
 };
 
 const excludedFileMarker = {
-  piStatus: "technical-skip",
+  piStatus: TECHNICAL_SKIP,
   piReason: "file-excluded",
 } as const;
 
@@ -265,7 +267,7 @@ export interface DisabledFile {
   readonly path: string;
   readonly verdict: "clean";
   readonly findingIds: readonly never[];
-  readonly piStatus: "technical-skip";
+  readonly piStatus: typeof TECHNICAL_SKIP;
   readonly piReason: "pi-disabled";
 }
 
@@ -287,7 +289,7 @@ export const disabledOutcome = (): DisabledOutcome => ({
       path: "a.ts",
       verdict: "clean",
       findingIds: [],
-      piStatus: "technical-skip",
+      piStatus: TECHNICAL_SKIP,
       piReason: "pi-disabled",
     },
   ],

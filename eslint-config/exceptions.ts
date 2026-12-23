@@ -26,10 +26,4 @@ export const exceptionConfig: Linter.Config[] = [
     // directory, restored and asserted here; no file is made in a shared directory.
     rules: { "sonarjs/publicly-writable-directories": "off" },
   },
-  {
-    files: ["tools/release/release-tarball.test.ts"],
-    // Exception (@typescript-eslint/only-throw-error): the test covers how a thrown non-Error is
-    // reported, so it has to throw one.
-    rules: { "@typescript-eslint/only-throw-error": "off" },
-  },
 ];

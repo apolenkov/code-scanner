@@ -18,16 +18,18 @@ pull request, push и по расписанию проверки не идут. 
 
 `.github/workflows/ci.yml` на `ubuntu-latest` проверяет Gitleaks дерево коммита и
 всю историю (полный checkout), выполняет `pnpm audit --audit-level high`,
-`format:check`, `lint`, `typecheck`, `layers`, `copies`, `spec:check`,
+`format`, `lint`, `ls-lint`, `spell`, `typecheck`, `layers`, `copies`, `spec:check`,
 `repo:lint`, `docs:links`, `build`, smoke собранного CLI и `test:ci` с
 обязательным Gitleaks. Gitleaks и Lychee ставятся из релизов с проверкой
 SHA-256. Мутационные тесты ядра вынесены в `.github/workflows/mutation.yml`.
 
-Отправка ветки должна укладываться в минуту. При откате и отправке в `main`
-pre-push запускает шаги `pnpm check:full` параллельно, без mutation и без ESLint
-по всему репозиторию: mutation идёт около трёх минут, а кэш ESLint пропускает
-ошибки типов в соседних файлах. Оба шага остаются в ручном `pnpm check:full`,
-обязательном перед слиянием.
+При отправке pre-push сначала выполняет статические проверки всего репозитория по
+именам скриптов из `standards/checks.json`, в том числе полный ESLint и типы.
+Прежде отправка укладывалась в минуту и полный ESLint пропускала; общий стандарт
+кода требует его в хуке, поэтому предел снят. При откате и отправке в `main`
+затем параллельно идут остальные шаги `pnpm check:full`, кроме mutation: она
+длится около трёх минут и остаётся в ручном `pnpm check:full`, обязательном перед
+слиянием.
 
 ## Последствия
 

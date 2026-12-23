@@ -74,7 +74,14 @@ const progress = {
 
 const renderChip = (api: DashboardApi) => {
   const openScan = vi.fn<(scanId: string) => void>();
-  render(<SlotChip api={api} openScan={(scanId: string) => () => openScan(scanId)} />);
+  render(
+    <SlotChip
+      api={api}
+      openScan={(scanId: string) => () => {
+        openScan(scanId);
+      }}
+    />,
+  );
   return { openScan };
 };
 
@@ -92,7 +99,9 @@ const testCase1 = async (): Promise<void> => {
   const link = await screen.findByRole("link");
   expect(link.textContent).toBe("● sample-app · 2 queued");
   expect(link.getAttribute("href")).toBe("?scan=s1");
-  await waitFor(() => expect(created.mock.calls).toHaveLength(1));
+  await waitFor(() => {
+    expect(created.mock.calls).toHaveLength(1);
+  });
   const source = lastSource();
   expect(source.url).toBe("/api/scans/s1/progress");
   source.emit("progress", progress);
@@ -106,7 +115,9 @@ const testCase2 = async (): Promise<void> => {
   renderChip(api);
   const link = await screen.findByRole("link");
   expect(link.textContent).not.toContain("%");
-  await waitFor(() => expect(created.mock.calls).toHaveLength(1));
+  await waitFor(() => {
+    expect(created.mock.calls).toHaveLength(1);
+  });
   lastSource().emit("progress", progress);
   expect(await screen.findByText(/43%/)).toBeDefined();
 };

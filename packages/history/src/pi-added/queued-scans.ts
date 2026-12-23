@@ -207,5 +207,10 @@ export const createQueuedScans = (
   now: () => number,
 ): ScanQueueApi => {
   const ctx: QueueCtx = { db, stmts: queueStatements(db), lock, now };
-  return { api: queueApi(ctx), started: (scanId) => startedTicket(ctx, scanId) };
+  return {
+    api: queueApi(ctx),
+    started: (scanId) => {
+      startedTicket(ctx, scanId);
+    },
+  };
 };

@@ -59,8 +59,10 @@ jobs:
           gitleaks git . --no-banner --redact --exit-code 1
       - run: pnpm install --frozen-lockfile
       - run: pnpm audit --audit-level high
-      - run: pnpm format:check
+      - run: pnpm format
       - run: pnpm lint
+      - run: pnpm ls-lint
+      - run: pnpm spell
       - run: pnpm typecheck
       - run: pnpm layers
       - run: pnpm copies

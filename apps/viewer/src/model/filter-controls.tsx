@@ -26,7 +26,9 @@ const kindSpec = (input: FilterSpecInput): SelectSpec =>
     label: "Kind",
     value: input.filter.kind,
     options: distinct(input.report.findings.map((finding) => finding.kind)),
-    onChange: (kind) => input.onFilter({ ...input.filter, kind }),
+    onChange: (kind) => {
+      input.onFilter({ ...input.filter, kind });
+    },
     formatOption: findingKindLabel,
   });
 
@@ -35,7 +37,9 @@ const sourceSpec = (input: FilterSpecInput): SelectSpec =>
     label: "Source",
     value: input.filter.detector,
     options: distinct(input.report.findings.flatMap((finding) => finding.detectors)),
-    onChange: (detector) => input.onFilter({ ...input.filter, detector }),
+    onChange: (detector) => {
+      input.onFilter({ ...input.filter, detector });
+    },
     formatOption: streamTag,
   });
 
@@ -44,7 +48,9 @@ const severitySpec = (input: FilterSpecInput): SelectSpec =>
     label: "Severity",
     value: input.filter.severity,
     options: distinct(input.report.findings.map((finding) => finding.severity)),
-    onChange: (severity) => input.onFilter({ ...input.filter, severity }),
+    onChange: (severity) => {
+      input.onFilter({ ...input.filter, severity });
+    },
   });
 
 const directorySpec = (input: FilterSpecInput): SelectSpec =>
@@ -52,7 +58,9 @@ const directorySpec = (input: FilterSpecInput): SelectSpec =>
     label: "Directory",
     value: input.filter.directory,
     options: input.directories,
-    onChange: (directory) => input.onFilter({ ...input.filter, directory }),
+    onChange: (directory) => {
+      input.onFilter({ ...input.filter, directory });
+    },
   });
 
 const verdictSpec = (input: FilterSpecInput): SelectSpec =>
@@ -60,7 +68,9 @@ const verdictSpec = (input: FilterSpecInput): SelectSpec =>
     label: "Verdict",
     value: input.filter.verdict,
     options: distinct(input.report.files.map((file) => file.verdict)),
-    onChange: (verdict) => input.onFilter({ ...input.filter, verdict }),
+    onChange: (verdict) => {
+      input.onFilter({ ...input.filter, verdict });
+    },
   });
 
 const findingFilterSpecs = (input: FilterSpecInput): readonly SelectSpec[] => [
@@ -83,12 +93,12 @@ const SearchInput = ({
     <input
       type="search"
       value={filter.q ?? ""}
-      onChange={(event) =>
+      onChange={(event) => {
         onFilter({
           ...filter,
           q: event.target.value === "" ? null : event.target.value,
-        })
-      }
+        });
+      }}
       className="min-h-8 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-zinc-200"
     />
   </label>

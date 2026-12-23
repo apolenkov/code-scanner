@@ -199,7 +199,9 @@ const bodyReadErrorTest = (): void => {
       Promise.resolve(
         new Response(
           new ReadableStream({
-            pull: (controller) => controller.error(new Error("stream broke user:tok3n@host")),
+            pull: (controller) => {
+              controller.error(new Error("stream broke user:tok3n@host"));
+            },
           }),
           { status: 200 },
         ),
@@ -250,9 +252,9 @@ const fetchRejectionTest = (): void => {
 
 const hangingFetch = (init?: RequestInit): Promise<Response> =>
   new Promise<Response>((_resolve, reject) => {
-    init?.signal?.addEventListener("abort", () =>
-      reject(new DOMException("aborted", "AbortError")),
-    );
+    init?.signal?.addEventListener("abort", () => {
+      reject(new DOMException("aborted", "AbortError"));
+    });
   });
 
 const deadlineTest = (): void => {
@@ -348,7 +350,9 @@ const cancellingFetch =
 const cancelBeforeRetryTest = (): void => {
   it("cancels the retryable response body before the next attempt", async () => {
     const events = vi.fn<(entry: string) => void>();
-    const fetchImpl = cancellingFetch((entry) => events(entry));
+    const fetchImpl = cancellingFetch((entry) => {
+      events(entry);
+    });
 
     await expect(
       runCustomHttp(

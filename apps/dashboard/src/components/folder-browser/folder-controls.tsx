@@ -55,7 +55,9 @@ export const PasteField = ({
         autoComplete="off"
         spellCheck={false}
         value={pasted}
-        onChange={(event) => setPasted(event.target.value)}
+        onChange={(event) => {
+          setPasted(event.target.value);
+        }}
         className="w-full rounded-[2px] border border-control bg-surface px-2 py-1 text-xs text-ink"
       />
     </form>
@@ -78,7 +80,9 @@ export const BrowserControls = ({
       <input
         type="checkbox"
         checked={hidden}
-        onChange={(event) => onToggleHidden(event.target.checked)}
+        onChange={(event) => {
+          onToggleHidden(event.target.checked);
+        }}
       />
       Show hidden
     </label>

@@ -9,7 +9,7 @@ import { runResultReporter } from "./tools/test-run/reporter.ts";
 // Package suites share coverage defaults. The core suite adds a domain floor.
 // `reportsDirectory` is resolved against the merging project's root, so each
 // suite still writes its own `<project>/coverage`.
-const baseConfig = defineConfig({
+export const baseConfig = defineConfig({
   ssr: {
     resolve: {
       // Workspace packages ship conditional exports: "source" →
@@ -51,8 +51,6 @@ const baseConfig = defineConfig({
     },
   },
 });
-
-export default baseConfig;
 
 // Fixture builders have no production behavior to measure.
 const thresholds = { statements: 90, branches: 80, functions: 90, lines: 90 };

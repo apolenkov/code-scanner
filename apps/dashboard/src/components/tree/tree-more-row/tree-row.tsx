@@ -136,7 +136,9 @@ const GridCells = (props: GridCellsProps) => (
       node={props.node}
       expanded={props.expanded}
       glyph={props.glyph}
-      onToggle={() => props.onToggle(props.node.path)}
+      onToggle={() => {
+        props.onToggle(props.node.path);
+      }}
     />
     <RowName
       node={props.node}
@@ -182,7 +184,9 @@ const GridRow = (props: TreeRowProps & { readonly row: VisibleRow }) => {
       aria-selected={selected}
       tabIndex={active ? 0 : -1}
       data-path={rowKey(row)}
-      onClick={() => onAction(row)}
+      onClick={() => {
+        onAction(row);
+      }}
       onKeyDown={onKeyDown}
       className={rowClassName(selected)}
       style={indentStyle(level)}

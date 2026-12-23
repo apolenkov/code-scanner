@@ -246,9 +246,15 @@ const useProgressSubscription = (
         if (!controller.signal.aborted) dispatch(action);
       };
       const close = openStream(scanId, {
-        onProgress: (progress) => deliver({ type: "progress", scanId, progress }),
-        onDone: (done) => deliver({ type: "done", scanId, done }),
-        onError: () => deliver({ type: "mode", scanId, mode: "poll" }),
+        onProgress: (progress) => {
+          deliver({ type: "progress", scanId, progress });
+        },
+        onDone: (done) => {
+          deliver({ type: "done", scanId, done });
+        },
+        onError: () => {
+          deliver({ type: "mode", scanId, mode: "poll" });
+        },
       });
       return () => {
         controller.abort();

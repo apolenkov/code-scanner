@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { createVitest } from "vitest/node";
 
-import baseConfig from "../../vitest.base.config.js";
+import { baseConfig } from "../../vitest.base.config.js";
 
 it("discovers source tests without collecting Git metadata, dependencies or build output", async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), "vitest-discovery-")));

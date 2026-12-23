@@ -24,7 +24,9 @@ export const GroupBySelect = ({
     <select
       className="min-h-8 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-zinc-200"
       value={value}
-      onChange={(event) => onChange(event.target.value as GroupBy)}
+      onChange={(event) => {
+        onChange(event.target.value as GroupBy);
+      }}
     >
       {GROUP_OPTIONS.map((option) => (
         <option key={option.value} value={option.value}>

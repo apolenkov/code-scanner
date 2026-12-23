@@ -115,7 +115,9 @@ const failures = trackedFiles.filter((path) => existsSync(path)).flatMap(violati
 
 if (failures.length > 0) {
   console.error(`lang-check: ${String(failures.length)} violation(s)`);
-  failures.forEach((failure) => console.error(`  ${failure}`));
+  failures.forEach((failure) => {
+    console.error(`  ${failure}`);
+  });
   process.exit(1);
 }
 console.log(

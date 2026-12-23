@@ -188,7 +188,9 @@ describe("summarizeDemoRun full coverage", () => {
       engines: { fio: 1, gitleaks: 1 },
     });
     expect(result.findings[0]).not.toHaveProperty("excerpt");
-    expect(() => assertStableDemoModels(result, result)).not.toThrow();
+    expect(() => {
+      assertStableDemoModels(result, result);
+    }).not.toThrow();
   });
 });
 
@@ -221,9 +223,9 @@ describe("summarizeDemoRun model stability", () => {
       ...before,
       piProvenance: { ...before.piProvenance, modelRevision: "revision-2" },
     };
-    expect(() => assertStableDemoModels(before, changedPi)).toThrow(
-      "demo Pi model provenance changed",
-    );
+    expect(() => {
+      assertStableDemoModels(before, changedPi);
+    }).toThrow("demo Pi model provenance changed");
   });
 });
 

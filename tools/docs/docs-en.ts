@@ -68,9 +68,15 @@ const reportProblems = (problems: {
   readonly adrs: readonly string[];
   readonly flags: readonly string[];
 }): void => {
-  problems.cyrillic.forEach((where) => console.error(`cyrillic in English docs: ${where}`));
-  problems.adrs.forEach((file) => console.error(`decision not listed: docs/adr/${file}`));
-  problems.flags.forEach((flag) => console.error(`flag not documented: ${flag}`));
+  problems.cyrillic.forEach((where) => {
+    console.error(`cyrillic in English docs: ${where}`);
+  });
+  problems.adrs.forEach((file) => {
+    console.error(`decision not listed: docs/adr/${file}`);
+  });
+  problems.flags.forEach((flag) => {
+    console.error(`flag not documented: ${flag}`);
+  });
 };
 
 /** Runs the gate over `root` (default: the current directory); returns the exit code. */

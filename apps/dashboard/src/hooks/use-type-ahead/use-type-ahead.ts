@@ -72,7 +72,9 @@ export const useTypeAhead = (
     if (buffer === "") {
       return;
     }
-    const timer = window.setTimeout(() => setBuffer(""), TYPE_AHEAD_RESET_MS);
+    const timer = window.setTimeout(() => {
+      setBuffer("");
+    }, TYPE_AHEAD_RESET_MS);
     return () => {
       window.clearTimeout(timer);
     };

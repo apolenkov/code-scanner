@@ -89,9 +89,9 @@ const expectSelfSignedRequestError = async (server: Server): Promise<void> => {
   const address = server.address();
   const port = typeof address === "object" && address ? address.port : 0;
   const error = await new Promise<NodeJS.ErrnoException>((resolve, reject) => {
-    get({ host: "127.0.0.1", port, path: "/" }, () =>
-      reject(new Error("request succeeded despite self-signed cert")),
-    ).on("error", resolve);
+    get({ host: "127.0.0.1", port, path: "/" }, () => {
+      reject(new Error("request succeeded despite self-signed cert"));
+    }).on("error", resolve);
   });
   expect(error.code).toMatch(/SELF_SIGNED|UNABLE_TO_VERIFY|CERT/);
 };

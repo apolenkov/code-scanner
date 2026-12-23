@@ -95,7 +95,9 @@ const testCase25 = (): void => {
         findings={findings}
         files={files}
         url={url}
-        setUrl={(patch) => setUrl((state) => ({ ...state, ...patch }))}
+        setUrl={(patch) => {
+          setUrl((state) => ({ ...state, ...patch }));
+        }}
       />
     );
   };
@@ -339,7 +341,9 @@ const renderCatalog = (state: Partial<UrlState> = {}) => {
   return { setUrl, url };
 };
 
-beforeEach(() => window.localStorage.clear());
+beforeEach(() => {
+  window.localStorage.clear();
+});
 afterEach(() => vi.restoreAllMocks());
 
 describe("CatalogView shortcut safeguards", () => {

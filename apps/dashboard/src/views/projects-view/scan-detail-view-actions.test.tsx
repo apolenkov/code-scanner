@@ -83,7 +83,9 @@ const testCase3 = async (): Promise<void> => {
   });
   expect(screen.getByLabelText("live progress")).toBeDefined();
   const next = await handlers.promise;
-  act(() => next.onError());
+  act(() => {
+    next.onError();
+  });
   await act(async () => {
     await vi.advanceTimersByTimeAsync(2000);
   });
@@ -109,19 +111,21 @@ const testCase5 = async (): Promise<void> => {
   fireEvent.click(await screen.findByRole("button", { name: /add stream/i }));
   fireEvent.click(await screen.findByRole("button", { name: /gitleaks/i }));
   fireEvent.click(await screen.findByRole("button", { name: /run gitleaks/i }));
-  await waitFor(() =>
+  await waitFor(() => {
     expect(api.addStream).toHaveBeenCalledWith("s1", {
       detectorId: "oss",
       ossTools: ["gitleaks"],
-    }),
-  );
+    });
+  });
 };
 
 const testCase6 = async (): Promise<void> => {
   const api = makeApi();
   renderDetail(api);
   fireEvent.click(await screen.findByRole("button", { name: /export report/i }));
-  await waitFor(() => expect(api.exportReport).toHaveBeenCalledWith("s1"));
+  await waitFor(() => {
+    expect(api.exportReport).toHaveBeenCalledWith("s1");
+  });
   expect(await screen.findByText("/reports/export")).toBeDefined();
 };
 
@@ -159,7 +163,9 @@ const testCase9 = async (): Promise<void> => {
       at: Date.parse("2026-09-23T06:00:00.000Z"),
     });
   });
-  await waitFor(() => expect(vi.mocked(api.scan).mock.calls.length).toBeGreaterThanOrEqual(2));
+  await waitFor(() => {
+    expect(vi.mocked(api.scan).mock.calls.length).toBeGreaterThanOrEqual(2);
+  });
 };
 
 const testCase10 = async (): Promise<void> => {
@@ -201,7 +207,9 @@ const testCase12 = async (): Promise<void> => {
   });
   fireEvent.click(confirmStop);
   fireEvent.click(confirmStop);
-  await waitFor(() => expect(api.stopScan).toHaveBeenCalledTimes(1));
+  await waitFor(() => {
+    expect(api.stopScan).toHaveBeenCalledTimes(1);
+  });
 
   // A failed stop announces once inside the panel and recovers.
   await act(async () => {
@@ -216,7 +224,9 @@ const testCase12 = async (): Promise<void> => {
   // Retry from the same control issues a fresh POST on the same state.
   vi.mocked(api.stopScan).mockResolvedValue({ status: "stopping" });
   fireEvent.click(within(panel).getByRole("button", { name: "Stop" }));
-  await waitFor(() => expect(api.stopScan).toHaveBeenCalledTimes(2));
+  await waitFor(() => {
+    expect(api.stopScan).toHaveBeenCalledTimes(2);
+  });
 };
 
 const testCase13 = async (): Promise<void> => {
@@ -247,7 +257,9 @@ const testCase14 = async (): Promise<void> => {
   expect(screen.queryByLabelText("live progress")).toBeNull();
   fireEvent.click(await screen.findByRole("button", { name: /copy path:line/i }));
   expect(writeText).toHaveBeenCalledWith(expect.stringContaining("src/a.ts"));
-  await waitFor(() => expect(screen.getByRole("status")).toHaveProperty("textContent", "Copied"));
+  await waitFor(() => {
+    expect(screen.getByRole("status")).toHaveProperty("textContent", "Copied");
+  });
 };
 
 const testCase15 = async (): Promise<void> => {
@@ -255,9 +267,9 @@ const testCase15 = async (): Promise<void> => {
   vi.stubGlobal("navigator", { clipboard: { writeText } });
   renderDetail(makeApi(), { file: "src/a.ts" });
   fireEvent.click(await screen.findByRole("button", { name: /copy path:line/i }));
-  await waitFor(() =>
-    expect(screen.getByRole("status")).toHaveProperty("textContent", "Copy failed"),
-  );
+  await waitFor(() => {
+    expect(screen.getByRole("status")).toHaveProperty("textContent", "Copy failed");
+  });
 };
 
 describe("ScanDetailView", () => {

@@ -222,7 +222,9 @@ const cancelPauseTest = async (): Promise<void> => {
     },
   };
   const outcomePromise = runScan(BASE_CONFIG, deps);
-  await vi.waitFor(() => expect(timers.get()).toHaveLength(1));
+  await vi.waitFor(() => {
+    expect(timers.get()).toHaveLength(1);
+  });
   expect(timers.get().map((timer) => timer.ms)).toEqual([2000]);
   controller.abort();
   const outcome = await outcomePromise;

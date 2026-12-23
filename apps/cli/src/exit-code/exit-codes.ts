@@ -27,7 +27,11 @@ const stopRequested = createStateCell(false);
  * are dropped (see output-errors.ts). */
 export const isStopRequested = (): boolean => stopRequested.get();
 
-export const requestStop = (): void => stopRequested.set(true);
+export const requestStop = (): void => {
+  stopRequested.set(true);
+};
 
 /** @testOnly Test-only reset between cases. */
-export const clearStopRequest = (): void => stopRequested.set(false);
+export const clearStopRequest = (): void => {
+  stopRequested.set(false);
+};

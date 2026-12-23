@@ -303,7 +303,9 @@ describe("release archive cli build", () => {
   it("reports a non-Error failure as text", () => {
     const tmp = createTmp();
     exec.mockImplementation(() => {
-      throw "boom";
+      // Throws the reason as it is, not an Error.
+      AbortSignal.abort("boom").throwIfAborted();
+      return "";
     });
     const repo = join(tmp, "repo");
     mkdirSync(join(repo, "apps/cli"), { recursive: true });

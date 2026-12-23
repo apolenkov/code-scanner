@@ -38,7 +38,7 @@ export const writeBytes = (root: string, path: string, bytes: Buffer): void => {
 };
 
 /** Read-phase size cap the production pipeline defaults to (1 MiB). */
-export const MAX_FILE_BYTES = 1024 * 1024;
+export const MAX_FILE_BYTES = 1_048_576;
 
 export const stageText = async (
   root: string,

@@ -86,7 +86,7 @@ describe("retry ignores body ossTools", () => {
       getScan: () => scan,
       manifest: () => [{ path: "a.ts" }],
     } as unknown as Parameters<typeof assertStreamRequest>[0]["store"];
-    expect(() =>
+    expect(() => {
       assertStreamRequest({
         store: store,
         scanId: "s1",
@@ -94,8 +94,8 @@ describe("retry ignores body ossTools", () => {
         runs: [],
         request: { detectorId: "oss", ossTools: ["fio"] },
         mode: "retry",
-      }),
-    ).toThrow(expect.objectContaining({ code: "invalid-request" }));
+      });
+    }).toThrow(expect.objectContaining({ code: "invalid-request" }));
   });
 });
 
@@ -107,7 +107,7 @@ function assertTerminalTailAccepted(
   store.finishScan("s1", status, undefined, 2);
   const scan = store.getScan("s1");
   if (scan === undefined) throw new Error("expected scan");
-  expect(() =>
+  expect(() => {
     assertStreamRequest({
       store: store,
       scanId: "s1",
@@ -115,6 +115,6 @@ function assertTerminalTailAccepted(
       runs: store.scanRuns("s1"),
       request: { detectorId: "agw" },
       mode: "retry",
-    }),
-  ).not.toThrow();
+    });
+  }).not.toThrow();
 }

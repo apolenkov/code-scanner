@@ -28,15 +28,21 @@ const testCase1 = (): void => {
   try {
     const applyHit = vi.fn();
     const { result } = renderHook(() => useTypeAhead(rowsOf(), applyHit));
-    act(() => result.current.advance("a", 0));
+    act(() => {
+      result.current.advance("a", 0);
+    });
     act(() => {
       vi.advanceTimersByTime(400);
     });
-    act(() => result.current.advance("a", 1));
+    act(() => {
+      result.current.advance("a", 1);
+    });
     act(() => {
       vi.advanceTimersByTime(200);
     });
-    act(() => result.current.advance("b", 2));
+    act(() => {
+      result.current.advance("b", 2);
+    });
     expect(applyHit.mock.calls.at(-1)?.[0]).toBe("ab-one.ts");
   } finally {
     vi.useRealTimers();
@@ -48,11 +54,15 @@ const testCase2 = (): void => {
   try {
     const applyHit = vi.fn();
     const { result } = renderHook(() => useTypeAhead(rowsOf(), applyHit));
-    act(() => result.current.advance("a", 0));
+    act(() => {
+      result.current.advance("a", 0);
+    });
     act(() => {
       vi.advanceTimersByTime(500);
     });
-    act(() => result.current.advance("b", 1));
+    act(() => {
+      result.current.advance("b", 1);
+    });
     expect(applyHit.mock.calls.at(-1)?.[0]).toBe("b-four.ts");
   } finally {
     vi.useRealTimers();

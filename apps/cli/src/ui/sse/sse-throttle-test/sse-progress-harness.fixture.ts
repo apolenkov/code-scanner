@@ -8,6 +8,8 @@ import { createMutableMap, type MutableMap } from "../../lifecycle/mutable-colle
 import type { UiRouteContext } from "../../resume/routes.js";
 import { createUiScanDeps } from "../../scan-deps/scan-deps.js";
 
+const TOTAL_FILES = 1000;
+
 export interface ProgressHarness {
   readonly job: LocalJob;
   readonly ctx: UiRouteContext;
@@ -61,8 +63,8 @@ const progressEmitterFor = (job: LocalJob): ((done: number) => void) => {
   return (done) => {
     deps.onProgress?.({
       done,
-      total: 1000,
-      pending: 1000 - done,
+      total: TOTAL_FILES,
+      pending: TOTAL_FILES - done,
       perStream: { oss: { checked: done, skipped: 0, errors: 0 } },
       phase: "scan",
     } as never);

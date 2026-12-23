@@ -19,14 +19,14 @@ const recordGroupMethod =
     group: GroupCompleted,
     o: { readonly owner?: string; readonly runId?: number } = {},
   ): void => {
-    inWriteTransaction(ctx.db, () =>
+    inWriteTransaction(ctx.db, () => {
       fencedRecordGroup(ctx, {
         scanId,
         group,
         owner: o.owner,
         runId: o.runId,
-      }),
-    );
+      });
+    });
   };
 
 const recordReadVerdictsMethod =

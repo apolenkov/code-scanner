@@ -176,7 +176,9 @@ const listen = (server: Server, port: number): Promise<void> =>
           : error,
       );
     });
-    server.listen(port, LOOPBACK_HOST, () => resolveListen());
+    server.listen(port, LOOPBACK_HOST, () => {
+      resolveListen();
+    });
   });
 
 const closeServer = (server: Server): Promise<void> =>

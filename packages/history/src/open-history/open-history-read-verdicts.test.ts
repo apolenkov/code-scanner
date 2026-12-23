@@ -328,9 +328,9 @@ const flaggedThenSkipTest = (): void => {
 
 const runUnknownScan = (): void => {
   const store = openStore(dbPathIn(tempDir()));
-  expect(() => store.recordReadVerdicts("ghost", [readSkipped("x.ts", "symlink")])).toThrow(
-    /unknown scan/,
-  );
+  expect(() => {
+    store.recordReadVerdicts("ghost", [readSkipped("x.ts", "symlink")]);
+  }).toThrow(/unknown scan/);
 };
 
 const unknownScanTest = (): void => {

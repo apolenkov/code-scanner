@@ -198,9 +198,12 @@ describe("parent-symlink drift protection", () => {
     await rm(join(repo, "nested"), { recursive: true, force: true });
     await symlink(outside, join(repo, "nested"), "dir");
     await manager.addStream(id, { detectorId: "pi", acknowledgeDrift: true });
-    await vi.waitFor(() => expect(store.scanRuns(id)[1]?.status).toBe("completed"), {
-      timeout: 5000,
-    });
+    await vi.waitFor(
+      () => {
+        expect(store.scanRuns(id)[1]?.status).toBe("completed");
+      },
+      { timeout: 5000 },
+    );
     expect(receivedText).not.toContain(EXTERNAL_CONTENT);
   });
 });
@@ -208,21 +211,25 @@ describe("parent-symlink drift protection", () => {
 describe("concurrent add-stream confirmations", () => {
   it("admits exactly one of two concurrent add-stream confirmations for the same stream", async () => {
     const { historyPath, repo, store } = await createRepo();
-    const manager = createUiRunManager({
-      ...baseManagerOptions(store, historyPath),
-      ...manifestHarness(),
-    });
+    const options = { ...baseManagerOptions(store, historyPath), ...manifestHarness() };
+    const manager = createUiRunManager(options);
     const { id } = await manager.start({ targetDir: repo, streams: ["agw"] });
-    await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"), {
-      timeout: 5000,
-    });
+    await vi.waitFor(
+      () => {
+        expect(store.getScan(id)?.status).toBe("completed");
+      },
+      { timeout: 5000 },
+    );
     const outcomes = await Promise.allSettled([
       manager.addStream(id, { detectorId: "pi" }),
       manager.addStream(id, { detectorId: "pi" }),
     ]);
-    await vi.waitFor(() => expect(store.scanRuns(id)[1]?.status).toBe("completed"), {
-      timeout: 5000,
-    });
+    await vi.waitFor(
+      () => {
+        expect(store.scanRuns(id)[1]?.status).toBe("completed");
+      },
+      { timeout: 5000 },
+    );
     expect(outcomes.filter((o) => o.status === "fulfilled")).toHaveLength(1);
     const rejected = outcomes.filter((o) => o.status === "rejected");
     expect(rejected).toHaveLength(1);

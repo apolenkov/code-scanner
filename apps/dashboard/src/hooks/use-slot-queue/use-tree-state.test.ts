@@ -52,11 +52,11 @@ const testCase4 = (): void => {
   });
   const { result } = renderHook(() => useTreeState({ scanId: "s-broken", root: BASIC() }));
   expect(result.current.open.has("src")).toBe(true);
-  expect(() =>
+  expect(() => {
     act(() => {
       result.current.toggle("src");
-    }),
-  ).not.toThrow();
+    });
+  }).not.toThrow();
   expect(result.current.open.has("src")).toBe(false);
 };
 

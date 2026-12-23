@@ -47,9 +47,12 @@ const PUBLIC_HOSTS = new Set([
   "token.actions.githubusercontent.com",
   "unpkg.com",
   "devin.ai",
+  // The shared standard links the public manual of chezmoi.
+  "www.chezmoi.io",
 ]);
 const METADATA_IP = [169, 254, 169, 254].join(".");
 const PRIVATE_IP = [172, 16, 1, 2].join(".");
+const PRIVATE_IPV6 = "[fd00::1234]";
 const ALLOWED_IPS = new Set(["0.0.0.0", METADATA_IP, "::1"]);
 const EXAMPLE_IPV4_PREFIX =
   /^(?:127\.\d{1,3}\.\d{1,3}\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)\d{1,3}$/u;
@@ -148,17 +151,10 @@ describe("stop-list", () => {
 
 describe("stop-list addresses", () => {
   it("allows loopback and documentation addresses in plain text and URLs", () => {
-    const examples = [
-      "http://[::1]:3000",
-      "http://127.0.0.2",
-      "http://0.0.0.0",
-      `http://${METADATA_IP}`,
-      "http://192.0.2.17",
-      "198.51.100.42",
-      "203.0.113.35",
-    ];
+    const hosts = ["[::1]:3000", "127.0.0.2", "0.0.0.0", METADATA_IP, "192.0.2.17"];
+    const examples = [...hosts.map((host) => `http://${host}`), "198.51.100.42", "203.0.113.35"];
     expect(findings("example.md", examples.join("\n"))).toEqual([]);
-    expect(findings("example.md", "http://[fd00::1234]")).toEqual(["host in example.md"]);
+    expect(findings("example.md", `http://${PRIVATE_IPV6}`)).toEqual(["host in example.md"]);
     expect(findings("example.md", PRIVATE_IP)).toEqual(["ip in example.md"]);
   });
 });

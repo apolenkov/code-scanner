@@ -26,7 +26,9 @@ export const BrowserDialog = ({
       api={api}
       initialPath={url.path}
       recentTargets={recentTargets}
-      onSelect={(path: string) => setUrl({ path }, "replace")}
+      onSelect={(path: string) => {
+        setUrl({ path }, "replace");
+      }}
       onClose={onClose}
     />
   ) : null;

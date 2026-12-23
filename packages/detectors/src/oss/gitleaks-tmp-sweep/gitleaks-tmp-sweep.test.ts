@@ -150,7 +150,9 @@ describe("sweepStaleTempDirs: removing registered dirs and retrying on forced ex
     expect(existsSync(second)).toBe(false);
     expect(existsSync(unrelated)).toBe(true);
     // The registry is empty afterwards: a repeat call is a harmless no-op.
-    expect(() => removeLiveTempDirsSync()).not.toThrow();
+    expect(() => {
+      removeLiveTempDirsSync();
+    }).not.toThrow();
   });
 
   it("retries a transient removal failure on the forced-exit path", () => {

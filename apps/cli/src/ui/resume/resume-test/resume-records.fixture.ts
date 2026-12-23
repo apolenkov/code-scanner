@@ -12,6 +12,8 @@ import { TEST_PI_PROVIDER } from "../../../pi/provider.fixture.js";
 import type { RequestFingerprint } from "../../../preflight/request-fingerprint.js";
 import type { ResolvedInput } from "../../../scan-command/scan-input.js";
 
+const GITLEAKS_STREAM = "oss:gitleaks";
+
 export const request: ScanRequestSnapshot = {
   v: 1,
   streams: ["agw", "oss"],
@@ -56,7 +58,7 @@ export const streamRun = (overrides: Partial<ScanRunRecord> = {}): ScanRunRecord
   id: 4,
   scanId: "scan-1",
   kind: "stream",
-  streamKey: "oss:gitleaks",
+  streamKey: GITLEAKS_STREAM,
   detectorFp: "oss@0.1.0+gl:abc",
   inputFp: "stream-fp",
   status: "stopped-manual",
@@ -141,12 +143,12 @@ export const coverageCases: readonly CoverageCase[] = [
   {
     baseline: [],
     completed: ["oss:fio"],
-    requested: "oss:gitleaks",
+    requested: GITLEAKS_STREAM,
     covered: false,
   },
   {
     baseline: [],
-    completed: ["oss:fio", "oss:gitleaks"],
+    completed: ["oss:fio", GITLEAKS_STREAM],
     requested: "oss",
     covered: true,
   },
@@ -161,6 +163,6 @@ export const coverageCases: readonly CoverageCase[] = [
 
 export const subsetToolsOf = (requested: string): readonly OssTool[] | undefined => {
   if (requested === "oss:fio") return ["fio"];
-  if (requested === "oss:gitleaks") return ["gitleaks"];
+  if (requested === GITLEAKS_STREAM) return ["gitleaks"];
   return undefined;
 };

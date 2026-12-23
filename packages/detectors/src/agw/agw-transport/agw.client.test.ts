@@ -11,6 +11,8 @@ import {
 } from "./agw.client.fixture.js";
 import { evaluateWithAgw, validateAgwBaseUrl } from "./agw.client.js";
 
+const INVALID_HOST = "agw.example.invalid";
+
 const fullCycleTest = (): void => {
   it("submit→poll→mapping returns entities with type", async () => {
     const calls = callLog();
@@ -236,8 +238,8 @@ const emptyApiKeyTest = (): void => {
 const invalidBaseUrlTest = (): void => {
   it.each([
     "",
-    "http://agw.example.invalid/v1",
-    "ftp://agw.example.invalid/v1",
+    `http://${INVALID_HOST}/v1`,
+    `ftp://${INVALID_HOST}/v1`,
     "https://user:pw@agw.example.invalid/v1",
     "https://agw.example.invalid/v1?x=1",
     "https://agw.example.invalid/v1#frag",

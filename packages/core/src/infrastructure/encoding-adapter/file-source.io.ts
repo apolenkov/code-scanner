@@ -233,6 +233,18 @@ const pinLeafStat = async (
   return walkComponent(componentPaths, 0, deps);
 };
 
+/** Canonical containment of the resolved leaf: a symlinked component that
+ * raced in after the walk still cannot escape the root undetected. */
+const escapeFailure = async (
+  rootPath: string,
+  absRealPath: string,
+  deps: FileSourceDeps,
+): Promise<ReadBufferFailure | undefined> => {
+  const outcome = await attempt(() => deps.realpath(absRealPath), FILE_STAT_FAILED);
+  if (!outcome.ok) return accessFailure(outcome.error);
+  return isWithinRoot(rootPath, outcome.value) ? undefined : { ok: false, reason: "symlink" };
+};
+
 /** Lexical + canonical containment and the component walk: returns the
  * verified original path and its pinned leaf stat, or a failure. */
 const resolveRootedFilePath = async (
@@ -258,16 +270,10 @@ const resolveRootedFilePath = async (
     return pinnedOutcome;
   }
 
-  // Canonical containment of the resolved leaf: a symlinked component that
-  // raced in after the walk still cannot escape the root undetected.
-  const fileOutcome = await attempt(() => deps.realpath(absRealPath), FILE_STAT_FAILED);
-  if (!fileOutcome.ok) {
-    return accessFailure(fileOutcome.error);
+  const escaped = await escapeFailure(rootPath, absRealPath, deps);
+  if (escaped !== undefined) {
+    return escaped;
   }
-  if (!isWithinRoot(rootPath, fileOutcome.value)) {
-    return { ok: false, reason: "symlink" };
-  }
-
   return { ok: true, absPath: absRealPath, pinned: pinnedOutcome.pinned };
 };
 

@@ -248,7 +248,9 @@ const abortedScanTest = async (): Promise<void> => {
   const aborted = await scanOss({
     ...depsFor(new Map([["a.ts", { text: "a" }]]), [aborting]),
     signal: controller.signal,
-    onGroupCompleted: (group) => completed.add(group),
+    onGroupCompleted: (group) => {
+      completed.add(group);
+    },
   });
   expect(aborted.status).toBe("stopped-manual");
   expect(aborted.files).toEqual([
@@ -362,7 +364,9 @@ describe("deterministic ordering", () => {
       { ...BASE_CONFIG, streams: ["oss"] },
       {
         ...depsFor(files, [detectorStub("oss", () => okResult([]))]),
-        onGroupCompleted: (g) => completed.add(g),
+        onGroupCompleted: (g) => {
+          completed.add(g);
+        },
       },
     );
     expect(completed.items()[0]?.scan.group.canonical.path).toBe("Z.ts");

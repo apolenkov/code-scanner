@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 
+import { STREAM_START_DELAY_MS } from "../../../test-utils/async-fixture/test-values.fixture.js";
 import type { RawResponse } from "../../../test-utils/ui-api/ui-server.fixture.js";
 import type { ContractScanTimes } from "./read-api-history.fixture.js";
 
@@ -62,7 +63,9 @@ export const expectContractScanReport = (
     ["scan", "stopped-deadline"],
     ["stream", "completed"],
   ]);
-  expect(detail.addedStreams).toEqual([{ detectorId: "oss", at: context.finishedAt + 1000 }]);
+  expect(detail.addedStreams).toEqual([
+    { detectorId: "oss", at: context.finishedAt + STREAM_START_DELAY_MS },
+  ]);
   expect(detail.activeJob).toBeNull();
   expect(detail.staleFindings).toBe(0);
   expect(context.response.body).not.toContain("SENSITIVE_");

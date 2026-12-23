@@ -24,14 +24,14 @@
 (pull request, PR) в `github.com/apolenkov/code-scanner`. CI — GitHub Actions
 (ADR 0026), все workflow запускаются только вручную. `ci.yml`
 (`gh workflow run ci.yml`) проверяет Gitleaks по дереву и всей истории,
-`pnpm audit`, форматирование, линтер, типы, `layers`, `copies`, `spec:check`,
+`pnpm audit`, форматирование, линтер, `ls-lint`, `spell`, типы, `layers`, `copies`, `spec:check`,
 `repo:lint`, `docs:links`, сборку, smoke собранного CLI и `test:ci`.
 Мутационные тесты (`.github/workflows/mutation.yml`) идут по ручному запуску
 (`gh workflow run mutation.yml`) и в полном локальном наборе. Релизный архив
 собирается локально.
 
 Полный набор перед слиянием — `pnpm check:full` (Gitleaks по дереву и
-истории, commitlint, audit, форматирование, линтер, типы, `layers`, `copies`,
+истории, commitlint, audit, форматирование, линтер, `ls-lint`, `spell`, типы, `layers`, `copies`,
 OpenSpec, `repo:lint`, сборка, smoke CLI, тесты с покрытием, mutation, ссылки,
 диаграммы, scale-smoke). Нужны Gitleaks, lychee и headless-браузер; установка —
 `pnpm exec puppeteer browsers install chrome-headless-shell` (или
@@ -65,25 +65,28 @@ CI не собирает и не публикует архив и контрол
 `pnpm install` ставит хуки lefthook (скрипт `prepare`, конфигурация `lefthook.yml`):
 
 - pre-commit — `gitleaks`, `prettier --check`, оба прохода ESLint и `cspell`
-  только по проиндексированным изменениям; `typecheck` — в отправке ветки;
+  по проиндексированным изменениям, `ls-lint` и типы пакетов, которых касается
+  правка, вместе с зависимыми от них;
 - commit-msg — commitlint (`commitlint.config.ts`): Conventional Commits
   (плюс `merge:` и `Merge branch …`), scope из списка, заголовок до 100 знаков;
-- pre-push — `pnpm check:push`. Обычная ветка проверяет изменённые файлы
-  (формат, ESLint, spell), типы и тесты затронутых пакетов и зависимых от них,
-  секреты и commitlint новых коммитов `origin/main..HEAD`. Тесты изменённых
+- pre-push — статические проверки всего репозитория по именам скриптов
+  (`standards:verify`, `ls-lint`, `format`, `spell`, `copies`, `layers`,
+  `unused`, `typecheck`, `lint`), затем `pnpm check:push`. Обычная ветка
+  проверяет тесты затронутых пакетов и зависимых от них, секреты и commitlint
+  новых коммитов `origin/main..HEAD`. Тесты изменённых
   пакетов идут через `--changed origin/main`, тесты и помощники, открывающие
   файлы напрямую, — при любой правке пакета; зависимые пакеты проходят тесты
   целиком.
 
 Набор отправки с печатной причиной включается при push в `main`, отсутствии
 `origin/main`, сбое отбора и пути вне `src/**` пакетов (настройки, lock-файл,
-`tools/`, хуки, корневые файлы, документация, OpenSpec). Хук должен укладываться в минуту,
-поэтому набор отправки — это шаги полного набора параллельно, без mutation и без ESLint по всему
-репозиторию. Их проверяет `pnpm check:full` (`--full`), обязательный перед слиянием. Перед отправкой дерево и индекс должны совпадать с
+`tools/`, хуки, корневые файлы, документация, OpenSpec). Набор отправки — это шаги полного набора параллельно, без mutation и без
+статических проверок, которые хук уже выполнил. Mutation проверяет `pnpm check:full`
+(`--full`), обязательный перед слиянием. Перед отправкой дерево и индекс должны совпадать с
 `HEAD` по отслеживаемым файлам, а неотслеживаемых исходников в пакетах быть не
 должно; иначе хук останавливается со списком. Без `origin/main` commitlint проверяет последний
 коммит. Отправляемый коммит должен совпадать с `HEAD` (теги
-разыменовываются); push только удалений проверок не требует. Пропусков по `CI`
+разыменовываются); push только удалений проходит одни статические проверки. Пропусков по `CI`
 или переменным агента нет.
 
 Хуки ставятся в общий каталог git и работают во всех рабочих деревьях
@@ -106,8 +109,8 @@ CI не собирает и не публикует архив и контрол
 
 `pnpm lint` запускает ESLint со строгим стандартом TypeScript
 (`strictTypeChecked`, `stylisticTypeChecked`, плагины `functional`, `sonarjs`,
-`simple-import-sort`, `project-structure`), проход с `--no-inline-config`,
-`ls-lint` и проверку дерева папок. Внутри функций разрешены циклы, `let` и
+`simple-import-sort`, `project-structure`), проход с `--no-inline-config` и
+проверку дерева папок. Имена файлов проверяет `pnpm ls-lint`. Внутри функций разрешены циклы, `let` и
 изменение локальных массивов, `Map` и `Set`; `functional/no-loop-statements`
 и `functional/immutable-data` не включены, `functional/no-let` включён с
 `allowInFunctions: true`. Запрещены `let` и `var` на верхнем уровне модуля,
@@ -131,7 +134,7 @@ CI не собирает и не публикует архив и контрол
   нарушения исправляются переносом файлов.
 - **Слои и проверки**: `pnpm layers` (dependency-cruiser и границы ESLint),
   `pnpm unused` (knip), `pnpm copies` (jscpd; файлы `*.test.ts` и `*.fixture.ts`
-  исключены в `.jscpd.json`, повторы в рабочем коде запрещены). Единый
+  исключены в самом скрипте, повторы в рабочем коде запрещены). Единый
   локальный гейт — `pnpm check`.
 
 - **Код — только English**: идентификаторы, комментарии, сообщения

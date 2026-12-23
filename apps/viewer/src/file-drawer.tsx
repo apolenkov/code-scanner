@@ -129,18 +129,16 @@ interface FileDrawerProps {
 }
 
 /** Per-file detail drawer used by both the portable report and dashboard. */
-export const FileDrawer = ({
-  file,
-  findings,
-  excerptMode,
-  onClose,
-}: FileDrawerProps): React.JSX.Element => {
+export const FileDrawer = (props: FileDrawerProps): React.JSX.Element => {
+  const { file, findings, excerptMode, onClose } = props;
   const ref = useDrawerFocus(file.path);
   return (
     <aside
       ref={ref}
       tabIndex={-1}
-      onKeyDown={(event) => handleDrawerKeyDown(event, onClose)}
+      onKeyDown={(event) => {
+        handleDrawerKeyDown(event, onClose);
+      }}
       aria-label={`findings for ${file.path}`}
       className="border-t border-zinc-800 px-4 py-3 scroll-mt-16"
     >

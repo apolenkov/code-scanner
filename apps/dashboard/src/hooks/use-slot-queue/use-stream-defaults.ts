@@ -234,7 +234,9 @@ const applyExplicitSelection = (
     options,
     ossTools: deps.ossTools,
     didCorrect,
-    setDidCorrect: (next) => deps.setState((current) => ({ ...current, didCorrect: next })),
+    setDidCorrect: (next) => {
+      deps.setState((current) => ({ ...current, didCorrect: next }));
+    },
     setDeselected: deps.setDeselected,
     setUrl: deps.setUrl,
     setOssTools: deps.setOssTools,

@@ -150,7 +150,9 @@ export const subscribeToForeignRun = (input: SubscribeForeignRunInput): (() => v
     active: true,
     lastSnapshot: progressChangeKey(initial),
   });
-  const timer = setInterval(() => pollForeignRun(input, state, timer), pollIntervalMs);
+  const timer = setInterval(() => {
+    pollForeignRun(input, state, timer);
+  }, pollIntervalMs);
   timer.unref();
   return () => {
     if (state.get().active) {

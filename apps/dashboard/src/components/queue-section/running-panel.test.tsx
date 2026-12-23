@@ -330,7 +330,9 @@ const testCase8 = async (): Promise<void> => {
       }),
     );
   });
-  await waitFor(() => expect(screen.queryByText(/stalled/)).toBeNull());
+  await waitFor(() => {
+    expect(screen.queryByText(/stalled/)).toBeNull();
+  });
 };
 
 const testCase9 = async (): Promise<void> => {

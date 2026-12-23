@@ -8,7 +8,7 @@ const testCase1 = (): void => {
   const setUrl = vi.fn();
   const setOssTools = vi.fn();
 
-  renderHook(() =>
+  renderHook(() => {
     useResumePrefill({
       resources: {
         resume: {
@@ -19,8 +19,8 @@ const testCase1 = (): void => {
       url: { ...makeDefaultUrlState(), resume: "resume-1" },
       setUrl,
       setOssTools,
-    }),
-  );
+    });
+  });
 
   // The option list is only needed for the OSS-tools default: a failed or
   // never-settling request must not swallow the path/streams prefill.

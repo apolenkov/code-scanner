@@ -1,25 +1,11 @@
-# Naming gate for code and tooling trees only: files and folders are kebab-case,
-# tests use the *.test.ts / *.test.tsx suffix. Deliberately not covered:
-# examples/ (fixtures carry non-kebab, Cyrillic and Greek names on purpose),
-# docs/ and openspec/ (prose trees; OpenSpec fixes its own layout), root
-# *.md (conventional UPPERCASE names such as README.md) and non-TS assets
-# such as LICENSE.
-ls:
-  "{apps,packages,eslint-config,tools}/**/*":
-    .dir: kebab-case
-    .ts: kebab-case
-    .tsx: kebab-case
-    .test.ts: kebab-case
-    .test.tsx: kebab-case
-    .json: kebab-case
-    .md: kebab-case
+# Names of this repository; the shared part is standards/ls-lint.yml.
+ls: {}
 
 # Dependencies and generated build and coverage files have external names.
 ignore:
   # Listed one level deep on purpose: a `**` pattern makes ls-lint walk every dependency tree (18 s).
-  - node_modules
   - "{apps,packages}/*/node_modules"
-  - eslint-config/node_modules
-  - tools/node_modules
   - "{apps,packages}/*/dist"
   - "{apps,packages}/*/coverage"
+  # The command line names this file in its messages, so its name is a part of the program output.
+  - ONBOARDING.md

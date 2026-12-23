@@ -134,14 +134,18 @@ describe("persistent UI queue cross-manager sharing", { timeout: 30_000 }, () =>
       const id = queuedId(await f.manager.queue.submit(requestFor(f.repo)));
       expect(other.manager.queue.snapshot().items[0]?.ticketId).toBe(id);
       foreign.releaseRun("owner");
-      await vi.waitFor(() =>
-        expect(f.manager.queue.ticket(id)).toMatchObject({ state: "started" }),
-      );
+      await vi.waitFor(() => {
+        expect(f.manager.queue.ticket(id)).toMatchObject({ state: "started" });
+      });
       expect(other.manager.queue.ticket(id)).toEqual(f.manager.queue.ticket(id));
       expect(f.store.listScans({ limit: 10, offset: 0 })).toHaveLength(1);
-      await vi.waitFor(() => expect(f.waiting).toHaveLength(1));
+      await vi.waitFor(() => {
+        expect(f.waiting).toHaveLength(1);
+      });
       f.waiting[0]?.();
-      await vi.waitFor(() => expect(f.store.currentRun()).toBeUndefined());
+      await vi.waitFor(() => {
+        expect(f.store.currentRun()).toBeUndefined();
+      });
       await new Promise((resolve) => setTimeout(resolve, 75));
       expect(f.store.listScans({ limit: 10, offset: 0 })).toHaveLength(1);
     } finally {
@@ -163,7 +167,9 @@ describe("persistent UI queue foreign cancellation", { timeout: 30_000 }, () => 
       await preflight.entered;
       other.manager.queue.cancel(id);
       preflight.release();
-      await vi.waitFor(() => expect(f.store.currentRun()).toBeUndefined());
+      await vi.waitFor(() => {
+        expect(f.store.currentRun()).toBeUndefined();
+      });
       expect(f.manager.queue.ticket(id)).toEqual({ state: "cancelled" });
       expect(f.store.listScans({ limit: 10, offset: 0 })).toHaveLength(0);
     } finally {
@@ -203,7 +209,9 @@ const gatedPreflight = () => {
   const gate = Promise.withResolvers<undefined>();
   return {
     entered: entered.promise,
-    release: () => gate.resolve(undefined),
+    release: () => {
+      gate.resolve(undefined);
+    },
     deps: {
       exec: async () => {
         entered.resolve(undefined);
@@ -311,18 +319,20 @@ const expectRestoredTicketsStart = async (
   restored: RestoredQueue,
   ids: readonly string[],
 ): Promise<void> => {
-  await vi.waitFor(() =>
+  await vi.waitFor(() => {
     expect(restored.manager.queue.ticket(ids[0] ?? "")).toMatchObject({
       state: "started",
-    }),
-  );
-  await vi.waitFor(() => expect(f.waiting).toHaveLength(1));
+    });
+  });
+  await vi.waitFor(() => {
+    expect(f.waiting).toHaveLength(1);
+  });
   f.waiting[0]?.();
-  await vi.waitFor(() =>
+  await vi.waitFor(() => {
     expect(restored.manager.queue.ticket(ids[1] ?? "")).toMatchObject({
       state: "started",
-    }),
-  );
+    });
+  });
   expect(restored.store.listScans({ limit: 10, offset: 0 })).toHaveLength(2);
 };
 
@@ -338,15 +348,15 @@ const expectMissingFailedAndValidStarts = async (
   missing: string,
   valid: string,
 ): Promise<void> => {
-  await vi.waitFor(() =>
+  await vi.waitFor(() => {
     expect(restored.manager.queue.ticket(missing)).toMatchObject({
       state: "failed",
       error: { code: "preflight-failed" },
-    }),
-  );
-  await vi.waitFor(() =>
+    });
+  });
+  await vi.waitFor(() => {
     expect(restored.manager.queue.ticket(valid)).toMatchObject({
       state: "started",
-    }),
-  );
+    });
+  });
 };

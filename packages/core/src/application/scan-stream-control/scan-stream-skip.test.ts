@@ -122,7 +122,14 @@ describe("stream skip", () => {
 const waitForAbort = (signal: AbortSignal): Promise<void> =>
   new Promise((resolve) => {
     if (signal.aborted) resolve();
-    else signal.addEventListener("abort", () => resolve(), { once: true });
+    else
+      signal.addEventListener(
+        "abort",
+        () => {
+          resolve();
+        },
+        { once: true },
+      );
   });
 
 const gatedOss = (
@@ -154,7 +161,9 @@ const inFlightAbortTest = async (): Promise<void> => {
       signalFor: (id) => (id === "oss" ? streamCtl.signal : undefined),
     },
   });
-  await vi.waitFor(() => expect(ossCalls.items()).toHaveLength(1));
+  await vi.waitFor(() => {
+    expect(ossCalls.items()).toHaveLength(1);
+  });
   streamCtl.abort();
   ossGate.resolve(undefined);
   const outcome = await outcomePromise;

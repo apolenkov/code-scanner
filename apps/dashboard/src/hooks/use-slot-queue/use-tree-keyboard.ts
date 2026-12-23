@@ -190,7 +190,9 @@ const dispatchKey = (args: DispatchArgs): boolean => {
 };
 
 export const useTreeKeyboard = (deps: TreeKeyboardDeps): TreeKeyboard => {
-  const ahead = useTypeAhead(deps.rows, (hit: string) => applyHit(deps, hit));
+  const ahead = useTypeAhead(deps.rows, (hit: string) => {
+    applyHit(deps, hit);
+  });
 
   const onKeyDown = (event: React.KeyboardEvent): void => {
     const index = rowIndexOf(deps.rows, targetKeyOf(event, deps.activeKey));

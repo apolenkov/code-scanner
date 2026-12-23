@@ -136,6 +136,13 @@ export interface SarifInput {
   readonly pi: PiReportData;
 }
 
+const sarifRules = () =>
+  FINDING_KINDS.map((kind) => ({
+    id: kind,
+    name: KIND_TITLES[kind],
+    shortDescription: { text: KIND_TITLES[kind] },
+  }));
+
 const buildSarifDocument = (input: SarifInput) => ({
   $schema: SARIF_SCHEMA,
   version: SARIF_VERSION,
@@ -146,11 +153,7 @@ const buildSarifDocument = (input: SarifInput) => ({
           name: TOOL_NAME,
           version: input.toolVersion ?? TOOL_VERSION,
           informationUri: "https://devin.ai",
-          rules: FINDING_KINDS.map((kind) => ({
-            id: kind,
-            name: KIND_TITLES[kind],
-            shortDescription: { text: KIND_TITLES[kind] },
-          })),
+          rules: sarifRules(),
         },
       },
       // One result per finding×path — a fused finding that spans a dedup

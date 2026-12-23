@@ -150,9 +150,8 @@ const testCase7 = (): void => {
   expect(container.textContent).not.toContain("line text 20");
 };
 
-const testCase8 = async (): Promise<void> => {
-  const { api, context } = apiWithLines();
-  const { container } = render(
+const renderTwoHighFindings = (api: ReturnType<typeof apiWithLines>["api"]) =>
+  render(
     <FileInspector
       path="src/a.ts"
       findings={[
@@ -166,17 +165,27 @@ const testCase8 = async (): Promise<void> => {
       headSha="a1b2c3d"
     />,
   );
+
+const testCase8 = async (): Promise<void> => {
+  const { api, context } = apiWithLines();
+  const { container } = renderTwoHighFindings(api);
   const [first] = summaries(container);
   first?.focus();
   fireEvent.keyDown(first ?? document.body, { key: "c", ctrlKey: true });
   expect(context).not.toHaveBeenCalled();
   fireEvent.keyDown(first ?? document.body, { key: "c" });
-  await waitFor(() => expect(screen.getByText(/may contain a live secret/)).toBeDefined());
+  await waitFor(() => {
+    expect(screen.getByText(/may contain a live secret/)).toBeDefined();
+  });
   expect(context).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Show line" }));
-  await waitFor(() => expect(context).toHaveBeenCalledTimes(1));
+  await waitFor(() => {
+    expect(context).toHaveBeenCalledTimes(1);
+  });
   expect(context).toHaveBeenCalledWith("s1", "src/a.ts", { line: 10 });
-  await waitFor(() => expect(screen.getByText("line text 10")).toBeDefined());
+  await waitFor(() => {
+    expect(screen.getByText("line text 10")).toBeDefined();
+  });
 };
 
 const testCase9 = async (): Promise<void> => {
@@ -192,14 +201,16 @@ const testCase9 = async (): Promise<void> => {
       headSha="a1b2c3d"
     />,
   );
-  await waitFor(() => expect(screen.getByText("line text 10")).toBeDefined());
+  await waitFor(() => {
+    expect(screen.getByText("line text 10")).toBeDefined();
+  });
   expect(context).toHaveBeenCalledTimes(1);
   fireEvent.keyDown(screen.getByRole("button", { name: "Hide context" }), {
     key: "Escape",
   });
-  await waitFor(() =>
-    expect(screen.getByRole("button", { name: "Show in context" })).toBeDefined(),
-  );
+  await waitFor(() => {
+    expect(screen.getByRole("button", { name: "Show in context" })).toBeDefined();
+  });
   expect(screen.queryByText("line text 10")).toBeNull();
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(screen.queryByText("line text 10")).toBeNull();
@@ -221,10 +232,14 @@ const testCase10 = async (): Promise<void> => {
   );
   fireEvent.click(screen.getByRole("button", { name: "Show in context" }));
   fireEvent.click(screen.getByRole("button", { name: "Show line" }));
-  await waitFor(() => expect(screen.getByText("line text 10")).toBeDefined());
+  await waitFor(() => {
+    expect(screen.getByText("line text 10")).toBeDefined();
+  });
   const hide = screen.getByRole("button", { name: "Hide context" });
   fireEvent.keyDown(hide, { key: "Escape" });
-  await waitFor(() => expect(screen.queryByText("line text 10")).toBeNull());
+  await waitFor(() => {
+    expect(screen.queryByText("line text 10")).toBeNull();
+  });
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Show in context" }));
   expect(container.querySelector("[data-finding-card]")).toBeDefined();
 };

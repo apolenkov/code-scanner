@@ -292,6 +292,13 @@ const scanFile = async (input: DetectorInput, deps: OssScanDeps): Promise<Detect
   return engineResult({ gitleaksResult, fioResult, paths, version: deps.version });
 };
 
+/** "+gl:missing" is a sentinel, not a digest: it records "gitleaks was
+ * selected but absent" and flips to the real sha256 when a binary
+ * appears — a resume fingerprint then rejects the drift instead of
+ * silently resuming against a different coverage. */
+const versionWithGitleaks = (sha256: string | undefined): string =>
+  `${OSS_DETECTOR_VERSION}+gl:${sha256 ?? "missing"}`;
+
 /**
  * Creates the oss detector. `workerCount:0` — in-process FIO
  * (tests/debug); otherwise a worker_threads pool. close() is mandatory
@@ -300,24 +307,17 @@ const scanFile = async (input: DetectorInput, deps: OssScanDeps): Promise<Detect
 export const createOssDetector = (options: OssDetectorOptions): OssDetector => {
   const tools = resolveOssTools(options.tools);
   const useGitleaks = tools.has("gitleaks");
-  const useFio = tools.has("fio");
   // The binary probe runs at construction (the preflight boundary): PATH
   // → realpath → sha256 once, then every scan spawns that pinned path.
   // fio-only skips the probe entirely — it never touches the binary.
   const binary = useGitleaks ? resolveGitleaksBinary(options.binaryDeps ?? {}) : undefined;
-  // "+gl:missing" is a sentinel, not a digest: it records "gitleaks was
-  // selected but absent" and flips to the real sha256 when a binary
-  // appears — a resume fingerprint then rejects the drift instead of
-  // silently resuming against a different coverage.
-  const version = useGitleaks
-    ? `${OSS_DETECTOR_VERSION}+gl:${binary?.sha256 ?? "missing"}`
-    : OSS_DETECTOR_VERSION;
+  const version = useGitleaks ? versionWithGitleaks(binary?.sha256) : OSS_DETECTOR_VERSION;
   const deps: OssScanDeps = {
     options,
     gitleaks: lazyOf<GitleaksRunResult>(),
     binary,
     useGitleaks,
-    useFio,
+    useFio: tools.has("fio"),
     fio: createFioRunner(options),
     version,
   };

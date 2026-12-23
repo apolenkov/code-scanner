@@ -173,7 +173,9 @@ const usePrefixTimeout = (
     if (!pendingPrefix) {
       return;
     }
-    const timer = window.setTimeout(() => setPendingPrefix(false), G_PREFIX_TIMEOUT_MS);
+    const timer = window.setTimeout(() => {
+      setPendingPrefix(false);
+    }, G_PREFIX_TIMEOUT_MS);
     return () => {
       window.clearTimeout(timer);
     };
@@ -205,8 +207,9 @@ export const useCatalogKeys = ({
 }: CatalogKeysDeps): CatalogKeysState => {
   const [enabled, setEnabledState] = useState(readEnabled);
   const [pendingPrefix, setPendingPrefix] = useState(false);
-  const setEnabled = (next: boolean): void =>
+  const setEnabled = (next: boolean): void => {
     applyEnabled({ next, setEnabledState, setPendingPrefix });
+  };
   const onEscape = useEffectEvent((event: KeyboardEvent): void => {
     handleEscape(event, drawerOpen, setUrl);
   });

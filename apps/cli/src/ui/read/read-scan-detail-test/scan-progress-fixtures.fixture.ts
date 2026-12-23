@@ -1,5 +1,9 @@
 import type { HistoryStore, ScanRecord } from "@codescan/history";
 
+import { LEASE_MS } from "../../../test-utils/async-fixture/test-values.fixture.js";
+
+const TOTAL_FILES = 3;
+
 export interface ActiveProgress {
   readonly done: number;
   readonly total: number;
@@ -45,7 +49,7 @@ export const openRunningScan = (store: HistoryStore, total: number): void => {
 };
 
 export const openForeignRunningScan = (store: HistoryStore): void => {
-  const owner = store.acquireRun("scan-1", "foreign-owner", 45_000);
+  const owner = store.acquireRun("scan-1", "foreign-owner", LEASE_MS);
   if (owner === undefined) throw new Error("expected the run lease");
   store.openScan(
     {
@@ -54,7 +58,7 @@ export const openForeignRunningScan = (store: HistoryStore): void => {
       streams: ["agw"],
       configHash: "cfg",
       reveal: false,
-      total: 3,
+      total: TOTAL_FILES,
       startedAt: 1000,
       request: {
         v: 1,
@@ -70,5 +74,5 @@ export const openForeignRunningScan = (store: HistoryStore): void => {
     },
     owner,
   );
-  store.updateProgress("scan-1", 1, 3, owner, progressUpdatePayload());
+  store.updateProgress("scan-1", 1, TOTAL_FILES, owner, progressUpdatePayload());
 };

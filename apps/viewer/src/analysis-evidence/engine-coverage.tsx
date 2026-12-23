@@ -54,6 +54,19 @@ const selectedEngines = (
   selected: readonly string[] | undefined,
 ): ReadonlySet<string> => new Set(selected ?? Object.keys(coverage ?? {}));
 
+/** The built-in engines first, then the custom ones; only those chosen or with coverage. */
+const shownEngines = (
+  coverage: CoverageByStream | undefined,
+  chosen: ReadonlySet<string>,
+): readonly string[] => {
+  const custom = [...new Set([...chosen, ...Object.keys(coverage ?? {})])].filter(
+    (s) => !BUILTIN_STREAMS.includes(s),
+  );
+  return [...BUILTIN_STREAMS, ...custom].filter(
+    (stream) => chosen.has(stream) || coverage?.[stream] !== undefined,
+  );
+};
+
 const EngineLine = ({
   stream,
   coverage,
@@ -93,13 +106,7 @@ export const EngineCoverage = ({
   /** Streams the scan was asked to run; defaults to those with coverage. */
   readonly selected?: readonly string[] | undefined;
 }): React.JSX.Element | null => {
-  const chosen = selectedEngines(coverage, selected);
-  const custom = [...new Set([...chosen, ...Object.keys(coverage ?? {})])].filter(
-    (s) => !BUILTIN_STREAMS.includes(s),
-  );
-  const shown = [...BUILTIN_STREAMS, ...custom].filter(
-    (stream) => chosen.has(stream) || coverage?.[stream] !== undefined,
-  );
+  const shown = shownEngines(coverage, selectedEngines(coverage, selected));
   if (shown.length === 0) return null;
   return (
     <ul aria-label="Coverage by engine" className="mt-2 flex flex-col gap-1">

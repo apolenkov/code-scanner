@@ -25,7 +25,9 @@ const freePort = (): Promise<number> =>
     probe.listen(0, "127.0.0.1", () => {
       const address = probe.address();
       const port = typeof address === "object" && address !== null ? address.port : 0;
-      probe.close(() => resolvePort(port));
+      probe.close(() => {
+        resolvePort(port);
+      });
     });
   });
 

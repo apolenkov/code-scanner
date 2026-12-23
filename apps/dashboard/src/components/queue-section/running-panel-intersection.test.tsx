@@ -54,9 +54,13 @@ const testCase1 = async (): Promise<void> => {
   );
   expect(screen.getByText(/checked by all 0 \(unique files\)/u)).toBeDefined();
   const next = await waitFor(() => handlers.promise);
-  act(() => next.onProgress(progress));
+  act(() => {
+    next.onProgress(progress);
+  });
   expect(screen.getByText(/checked by all 1 \(unique files\)/u)).toBeDefined();
-  act(() => next.onProgress(legacy));
+  act(() => {
+    next.onProgress(legacy);
+  });
   expect(screen.getByText(/checked by all unavailable/u)).toBeDefined();
 };
 

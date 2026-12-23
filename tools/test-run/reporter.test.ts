@@ -18,11 +18,15 @@ const run = (source: string, minimum: number, filters: readonly string[] = []) =
     rmSync(cwd, { recursive: true, force: true });
   });
   writeFileSync(join(cwd, "sample.test.mjs"), source);
+  // Vitest takes the settings from a default export; the shared file has named exports only.
+  const config = join(cwd, "vitest.config.ts");
+  const shared = JSON.stringify(join(root, "vitest.base.config.ts"));
+  writeFileSync(config, `export { baseConfig as default } from ${shared};\n`);
   const args = [
     join(root, "node_modules/vitest/vitest.mjs"),
     "run",
     "--config",
-    join(root, "vitest.base.config.ts"),
+    config,
     "--root",
     cwd,
     "--globals",

@@ -89,6 +89,18 @@ interface RequestSnapshotArgs {
   readonly piReviewProvenance: PiReviewProvenance | undefined;
 }
 
+const inputHashesOf = (resolved: ResolvedInput): ScanRequestSnapshot["inputHashes"] => ({
+  internalDomains: hashJson([...resolved.internalDomains].sort(compareStrings)),
+  roster: hashJson([...resolved.roster].sort(compareStrings)),
+  customSpecs: streamConfigHash({
+    streams: [],
+    internalDomains: [],
+    roster: [],
+    customSpecs: resolved.customSpecs,
+    maxFileBytes: 0,
+  }),
+});
+
 /** The non-secret request snapshot — sensitive inputs appear only as
  * per-field sha256 so a drift error can name the field without leaking it. */
 const requestSnapshot = ({
@@ -109,17 +121,7 @@ const requestSnapshot = ({
     piTriageThreshold: 0.3,
     ...(piReviewProvenance === undefined ? {} : { piReviewProvenance }),
     maxFileBytes: config.maxFileBytes,
-    inputHashes: {
-      internalDomains: hashJson([...resolved.internalDomains].sort(compareStrings)),
-      roster: hashJson([...resolved.roster].sort(compareStrings)),
-      customSpecs: streamConfigHash({
-        streams: [],
-        internalDomains: [],
-        roster: [],
-        customSpecs: resolved.customSpecs,
-        maxFileBytes: 0,
-      }),
-    },
+    inputHashes: inputHashesOf(resolved),
     detectors,
   };
 };

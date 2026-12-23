@@ -43,7 +43,9 @@ const reportingExec: OssExecFileFn = (_file, args) => {
 const hangingPool: FioPool = {
   scan: (_text, signal) =>
     new Promise((_resolve, reject) => {
-      signal?.addEventListener("abort", () => reject(new Error("aborted")));
+      signal?.addEventListener("abort", () => {
+        reject(new Error("aborted"));
+      });
     }),
   close: () => Promise.resolve(),
 };

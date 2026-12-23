@@ -5,6 +5,8 @@ import { setField, updateField } from "../../../test-utils/async-fixture/mutable
 import { deferred } from "../../../test-utils/ui-api/ui-run-manager.fixture.js";
 import { createMutableArray, type MutableArray } from "../../lifecycle/mutable-collections.js";
 
+const TEST_ABORTED = { status: "error", code: "test-aborted" } as const;
+
 export type DeferredSignal = ReturnType<typeof deferred>;
 
 export interface BlockedGroupState {
@@ -22,7 +24,13 @@ export interface StoppedScanTracking {
 
 const waitForAbort = (signal: AbortSignal): Promise<void> =>
   new Promise((resolve) => {
-    signal.addEventListener("abort", () => resolve(), { once: true });
+    signal.addEventListener(
+      "abort",
+      () => {
+        resolve();
+      },
+      { once: true },
+    );
   });
 
 export const createStoppedScanTracking = (): StoppedScanTracking => ({
@@ -42,7 +50,7 @@ const stoppedScanFor =
       updateField(tracking.agwCalls, "value", (currentValue) => currentValue + 1);
       tracking.started.resolve();
       await waitForAbort(signal);
-      return { status: "error", code: "test-aborted" };
+      return TEST_ABORTED;
     }
     if (id === "oss") tracking.ossPaths.push(item.path);
     return { status: "ok", findings: [] };
@@ -77,7 +85,7 @@ export const blockedGroupScan =
     setField(blocked, "once", true);
     started.resolve();
     await waitForAbort(signal);
-    return { status: "error", code: "test-aborted" };
+    return TEST_ABORTED;
   };
 
 const abortingScan =
@@ -85,7 +93,7 @@ const abortingScan =
   async ({ signal }) => {
     started.resolve();
     await waitForAbort(signal);
-    return { status: "error", code: "test-aborted" };
+    return TEST_ABORTED;
   };
 
 export const piVersionedAbortingDetectors =

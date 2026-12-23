@@ -55,7 +55,9 @@ const pendingScanResult = (
   waiting: MutableArray<() => void>,
   signal: AbortSignal,
 ): void => {
-  const finish = () => resolve({ status: "ok" as const, findings: [] });
+  const finish = () => {
+    resolve({ status: "ok" as const, findings: [] });
+  };
   waiting.push(finish);
   if (signal.aborted) finish();
   else signal.addEventListener("abort", finish, { once: true });

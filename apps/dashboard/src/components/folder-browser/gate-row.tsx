@@ -124,8 +124,12 @@ export const GateRow = (props: GateRowProps): React.JSX.Element => {
         lane={lane}
         skippable={canSkipStream({ gate, status, stalled, interrupted })}
         row={row}
-        onRetry={() => actions.runRetry(stream)}
-        onSkip={() => actions.runSkip(stream)}
+        onRetry={() => {
+          actions.runRetry(stream);
+        }}
+        onSkip={() => {
+          actions.runSkip(stream);
+        }}
       />
       {row.error !== null && (
         <p role="alert" className="text-xs text-accent">

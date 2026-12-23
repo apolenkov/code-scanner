@@ -1,5 +1,6 @@
 import type { HistoryStore } from "@codescan/history";
 
+import { CLOCK, LEASE_MS } from "../../../test-utils/async-fixture/test-values.fixture.js";
 import {
   builder,
   env,
@@ -31,7 +32,7 @@ export const openLegacyJudgedScan = (store: HistoryStore, targetDir: string, id:
       detectors: ["jev@jev-latest+adapter-contract-1", "agw@1.0.0"],
     },
   });
-  store.finishScan(id, "completed", { counts: { files: 0 } }, 2000);
+  store.finishScan(id, "completed", { counts: { files: 0 } }, CLOCK.finished);
 };
 
 export interface OpenedScanFixture {
@@ -95,7 +96,7 @@ export const openForeignStreamRun = (
   store: HistoryStore,
   { scanId, stream, version, startedAt }: ForeignStreamRunOptions,
 ): ForeignStreamRun => {
-  const owner = store.acquireRun(scanId, "foreign-owner", 45_000);
+  const owner = store.acquireRun(scanId, "foreign-owner", LEASE_MS);
   if (owner === undefined) throw new Error("expected the run lease");
   const runId = store.openStreamRun(scanId, stream, version, "stream-fp", {
     owner,

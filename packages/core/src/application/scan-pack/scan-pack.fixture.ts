@@ -4,10 +4,12 @@ import type { StoredDetectorResult } from "../detector.port.js";
 import type { ScanConfig, ScanDeps } from "../scan-orchestrator/scan-orchestrator.js";
 import { createStateCell } from "../scan-stream-control/state-cell.js";
 
+const FILE_NUMBER_WIDTH = 3;
+
 export const CONFIG: ScanConfig = {
   targetDir: "/repo",
   streams: ["agw"],
-  maxFileBytes: 1024 * 1024,
+  maxFileBytes: 1_048_576,
   concurrency: { files: 4, agw: 2, pi: 1, oss: 1 },
   reveal: false,
   cacheEnabled: true,
@@ -195,7 +197,7 @@ export const small = (count: number, secretAt = -1): Files =>
   filesOf(
     Object.fromEntries(
       Array.from({ length: count }, (_, i) => [
-        `f${String(i).padStart(3, "0")}.txt`,
+        `f${String(i).padStart(FILE_NUMBER_WIDTH, "0")}.txt`,
         i === secretAt ? "SECRET x" : `line ${String(i)}`,
       ]),
     ),

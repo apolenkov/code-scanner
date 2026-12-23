@@ -164,15 +164,17 @@ const handleRawResponse = (
   const localPort = res.socket.localPort;
   const chunks = createMutableArray<Buffer>();
   res.on("data", (c: Buffer) => chunks.push(c));
-  res.on("end", () =>
+  res.on("end", () => {
     resolveRaw({
       status: res.statusCode ?? 0,
       headers: res.headers,
       body: Buffer.concat(chunks).toString("utf8"),
       localPort,
-    }),
-  );
-  res.on("aborted", () => rejectRaw(new Error("response aborted before completion")));
+    });
+  });
+  res.on("aborted", () => {
+    rejectRaw(new Error("response aborted before completion"));
+  });
 };
 
 export const raw = (port: number, init: RawRequestInit = {}): Promise<RawResponse> =>

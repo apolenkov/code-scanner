@@ -6,6 +6,8 @@ import { join } from "node:path";
 import { forEachSequential } from "../../test-utils/async-fixture/async-fixture.js";
 import { baseInput } from "./preflight-input.fixture.js";
 
+const OWNER_ONLY_EXECUTABLE = 0o700;
+
 export interface RelativeCommandOutcome {
   readonly issues: string;
   readonly marker: string;
@@ -34,7 +36,7 @@ const checkerSource = (marker: string, markerLine: string): string =>
 const writeChecker = async (directory: string, name: string, marker: string): Promise<void> => {
   const checker = join(directory, "checker");
   await writeFile(checker, checkerSource(marker, `${name}\n`));
-  await chmod(checker, 0o700);
+  await chmod(checker, OWNER_ONLY_EXECUTABLE);
 };
 
 const checkerProjectCode = (project: CommandProbeProject): string => {

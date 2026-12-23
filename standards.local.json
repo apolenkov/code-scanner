@@ -1,4 +1,17 @@
 {
-  "eslint": "The repository lints through its own eslint-config/ presets (typescript-eslint, sonarjs, comment-regex, jsdoc, boundaries, project-structure), so it does not import the hash-pinned standards/eslint.ts; that copy stays byte-identical to the shared release and its integrity is checked by `pnpm standards:verify`.",
-  "tsconfig-base": "Package builds emit JavaScript, so tsconfig.base.json cannot extend the shared noEmit base; it repeats the same strict flags and adds lib, paths and emit options."
+  "profile": "monorepo",
+  "layout": {
+    "ONBOARDING.md": "The command line names this file in its messages, and the requirements of the program repeat the name; it moves to docs/ together with a change of that text."
+  },
+  "eslint": {
+    "no-restricted-syntax:apps/*/{vite,vitest}.config.ts": "Vite and Vitest load their settings only by a default export; colors still need names there.",
+    "no-restricted-syntax:packages/{core,e2e}/{vitest,vitest.mutation}.config.ts": "Vitest loads its settings only by a default export; colors still need names there.",
+    "no-restricted-syntax:tools/vitest.config.ts": "Vitest loads its settings only by a default export; colors still need names there.",
+    "no-restricted-syntax:commitlint.config.ts": "Commitlint loads its settings only by a default export; colors still need names there.",
+    "no-restricted-syntax:eslint-config/suppression-guard.ts": "ESLint loads the settings of the second pass only by a default export; colors still need names there.",
+    "ignores:examples/**": "The sample projects carry planted secrets and bad style on purpose: they are the input of the scanner in the demo."
+  },
+  "tsconfig": {
+    "skipLibCheck": "The declarations of eslint-plugin-project-structure 3.14.7 import a module that the package does not ship, so tsc without this option fails inside node_modules."
+  }
 }

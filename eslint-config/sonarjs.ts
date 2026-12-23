@@ -17,11 +17,10 @@ const sonarjsRecommended = recommendedPreset as {
   readonly settings: NonNullable<Linter.Config["settings"]>;
 };
 
-// Full recommended ruleset enabled. Intentional exceptions are documented at
-// their rule entry or at the affected call site.
-const cognitiveLimit = 5;
+// Full recommended ruleset enabled; the rules that the shared standard also has follow it with the
+// options of the standard. Intentional exceptions are documented at their rule entry.
 export const sonarjsConfig: Linter.Config = {
-  files: ["**/*.{ts,tsx,js,jsx,mjs}"],
+  files: ["**/*.{ts,tsx,mts,cts,js,jsx,mjs}"],
   plugins: { sonarjs },
   settings: sonarjsRecommended.settings,
   rules: {
@@ -31,25 +30,10 @@ export const sonarjsConfig: Linter.Config = {
     "sonarjs/deprecation": "error",
     "sonarjs/prefer-read-only-props": "error",
     "sonarjs/no-nested-conditional": "error",
-    "sonarjs/comment-regex": [
-      "error",
-      {
-        regularExpression: String.raw`[\u0400-\u04FF]`,
-        message: "Comments must be in English.",
-      },
-    ],
-    "sonarjs/cognitive-complexity": ["error", cognitiveLimit],
     "sonarjs/no-nested-functions": "error",
     "sonarjs/no-hardcoded-ip": "error",
-    "sonarjs/hardcoded-secret-signatures": "error",
-    // Behavior-sensitive rules remain enforced; intentional exceptions are
-    // documented at the call site; test-only cases use the test override.
-    "sonarjs/no-clear-text-protocols": "error",
     "sonarjs/no-alphabetical-sort": "error",
-    "sonarjs/slow-regex": "error",
-    "sonarjs/pseudo-random": "error",
     "sonarjs/no-os-command-from-path": "error",
-    "sonarjs/os-command": "error", // require argument-array process calls instead of shell command construction
     "sonarjs/no-nested-template-literals": "error",
     "sonarjs/use-type-alias": "error",
     "sonarjs/no-misleading-array-reverse": "error",
@@ -57,18 +41,10 @@ export const sonarjsConfig: Linter.Config = {
     "sonarjs/no-unused-collection": "error",
     "sonarjs/public-static-readonly": "error",
     "sonarjs/no-invariant-returns": "error",
-    "sonarjs/reduce-initial-value": "error",
     "sonarjs/no-async-constructor": "error",
     "sonarjs/function-return-type": "error",
     "sonarjs/void-use": "error",
-    // Test fixtures use deliberate duplication and undefined-input boundaries;
-    // production code remains subject to these rules.
-    "sonarjs/no-identical-functions": "error", // test: idiomatic render-wrapper duplication
-    "sonarjs/no-undefined-argument": "error", // test fixtures exercise intentional undefined-input boundaries
-    "sonarjs/different-types-comparison": "error",
-    // no-duplicate-string: the recommended preset ships this OFF; enabled
-    // here so a string literal repeated 3+ times must be lifted to a shared
-    // named constant. Test fixtures use their own scoped configuration.
-    "sonarjs/no-duplicate-string": "error",
+    "sonarjs/no-identical-functions": "error",
+    "sonarjs/no-undefined-argument": "error",
   },
 };

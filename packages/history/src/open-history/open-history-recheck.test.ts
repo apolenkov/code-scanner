@@ -329,7 +329,9 @@ const constantsParityTest = (): void => {
 
 const runUnknownScan = (): void => {
   const store = openStore(dbPathIn(tempDir()));
-  expect(() => store.recordGroup("ghost", completedGroup())).toThrow(/unknown scan/);
+  expect(() => {
+    store.recordGroup("ghost", completedGroup());
+  }).toThrow(/unknown scan/);
 };
 
 const unknownScanTest = (): void => {

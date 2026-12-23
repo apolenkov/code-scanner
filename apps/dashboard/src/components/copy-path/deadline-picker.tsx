@@ -16,7 +16,9 @@ const useMinuteClock = (active: boolean): Date => {
   useEffect(() => {
     if (!active) return undefined;
     const timer = setInterval(tick, TICK_MS);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+    };
   }, [active]);
   return new Date();
 };
@@ -33,7 +35,9 @@ const TimeInput = ({ value, onChange }: DeadlinePickerProps) => (
       type="time"
       className={INPUT_CLASS}
       value={value ?? ""}
-      onChange={(event) => onChange(event.target.value === "" ? null : event.target.value)}
+      onChange={(event) => {
+        onChange(event.target.value === "" ? null : event.target.value);
+      }}
     />
   </label>
 );
@@ -53,7 +57,9 @@ export const DeadlinePicker = ({ value, onChange }: DeadlinePickerProps): React.
         <button
           type="button"
           className="text-xs text-ink-2 underline underline-offset-2 hover:text-ink"
-          onClick={() => onChange(null)}
+          onClick={() => {
+            onChange(null);
+          }}
         >
           no deadline
         </button>

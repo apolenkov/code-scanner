@@ -56,9 +56,9 @@ describe.runIf(gitleaksBin !== undefined)("gitleaks file signatures — real bin
       rmSync(dir, { recursive: true, force: true });
     });
     mkdirSync(join(dir, "scan"));
-    FILES.forEach((head, name) =>
-      writeFileSync(join(dir, "scan", name), Buffer.concat([head, Buffer.from(KEY_LINE)])),
-    );
+    FILES.forEach((head, name) => {
+      writeFileSync(join(dir, "scan", name), Buffer.concat([head, Buffer.from(KEY_LINE)]));
+    });
     await nodeExec(gitleaksBin?.path ?? "gitleaks", scanArgs(dir), {
       cwd: dir,
       timeout: 30_000,

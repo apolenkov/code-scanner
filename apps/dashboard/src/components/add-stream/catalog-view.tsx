@@ -91,32 +91,39 @@ const isFiltered = (url: UrlState): boolean =>
     (key) => url[key] !== null,
   );
 
-const CatalogTable = ({ groups, url, excerptMode, setUrl }: CatalogTableProps) => {
-  const openInspector = (finding: ViewerFinding): void => {
+const inspectorOpener =
+  (setUrl: CatalogTableProps["setUrl"]) =>
+  (finding: ViewerFinding): void => {
     const path = finding.paths[0];
     if (path !== undefined) {
       setUrl({ file: path }, "push");
     }
   };
-  return (
-    <FindingsTable
-      groups={groups}
-      {...(isFiltered(url) ? { onClearFilters: () => setUrl(CLEARED_FILTERS, "replace") } : {})}
-      grouped={url.group !== "none"}
-      groupBy={url.group}
-      excerptMode={excerptMode}
-      {...(url.group === "file"
-        ? {
-            renderGroupHeader: (group: FindingGroup) => (
-              <FileGroupHeader group={group} openPath={url.file} setUrl={setUrl} />
-            ),
-          }
-        : {})}
-      showId={false}
-      onOpenInspector={openInspector}
-    />
-  );
-};
+
+const CatalogTable = ({ groups, url, excerptMode, setUrl }: CatalogTableProps) => (
+  <FindingsTable
+    groups={groups}
+    {...(isFiltered(url)
+      ? {
+          onClearFilters: () => {
+            setUrl(CLEARED_FILTERS, "replace");
+          },
+        }
+      : {})}
+    grouped={url.group !== "none"}
+    groupBy={url.group}
+    excerptMode={excerptMode}
+    {...(url.group === "file"
+      ? {
+          renderGroupHeader: (group: FindingGroup) => (
+            <FileGroupHeader group={group} openPath={url.file} setUrl={setUrl} />
+          ),
+        }
+      : {})}
+    showId={false}
+    onOpenInspector={inspectorOpener(setUrl)}
+  />
+);
 
 interface CatalogSectionProps extends CatalogViewProps {
   readonly searchRef: React.RefObject<HTMLInputElement | null>;

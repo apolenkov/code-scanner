@@ -67,7 +67,9 @@ const TargetInput = ({
       list={recentTargets.length === 0 ? undefined : RECENT_TARGETS_ID}
       placeholder="/path/to/repository…"
       value={path ?? ""}
-      onChange={(event) => onChange(event.target.value || null)}
+      onChange={(event) => {
+        onChange(event.target.value || null);
+      }}
     />
     <BrowseButton onBrowse={onBrowse} />
   </span>

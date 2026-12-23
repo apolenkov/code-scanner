@@ -251,17 +251,26 @@ const fuseSeamFindings = (findings: readonly RawFindingInput[], path: string, re
     findings.map((finding) => normalizeFinding(finding, { path, detector: "agw", reveal })),
   );
 
+const recordedOverlap = (original: string) => {
+  const submittedRecorder = vi.fn<(text: string) => void>();
+  const current = vi.fn<(text: string) => void>();
+  const fetchImpl = overlappingResponder({
+    original,
+    setCurrent: (text) => {
+      current(text);
+    },
+    currentText: () => current.mock.calls.at(-1)?.[0] ?? "",
+    submitted: (text) => {
+      submittedRecorder(text);
+    },
+  });
+  return { fetchImpl, submittedRecorder };
+};
+
 const overlapDuplicateTest = (): void => {
   it("overlap duplicate AGW hits fuse to one finding", async () => {
     const original = "Jane Doe";
-    const submittedRecorder = vi.fn<(text: string) => void>();
-    const current = vi.fn<(text: string) => void>();
-    const fetchImpl = overlappingResponder({
-      original,
-      setCurrent: (text) => current(text),
-      currentText: () => current.mock.calls.at(-1)?.[0] ?? "",
-      submitted: (text) => submittedRecorder(text),
-    });
+    const { fetchImpl, submittedRecorder } = recordedOverlap(original);
     const detector = createAgwDetector({
       ...baseOptions,
       fetchImpl,
@@ -421,9 +430,9 @@ const stopTest = (): void => {
     // The fetch hangs forever; only the abort unwinds the request.
     const fetchImpl = ((_url: Parameters<typeof fetch>[0] | URL, init?: RequestInit) =>
       new Promise<Response>((_resolve, reject) => {
-        init?.signal?.addEventListener("abort", () =>
-          reject(new DOMException("aborted", "AbortError")),
-        );
+        init?.signal?.addEventListener("abort", () => {
+          reject(new DOMException("aborted", "AbortError"));
+        });
       })) as typeof fetch;
     const detector = createAgwDetector({
       ...baseOptions,

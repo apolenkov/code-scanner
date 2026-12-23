@@ -13,6 +13,8 @@ import { expect } from "vitest";
 
 import { recordGroup, recordScan } from "../../../test-utils/ui-api/ui-export.fixture.js";
 
+const FINDING_REASON = "agw-oss-finding";
+
 /** The removed Laya stream no longer writes assessments; history written
  * before the removal still holds them, so seed a legacy row directly. */
 export const seedLegacyLayaAssessment = (input: {
@@ -168,8 +170,8 @@ export const seedPiScan = (
   });
   recordGroup(store, scanId, `finding-${scanId}`, `${scanId}.ts`, "masked", "agw", undefined, {
     piStatus: "checked",
-    piReason: "agw-oss-finding",
-    piSelectionReason: "agw-oss-finding",
+    piReason: FINDING_REASON,
+    piSelectionReason: FINDING_REASON,
   });
 };
 
@@ -194,8 +196,8 @@ export const assertPiExportSummary = (
     files: [
       {
         piStatus: "checked",
-        piReason: "agw-oss-finding",
-        piSelectionReason: "agw-oss-finding",
+        piReason: FINDING_REASON,
+        piSelectionReason: FINDING_REASON,
       },
     ],
     findings: [{ piReviews: [piReview] }],

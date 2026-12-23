@@ -148,27 +148,28 @@ export const NewScanView = (props: NewScanViewProps): React.JSX.Element => {
   const { api, url, setUrl } = props;
   const form = useScanForm({ api, url, setUrl });
   const [browserOpen, setBrowserOpen] = useState(false);
+  const openBrowser = (): void => {
+    setBrowserOpen(true);
+  };
   return (
     <section aria-label="new scan" className="max-w-2xl py-5">
       <FormHeader
         resuming={url.resume !== null}
-        onCancel={() => setUrl({ view: "history", resume: null }, "push")}
+        onCancel={() => {
+          setUrl({ view: "history", resume: null }, "push");
+        }}
       />
       <FormNotices form={form} />
-      <ScanArea
-        api={api}
-        form={form}
-        url={url}
-        setUrl={setUrl}
-        onBrowse={() => setBrowserOpen(true)}
-      />
+      <ScanArea api={api} form={form} url={url} setUrl={setUrl} onBrowse={openBrowser} />
       <BrowserDialog
         api={api}
         url={url}
         recentTargets={form.recentTargets}
         open={browserOpen}
         setUrl={setUrl}
-        onClose={() => setBrowserOpen(false)}
+        onClose={() => {
+          setBrowserOpen(false);
+        }}
       />
     </section>
   );

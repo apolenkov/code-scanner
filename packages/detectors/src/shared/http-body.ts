@@ -4,6 +4,8 @@
 // overflow error factories, so the typed *-response-overflow code stays
 // stream-local while the cap mechanics exist exactly once.
 
+import { abortable } from "./abortable.js";
+
 interface CappedBodyOptions {
   /** Response body cap in bytes. */
   readonly maxBytes: number;
@@ -22,28 +24,16 @@ const toError = (error: unknown): Error =>
 /** Rejects with abortError() the moment `signal` fires; a non-abort inner
  * failure propagates untouched — callers map transport failures
  * themselves (each stream keeps its own *-http-failed semantics). */
-const abortable = <T>(
+const abortableRead = <T>(
   pending: Promise<T>,
   signal: AbortSignal,
   abortError: () => Error,
 ): Promise<T> => {
-  if (signal.aborted) {
-    void pending.catch(() => undefined);
-    return Promise.reject(abortError());
-  }
-  return new Promise<T>((resolve, reject) => {
-    const onAbort = (): void => reject(abortError());
-    signal.addEventListener("abort", onAbort, { once: true });
-    pending.then(
-      (value) => {
-        signal.removeEventListener("abort", onAbort);
-        resolve(value);
-      },
-      (error: unknown) => {
-        signal.removeEventListener("abort", onAbort);
-        reject(signal.aborted ? abortError() : toError(error));
-      },
-    );
+  // Nobody waits for a read that starts after the abort, so its own failure is dropped here.
+  if (signal.aborted) void pending.catch(() => undefined);
+  return abortable(pending, signal, {
+    aborted: abortError,
+    failed: (aborted, error) => (aborted ? abortError() : toError(error)),
   });
 };
 
@@ -56,7 +46,7 @@ const readStreamCapped = async (
   const chunks: Uint8Array[] = [];
   let total = 0;
   for (;;) {
-    const read = await abortable(reader.read(), options.signal, options.abortError);
+    const read = await abortableRead(reader.read(), options.signal, options.abortError);
     if (read.done) break;
     total += read.value.byteLength;
     if (total > options.maxBytes) {
@@ -77,7 +67,7 @@ export const readCappedBody = async (
   options: CappedBodyOptions,
 ): Promise<string> => {
   if (response.body === null) {
-    const text = await abortable(response.text(), options.signal, options.abortError);
+    const text = await abortableRead(response.text(), options.signal, options.abortError);
     if (Buffer.byteLength(text, "utf8") > options.maxBytes) {
       throw options.overflowError();
     }

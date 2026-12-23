@@ -68,7 +68,9 @@ export const resolveUiInput = async (args: ResolveUiInputArgs): Promise<Resolved
     scanArgsFor(args),
     {
       out: () => undefined,
-      err: (message) => messages.set([...messages.get(), message]),
+      err: (message) => {
+        messages.set([...messages.get(), message]);
+      },
       env: args.env,
       isTty: false,
     },

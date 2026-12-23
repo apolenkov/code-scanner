@@ -22,6 +22,8 @@ import {
   withProvider,
 } from "./resume-records.fixture.js";
 
+const FIRST_RUN_ID = 4;
+
 export const coverageInput = (testCase: CoverageCase): CoveredByScanInput => {
   const stored = scan({
     request: {
@@ -32,7 +34,7 @@ export const coverageInput = (testCase: CoverageCase): CoveredByScanInput => {
   });
   const runs = testCase.completed.map((streamKey, index) =>
     streamRun({
-      id: index + 4,
+      id: index + FIRST_RUN_ID,
       streamKey,
       status: "completed",
       finishedAt: 5000,

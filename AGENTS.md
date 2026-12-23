@@ -8,12 +8,12 @@
 ## Команды
 
 - Единый гейт — `pnpm check` (`standards:verify` — хеш-копия общего
-  стандарта кода в `standards/`, `typecheck`, `lint` с `ls-lint` и проверкой
-  структуры папок, `format:check`, `layers`, `unused`, `test`).
+  стандарта кода в `standards/`, `typecheck`, `lint` с проверкой структуры
+  папок, `ls-lint`, `spell`, `format`, `layers`, `unused`, `copies`, `test`).
   Перед «готово» также `spec:check`, `repo:lint`, `build`.
   Перед слиянием обязателен полный набор `pnpm check:full` (Gitleaks, mutation,
   покрытие, сборка, схемы, ссылки и scale-smoke); отправка ветки запускает
-  быстрый `pnpm check:push`. `pnpm exec knip` без `--production` —
+  статические проверки и `pnpm check:push`. `pnpm exec knip` без `--production` —
   дополнительный поиск мёртвого кода.
 - Точечно: `pnpm --filter <пакет> exec vitest run <путь>`. Из корня vitest
   берёт устаревший `dist/`.

@@ -145,7 +145,9 @@ export const FindingCard = ({
   return (
     <details
       open={open}
-      onToggle={(event) => syncDetailsOpen(event, setOpen)}
+      onToggle={(event) => {
+        syncDetailsOpen(event, setOpen);
+      }}
       data-finding-card
       className="border-b border-rule py-2 last:border-b-0"
     >

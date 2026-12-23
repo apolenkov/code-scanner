@@ -81,7 +81,9 @@ const FolderSummary = ({ folder, onExpandProblems }: FolderSummaryProps) => (
     {onExpandProblems !== undefined && (
       <button
         type="button"
-        onClick={() => onExpandProblems(folder.path)}
+        onClick={() => {
+          onExpandProblems(folder.path);
+        }}
         className="mt-2 min-h-6 rounded-[2px] border border-control px-2 py-0.5 text-xs text-ink hover:bg-surface"
       >
         Expand problems here

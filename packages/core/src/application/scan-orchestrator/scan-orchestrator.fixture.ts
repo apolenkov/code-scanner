@@ -11,17 +11,23 @@ import type { DiscoveredEntry } from "../cache-deferred/discovery.port.js";
 import { createStateCell } from "../scan-stream-control/state-cell.js";
 import type { ScanConfig, ScanDeps } from "./scan-orchestrator.js";
 
+/** Hex digits of a SHA-256 digest. */
+const SHA256_LENGTH = 64;
+/** Git modes of a plain file and of a symbolic link. */
+const FILE_MODE = 0o10_0644;
+const SYMLINK_MODE = 0o12_0000;
+
 export const BASE_CONFIG: ScanConfig = {
   targetDir: "/repo",
   streams: ["oss", "agw", "pi"],
-  maxFileBytes: 1024 * 1024,
+  maxFileBytes: 1_048_576,
   concurrency: { files: 4, agw: 8, pi: 2, oss: 4 },
   reveal: false,
   cacheEnabled: true,
   configHash: "cfg",
 };
 
-export const entry = (path: string, mode = 0o10_0644): DiscoveredEntry => ({
+export const entry = (path: string, mode = FILE_MODE): DiscoveredEntry => ({
   path,
   absPath: `/repo/${path}`,
   mode,
@@ -88,7 +94,8 @@ export const depsFor = (
     read: (e) => {
       const f = files.get(e.path);
       if (f === undefined) return Promise.resolve({ ok: false, reason: "untracked" } as const);
-      if (e.mode === 0o12_0000) return Promise.resolve({ ok: false, reason: "symlink" } as const);
+      if (e.mode === SYMLINK_MODE)
+        return Promise.resolve({ ok: false, reason: "symlink" } as const);
       return Promise.resolve({
         ok: true,
         item: fileItem(e.path, f.text, f.sha ?? e.path),
@@ -105,7 +112,7 @@ export const depsFor = (
 });
 
 export const singleFileDeps = (detector: Detector, cache?: CacheStore): ScanDeps =>
-  depsFor(new Map([["a.ts", { text: "x", sha: "a".repeat(64) }]]), [detector], cache);
+  depsFor(new Map([["a.ts", { text: "x", sha: "a".repeat(SHA256_LENGTH) }]]), [detector], cache);
 
 // Progress / stop / deadline / resume (spec dashboard-history-progress: "live
 // progress and stop", "resume"). Serial concurrency keeps the group

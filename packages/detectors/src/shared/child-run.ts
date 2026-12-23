@@ -87,8 +87,12 @@ const watchOverflow = (ctx: RunContext, state: RunState): void => {
     }
     watchOverflow(ctx, { ...state, outputBytes });
   };
-  const onStdout = (chunk: Buffer): void => fire(chunk);
-  const onStderr = (chunk: Buffer): void => fire(chunk);
+  const onStdout = (chunk: Buffer): void => {
+    fire(chunk);
+  };
+  const onStderr = (chunk: Buffer): void => {
+    fire(chunk);
+  };
   ctx.child.stdout?.on("data", onStdout);
   ctx.child.stderr?.on("data", onStderr);
   const cleanup = (): void => {
@@ -106,8 +110,27 @@ const scheduleTimer = (deadline: number, onFire: () => void): NodeJS.Timeout => 
 
 const schedulePhaseTimer = (state: RunState, onFire: (event: RunEvent) => void): NodeJS.Timeout =>
   state.timedOut
-    ? scheduleTimer(state.killDeadline ?? state.deadline, () => onFire({ kind: "killTimeout" }))
-    : scheduleTimer(state.deadline, () => onFire({ kind: "timeout" }));
+    ? scheduleTimer(state.killDeadline ?? state.deadline, () => {
+        onFire({ kind: "killTimeout" });
+      })
+    : scheduleTimer(state.deadline, () => {
+        onFire({ kind: "timeout" });
+      });
+
+const childHandlers = (fire: (event: RunEvent) => void) => ({
+  onError: (error: Error): void => {
+    fire({ kind: "childError", error });
+  },
+  onStdout: (chunk: Buffer): void => {
+    fire({ kind: "data", stream: "stdout", chunk });
+  },
+  onStderr: (chunk: Buffer): void => {
+    fire({ kind: "data", stream: "stderr", chunk });
+  },
+  onClose: (code: number | null): void => {
+    fire({ kind: "close", code });
+  },
+});
 
 const createWiring = (
   ctx: RunContext,
@@ -115,11 +138,10 @@ const createWiring = (
   fire: (event: RunEvent) => void,
 ): (() => void) => {
   const timer = schedulePhaseTimer(state, fire);
-  const onAbort = (): void => fire({ kind: "abort" });
-  const onError = (error: Error): void => fire({ kind: "childError", error });
-  const onStdout = (chunk: Buffer): void => fire({ kind: "data", stream: "stdout", chunk });
-  const onStderr = (chunk: Buffer): void => fire({ kind: "data", stream: "stderr", chunk });
-  const onClose = (code: number | null): void => fire({ kind: "close", code });
+  const onAbort = (): void => {
+    fire({ kind: "abort" });
+  };
+  const { onError, onStdout, onStderr, onClose } = childHandlers(fire);
   ctx.options.signal?.addEventListener("abort", onAbort, { once: true });
   ctx.child.on("error", onError);
   ctx.child.stdout?.on("data", onStdout);

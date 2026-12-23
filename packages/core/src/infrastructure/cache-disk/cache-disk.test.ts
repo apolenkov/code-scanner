@@ -23,7 +23,9 @@ const errno = (code: string): NodeJS.ErrnoException => Object.assign(new Error(c
 
 const cacheDir = (): string => {
   const root = mkdtempSync(join(tmpdir(), "codescan-cache-disk-"));
-  onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+  onTestFinished(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
   return join(root, "cache");
 };
 

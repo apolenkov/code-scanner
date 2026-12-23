@@ -17,9 +17,9 @@ import { detectorBuilds, historyPath } from "./scan-baseline-mocks.fixture.js";
 export const REAL_SCAN_TIMEOUT_MS = 30_000;
 
 // Synthetic keys only; the real CODESCAN_BASELINE_KEY never enters a test.
-export const TEST_KEY = "abc".repeat(8);
+export const TEST_KEY = "abcabcabcabcabcabcabcabc";
 
-export const OTHER_KEY = "xyz".repeat(8);
+export const OTHER_KEY = "xyzxyzxyzxyzxyzxyzxyzxyz";
 
 const roots = createMutableArray<string>();
 

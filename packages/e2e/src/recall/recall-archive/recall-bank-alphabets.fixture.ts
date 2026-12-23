@@ -35,22 +35,27 @@ export const githubTokenCrc = (body: string): string => {
   ).join("");
 };
 
-const weightedCheck = (digits: readonly number[], weights: readonly number[]): number =>
-  (digits.reduce((sum, digit, i) => sum + digit * (weights[i] ?? 0), 0) % 11) % 10;
+const INN_MODULUS = 11;
+const DECIMAL = 10;
 
-const INN12_W1 = [7, 2, 4, 10, 3, 5, 9, 4, 6, 8];
-const INN12_W2 = [3, 7, 2, 4, 10, 3, 5, 9, 4, 6, 8];
+const weightedCheck = (digits: readonly number[], weights: readonly number[]): number =>
+  (digits.reduce((sum, digit, i) => sum + digit * (weights[i] ?? 0), 0) % INN_MODULUS) % DECIMAL;
+
+/** Weights of the digits in the official checksum, in the order of the digits. */
+const INN12_W1 = "7 2 4 10 3 5 9 4 6 8".split(" ").map(Number);
+const INN12_W2 = "3 7 2 4 10 3 5 9 4 6 8".split(" ").map(Number);
 
 /** Official 12-digit INN checksum (two control digits). */
 export const innValid = (digits: string): boolean => {
   if (!/^\d{12}$/.test(digits)) return false;
   const d = Array.from(digits, Number);
-  return (
-    weightedCheck(d.slice(0, 10), INN12_W1) === d[10] &&
-    weightedCheck(d.slice(0, 11), INN12_W2) === d[11]
+  return [INN12_W1, INN12_W2].every(
+    (weights) => weightedCheck(d.slice(0, weights.length), weights) === d[weights.length],
   );
 };
 
+/** Digits before the control number. */
+const SNILS_BODY_DIGITS = 9;
 const SNILS_MODULUS = 101;
 const SNILS_CONTROL_DIVISOR = 100;
 
@@ -64,8 +69,10 @@ const snilsControl = (sum: number): number => {
 export const snilsValid = (digits: string): boolean => {
   if (!/^\d{11}$/.test(digits)) return false;
   const d = Array.from(digits, Number);
-  const sum = d.slice(0, 9).reduce((acc, digit, i) => acc + digit * (9 - i), 0);
-  return snilsControl(sum) === Number(digits.slice(9));
+  const sum = d
+    .slice(0, SNILS_BODY_DIGITS)
+    .reduce((acc, digit, i) => acc + digit * (SNILS_BODY_DIGITS - i), 0);
+  return snilsControl(sum) === Number(digits.slice(SNILS_BODY_DIGITS));
 };
 
 /** Redraws until `accept` holds (the accepted set is large, so it is shallow). */

@@ -178,8 +178,9 @@ const useQueueFlow = ({ api, setUrl, offerUndo, onFailed, onAsyncError }: QueueF
     onStarted: startedTicket(setters),
     onTicket: polledTicket(setQueued, onFailed),
   });
-  const adopt = (result: CreateScanResult | null, request: CreateScanRequest): void =>
+  const adopt = (result: CreateScanResult | null, request: CreateScanRequest): void => {
     adoptResult(result, request, setters);
+  };
   const cancel = async (): Promise<void> => {
     if (queued === null) {
       return;
@@ -243,7 +244,9 @@ const runUndo = ({ busy, takeUndo, post, adopt }: UndoArgs): void => {
   }
   const request = takeUndo();
   if (request !== null) {
-    void post(request).then((result) => adopt(result, request));
+    void post(request).then((result) => {
+      adopt(result, request);
+    });
   }
 };
 
@@ -251,21 +254,25 @@ export const useScanSubmit = (deps: ScanSubmitDeps): ScanSubmit => {
   const { api, setUrl } = deps;
   const { busy, error, setError, post } = useScanPost(api);
   const { undoAvailable, offerUndo, takeUndo } = useUndoOffer();
-  const fail = (message: string, field: FormError["field"]): void => setError({ message, field });
-  const flow = useQueueFlow({
-    api,
-    setUrl,
-    offerUndo,
-    onFailed: (message) => fail(message, null),
-    onAsyncError: (message) => fail(message, null),
-  });
+  const fail = (message: string, field: FormError["field"]): void => {
+    setError({ message, field });
+  };
+  const failForm = (message: string): void => {
+    fail(message, null);
+  };
+  const failures = { onFailed: failForm, onAsyncError: failForm };
+  const flow = useQueueFlow({ api, setUrl, offerUndo, ...failures });
   const submit = (): Promise<void> => submitForm({ deps, post, adopt: flow.adoptResult, fail });
-  const undo = (): void => runUndo({ busy, takeUndo, post, adopt: flow.adoptResult });
+  const undo = (): void => {
+    runUndo({ busy, takeUndo, post, adopt: flow.adoptResult });
+  };
   return {
     busy,
     error,
     submit,
-    clearError: () => setError(null),
+    clearError: () => {
+      setError(null);
+    },
     queued: flow.ticket,
     cancelQueued: flow.cancelQueued,
     undoAvailable,

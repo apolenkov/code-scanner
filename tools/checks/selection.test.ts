@@ -9,13 +9,7 @@ import {
   type SelectionInput,
   selectPushPlan,
 } from "./selection.ts";
-import {
-  ESLINT_FAST_ARGS,
-  ESLINT_GUARD_FAST_ARGS,
-  FULL_CHECK_STEPS,
-  fullCheckSteps,
-  pushCheckSteps,
-} from "./steps.ts";
+import { FULL_CHECK_STEPS, fullCheckSteps, HOOK_SCRIPTS, pushCheckSteps } from "./steps.ts";
 import type { WorkspacePackage } from "./workspace.ts";
 
 const packages: readonly WorkspacePackage[] = [
@@ -63,7 +57,6 @@ const packages: readonly WorkspacePackage[] = [
 
 const baseInput = (overrides: Partial<SelectionInput> = {}): SelectionInput => ({
   changedFiles: [],
-  existingFiles: [],
   targetIsMain: false,
   originMainAvailable: true,
   packages,
@@ -84,7 +77,7 @@ const fullReason = (input: SelectionInput): string => {
 };
 
 const changedInput = (changedFiles: readonly string[]): SelectionInput =>
-  baseInput({ changedFiles, existingFiles: changedFiles });
+  baseInput({ changedFiles });
 
 const idsOf = (pushPlan: PushPlan): readonly string[] =>
   fastPlan(pushPlan).steps.map((step) => step.id);
@@ -92,37 +85,22 @@ const idsOf = (pushPlan: PushPlan): readonly string[] =>
 const stepOf = (pushPlan: PushPlan, id: string) =>
   fastPlan(pushPlan).steps.find((step) => step.id === id);
 
-test("a leaf package change runs related tests and all affected checks", () => {
+test("a leaf package change runs the commit checks and the related tests", () => {
   const changedFiles = ["packages/report/src/json/report-writer.ts"];
   const plan = fastPlan(selectPushPlan(changedInput(changedFiles)));
   expect(idsOf(plan)).toEqual([
-    "format:changed",
-    "lint:eslint:changed",
-    "lint:guard:changed",
-    "spell:changed",
-    "typecheck:affected",
     "secrets:commits",
     "commitlint:commits",
     "test:changed:@codescan/report",
     "test:dependents:@codescan/cli",
   ]);
-  expect(plan.affectedPackages).toEqual(["@codescan/cli", "@codescan/report"]);
   expect(plan.directPackages).toEqual(["@codescan/report"]);
   expect(plan.dependentPackages).toEqual(["@codescan/cli"]);
-  expect(stepOf(plan, "format:changed")?.args).toEqual(expect.arrayContaining(changedFiles));
 });
 
-test("the fast plan carries changed file arguments and filters", () => {
-  const changedFiles = ["packages/report/src/json/report-writer.ts"];
-  const plan = fastPlan(selectPushPlan(changedInput(changedFiles)));
-  expect(stepOf(plan, "lint:eslint:changed")?.args).toEqual(
-    expect.arrayContaining([...ESLINT_FAST_ARGS, ...changedFiles]),
-  );
-  expect(stepOf(plan, "lint:guard:changed")?.args).toEqual(
-    expect.arrayContaining([...ESLINT_GUARD_FAST_ARGS, ...changedFiles]),
-  );
-  expect(stepOf(plan, "typecheck:affected")?.args).toEqual(
-    expect.arrayContaining(["--filter=@codescan/cli", "--filter=@codescan/report"]),
+test("the fast plan checks the new commits of the branch only", () => {
+  const plan = fastPlan(
+    selectPushPlan(changedInput(["packages/report/src/json/report-writer.ts"])),
   );
   expect(stepOf(plan, "secrets:commits")?.args).toEqual(
     expect.arrayContaining(["git", ".", "--log-opts=origin/main..HEAD"]),
@@ -152,12 +130,6 @@ test("a changed dependent still runs its entire suite once", () => {
 
 test("tests of the changed package and its dependents use the right scopes", () => {
   const plan = fastPlan(selectPushPlan(changedInput(["packages/core/src/domain/finding.ts"])));
-  expect(plan.affectedPackages).toEqual([
-    "@codescan/cli",
-    "@codescan/detectors",
-    "@codescan/report",
-    "@codescan/core",
-  ]);
   expect(plan.directPackages).toEqual(["@codescan/core"]);
   expect(plan.dependentPackages).toEqual([
     "@codescan/cli",
@@ -217,13 +189,6 @@ test("a package without tests reports skipped test steps", () => {
 
 test("deleted source paths still mark their package as affected", () => {
   expect(directPackagesFor(["packages/core/src/old.ts"], packages)).toEqual(["@codescan/core"]);
-  const plan = selectPushPlan({
-    ...changedInput(["packages/report/src/old.ts"]),
-    existingFiles: [],
-  });
-  expect(stepOf(plan, "format:changed")?.skipReason).toBe("no changed files to format");
-  expect(stepOf(plan, "lint:eslint:changed")?.skipReason).toBe("no changed script files");
-  expect(stepOf(plan, "spell:changed")?.skipReason).toBe("no changed spell-checked files");
 });
 
 test("empty changed files still run the commit checks", () => {
@@ -231,14 +196,6 @@ test("empty changed files still run the commit checks", () => {
   expect(idsOf(plan)).toContain("secrets:commits");
   expect(idsOf(plan)).toContain("commitlint:commits");
   expect(stepOf(plan, "secrets:commits")?.skipReason).toBeUndefined();
-  expect(stepOf(plan, "typecheck:affected")?.skipReason).toBe("no affected packages");
-});
-
-test("unrelated spell-checked and script files are filtered by extension", () => {
-  const files = ["packages/report/src/README.ru.md", "packages/report/src/data.bin"];
-  const plan = selectPushPlan({ ...changedInput(files), existingFiles: files });
-  expect(stepOf(plan, "lint:eslint:changed")?.skipReason).toBe("no changed script files");
-  expect(stepOf(plan, "spell:changed")?.args).not.toContain("packages/report/src/README.ru.md");
 });
 
 test("affected packages follow transitive dependencies", () => {
@@ -302,39 +259,23 @@ test("a long refusal list is truncated to ten paths", () => {
   expect(reason).not.toContain("docs/file-10.md");
 });
 
-const lintParts = ["lint:eslint", "lint:guard", "spell", "ls-lint", "structure:size"];
+const outsidePush = new Set(["mutation", ...HOOK_SCRIPTS]);
 
-test("the hook runs the full set without the long checks, in three phases", () => {
+test("the push set is the full set without mutation and the hook scripts, in three phases", () => {
   const steps = pushCheckSteps(FULL_CHECK_STEPS);
-  const expected = FULL_CHECK_STEPS.map((step) => step.id)
-    .flatMap((id) => (id === "lint" ? lintParts : [id]))
-    .filter((id) => id !== "mutation" && id !== "lint:eslint");
+  const expected = FULL_CHECK_STEPS.map((step) => step.id).filter((id) => !outsidePush.has(id));
   expect(steps.map((step) => step.id).toSorted()).toEqual(expected.toSorted());
-  expect(steps.filter((step) => step.phase === 1).map((step) => step.id)).toContain("ls-lint");
   expect(steps.filter((step) => step.phase === 2).map((step) => step.id)).toEqual(["build"]);
   expect(steps.find((step) => step.phase === 3)?.id).toBe("test:ci");
 });
 
-test("the hook runs each step as check:full does, only in parallel", () => {
+test("the push set runs each step as check:full does, only in parallel", () => {
   const steps = pushCheckSteps(FULL_CHECK_STEPS);
-  for (const full of FULL_CHECK_STEPS.filter((step) => !["lint", "mutation"].includes(step.id))) {
+  for (const full of FULL_CHECK_STEPS.filter((step) => !outsidePush.has(step.id))) {
     const pushed = steps.find((step) => step.id === full.id);
     expect(pushed).toMatchObject({ command: full.command, args: full.args });
     expect(pushed?.env).toEqual(full.env);
   }
-});
-
-test("the split lint steps are exactly the parts of the lint script", () => {
-  const manifest = JSON.parse(readFileSync("package.json", "utf8")) as {
-    scripts: Record<string, string>;
-  };
-  const parts = pushCheckSteps(FULL_CHECK_STEPS)
-    .filter((step) => lintParts.includes(step.id))
-    .map((step) => `pnpm ${step.id}`);
-  // The type-aware lint is the one part that only `check:full` runs.
-  expect(manifest.scripts.lint?.split(" && ").toSorted()).toEqual(
-    [...parts, "pnpm lint:eslint"].toSorted(),
-  );
 });
 
 test("full steps retain every previous check in sequential phases", () => {
@@ -344,11 +285,14 @@ test("full steps retain every previous check in sequential phases", () => {
     "commitlint:commits",
     "audit:dependencies",
     "standards:verify",
-    "format:check",
-    "lint",
-    "typecheck",
-    "layers",
+    "ls-lint",
+    "format",
+    "spell",
     "copies",
+    "layers",
+    "unused",
+    "typecheck",
+    "lint",
     "spec:check",
     "repo:lint",
     "build",
@@ -398,16 +342,40 @@ test("without origin/main the full commitlint step checks the last commit", () =
   ).toEqual(["exec", "commitlint", "--from", "origin/main", "--to", "HEAD"]);
 });
 
+const readRepoText = (name: string): string =>
+  readFileSync(new URL(`../../${name}`, import.meta.url), "utf8");
+
+test("the lint script runs both ESLint passes and the folder size check", () => {
+  const manifest = JSON.parse(readRepoText("package.json")) as {
+    readonly scripts: Readonly<Record<string, string>>;
+  };
+  // Nothing else runs the second pass and the size check on the whole repository.
+  expect(manifest.scripts.lint?.split(" && ")).toEqual([
+    "pnpm lint:eslint",
+    "pnpm lint:guard",
+    "pnpm structure:size",
+  ]);
+});
+
 test("package scripts share the runner and lefthook routes pushes through it", () => {
-  const manifest = JSON.parse(
-    readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
-  ) as { readonly scripts: Readonly<Record<string, string>> };
+  const manifest = JSON.parse(readRepoText("package.json")) as {
+    readonly scripts: Readonly<Record<string, string>>;
+  };
   expect(manifest.scripts["check:push"]).toBe("node tools/checks/check-push.ts");
   expect(manifest.scripts["check:full"]).toBe("node tools/checks/check-push.ts --full");
-  const hook = readFileSync(new URL("../../lefthook.yml", import.meta.url), "utf8");
+  const hook = readRepoText("lefthook.yml");
   expect(hook).toContain('pnpm check:push --push-refs "$push_refs"');
-  expect(hook).not.toContain("name: typecheck");
   expect(hook).toContain("use_stdin: true");
   expect(hook).toContain("run: gitleaks git --pre-commit --staged --no-banner --redact");
   expect(hook).toContain('files: "echo lefthook.yml"');
+});
+
+test("the pre-push hook runs exactly the scripts that check:push leaves out, before it", () => {
+  const push = readRepoText("lefthook.yml").split("pre-push:")[1] ?? "";
+  const scripts = Array.from(
+    push.matchAll(/^ {6}files: echo lefthook\.yml\n {6}run: ": \{files\} && node --run (\S+)"$/gmu),
+    ([, name]) => name,
+  );
+  expect(scripts).toEqual(HOOK_SCRIPTS);
+  expect(push.lastIndexOf("node --run ")).toBeLessThan(push.indexOf("name: check"));
 });

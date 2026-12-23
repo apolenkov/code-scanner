@@ -92,11 +92,21 @@ const Host = () => {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
         opener
       </button>
       {open && (
-        <ModalFrame label="Demo" onClose={() => setOpen(false)}>
+        <ModalFrame
+          label="Demo"
+          onClose={() => {
+            setOpen(false);
+          }}
+        >
           <button type="button">first</button>
           <button type="button">middle</button>
           <button type="button">last</button>

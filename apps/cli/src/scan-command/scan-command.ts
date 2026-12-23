@@ -99,14 +99,18 @@ const printPreflightLines = async (
   preflight: Awaited<ReturnType<typeof runPreflight>>,
   io: Io,
 ): Promise<void> => {
-  preflight.notes.forEach((note) => io.out(`${note}\n`));
+  preflight.notes.forEach((note) => {
+    io.out(`${note}\n`);
+  });
   if (!hasExternalCheck(input.config.streams, input.customSpecs)) {
     io.err(`${EXTERNAL_DISABLED_LINE}\n`);
   }
   const sourceNote = piPinSourceNote(input);
   if (sourceNote !== undefined) io.out(`${sourceNote}\n`);
   await printStaleFullScan(input, io);
-  [...preflight.issues, ...preflight.hints].forEach((line) => io.err(`${line}\n`));
+  [...preflight.issues, ...preflight.hints].forEach((line) => {
+    io.err(`${line}\n`);
+  });
 };
 
 const printPreflight = async (input: ResolvedInput, io: Io): Promise<number> => {
@@ -128,7 +132,9 @@ const prepareScan = async (
   }
   const resolved = await resolveEndpointPin(first, io);
   warnEnabledEgress(resolved.config, io);
-  resolved.inputNotices.forEach((notice) => io.err(`${notice}\n`));
+  resolved.inputNotices.forEach((notice) => {
+    io.err(`${notice}\n`);
+  });
   const preflightCode = await printPreflight(resolved, io);
   if (preflightCode !== EXIT_CLEAN) {
     return { exitCode: preflightCode };
@@ -219,7 +225,9 @@ const installStopSignals = (controller: AbortController): StopSignalHandlers => 
   ) as Record<StopSignal, () => void>;
   registerHandlers(handlers);
   return {
-    uninstall: () => uninstallHandlers(handlers),
+    uninstall: () => {
+      uninstallHandlers(handlers);
+    },
     stopped: () => first.get(),
   };
 };

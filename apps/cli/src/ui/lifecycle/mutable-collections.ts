@@ -21,7 +21,9 @@ export const createMutableMap = <K, V>(
     keys: () => state.get().keys(),
     values: () => state.get().values(),
     entries: () => state.get().entries(),
-    forEach: (callbackfn, thisArg) => state.get().forEach(callbackfn, thisArg),
+    forEach: (callbackfn, thisArg) => {
+      state.get().forEach(callbackfn, thisArg);
+    },
     [Symbol.iterator]: () => state.get()[Symbol.iterator](),
     set: (key, value) => {
       state.set(new Map([...state.get(), [key, value]]));
@@ -51,7 +53,9 @@ export const createMutableSet = <T>(initial: Iterable<T> = []): MutableSet<T> =>
     values: () => state.get().values(),
     keys: () => state.get().keys(),
     entries: () => state.get().entries(),
-    forEach: (callbackfn, thisArg) => state.get().forEach(callbackfn, thisArg),
+    forEach: (callbackfn, thisArg) => {
+      state.get().forEach(callbackfn, thisArg);
+    },
     [Symbol.iterator]: () => state.get()[Symbol.iterator](),
     add: (value) => {
       const current = state.get();

@@ -63,6 +63,31 @@ export interface PreDefaultPiScan {
   readonly before: ScanRecord | undefined;
 }
 
+const STOPPED_STATUS = "stopped-manual";
+const WAIT_TIMEOUT_MS = 5000;
+
+const waitForStatus = async (
+  store: HistoryStore,
+  id: string,
+  status: ScanRecord["status"],
+): Promise<void> => {
+  await vi.waitFor(
+    () => {
+      expect(store.getScan(id)?.status).toBe(status);
+    },
+    { timeout: WAIT_TIMEOUT_MS },
+  );
+};
+
+const waitForFirstKey = async (store: HistoryStore, id: string): Promise<void> => {
+  await vi.waitFor(
+    () => {
+      expect(store.completedKeys(id).size).toBe(1);
+    },
+    { timeout: WAIT_TIMEOUT_MS },
+  );
+};
+
 /** Starts a single AGW scan and waits until the first file is scanned. */
 export const startCompletedDriftScan = async (): Promise<CompletedDriftScan> => {
   const { historyPath, repo, store } = await createRepo();
@@ -77,9 +102,7 @@ export const startCompletedDriftScan = async (): Promise<CompletedDriftScan> => 
     ...manifest,
   });
   const { id } = await manager.start({ targetDir: repo, streams: ["agw"] });
-  await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("completed"), {
-    timeout: 5000,
-  });
+  await waitForStatus(store, id, "completed");
   return { repo, store, manager, scanned, id };
 };
 
@@ -99,9 +122,7 @@ export const startStoppedTrackedScan = async (): Promise<StoppedTrackedScan> => 
   const { id } = await manager.start({ targetDir: repo, streams: ["agw"] });
   await tracking.started.promise;
   await manager.stop(id);
-  await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("stopped-manual"), {
-    timeout: 5000,
-  });
+  await waitForStatus(store, id, STOPPED_STATUS);
   return { repo, store, manager, id, tracking };
 };
 
@@ -122,13 +143,9 @@ export const startInterruptedScan = async (): Promise<InterruptedScan> => {
   });
   const { id } = await manager.start({ targetDir: repo, streams: ["agw"] });
   await started.promise;
-  await vi.waitFor(() => expect(store.completedKeys(id).size).toBe(1), {
-    timeout: 5000,
-  });
+  await waitForFirstKey(store, id);
   await manager.stop(id);
-  await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("stopped-manual"), {
-    timeout: 5000,
-  });
+  await waitForStatus(store, id, STOPPED_STATUS);
   return { historyPath, repo, store, manager, id, agwPaths };
 };
 
@@ -148,13 +165,9 @@ export const startBlockedSnapshotScan = async (): Promise<BlockedSnapshotScan> =
   });
   const { id } = await manager.start({ targetDir: repo, streams: ["agw"] });
   await started.promise;
-  await vi.waitFor(() => expect(store.completedKeys(id).size).toBe(1), {
-    timeout: 5000,
-  });
+  await waitForFirstKey(store, id);
   await manager.stop(id);
-  await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("stopped-manual"), {
-    timeout: 5000,
-  });
+  await waitForStatus(store, id, STOPPED_STATUS);
   return { historyPath, repo, store, manager, id };
 };
 
@@ -175,9 +188,7 @@ export const startPreDefaultPiScan = async (): Promise<PreDefaultPiScan> => {
   const { id } = await manager.start({ targetDir: repo, streams: ["pi", "agw"] });
   await started.promise;
   await manager.stop(id);
-  await vi.waitFor(() => expect(store.getScan(id)?.status).toBe("stopped-manual"), {
-    timeout: 5000,
-  });
+  await waitForStatus(store, id, STOPPED_STATUS);
   const before = store.getScan(id);
   expect(before?.request?.detectors).toContain("pi@test-v1");
   return { repo, store, manager, id, piSuffix, before };
@@ -188,7 +199,7 @@ export const expectStoredScanUnchanged = (scenario: PreDefaultPiScan): void => {
   const after = store.getScan(id);
   expect(after?.configHash).toBe(before?.configHash);
   expect(after?.request).toEqual(before?.request);
-  expect(after?.status).toBe("stopped-manual");
+  expect(after?.status).toBe(STOPPED_STATUS);
 };
 
 export const waitForAddedRunCompleted = async (store: HistoryStore, id: string): Promise<void> => {
@@ -198,6 +209,6 @@ export const waitForAddedRunCompleted = async (store: HistoryStore, id: string):
         throw new Error("added stream run has not completed");
       }
     },
-    { timeout: 5000 },
+    { timeout: WAIT_TIMEOUT_MS },
   );
 };

@@ -36,14 +36,14 @@ const ToolCheckbox = ({ tool, option, enabled, value, onChange }: ToolCheckboxPr
           className={CHECK}
           disabled={!available}
           checked={available && value.ossTools.includes(tool)}
-          onChange={() =>
+          onChange={() => {
             onChange({
               ...value,
               ossTools: toggle(value.ossTools, tool).filter(
                 (id) => id === tool || (enabled && option.toolPreflight?.[id]?.ok !== false),
               ),
-            })
-          }
+            });
+          }}
         />
         <span className="font-mono text-xs">{tool === "fio" ? "fio names" : tool}</span>
       </label>
@@ -180,7 +180,9 @@ const DetectorRow = ({ option, value, onChange }: DetectorRowProps) => {
         option={option}
         checked={checked}
         available={available}
-        onToggle={() => onChange(toggledSelection({ option, value, checked, availableTools }))}
+        onToggle={() => {
+          onChange(toggledSelection({ option, value, checked, availableTools }));
+        }}
       />
       <DetectorNotes option={option} available={available} />
       {ossTools.length > 0 && (

@@ -100,7 +100,9 @@ describe("loadDemoEnvironment", () => {
       throw Object.assign(new Error("absent"), { code: "ENOENT" });
     });
 
-    expect(() => loadDemoEnvironment()).not.toThrow();
+    expect(() => {
+      loadDemoEnvironment();
+    }).not.toThrow();
   });
 
   it("surfaces any other .env read failure", () => {
@@ -108,7 +110,9 @@ describe("loadDemoEnvironment", () => {
       throw Object.assign(new Error("denied"), { code: "EACCES" });
     });
 
-    expect(() => loadDemoEnvironment()).toThrow("denied");
+    expect(() => {
+      loadDemoEnvironment();
+    }).toThrow("denied");
   });
 });
 

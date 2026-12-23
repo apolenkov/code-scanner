@@ -20,7 +20,7 @@ export const REAL_SCAN_TIMEOUT_MS = 30_000;
 
 export const config = (overrides: Partial<ResolvedScanConfig> = {}): ResolvedScanConfig => ({
   streams: ["oss"],
-  maxFileBytes: 1024 * 1024,
+  maxFileBytes: 1_048_576,
   concurrency: { agw: 1, pi: 1, oss: 1, files: 1 },
   cacheEnabled: false,
   cacheDir: ".code-scanner-cache",

@@ -13,7 +13,9 @@ vi.mock("node:fs/promises", async (importOriginal) => {
     realpath: (path: string): Promise<string> =>
       path === "/repo/base"
         ? new Promise((resolve) => {
-            setTimeout(() => resolve(path), 25);
+            setTimeout(() => {
+              resolve(path);
+            }, 25);
           })
         : Promise.resolve(path),
   };

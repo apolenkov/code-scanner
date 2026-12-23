@@ -5,7 +5,9 @@ import { useResource } from "./use-resource.js";
 
 const testCase1 = async (): Promise<void> => {
   const { result, rerender } = renderResource(() => Promise.resolve("old-data"));
-  await waitFor(() => expect(result.current.data).toBe("old-data"));
+  await waitFor(() => {
+    expect(result.current.data).toBe("old-data");
+  });
 
   const pending = Promise.withResolvers<string>();
   rerender({ load: () => pending.promise });
@@ -19,7 +21,9 @@ const testCase2 = async (): Promise<void> => {
   const stale = Promise.withResolvers<string>();
   const { result, rerender } = renderResource(() => stale.promise);
   rerender({ load: () => Promise.resolve("fresh") });
-  await waitFor(() => expect(result.current.data).toBe("fresh"));
+  await waitFor(() => {
+    expect(result.current.data).toBe("fresh");
+  });
 
   await act(async () => {
     stale.resolve("stale");

@@ -126,7 +126,9 @@ describe("stageTrackedGitleaksFiles filesystem walk", () => {
     const paths = dirs.flatMap((dir) =>
       Array.from({ length: 12 }, (_, index) => `${dir}/f${String(index)}.txt`),
     );
-    paths.forEach((path) => writeFile(repo, path, `synthetic ${path}\n`));
+    paths.forEach((path) => {
+      writeFile(repo, path, `synthetic ${path}\n`);
+    });
 
     fsMock.clearLstatCalls();
     const { staged } = await stage({
@@ -142,17 +144,20 @@ describe("stageTrackedGitleaksFiles filesystem walk", () => {
   });
 });
 
+const manyPaths = Array.from(
+  { length: 600 },
+  (_, index) => `d${String(index % 10)}/f${String(index)}.txt`,
+);
+
 describe("stageTrackedGitleaksFiles abort handling", () => {
   it("stops promptly on abort and leaves no copy running after it settles", async () => {
     const repo = makeRoot();
     const workspace = makeRoot();
     const scanRoot = join(workspace, "source");
     mkdirSync(scanRoot);
-    const paths = Array.from(
-      { length: 600 },
-      (_, index) => `d${String(index % 10)}/f${String(index)}.txt`,
-    );
-    paths.forEach((path) => writeFile(repo, path, `synthetic ${path}\n`));
+    manyPaths.forEach((path) => {
+      writeFile(repo, path, `synthetic ${path}\n`);
+    });
 
     const controller = new AbortController();
     // A macrotask can only run if staging yields to the event loop.
@@ -163,14 +168,14 @@ describe("stageTrackedGitleaksFiles abort handling", () => {
       stage({
         repoRoot: repo,
         scanRoot,
-        trackedPaths: new Set(paths),
+        trackedPaths: new Set(manyPaths),
         maxFileBytes: MAX_FILE_BYTES,
         signal: controller.signal,
       }),
     ).rejects.toThrow(/abort/i);
 
     const settled = countFiles(scanRoot);
-    expect(settled).toBeLessThan(paths.length);
+    expect(settled).toBeLessThan(manyPaths.length);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(countFiles(scanRoot)).toBe(settled);
   });
@@ -239,7 +244,9 @@ describe("stageTrackedGitleaksFiles per-file failures", () => {
         { length: 40 },
         (_, index) => `d${String(index % 4)}/f${String(index)}.txt`,
       );
-      paths.forEach((path) => writeFile(repo, path, `synthetic ${path}\n`));
+      paths.forEach((path) => {
+        writeFile(repo, path, `synthetic ${path}\n`);
+      });
       chmodSync(join(repo, "d1/f17.txt"), 0o000);
       await expect(
         stage({

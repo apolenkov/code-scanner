@@ -282,11 +282,6 @@ describe("check:push malformed and deletion refs", { timeout: 30_000 }, () => {
 });
 
 const FAST_STEP_IDS = [
-  "format:changed",
-  "lint:eslint:changed",
-  "lint:guard:changed",
-  "spell:changed",
-  "typecheck:affected",
   "secrets:commits",
   "commitlint:commits",
   "test:changed:@codescan/report",

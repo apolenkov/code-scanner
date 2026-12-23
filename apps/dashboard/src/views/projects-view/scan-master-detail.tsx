@@ -39,9 +39,13 @@ const TreeBlock = (props: TreeBlockProps) => (
     findings={props.detail.catalogResource.data?.findings ?? []}
     scanning={props.detail.showLive}
     query={props.url.tq ?? ""}
-    onQueryChange={(tq) => props.setUrl({ tq: tq === "" ? null : tq }, "replace")}
+    onQueryChange={(tq) => {
+      props.setUrl({ tq: tq === "" ? null : tq }, "replace");
+    }}
     selected={props.url.file}
-    onSelect={(path) => props.setUrl({ file: path }, "push")}
+    onSelect={(path) => {
+      props.setUrl({ file: path }, "push");
+    }}
     filter={props.treeFilter}
     onFilterChange={props.onTreeFilterChange}
     selectedStreams={props.scan.request?.streams ?? props.scan.streams}
@@ -87,7 +91,9 @@ const InspectorBlock = (props: InspectorBlockProps) => {
       {...ossToolsOf(props.scan)}
       rows={props.detail.catalogResource.data?.fileRows ?? []}
       findings={props.detail.catalogResource.data?.findings ?? []}
-      onClose={() => props.setUrl({ file: null }, "replace")}
+      onClose={() => {
+        props.setUrl({ file: null }, "replace");
+      }}
       onCopied={props.onCopied}
       onExpandProblems={(path) => {
         props.onTreeFilterChange("problems");

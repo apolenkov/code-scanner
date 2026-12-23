@@ -169,14 +169,12 @@ const initialState = (): CentralRunState => ({
 /** Builds the pulse-supervised session behind an acquired lease: a first
  * synchronous pulse, then a detached timer — stop requests abort the run
  * without reading as lease loss. */
-export const createLeaseSession = ({
-  store,
-  scanId,
-  owner,
-  controller,
-}: LeaseSessionInput): CentralRunSession => {
+export const createLeaseSession = (input: LeaseSessionInput): CentralRunSession => {
+  const { store, scanId, owner, controller } = input;
   const state = createStateCell(initialState());
-  const pulse = (): void => pulseOnce({ state, store, owner, controller });
+  const pulse = (): void => {
+    pulseOnce({ state, store, owner, controller });
+  };
   pulse();
   const timer = setInterval(pulse, PULSE_INTERVAL_MS);
   timer.unref();

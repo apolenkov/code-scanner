@@ -61,7 +61,9 @@ const withTimeout = async <T>(
   ms: number = CHECK_TIMEOUT_MS,
 ): Promise<T | null> => {
   const timeout = Promise.withResolvers<null>();
-  const timer = setTimeout(() => timeout.resolve(null), ms);
+  const timer = setTimeout(() => {
+    timeout.resolve(null);
+  }, ms);
   timer.unref();
   const result = await Promise.race([work, timeout.promise]);
   clearTimeout(timer);

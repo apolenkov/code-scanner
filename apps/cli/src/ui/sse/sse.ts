@@ -240,9 +240,13 @@ interface KeepAliveInput {
 
 const armKeepAlive = ({ res, timers, unsubs }: KeepAliveInput): void => {
   const cleanup = (): void => {
-    Array.from(timers).forEach((timer) => clearInterval(timer));
+    Array.from(timers).forEach((timer) => {
+      clearInterval(timer);
+    });
     timers.clear();
-    Array.from(unsubs).forEach((unsub) => unsub());
+    Array.from(unsubs).forEach((unsub) => {
+      unsub();
+    });
     unsubs.clear();
   };
   // A client that disconnects mid-stream emits `error` on the response

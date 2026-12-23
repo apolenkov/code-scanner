@@ -55,7 +55,9 @@ const reopenTest = (): void => {
 const unknownScanTest = (): void => {
   it("rejects an unknown scan", () => {
     const store = openStore(":memory:");
-    expect(() => store.setStreamSkipped("missing", ["pi"])).toThrow(/unknown/);
+    expect(() => {
+      store.setStreamSkipped("missing", ["pi"]);
+    }).toThrow(/unknown/);
   });
 };
 

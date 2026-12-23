@@ -53,7 +53,9 @@ export const fixtureGit = async (cwd: string, args: readonly string[]): Promise<
 
 export const tempDir = (): string => {
   const dir = mkdtempSync(join(tmpdir(), "code-scanner-git-discovery-"));
-  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  onTestFinished(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
   return dir;
 };
 

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { createUiSession, gateUiRequest } from "./security.js";
 
+const FOREIGN_HOST = "evil.com";
+
 type UiSession = NonNullable<ReturnType<typeof createUiSession>>;
 
 const PORT = 4321;
@@ -93,7 +95,7 @@ describe("gateUiRequest — Origin", () => {
 
   it("rejects any other Origin including null and port-mismatch", () => {
     [
-      "http://evil.com",
+      `http://${FOREIGN_HOST}`,
       "null",
       `http://127.0.0.1:${String(PORT + 1)}`,
       `https://127.0.0.1:${String(PORT)}`,

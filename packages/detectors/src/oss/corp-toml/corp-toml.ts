@@ -54,11 +54,11 @@ const domainRegex = (domains: readonly string[]): string => {
 const markerRegex = (markers: readonly string[]): string =>
   `(?i)(?:${markers.map(escapePhrase).join("|")})`;
 
-/**
- * gitleaks TOML config: default secret rules + two corporate ones.
- * The domain rule also catches subdomains (`(?:[a-z0-9-]+\.)*` prefix);
- * boundaries are non-letter so `notnorthwind.example` does not count.
- */
+/** Only empty/whitespace values are dropped — they degenerate the
+ * alternation to "match everywhere". Everything else survives through
+ * the basic string: any run of apostrophes is verbatim, and
+ * control characters ride as \uXXXX escapes (verified against the
+ * installed gitleaks). */
 const safeValues = (values: readonly string[]): readonly string[] =>
   values.filter((value) => value.trim() !== "");
 
@@ -81,12 +81,6 @@ export const buildGitleaksConfig = (
 ): string => {
   // Empty list → the rule is not emitted: an empty alternation `(?:)`
   // would match every position of every file.
-  //
-  // Only empty/whitespace values are dropped — they degenerate the
-  // alternation to "match everywhere". Everything else survives through
-  // the basic string: any run of apostrophes is verbatim, and
-  // control characters ride as \uXXXX escapes (verified against the
-  // installed gitleaks).
   const safeDomains = safeValues(domains);
   const safeMarkers = safeValues(markers);
   return [

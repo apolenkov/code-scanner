@@ -4,8 +4,6 @@
     // eslint-plugin-project-structure imports a private typescript-eslint declaration.
     "skipLibCheck": true,
     "noEmit": true,
-    "allowImportingTsExtensions": true,
-    "erasableSyntaxOnly": true,
     "types": ["node"]
   },
   "include": [

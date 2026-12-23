@@ -193,6 +193,13 @@ const openStaticFile = async (
   return { file, canonicalRoot };
 };
 
+const refuseMethod = (res: ServerResponse): void => {
+  sendUiError(res, HTTP.methodNotAllowed, {
+    code: "method-not-allowed",
+    message: "static surface serves GET/HEAD only",
+  });
+};
+
 /**
  * Serves one static request under `root`. GET/HEAD only — the security
  * gate already rejected everything else, so anything reaching here with
@@ -204,10 +211,7 @@ export const serveUiStatic = async (
   root: string,
 ): Promise<void> => {
   if (req.method !== "GET" && req.method !== "HEAD") {
-    sendUiError(res, HTTP.methodNotAllowed, {
-      code: "method-not-allowed",
-      message: "static surface serves GET/HEAD only",
-    });
+    refuseMethod(res);
     return;
   }
   const pathname = (req.url ?? "/").split("?")[0] ?? "/";
@@ -225,10 +229,5 @@ export const serveUiStatic = async (
   // percent-encoded dot ("/app%2Ejs" looks extensionless but resolves
   // to the missing "/app.js"). Decoding cannot throw here —
   // resolveSafely just decoded this same string.
-  await sendMissingOrIndex({
-    req,
-    res,
-    canonicalRoot,
-    pathname: decodeURIComponent(pathname),
-  });
+  await sendMissingOrIndex({ req, res, canonicalRoot, pathname: decodeURIComponent(pathname) });
 };

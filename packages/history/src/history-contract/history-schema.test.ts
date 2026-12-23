@@ -306,9 +306,9 @@ const otherVersionTest = (): void => {
   it("refuses a database stamped with another version", () => {
     const db = memoryDb();
     db.exec("PRAGMA user_version = 13");
-    expect(() => createHistorySchema(db)).toThrow(
-      "history: schema v13 is unsupported; no changes made",
-    );
+    expect(() => {
+      createHistorySchema(db);
+    }).toThrow("history: schema v13 is unsupported; no changes made");
     expect(db.isTransaction).toBe(false);
     expect(db.prepare("SELECT COUNT(*) AS n FROM sqlite_schema").get()?.n).toBe(0);
   });
@@ -335,7 +335,9 @@ const rollbackFailureTest = (): void => {
           : value;
       },
     });
-    expect(() => createHistorySchema(flaky)).toThrow(/scans/);
+    expect(() => {
+      createHistorySchema(flaky);
+    }).toThrow(/scans/);
   });
 };
 

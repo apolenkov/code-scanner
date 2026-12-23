@@ -54,7 +54,9 @@ export const useScanResources = (api: DashboardApi, url: UrlState): ScanResource
   );
   const streamOptions = {
     ...probed,
-    reloadFresh: () => setFreshNonce((tick) => tick + 1),
+    reloadFresh: () => {
+      setFreshNonce((tick) => tick + 1);
+    },
   };
   const recentScans = useResource(
     useCallback(() => api.listScans({ limit: RECENT_TARGET_LIMIT, offset: 0 }), [api]),

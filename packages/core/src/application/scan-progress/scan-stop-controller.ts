@@ -59,7 +59,9 @@ const armDeadline = (scope: StopScope): void => {
   if (msLeft <= 0) {
     onDeadline(scope);
   } else if (setTimer !== undefined) {
-    const cancel = setTimer(() => onDeadline(scope), msLeft);
+    const cancel = setTimer(() => {
+      onDeadline(scope);
+    }, msLeft);
     const state = scope.cell.get();
     scope.cell.set({ ...state, cancels: [...state.cancels, cancel] });
   }

@@ -9,6 +9,7 @@ import { OptionRow } from "./folder-option-row.js";
 interface RowContext {
   readonly entries: readonly FsEntry[];
   readonly move: (from: number, delta: -1 | 1) => void;
+  readonly onActive: (index: number) => void;
   readonly onOpen: (path: string) => void;
   readonly onUp: () => void;
 }
@@ -42,6 +43,22 @@ const rowKey = (
       return;
   }
 };
+
+const rowHandlers = (
+  entry: FsEntry,
+  index: number,
+  ctx: RowContext,
+): Pick<React.ComponentProps<typeof OptionRow>, "onSelect" | "onKey" | "onHover"> => ({
+  onSelect: () => {
+    ctx.onOpen(entry.path);
+  },
+  onKey: (event) => {
+    rowKey(event, index, ctx);
+  },
+  onHover: () => {
+    ctx.onActive(index);
+  },
+});
 
 interface RowFocusArgs {
   readonly entries: readonly FsEntry[];
@@ -100,7 +117,7 @@ const EmptyOptions = ({
 export const FolderOptions = (props: FolderOptionsProps): React.JSX.Element => {
   const { entries, active, onActive, onOpen, onUp, onFocusReady } = props;
   const { listRef, move, ref } = useRowFocus({ entries, onActive, active, onFocusReady });
-  const ctx: RowContext = { entries, move, onOpen, onUp };
+  const ctx: RowContext = { entries, move, onActive, onOpen, onUp };
   if (entries.length === 0) {
     return <EmptyOptions onUp={onUp} onFocusReady={onFocusReady} />;
   }
@@ -118,9 +135,7 @@ export const FolderOptions = (props: FolderOptionsProps): React.JSX.Element => {
           selected={index === active}
           tabStop={index === active}
           focusRef={ref(index)}
-          onSelect={() => onOpen(entry.path)}
-          onKey={(event) => rowKey(event, index, ctx)}
-          onHover={() => onActive(index)}
+          {...rowHandlers(entry, index, ctx)}
         />
       ))}
     </ul>

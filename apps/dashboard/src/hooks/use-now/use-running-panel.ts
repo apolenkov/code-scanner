@@ -242,7 +242,9 @@ const useRunningPanel = ({
       stopSent: stopRequest.sent,
       pendingJobId,
     }),
-    onStop: () => stopRequest.stop("panel"),
+    onStop: () => {
+      stopRequest.stop("panel");
+    },
     stopError: stopRequest.errorSource === "panel" ? stopRequest.error : undefined,
   };
 };

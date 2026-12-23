@@ -167,10 +167,16 @@ export const createManifestStore = (
     lock,
   };
   return {
-    recordManifest: (scanId, entries, owner) =>
-      inWriteTransaction(db, () => fencedRecordManifest(ctx, { scanId, entries, owner })),
-    recordManifestHashes: (scanId, hashes, owner) =>
-      inWriteTransaction(db, () => fencedRecordManifestHashes(ctx, { scanId, hashes, owner })),
+    recordManifest: (scanId, entries, owner) => {
+      inWriteTransaction(db, () => {
+        fencedRecordManifest(ctx, { scanId, entries, owner });
+      });
+    },
+    recordManifestHashes: (scanId, hashes, owner) => {
+      inWriteTransaction(db, () => {
+        fencedRecordManifestHashes(ctx, { scanId, hashes, owner });
+      });
+    },
     manifest: (scanId, limit) => readManifestEntries(ctx, scanId, limit),
     manifestEntry: (scanId, path) => readManifestEntry(ctx, scanId, path),
   };

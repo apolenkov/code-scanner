@@ -32,6 +32,14 @@ const toFormError = ({ message, field, code, issues }: FormErrorInput): FormErro
   ...(issues === undefined ? {} : { issues }),
 });
 
+const postError = (error: unknown): FormError =>
+  toFormError({
+    message: errorMessage(error),
+    field: serverErrorField(error),
+    code: serverErrorCode(error),
+    issues: serverErrorIssues(error),
+  });
+
 export interface ScanPost {
   readonly busy: boolean;
   readonly error: FormError | null;
@@ -55,14 +63,7 @@ export const useScanPost = (api: DashboardApi): ScanPost => {
     try {
       return await api.createScan(request);
     } catch (error_) {
-      setError(
-        toFormError({
-          message: errorMessage(error_),
-          field: serverErrorField(error_),
-          code: serverErrorCode(error_),
-          issues: serverErrorIssues(error_),
-        }),
-      );
+      setError(postError(error_));
       return null;
     } finally {
       setGuard(new AbortController());

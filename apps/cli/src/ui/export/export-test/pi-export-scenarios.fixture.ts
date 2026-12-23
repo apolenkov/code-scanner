@@ -27,6 +27,12 @@ import {
   SYMLINK_ROW,
 } from "./pi-export-fixtures.fixture.js";
 
+const SUMMARY_FILE = "summary.json";
+const FINDING_REASON = "agw-oss-finding";
+const INVALID_METADATA = { code: "export-metadata-invalid" };
+const INCONSISTENT_ID = "inconsistent-pi";
+const WIDE_ID = "wide-provenance";
+
 interface ExportDocuments {
   readonly findingsDocument: {
     readonly findings: readonly Finding[];
@@ -56,7 +62,7 @@ const readExportDocuments = async (outDir: string): Promise<ExportDocuments> => 
     piCoverage: PiCoverageSummary;
     piProvenance: PiReviewProvenance | null;
   };
-  const summary = JSON.parse(await readFile(join(outDir, "summary.json"), "utf8")) as {
+  const summary = JSON.parse(await readFile(join(outDir, SUMMARY_FILE), "utf8")) as {
     timings: { totalWallMs: number; piCallMs: number };
     piCoverage: PiCoverageSummary;
     piProvenance: PiReviewProvenance | null;
@@ -124,8 +130,8 @@ const attachEnabledPiFinding = (fixture: EnabledPiFixture): void => {
     contentHash,
     {
       piStatus: "checked",
-      piReason: "agw-oss-finding",
-      piSelectionReason: "agw-oss-finding",
+      piReason: FINDING_REASON,
+      piSelectionReason: FINDING_REASON,
       piReviews: [piReview],
     },
   );
@@ -147,7 +153,7 @@ export const exportModelAttempts = async (): Promise<void> => {
     piCalls: 1,
     piAttempts: 3,
   };
-  expect(JSON.parse(await readFile(join(outDir, "summary.json"), "utf8"))).toMatchObject({
+  expect(JSON.parse(await readFile(join(outDir, SUMMARY_FILE), "utf8"))).toMatchObject({
     usage,
   });
   const portable = historyAt(join(outDir, "findings.db"));
@@ -187,9 +193,9 @@ export const exportMissingPiEvidenceRejected = async (): Promise<void> => {
       timings: { totalWallMs: 30, layaCallMs: 0, piCallMs: 0 },
     },
   });
-  await expect(exportReport("missing-pi", join(root, "missing-pi-export"))).rejects.toMatchObject({
-    code: "export-metadata-invalid",
-  });
+  await expect(exportReport("missing-pi", join(root, "missing-pi-export"))).rejects.toMatchObject(
+    INVALID_METADATA,
+  );
 };
 
 export const exportInconsistentPiCoverageRejected = async (): Promise<void> => {
@@ -197,7 +203,7 @@ export const exportInconsistentPiCoverageRejected = async (): Promise<void> => {
   const store = historyAt(dbPath);
   const coverage = { ...piCoverage, checked: 0 };
   recordScan(store, {
-    id: "inconsistent-pi",
+    id: INCONSISTENT_ID,
     excerpt: "masked",
     streams: ["agw", "pi"],
     piMode: "triage",
@@ -210,7 +216,7 @@ export const exportInconsistentPiCoverageRejected = async (): Promise<void> => {
   });
   recordGroup(
     store,
-    "inconsistent-pi",
+    INCONSISTENT_ID,
     "finding-inconsistent-pi",
     "inconsistent-pi.ts",
     "masked",
@@ -219,8 +225,8 @@ export const exportInconsistentPiCoverageRejected = async (): Promise<void> => {
     { piStatus: "checked", piReason: "full-mode" },
   );
   await expect(
-    exportReport("inconsistent-pi", join(root, "inconsistent-pi-export")),
-  ).rejects.toMatchObject({ code: "export-metadata-invalid" });
+    exportReport(INCONSISTENT_ID, join(root, "inconsistent-pi-export")),
+  ).rejects.toMatchObject(INVALID_METADATA);
 };
 
 export const exportReadExclusionsPiCoverage = async (): Promise<void> => {
@@ -233,7 +239,7 @@ export const exportReadExclusionsPiCoverage = async (): Promise<void> => {
   store.recordReadVerdicts("excluded", [{ ...SYMLINK_ROW, ...EXCLUDED }]);
   const outDir = join(root, "excluded-export");
   await exportReport("excluded", outDir);
-  const summary = JSON.parse(await readFile(join(outDir, "summary.json"), "utf8")) as {
+  const summary = JSON.parse(await readFile(join(outDir, SUMMARY_FILE), "utf8")) as {
     piCoverage: PiCoverageSummary;
   };
   expect(summary.piCoverage).toEqual(piCoverage);
@@ -247,15 +253,18 @@ export type LegacyPiValidationCase = readonly [
 export const legacyPiValidationCases = (): readonly LegacyPiValidationCase[] => [
   [
     "a symlink row without a Pi state",
-    (store: HistoryStore, scanId: string) => store.recordReadVerdicts(scanId, [SYMLINK_ROW]),
+    (store: HistoryStore, scanId: string) => {
+      store.recordReadVerdicts(scanId, [SYMLINK_ROW]);
+    },
   ],
   [
     "a pseudo-group marked not-selected",
-    (store: HistoryStore, scanId: string) =>
+    (store: HistoryStore, scanId: string) => {
       recordPseudoGroup(store, scanId, {
         piStatus: "not-selected",
         piReason: "pi-not-selected",
-      }),
+      });
+    },
   ],
 ];
 
@@ -268,14 +277,14 @@ export const exportLegacyPiScanRejected = async (
   // closed for them (design D5).
   seedPiScan(store, "legacy");
   seed(store, "legacy");
-  await expect(exportReport("legacy", join(root, "legacy-export"))).rejects.toMatchObject({
-    code: "export-metadata-invalid",
-  });
+  await expect(exportReport("legacy", join(root, "legacy-export"))).rejects.toMatchObject(
+    INVALID_METADATA,
+  );
 };
 
 const recordWideProvenanceScan = (store: HistoryStore): void => {
   recordScan(store, {
-    id: "wide-provenance",
+    id: WIDE_ID,
     excerpt: "masked",
     streams: ["agw", "pi"],
     piMode: "triage",
@@ -292,13 +301,13 @@ const recordWideProvenanceScan = (store: HistoryStore): void => {
   });
   recordGroup(
     store,
-    "wide-provenance",
+    WIDE_ID,
     "finding-wide-provenance",
     "wide-provenance.ts",
     "masked",
     "agw",
     undefined,
-    { piStatus: "checked", piReason: "agw-oss-finding" },
+    { piStatus: "checked", piReason: FINDING_REASON },
   );
 };
 
@@ -306,9 +315,9 @@ export const exportWidePiProvenanceRejected = async (): Promise<void> => {
   const { root, dbPath } = await makeHome();
   const store = historyAt(dbPath);
   recordWideProvenanceScan(store);
-  await expect(exportReport("wide-provenance", join(root, "wide-export"))).rejects.toMatchObject({
-    code: "export-metadata-invalid",
-  });
+  await expect(exportReport(WIDE_ID, join(root, "wide-export"))).rejects.toMatchObject(
+    INVALID_METADATA,
+  );
 };
 
 const recordDisabledFinding = (input: {

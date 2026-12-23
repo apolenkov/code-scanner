@@ -16,7 +16,9 @@ const input = (): DetectorInput => ({
 
 const within = <T>(label: string, promise: Promise<T>): Promise<T> => {
   const timeout = new Promise<never>((_, reject) => {
-    const timer = setTimeout(() => reject(new Error(`${label} hung`)), 500);
+    const timer = setTimeout(() => {
+      reject(new Error(`${label} hung`));
+    }, 500);
     timer.unref();
   });
   return Promise.race([promise, timeout]);

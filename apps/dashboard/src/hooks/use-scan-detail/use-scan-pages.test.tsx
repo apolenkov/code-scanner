@@ -14,11 +14,15 @@ const testCase1 = async (): Promise<void> => {
   const api = { listScans } as unknown as DashboardApi;
   const { result } = renderPages(api, "repo-a");
 
-  await waitFor(() => expect(scanIds(result)).toEqual(["a1"]));
+  await waitFor(() => {
+    expect(scanIds(result)).toEqual(["a1"]);
+  });
   act(() => {
     result.current.loadMore();
   });
-  await waitFor(() => expect(scanIds(result)).toEqual(["a1", "a2"]));
+  await waitFor(() => {
+    expect(scanIds(result)).toEqual(["a1", "a2"]);
+  });
 };
 
 const testCase2 = async (): Promise<void> => {
@@ -31,12 +35,16 @@ const testCase2 = async (): Promise<void> => {
   const api = { listScans } as unknown as DashboardApi;
   const { result, rerender } = renderPages(api, "repo-a");
 
-  await waitFor(() => expect(scanIds(result)).toEqual(["a1"]));
+  await waitFor(() => {
+    expect(scanIds(result)).toEqual(["a1"]);
+  });
   act(() => {
     result.current.loadMore();
   });
   rerender({ repoFilter: "repo-b" });
-  await waitFor(() => expect(scanIds(result)).toEqual(["b1"]));
+  await waitFor(() => {
+    expect(scanIds(result)).toEqual(["b1"]);
+  });
 
   await act(async () => {
     stale.resolve(page(["a2"], 3));
@@ -57,7 +65,9 @@ const testCase3 = async (): Promise<void> => {
   const { result, rerender } = renderPages(api, "repo-a");
 
   rerender({ repoFilter: "repo-b" });
-  await waitFor(() => expect(scanIds(result)).toEqual(["b1"]));
+  await waitFor(() => {
+    expect(scanIds(result)).toEqual(["b1"]);
+  });
   rerender({ repoFilter: "repo-a" });
 
   // The deferred response was fetched under the first visit to repo-a —
@@ -88,14 +98,20 @@ const testCase4 = async (): Promise<void> => {
   const api = { listScans } as unknown as DashboardApi;
   const { result, rerender } = renderPages(api, "repo-a");
 
-  await waitFor(() => expect(scanIds(result)).toEqual(["a1"]));
+  await waitFor(() => {
+    expect(scanIds(result)).toEqual(["a1"]);
+  });
   act(() => {
     result.current.loadMore();
   });
   rerender({ repoFilter: "repo-b" });
-  await waitFor(() => expect(scanIds(result)).toEqual(["b1"]));
+  await waitFor(() => {
+    expect(scanIds(result)).toEqual(["b1"]);
+  });
   rerender({ repoFilter: "repo-a" });
-  await waitFor(() => expect(scanIds(result)).toEqual(["a2"]));
+  await waitFor(() => {
+    expect(scanIds(result)).toEqual(["a2"]);
+  });
 
   await act(async () => {
     stalePage.resolve(page(["a1-late"], 3));
@@ -103,6 +119,14 @@ const testCase4 = async (): Promise<void> => {
   });
   expect(scanIds(result)).toEqual(["a2"]);
 };
+
+const expectScanIds = (
+  result: ReturnType<typeof renderPages>["result"],
+  ids: readonly string[],
+): Promise<void> =>
+  waitFor(() => {
+    expect(scanIds(result)).toEqual(ids);
+  });
 
 const testCase5 = async (): Promise<void> => {
   const listScans = vi
@@ -114,22 +138,24 @@ const testCase5 = async (): Promise<void> => {
   const api = { listScans } as unknown as DashboardApi;
   const { result } = renderPages(api, "repo-a");
 
-  await waitFor(() => expect(scanIds(result)).toEqual(["a1"]));
+  await expectScanIds(result, ["a1"]);
   act(() => {
     result.current.loadMore();
   });
-  await waitFor(() => expect(result.current.error?.message).toBe("boom"));
+  await waitFor(() => {
+    expect(result.current.error?.message).toBe("boom");
+  });
   expect(result.current.hasMore).toBe(false);
 
   act(() => {
     result.current.retry();
   });
-  await waitFor(() => expect(scanIds(result)).toEqual(["a1"]));
+  await expectScanIds(result, ["a1"]);
   expect(result.current.error).toBeUndefined();
   act(() => {
     result.current.loadMore();
   });
-  await waitFor(() => expect(scanIds(result)).toEqual(["a1", "a2"]));
+  await expectScanIds(result, ["a1", "a2"]);
 };
 
 const testCase6 = async (): Promise<void> => {
@@ -143,7 +169,9 @@ const testCase6 = async (): Promise<void> => {
   const api = { listScans } as unknown as DashboardApi;
   const { result, rerender } = renderPages(api, "repo-a");
 
-  await waitFor(() => expect(scanIds(result)).toEqual(["a1"]));
+  await waitFor(() => {
+    expect(scanIds(result)).toEqual(["a1"]);
+  });
   const staleLoadMore = result.current.loadMore;
   rerender({ repoFilter: "repo-b" });
 

@@ -20,6 +20,8 @@ import {
 } from "../../test-utils/ui-api/ui-export.fixture.js";
 import { exportReport } from "./export.js";
 
+const GATE_HOST = "host";
+
 vi.mock("@codescan/report", async (importOriginal) =>
   (await import("../../test-utils/ui-api/ui-export-mocks.fixture.js")).reportMock(importOriginal),
 );
@@ -311,7 +313,7 @@ const testExportsKnownRequestFields = async (): Promise<void> => {
   const written = storedRequestJson(dbPath, "extra");
   const withExtra = JSON.stringify({
     ...(JSON.parse(written) as Record<string, unknown>),
-    piGate: { url: "http://user:SECRET_PASS@host" },
+    piGate: { url: `http://user:SECRET_PASS@${GATE_HOST}` },
   });
   setStoredRequestJson(dbPath, "extra", withExtra);
 

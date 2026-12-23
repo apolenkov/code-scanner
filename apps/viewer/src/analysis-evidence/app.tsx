@@ -99,6 +99,10 @@ const moveTabFocus = (event: React.KeyboardEvent, index: number): void => {
   document.getElementById(`tab-${item.value}`)?.focus();
 };
 
+const SELECTED_TAB =
+  "bg-zinc-800 font-semibold text-zinc-100 underline decoration-2 underline-offset-4";
+const OTHER_TAB = "text-zinc-400 hover:bg-zinc-900";
+
 const TabBar = ({ tab, onTab }: { readonly tab: Tab; readonly onTab: (tab: Tab) => void }) => (
   <div
     role="tablist"
@@ -114,13 +118,13 @@ const TabBar = ({ tab, onTab }: { readonly tab: Tab; readonly onTab: (tab: Tab) 
         aria-selected={tab === item.value}
         aria-controls="tabpanel"
         tabIndex={tab === item.value ? 0 : -1}
-        onClick={() => onTab(item.value)}
-        onKeyDown={(event) => moveTabFocus(event, index)}
-        className={`min-h-8 rounded px-3 py-1 text-sm ${
-          tab === item.value
-            ? "bg-zinc-800 font-semibold text-zinc-100 underline decoration-2 underline-offset-4"
-            : "text-zinc-400 hover:bg-zinc-900"
-        }`}
+        onClick={() => {
+          onTab(item.value);
+        }}
+        onKeyDown={(event) => {
+          moveTabFocus(event, index);
+        }}
+        className={`min-h-8 rounded px-3 py-1 text-sm ${tab === item.value ? SELECTED_TAB : OTHER_TAB}`}
       >
         {item.label}
       </button>

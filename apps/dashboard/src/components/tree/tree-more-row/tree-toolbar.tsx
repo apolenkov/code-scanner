@@ -141,7 +141,9 @@ const FilterGroup = (props: FilterGroupProps) => (
         key={item.value}
         type="button"
         aria-pressed={props.filter === item.value}
-        onClick={() => props.onFilterChange(item.value)}
+        onClick={() => {
+          props.onFilterChange(item.value);
+        }}
         className={`${buttonClasses} ${props.filter === item.value ? "border-accent font-semibold" : ""}`}
       >
         {item.label}
@@ -169,7 +171,9 @@ const SearchField = ({ query, onQueryChange }: SearchField) => (
     placeholder="Filter files…"
     spellCheck={false}
     value={query}
-    onChange={(event) => onQueryChange(event.target.value)}
+    onChange={(event) => {
+      onQueryChange(event.target.value);
+    }}
     className="min-w-32 flex-1 rounded-[2px] border border-control bg-bg px-2 py-1 font-mono text-xs text-ink max-sm:basis-full focus-visible:outline-2 focus-visible:outline-accent"
   />
 );

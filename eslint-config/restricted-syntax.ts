@@ -1,6 +1,63 @@
+// Lists for no-restricted-syntax. Flat config replaces the options of a rule rather than merging
+// them, so every layer repeats the list of the shared standard and adds its own bans.
 import type { Linter } from "eslint";
 
-import { namedColorRestriction } from "./core.ts";
+import { testSyntaxRules } from "../standards/test-syntax.ts";
+
+export interface SyntaxRestriction {
+  readonly selector: string;
+  readonly message: string;
+}
+
+interface SyntaxLayer {
+  readonly files: readonly string[];
+  readonly ignores?: readonly string[];
+  readonly restrictions?: readonly SyntaxRestriction[];
+}
+
+const testFiles = ["**/*.test.*", "**/*.spec.*", "**/*.check.*"] as const;
+
+const namedExportRestriction: SyntaxRestriction = {
+  selector: "ExportDefaultDeclaration",
+  message: "Use a named export.",
+};
+
+/** Bans of every file, also of the settings that need a default export. */
+export const settingsRestrictions: readonly SyntaxRestriction[] = [
+  // A color literal inside a function hides what the value means and repeats the
+  // palette across call sites; give each color one named constant instead.
+  {
+    selector:
+      ":matches(FunctionDeclaration, ArrowFunctionExpression) Literal[value=/^#[0-9a-fA-F]{3,8}$/]",
+    message: "Use a named constant for colors.",
+  },
+  // Stricter than the standard, which allows `value == null`.
+  {
+    selector: "BinaryExpression[operator=/^[!=]=$/]",
+    message: "Compare with === or !==, also with null.",
+  },
+];
+
+/** One layer of the source tree: its working code, then its tests, which also follow the shared bans for tests. */
+export const restrictSyntax = ({
+  files,
+  ignores = [],
+  restrictions = [],
+}: SyntaxLayer): Linter.Config[] => {
+  const code = [namedExportRestriction, ...settingsRestrictions, ...restrictions];
+  return [
+    {
+      files: [...files],
+      ignores: [...ignores],
+      rules: { "no-restricted-syntax": ["error", ...code] },
+    },
+    {
+      files: files.flatMap((pattern) => testFiles.map((test) => [pattern, test])),
+      ignores: [...ignores],
+      rules: { "no-restricted-syntax": ["error", ...code, ...testSyntaxRules] },
+    },
+  ];
+};
 
 // Mocked adapters load after their doubles are installed or refer to external types.
 export const detectorImportTests = [
@@ -59,32 +116,24 @@ export const relativeDetectorTypeRestriction = {
 };
 
 export const importExpressionConfig: Linter.Config[] = [
-  {
+  ...restrictSyntax({
     files: ["packages/detectors/**/*.{ts,tsx}"],
-    rules: {
-      "no-restricted-syntax": ["error", namedColorRestriction, relativeDetectorTypeRestriction],
-    },
-  },
+    restrictions: [relativeDetectorTypeRestriction],
+  }),
   // The normal and guard passes both disable inline configuration, so the
   // CLI inline type cannot be hidden behind a local suppression.
-  {
+  ...restrictSyntax({
     files: ["apps/cli/src/{central,pi}/**/*.ts"],
-    rules: {
-      "no-restricted-syntax": ["error", namedColorRestriction, ...cliImportFormRestrictions],
-    },
-  },
-  {
+    restrictions: cliImportFormRestrictions,
+  }),
+  ...restrictSyntax({
     files: ["packages/core/src/{domain,application}/**/*.ts"],
-    rules: {
-      "no-restricted-syntax": ["error", namedColorRestriction, ...importExpressionRestrictions],
-    },
-  },
-  {
+    restrictions: importExpressionRestrictions,
+  }),
+  ...restrictSyntax({
     files: ["packages/detectors/src/**/*.ts"],
     // These mocks load modules after installing doubles or use external type queries.
     ignores: detectorImportTests,
-    rules: {
-      "no-restricted-syntax": ["error", namedColorRestriction, ...importExpressionRestrictions],
-    },
-  },
+    restrictions: importExpressionRestrictions,
+  }),
 ];

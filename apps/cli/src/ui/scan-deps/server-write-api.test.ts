@@ -304,7 +304,11 @@ describe("request body limit — aborted upload and close", () => {
     req.destroy();
     const outcome = await Promise.race([
       body.catch((error: unknown) => error),
-      new Promise((resolveRace) => setTimeout(() => resolveRace("still pending"), 250)),
+      new Promise((resolveRace) =>
+        setTimeout(() => {
+          resolveRace("still pending");
+        }, 250),
+      ),
     ]);
     expect(outcome).toBeInstanceOf(UiApiError);
     expect(outcome).toMatchObject({ code: "invalid-request" });
@@ -313,11 +317,7 @@ describe("request body limit — aborted upload and close", () => {
   it("a 413 carries Connection: close and the server drops the socket", async () => {
     const manager = fakeManager();
     const { port } = await serve({ runManager: manager });
-    const res = await postBody({
-      port,
-      path: "/api/scans",
-      body: "x".repeat(262_144),
-    });
+    const res = await postBody({ port, path: "/api/scans", body: "x".repeat(262_144) });
     expect(res.status).toBe(413);
     expect(errorCode(res)).toBe("payload-too-large");
     expect(res.headers.connection).toBe("close");
