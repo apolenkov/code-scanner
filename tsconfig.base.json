@@ -3,9 +3,8 @@
   "compilerOptions": {
     // Package builds emit JS; rewriting relative .ts specifiers keeps allowImportingTsExtensions legal.
     "noEmit": false,
-    // Reused type-check results between runs; each project keeps its .tsbuildinfo next to its
-    // tsconfig (git-ignored) and rechecks fully whenever the cache does not apply.
-    "incremental": true,
+    // No "incremental" here: an emitted build that reuses a .tsbuildinfo left in a deleted dist
+    // would emit nothing. The typecheck scripts keep the cache with their own --incremental flag.
     "rewriteRelativeImportExtensions": true,
     "allowJs": false,
     "esModuleInterop": true,

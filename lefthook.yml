@@ -34,6 +34,7 @@ pre-push:
   # The static checks run as one parallel group, then the check job runs after the group is
   # done: the build of the check job never rewrites folders that these checks read, and the
   # first failing job stops the push.
+  piped: true
   jobs:
     - name: static
       group:

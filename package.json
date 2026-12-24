@@ -20,7 +20,7 @@
     "format:staged": "prettier --check --ignore-unknown",
     "format:write": "prettier --write .",
     "typecheck:staged": "pnpm --filter \"...[HEAD]\" --filter \"!code-scanner\" --if-present run typecheck && pnpm typecheck:tools",
-    "typecheck:tools": "tsc6 -p tsconfig.json --noEmit && tsc6 -p tools/tsconfig.json --noEmit",
+    "typecheck:tools": "tsc6 -p tsconfig.json --noEmit --incremental --tsBuildInfoFile node_modules/.cache/typescript/root.tsbuildinfo && tsc6 -p tools/tsconfig.json --noEmit --incremental --tsBuildInfoFile node_modules/.cache/typescript/tools.tsbuildinfo",
     "typecheck": "pnpm -r --if-present run typecheck && pnpm typecheck:tools",
     "layers": "depcruise --config .dependency-cruiser.ts apps packages tools eslint-config",
     "unused": "knip --production --no-progress",
