@@ -96,17 +96,17 @@ describe("detector package boundaries", { timeout: 30_000 }, () => {
 
 describe("detector package relative escapes", { timeout: 30_000 }, () => {
   it.each([
-    [detector, "../../../../core/src/infrastructure/git-discovery/git-discovery.adapter.js"],
-    [detector, "../../../../../apps/cli/src/cli.js"],
-    ["packages/detectors/src/index.ts", "../../core/src/application/detector.port.js"],
-    ["packages/detectors/src/shared/http-body.ts", "../../../core/src/domain/finding.js"],
+    [detector, "../../../core/src/infrastructure/git-discovery/git-discovery.adapter.js"],
+    [detector, "../../../../apps/cli/src/cli.js"],
+    ["packages/detectors/src/index.ts", "../../core/src/application/ports/detector.port.js"],
+    ["packages/detectors/src/shared/http-body.ts", "../../../core/src/domain/finding/finding.js"],
     [
       "packages/detectors/scripts/copy-pi-assets.ts",
       "../../core/src/infrastructure/git-discovery/git-discovery.adapter.js",
     ],
     [
       "packages/detectors/src/agw/agw.detector.test.ts",
-      "../../../../core/src/infrastructure/git-discovery/git-discovery.adapter.js",
+      "../../../core/src/infrastructure/git-discovery/git-discovery.adapter.js",
     ],
   ])("rejects relative escapes from %s to %s", async (filePath, target) => {
     const results = await eslint.lintText(`export * from "${target}";`, {

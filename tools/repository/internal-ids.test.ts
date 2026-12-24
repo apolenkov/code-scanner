@@ -11,7 +11,7 @@ const ROOT = resolve(import.meta.dirname, "..", "..");
 
 const CODE_FILE = /\.(?:ts|tsx|mjs)$/u;
 const DOC_FILE =
-  /^(?:README[^/]*\.md|ONBOARDING\.md|CONTRIBUTING\.md|SECURITY\.md|docs\/(?:en\/)?[^/]+\.md|(?:apps|packages)\/[^/]+\/readme\.md)$/iu;
+  /^(?:README[^/]*\.md|ONBOARDING\.md|CONTRIBUTING\.md|SECURITY\.md|docs\/(?:[^/]+\/)*[^/]+\.md|(?:apps|packages)\/[^/]+\/readme\.md)$/iu;
 const EXEMPT =
   /^(?:docs\/(?:adr|evidence)\/|openspec\/|tools\/repository\/internal-ids\.test\.ts$)|\.fixture\.ts$/u;
 

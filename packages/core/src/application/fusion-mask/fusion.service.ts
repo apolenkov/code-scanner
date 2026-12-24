@@ -82,7 +82,7 @@ export const severityFor = (kind: FindingKind, confidence: Confidence): Severity
 
 /** A hostile detectorVersion (control bytes, unbounded) collapses to
  * "unknown" — it lands in history rows and the report verbatim. The
- * read-boundary rejection contract lives in domain/finding.ts. */
+ * read-boundary rejection contract lives in domain/finding/finding.ts. */
 export const safeDetectorVersion = (version: unknown): string =>
   isDetectorVersionSafe(version) ? version : "unknown";
 
