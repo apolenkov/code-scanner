@@ -1,0 +1,88 @@
+// Adds the gates and the coverage of a scan to its progress snapshot, with a short cache.
+
+import { createMutableMap, type MutableMap } from "../../state/mutable-collections.js";
+import type { ProgressDto } from "../contract/dto.js";
+import { progressChangeKey } from "../export/foreign-run.js";
+import { gatesForScan } from "../gates/gates.js";
+import { checkedByAllFromFiles } from "../read/read-coverage.js";
+import type { UiRouteContext } from "../routes/routes.js";
+
+type GateExtras = Pick<ProgressDto, "checkedByAll" | "gates">;
+
+/** Gates are shared by every tab of a scan: N subscribers on one snapshot
+ * would otherwise read the file table N times. Only periodic progress may
+ * reuse an entry (`reuse`); the initial snapshot and the flush before `done`
+ * always recompute. An entry serves only the identical snapshot
+ * (progressChangeKey), retry state, scan status, liveness, skipped streams
+ * and run history, and never outlives this window. */
+const GATES_CACHE_MS = 1000;
+interface GateCacheEntry {
+  readonly at: number;
+  readonly extras: GateExtras;
+}
+type GatesCache = MutableMap<string, GateCacheEntry>;
+const gatesCaches = new WeakMap<UiRouteContext, GatesCache>();
+
+const gatesCacheFor = (ctx: UiRouteContext): GatesCache => {
+  const existing = gatesCaches.get(ctx);
+  if (existing !== undefined) return existing;
+  const created = createMutableMap<string, GateCacheEntry>();
+  gatesCaches.set(ctx, created);
+  return created;
+};
+
+type ScanRecordValue = NonNullable<ReturnType<UiRouteContext["store"]["getScan"]>>;
+
+interface GatesCacheKeyInput {
+  readonly ctx: UiRouteContext;
+  readonly record: ScanRecordValue;
+  readonly runs: ReturnType<UiRouteContext["store"]["scanRuns"]>;
+  readonly data: ProgressDto;
+}
+
+const gatesCacheKey = ({ ctx, record, runs, data }: GatesCacheKeyInput): string =>
+  JSON.stringify([
+    record.id,
+    progressChangeKey(data),
+    record.status,
+    ctx.runManager?.progress(record.id) !== undefined,
+    record.streamState?.skipped ?? [],
+    [...(ctx.runManager?.retryAttempts?.(record.id) ?? [])],
+    runs.map((run) => [run.id, run.status, run.finishedAt, run.doneAtEnd]),
+  ]);
+
+interface WithGatesInput {
+  readonly ctx: UiRouteContext;
+  readonly scanId: string;
+  readonly data: ProgressDto;
+  readonly reuse: boolean;
+}
+
+export const withGates = ({ ctx, scanId, data, reuse }: WithGatesInput): ProgressDto => {
+  const record = ctx.store.getScan(scanId);
+  if (record === undefined) return data;
+  const runs = ctx.store.scanRuns(scanId);
+  const cache = gatesCacheFor(ctx);
+  const key = gatesCacheKey({ ctx, record, runs, data });
+  const now = ctx.now();
+  const fresh = (at: number): boolean => now >= at && now - at < GATES_CACHE_MS;
+  const hit = cache.get(key);
+  if (reuse && hit !== undefined && fresh(hit.at)) {
+    return { ...data, ...hit.extras };
+  }
+  Array.from(cache.entries()).forEach(([other, entry]) => {
+    if (!fresh(entry.at)) cache.delete(other);
+  });
+  const files = ctx.store.consolidatedFiles(scanId);
+  const extras: GateExtras = {
+    checkedByAll: checkedByAllFromFiles(files, record.streams, data.perStream),
+    gates: gatesForScan({
+      store: ctx.store,
+      manager: ctx.runManager,
+      record,
+      preloaded: { files, runs },
+    }),
+  };
+  cache.set(key, { at: now, extras });
+  return { ...data, ...extras };
+};

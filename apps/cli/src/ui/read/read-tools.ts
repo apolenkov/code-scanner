@@ -4,7 +4,7 @@
 
 import type { HistoryFileRow } from "@codescan/history";
 
-import type { ApiFileRow, UiReadStore } from "../cache-warning/dto.js";
+import type { ApiFileRow, UiReadStore } from "../contract/dto.js";
 
 const FULL_OSS_TOOLS = ["gitleaks", "fio"] as const;
 

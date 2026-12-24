@@ -7,8 +7,8 @@ import { join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { deleteField, setField } from "../test-utils/async-fixture/mutable-fixture.js";
-import { createMutableArray } from "../ui/lifecycle/mutable-collections.js";
+import { createMutableArray } from "../state/mutable-collections.js";
+import { deleteField, setField } from "../test-utils/scan/mutable-fixture.js";
 import { loadDotenv } from "./env-file.js";
 
 // Fixed paths (no PATH lookup); the tests skip when the tool is absent.

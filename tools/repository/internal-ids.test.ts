@@ -59,7 +59,7 @@ describe("public text without internal codes", () => {
   });
 
   it("names the found word even far from the start of a long line", () => {
-    const [found] = findTraces("docs/usage.md", `${"слово ".repeat(60)}C8 и MR`);
+    const [found] = findTraces("docs/guides/usage.md", `${"слово ".repeat(60)}C8 и MR`);
     expect(found).toContain('stage code "C8"');
     expect(found).toContain("C8 и MR");
   });
@@ -69,7 +69,7 @@ describe("public text without internal codes", () => {
   });
 
   it.each(["C2", "C8", "C19", "P1", "P9", "T13"])("flags the stage code %s as a word", (code) => {
-    expect(findTraces("docs/usage.md", `The ${code} stage`)).toHaveLength(1);
+    expect(findTraces("docs/guides/usage.md", `The ${code} stage`)).toHaveLength(1);
   });
 
   it("flags MR in prose", () => {
@@ -92,7 +92,7 @@ describe("public text exclusions", () => {
 
   it("skips records of decisions, evidence, specs and fixtures", () => {
     [
-      "docs/adr/0001-c8-mvp-history-reset.md",
+      "docs/adr/0001-history-reset-for-pi-status.md",
       "docs/evidence/recall-pi.md",
       "openspec/specs/finding-model/spec.md",
       "packages/history/src/stored-values.fixture.ts",

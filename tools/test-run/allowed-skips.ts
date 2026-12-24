@@ -44,7 +44,7 @@ export const allowedSkips: readonly AllowedSkip[] = [
     reason: "needs /usr/bin/openssl",
   },
   {
-    file: "apps/cli/src/retry-attempts/same-text-paths.test.ts",
+    file: "apps/cli/src/run-report/same-text-paths.test.ts",
     names: [
       "same text under a name gitleaks skips > finds the secret in one run when the skipped name comes first",
       "same text under a name gitleaks skips > does not reuse the clean result of the skipped name for another name",
@@ -54,20 +54,20 @@ export const allowedSkips: readonly AllowedSkip[] = [
     when: gitleaksOptional,
   },
   {
-    file: "packages/core/src/infrastructure/encoding-adapter/file-source.adapter-open-races.test.ts",
+    file: "packages/core/src/infrastructure/file-source/file-source.adapter-open-races.test.ts",
     names: [
       "readFileItem > reads a tracked path whose disk casing differs on a case-insensitive volume",
     ],
     reason: "needs a case-insensitive volume",
   },
   {
-    file: "packages/detectors/src/oss/corp-toml/corp-toml.test.ts",
+    file: "packages/detectors/src/oss/gitleaks-run/corp-toml.test.ts",
     names: ["gitleaks binary is installed when required"],
     reason: NOT_REQUIRED,
     when: gitleaksOptional,
   },
   {
-    file: "packages/detectors/src/oss/corp-toml/corp-toml.test.ts",
+    file: "packages/detectors/src/oss/gitleaks-run/corp-toml.test.ts",
     names: [
       "buildGitleaksConfig — real gitleaks binary: default config and apostrophes > default config parses and matches under the installed binary",
       "buildGitleaksConfig — real gitleaks binary: default config and apostrophes > a config with apostrophe markers parses — and the marker matches",
@@ -78,7 +78,7 @@ export const allowedSkips: readonly AllowedSkip[] = [
     when: gitleaksOptional,
   },
   {
-    file: "packages/detectors/src/oss/gitleaks.suppression.test.ts",
+    file: "packages/detectors/src/oss/gitleaks-report/gitleaks.suppression.test.ts",
     names: [
       "gitleaks suppression by the scanned repo > ignores a tracked .gitleaksignore and inline gitleaks:allow",
     ],
@@ -86,7 +86,7 @@ export const allowedSkips: readonly AllowedSkip[] = [
     when: gitleaksOptional,
   },
   {
-    file: "packages/detectors/src/oss/gitleaks-tmp-sweep/gitleaks.unpack-limit.test.ts",
+    file: "packages/detectors/src/oss/gitleaks/gitleaks.unpack-limit.test.ts",
     names: [
       "gitleaks archive run file size limit — real binary > over the limit the nested archive is skipped and flagged, the plain file is kept, no partial copy stays",
       "gitleaks archive run file size limit — real binary > under the default limit the key inside the nested archive is found, with no note",
@@ -97,7 +97,7 @@ export const allowedSkips: readonly AllowedSkip[] = [
     when: gitleaksOptional,
   },
   {
-    file: "packages/detectors/src/oss/gitleaks-tmp-sweep/gitleaks.archive-names.test.ts",
+    file: "packages/detectors/src/oss/gitleaks/gitleaks.archive-names.test.ts",
     names: [
       "gitleaks over names that look like archives > reads the plain text of src/app.browser.js",
       "gitleaks over names that look like archives > reads the plain text of user.zipcode.ts",
@@ -114,7 +114,7 @@ export const allowedSkips: readonly AllowedSkip[] = [
     when: gitleaksOptional,
   },
   {
-    file: "packages/detectors/src/oss/gitleaks-tmp-sweep/gitleaks.lock-names.test.ts",
+    file: "packages/detectors/src/oss/gitleaks/gitleaks.lock-names.test.ts",
     names: [
       "gitleaks skipped names > reads lower-case names and maps findings back",
       "gitleaks skipped names > reads upper-case names and maps findings back",
@@ -123,7 +123,7 @@ export const allowedSkips: readonly AllowedSkip[] = [
     when: gitleaksOptional,
   },
   {
-    file: "packages/detectors/src/oss/gitleaks-exec/gitleaks-signature.test.ts",
+    file: "packages/detectors/src/oss/gitleaks-run/gitleaks-signature.test.ts",
     names: [
       "gitleaks file signatures — real binary > scans a headerless file under the renamed name and skips PE/ELF/zip signatures",
     ],
@@ -131,7 +131,7 @@ export const allowedSkips: readonly AllowedSkip[] = [
     when: gitleaksOptional,
   },
   {
-    file: "packages/detectors/src/oss/gitleaks-tmp-sweep/gitleaks.adapter-failures.test.ts",
+    file: "packages/detectors/src/oss/gitleaks/gitleaks.adapter-failures.test.ts",
     names: [
       "runGitleaksScan: orphan cleanup permission failure > an orphan that cannot be removed → ok:true plus an oss-gitleaks-cleanup diagnostic",
       "runGitleaksScan: staging copy failure > staging copy failure → oss-gitleaks-staging",
@@ -140,7 +140,7 @@ export const allowedSkips: readonly AllowedSkip[] = [
     when: cannotRefuse,
   },
   {
-    file: "packages/detectors/src/oss/gitleaks-tmp-sweep/gitleaks-tmp-sweep.test.ts",
+    file: "packages/detectors/src/oss/gitleaks/gitleaks-tmp-sweep.test.ts",
     names: [
       "sweepStaleTempDirs: ownership, failures and missing base > counts a removal failure instead of throwing",
     ],
@@ -148,7 +148,7 @@ export const allowedSkips: readonly AllowedSkip[] = [
     when: cannotRefuse,
   },
   {
-    file: "packages/detectors/src/oss/gitleaks-stage-archive/gitleaks-stage.adapter-encoding.test.ts",
+    file: "packages/detectors/src/oss/gitleaks-stage/gitleaks-stage.adapter-encoding.test.ts",
     names: [
       "stageTrackedGitleaksFiles per-file failures > a failure of one file under the pool rejects with that error, not an AbortError",
     ],
@@ -156,7 +156,7 @@ export const allowedSkips: readonly AllowedSkip[] = [
     when: cannotRefuse,
   },
   {
-    file: "packages/detectors/src/oss/gitleaks-stage-archive/gitleaks-stage.adapter.test.ts",
+    file: "packages/detectors/src/oss/gitleaks-stage/gitleaks-stage.adapter.test.ts",
     names: [
       "stageTrackedGitleaksFiles staging directory permission errors > an EACCES while creating the staging directory still fails the stream, it is not a collision",
     ],
@@ -164,14 +164,14 @@ export const allowedSkips: readonly AllowedSkip[] = [
     when: cannotRefuse,
   },
   {
-    file: "packages/detectors/src/oss/gitleaks-stage-archive/gitleaks-stage.adapter.test.ts",
+    file: "packages/detectors/src/oss/gitleaks-stage/gitleaks-stage.adapter.test.ts",
     names: [
       "stageTrackedGitleaksFiles manifest spelling on case-insensitive volumes > preserves manifest spelling when the volume resolves different casing",
     ],
     reason: "needs a case-insensitive volume",
   },
   {
-    file: "packages/detectors/src/oss/gitleaks-exec/gitleaks-report-archive.test.ts",
+    file: "packages/detectors/src/oss/gitleaks-report/gitleaks-report-archive.test.ts",
     names: [
       "parseReport — POSIX file names > keeps a finding in a file whose name holds backslash and dots on POSIX",
     ],

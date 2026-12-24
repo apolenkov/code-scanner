@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { readFileItem } from "../encoding-adapter/file-source.adapter.js";
+import { readFileItem } from "../file-source/file-source.adapter.js";
 import {
   execFileAsync,
   FIXTURE_GIT_ENV,

@@ -2,15 +2,15 @@ import type { PiReviewProvenance } from "@codescan/core";
 import { openHistory } from "@codescan/history";
 import { afterEach, expect, it } from "vitest";
 
-import { createStateCell, updateCell } from "../../scan-command/state-cell.js";
-import { setField, updateField } from "../../test-utils/async-fixture/mutable-fixture.js";
+import { createStateCell, updateCell } from "../../state/state-cell.js";
+import { setField, updateField } from "../../test-utils/scan/mutable-fixture.js";
 import {
   cleanupFixtures,
   detailOf,
   openScanWith,
   openStore,
   stores,
-} from "../../test-utils/ui-api/ui-read.fixture.js";
+} from "../../test-utils/ui/ui-read.fixture.js";
 import { buildScanDetail, filterApiFindings, toApiFileRow, uiReadStoreFrom } from "./read.js";
 import type { PiCoverageInput } from "./read-test/read-data-fixtures.fixture.js";
 import {

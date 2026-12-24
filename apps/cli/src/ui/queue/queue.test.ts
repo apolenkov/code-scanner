@@ -3,10 +3,10 @@ import { join } from "node:path";
 import { openHistory } from "@codescan/history";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { forEachSequential } from "../../test-utils/async-fixture/async-fixture.js";
-import { type QueueFixture, queueFixture } from "../../test-utils/ui-api/ui-queue-fixture.js";
-import type { UiScanQueue } from "../cache-warning/dto.js";
-import { createMutableArray } from "../lifecycle/mutable-collections.js";
+import { createMutableArray } from "../../state/mutable-collections.js";
+import { forEachSequential } from "../../test-utils/scan/async-fixture.js";
+import { type QueueFixture, queueFixture } from "../../test-utils/ui/ui-queue-fixture.js";
+import type { UiScanQueue } from "../contract/dto.js";
 import type { StartScanResult } from "./queue-dto.js";
 
 interface QueueScenario extends QueueFixture {

@@ -12,8 +12,7 @@ import type {
   ScanRunRecord,
 } from "@codescan/history";
 
-import { applyJudgmentOverlay, historicJevFingerprint } from "../../exit-code/judge-overlay.js";
-import type { FilesQuery, FindingsQuery } from "../add-stream/api.js";
+import { applyJudgmentOverlay, historicJevFingerprint } from "../../judge/judge-overlay.js";
 import type {
   ApiScanCounts,
   ApiScanDetail,
@@ -21,15 +20,16 @@ import type {
   ApiScanSummary,
   ApiStreamCoverage,
   UiReadStore,
-} from "../cache-warning/dto.js";
-import { isOssStreamKey } from "../cache-warning/dto.js";
-import { gatesForScan } from "../fs/gates.js";
+} from "../contract/dto.js";
+import { isOssStreamKey } from "../contract/dto.js";
+import { gatesForScan } from "../gates/gates.js";
+import type { FilesQuery, FindingsQuery } from "../requests/api.js";
 import { checkedByAllFromFiles, countsFromRows, coverageFromFiles } from "./read-coverage.js";
 
 export { coverageFromFiles };
 import { snapshotActiveJob } from "../export/foreign-run.js";
-import { listApiScans } from "../lifecycle/list.js";
-import type { RunManager } from "../resume/run-operations.js";
+import type { RunManager } from "../run-manager/run-operations.js";
+import { listApiScans } from "./list.js";
 import {
   cacheWarningFromSummary,
   isSafeDetectorId,

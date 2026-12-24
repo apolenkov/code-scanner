@@ -48,7 +48,16 @@ export const findStale = (
 
 /** Runs the gate over `root` (default: the current directory); returns the exit code. */
 export const main = (root = "."): number => {
-  const tracked = [".", "docs", "docs/en"]
+  const tracked = [
+    ".",
+    "docs",
+    "docs/architecture",
+    "docs/development",
+    "docs/en",
+    "docs/guides",
+    "docs/release",
+    "docs/security",
+  ]
     .filter((d) => existsSync(join(root, d)))
     .flatMap((d) =>
       readdirSync(join(root, d), {

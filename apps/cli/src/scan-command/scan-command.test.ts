@@ -16,7 +16,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { clearStopRequest, isStopRequested } from "../exit-code/exit-codes.js";
 import { readFullScanMark, writeFullScanMark } from "../pi/full-scan-mark.js";
-import { setField } from "../test-utils/async-fixture/mutable-fixture.js";
+import { setField } from "../test-utils/scan/mutable-fixture.js";
 import {
   cleanupFixtures,
   git,
@@ -28,37 +28,31 @@ import {
   roots,
   scanArgs,
   setHistoryPath,
-} from "../test-utils/async-fixture/scan-command.fixture.js";
+} from "../test-utils/scan/scan-command.fixture.js";
 import {
   detectorControls,
   historyControls,
   historyPath,
   preflightGate,
-} from "../test-utils/async-fixture/scan-command-mocks.fixture.js";
+} from "../test-utils/scan/scan-command-mocks.fixture.js";
 import { runScanCommand } from "./scan-command.js";
 
 vi.mock("@codescan/history", async (importOriginal) =>
-  (await import("../test-utils/async-fixture/scan-command-mocks.fixture.js")).historyMock(
-    importOriginal,
-  ),
+  (await import("../test-utils/scan/scan-command-mocks.fixture.js")).historyMock(importOriginal),
 );
 vi.mock("@codescan/detectors", async (importOriginal) =>
-  (await import("../test-utils/async-fixture/scan-command-mocks.fixture.js")).detectorsMock(
-    importOriginal,
-  ),
+  (await import("../test-utils/scan/scan-command-mocks.fixture.js")).detectorsMock(importOriginal),
 );
 vi.mock("../preflight/preflight.js", async (importOriginal) =>
-  (await import("../test-utils/async-fixture/scan-command-mocks.fixture.js")).preflightMock(
-    importOriginal,
-  ),
+  (await import("../test-utils/scan/scan-command-mocks.fixture.js")).preflightMock(importOriginal),
 );
-vi.mock("../preflight/report-paths.js", async (importOriginal) =>
-  (await import("../test-utils/async-fixture/scan-command-mocks.fixture.js")).reportPathsMock(
+vi.mock("../run-report/report-paths.js", async (importOriginal) =>
+  (await import("../test-utils/scan/scan-command-mocks.fixture.js")).reportPathsMock(
     importOriginal,
   ),
 );
 vi.mock("../viewer-template.js", async () =>
-  (await import("../test-utils/async-fixture/scan-command-mocks.fixture.js")).viewerTemplateMock(),
+  (await import("../test-utils/scan/scan-command-mocks.fixture.js")).viewerTemplateMock(),
 );
 
 type StopSignal = "SIGINT" | "SIGTERM" | "SIGHUP";

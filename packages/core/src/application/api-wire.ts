@@ -1,13 +1,13 @@
 // Shared pure wire-contract shapes used by the UI API server and dashboard.
 
-import type { DetectorId } from "../domain/baseline/finding-kind.js";
+import type { DetectorId } from "../domain/finding/finding-kind.js";
 import type {
   PiPathReason,
   PiPathStatus,
   PiSelectionReason,
   Verdict,
-} from "../domain/baseline/verdict.js";
-import type { StreamCoverage } from "./scan-stream-control/scan-types.js";
+} from "../domain/verdict/verdict.js";
+import type { StreamCoverage } from "./scan-result/scan-types.js";
 
 /** Scan lifecycle status exposed by the UI API. */
 export type ScanLifecycleStatus =

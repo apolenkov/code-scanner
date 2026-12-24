@@ -22,7 +22,7 @@
 @earendil-works/pi-coding-agent`, затем `pi --version` (тот же вызов делает
   preflight). Совместимость профиля `code-secret-scan` проверена живой
   канарейкой на Pi `1.1.0` 11.10.2026
-  ([как проверять](docs/recall-measurements.md#проверка-подключения-внешних-потоков)); замер
+  ([как проверять](docs/development/recall-measurements.md#проверка-подключения-внешних-потоков)); замер
   `docs/evidence/direct-vs-pi.md` сделан на Pi `1.0.2`. Профиль идёт вместе со
   сканером, отдельно его ставить не нужно. Без `pi` и ключей работает
   локальный запуск `--streams oss`.
@@ -180,13 +180,13 @@ pnpm cli scan /path/to/repo --streams oss,agw
 
 ## Другие разделы
 
-- [Проверка демо-отчета](docs/demo.md)
-- [Бинарные файлы и архивы: что проверяется](docs/archive-check-limits.md)
-- [Как добавить еще один детектор](docs/add-detector.md)
+- [Проверка демо-отчета](docs/guides/demo.md)
+- [Бинарные файлы и архивы: что проверяется](docs/security/archive-check-limits.md)
+- [Как добавить еще один детектор](docs/guides/add-detector.md)
 
 ## Ссылки
 
-- [docs/architecture.md](docs/architecture.md) — слои, контракт
+- [docs/architecture/architecture.md](docs/architecture/architecture.md) — слои, контракт
   `Detector`, поток данных, раздел «Как добавить проверку».
 - [CONTRIBUTING.md](CONTRIBUTING.md) — гейты (`lint`, `typecheck`,
   `test`, `spec:check`, `repo:lint`), правила кода и OpenSpec-процесс.
@@ -198,8 +198,8 @@ pnpm cli scan /path/to/repo --streams oss,agw
   — контракт поведения: `cli-contract`, `detector-*`,
   `dashboard-history`; формат `customDetectors` —
   [detector-custom/spec.md](openspec/specs/detector-custom/spec.md).
-- [README.md](README.md) — обзор; флаги в [docs/usage.md](docs/usage.md),
-  безопасность в [docs/security.md](docs/security.md).
+- [README.md](README.md) — обзор; флаги в [docs/guides/usage.md](docs/guides/usage.md),
+  безопасность в [docs/security/security.md](docs/security/security.md).
 - История решений — `docs/adr/README.md` (в том числе ADR 0009 об удалённом
   потоке `laya`: старые отчёты и история с его данными читаются, но не
   возобновляются).

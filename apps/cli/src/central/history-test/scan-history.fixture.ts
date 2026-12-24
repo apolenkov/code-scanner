@@ -3,8 +3,8 @@ import type { HistoryStore, ScanRecord } from "@codescan/history";
 import { openHistory } from "@codescan/history";
 import type { Mock } from "vitest";
 
-import type { RequestFingerprint } from "../../preflight/request-fingerprint.js";
-import { request } from "../../test-utils/async-fixture/central-history.fixture.js";
+import type { RequestFingerprint } from "../../fingerprint/request-fingerprint.js";
+import { request } from "../../test-utils/scan/central-history.fixture.js";
 import { beginCentralRun, type RunHistorySummary } from "../run.js";
 
 const LEGACY_V1_FINGERPRINT = "3b43e7f977287bfee67e4b6fb077ce1221bc4188abc9939fe79de0b723bd7468";

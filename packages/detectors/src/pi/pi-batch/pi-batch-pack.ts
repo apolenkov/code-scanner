@@ -12,7 +12,7 @@ import {
   PI_BATCH_OUTPUT_RESERVE_TOKENS,
   PI_BATCH_SKILL_OVERHEAD_TOKENS,
   PI_BATCH_WINDOW_MARGIN,
-} from "../pi-domain-hint/pi.constants.js";
+} from "../pi.constants.js";
 
 /** Model geometry from the bundled profile's models.json — absent when
  * the file or the fields cannot be read; configured bounds then rule. */

@@ -11,15 +11,15 @@ import type { Readable } from "node:stream";
 import { type HistoryStore, openHistory } from "@codescan/history";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createStateCell, setCell, updateCell } from "../../scan-command/state-cell.js";
-import { forEachSequential } from "../../test-utils/async-fixture/async-fixture.js";
-import { type QueueFixture, queueFixture } from "../../test-utils/ui-api/ui-queue-fixture.js";
-import { UiApiError } from "../add-stream/api.js";
-import type { StartScanRequest } from "../cache-warning/dto.js";
-import { createMutableArray } from "../lifecycle/mutable-collections.js";
-import { createUiRunManager } from "../resume/run-manager.js";
-import { createUiPersistentScanQueue } from "../scan-deps/scan-queue.js";
-import type { QueueDeps } from "../scan-deps/scan-queue-types.js";
+import { createMutableArray } from "../../state/mutable-collections.js";
+import { createStateCell, setCell, updateCell } from "../../state/state-cell.js";
+import { forEachSequential } from "../../test-utils/scan/async-fixture.js";
+import { type QueueFixture, queueFixture } from "../../test-utils/ui/ui-queue-fixture.js";
+import type { StartScanRequest } from "../contract/dto.js";
+import { UiApiError } from "../requests/api.js";
+import { createUiRunManager } from "../run-manager/run-manager.js";
+import { createUiPersistentScanQueue } from "./scan-queue.js";
+import type { QueueDeps } from "./scan-queue-types.js";
 
 const CHILD_STDERR_LIMIT = 2048;
 const fixtures = createMutableArray<QueueFixture>();

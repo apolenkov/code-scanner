@@ -3,17 +3,17 @@
 
 import { useEffect } from "react";
 
-import type { DashboardApi } from "../../api/api-context/dashboard-api.js";
-import { StatusBadge } from "../../components/add-stream/badges.js";
+import type { DashboardApi } from "../../api/contract/dashboard-api.js";
 import { CopyPath } from "../../components/copy-path/copy-path.js";
-import { PagingError } from "../../components/live-region/paging-error.js";
-import { QueueSection, useQueue } from "../../components/queue-section/queue-section.js";
-import { useScanPages } from "../../hooks/use-scan-detail/use-scan-pages.js";
-import type { NavMode } from "../../hooks/use-type-ahead/use-url-state.js";
-import { formatDayTime, pluralize } from "../../model/file-adapter/format.js";
-import type { ProjectGroup } from "../../model/gate-lanes/projects.js";
-import { deltaLabel, groupByProject } from "../../model/gate-lanes/projects.js";
-import type { UrlState } from "../../model/tools-summary/url-state.js";
+import { QueueSection, useQueue } from "../../components/queue/queue-section.js";
+import { StatusBadge } from "../../components/scan-summary/badges.js";
+import { PagingError } from "../../components/scan-summary/paging-error.js";
+import type { NavMode } from "../../hooks/common/use-url-state.js";
+import { useScanPages } from "../../hooks/scan-detail/use-scan-pages.js";
+import { formatDayTime, pluralize } from "../../model/format.js";
+import type { ProjectGroup } from "../../model/scan/projects.js";
+import { deltaLabel, groupByProject } from "../../model/scan/projects.js";
+import type { UrlState } from "../../model/url-state.js";
 
 const SPARK_WIDTH = 60;
 const SPARK_HEIGHT = 16;

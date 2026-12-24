@@ -2,9 +2,9 @@
 // deployment, one of two ways. Self-contained so the parser module stays inside
 // the file budget.
 
-import type { PiProviderFileConfig } from "../../application/pi-coverage/pi-provider.js";
-import type { ScanFileConfig } from "../../application/safe-diagnostic/scan-config.js";
-import { isRecord } from "../../domain/finding.js";
+import type { PiProviderFileConfig } from "../../application/pi/pi-provider.js";
+import type { ScanFileConfig } from "../../application/scan-config/scan-config.js";
+import { isRecord } from "../../domain/finding/finding.js";
 import { badConfig } from "./config-file.error.js";
 import { SAFE_PIN } from "./config-file-parse-pin.js";
 

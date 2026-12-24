@@ -1,6 +1,6 @@
 import type { HistoryStore, ScanRequestSnapshot } from "@codescan/history";
 
-import { requestSnapshot } from "../../../test-utils/ui-api/ui-read.fixture.js";
+import { requestSnapshot } from "../../../test-utils/ui/ui-read.fixture.js";
 
 export const openMalformedStreamRuns = (store: HistoryStore): readonly number[] => [
   store.openStreamRun("scan-1", "bad key!", "fp", "ifp", { startedAt: 1500 }),

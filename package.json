@@ -38,6 +38,7 @@
     "coverage": "pnpm -r --if-present run coverage && pnpm coverage:tools",
     "coverage:tools": "TEST_MIN_EXECUTED=330 vitest run --config tools/vitest.config.ts --dir tools --testTimeout=30000 --coverage",
     "mutation": "pnpm --filter @codescan/core run mutation",
+    "mutation:detectors": "pnpm --filter @codescan/detectors run mutation",
     "build": "pnpm -r --if-present run build",
     "cli": "node apps/cli/dist/apps/cli/src/cli.js",
     "spec:check": "openspec validate --all --strict",

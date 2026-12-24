@@ -1,8 +1,8 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-import { UiApiError } from "../add-stream/api.js";
-import type { UiRouteContext } from "../resume/routes.js";
-import { sendUiJson } from "../scan-deps/security.js";
+import { UiApiError } from "../requests/api.js";
+import type { UiRouteContext } from "../routes/routes.js";
+import { sendUiJson } from "../session/security.js";
 
 const HTTP_OK = 200;
 const COLLECTION_SEGMENTS = 2;

@@ -3,7 +3,7 @@ import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { forEachSequential } from "../../test-utils/async-fixture/async-fixture.js";
+import { forEachSequential } from "../../test-utils/scan/async-fixture.js";
 import { baseInput } from "./preflight-input.fixture.js";
 
 const OWNER_ONLY_EXECUTABLE = 0o700;
@@ -48,7 +48,7 @@ const checkerProjectCode = (project: CommandProbeProject): string => {
   });
   return `
         import { runPreflight } from ${JSON.stringify(new URL("../preflight.ts", import.meta.url).href)};
-        import { execProbe } from ${JSON.stringify(new URL("../../stream-activity/tool-probe.ts", import.meta.url).href)};
+        import { execProbe } from ${JSON.stringify(new URL("../tool-probe.ts", import.meta.url).href)};
         const report = await runPreflight(${JSON.stringify(input)}, {
           exec: execProbe({ PATH: ${JSON.stringify(process.env.PATH)} }), env: {},
           probeUrl: async () => ({ ok: true }), exists: async (path) => path === ${JSON.stringify(project.target)},

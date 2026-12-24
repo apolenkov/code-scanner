@@ -13,8 +13,8 @@
 
 import { basename } from "node:path";
 
-import type { ScanFileConfig } from "../../application/safe-diagnostic/scan-config.js";
-import { readBoundedText } from "../git-discovery/read-bounded.js";
+import type { ScanFileConfig } from "../../application/scan-config/scan-config.js";
+import { readBoundedText } from "../file-source/read-bounded.js";
 import { configFileError } from "./config-file.error.js";
 import { parseConfigFile } from "./config-file-parse.js";
 

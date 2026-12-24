@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { setField } from "../../test-utils/async-fixture/mutable-fixture.js";
-import type { UiProgressEvent } from "../cache-warning/dto.js";
+import { setField } from "../../test-utils/scan/mutable-fixture.js";
+import type { UiProgressEvent } from "../contract/dto.js";
 import { flushUiRunProgress } from "../scan-deps/scan-deps.js";
 import { uiScanProgress } from "./sse.js";
 import {

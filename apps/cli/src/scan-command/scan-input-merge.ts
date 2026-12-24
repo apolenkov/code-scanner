@@ -17,7 +17,7 @@ import { defaultWorkerCount } from "@codescan/detectors";
 
 import type { ScanArgs } from "../args/args.js";
 import { EXIT_ERROR } from "../exit-code/exit-codes.js";
-import type { Io } from "../exit-code/io.js";
+import type { Io } from "../process/io.js";
 
 /** Message the UI classifies by: exported so the producer and the consumer
  * share one string instead of coupling to free-form text. */

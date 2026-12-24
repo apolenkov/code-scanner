@@ -5,7 +5,7 @@ import {
   isPiThinkingLevel,
   PI_THINKING_LEVELS,
   type PiThinkingLevel,
-} from "../../application/pi-coverage/pi-thinking.js";
+} from "../../application/pi/pi-thinking.js";
 import { badConfig } from "./config-file.error.js";
 
 export const piThinkingField = (raw: Record<string, unknown>): PiThinkingLevel | undefined => {

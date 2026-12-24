@@ -11,7 +11,12 @@ import type { HistoryStore } from "@codescan/history";
 import { openHistory } from "@codescan/history";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { setField } from "../../test-utils/async-fixture/mutable-fixture.js";
+import {
+  createMutableArray,
+  createMutableMap,
+  createMutableSet,
+} from "../../state/mutable-collections.js";
+import { setField } from "../../test-utils/scan/mutable-fixture.js";
 import {
   cleanupFixtures,
   historyAt,
@@ -21,21 +26,16 @@ import {
   setStoredRequestJson,
   storedRequestJson,
   stores,
-} from "../../test-utils/ui-api/ui-export.fixture.js";
-import { reportControl } from "../../test-utils/ui-api/ui-export-mocks.fixture.js";
-import {
-  createMutableArray,
-  createMutableMap,
-  createMutableSet,
-} from "../lifecycle/mutable-collections.js";
+} from "../../test-utils/ui/ui-export.fixture.js";
+import { reportControl } from "../../test-utils/ui/ui-export-mocks.fixture.js";
 import { exportReport } from "./export.js";
 import { copyTableScanRows } from "./export-rows.js";
 
 vi.mock("@codescan/report", async (importOriginal) =>
-  (await import("../../test-utils/ui-api/ui-export-mocks.fixture.js")).reportMock(importOriginal),
+  (await import("../../test-utils/ui/ui-export-mocks.fixture.js")).reportMock(importOriginal),
 );
 vi.mock("../../viewer-template.js", async () =>
-  (await import("../../test-utils/ui-api/ui-export-mocks.fixture.js")).viewerTemplateMock(),
+  (await import("../../test-utils/ui/ui-export-mocks.fixture.js")).viewerTemplateMock(),
 );
 
 afterEach(cleanupFixtures);

@@ -1,4 +1,4 @@
-import type { FileItem } from "../../domain/baseline/file-item.js";
+import type { FileItem } from "../../domain/verdict/file-item.js";
 import type {
   Detector,
   DetectorInput,
@@ -6,9 +6,9 @@ import type {
   Finding,
   RawFindingInput,
 } from "../../index.js";
-import type { CacheStore } from "../cache-deferred/cache.port.js";
-import type { DiscoveredEntry } from "../cache-deferred/discovery.port.js";
-import { createStateCell } from "../scan-stream-control/state-cell.js";
+import type { CacheStore } from "../ports/cache.port.js";
+import type { DiscoveredEntry } from "../ports/discovery.port.js";
+import { createStateCell } from "../shared/state-cell.js";
 import type { ScanConfig, ScanDeps } from "./scan-orchestrator.js";
 
 /** Hex digits of a SHA-256 digest. */

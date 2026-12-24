@@ -22,25 +22,19 @@ import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { removeTempDir } from "../temp-dir.js";
-import type {
-  ComparisonInput,
-  ComparisonRow,
-} from "./recall-compare-parse/recall-compare-render.js";
-import {
-  comparisonMarkdown,
-  credentialRowPrefix,
-} from "./recall-compare-parse/recall-compare-render.js";
-import type { ToolRun, ToolVersions } from "./recall-compare-parse/recall-compare-run.js";
+import type { ComparisonInput, ComparisonRow } from "./recall-compare/recall-compare-render.js";
+import { comparisonMarkdown, credentialRowPrefix } from "./recall-compare/recall-compare-render.js";
+import type { ToolRun, ToolVersions } from "./recall-compare/recall-compare-run.js";
 import {
   GITLEAKS_ARCHIVE_DEPTH,
   runGitleaks,
   runTrufflehog,
   toolVersions,
-} from "./recall-compare-parse/recall-compare-run.js";
-import type { WrittenRecallCorpus } from "./recall-compare-parse/recall-corpus.js";
-import { RECALL_DEFAULT_SEED, writeRecallCorpus } from "./recall-compare-parse/recall-corpus.js";
-import { commitRecallCorpus } from "./recall-compare-parse/recall-git.js";
-import type { RecallStream } from "./recall-compare-parse/recall-match.js";
+} from "./recall-compare/recall-compare-run.js";
+import type { WrittenRecallCorpus } from "./recall-corpus/recall-corpus.js";
+import { RECALL_DEFAULT_SEED, writeRecallCorpus } from "./recall-corpus/recall-corpus.js";
+import { commitRecallCorpus } from "./recall-corpus/recall-git.js";
+import type { RecallStream } from "./recall-metrics/recall-match.js";
 import { computeRecallReport } from "./recall-metrics/recall-metrics.js";
 import { scanOss } from "./recall-metrics/recall-oss-scan.js";
 

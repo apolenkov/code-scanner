@@ -3,7 +3,7 @@
 // tracked path set recorded at scan time. Shares the exec seam with the
 // discovery adapter via git-exec.ts.
 
-import { compareStrings } from "../../application/cache-deferred/compare.js";
+import { compareStrings } from "../../application/shared/compare.js";
 import type { ExecFileFn } from "./git-exec.js";
 import {
   HEAD_SHA_INVOCATION,

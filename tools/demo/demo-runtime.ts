@@ -10,7 +10,7 @@ import { OSS_TOOLS, readConfigFile } from "@codescan/core";
 import { AGW_BASE_URL_ENV, piProfileDir } from "@codescan/detectors";
 
 import { runPreflight } from "../../apps/cli/src/preflight/preflight.js";
-import { createUiPreflightDeps } from "../../apps/cli/src/ui/lifecycle/preflight.js";
+import { createUiPreflightDeps } from "../../apps/cli/src/ui/scan-input/preflight.js";
 import { type DemoMode, EXTERNAL_STREAMS_WARNING, planDemoRun } from "./demo-config.js";
 import { DEMO_CLI_PATH, DEMO_DOMAIN_FILE, DEMO_ENV_FILE, DEMO_ROOT } from "./demo-paths.js";
 import { hashDemoPaths } from "./fixture/demo-git.js";

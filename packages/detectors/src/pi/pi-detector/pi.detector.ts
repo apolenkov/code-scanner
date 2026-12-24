@@ -14,8 +14,6 @@ import {
   piSkillPath,
   type PiSpawnFn,
 } from "../pi.adapter.js";
-import { createPiBatchScan, type PiBatchPorts } from "../pi-batch/pi-batch.js";
-import { readPiModelLimits } from "../pi-batch/pi-batch-pack.js";
 import {
   PI_BATCH_MAX_BATCH_BYTES,
   PI_BATCH_MAX_FILES,
@@ -27,10 +25,12 @@ import {
   PI_MAX_FILE_BYTES,
   PI_WINDOW_TOKENS,
   piDetectorVersion,
-} from "../pi-domain-hint/pi.constants.js";
-import { piDomainHintLine, selectPiDomains } from "../pi-domain-hint/pi-domain-hint.js";
-import type { PiMessageContext } from "../pi-domain-hint/pi-message.js";
-import { scanPiFile } from "../pi-domain-hint/pi-scan-file.js";
+} from "../pi.constants.js";
+import { createPiBatchScan, type PiBatchPorts } from "../pi-batch/pi-batch.js";
+import { readPiModelLimits } from "../pi-batch/pi-batch-pack.js";
+import { piDomainHintLine, selectPiDomains } from "../pi-domain-hint.js";
+import type { PiMessageContext } from "../pi-run/pi-message.js";
+import { scanPiFile } from "../pi-run/pi-scan-file.js";
 
 export {
   PI_BATCH_VERSION_SUFFIX,

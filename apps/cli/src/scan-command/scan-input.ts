@@ -17,7 +17,7 @@ import { defaultHistoryPath } from "@codescan/history";
 
 import type { ScanArgs } from "../args/args.js";
 import { EXIT_ERROR } from "../exit-code/exit-codes.js";
-import type { Io } from "../exit-code/io.js";
+import type { Io } from "../process/io.js";
 import { mergeScanConfig, untrustedFileConfig } from "./scan-input-merge.js";
 
 export { UNKNOWN_STREAMS_MESSAGE } from "./scan-input-merge.js";

@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { Finding } from "@codescan/core";
 import { describe, expect, it } from "vitest";
 
-import type { HistoryStore } from "../history-contract/history-store.js";
+import type { HistoryStore } from "../history-store.js";
 import {
   completedGroup,
   dbPathIn,

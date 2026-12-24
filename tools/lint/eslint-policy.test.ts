@@ -7,8 +7,8 @@ const guard = new ESLint({
   overrideConfigFile: "eslint-config/suppression-guard.ts",
   allowInlineConfig: false,
 });
-const domain = "packages/core/src/domain/finding.ts";
-const application = "packages/core/src/application/scan-stream-control/scan-types.ts";
+const domain = "packages/core/src/domain/finding/finding.ts";
+const application = "packages/core/src/application/scan-result/scan-types.ts";
 const restriction = "@typescript-eslint/no-restricted-imports";
 
 async function ruleIds(
@@ -39,7 +39,7 @@ describe("architecture lint forbidden imports", { timeout: 90_000 }, () => {
     [application, 'export { DatabaseSync } from "node:sqlite";'],
     [application, 'export type { Module } from "node:module";'],
     [application, 'export { normalizeAll } from "@codescan/core";'],
-    ["packages/core/src/domain/finding.test.ts", 'export { readFileSync } from "node:fs";'],
+    ["packages/core/src/domain/finding/finding.test.ts", 'export { readFileSync } from "node:fs";'],
   ])("rejects forbidden imports in %s: %s", async (filePath, text) => {
     expect(await ruleIds(text, filePath)).toContain(restriction);
   });
@@ -50,7 +50,7 @@ describe("architecture lint allowed local imports", { timeout: 90_000 }, () => {
     expect(
       await ruleIds(
         'export { describe } from "vitest";',
-        "packages/core/src/domain/finding.test.ts",
+        "packages/core/src/domain/finding/finding.test.ts",
       ),
     ).not.toContain(restriction);
     expect(await ruleIds('export { sha256 } from "./sha256.js";', domain)).not.toContain(
@@ -65,7 +65,7 @@ describe("architecture lint allowed local imports", { timeout: 90_000 }, () => {
     expect(
       await ruleIds(
         'export { describe } from "vitest";',
-        "packages/core/src/application/safe-diagnostic/scan-config.test.ts",
+        "packages/core/src/application/scan-config/scan-config.test.ts",
       ),
     ).not.toContain(restriction);
   });
@@ -134,13 +134,13 @@ describe("lint suppression policy type directives", { timeout: 90_000 }, () => {
   it("rejects even explained negative type assertions in tests", async () => {
     const text =
       "// @ts-expect-error -- verifies rejection of an invalid string assignment\nexport const value: string = 42;";
-    expect(await ruleIds(text, "packages/core/src/domain/finding.test.ts", guard)).toContain(
-      "@typescript-eslint/ban-ts-comment",
-    );
+    expect(
+      await ruleIds(text, "packages/core/src/domain/finding/finding.test.ts", guard),
+    ).toContain("@typescript-eslint/ban-ts-comment");
     expect(
       await ruleIds(
         "// @ts-expect-error\nexport const value: string = 42;",
-        "packages/core/src/domain/finding.test.ts",
+        "packages/core/src/domain/finding/finding.test.ts",
         guard,
       ),
     ).toContain("@typescript-eslint/ban-ts-comment");
@@ -225,17 +225,20 @@ describe("lint suppression policy import expressions", { timeout: 90_000 }, () =
 
 describe("lint suppression policy core test imports", { timeout: 90_000 }, () => {
   it.each([
-    ["packages/core/src/domain/finding.test.ts", 'export const platform = import("./sha256.js");'],
     [
-      "packages/core/src/domain/finding.test.ts",
+      "packages/core/src/domain/finding/finding.test.ts",
+      'export const platform = import("./sha256.js");',
+    ],
+    [
+      "packages/core/src/domain/finding/finding.test.ts",
       'export type Platform = typeof import("./sha256.js");',
     ],
     [
-      "packages/core/src/application/safe-diagnostic/scan-config.test.ts",
+      "packages/core/src/application/scan-config/scan-config.test.ts",
       'export const platform = import("./cache.port.js");',
     ],
     [
-      "packages/core/src/application/safe-diagnostic/scan-config.test.ts",
+      "packages/core/src/application/scan-config/scan-config.test.ts",
       'export type Platform = typeof import("./cache.port.js");',
     ],
   ])("keeps core test imports statically checked in %s: %s", async (filePath, text) => {

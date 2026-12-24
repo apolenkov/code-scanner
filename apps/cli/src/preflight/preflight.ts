@@ -12,8 +12,8 @@
 import type { CustomDetectorSpec, PiProviderFileConfig } from "@codescan/core";
 import { missingPiProviderFields, OSS_TOOLS } from "@codescan/core";
 
-import { safeOrigin } from "../exit-code/loopback-url.js";
 import { isForeignKeyEnv } from "../pi/key-env.js";
+import { safeOrigin } from "./loopback-url.js";
 import { checkAgwBaseUrl } from "./preflight-agw-url.js";
 import { gitTargetIssue } from "./preflight-git.js";
 

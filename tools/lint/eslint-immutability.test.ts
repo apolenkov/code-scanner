@@ -14,7 +14,7 @@ const sources = [
   // apps and packages in general
   "apps/cli/src/main.ts",
   // the stricter part for core application code
-  "packages/core/src/application/fusion.service.ts",
+  "packages/core/src/application/fusion-mask/fusion.service.ts",
   // the stricter part for detectors
   "packages/detectors/src/oss/oss-detector/oss.detector.ts",
 ] as const;

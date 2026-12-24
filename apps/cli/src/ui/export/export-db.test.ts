@@ -6,8 +6,8 @@ import type * as nodeSqlite from "node:sqlite";
 import { openHistory, type OpenScanInput } from "@codescan/history";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { setField } from "../../test-utils/async-fixture/mutable-fixture.js";
-import { createMutableArray } from "../lifecycle/mutable-collections.js";
+import { createMutableArray } from "../../state/mutable-collections.js";
+import { setField } from "../../test-utils/scan/mutable-fixture.js";
 import { createPortableHistory } from "./export-db.js";
 
 const control = vi.hoisted(() => ({

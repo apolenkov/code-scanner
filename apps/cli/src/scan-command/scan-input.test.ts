@@ -4,8 +4,8 @@ import { join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import type { Io } from "../exit-code/io.js";
-import { createMutableArray, type MutableArray } from "../ui/lifecycle/mutable-collections.js";
+import type { Io } from "../process/io.js";
+import { createMutableArray, type MutableArray } from "../state/mutable-collections.js";
 import type { ResolvedInput } from "./scan-input.js";
 import { resolveInput } from "./scan-input.js";
 

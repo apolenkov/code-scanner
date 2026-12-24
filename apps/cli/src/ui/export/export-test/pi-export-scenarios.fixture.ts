@@ -11,7 +11,7 @@ import {
   recordGroup,
   recordScan,
   testSha,
-} from "../../../test-utils/ui-api/ui-export.fixture.js";
+} from "../../../test-utils/ui/ui-export.fixture.js";
 import { exportReport } from "../export.js";
 import {
   assertDisabledPiBlock,

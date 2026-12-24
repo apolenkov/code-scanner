@@ -15,7 +15,7 @@ import {
   parseMapping,
   parseSubmit,
   submitStep,
-} from "../agw-batch/agw-protocol.js";
+} from "../agw-payload/agw-protocol.js";
 import { AGW_ERR, AgwError, agwError } from "./agw.errors.js";
 import type { RequestStep, RequestWithRetryInput } from "./agw-transport.js";
 import { isRecord, requestWithRetry, sleep } from "./agw-transport.js";

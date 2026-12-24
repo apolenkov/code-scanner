@@ -1,6 +1,6 @@
 import { isSafePiReason, isSafePiReviewReason } from "@codescan/viewer";
 
-import { isRecord, isString } from "../api-context/api-predicates.js";
+import { isRecord, isString } from "../contract/api-predicates.js";
 
 /** Pi report block checks for the dashboard HTTP boundary. Kept separate from
  * the older scan DTO guards so they remain small and independently testable. */

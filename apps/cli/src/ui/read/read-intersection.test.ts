@@ -3,8 +3,8 @@ import type { GroupStreamStatus, HistoryStore } from "@codescan/history";
 import { openHistory } from "@codescan/history";
 import { afterEach, expect, it } from "vitest";
 
-import { completedGroup, scanInput } from "../../test-utils/ui-api/ui-fixtures.js";
-import { createMutableArray } from "../lifecycle/mutable-collections.js";
+import { createMutableArray } from "../../state/mutable-collections.js";
+import { completedGroup, scanInput } from "../../test-utils/ui/ui-fixtures.js";
 import { buildScanDetail, uiReadStoreFrom } from "./read.js";
 
 const stores = createMutableArray<HistoryStore>();

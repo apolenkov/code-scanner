@@ -3,9 +3,9 @@ import type { ServerResponse } from "node:http";
 
 import { describe, expect, it } from "vitest";
 
-import { setField, setRawField } from "../../test-utils/async-fixture/mutable-fixture.js";
-import { createMutableArray, type MutableArray } from "../lifecycle/mutable-collections.js";
-import type { UiRouteContext } from "../resume/routes.js";
+import { createMutableArray, type MutableArray } from "../../state/mutable-collections.js";
+import { setField, setRawField } from "../../test-utils/scan/mutable-fixture.js";
+import type { UiRouteContext } from "../routes/routes.js";
 import { uiScanProgress } from "./sse.js";
 
 /** Just enough of ServerResponse for the SSE route: an EventEmitter with

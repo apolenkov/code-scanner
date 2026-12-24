@@ -22,9 +22,9 @@ import { promisify } from "node:util";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { removeTempDir } from "../temp-dir.js";
-import type { WrittenRecallCorpus } from "./recall-compare-parse/recall-corpus.js";
-import { RECALL_DEFAULT_SEED, writeRecallCorpus } from "./recall-compare-parse/recall-corpus.js";
-import { commitRecallCorpus } from "./recall-compare-parse/recall-git.js";
+import type { WrittenRecallCorpus } from "./recall-corpus/recall-corpus.js";
+import { RECALL_DEFAULT_SEED, writeRecallCorpus } from "./recall-corpus/recall-corpus.js";
+import { commitRecallCorpus } from "./recall-corpus/recall-git.js";
 import type { StreamMetrics } from "./recall-metrics/recall-metrics.js";
 import { computeRecallReport } from "./recall-metrics/recall-metrics.js";
 import { scanOss } from "./recall-metrics/recall-oss-scan.js";

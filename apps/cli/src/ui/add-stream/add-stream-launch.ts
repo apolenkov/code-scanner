@@ -10,16 +10,16 @@ import type { OssTool, ScanConfig } from "@codescan/core";
 
 import type { CentralRun } from "../../central/history.js";
 import type { ResolvedInput } from "../../scan-command/scan-input.js";
-import type { StateCell } from "../../scan-command/state-cell.js";
-import type { AddStreamRequest } from "../cache-warning/dto.js";
-import type { AddStreamDeps, LocalJob, PreparedAddStream } from "../resume/run-operations.js";
-import type { AddedScanDepsInput } from "../resume/run-operations.js";
-import { createAddedScanDeps, executeUiJob } from "../resume/run-operations.js";
-import type { PendingBuilds, StreamRunSpec } from "../sse/stream-input.js";
-import { buildStreamRun, streamInputFor, verifyBaseScan } from "../sse/stream-input.js";
-import type { CompletedFor } from "../sse/stream-retry.js";
-import { scanConfig } from "../streams/streams.js";
-import { UiApiError } from "./api.js";
+import type { StateCell } from "../../state/state-cell.js";
+import type { AddStreamRequest } from "../contract/dto.js";
+import { UiApiError } from "../requests/api.js";
+import type { AddStreamDeps, LocalJob, PreparedAddStream } from "../run-manager/run-operations.js";
+import type { AddedScanDepsInput } from "../run-manager/run-operations.js";
+import { createAddedScanDeps, executeUiJob } from "../run-manager/run-operations.js";
+import { scanConfig } from "../scan-input/streams.js";
+import type { PendingBuilds, StreamRunSpec } from "./stream-input.js";
+import { buildStreamRun, streamInputFor, verifyBaseScan } from "./stream-input.js";
+import type { CompletedFor } from "./stream-retry.js";
 
 export interface StreamLaunchOptions {
   readonly tools: readonly OssTool[] | undefined;

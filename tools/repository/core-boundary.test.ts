@@ -14,16 +14,16 @@ const CORE = "packages/core/src";
 
 /** Ceiling of case-insensitive `agw` lines per non-test core file (01.12). */
 const AGW_CEILING: Readonly<Record<string, number>> = {
-  "application/detector.port.ts": 3,
-  "application/fusion.service.ts": 3,
-  "application/safe-diagnostic/safe-diagnostic-codes.ts": 7,
-  "application/safe-diagnostic/scan-config.ts": 7,
-  "application/scan-pack/scan-pack-plan.ts": 1,
-  "application/scan-pack/scan-pipeline.ts": 2,
-  "application/scan-stream-control/scan-types.ts": 2,
-  "domain/baseline/finding-kind.ts": 10,
-  "domain/baseline/stream-check.ts": 9,
-  "domain/baseline/verdict.ts": 1,
+  "application/ports/detector.port.ts": 3,
+  "application/fusion-mask/fusion.service.ts": 3,
+  "application/detector-outcome/safe-diagnostic-codes.ts": 7,
+  "application/scan-config/scan-config.ts": 7,
+  "application/scan-group/scan-pack-plan.ts": 1,
+  "application/scan-group/scan-pipeline.ts": 2,
+  "application/scan-result/scan-types.ts": 2,
+  "domain/finding/finding-kind.ts": 10,
+  "domain/verdict/stream-check.ts": 9,
+  "domain/verdict/verdict.ts": 1,
   "infrastructure/config-file/config-file-parse.ts": 3,
 };
 

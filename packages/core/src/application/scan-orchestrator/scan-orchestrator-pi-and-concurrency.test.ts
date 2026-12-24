@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { Detector, FileVerdict } from "../../index.js";
-import type { PiCoverageSummary } from "../scan-stream-control/scan-types.js";
+import type { PiCoverageSummary } from "../scan-result/scan-types.js";
 import {
   BASE_CONFIG,
   createCollector,

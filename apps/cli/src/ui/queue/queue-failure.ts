@@ -1,6 +1,6 @@
 import type { QueuedScanRecord, QueueFailureCode } from "@codescan/history";
 
-import { UiApiError } from "../add-stream/api.js";
+import { UiApiError } from "../requests/api.js";
 
 export const queueFailureMessage = (code: QueueFailureCode): string => {
   if (code === "deadline-past") return "the requested deadline has passed";

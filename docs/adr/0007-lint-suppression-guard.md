@@ -67,8 +67,8 @@
 - Повторяющиеся строки и числовые настройки конфигурации не требуют
   дополнительных констант. Форматирование выполняет Prettier.
 - Правила JSDoc не дублируют типы TypeScript. Метка Knip `@testOnly`
-  допустима только в `packages/detectors/src/oss/fio-rules.ts` и
-  `packages/detectors/src/oss/gitleaks-report.ts`. Отдельный блок конфигурации
+  допустима только в `packages/detectors/src/oss/fio/fio-rules.ts` и
+  `packages/detectors/src/oss/gitleaks-report/gitleaks-report.ts`. Отдельный блок конфигурации
   перечисляет эти два пути; остальные файлы пакетов отклоняют `@testOnly`.
   Проверка неизвестных меток сохраняет уровень ошибки.
 - `@codescan/dashboard` и `@codescan/viewer` нужны CLI для порядка сборки.

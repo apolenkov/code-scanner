@@ -13,7 +13,7 @@ import type { ConsolidatedFileRow, ScanRecord } from "@codescan/history";
 import { decodeScanSummary, openHistory } from "@codescan/history";
 import { buildSummary } from "@codescan/report";
 
-import { applyJudgmentOverlay, historicJevFingerprint } from "../../exit-code/judge-overlay.js";
+import { applyJudgmentOverlay, historicJevFingerprint } from "../../judge/judge-overlay.js";
 import { coverageFromFiles } from "../read/read.js";
 import { ReportExportError } from "./export-db.js";
 import { reportPiData } from "./export-pi.js";

@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 
-import { setCell } from "../../scan-command/state-cell.js";
-import type { QueueFixture } from "../../test-utils/ui-api/ui-queue-fixture.js";
+import { setCell } from "../../state/state-cell.js";
+import type { QueueFixture } from "../../test-utils/ui/ui-queue-fixture.js";
 import { queueBlockingFixture, startAndWaitForIdle } from "./add-stream-blocking.fixture.js";
 
 const expectShutdownState = (fixture: QueueFixture, id: string): void => {

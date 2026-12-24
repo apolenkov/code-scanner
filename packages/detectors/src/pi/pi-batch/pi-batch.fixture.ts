@@ -9,7 +9,7 @@ import type { FakeChild } from "../../shared/fake-child.fixture.js";
 import { createFakeChild } from "../../shared/fake-child.fixture.js";
 import type { PiSpawnFn } from "../pi.adapter.js";
 import { piBatchSkillPath, piProfileDir } from "../pi.adapter.js";
-import { PI_MAX_FILE_BYTES } from "../pi-domain-hint/pi.constants.js";
+import { PI_MAX_FILE_BYTES } from "../pi.constants.js";
 import { TEST_PI_PROVIDER } from "../pi-provider.fixture.js";
 import type { PiBatchPorts } from "./pi-batch.js";
 

@@ -5,11 +5,11 @@
 
 import type { ScanRecord } from "@codescan/history";
 
-import type { AddStreamRequest } from "../cache-warning/dto.js";
+import type { AddStreamRequest } from "../contract/dto.js";
 import { coveredByScan, hasStreamTails } from "../resume/resume.js";
 import { assertNoRemovedFeatures } from "../resume/resume-fingerprint.js";
-import type { UiRunManagerOptions } from "../resume/run-operations.js";
-import { throwBusy, uiRunError } from "../resume/run-operations.js";
+import type { UiRunManagerOptions } from "../run-manager/run-operations.js";
+import { throwBusy, uiRunError } from "../run-manager/run-operations.js";
 
 const RESUME_MISMATCH = "resume-mismatch";
 const SAVED_INPUTS_UNAVAILABLE = "saved scan inputs are unavailable";

@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { Detector, Finding, StoredDetectorResult } from "../../index.js";
 import { normalizeFinding } from "../../index.js";
-import type { CacheStore } from "../cache-deferred/cache.port.js";
-import type { DiscoveredEntry } from "../cache-deferred/discovery.port.js";
-import type { ReadFileItemOptions } from "../cache-deferred/file-source.port.js";
-import { createStateCell } from "../scan-stream-control/state-cell.js";
+import type { CacheStore } from "../ports/cache.port.js";
+import type { DiscoveredEntry } from "../ports/discovery.port.js";
+import type { ReadFileItemOptions } from "../ports/file-source.port.js";
+import { createStateCell } from "../shared/state-cell.js";
 import {
   BASE_CONFIG,
   createCollector,

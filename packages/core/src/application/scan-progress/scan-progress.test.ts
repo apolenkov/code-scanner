@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { OSS_TOOLS } from "../../domain/baseline/finding-kind.js";
-import { sumCoverage } from "../safe-diagnostic/scan-aggregation.js";
-import type { DedupeGroup, GroupScan, StreamStatus } from "../scan-stream-control/scan-types.js";
-import { createStateCell } from "../scan-stream-control/state-cell.js";
+import { OSS_TOOLS } from "../../domain/finding/finding-kind.js";
+import { createStopController, statusOf } from "../scan-control/scan-stop-controller.js";
+import { sumCoverage } from "../scan-result/scan-aggregation.js";
+import type { DedupeGroup, GroupScan, StreamStatus } from "../scan-result/scan-types.js";
+import { createStateCell } from "../shared/state-cell.js";
 import { createProgressTracker, resumeKey, streamKeyOf } from "./scan-progress.js";
 import { newResumeKeys } from "./scan-resume-keys.js";
-import { createStopController, statusOf } from "./scan-stop-controller.js";
 
 const group = (path: string, sha256 = path): DedupeGroup => ({
   canonical: {

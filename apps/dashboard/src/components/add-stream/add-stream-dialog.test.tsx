@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { DashboardApi } from "../../api/api-context/dashboard-api.js";
+import type { DashboardApi } from "../../api/contract/dashboard-api.js";
 import { ApiError } from "../../api/http-api/http-api.js";
 import type { DriftInfo, StreamOption } from "../../api/types.js";
 import { makeScanDetail } from "../../test-utils/fixtures.js";

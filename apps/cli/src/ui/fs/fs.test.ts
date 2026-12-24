@@ -5,9 +5,9 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { createStateCell, setCell } from "../../scan-command/state-cell.js";
-import { forEachSequential } from "../../test-utils/async-fixture/async-fixture.js";
-import { setField, updateField } from "../../test-utils/async-fixture/mutable-fixture.js";
+import { createStateCell, setCell } from "../../state/state-cell.js";
+import { forEachSequential } from "../../test-utils/scan/async-fixture.js";
+import { setField, updateField } from "../../test-utils/scan/mutable-fixture.js";
 import { listUiDirectories } from "./fs.js";
 
 const realpathCalls = vi.hoisted(() => ({ count: 0 }));

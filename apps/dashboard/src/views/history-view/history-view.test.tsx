@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { DashboardApi } from "../../api/api-context/dashboard-api.js";
+import type { DashboardApi } from "../../api/contract/dashboard-api.js";
 import type { ScanListPage } from "../../api/types.js";
 import {
   installIntersectionObserver,

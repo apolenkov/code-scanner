@@ -6,7 +6,7 @@ import type { HistoryStore } from "@codescan/history";
 import { DEFAULT_LOCK_STALE_MS } from "@codescan/history";
 
 import { defineErrorType } from "../args/error-type.js";
-import { createStateCell, type StateCell } from "../scan-command/state-cell.js";
+import { createStateCell, type StateCell } from "../state/state-cell.js";
 
 const PULSE_INTERVAL_MS = 15_000;
 export const CENTRAL_HISTORY_LABEL = "central history";

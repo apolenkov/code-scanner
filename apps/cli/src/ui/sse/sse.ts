@@ -8,19 +8,13 @@ import type { ServerResponse } from "node:http";
 
 import type { HistoryScanStatus, ScanRecord } from "@codescan/history";
 
-import { createStateCell, type StateCell } from "../../scan-command/state-cell.js";
-import type { ProgressDto, UiProgressEvent } from "../cache-warning/dto.js";
+import { createMutableSet, type MutableSet } from "../../state/mutable-collections.js";
+import { createStateCell, type StateCell } from "../../state/state-cell.js";
+import type { ProgressDto, UiProgressEvent } from "../contract/dto.js";
 import { progressChangeKey, scanProgressDto } from "../export/foreign-run.js";
-import { gatesForScan } from "../fs/gates.js";
-import {
-  createMutableMap,
-  createMutableSet,
-  type MutableMap,
-  type MutableSet,
-} from "../lifecycle/mutable-collections.js";
-import { checkedByAllFromFiles } from "../read/read-coverage.js";
-import type { UiRouteContext } from "../resume/routes.js";
-import { requireScan } from "../resume/routes.js";
+import type { UiRouteContext } from "../routes/routes.js";
+import { requireScan } from "../routes/routes.js";
+import { withGates } from "./progress-gates.js";
 
 const HTTP_OK = 200;
 const SSE_KEEPALIVE_MS = 15_000;
@@ -41,86 +35,6 @@ const writeDone = (ctx: UiRouteContext, res: ServerResponse, status: HistoryScan
     data: { status, at: ctx.now() },
   });
   res.end();
-};
-
-type GateExtras = Pick<ProgressDto, "checkedByAll" | "gates">;
-
-/** Gates are shared by every tab of a scan: N subscribers on one snapshot
- * would otherwise read the file table N times. Only periodic progress may
- * reuse an entry (`reuse`); the initial snapshot and the flush before `done`
- * always recompute. An entry serves only the identical snapshot
- * (progressChangeKey), retry state, scan status, liveness, skipped streams
- * and run history, and never outlives this window. */
-const GATES_CACHE_MS = 1000;
-interface GateCacheEntry {
-  readonly at: number;
-  readonly extras: GateExtras;
-}
-type GatesCache = MutableMap<string, GateCacheEntry>;
-const gatesCaches = new WeakMap<UiRouteContext, GatesCache>();
-
-const gatesCacheFor = (ctx: UiRouteContext): GatesCache => {
-  const existing = gatesCaches.get(ctx);
-  if (existing !== undefined) return existing;
-  const created = createMutableMap<string, GateCacheEntry>();
-  gatesCaches.set(ctx, created);
-  return created;
-};
-
-type ScanRecordValue = NonNullable<ReturnType<UiRouteContext["store"]["getScan"]>>;
-
-interface GatesCacheKeyInput {
-  readonly ctx: UiRouteContext;
-  readonly record: ScanRecordValue;
-  readonly runs: ReturnType<UiRouteContext["store"]["scanRuns"]>;
-  readonly data: ProgressDto;
-}
-
-const gatesCacheKey = ({ ctx, record, runs, data }: GatesCacheKeyInput): string =>
-  JSON.stringify([
-    record.id,
-    progressChangeKey(data),
-    record.status,
-    ctx.runManager?.progress(record.id) !== undefined,
-    record.streamState?.skipped ?? [],
-    [...(ctx.runManager?.retryAttempts?.(record.id) ?? [])],
-    runs.map((run) => [run.id, run.status, run.finishedAt, run.doneAtEnd]),
-  ]);
-
-interface WithGatesInput {
-  readonly ctx: UiRouteContext;
-  readonly scanId: string;
-  readonly data: ProgressDto;
-  readonly reuse: boolean;
-}
-
-const withGates = ({ ctx, scanId, data, reuse }: WithGatesInput): ProgressDto => {
-  const record = ctx.store.getScan(scanId);
-  if (record === undefined) return data;
-  const runs = ctx.store.scanRuns(scanId);
-  const cache = gatesCacheFor(ctx);
-  const key = gatesCacheKey({ ctx, record, runs, data });
-  const now = ctx.now();
-  const fresh = (at: number): boolean => now >= at && now - at < GATES_CACHE_MS;
-  const hit = cache.get(key);
-  if (reuse && hit !== undefined && fresh(hit.at)) {
-    return { ...data, ...hit.extras };
-  }
-  Array.from(cache.entries()).forEach(([other, entry]) => {
-    if (!fresh(entry.at)) cache.delete(other);
-  });
-  const files = ctx.store.consolidatedFiles(scanId);
-  const extras: GateExtras = {
-    checkedByAll: checkedByAllFromFiles(files, record.streams, data.perStream),
-    gates: gatesForScan({
-      store: ctx.store,
-      manager: ctx.runManager,
-      record,
-      preloaded: { files, runs },
-    }),
-  };
-  cache.set(key, { at: now, extras });
-  return { ...data, ...extras };
 };
 
 const countersEvent = (

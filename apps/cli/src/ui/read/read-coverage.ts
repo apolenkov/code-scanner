@@ -4,7 +4,7 @@
 import type { Finding } from "@codescan/core";
 import type { GroupStreamStatus, HistoryFileRow } from "@codescan/history";
 
-import type { ApiScanCounts, ApiStreamCoverage } from "../cache-warning/dto.js";
+import type { ApiScanCounts, ApiStreamCoverage } from "../contract/dto.js";
 
 export const countsFromRows = (
   findings: readonly Finding[],

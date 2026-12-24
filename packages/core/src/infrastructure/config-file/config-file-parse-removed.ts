@@ -3,7 +3,7 @@
 // instead of "unknown key". Their own module — the main parser is at its
 // file budget.
 
-import type { ScanFileConfig } from "../../application/safe-diagnostic/scan-config.js";
+import type { ScanFileConfig } from "../../application/scan-config/scan-config.js";
 import { badConfig } from "./config-file.error.js";
 
 const bad = badConfig;

@@ -16,14 +16,14 @@ import {
   PATRONYMICS,
   snilsValid,
   SURNAMES,
-} from "./recall-archive/recall-bank.fixture.js";
-import type { BuiltRecallCorpus } from "./recall-compare-parse/recall-corpus.js";
+} from "./recall-bank/recall-bank.fixture.js";
+import type { BuiltRecallCorpus } from "./recall-corpus/recall-corpus.js";
 import {
   buildRecallCorpus,
   RECALL_DEFAULT_SEED,
   writeRecallCorpus,
-} from "./recall-compare-parse/recall-corpus.js";
-import type { RecallLabel } from "./recall-metrics/recall-types.js";
+} from "./recall-corpus/recall-corpus.js";
+import type { RecallLabel } from "./recall-corpus/recall-types.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BOM = "﻿";

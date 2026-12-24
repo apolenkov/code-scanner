@@ -8,7 +8,7 @@ import {
   openScanWith,
   openStore,
   requestSnapshot,
-} from "../../test-utils/ui-api/ui-read.fixture.js";
+} from "../../test-utils/ui/ui-read.fixture.js";
 import { buildScanDetail, coverageFromFiles, uiReadStoreFrom } from "./read.js";
 import {
   malformedRequestSnapshot,

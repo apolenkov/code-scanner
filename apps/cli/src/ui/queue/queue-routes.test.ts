@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { queueFixture } from "../../test-utils/ui-api/ui-queue-fixture.js";
+import { queueFixture } from "../../test-utils/ui/ui-queue-fixture.js";
 import { uiReadStoreFrom } from "../read/read.js";
-import { createUiServer } from "../scan-deps/server.js";
+import { createUiServer } from "../server/server.js";
 
 const withServer = async (
   includeManager: boolean,

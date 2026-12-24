@@ -1,7 +1,7 @@
 import type { FileVerdict, Finding } from "@codescan/core";
 
 import type { ApiFileRow, ApiScanDetail, ApiScanSummary } from "../api/types.js";
-import type { UrlState } from "../model/tools-summary/url-state.js";
+import type { UrlState } from "../model/url-state.js";
 
 /** Shared fixtures for dashboard tests — plain factories, no I/O. */
 

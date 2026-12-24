@@ -1,14 +1,14 @@
-import type { DashboardApi } from "../../api/api-context/dashboard-api.js";
+import type { DashboardApi } from "../../api/contract/dashboard-api.js";
 import type { ApiScanSummary } from "../../api/types.js";
-import { PagingError } from "../../components/live-region/paging-error.js";
-import { ScanList } from "../../components/scan-facts/scan-list.js";
-import { ScanPagination } from "../../components/scan-facts/scan-pagination.js";
-import type { ScanPages } from "../../hooks/use-scan-detail/use-scan-pages.js";
-import { useScanPages } from "../../hooks/use-scan-detail/use-scan-pages.js";
-import type { NavMode } from "../../hooks/use-type-ahead/use-url-state.js";
-import { pluralize } from "../../model/file-adapter/format.js";
-import { groupByProject } from "../../model/gate-lanes/projects.js";
-import type { UrlState } from "../../model/tools-summary/url-state.js";
+import { PagingError } from "../../components/scan-summary/paging-error.js";
+import { ScanList } from "../../components/scan-summary/scan-list.js";
+import { ScanPagination } from "../../components/scan-summary/scan-pagination.js";
+import type { NavMode } from "../../hooks/common/use-url-state.js";
+import type { ScanPages } from "../../hooks/scan-detail/use-scan-pages.js";
+import { useScanPages } from "../../hooks/scan-detail/use-scan-pages.js";
+import { pluralize } from "../../model/format.js";
+import { groupByProject } from "../../model/scan/projects.js";
+import type { UrlState } from "../../model/url-state.js";
 
 /** Scan history: filterable, infinite-scrolled list of past runs. The repo
  * filter lives in the URL (`?repo=`) so filtered views are shareable. */

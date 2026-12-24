@@ -1,6 +1,6 @@
 import type { HistoryStore, ScanRecord } from "@codescan/history";
 
-import { LEASE_MS } from "../../../test-utils/async-fixture/test-values.fixture.js";
+import { LEASE_MS } from "../../../test-utils/scan/test-values.fixture.js";
 
 const TOTAL_FILES = 3;
 

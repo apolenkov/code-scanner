@@ -6,11 +6,11 @@ import { decodeScanSummary, openHistory } from "@codescan/history";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { CentralRun } from "../../central/history.js";
-import { forEachSequential } from "../../test-utils/async-fixture/async-fixture.js";
-import { queueFixture } from "../../test-utils/ui-api/ui-queue-fixture.js";
-import { createMutableArray } from "../lifecycle/mutable-collections.js";
+import { createMutableArray } from "../../state/mutable-collections.js";
+import { forEachSequential } from "../../test-utils/scan/async-fixture.js";
+import { queueFixture } from "../../test-utils/ui/ui-queue-fixture.js";
 import { buildScanDetail, uiReadStoreFrom } from "../read/read.js";
-import { createUiRunManager } from "../resume/run-manager.js";
+import { createUiRunManager } from "../run-manager/run-manager.js";
 import { createUiCacheDeps } from "./cache-warning.js";
 
 vi.mock("node:fs/promises", async (importOriginal) => {

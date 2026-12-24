@@ -4,13 +4,13 @@ import { join } from "node:path";
 
 import type { ScanRecord } from "@codescan/history";
 
-import type { Io } from "../../../exit-code/io.js";
-import type { RequestFingerprint } from "../../../preflight/request-fingerprint.js";
-import { buildRequestFingerprint } from "../../../preflight/request-fingerprint.js";
+import type { BuiltDetectors } from "../../../detectors/wire-detectors.js";
+import { buildDetectors, detectorInput } from "../../../detectors/wire-detectors.js";
+import type { RequestFingerprint } from "../../../fingerprint/request-fingerprint.js";
+import { buildRequestFingerprint } from "../../../fingerprint/request-fingerprint.js";
+import type { Io } from "../../../process/io.js";
 import type { ResolvedInput } from "../../../scan-command/scan-input.js";
 import { resolveInput } from "../../../scan-command/scan-input.js";
-import type { BuiltDetectors } from "../../../stream-activity/wire-detectors.js";
-import { buildDetectors, detectorInput } from "../../../stream-activity/wire-detectors.js";
 import { assertResumeFingerprint, type CoveredByScanInput } from "../resume.js";
 import type { CoverageCase } from "./resume-records.fixture.js";
 import {

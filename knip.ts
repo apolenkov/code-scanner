@@ -40,7 +40,12 @@ const config: KnipConfig = {
     },
     "packages/detectors": {
       project: PACKAGE_PROJECT,
-      entry: [PACKAGE_ENTRY, "src/**/*.worker.ts!", "scripts/copy-pi-assets.ts!"],
+      entry: [
+        PACKAGE_ENTRY,
+        "src/**/*.worker.ts!",
+        "scripts/copy-pi-assets.ts!",
+        "vitest.mutation.config.ts",
+      ],
     },
     "apps/cli": {
       entry: [PACKAGE_ENTRY, "scripts/copy-dashboard-dist.ts!", "scripts/copy-viewer-html.ts!"],

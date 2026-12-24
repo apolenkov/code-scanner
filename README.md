@@ -122,8 +122,8 @@ More: [how it was built](docs/en/how-it-was-built.md).
 The detailed documents are in Russian. An English summary is in
 [docs/en](docs/en/README.md).
 
-- [Usage and options](docs/usage.md)
-- [Architecture](docs/architecture.md)
+- [Usage and options](docs/guides/usage.md)
+- [Architecture](docs/architecture/architecture.md)
 - [Contributing](CONTRIBUTING.md)
 - [Reporting a vulnerability](SECURITY.md)
 

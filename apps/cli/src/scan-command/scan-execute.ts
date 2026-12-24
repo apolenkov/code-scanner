@@ -14,21 +14,21 @@ import {
   listTrackedFiles,
 } from "@codescan/core";
 
+import type { BaselineOptions } from "../baseline/scan-baseline.js";
+import { exitCodeFor } from "../baseline/scan-baseline.js";
 import type { CentralRun, RunHistory } from "../central/history.js";
 import { combineRunHistory, openRunHistory } from "../central/history.js";
-import type { Io } from "../exit-code/io.js";
+import type { BuiltDetectors } from "../detectors/wire-detectors.js";
+import { buildDetectors, detectorInput } from "../detectors/wire-detectors.js";
+import { buildRequestFingerprint, centralScanInput } from "../fingerprint/request-fingerprint.js";
 import { pinnedCacheOf } from "../pi/endpoint-resolve.js";
 import { fullScanDir, writeFullScanMark } from "../pi/full-scan-mark.js";
-import { createProgressPrinter } from "../preflight/progress.js";
-import { canonicalizeReportPath, dirsOverlap, isInsideDir } from "../preflight/report-paths.js";
-import { buildRequestFingerprint, centralScanInput } from "../preflight/request-fingerprint.js";
-import { executeScan } from "../retry-attempts/run-report.js";
-import type { BaselineOptions } from "../retry-attempts/scan-baseline.js";
-import { exitCodeFor } from "../retry-attempts/scan-baseline.js";
-import type { BuiltDetectors } from "../stream-activity/wire-detectors.js";
-import { buildDetectors, detectorInput } from "../stream-activity/wire-detectors.js";
+import type { Io } from "../process/io.js";
+import { canonicalizeReportPath, dirsOverlap, isInsideDir } from "../run-report/report-paths.js";
+import { executeScan } from "../run-report/run-report.js";
+import { createStateCell, type StateCell } from "../state/state-cell.js";
+import { createProgressPrinter } from "../terminal/progress.js";
 import type { ResolvedInput } from "./scan-input.js";
-import { createStateCell, type StateCell } from "./state-cell.js";
 
 interface ScanResources {
   readonly built: BuiltDetectors | undefined;

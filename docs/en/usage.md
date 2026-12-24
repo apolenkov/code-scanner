@@ -1,7 +1,7 @@
 # Usage
 
 Source of truth: `code-scanner --help`, the requirements in
-`openspec/specs/cli-contract*` and the Russian [usage guide](../usage.md).
+`openspec/specs/cli-contract*` and the Russian [usage guide](../guides/usage.md).
 
 ## Requirements
 
@@ -87,8 +87,8 @@ preserves that id. Moving the finding or changing the first detector can change
 it. The CLI's baseline facility uses a separate set of keyed digests for
 matching accepted findings across scans.
 
-See [fusion](../../packages/core/src/application/fusion.service.ts) and the
-[baseline matching rules](../../packages/core/src/domain/baseline/baseline.ts).
+See [fusion](../../packages/core/src/application/fusion-mask/fusion.service.ts) and the
+[baseline matching rules](../../packages/core/src/domain/finding/baseline.ts).
 
 ## Exit codes
 

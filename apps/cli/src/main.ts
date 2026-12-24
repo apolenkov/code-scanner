@@ -21,7 +21,7 @@ import {
   requestStop,
   STOP_SIGNALS,
 } from "./exit-code/exit-codes.js";
-import { type Io, nodeIo } from "./exit-code/io.js";
+import { type Io, nodeIo } from "./process/io.js";
 import { runScanCommand } from "./scan-command/scan-command.js";
 import { serveReport } from "./scan-command/serve.js";
 import { uiReadStoreFrom } from "./ui/read/read.js";
@@ -29,8 +29,8 @@ import {
   createUiDriftProbe,
   createUiRunManager,
   type UiRunManager,
-} from "./ui/resume/run-manager.js";
-import { createUiServer } from "./ui/scan-deps/server.js";
+} from "./ui/run-manager/run-manager.js";
+import { createUiServer } from "./ui/server/server.js";
 import { resolveUiStaticDir } from "./ui/static.js";
 
 const serveCommand = async (

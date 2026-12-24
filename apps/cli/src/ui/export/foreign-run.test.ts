@@ -1,8 +1,8 @@
 import type { HistoryStore } from "@codescan/history";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createStateCell, setCell, updateCell } from "../../scan-command/state-cell.js";
-import type { UiProgressEvent } from "../cache-warning/dto.js";
+import { createStateCell, setCell, updateCell } from "../../state/state-cell.js";
+import type { UiProgressEvent } from "../contract/dto.js";
 import {
   historyProgress,
   progressChangeKey,

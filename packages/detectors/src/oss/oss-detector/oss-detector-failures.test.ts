@@ -1,16 +1,16 @@
 import type { DetectorInput, FileItem, RawFindingInput } from "@codescan/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { runGitleaksScan } from "../gitleaks-tmp-sweep/gitleaks.adapter.js";
+import { runGitleaksScan } from "../gitleaks/gitleaks.adapter.js";
 import { createOssDetector } from "./oss.detector.js";
 import type * as OssFindings from "./oss-findings.js";
 import { mergeFindings } from "./oss-findings.js";
 
-vi.mock("../corp-toml/gitleaks-binary.js", () => ({
+vi.mock("../gitleaks-run/gitleaks-binary.js", () => ({
   resolveGitleaksBinary: () => ({ path: "/fake/gitleaks", sha256: "x" }),
 }));
 
-vi.mock("../gitleaks-tmp-sweep/gitleaks.adapter.js", () => ({
+vi.mock("../gitleaks/gitleaks.adapter.js", () => ({
   runGitleaksScan: vi.fn(),
 }));
 

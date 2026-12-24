@@ -4,7 +4,7 @@ import "./index.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { App } from "./analysis-evidence/app.js";
+import { App } from "./report/app.js";
 
 const rootElement = document.getElementById("root");
 if (rootElement === null) {

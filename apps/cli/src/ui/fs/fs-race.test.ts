@@ -4,14 +4,12 @@ import { join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createStateCell, setCell } from "../../scan-command/state-cell.js";
-import { setRealpathSwap } from "../../test-utils/async-fixture/realpath-race.fixture.js";
+import { createStateCell, setCell } from "../../state/state-cell.js";
+import { setRealpathSwap } from "../../test-utils/scan/realpath-race.fixture.js";
 import { listUiDirectories } from "./fs.js";
 
 vi.mock("node:fs/promises", async (importOriginal) =>
-  (await import("../../test-utils/async-fixture/realpath-race.fixture.js")).wrapRealpathRace(
-    importOriginal,
-  ),
+  (await import("../../test-utils/scan/realpath-race.fixture.js")).wrapRealpathRace(importOriginal),
 );
 
 const sandbox = createStateCell("");

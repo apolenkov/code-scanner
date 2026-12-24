@@ -6,8 +6,8 @@
 import { resolve } from "node:path";
 
 import { loadDotenv } from "./args/env-file.js";
-import { onOutputError } from "./exit-code/output-errors.js";
-import { stripTerminalControl } from "./stream-activity/terminal-safe.js";
+import { onOutputError } from "./process/output-errors.js";
+import { stripTerminalControl } from "./terminal/terminal-safe.js";
 
 const blocked = loadDotenv(resolve(".env"));
 if (blocked.length > 0) {

@@ -12,9 +12,9 @@ import type {
   ScanOutcome,
 } from "@codescan/core";
 
-import { forEachSequential } from "../../test-utils/async-fixture/async-fixture.js";
-import { createMutableArray, type MutableArray } from "../../ui/lifecycle/mutable-collections.js";
-import type { Io } from "../io.js";
+import type { Io } from "../../process/io.js";
+import { createMutableArray, type MutableArray } from "../../state/mutable-collections.js";
+import { forEachSequential } from "../../test-utils/scan/async-fixture.js";
 
 export const REAL_SCAN_TIMEOUT_MS = 30_000;
 

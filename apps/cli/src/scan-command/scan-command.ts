@@ -10,6 +10,8 @@ import { AGW_BASE_URL_ENV, piProfileDir, removeLiveTempDirsSync } from "@codesca
 import { defaultHistoryPath } from "@codescan/history";
 
 import type { ScanArgs } from "../args/args.js";
+import type { BaselineOptions } from "../baseline/scan-baseline.js";
+import { prepareBaseline, warnBaselineInsideTree } from "../baseline/scan-baseline.js";
 import { centralFailureMessage } from "../central/failure.js";
 import type { CentralRun } from "../central/history.js";
 import { openCentralRun } from "../central/history.js";
@@ -22,20 +24,18 @@ import {
   STOP_SIGNALS,
 } from "../exit-code/exit-codes.js";
 import { EXTERNAL_DISABLED_LINE, hasExternalCheck } from "../exit-code/external-checks.js";
-import type { Io } from "../exit-code/io.js";
 import { piPinSourceNote, resolveEndpointPin } from "../pi/endpoint-resolve.js";
 import { fullScanDir, readFullScanMark, staleFullScanNote } from "../pi/full-scan-mark.js";
 import type { HttpProbe } from "../preflight/preflight.js";
 import { runPreflight } from "../preflight/preflight.js";
 import { piPreflightFields } from "../preflight/preflight-pi.js";
-import { warnEnabledEgress } from "../retry-attempts/run-report.js";
-import type { BaselineOptions } from "../retry-attempts/scan-baseline.js";
-import { prepareBaseline, warnBaselineInsideTree } from "../retry-attempts/scan-baseline.js";
-import { execProbe, httpProbeOnce } from "../stream-activity/tool-probe.js";
+import { execProbe, httpProbeOnce } from "../preflight/tool-probe.js";
+import type { Io } from "../process/io.js";
+import { warnEnabledEgress } from "../run-report/run-report.js";
+import { createStateCell } from "../state/state-cell.js";
 import { runPreparedScan } from "./scan-execute.js";
 import type { ResolvedInput } from "./scan-input.js";
 import { resolveInput } from "./scan-input.js";
-import { createStateCell } from "./state-cell.js";
 
 const PROBE_ATTEMPTS = 3;
 const PROBE_RETRY_MS = 1500;

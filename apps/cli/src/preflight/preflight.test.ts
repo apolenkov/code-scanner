@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 
 import { TEST_PI_PROVIDER } from "../pi/provider.fixture.js";
-import { createMutableArray, createMutableMap } from "../ui/lifecycle/mutable-collections.js";
+import { createMutableArray, createMutableMap } from "../state/mutable-collections.js";
 import { runPreflight } from "./preflight.js";
 import {
   customCommandDetector,

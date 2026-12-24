@@ -6,7 +6,7 @@ import type { HistoryStore, OpenScanInput, ScanRequestSnapshot } from "@codescan
 import { openHistory } from "@codescan/history";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createMutableArray } from "../ui/lifecycle/mutable-collections.js";
+import { createMutableArray } from "../state/mutable-collections.js";
 import { beginCentralRun, type CentralRun } from "./run.js";
 
 const dirs = createMutableArray<string>();

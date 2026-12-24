@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { openHistory } from "@codescan/history";
 import { describe, expect, it, vi } from "vitest";
 
-import { activeEnv, fingerprint } from "../test-utils/async-fixture/central-history.fixture.js";
+import { activeEnv, fingerprint } from "../test-utils/scan/central-history.fixture.js";
 import { storedResultsForScan } from "../ui/resume/resume.js";
 import {
   historyStoreWithStoredResults,

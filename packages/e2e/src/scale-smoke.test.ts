@@ -2,7 +2,7 @@
 // git repository and runs the real `oss` stream end to end — gitleaks
 // repo-scan plus the FIO worker pool — with zero external egress. The run
 // prints one JSON line with wall time, throughput and sampled max RSS (100 ms polling, short spikes can be missed); measured
-// numbers and the pass/fail budget live in docs/scale-smoke.md.
+// numbers and the pass/fail budget live in docs/development/scale-smoke.md.
 //
 // Opt-in: skipped unless SCALE_SMOKE=1 (the default `pnpm test` lane must
 // stay fast and gitleaks-free). Run from the repo root:

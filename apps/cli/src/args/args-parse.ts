@@ -9,7 +9,7 @@ import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 import { withOptionalField } from "@codescan/core";
 
 import { DEFAULT_SERVE_PORT } from "../scan-command/serve.js";
-import { DEFAULT_UI_PORT } from "../ui/scan-deps/server.js";
+import { DEFAULT_UI_PORT } from "../ui/server/server.js";
 import type { HelpArgs, ParsedArgs, ScanArgs, ScanFlagValues, ServeArgs, UiArgs } from "./args.js";
 import { ArgsError } from "./args-error.js";
 import { intFlag, maskEdgeFlag, rangeFlag } from "./args-numeric.js";

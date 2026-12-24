@@ -2,13 +2,13 @@ import type { ServerResponse } from "node:http";
 
 import type { HistoryStore } from "@codescan/history";
 
-import type { StateCell } from "../../../scan-command/state-cell.js";
-import { createStateCell, setCell } from "../../../scan-command/state-cell.js";
-import { CLOCK, SHA256_LENGTH } from "../../../test-utils/async-fixture/test-values.fixture.js";
-import { openScanWith, requestSnapshot } from "../../../test-utils/ui-api/ui-read.fixture.js";
-import type { UiRouteContext } from "../../resume/routes.js";
+import type { StateCell } from "../../../state/state-cell.js";
+import { createStateCell, setCell } from "../../../state/state-cell.js";
+import { CLOCK, SHA256_LENGTH } from "../../../test-utils/scan/test-values.fixture.js";
+import { openScanWith, requestSnapshot } from "../../../test-utils/ui/ui-read.fixture.js";
+import { listScans, scanFiles } from "../../routes/read-routes.js";
+import type { UiRouteContext } from "../../routes/routes.js";
 import { uiReadStoreFrom } from "../read.js";
-import { listScans, scanFiles } from "../read-routes.js";
 import { group } from "./read-data-fixtures.fixture.js";
 
 const SCAN_ID = "scan-1";

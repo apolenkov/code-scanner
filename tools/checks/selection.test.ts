@@ -129,7 +129,9 @@ test("a changed dependent still runs its entire suite once", () => {
 });
 
 test("tests of the changed package and its dependents use the right scopes", () => {
-  const plan = fastPlan(selectPushPlan(changedInput(["packages/core/src/domain/finding.ts"])));
+  const plan = fastPlan(
+    selectPushPlan(changedInput(["packages/core/src/domain/finding/finding.ts"])),
+  );
   expect(plan.directPackages).toEqual(["@codescan/core"]);
   expect(plan.dependentPackages).toEqual([
     "@codescan/cli",
@@ -224,7 +226,7 @@ test.each([
   "eslint.config.ts",
   "README.md",
   "CONTRIBUTING.md",
-  "docs/usage.md",
+  "docs/guides/usage.md",
   "openspec/specs/repository-checks/spec.md",
   "tools/docs/docs-diagrams.ts",
   "packages/report/package.json",

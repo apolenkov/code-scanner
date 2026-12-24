@@ -6,8 +6,8 @@ import { DatabaseSync } from "node:sqlite";
 import type { Finding } from "@codescan/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { historicJevFingerprint, judgmentInputHash } from "../../exit-code/judge-overlay.js";
-import { forEachSequential } from "../../test-utils/async-fixture/async-fixture.js";
+import { historicJevFingerprint, judgmentInputHash } from "../../judge/judge-overlay.js";
+import { forEachSequential } from "../../test-utils/scan/async-fixture.js";
 import {
   cleanupFixtures,
   historyAt,
@@ -17,16 +17,16 @@ import {
   recordScan,
   setStoredRequestJson,
   storedRequestJson,
-} from "../../test-utils/ui-api/ui-export.fixture.js";
+} from "../../test-utils/ui/ui-export.fixture.js";
 import { exportReport } from "./export.js";
 
 const GATE_HOST = "host";
 
 vi.mock("@codescan/report", async (importOriginal) =>
-  (await import("../../test-utils/ui-api/ui-export-mocks.fixture.js")).reportMock(importOriginal),
+  (await import("../../test-utils/ui/ui-export-mocks.fixture.js")).reportMock(importOriginal),
 );
 vi.mock("../../viewer-template.js", async () =>
-  (await import("../../test-utils/ui-api/ui-export-mocks.fixture.js")).viewerTemplateMock(),
+  (await import("../../test-utils/ui/ui-export-mocks.fixture.js")).viewerTemplateMock(),
 );
 
 const SELECTED_SUMMARY_SECRET = "SELECTED_SUMMARY_SECRET_SENTINEL";

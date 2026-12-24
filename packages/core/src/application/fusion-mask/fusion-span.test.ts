@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 
-import { fuseFindings, normalizeFinding } from "../fusion.service.js";
+import { fuseFindings, normalizeFinding } from "./fusion.service.js";
 
 const context = {
   path: "example.md",

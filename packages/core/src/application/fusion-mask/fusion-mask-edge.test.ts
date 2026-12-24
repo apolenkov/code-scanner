@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { RawFindingInput } from "../fusion.service.js";
-import { normalizeFinding } from "../fusion.service.js";
+import type { RawFindingInput } from "./fusion.service.js";
+import { normalizeFinding } from "./fusion.service.js";
 
 const RAW: RawFindingInput = {
   kind: "credential-secret",

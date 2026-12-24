@@ -6,10 +6,10 @@ import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import type { HistoryStore } from "@codescan/history";
 import { writeReport } from "@codescan/report";
 
-import { canonicalizeReportPath, dirsOverlap } from "../../preflight/report-paths.js";
+import { canonicalizeReportPath, dirsOverlap } from "../../run-report/report-paths.js";
 import { loadHtmlTemplate } from "../../viewer-template.js";
-import { UiApiError } from "../add-stream/api.js";
-import type { UiExportResult } from "../cache-warning/dto.js";
+import type { UiExportResult } from "../contract/dto.js";
+import { UiApiError } from "../requests/api.js";
 import {
   createPortableHistory,
   finalizePortableHistory,

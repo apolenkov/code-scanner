@@ -15,6 +15,7 @@ export const defaultExportFiles: readonly string[] = [
   "apps/*/{vite,vitest}.config.ts",
   "packages/e2e/vitest.config.ts",
   "packages/core/vitest.mutation.config.ts",
+  "packages/detectors/vitest.mutation.config.ts",
   "tools/vitest.config.ts",
   "{commitlint,eslint,prettier}.config.ts",
   "eslint-config/suppression-guard.ts",

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { act } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { DashboardApi } from "../../api/api-context/dashboard-api.js";
+import type { DashboardApi } from "../../api/contract/dashboard-api.js";
 import { ApiError } from "../../api/http-api/http-api.js";
 import type { FsListing } from "../../api/types.js";
 import { FolderBrowser } from "./folder-browser.js";

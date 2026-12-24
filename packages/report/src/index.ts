@@ -1,6 +1,6 @@
 // Public entry point re-exporting the report package modules.
-export * from "./deterministic-json/deterministic-json.js";
-export * from "./deterministic-json/remediation.js";
-export * from "./deterministic-json/report-writer.js";
-export * from "./sarif/sarif.js";
-export * from "./sarif/summary.js";
+export * from "./render/remediation.js";
+export * from "./render/sarif.js";
+export * from "./render/summary.js";
+export * from "./writer/deterministic-json.js";
+export * from "./writer/report-writer.js";

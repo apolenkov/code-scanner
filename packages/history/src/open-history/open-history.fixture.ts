@@ -6,7 +6,7 @@ import { DatabaseSync, type StatementSync } from "node:sqlite";
 import type { PiFindingReview } from "@codescan/core";
 import { afterEach, onTestFinished, vi } from "vitest";
 
-import type { OpenScanInput } from "../history-contract/history-store.js";
+import type { OpenScanInput } from "../history-store.js";
 
 export { completedGroup, dbPathIn, finding, openStore } from "../history-contract.fixture.js";
 

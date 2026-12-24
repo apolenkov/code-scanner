@@ -3,10 +3,10 @@
  * as the other POST mutations — composed into the transport in
  * `http-api.ts` so that file stays in lint budget. */
 
-import { asSkipAck } from "../api-context/api-gate-guards.js";
-import { asStreamJob } from "../api-context/api-guards.js";
-import { seg } from "../api-context/api-paths.js";
-import type { DashboardApi } from "../api-context/dashboard-api.js";
+import { asSkipAck } from "../contract/api-gate-guards.js";
+import { asStreamJob } from "../contract/api-guards.js";
+import { seg } from "../contract/api-paths.js";
+import type { DashboardApi } from "../contract/dashboard-api.js";
 import type { PostJson } from "./http-api.js";
 
 export const gateRoutes = (

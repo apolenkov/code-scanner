@@ -1,10 +1,10 @@
 // Pure viewer report model: filters, groupings and report loading.
-import type { FindingSortBy } from "../finding-details/finding-sort.js";
-import { compareFindings, compareText, sortFindings } from "../finding-details/finding-sort.js";
+import type { FindingSortBy } from "../findings/finding-sort.js";
+import { compareFindings, compareText, sortFindings } from "../findings/finding-sort.js";
 import type { ReportData, ViewerFile, ViewerFinding } from "./report-data.js";
 
-export type { FindingSortBy } from "../finding-details/finding-sort.js";
-export { sortFindings } from "../finding-details/finding-sort.js";
+export type { FindingSortBy } from "../findings/finding-sort.js";
+export { sortFindings } from "../findings/finding-sort.js";
 export type {
   CatalogCoverage,
   CoverageByStream,

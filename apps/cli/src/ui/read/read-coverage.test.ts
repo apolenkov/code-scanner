@@ -3,8 +3,8 @@ import type { HistoryStore } from "@codescan/history";
 import { openHistory } from "@codescan/history";
 import { afterEach, beforeEach, expect, it } from "vitest";
 
-import { createStateCell, setCell } from "../../scan-command/state-cell.js";
-import { completedGroup, scanInput } from "../../test-utils/ui-api/ui-fixtures.js";
+import { createStateCell, setCell } from "../../state/state-cell.js";
+import { completedGroup, scanInput } from "../../test-utils/ui/ui-fixtures.js";
 import { coverageFromFiles } from "./read-coverage.js";
 
 const pseudoGroup = (): GroupCompleted => {

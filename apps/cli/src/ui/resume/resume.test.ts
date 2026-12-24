@@ -4,12 +4,12 @@ import { OSS_DETECTOR_VERSION } from "@codescan/detectors";
 import type { HistoryStore, ScanRecord, ScanRequestSnapshot } from "@codescan/history";
 import { expect, it, vi } from "vitest";
 
-import type { RequestFingerprint } from "../../preflight/request-fingerprint.js";
+import type { RequestFingerprint } from "../../fingerprint/request-fingerprint.js";
 import {
   assertStreamRetryFingerprint,
   mismatch,
   storedResultsForStreamRetry,
-} from "../sse/stream-retry.js";
+} from "../add-stream/stream-retry.js";
 import {
   assertResumeFingerprint,
   coveredByScan,

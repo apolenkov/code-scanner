@@ -6,8 +6,8 @@ import { join } from "node:path";
 
 import type { FindingKind } from "@codescan/core";
 
+import type { RecallLabel } from "../recall-corpus/recall-types.js";
 import type { Counts, RecallReport, StreamMetrics } from "./recall-metrics.js";
-import type { RecallLabel } from "./recall-types.js";
 
 const JSON_INDENT = 2;
 const REPORT_FILE = "recall-report.json";

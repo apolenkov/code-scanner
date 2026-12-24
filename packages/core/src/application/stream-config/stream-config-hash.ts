@@ -5,14 +5,14 @@
 // plaintext never persists. Split from scan-config.ts — hashing is the
 // cache/resume contract, not the merge.
 
-import type { OssTool } from "../../domain/baseline/finding-kind.js";
-import { OSS_TOOLS } from "../../domain/baseline/finding-kind.js";
-import type { PiReviewProvenance } from "../../domain/finding.js";
+import type { PiReviewProvenance } from "../../domain/finding/finding.js";
+import type { OssTool } from "../../domain/finding/finding-kind.js";
+import { OSS_TOOLS } from "../../domain/finding/finding-kind.js";
 import { sha256Hex } from "../../domain/sha256.js";
-import { compareStrings } from "../cache-deferred/compare.js";
-import { DEFAULT_MASK_EDGE, type MaskEdge } from "../masking.service.js";
-import { DEFAULT_PI_THINKING, type PiThinkingLevel } from "../pi-coverage/pi-thinking.js";
-import type { CustomDetectorSpec } from "../safe-diagnostic/scan-config.js";
+import { DEFAULT_MASK_EDGE, type MaskEdge } from "../fusion-mask/masking.service.js";
+import { DEFAULT_PI_THINKING, type PiThinkingLevel } from "../pi/pi-thinking.js";
+import type { CustomDetectorSpec } from "../scan-config/scan-config.js";
+import { compareStrings } from "../shared/compare.js";
 
 /** Inputs that change detector output — every stream-affecting knob.
  * The cache key MUST include all of them (spec scan-orchestration-cache):

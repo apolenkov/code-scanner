@@ -3,7 +3,7 @@
 
 import { expect, it } from "vitest";
 
-import type { GitleaksFileFinding } from "../gitleaks-tmp-sweep/gitleaks.adapter.js";
+import type { GitleaksFileFinding } from "../gitleaks/gitleaks.adapter.js";
 import { mergeFindings } from "./oss-findings.js";
 
 const found = (excerpt: string, startLine: number): GitleaksFileFinding => ({

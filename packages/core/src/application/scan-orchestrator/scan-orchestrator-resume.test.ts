@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { Detector, DetectorInput } from "../../index.js";
-import { fuseFindings } from "../fusion.service.js";
-import { createStateCell } from "../scan-stream-control/state-cell.js";
+import { fuseFindings } from "../fusion-mask/fusion.service.js";
+import { createStateCell } from "../shared/state-cell.js";
 import {
   BASE_CONFIG,
   type Collector,

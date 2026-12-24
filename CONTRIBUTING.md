@@ -52,7 +52,7 @@ CI не собирает и не публикует архив и контрол
 добавляет workflow `.github/workflows/release-sign.yml` — `cosign` в режиме
 `keyless` по OIDC-токену GitHub Actions, без входа выпускающего и ключа.
 
-Порядок и команды — в [docs/release.md, «Подпись и публикация»](docs/release.md#подпись-и-публикация): версия одним
+Порядок и команды — в [docs/release/release.md, «Подпись и публикация»](docs/release/release.md#подпись-и-публикация): версия одним
 коммитом (`version` в корневом `package.json`, `apps/cli/package.json`,
 `CLI_VERSION` в `apps/cli/src/args/args.ts`), тег `vX.Y.Z` на `main`,
 локальные сборка и `verify` архива во временном клоне, затем GitHub-релиз с
@@ -146,7 +146,7 @@ CI не собирает и не публикует архив и контрол
 - **Onion-архитектура** enforced ESLint-boundaries: `core/domain` без
   импортов наружу; `core/application` без node builtins — только порты;
   адаптеры в `infrastructure`/`detectors`. Карта слоёв —
-  `docs/layers-and-extension.md`.
+  `docs/architecture/layers-and-extension.md`.
   Проверка циклов охватывает `.ts` и `.tsx`. Интеграционные тесты, которые
   создают реальные файлы или процессы, располагаются в инфраструктуре;
   проверки доменного и прикладного слоёв сохраняют их запреты платформенных
@@ -177,7 +177,10 @@ CI не собирает и не публикует архив и контрол
   модулей): `vitest-runner` 10.0.0 на Vitest 5 не выполняет тесты для большинства
   мутантов (см. `docs/evidence/ci-quality-gates.md`). Когда исправят
   апстрим, можно вернуть `vitest-runner`. При `perTest` текущий раннер видит весь набор как один тест. Расширять список `mutate` —
-  отдельным решением. Stryker работает в режиме `inPlace`: при жёстком обрыве прогона
+  отдельным решением. Разбор и решения детекторов `oss` (что считать находкой)
+  мутирует отдельная команда `pnpm mutation:detectors`
+  (`packages/detectors/stryker.config.json`); в `check:full` она не входит и
+  порога не имеет. Stryker работает в режиме `inPlace`: при жёстком обрыве прогона
   (`kill -9`) в `src/` остаётся инструментированный код — вернуть его командой
   `git checkout -- packages/core/src`.
 
@@ -202,12 +205,12 @@ CI не собирает и не публикует архив и контрол
 
 ## Как добавить детектор
 
-Основной путь описан в `docs/layers-and-extension.md` («Как добавить проверку»):
+Основной путь описан в `docs/architecture/layers-and-extension.md` («Как добавить проверку»):
 адаптер готового анализатора в `packages/detectors/src/<name>/`.
 `customDetectors` для команды или HTTP-сервиса — необязательное расширение.
 Оба пути используют порт `Detector`. Для custom-потока конвейер менять не
 нужно; новый встроенный поток затрагивает несколько файлов — перечень в
-`docs/layers-and-extension.md`.
+`docs/architecture/layers-and-extension.md`.
 
 ## Процесс изменений (OpenSpec)
 
@@ -226,7 +229,7 @@ CI не собирает и не публикует архив и контрол
   `pnpm repo:lint` падает, если термин остался в абзаце без ссылки на ADR.
 - Добавил функцию, поток или экран: назови его в `README.md` или в
   профильном `docs/*.md` (что делает) и в
-  `docs/architecture.md` и `docs/architecture-diagrams.md` (карта и схема),
+  `docs/architecture/architecture.md` и `docs/architecture/architecture-diagrams.md` (карта и схема),
   обнови схемы Mermaid и счётчики.
 - Дельта OpenSpec: последний пункт `tasks.md` — «документы обновлены».
 - Полный набор `pnpm check:full` выполняет audit, scale-smoke, lychee по

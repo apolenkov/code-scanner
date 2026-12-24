@@ -1,6 +1,6 @@
 // Process exit codes shared by the CLI commands (spec cli-contract).
 
-import { createStateCell } from "../scan-command/state-cell.js";
+import { createStateCell } from "../state/state-cell.js";
 
 export const EXIT_CLEAN = 0;
 export const EXIT_FINDINGS = 1;

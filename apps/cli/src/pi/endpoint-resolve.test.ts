@@ -2,10 +2,10 @@ import type { CacheStore, StoredDetectorResult } from "@codescan/core";
 import type { EndpointPin } from "@codescan/detectors";
 import { expect, it, vi } from "vitest";
 
-import type { Io } from "../exit-code/io.js";
 import { piPreflightFields } from "../preflight/preflight-pi.js";
+import type { Io } from "../process/io.js";
 import type { PinCheck, ResolvedInput } from "../scan-command/scan-input.js";
-import { createMutableArray, type MutableArray } from "../ui/lifecycle/mutable-collections.js";
+import { createMutableArray, type MutableArray } from "../state/mutable-collections.js";
 import { pinnedCacheOf, piPinSourceNote, resolveEndpointPin } from "./endpoint-resolve.js";
 import { TEST_PI_PROVIDER } from "./provider.fixture.js";
 
