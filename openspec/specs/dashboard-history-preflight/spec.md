@@ -72,8 +72,9 @@ why, fix, scope}` (`setup | transient | file | internal`), называя тол
 
 ### Requirement: Фраза ошибки agw-auth
 
-`agw-auth` MUST звучать как отозванный доступ («access to AGW may have been removed or the key
-expired. Choose other streams or ask for access.») и MUST NOT говорить «key missing». Группы
+`agw-auth` MUST звучать как отозванный доступ («rejected the credentials», «access may have been
+removed or the key expired», «Choose other streams or ask for access.») и MUST NOT говорить «key
+missing». Группы
 Problem spots MUST строиться по паре (поток, код) и сортироваться `setup > transient > file >
 internal`, затем по числу файлов.
 
@@ -139,15 +140,15 @@ StreamOption[]}`.
 
 ### Requirement: Поля state, reason и checkedAt проверки
 
-Каждый `preflight`/`toolPreflight` MUST нести `state: ok | unavailable | unknown`, одну
-человеческую фразу `reason` на английском и `checkedAt` (время проверки). Совместимость: `ok:
+Каждый `preflight`/`toolPreflight` MUST нести `state: ok | unavailable | unknown` и `checkedAt`, а
+при `state` не `ok` — ещё фразу `reason` на английском. Совместимость: `ok:
 true` означает выбираемый поток (`ok` или `unknown`), `ok: false` — недоступный; новые поля
-опциональны для старых серверов. Проверки MUST идти параллельно, потолок страницы около 20 секунд,
+опциональны для старых серверов. Проверки MUST идти параллельно, потолок страницы около 20 с,
 медленный поток MUST NOT блокировать остальные.
 
 #### Scenario: зависшая проверка даёт unknown
 
-- GIVEN ключ и адрес AGW заданы, но AGW не отвечает
+- GIVEN учётные данные (`AGW_API_KEY`, `AGW_USER_ID`) и адрес AGW заданы, но AGW не отвечает
 - WHEN запрошен `GET /api/streams?check=1`
 - THEN не позже чем через 15 секунд у `agw` `state: "unknown"`, `ok: true` и `checkedAt`.
 
@@ -174,15 +175,15 @@ true` означает выбираемый поток (`ok` или `unknown`), 
 
 ### Requirement: Локальная проверка Pi без сети
 
-- Pi: программа, ключ `LLM_API_KEY` и файлы профиля проверяются локально, без сети; доступность хоста модели MUST NOT проверяться (отдельного дешёвого локального признака нет, сетевая проверка не вводится); честного дешёвого живого вызова нет — при пройденных локальных проверках MUST возвращаться `unknown` «Pi is installed but a live answer is only confirmed when a scan runs», а не `ok`.
+- Pi: программа и файлы профиля проверяются локально, без сети, провайдера и ключ проверяет старт скана; доступность хоста модели MUST NOT проверяться; при пройденных локальных проверках MUST возвращаться `unknown` «Pi is installed but a live answer is only confirmed when a scan runs», а не `ok`.
 - oss MUST проверяться per-tool как сейчас (gitleaks `--version`, fio-имена доступны).
 
 #### Scenario: заданный ключ не проверен до старта
 
 - GIVEN ключ AGW задан, но сервис отвечает 401/403
 - WHEN форма запрашивает `GET /api/streams?check=1`
-- THEN AGW недоступен с фразой «AGW rejected the credentials — access
-  may have been removed or the key expired»; neutral-подписи
+- THEN AGW недоступен с фразой «Anonymization gateway rejected the
+  credentials — access may have been removed or the key expired»; neutral-подписи
   «credentials are checked when the scan starts» нет.
 
 #### Scenario: Pi честно неизвестен
@@ -194,7 +195,7 @@ true` означает выбираемый поток (`ok` или `unknown`), 
 
 ### Requirement: Безопасность строки reason
 
-- `reason` MUST называть только имена переменных и origin, без значений ключей, без URL целиком и без путей вне `piProfileDir`. Проверка git сюда MUST NOT входить: git-проблемы MUST всегда отфильтровываться. Без `check=1` маршрут MUST отдавать старый статический ответ.
+- `reason` MUST называть только имена переменных и origin, без значений ключей, без URL целиком и без путей вне `piProfileDir`. Git проверяет старт скана: эта проверка MUST NOT его запускать, зависший git MUST NOT задерживать ответ. Без `check=1` маршрут MUST отдавать старый статический ответ.
 
 #### Scenario: URL с недоступным потоком снимается с пометкой
 

@@ -9,6 +9,7 @@ import type { FakeChild } from "../../shared/fake-child.fixture.js";
 import { createFakeChild } from "../../shared/fake-child.fixture.js";
 import type { PiSpawnFn } from "../pi.adapter.js";
 import { piBatchSkillPath, piProfileDir } from "../pi.adapter.js";
+import { PI_MAX_FILE_BYTES } from "../pi-domain-hint/pi.constants.js";
 import { TEST_PI_PROVIDER } from "../pi-provider.fixture.js";
 import type { PiBatchPorts } from "./pi-batch.js";
 
@@ -83,6 +84,7 @@ export const portsFor = (spawn: PiSpawnFn, over: Partial<PiBatchPorts> = {}): Pi
     spawnImpl: spawn,
   },
   limits: { maxFiles: 5, maxInputTokens: 6000 },
+  maxFileBytes: PI_MAX_FILE_BYTES,
   modelLimits: () => Promise.resolve({}),
   version: "pi@0.7.0:test+batch",
   ...over,

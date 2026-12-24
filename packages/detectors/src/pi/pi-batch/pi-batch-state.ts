@@ -11,6 +11,8 @@ export interface PiBatchPorts {
   /** Spawn context bound to the batch skill and its timeout. */
   readonly batchContext: PiMessageContext;
   readonly limits: PiBatchLimits;
+  /** Byte cap of the ordinary path: a larger member is never packed. */
+  readonly maxFileBytes: number;
   readonly modelLimits: () => Promise<PiModelLimits>;
   readonly version: string;
 }
