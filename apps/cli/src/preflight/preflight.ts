@@ -80,6 +80,9 @@ export interface PreflightInput {
   /** The provider is checked when a scan starts (the stream catalog has no
    * config at hand): only the executable and the profile are checked. */
   readonly piProviderDeferred?: boolean;
+  /** Git is checked when a scan starts (the stream catalog must not wait
+   * for it): the target dir and git are not probed at all. */
+  readonly gitDeferred?: boolean;
 }
 
 interface PreflightReport {
@@ -263,6 +266,12 @@ const customChecks = async (
 const PI_UNPINNED_NOTE =
   'pi results are not reused between runs: set "pi": {"modelRevision", "routeFingerprint"} (or "pinFromEndpoint": true) in the trusted --config to pin the deployment';
 
+const targetCheck = async (
+  input: PreflightInput,
+  deps: PreflightDeps,
+): Promise<string | undefined> =>
+  input.gitDeferred === true ? undefined : gitTargetIssue(input.targetDir, deps);
+
 /**
  * Runs every preflight check for the enabled streams. Issues are
  * collected, not thrown — the caller prints them all and exits 2.
@@ -271,7 +280,7 @@ export const runPreflight = async (
   input: PreflightInput,
   deps: PreflightDeps,
 ): Promise<PreflightReport> => {
-  const targetIssue = await gitTargetIssue(input.targetDir, deps);
+  const targetIssue = await targetCheck(input, deps);
   const ossIssues = input.streams.includes("oss") ? await ossCheck(input, deps) : [];
   const external = await externalChecks(input, deps);
   const custom = await customChecks(input, deps);

@@ -1,8 +1,8 @@
 // Per-stream verdicts for `GET /api/streams?check=1` (spec
 // dashboard-history-preflight "live checks"). Only env var names and endpoint
 // origins reach a reason — values, full URLs and paths outside
-// piProfileDir stay out. Git issues are filtered: the start-time
-// `target-not-git` gate owns them.
+// piProfileDir stay out. Git is never run here: the start-time
+// `target-not-git` gate owns that check.
 
 import type { OssTool, StreamCheckState } from "@codescan/core";
 import {
@@ -26,14 +26,8 @@ export const COULD_NOT_CHECK =
 const stripPrefix = (issue: string): string =>
   issue.startsWith("preflight: ") ? issue.slice("preflight: ".length) : issue;
 
-const isGitIssue = (issue: string): boolean =>
-  issue.includes("git repository") || issue.includes("git executable");
-
-const reasonOf = (issues: readonly string[]): string | undefined => {
-  const kept = issues.filter((i) => !isGitIssue(i));
-  if (kept.length === 0) return undefined;
-  return kept.map(stripPrefix).join("; ");
-};
+const reasonOf = (issues: readonly string[]): string | undefined =>
+  issues.length === 0 ? undefined : issues.map(stripPrefix).join("; ");
 
 interface CheckInput {
   readonly stream: string;
@@ -52,6 +46,7 @@ const inputFor = (
   internalDomainCount: 0,
   agwBaseUrl: env[AGW_BASE_URL_ENV],
   piProfileDir: piProfileDir(),
+  gitDeferred: true,
   // The catalog has no config: the provider is checked when a scan starts.
   ...(check.stream === "pi" ? { piProviderDeferred: true } : {}),
 });

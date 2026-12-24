@@ -154,6 +154,43 @@ describe("createStreamChecker — git failures", () => {
   });
 });
 
+const checkerWithHungGit = (onGit: () => void) =>
+  createStreamChecker(
+    {},
+    {
+      ...probeDeps({}),
+      exec: (cmd: string) => {
+        if (cmd !== "git") return Promise.resolve({ ok: true as const });
+        onGit();
+        return new Promise(() => undefined);
+      },
+    },
+  );
+
+describe("createStreamChecker — hung git", () => {
+  it("answers at once and never calls git", async () => {
+    vi.useFakeTimers();
+    try {
+      const gitCalls = createStateCell(0);
+      const answered = createStateCell(false);
+      const checker = checkerWithHungGit(() => {
+        updateCell(gitCalls, (currentValue) => currentValue + 1);
+      });
+      const pending = checker.check();
+      void pending.then(() => {
+        setCell(answered, true);
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(answered.get()).toBe(true);
+      const oss = (await pending).options.find((o) => o.id === "oss");
+      expect(oss?.preflight?.state).toBe("ok");
+      expect(gitCalls.get()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("createStreamChecker — catalog cache", () => {
   it("caches the probed catalog for 5 minutes", async () => {
     const calls = createStateCell(0);
@@ -286,7 +323,7 @@ describe("createStreamChecker — concurrent checks", () => {
 });
 
 describe("createStreamChecker — tool probe timeouts", () => {
-  it("reads oss as unknown, never available, when every tool probe times out", async () => {
+  it("reads a timed-out tool as unknown while fio, which has no probe, stays ok", async () => {
     vi.useFakeTimers();
     try {
       const checker = createStreamChecker(
@@ -296,7 +333,9 @@ describe("createStreamChecker — tool probe timeouts", () => {
       const pending = checker.check();
       await vi.advanceTimersByTimeAsync(20_000);
       const oss = (await pending).options.find((o) => o.id === "oss");
-      expect(oss?.preflight?.state).toBe("unknown");
+      expect(oss?.toolPreflight?.gitleaks?.state).toBe("unknown");
+      expect(oss?.toolPreflight?.fio?.state).toBe("ok");
+      expect(oss?.preflight?.state).toBe("ok");
     } finally {
       vi.useRealTimers();
     }
