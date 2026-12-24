@@ -175,15 +175,15 @@ true` означает выбираемый поток (`ok` или `unknown`), 
 
 ### Requirement: Локальная проверка Pi без сети
 
-- Pi: программа, ключ `LLM_API_KEY` и файлы профиля проверяются локально, без сети; доступность хоста модели MUST NOT проверяться; при пройденных локальных проверках MUST возвращаться `unknown` «Pi is installed but a live answer is only confirmed when a scan runs», а не `ok`.
+- Pi: программа и файлы профиля проверяются локально, без сети, провайдера и ключ проверяет старт скана; доступность хоста модели MUST NOT проверяться; при пройденных локальных проверках MUST возвращаться `unknown` «Pi is installed but a live answer is only confirmed when a scan runs», а не `ok`.
 - oss MUST проверяться per-tool как сейчас (gitleaks `--version`, fio-имена доступны).
 
 #### Scenario: заданный ключ не проверен до старта
 
 - GIVEN ключ AGW задан, но сервис отвечает 401/403
 - WHEN форма запрашивает `GET /api/streams?check=1`
-- THEN AGW недоступен с фразой «AGW rejected the credentials — access
-  may have been removed or the key expired»; neutral-подписи
+- THEN AGW недоступен с фразой «Anonymization gateway rejected the
+  credentials — access may have been removed or the key expired»; neutral-подписи
   «credentials are checked when the scan starts» нет.
 
 #### Scenario: Pi честно неизвестен
