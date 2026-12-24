@@ -1,3 +1,4 @@
+import { isPinnedIdentity } from "@codescan/core";
 import { describe, expect, it } from "vitest";
 
 import { skillBoundFingerprint } from "./skill-identity.js";
@@ -20,6 +21,12 @@ describe("skillBoundFingerprint", () => {
     expect(skillBoundFingerprint("r1", ["ab", "c"])).not.toBe(
       skillBoundFingerprint("r1", ["a", "bc"]),
     );
+  });
+
+  it.each(["unknown", "latest"])("keeps the mutable alias %s unpinned", (alias) => {
+    const bound = skillBoundFingerprint(alias, ["skill body"]);
+    expect(bound).toBe(alias);
+    expect(isPinnedIdentity(bound)).toBe(false);
   });
 
   it("stays a safe 128-char identity even for the longest operator pin", () => {
