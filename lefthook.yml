@@ -23,6 +23,8 @@ pre-commit:
       run: pnpm run typecheck:staged
     - name: spell
       glob: "*.{ts,tsx,cts,mts,js,mjs,cjs,md}"
+      # Exception (spell): README.ru.md is Russian prose; cspell checks English words
+      # only (the same file is listed in cspell.json ignorePaths).
       exclude:
         - "README.ru.md"
       run: pnpm run spell:staged {staged_files}
