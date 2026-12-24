@@ -179,10 +179,10 @@ CI не собирает и не публикует архив и контрол
   апстрим, можно вернуть `vitest-runner`. При `perTest` текущий раннер видит весь набор как один тест. Расширять список `mutate` —
   отдельным решением. Разбор и решения детекторов `oss` (что считать находкой)
   мутирует отдельная команда `pnpm mutation:detectors`
-  (`packages/detectors/stryker.config.json`); в `check:full` она не входит и
-  порога не имеет. Stryker работает в режиме `inPlace`: при жёстком обрыве прогона
+  (`packages/detectors/stryker.config.json`, порога пока нет). Она идёт около
+  получаса, поэтому в `check:full` не входит: запускайте её, когда меняете эти правила. Stryker работает в режиме `inPlace`: при жёстком обрыве прогона
   (`kill -9`) в `src/` остаётся инструментированный код — вернуть его командой
-  `git checkout -- packages/core/src`.
+  `git checkout -- packages/core/src packages/detectors/src`.
 
 ## Контракты, которые нельзя ломать
 
