@@ -147,9 +147,9 @@ true` означает выбираемый поток (`ok` или `unknown`), 
 
 #### Scenario: зависшая проверка даёт unknown
 
-- GIVEN не отвечает ни одна проверочная команда `oss`, включая `git`
-- WHEN запрошено состояние потоков
-- THEN через 15 секунд у `oss` `state: "unknown"`, `ok: true` и `checkedAt`.
+- GIVEN ключ и адрес AGW заданы, но AGW не отвечает
+- WHEN запрошен `GET /api/streams?check=1`
+- THEN не позже чем через 15 секунд у `agw` `state: "unknown"`, `ok: true` и `checkedAt`.
 
 ### Requirement: Кэш и таймауты проверки потоков
 
