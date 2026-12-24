@@ -12,6 +12,8 @@
   read is now rejected.
 - The cache no longer creates a file through a dangling symbolic link in place
   of its `.gitignore`.
+- An explicit `latest` or `unknown` route fingerprint no longer counts as pinned,
+  so Pi results of such a run are not reused.
 
 ## 0.4.0 — 2026-12-10
 

@@ -11,10 +11,12 @@
 Авто-обнаруженный `code-scanner.config.json` внутри сканируемого репозитория MUST считаться
 недоверенным вводом: применяются только `schemaVersion`, `concurrency` и `cache.enabled`.
 
-#### Scenario: проверка
+#### Scenario: конфиг из репозитория меняет только безопасные настройки
 
-- WHEN выполняется действие
-- THEN Авто-обнаруженный `code-scanner.config.json` внутри…
+- GIVEN в сканируемом репозитории лежит `code-scanner.config.json` со `schemaVersion`,
+  `concurrency`, `cache.enabled` и другими ключами
+- WHEN запускается `scan` без `--config`
+- THEN действуют только `schemaVersion`, `concurrency` и `cache.enabled`.
 
 ### Requirement: Прочие ключи недоверенного конфига
 
@@ -24,10 +26,12 @@
 MUST перечисляться в stderr-предупреждении. Эти ключи MUST применяться только из файла, заданного
 явным `--config <path>`.
 
-#### Scenario: проверка
+#### Scenario: проигнорированные ключи названы в предупреждении
 
-- WHEN выполняется действие
-- THEN Все прочие ключи (`streams`, `maxFileBytes`, `piMaxFiles`,…
+- GIVEN в `code-scanner.config.json` репозитория задан, например, `streams` или `out`
+- WHEN запускается `scan` без `--config`
+- THEN ключ не применяется и назван в stderr в строке `config warning: ignoring …`;
+  тот же файл, переданный через `--config`, применяется целиком.
 
 ### Requirement: Удалённые ключи в недоверенном файле
 

@@ -3,6 +3,7 @@ import type { EndpointPin } from "@codescan/detectors";
 import { expect, it, vi } from "vitest";
 
 import type { Io } from "../exit-code/io.js";
+import { piPreflightFields } from "../preflight/preflight-pi.js";
 import type { PinCheck, ResolvedInput } from "../scan-command/scan-input.js";
 import { createMutableArray, type MutableArray } from "../ui/lifecycle/mutable-collections.js";
 import { pinnedCacheOf, piPinSourceNote, resolveEndpointPin } from "./endpoint-resolve.js";
@@ -53,6 +54,15 @@ const settleCache = async (verdict: PinCheck, io: ReturnType<typeof ioOf>): Prom
   await pinned?.settle(io);
   expect(inner.set).not.toHaveBeenCalled();
 };
+
+it.each([
+  { ...PINS, modelRevision: "latest" },
+  { ...PINS, routeFingerprint: "unknown" },
+])("does not name a mutable alias as a pin source: %o", async (pi) => {
+  const resolved = await resolveEndpointPin(inputOf(pi), ioOf(), vi.fn());
+  expect(resolved.piPinSource).toBeUndefined();
+  expect(piPreflightFields(resolved.config).piPinned).toBe(false);
+});
 
 it("leaves a config without pinFromEndpoint alone, naming manual pins as the source", async () => {
   const probe = vi.fn();

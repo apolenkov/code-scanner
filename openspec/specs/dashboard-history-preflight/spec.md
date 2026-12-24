@@ -33,25 +33,27 @@ total).
 
 Всегда глиф + слово, цвет вторичен. Строка MUST нести: полосу на всю ширину колонки (`✓` заливка,
 `⊘` и `!` — штриховка), счётчики «✓N ⊘M !K · settled N of T · R left» (`tabular-nums`), «last
-result HH:MM» / «no result for N min» / «waiting for the first result», причину ошибки словами из
-словаря.
+result HH:MM» / «no result for N min» / «waiting for the first result» (когда есть что сообщить),
+причину ошибки словами из словаря.
 
-#### Scenario: проверка
+#### Scenario: строка потока говорит о результатах
 
-- WHEN выполняется действие
-- THEN Строка MUST нести: полосу на всю ширину колонки (`✓`…
+- WHEN идёт скан и пользователь смотрит строку потока
+- THEN видны состояние и «settled N of T»; у застывшего — «no result for N min», иначе
+  «last result HH:MM» или у ожидающего «waiting for the first result», иначе фразы нет.
 
 ### Requirement: Подстроки инструментов oss в панели
 
 Под строкой oss — подстроки только выбранных в `request.ossTools` подинструментов (gitleaks, fio
-names) с состоянием oss и честной пометкой «via oss» (своего прогресса нет); без `ossTools`
+names): со счётчиками по файлам, а без них — с состоянием oss и честной пометкой «via oss»; без `ossTools`
 рисуются обе. Правая колонка — пустой слот под Retry/Skip: кнопок-заглушек MUST NOT быть. Сноска —
 «live via stream/poll».
 
-#### Scenario: проверка
+#### Scenario: под oss только выбранные инструменты
 
-- WHEN выполняется действие
-- THEN Правая колонка — пустой слот под Retry/Skip:…
+- GIVEN в запросе `ossTools: ["gitleaks"]`
+- WHEN открыта панель потоков
+- THEN под oss лишь gitleaks: `✓N ⊘M !K` или «via oss»; без `ossTools` их две.
 
 ### Requirement: Словарь plain-word причин ошибок
 
@@ -75,10 +77,11 @@ expired. Choose other streams or ask for access.») и MUST NOT говорить
 Problem spots MUST строиться по паре (поток, код) и сортироваться `setup > transient > file >
 internal`, затем по числу файлов.
 
-#### Scenario: проверка
+#### Scenario: agw-auth читается как отозванный доступ
 
-- WHEN выполняется действие
-- THEN `agw-auth` MUST звучать как отозванный доступ («access to…
+- GIVEN есть файлы, не проверенные с кодом `agw-auth`
+- WHEN пользователь смотрит Problem spots
+- THEN настройка идёт первой; `agw-auth` — доступ отозван или ключ истёк.
 
 ### Requirement: Глифы, чипы инструментов и инспектор файла
 
@@ -87,10 +90,11 @@ internal`, затем по числу файлов.
 нести чипы (см. требование «Секции «Problem spots» и «Tree» в деталях скана»); порядок групп находок и `WORST_RANK` не
 меняются — находки не скрываются, `!` рисуется рядом.
 
-#### Scenario: проверка
+#### Scenario: «не смог проверить» отличается от находки
 
-- WHEN выполняется действие
-- THEN Строка каждого файла MUST нести чипы (см. требование…
+- GIVEN один инструмент не смог проверить файл, в котором есть находки других
+- WHEN пользователь смотрит строку файла
+- THEN рядом с находками стоит `!` «couldn't check», сами находки не скрываются.
 
 ### Requirement: Шапка файла и чипы в инспекторе
 
@@ -141,10 +145,11 @@ true` означает выбираемый поток (`ok` или `unknown`), 
 опциональны для старых серверов. Проверки MUST идти параллельно, потолок страницы около 20 секунд,
 медленный поток MUST NOT блокировать остальные.
 
-#### Scenario: проверка
+#### Scenario: зависшая проверка даёт unknown
 
-- WHEN выполняется действие
-- THEN Каждый `preflight`/`toolPreflight` MUST нести `state: ok |…
+- GIVEN ключ и адрес AGW заданы, но AGW не отвечает
+- WHEN запрошен `GET /api/streams?check=1`
+- THEN не позже чем через 15 секунд у `agw` `state: "unknown"`, `ok: true` и `checkedAt`.
 
 ### Requirement: Кэш и таймауты проверки потоков
 
