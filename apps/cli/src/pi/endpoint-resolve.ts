@@ -10,7 +10,7 @@ import type {
   PiFileConfig,
   ResolvedScanConfig,
 } from "@codescan/core";
-import { createDeferredCacheStore, piPinsOf, piProviderOf } from "@codescan/core";
+import { createDeferredCacheStore, hasPinnedIdentities, piProviderOf } from "@codescan/core";
 import { piProfileDir, probeEndpointPin } from "@codescan/detectors";
 
 import type { Io } from "../exit-code/io.js";
@@ -99,7 +99,7 @@ export const resolveEndpointPin = async (
 ): Promise<ResolvedInput> => {
   const pi = input.config.pi;
   if (!isEndpointPin(pi)) {
-    return piPinsOf(pi) === undefined ? input : { ...input, piPinSource: "config" };
+    return hasPinnedIdentities(pi) ? { ...input, piPinSource: "config" } : input;
   }
   const result = await probePin(input, io, probe);
   if (result.kind !== "pinned") return result.input;

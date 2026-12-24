@@ -9,7 +9,7 @@
 import { createHash } from "node:crypto";
 
 import type { PiProviderConfig } from "@codescan/core";
-import { isPinnedIdentity } from "@codescan/core";
+import { isMutableAlias, isPinnedIdentity } from "@codescan/core";
 
 import { readCappedBody } from "../../shared/http-body.js";
 import { loadPiProfile } from "../pi.adapter.js";
@@ -201,7 +201,9 @@ const routeOf = (reported: Reported): string => {
 const pinFrom = (reported: Reported): EndpointPin => {
   const modelRevision = reported.model;
   const routeFingerprint = routeOf(reported);
-  return isPinnedIdentity(modelRevision) && isPinnedIdentity(routeFingerprint)
+  // Joined or hashed, an alias would no longer look like one.
+  const aliased = [reported.fingerprint, reported.route].some(isMutableAlias);
+  return !aliased && isPinnedIdentity(modelRevision) && isPinnedIdentity(routeFingerprint)
     ? { ok: true, modelRevision, routeFingerprint }
     : fail("the reported identifiers cannot serve as a pin");
 };

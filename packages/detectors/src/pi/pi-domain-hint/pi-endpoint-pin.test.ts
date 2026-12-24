@@ -202,6 +202,27 @@ const refusedBodyTest = (): void => {
   });
 };
 
+const mutableAliasTest = (): void => {
+  it.each([
+    ["latest", "dep0123"],
+    ["vllm-1", "unknown"],
+  ])("refuses a mutable alias in the reported route: %s %s", async (fingerprint, route) => {
+    const pin = await probeEndpointPin({
+      profileDir: profile(),
+      provider: TEST_PI_PROVIDER,
+      env: ENV,
+      fetchImpl: () =>
+        Promise.resolve(
+          reply(
+            { ...GOOD_BODY, system_fingerprint: fingerprint },
+            { ...GOOD_HEADERS, "x-litellm-model-id": route },
+          ),
+        ),
+    });
+    expect(reasonOf(pin)).toContain("cannot serve as a pin");
+  });
+};
+
 const noLeakTest = (): void => {
   it("never puts a reported value, the key or the url into a failure reason", async () => {
     const pin = await probeEndpointPin({
@@ -230,5 +251,6 @@ describe("probeEndpointPin", () => {
   failureModesTest();
   tooLargeTest();
   refusedBodyTest();
+  mutableAliasTest();
   noLeakTest();
 });
