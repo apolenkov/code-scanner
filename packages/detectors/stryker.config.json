@@ -13,7 +13,7 @@
   "thresholds": {
     "high": 95,
     "low": 90,
-    "break": null
+    "break": 90
   },
   "reporters": ["clear-text", "json"],
   "jsonReporter": {

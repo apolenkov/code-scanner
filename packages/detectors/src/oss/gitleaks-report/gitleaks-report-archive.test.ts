@@ -126,7 +126,8 @@ describe("parseReport — malformed archive tails", () => {
     );
     expect(byFile.get("a.7z")).toHaveLength(2);
     expect(byFile.get("a.7z")?.[0]?.archiveMember).toBe("/abs/path/inner.txt");
-    expect(byFile.get("a.7z")?.[1]?.archiveMember?.length).toBeLessThanOrEqual(256);
+    // The bound is exact: a shorter member would silently drop tail bytes.
+    expect(byFile.get("a.7z")?.[1]?.archiveMember).toHaveLength(256);
   });
 
   it("drops a finding whose prefix is not a staged file", () => {
@@ -180,5 +181,11 @@ describe("reportedCutLimit", () => {
     ]);
 
     expect(reportedCutLimit(staged, "/scan")).toBe(3);
+  });
+
+  it("counts the bangs of the scan root too", () => {
+    // Cut heads are reported relative to the root: a `!` there allows one
+    // more safe cut as well.
+    expect(reportedCutLimit(new Set(["a!b!c.zip"]), "/scan!x")).toBe(4);
   });
 });
