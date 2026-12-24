@@ -5,6 +5,48 @@ import { candidateKey, FIO_STOPLIST, rosterKeysOf, scanTextForNames } from "./fi
 const excerpts = (text: string): readonly string[] =>
   scanTextForNames(text).map((match) => match.excerpt);
 
+// The stoplist content is the behaviour contract: a dropped entry silently
+// widens detection, an added one silently hides names — drift fails this
+// literal, not a scan.
+const APPROVED_STOPLIST = [
+  "версия",
+  "ошибка",
+  "файл",
+  "модуль",
+  "пакет",
+  "сборка",
+  "релиз",
+  "лицензия",
+  "пример",
+  "внимание",
+  "примечание",
+  "авторские",
+  "права",
+  "apache",
+  "license",
+  "copyright",
+  "node",
+  "git",
+  "pull",
+  "request",
+  "merge",
+  "type",
+  "error",
+  "warning",
+  "info",
+  "debug",
+  "public",
+  "private",
+  "internal",
+  "source",
+  "data",
+  "code",
+  "todo",
+  "fixme",
+  "null",
+  "undefined",
+] as const;
+
 describe("scanTextForNames: three pattern families", () => {
   it("catches 'Surname I. O.'", () => {
     expect(excerpts("Автор: Петров П. П., тел. 123")).toContain("Петров П. П.");
@@ -41,8 +83,16 @@ describe("scanTextForNames: stoplist", () => {
     expect(excerpts("Ошибка Петров")).toEqual([]);
   });
 
+  it("a stoplisted word other than the first discards the finding too", () => {
+    expect(excerpts("Пакет Петров")).toEqual([]);
+  });
+
   it("a name without stoplist words passes", () => {
     expect(excerpts("Олег Кузнецов")).toEqual(["Олег Кузнецов"]);
+  });
+
+  it("carries exactly the approved frequent non-names", () => {
+    expect([...FIO_STOPLIST]).toEqual(APPROVED_STOPLIST);
   });
 });
 
@@ -127,6 +177,28 @@ describe("candidateKey/rosterKeysOf", () => {
     const [m2] = scanTextForNames("Иванов П.", { rosterKeys: surnameFirst });
     expect(m1?.confidence).toBe("high");
     expect(m2?.confidence).toBe("high");
+  });
+});
+
+describe("candidateKey/rosterKeysOf: minimum-length boundary", () => {
+  it("a single full word yields 'word|' — its letter never counts as an initial", () => {
+    expect(candidateKey(["иван"])).toBe("иван|");
+  });
+
+  it("a two-letter word already is a full surname", () => {
+    expect(candidateKey(["ив"])).toBe("ив|");
+  });
+
+  it("present initials silence the name's first letter", () => {
+    expect(candidateKey(["иван", "петров", "п"])).toBe("петров|п");
+  });
+
+  it("a two-letter first roster word still reads as a surname", () => {
+    expect(rosterKeysOf("ив петров")).toContain("ив|п");
+  });
+
+  it("a two-letter second roster word still reads as a surname", () => {
+    expect(rosterKeysOf("петров ив")).toContain("ив|п");
   });
 });
 

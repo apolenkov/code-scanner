@@ -104,6 +104,45 @@ describe("buildGitleaksConfig rule ids", () => {
   });
 });
 
+describe("buildGitleaksConfig literal contracts", () => {
+  it("emits the explicit default marker set — drift fails the test, not detection", () => {
+    expect([...DEFAULT_MARKERS]).toEqual([
+      "коммерческая тайна",
+      "коммерческая тайна и охраняемая законом",
+      "конфиденциально",
+      "строго конфиденциально",
+      "для внутреннего использования",
+      "для служебного пользования",
+      "internal use only",
+      "do not distribute",
+      "proprietary and confidential",
+      "trade secret",
+    ]);
+  });
+
+  it("an empty config is exactly the default-rules header — no junk lines", () => {
+    expect(buildGitleaksConfig([], [])).toBe("[extend]\nuseDefault = true\n");
+  });
+
+  it("each rule section carries its id and its own description", () => {
+    const out = buildGitleaksConfig(["northwind.example"], ["trade secret"]);
+    expect(out).toContain('id = "corp-internal-domain"');
+    expect(out).toContain('description = "Corporate/internal domain reference"');
+    expect(out).toContain('id = "corp-confidentiality-marker"');
+    expect(out).toContain('description = "Confidentiality / trade-secret marker"');
+  });
+});
+
+describe("buildGitleaksConfig emitted regexes", () => {
+  it("the regexes are exactly the alternations of the safe values", () => {
+    const [domain, marker] = regexesOf(buildGitleaksConfig(["  ", "ok.ru", ""], ["a  b"]));
+    // Whitespace-only values never reach the alternation, and a run of
+    // spaces collapses into a single \s+.
+    expect(domain).toBe(String.raw`(?i)\b(?:[a-z0-9-]+\.)*(?:ok\.ru)(?::\d+)?\b`);
+    expect(marker).toBe("(?i)(?:a\\s+b)");
+  });
+});
+
 describe("buildGitleaksConfig rule order", () => {
   it("keeps each emitted rule attached to its kind if the core ID order changes", async () => {
     vi.resetModules();

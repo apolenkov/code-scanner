@@ -15,7 +15,7 @@
   ],
   "scripts": {
     "build": "tsc6 -p tsconfig.build.json",
-    "typecheck": "tsc6 --noEmit -p tsconfig.json",
+    "typecheck": "tsc6 --noEmit -p tsconfig.json --incremental --tsBuildInfoFile node_modules/.cache/typescript/report.tsbuildinfo",
     "test": "TEST_MIN_EXECUTED=68 vitest run",
     "coverage": "TEST_MIN_EXECUTED=68 vitest run --coverage"
   },

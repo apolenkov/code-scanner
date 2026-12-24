@@ -10,7 +10,7 @@
     }
   },
   "scripts": {
-    "typecheck": "tsc6 --noEmit -p tsconfig.json",
+    "typecheck": "tsc6 --noEmit -p tsconfig.json --incremental --tsBuildInfoFile node_modules/.cache/typescript/e2e.tsbuildinfo",
     "test": "TEST_MIN_EXECUTED=80 node src/temp-dir.ts --run vitest run",
     "scale-smoke": "SCALE_SMOKE=1 node src/temp-dir.ts --run vitest run src/scale-smoke.test.ts",
     "recall:compare": "COMPARE=1 node src/temp-dir.ts --run vitest run src/recall/recall-compare.test.ts",

@@ -20,6 +20,16 @@ const BUILD_STEP = "build";
 const CI_TESTS_STEP = "test:ci";
 const COMMITS_STEP = "commitlint:commits";
 
+// Full-set phases. Independent steps share one phase so the runner pool starts them together.
+// The build runs alone after the checks that read the sources and before the steps that consume
+// `dist/`; diagram regeneration waits for the checks that read the documents; mutation of the
+// package sources runs alone last, so no test or type check can observe a mutated file.
+const PHASE_PREFLIGHT = 1;
+const PHASE_INDEPENDENT = 2;
+const PHASE_BUILD = 3;
+const PHASE_BUILD_CONSUMERS = 4;
+const PHASE_MUTATION = 5;
+
 /** The scripts that lefthook.yml runs by name before `check:push`; that set does not repeat them. */
 export const HOOK_SCRIPTS: readonly string[] = [
   "standards:verify",
@@ -33,10 +43,12 @@ export const HOOK_SCRIPTS: readonly string[] = [
   "lint",
 ];
 
-const scriptStep = (id: string): CheckStep => ({ id, command: "pnpm", args: [id], phase: 2 });
-
-const sequential = (steps: readonly CheckStep[]): readonly CheckStep[] =>
-  steps.map((step, index) => ({ ...step, phase: index + 1 }));
+const scriptStep = (id: string, phase: number = PHASE_INDEPENDENT): CheckStep => ({
+  id,
+  command: "pnpm",
+  args: [id],
+  phase,
+});
 
 // Without origin/main a fresh clone has no base branch to compare against.
 // Check only the newest commit: older published history may predate the
@@ -48,51 +60,61 @@ const FULL_STEPS: readonly CheckStep[] = [
     id: "docs:diagrams-preflight",
     command: "node",
     args: ["tools/docs/docs-diagrams.ts", "--check"],
-    phase: 1,
+    phase: PHASE_PREFLIGHT,
   },
-  { id: "secrets:full", command: "node", args: ["tools/checks/secret-scan.ts"], phase: 1 },
+  {
+    id: "secrets:full",
+    command: "node",
+    args: ["tools/checks/secret-scan.ts"],
+    phase: PHASE_INDEPENDENT,
+  },
   {
     id: COMMITS_STEP,
     command: "pnpm",
     args: ["exec", "commitlint", "--from", "origin/main", "--to", "HEAD"],
-    phase: 1,
+    phase: PHASE_INDEPENDENT,
   },
   {
     id: "audit:dependencies",
     command: "pnpm",
     args: ["audit", "--audit-level", "high"],
-    phase: 2,
+    phase: PHASE_INDEPENDENT,
   },
-  ...HOOK_SCRIPTS.map(scriptStep),
+  ...HOOK_SCRIPTS.map((id) => scriptStep(id)),
   scriptStep("spec:check"),
   scriptStep("repo:lint"),
-  scriptStep(BUILD_STEP),
-  { id: "cli:smoke", command: "node", args: ["tools/release/cli-smoke.ts"], phase: 2 },
+  scriptStep(BUILD_STEP, PHASE_BUILD),
+  {
+    id: "cli:smoke",
+    command: "node",
+    args: ["tools/release/cli-smoke.ts"],
+    phase: PHASE_BUILD_CONSUMERS,
+  },
   {
     id: CI_TESTS_STEP,
     command: "pnpm",
     args: [CI_TESTS_STEP],
-    phase: 2,
+    phase: PHASE_BUILD_CONSUMERS,
     env: { CODESCAN_REQUIRE_GITLEAKS: "1" },
   },
-  scriptStep("mutation"),
+  scriptStep("mutation", PHASE_MUTATION),
   scriptStep("docs:links"),
-  scriptStep("docs:diagrams"),
+  scriptStep("docs:diagrams", PHASE_BUILD_CONSUMERS),
   {
     id: "docs:lychee-online",
     command: "lychee",
     args: ["--config", "lychee.toml", "**/*.md"],
-    phase: 2,
+    phase: PHASE_INDEPENDENT,
   },
   {
     id: "e2e:scale-smoke",
     command: "pnpm",
     args: ["--filter", "@codescan/e2e", "scale-smoke"],
-    phase: 2,
+    phase: PHASE_BUILD_CONSUMERS,
   },
 ];
 
-export const FULL_CHECK_STEPS: readonly CheckStep[] = sequential(FULL_STEPS);
+export const FULL_CHECK_STEPS: readonly CheckStep[] = FULL_STEPS;
 
 const withOriginMainRange = (
   steps: readonly CheckStep[],
