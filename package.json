@@ -16,7 +16,7 @@
     "lint:guard:staged": "eslint --no-inline-config --config eslint-config/suppression-guard.ts --max-warnings 0 --no-warn-ignored --cache --cache-location node_modules/.cache/eslint-suppression/",
     "spell": "cspell --dot --no-progress --no-summary --no-must-find-files \"**/*.{ts,tsx,cts,mts,js,mjs,cjs,md}\"",
     "spell:staged": "cspell --no-progress --no-summary --no-must-find-files",
-    "format": "prettier --check .",
+    "format": "prettier --check --cache --cache-strategy content --cache-location node_modules/.cache/prettier/.prettiercache .",
     "format:staged": "prettier --check --ignore-unknown",
     "format:write": "prettier --write .",
     "typecheck:staged": "pnpm --filter \"...[HEAD]\" --filter \"!code-scanner\" --if-present run typecheck && pnpm typecheck:tools",

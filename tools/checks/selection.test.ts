@@ -280,7 +280,7 @@ test("the push set runs each step as check:full does, only in parallel", () => {
   }
 });
 
-test("full steps retain every previous check in sequential phases", () => {
+test("full steps retain every previous check, independent ones sharing a phase", () => {
   expect(FULL_CHECK_STEPS.map((step) => step.id)).toEqual([
     "docs:diagrams-preflight",
     "secrets:full",
@@ -306,9 +306,11 @@ test("full steps retain every previous check in sequential phases", () => {
     "docs:lychee-online",
     "e2e:scale-smoke",
   ]);
-  expect(FULL_CHECK_STEPS.map((step) => step.phase)).toEqual(
-    FULL_CHECK_STEPS.map((_, index) => index + 1),
-  );
+  // Phases in the id order above: preflight alone, read-only steps share phase 2, the build runs
+  // alone in phase 3, `dist/` and document consumers share phase 4, mutation runs alone last.
+  expect(FULL_CHECK_STEPS.map((step) => step.phase)).toEqual([
+    1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 4, 4, 5, 2, 4, 2, 4,
+  ]);
 });
 
 test("the full test step keeps Gitleaks and optional private-list requirements", () => {
@@ -374,8 +376,9 @@ test("package scripts share the runner and lefthook routes pushes through it", (
 
 test("the pre-push hook runs exactly the scripts that check:push leaves out, before it", () => {
   const push = readRepoText("lefthook.yml").split("pre-push:")[1] ?? "";
+  // The static jobs sit inside a parallel group, so any space indentation matches here.
   const scripts = Array.from(
-    push.matchAll(/^ {6}files: echo lefthook\.yml\n {6}run: ": \{files\} && node --run (\S+)"$/gmu),
+    push.matchAll(/^ +files: echo lefthook\.yml\n +run: ": \{files\} && node --run (\S+)"$/gmu),
     ([, name]) => name,
   );
   expect(scripts).toEqual(HOOK_SCRIPTS);

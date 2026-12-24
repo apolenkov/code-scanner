@@ -31,40 +31,45 @@ commit-msg:
     - name: commitlint
       run: pnpm exec commitlint --edit {1}
 pre-push:
-  # One after another, the short ones first: a failure stops the rest, and the build of the last job
-  # does not rewrite folders that these checks read.
-  piped: true
+  # The static checks run as one parallel group, then the check job runs after the group is
+  # done: the build of the check job never rewrites folders that these checks read, and the
+  # first failing job stops the push.
   jobs:
-    # The mandatory scripts of standards/checks.json by name; tools/checks/steps.ts has the same list.
-    # A constant file keeps each job enabled when lefthook sees no push files (an empty commit, a branch that is
-    # not checked out); the command ignores it.
-    - name: standards
-      files: echo lefthook.yml
-      run: ": {files} && node --run standards:verify"
-    - name: ls-lint
-      files: echo lefthook.yml
-      run: ": {files} && node --run ls-lint"
-    - name: format
-      files: echo lefthook.yml
-      run: ": {files} && node --run format"
-    - name: spell
-      files: echo lefthook.yml
-      run: ": {files} && node --run spell"
-    - name: copies
-      files: echo lefthook.yml
-      run: ": {files} && node --run copies"
-    - name: layers
-      files: echo lefthook.yml
-      run: ": {files} && node --run layers"
-    - name: unused
-      files: echo lefthook.yml
-      run: ": {files} && node --run unused"
-    - name: typecheck
-      files: echo lefthook.yml
-      run: ": {files} && node --run typecheck"
-    - name: lint
-      files: echo lefthook.yml
-      run: ": {files} && node --run lint"
+    - name: static
+      group:
+        parallel: true
+        jobs:
+          # The mandatory scripts of standards/checks.json by name; tools/checks/steps.ts has
+          # the same list.
+          # A constant file keeps each job enabled when lefthook sees no push files (an empty
+          # commit, a branch that is not checked out); the command ignores it.
+          - name: standards
+            files: echo lefthook.yml
+            run: ": {files} && node --run standards:verify"
+          - name: ls-lint
+            files: echo lefthook.yml
+            run: ": {files} && node --run ls-lint"
+          - name: format
+            files: echo lefthook.yml
+            run: ": {files} && node --run format"
+          - name: spell
+            files: echo lefthook.yml
+            run: ": {files} && node --run spell"
+          - name: copies
+            files: echo lefthook.yml
+            run: ": {files} && node --run copies"
+          - name: layers
+            files: echo lefthook.yml
+            run: ": {files} && node --run layers"
+          - name: unused
+            files: echo lefthook.yml
+            run: ": {files} && node --run unused"
+          - name: typecheck
+            files: echo lefthook.yml
+            run: ": {files} && node --run typecheck"
+          - name: lint
+            files: echo lefthook.yml
+            run: ": {files} && node --run lint"
     # Secrets, commit messages, the build and the tests.
     - name: check
       files: "echo lefthook.yml"
