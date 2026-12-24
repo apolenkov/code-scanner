@@ -1,4 +1,7 @@
 // Tests for stream boundary lint policies.
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
@@ -8,6 +11,12 @@ const guard = new ESLint({
   allowInlineConfig: false,
 });
 const detector = "packages/detectors/src/agw/agw.detector.ts";
+
+/** The rule skips a path that does not resolve, so a stale target would prove nothing. */
+const expectSource = (filePath: string, target: string): void => {
+  const source = join(dirname(filePath), target).replace(/\.js$/u, ".ts");
+  expect(existsSync(source), source).toBe(true);
+};
 
 const ruleIds = async (text: string, filePath: string) => {
   const results = await eslint.lintText(text, { filePath });
@@ -57,8 +66,11 @@ describe("detector import expression exceptions", { timeout: 30_000 }, () => {
 
 const blocksInlineTypeEscapesTest = (): void => {
   it.each([
-    ["packages/detectors/scripts/copy-pi-assets.ts", "../../core/src/domain/finding.js"],
-    ["packages/detectors/src/agw/agw.detector.test.ts", "../../../../core/src/domain/finding.js"],
+    ["packages/detectors/scripts/copy-pi-assets.ts", "../../core/src/domain/finding/finding.js"],
+    [
+      "packages/detectors/src/agw/agw.detector.test.ts",
+      "../../../core/src/domain/finding/finding.js",
+    ],
   ])("blocks inline type escapes from %s to %s", async (filePath, target) => {
     await [eslint, guard].reduce(async (previous, engine) => {
       await previous;
@@ -109,6 +121,7 @@ describe("detector package relative escapes", { timeout: 30_000 }, () => {
       "../../../core/src/infrastructure/git-discovery/git-discovery.adapter.js",
     ],
   ])("rejects relative escapes from %s to %s", async (filePath, target) => {
+    expectSource(filePath, target);
     const results = await eslint.lintText(`export * from "${target}";`, {
       filePath,
     });
@@ -121,10 +134,11 @@ describe("detector package relative escapes", { timeout: 30_000 }, () => {
 describe("detector package public boundaries", { timeout: 30_000 }, () => {
   it.each([
     "@codescan/core",
-    "../../../../core/src/index.js",
-    "../../pi/index.js",
-    "../../shared/http-body.js",
+    "../../../core/src/index.js",
+    "../pi/index.js",
+    "../shared/http-body.js",
   ])("allows the public boundary %s", async (target) => {
+    if (target.startsWith(".")) expectSource(detector, target);
     const results = await eslint.lintText(`export * from "${target}";`, {
       filePath: detector,
     });
