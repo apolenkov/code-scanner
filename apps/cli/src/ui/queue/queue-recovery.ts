@@ -1,6 +1,6 @@
 import type { HistoryStore, QueuedScanRecord } from "@codescan/history";
 
-import { assertScanTarget } from "../lifecycle/preflight.js";
+import { assertScanTarget } from "../scan-input/preflight.js";
 
 interface RecoveryInput {
   readonly store: HistoryStore;

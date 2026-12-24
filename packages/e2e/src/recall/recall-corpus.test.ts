@@ -16,14 +16,14 @@ import {
   PATRONYMICS,
   snilsValid,
   SURNAMES,
-} from "./recall-archive/recall-bank.fixture.js";
-import type { BuiltRecallCorpus } from "./recall-compare-parse/recall-corpus.js";
+} from "./recall-bank/recall-bank.fixture.js";
+import type { BuiltRecallCorpus } from "./recall-corpus/recall-corpus.js";
 import {
   buildRecallCorpus,
   RECALL_DEFAULT_SEED,
   writeRecallCorpus,
-} from "./recall-compare-parse/recall-corpus.js";
-import type { RecallLabel } from "./recall-metrics/recall-types.js";
+} from "./recall-corpus/recall-corpus.js";
+import type { RecallLabel } from "./recall-corpus/recall-types.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BOM = "﻿";
@@ -357,7 +357,7 @@ const secretShapesTest = (): void => {
     ];
     const sources = recallSources();
     expect(sources.length).toBeGreaterThanOrEqual(20);
-    expect(sources).toContain(join("recall-archive", "recall-bank.fixture.ts"));
+    expect(sources).toContain(join("recall-bank", "recall-bank.fixture.ts"));
     sources.forEach((name) => {
       const text = readFileSync(join(HERE, name), "utf8");
       shapes.forEach((shape) => {

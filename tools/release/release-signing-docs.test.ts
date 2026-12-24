@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 const readRepoFile = (path: string): string =>
   readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
-const release = readRepoFile("docs/release.md");
+const release = readRepoFile("docs/release/release.md");
 const onboarding = readRepoFile("ONBOARDING.md");
 const security = readRepoFile("SECURITY.md");
 const workflow = readRepoFile(".github/workflows/release-sign.yml");
@@ -31,7 +31,7 @@ describe("trusted signer", () => {
 
   it.each([
     ["ONBOARDING.md", onboarding, "vX.Y.Z"],
-    ["docs/release.md", release, tagVariable],
+    ["docs/release/release.md", release, tagVariable],
   ])("verifies with that identity in %s", (_name, text, tag) => {
     expect(text).toContain(`${identity}@refs/tags/${tag}`);
     expect(text).toContain(issuer);

@@ -4,9 +4,8 @@ import type { RawFindingInput } from "@codescan/core";
 import { INTERNAL_DOMAIN_SEED } from "@codescan/core";
 import { describe, expect, it, vi } from "vitest";
 
-import { buildGitleaksConfig, DEFAULT_MARKERS } from "../corp-toml/corp-toml.js";
-import type { OssExecFileFn } from "../gitleaks-tmp-sweep/gitleaks.adapter.js";
-import { createOssDetector } from "./oss.detector.js";
+import type { OssExecFileFn } from "../gitleaks/gitleaks.adapter.js";
+import { buildGitleaksConfig, DEFAULT_MARKERS } from "../gitleaks-run/corp-toml.js";
 import {
   cp1251,
   createTestDetector,
@@ -22,7 +21,8 @@ import {
   scanIdenticalEncoding,
   SQL_MARKER_TEXT,
   stageSqlBytes,
-} from "./oss-detector-test/detector-fixtures.fixture.js";
+} from "./detector-fixtures.fixture.js";
+import { createOssDetector } from "./oss.detector.js";
 
 const expectMergedFindings = (findings: readonly RawFindingInput[]): void => {
   const kinds = findings.map((finding) => finding.kind);

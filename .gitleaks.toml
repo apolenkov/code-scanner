@@ -6,6 +6,7 @@ useDefault = true
 # on the same line must still be reported. Never allowlist a whole line.
 # targetRules avoids global path prefiltering; generic-api-key also needs
 # the exact value exception when the more specific rule is suppressed.
+# The optional folder keeps the path the file had in earlier commits.
 [[allowlists]]
 targetRules = ["generic-api-key"]
 description = "Synthetic serve token"
@@ -17,12 +18,12 @@ regexes = ['''^t-0123456789$''']
 targetRules = ["github-pat", "generic-api-key"]
 description = "Synthetic masking input"
 condition = "AND"
-paths = ['''^packages/core/src/application/masking\.service\.test\.ts$''']
+paths = ['''^packages/core/src/application/(?:fusion-mask/)?masking\.service\.test\.ts$''']
 regexes = ['''^ghp_16C7e42F292c6912E7710c838347Ae178B4a$''']
 
 [[allowlists]]
 targetRules = ["aws-access-token", "generic-api-key"]
 description = "Synthetic suppression probe"
 condition = "AND"
-paths = ['''^packages/detectors/src/oss/gitleaks\.suppression\.test\.ts$''']
+paths = ['''^packages/detectors/src/oss/(?:gitleaks-report/)?gitleaks\.suppression\.test\.ts$''']
 regexes = ['''^AKIAIOSFODNN7EXAMPL3$''', '''^AKIAIOSFODNN7EXAMPL4$''']

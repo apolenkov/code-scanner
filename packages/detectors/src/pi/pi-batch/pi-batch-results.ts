@@ -5,8 +5,8 @@
 
 import type { DetectorResult, ScanDiagnostic } from "@codescan/core";
 
-import { PI_DIAGNOSTICS } from "../pi-domain-hint/pi.constants.js";
-import { excerptDiagnostics, toFinding } from "../pi-domain-hint/pi-verdict-result.js";
+import { PI_DIAGNOSTICS } from "../pi.constants.js";
+import { excerptDiagnostics, toFinding } from "../pi-run/pi-verdict-result.js";
 import { splitUsage } from "./pi-batch-pack.js";
 import { setSlot } from "./pi-batch-state.js";
 import type { BatchMemberVerification, PiBatchEntry } from "./pi-batch-verdict.js";

@@ -1,7 +1,7 @@
 // Shared state and request shapes for the pi batch execution modules.
 import type { DetectorInput, DetectorResult } from "@codescan/core";
 
-import type { PiMessageContext } from "../pi-domain-hint/pi-message.js";
+import type { PiMessageContext } from "../pi-run/pi-message.js";
 import type { PiBatchLimits, PiModelLimits } from "./pi-batch-pack.js";
 import type { BatchResultSlots } from "./pi-batch-results.js";
 

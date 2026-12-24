@@ -1,6 +1,6 @@
-import type { AddStreamDeps } from "../../hooks/poll-delay/use-add-stream.js";
-import { useAddStream } from "../../hooks/poll-delay/use-add-stream.js";
-import { ModalFrame } from "../live-region/modal-frame.js";
+import type { AddStreamDeps } from "../../hooks/scan-detail/streams/use-add-stream.js";
+import { useAddStream } from "../../hooks/scan-detail/streams/use-add-stream.js";
+import { ModalFrame } from "../modal/modal-frame.js";
 import { DialogBody } from "./add-stream-sections.js";
 
 /** Add-stream dialog with drift confirmation: the state machine lives in

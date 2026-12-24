@@ -3,9 +3,9 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
 import { CentralHistoryError } from "../central/lease.js";
-import { UiApiError } from "../ui/add-stream/api.js";
 import { ReportExportError } from "../ui/export/export-db.js";
 import { outsideHome } from "../ui/fs/fs-path.js";
+import { UiApiError } from "../ui/requests/api.js";
 import { CLI_VERSION, parseCliArgs, USAGE } from "./args.js";
 import { ArgsError } from "./args-error.js";
 import { BaselineFileError } from "./baseline-file.js";

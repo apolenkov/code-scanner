@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-import type { DashboardApi } from "../../api/api-context/dashboard-api.js";
-import { ModalFrame } from "../live-region/modal-frame.js";
+import type { DashboardApi } from "../../api/contract/dashboard-api.js";
+import { ModalFrame } from "../modal/modal-frame.js";
 import { BrowserBody } from "./folder-browser-body.js";
 import { BrowserControls, PasteField } from "./folder-controls.js";
 

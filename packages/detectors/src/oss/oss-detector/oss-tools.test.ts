@@ -16,8 +16,8 @@ import { dirname, join } from "node:path";
 import type { DetectorInput, FileItem } from "@codescan/core";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
-import type { GitleaksBinaryDeps } from "../corp-toml/gitleaks-binary.js";
-import type { OssExecFileFn } from "../gitleaks-tmp-sweep/gitleaks.adapter.js";
+import type { OssExecFileFn } from "../gitleaks/gitleaks.adapter.js";
+import type { GitleaksBinaryDeps } from "../gitleaks-run/gitleaks-binary.js";
 import { createOssDetector, OSS_DETECTOR_VERSION } from "./oss.detector.js";
 import type { OssTool } from "./oss-tools.js";
 import { resolveOssTools } from "./oss-tools.js";

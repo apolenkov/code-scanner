@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { maskSecret } from "../masking.service.js";
+import { maskSecret } from "./masking.service.js";
 
 const PARAMS = { seed: 20_260_929, numRuns: 300 };
 const edge = fc.array(fc.constantFrom("a", "b", "😀"), {

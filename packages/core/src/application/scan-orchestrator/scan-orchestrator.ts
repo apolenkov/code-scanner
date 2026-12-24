@@ -1,18 +1,16 @@
-import type { DetectorId } from "../../domain/baseline/finding-kind.js";
-import type { FileVerdict } from "../../domain/baseline/verdict.js";
-import { type CacheStore, createNullCacheStore } from "../cache-deferred/cache.port.js";
-import { compareStrings } from "../cache-deferred/compare.js";
-import type { Detector } from "../detector.port.js";
-import { fuseFindings } from "../fusion.service.js";
-import { buildVerdicts, sumCoverage, sumUsage } from "../safe-diagnostic/scan-aggregation.js";
-import { elapsedMs, monotonicNow } from "../safe-diagnostic/scan-clock.js";
-import type { DispatchScope } from "../safe-diagnostic/scan-dispatch.js";
-import { buildPiRunData, callDurationFor } from "../scan-pack/scan-pi-report.js";
-import { streamLimit } from "../scan-pack/scan-pipeline.js";
+import type { DetectorId } from "../../domain/finding/finding-kind.js";
+import type { FileVerdict } from "../../domain/verdict/verdict.js";
+import { fuseFindings } from "../fusion-mask/fusion.service.js";
+import { buildPiRunData, callDurationFor } from "../pi/scan-pi-report.js";
+import { type CacheStore, createNullCacheStore } from "../ports/cache.port.js";
+import type { Detector } from "../ports/detector.port.js";
+import { createStopController, statusOf } from "../scan-control/scan-stop-controller.js";
+import type { DispatchScope } from "../scan-dispatch/scan-dispatch.js";
+import { runTwoPhaseGroups } from "../scan-dispatch/scan-two-phase.js";
+import { streamLimit } from "../scan-group/scan-pipeline.js";
+import { readEntries, withPiSkip } from "../scan-group/scan-read.js";
 import { createProgressTracker } from "../scan-progress/scan-progress.js";
-import { readEntries, withPiSkip } from "../scan-progress/scan-read.js";
-import { createStopController, statusOf } from "../scan-progress/scan-stop-controller.js";
-import { runTwoPhaseGroups } from "../scan-stream-control/scan-two-phase.js";
+import { buildVerdicts, sumCoverage, sumUsage } from "../scan-result/scan-aggregation.js";
 import type {
   DedupeGroup,
   GroupScan,
@@ -20,9 +18,11 @@ import type {
   ScanDeps,
   ScanOutcome,
   SemMap,
-} from "../scan-stream-control/scan-types.js";
-import { createSemaphore } from "../scan-stream-control/semaphore.js";
-import { createStateCell, type StateCell } from "../scan-stream-control/state-cell.js";
+} from "../scan-result/scan-types.js";
+import { compareStrings } from "../shared/compare.js";
+import { elapsedMs, monotonicNow } from "../shared/scan-clock.js";
+import { createSemaphore } from "../shared/semaphore.js";
+import { createStateCell, type StateCell } from "../shared/state-cell.js";
 
 /** Run orchestrator (spec scan-orchestration): discovery → decode/hash →
  * sha256 dedupe → bounded-concurrent fan-out across streams → cache →
@@ -47,7 +47,7 @@ export type {
   ScanTimings,
   ScanUsage,
   StreamCoverage,
-} from "../scan-stream-control/scan-types.js";
+} from "../scan-result/scan-types.js";
 
 const resolveEnabled = (
   streams: readonly DetectorId[],

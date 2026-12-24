@@ -1,9 +1,9 @@
 import { expect, vi } from "vitest";
 
-import { createStateCell, type StateCell } from "../../scan-command/state-cell.js";
-import type { QueueFixture } from "../../test-utils/ui-api/ui-queue-fixture.js";
-import { queueFixture } from "../../test-utils/ui-api/ui-queue-fixture.js";
-import type { UiRunManagerOptions } from "../resume/run-operations.js";
+import { createStateCell, type StateCell } from "../../state/state-cell.js";
+import type { QueueFixture } from "../../test-utils/ui/ui-queue-fixture.js";
+import { queueFixture } from "../../test-utils/ui/ui-queue-fixture.js";
+import type { UiRunManagerOptions } from "../run-manager/run-operations.js";
 
 type PreflightExec = NonNullable<NonNullable<UiRunManagerOptions["preflightDeps"]>["exec"]>;
 type PreflightExecResult = Awaited<ReturnType<PreflightExec>>;

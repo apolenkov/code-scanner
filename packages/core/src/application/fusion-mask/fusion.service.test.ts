@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import type { Finding } from "../../domain/finding.js";
-import { stableFindingId } from "../../domain/finding.js";
-import type { RawFindingInput } from "../fusion.service.js";
+import type { Finding } from "../../domain/finding/finding.js";
+import { stableFindingId } from "../../domain/finding/finding.js";
+import type { RawFindingInput } from "./fusion.service.js";
 import {
   fuseFindings,
   isValidRawFinding,
   normalizeFinding,
   severityFor,
-} from "../fusion.service.js";
+} from "./fusion.service.js";
 import {
   finding,
   NORMALIZE_RAW,
@@ -16,7 +16,7 @@ import {
   PROVENANCE_CONTEXT,
   PROVENANCE_RAW,
   VALID_RAW,
-} from "./fusion-service-test/fusion-findings.fixture.js";
+} from "./fusion-findings.fixture.js";
 
 describe("severityFor", () => {
   it("maps kind to its base severity (spec: credential/marker high, domain medium, name/agw low)", () => {

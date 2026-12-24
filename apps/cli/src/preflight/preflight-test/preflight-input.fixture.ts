@@ -1,5 +1,5 @@
 import { TEST_PI_PROVIDER } from "../../pi/provider.fixture.js";
-import type { MutableArray } from "../../ui/lifecycle/mutable-collections.js";
+import type { MutableArray } from "../../state/mutable-collections.js";
 import type { ExecProbe, PreflightDeps, PreflightInput } from "../preflight.js";
 
 export const ok: ExecProbe = { ok: true };

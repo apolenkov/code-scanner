@@ -7,5 +7,5 @@ export * from "./pi-batch/pi-batch-verdict.js";
 export * from "./pi-detector/pi.detector.js";
 export * from "./pi-detector/skill-invocation.js";
 export * from "./pi-detector/verdict-schema.js";
-export * from "./pi-domain-hint/pi-domain-hint.js";
-export * from "./pi-domain-hint/pi-endpoint-pin.js";
+export * from "./pi-domain-hint.js";
+export * from "./pi-endpoint-pin.js";

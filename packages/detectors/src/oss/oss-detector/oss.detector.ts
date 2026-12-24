@@ -23,17 +23,17 @@ import type {
 } from "@codescan/core";
 import { INTERNAL_DOMAIN_SEED } from "@codescan/core";
 
-import { buildGitleaksConfig, DEFAULT_MARKERS } from "../corp-toml/corp-toml.js";
-import type { FioPool, FioPoolData } from "../corp-toml/fio-pool.js";
-import type { GitleaksBinary, GitleaksBinaryDeps } from "../corp-toml/gitleaks-binary.js";
-import { resolveGitleaksBinary } from "../corp-toml/gitleaks-binary.js";
-import { isArchiveName, stagedName } from "../gitleaks-stage-archive/gitleaks-stage-names.js";
-import type { GitleaksRunResult, OssExecFileFn } from "../gitleaks-tmp-sweep/gitleaks.adapter.js";
-import { runGitleaksScan } from "../gitleaks-tmp-sweep/gitleaks.adapter.js";
+import type { FioPool, FioPoolData } from "../fio/fio-pool.js";
+import type { FioRunner } from "../fio/oss-fio-runner.js";
+import { createFioRunner, DEFAULT_FIO_TASK_TIMEOUT_MS } from "../fio/oss-fio-runner.js";
+import type { GitleaksRunResult, OssExecFileFn } from "../gitleaks/gitleaks.adapter.js";
+import { runGitleaksScan } from "../gitleaks/gitleaks.adapter.js";
+import { buildGitleaksConfig, DEFAULT_MARKERS } from "../gitleaks-run/corp-toml.js";
+import type { GitleaksBinary, GitleaksBinaryDeps } from "../gitleaks-run/gitleaks-binary.js";
+import { resolveGitleaksBinary } from "../gitleaks-run/gitleaks-binary.js";
+import { isArchiveName, stagedName } from "../gitleaks-stage/gitleaks-stage-names.js";
 import type { FioOutcome } from "./oss-findings.js";
 import { mergeFindings } from "./oss-findings.js";
-import type { FioRunner } from "./oss-fio-runner.js";
-import { createFioRunner, DEFAULT_FIO_TASK_TIMEOUT_MS } from "./oss-fio-runner.js";
 import type { Lazy } from "./oss-lazy.js";
 import { lazyOf } from "./oss-lazy.js";
 import type { OssTool } from "./oss-tools.js";

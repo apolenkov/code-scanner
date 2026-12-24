@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { FileVerdict, RawFindingInput, StoredDetectorResult } from "../../index.js";
-import type { CacheStore } from "../cache-deferred/cache.port.js";
-import type { Detector } from "../detector.port.js";
-import { createStateCell } from "../scan-stream-control/state-cell.js";
+import type { CacheStore } from "../ports/cache.port.js";
+import type { Detector } from "../ports/detector.port.js";
+import { createStateCell } from "../shared/state-cell.js";
 import {
   BASE_CONFIG,
   type Collector,

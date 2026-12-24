@@ -8,14 +8,17 @@ import { gitHeadSha } from "@codescan/core";
 import type { ScanRecord } from "@codescan/history";
 
 import type { CentralRun } from "../../central/history.js";
-import { buildRequestFingerprint, centralScanInput } from "../../preflight/request-fingerprint.js";
+import type { BuiltDetectors } from "../../detectors/wire-detectors.js";
+import {
+  buildRequestFingerprint,
+  centralScanInput,
+} from "../../fingerprint/request-fingerprint.js";
 import type { ResolvedInput } from "../../scan-command/scan-input.js";
-import type { StateCell } from "../../scan-command/state-cell.js";
-import type { BuiltDetectors } from "../../stream-activity/wire-detectors.js";
-import { UiApiError } from "../add-stream/api.js";
-import { checkDrift } from "../cache-warning/drift.js";
-import type { StartScanRequest } from "../cache-warning/dto.js";
-import type { MutableMap } from "../lifecycle/mutable-collections.js";
+import type { MutableMap } from "../../state/mutable-collections.js";
+import type { StateCell } from "../../state/state-cell.js";
+import type { StartScanRequest } from "../contract/dto.js";
+import { UiApiError } from "../requests/api.js";
+import { checkDrift } from "../resume/drift.js";
 import type { ScanSelection } from "../resume/resume.js";
 import {
   incompatibleResume,
@@ -23,9 +26,13 @@ import {
   storedResultsForScan,
   withoutSkippedResults,
 } from "../resume/resume.js";
-import type { LocalJob, UiRunManagerOptions, UiScanDepsInput } from "../resume/run-operations.js";
-import { createUiScanDeps, executeUiJob } from "../resume/run-operations.js";
-import { deadlineFor, scanConfig } from "../streams/streams.js";
+import type {
+  LocalJob,
+  UiRunManagerOptions,
+  UiScanDepsInput,
+} from "../run-manager/run-operations.js";
+import { createUiScanDeps, executeUiJob } from "../run-manager/run-operations.js";
+import { deadlineFor, scanConfig } from "../scan-input/streams.js";
 
 export interface PreparedRun {
   readonly request: StartScanRequest;

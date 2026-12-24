@@ -6,7 +6,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
-import { safeChildEnv } from "../cache-disk/child-env.js";
+import { safeChildEnv } from "../child-env.js";
 
 const BYTES_PER_KIB = 1024;
 const MAX_GIT_OUTPUT_MIB = 64;

@@ -24,9 +24,9 @@ code-scanner — инструмент DLP-аудита: он по определ
 
 ## Границы и механизмы защиты
 
-- [Границы чтения файлов, архивов и базы истории](docs/security-file-boundaries.md)
-- [Безопасность дашборда: каталоги, очередь, гейты](docs/security-dashboard.md)
-- [Доступ к находкам: подавление, serve, контекст строки](docs/security-finding-access.md)
+- [Границы чтения файлов, архивов и базы истории](docs/security/security-file-boundaries.md)
+- [Безопасность дашборда: каталоги, очередь, гейты](docs/security/security-dashboard.md)
+- [Доступ к находкам: подавление, serve, контекст строки](docs/security/security-finding-access.md)
 
 ## Куда сообщать
 
@@ -59,7 +59,7 @@ PID: при общем `/tmp` у нескольких контейнеров ч�
 GitHub Actions в режиме `keyless`: одноразовый ключ, публичная запись
 прозрачности `Rekor` и вход по OIDC-токену GitHub Actions. Личного ключа,
 секретов и интерактивного входа выпускающего нет. Порядок выпуска — в
-[docs/release.md](docs/release.md#подпись-и-публикация).
+[docs/release/release.md](docs/release/release.md#подпись-и-публикация).
 
 Потребитель проверяет подпись по двум публичным литералам: `SIGNER_IDENTITY`
 и `SIGNER_ISSUER`. Доверенная точка живёт здесь, в этом файле основной ветки,

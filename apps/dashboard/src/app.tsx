@@ -1,17 +1,17 @@
 import type { MouseEvent } from "react";
 
-import type { DashboardApi } from "./api/api-context/dashboard-api.js";
+import type { DashboardApi } from "./api/contract/dashboard-api.js";
 import { createHttpApi } from "./api/http-api/http-api.js";
-import { SlotChip } from "./components/scan-facts/slot-chip.js";
-import { useDocumentTitle } from "./hooks/poll-delay/use-document-title.js";
-import { useTheme } from "./hooks/use-slot-queue/use-theme.js";
-import type { NavMode } from "./hooks/use-type-ahead/use-url-state.js";
-import { useUrlState } from "./hooks/use-type-ahead/use-url-state.js";
-import type { UrlState } from "./model/tools-summary/url-state.js";
+import { SlotChip } from "./components/queue/slot-chip.js";
+import { useDocumentTitle } from "./hooks/common/use-document-title.js";
+import { useTheme } from "./hooks/common/use-theme.js";
+import type { NavMode } from "./hooks/common/use-url-state.js";
+import { useUrlState } from "./hooks/common/use-url-state.js";
+import type { UrlState } from "./model/url-state.js";
 import { HistoryView } from "./views/history-view/history-view.js";
-import { NewScanView } from "./views/history-view/new-scan-view.js";
+import { NewScanView } from "./views/new-scan/new-scan-view.js";
 import { ProjectsView } from "./views/projects-view/projects-view.js";
-import { ScanDetailView } from "./views/projects-view/scan-detail-view.js";
+import { ScanDetailView } from "./views/scan-detail/scan-detail-view.js";
 
 const DEFAULT_API = createHttpApi();
 

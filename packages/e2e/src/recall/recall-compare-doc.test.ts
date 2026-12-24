@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { RECALL_DEFAULT_SEED } from "./recall-compare-parse/recall-corpus.js";
+import { RECALL_DEFAULT_SEED } from "./recall-corpus/recall-corpus.js";
 
 const PAGE = join(
   dirname(fileURLToPath(import.meta.url)),

@@ -1,8 +1,7 @@
-import type { DetectorId, OssTool } from "../../domain/baseline/finding-kind.js";
-import { OSS_TOOLS } from "../../domain/baseline/finding-kind.js";
+import type { DetectorId, OssTool } from "../../domain/finding/finding-kind.js";
+import { OSS_TOOLS } from "../../domain/finding/finding-kind.js";
 import { sha256Hex } from "../../domain/sha256.js";
-import { compareStrings } from "../cache-deferred/compare.js";
-import { reportedStatus } from "../pi-coverage/reported-status.js";
+import { reportedStatus } from "../pi/reported-status.js";
 import type {
   DedupeGroup,
   GroupScan,
@@ -10,7 +9,8 @@ import type {
   ScanProgress,
   StreamCoverage,
   StreamStatus,
-} from "../scan-stream-control/scan-types.js";
+} from "../scan-result/scan-types.js";
+import { compareStrings } from "../shared/compare.js";
 
 /** Progress accounting and stream-key helpers for runScan resume state. */
 

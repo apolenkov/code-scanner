@@ -52,6 +52,10 @@ export const baseConfig = defineConfig({
   },
 });
 
+/** Stryker only (command runner): the suites that cover the mutated modules, so a mutant run stays fast. */
+export const mutationConfig = (include: string[]): ReturnType<typeof defineConfig> =>
+  mergeConfig(baseConfig, defineConfig({ test: { include } }));
+
 // Fixture builders have no production behavior to measure.
 const thresholds = { statements: 90, branches: 80, functions: 90, lines: 90 };
 export const packageConfig = mergeConfig(

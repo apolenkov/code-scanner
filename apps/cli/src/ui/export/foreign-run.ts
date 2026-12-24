@@ -4,9 +4,9 @@
 
 import type { HistoryStore, ScanRecord } from "@codescan/history";
 
-import { createStateCell } from "../../scan-command/state-cell.js";
-import type { ProgressDto, UiProgressEvent } from "../cache-warning/dto.js";
-import { gatesForScan } from "../fs/gates.js";
+import { createStateCell } from "../../state/state-cell.js";
+import type { ProgressDto, UiProgressEvent } from "../contract/dto.js";
+import { gatesForScan } from "../gates/gates.js";
 import { checkedByAllFromFiles } from "../read/read-coverage.js";
 
 const EMPTY_COVERAGE = {} as const;

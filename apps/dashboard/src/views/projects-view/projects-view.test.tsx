@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { DashboardApi } from "../../api/api-context/dashboard-api.js";
+import type { DashboardApi } from "../../api/contract/dashboard-api.js";
 import { installIntersectionObserver } from "../../test-utils/fake-io.js";
 import { makeScanSummary } from "../../test-utils/fixtures.js";
 import { ProjectsView } from "./projects-view.js";

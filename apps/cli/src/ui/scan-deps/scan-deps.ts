@@ -16,12 +16,12 @@ import { readFileItem } from "@codescan/core";
 import type { HistoryStore } from "@codescan/history";
 
 import type { CentralRun } from "../../central/history.js";
+import type { BuiltDetectors } from "../../detectors/wire-detectors.js";
 import { createActivityTracker } from "../../stream-activity/stream-activity.js";
-import type { BuiltDetectors } from "../../stream-activity/wire-detectors.js";
 import { createUiCacheDeps } from "../cache-warning/cache-warning.js";
-import type { ProgressDto, UiProgressEvent } from "../cache-warning/dto.js";
-import type { LocalJob } from "../fs/job.js";
-import type { TrackedManifestEntry, TrackedManifestHash } from "../lifecycle/manifest.js";
+import type { ProgressDto, UiProgressEvent } from "../contract/dto.js";
+import type { TrackedManifestEntry, TrackedManifestHash } from "../resume/manifest.js";
+import type { LocalJob } from "../run-manager/job.js";
 
 /** Fan-out to SSE/subscribe listeners: a throwing subscriber never
  * breaks the run or its cleanup. */

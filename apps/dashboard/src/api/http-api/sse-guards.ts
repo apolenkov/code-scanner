@@ -1,5 +1,5 @@
-import { ensure } from "../api-context/api-context-guards.js";
-import { isDone, isProgress } from "../api-context/api-guards.js";
+import { ensure } from "../contract/api-context-guards.js";
+import { isDone, isProgress } from "../contract/api-guards.js";
 import type { DoneDto, ProgressDto } from "../types.js";
 
 /** Guards for the live SSE channel, the only server payloads not routed

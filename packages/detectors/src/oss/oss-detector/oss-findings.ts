@@ -5,11 +5,8 @@
 
 import type { RawFindingInput } from "@codescan/core";
 
-import type { FioMatch } from "../fio-rules.js";
-import type {
-  GitleaksFileFinding,
-  GitleaksRunResult,
-} from "../gitleaks-tmp-sweep/gitleaks.adapter.js";
+import type { FioMatch } from "../fio/fio-rules.js";
+import type { GitleaksFileFinding, GitleaksRunResult } from "../gitleaks/gitleaks.adapter.js";
 
 export type FioOutcome =
   | { readonly ok: true; readonly matches: readonly FioMatch[] }

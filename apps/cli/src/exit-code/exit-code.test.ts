@@ -4,9 +4,9 @@ import { join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { exitCodeFor } from "../baseline/scan-baseline.js";
 import { main } from "../main.js";
-import { exitCodeFor } from "../retry-attempts/scan-baseline.js";
-import { forEachSequential } from "../test-utils/async-fixture/async-fixture.js";
+import { forEachSequential } from "../test-utils/scan/async-fixture.js";
 import {
   config,
   coverageOf,

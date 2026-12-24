@@ -13,7 +13,7 @@ import type {
 import { createDeferredCacheStore, hasPinnedIdentities, piProviderOf } from "@codescan/core";
 import { piProfileDir, probeEndpointPin } from "@codescan/detectors";
 
-import type { Io } from "../exit-code/io.js";
+import type { Io } from "../process/io.js";
 import type { PinCheck, ResolvedInput } from "../scan-command/scan-input.js";
 import { isForeignKeyEnv } from "./key-env.js";
 

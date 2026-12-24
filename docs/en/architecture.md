@@ -1,6 +1,6 @@
 # Architecture
 
-Source: the Russian [architecture guide](../architecture.md) (with its linked
+Source: the Russian [architecture guide](../architecture/architecture.md) (with its linked
 sections) and the requirements
 in `openspec/specs/`. This page keeps the shape of the system and the
 invariants a reviewer checks.

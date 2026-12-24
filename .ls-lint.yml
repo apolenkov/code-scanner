@@ -9,3 +9,5 @@ ignore:
   - "{apps,packages}/*/coverage"
   # The command line names this file in its messages, so its name is a part of the program output.
   - ONBOARDING.md
+  # `demo:local` writes its copy of the demo repository here (gitignored); its names are demo data.
+  - examples/.demo-work

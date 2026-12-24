@@ -54,8 +54,8 @@ export const jsdocConfig: Linter.Config[] = [
   // rejected everywhere else, including neighboring files and tests.
   {
     files: [
-      "packages/detectors/src/oss/fio-rules.ts",
-      "packages/detectors/src/oss/gitleaks-report.ts",
+      "packages/detectors/src/oss/fio/fio-rules.ts",
+      "packages/detectors/src/oss/gitleaks-report/gitleaks-report.ts",
     ],
     rules: {
       "jsdoc/check-tag-names": ["error", { definedTags: ["testOnly"] }],

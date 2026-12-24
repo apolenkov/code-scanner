@@ -5,8 +5,8 @@ import { join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { forEachSequential } from "../test-utils/async-fixture/async-fixture.js";
-import { createMutableArray } from "../ui/lifecycle/mutable-collections.js";
+import { createMutableArray } from "../state/mutable-collections.js";
+import { forEachSequential } from "../test-utils/scan/async-fixture.js";
 import { BaselineFileError, readBaselineFile, writeBaselineFile } from "./baseline-file.js";
 
 const KEY_A = "a".repeat(64);

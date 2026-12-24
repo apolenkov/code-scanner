@@ -7,9 +7,9 @@ import type {
 } from "@codescan/history";
 import { type Mock, vi } from "vitest";
 
-import type { Io } from "../../../exit-code/io.js";
+import type { RequestFingerprint } from "../../../fingerprint/request-fingerprint.js";
 import { TEST_PI_PROVIDER } from "../../../pi/provider.fixture.js";
-import type { RequestFingerprint } from "../../../preflight/request-fingerprint.js";
+import type { Io } from "../../../process/io.js";
 import type { ResolvedInput } from "../../../scan-command/scan-input.js";
 
 const GITLEAKS_STREAM = "oss:gitleaks";

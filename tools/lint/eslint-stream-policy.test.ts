@@ -1,4 +1,7 @@
 // Tests for stream boundary lint policies.
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
@@ -7,7 +10,13 @@ const guard = new ESLint({
   overrideConfigFile: "eslint-config/suppression-guard.ts",
   allowInlineConfig: false,
 });
-const detector = "packages/detectors/src/agw/agw-transport/agw.detector.ts";
+const detector = "packages/detectors/src/agw/agw.detector.ts";
+
+/** The rule skips a path that does not resolve, so a stale target would prove nothing. */
+const expectSource = (filePath: string, target: string): void => {
+  const source = join(dirname(filePath), target).replace(/\.js$/u, ".ts");
+  expect(existsSync(source), source).toBe(true);
+};
 
 const ruleIds = async (text: string, filePath: string) => {
   const results = await eslint.lintText(text, { filePath });
@@ -49,7 +58,7 @@ describe("detector import expression exceptions", { timeout: 30_000 }, () => {
 
   it("retains dynamic imports in the detector test contour", async () => {
     const results = await guard.lintText('export const platform = import("node:fs");', {
-      filePath: "packages/detectors/src/agw/agw-transport/agw.detector.test.ts",
+      filePath: "packages/detectors/src/agw/agw.detector.test.ts",
     });
     expect(results.flatMap((result) => result.messages)).toEqual([]);
   });
@@ -57,10 +66,10 @@ describe("detector import expression exceptions", { timeout: 30_000 }, () => {
 
 const blocksInlineTypeEscapesTest = (): void => {
   it.each([
-    ["packages/detectors/scripts/copy-pi-assets.ts", "../../core/src/domain/finding.js"],
+    ["packages/detectors/scripts/copy-pi-assets.ts", "../../core/src/domain/finding/finding.js"],
     [
-      "packages/detectors/src/agw/agw-transport/agw.detector.test.ts",
-      "../../../../core/src/domain/finding.js",
+      "packages/detectors/src/agw/agw.detector.test.ts",
+      "../../../core/src/domain/finding/finding.js",
     ],
   ])("blocks inline type escapes from %s to %s", async (filePath, target) => {
     await [eslint, guard].reduce(async (previous, engine) => {
@@ -78,7 +87,7 @@ const blocksInlineTypeEscapesTest = (): void => {
 
 const retainsPlatformImportsTest = (): void => {
   it("retains platform and public-facade type imports in tests", async () => {
-    const filePath = "packages/detectors/src/agw/agw-transport/agw.detector.test.ts";
+    const filePath = "packages/detectors/src/agw/agw.detector.test.ts";
     await [eslint, guard].reduce(async (previous, engine) => {
       await previous;
       const results = await engine.lintText(
@@ -99,19 +108,20 @@ describe("detector package boundaries", { timeout: 30_000 }, () => {
 
 describe("detector package relative escapes", { timeout: 30_000 }, () => {
   it.each([
-    [detector, "../../../../core/src/infrastructure/git-discovery/git-discovery.adapter.js"],
-    [detector, "../../../../../apps/cli/src/cli.js"],
-    ["packages/detectors/src/index.ts", "../../core/src/application/detector.port.js"],
-    ["packages/detectors/src/shared/http-body.ts", "../../../core/src/domain/finding.js"],
+    [detector, "../../../core/src/infrastructure/git-discovery/git-discovery.adapter.js"],
+    [detector, "../../../../apps/cli/src/cli.js"],
+    ["packages/detectors/src/index.ts", "../../core/src/application/ports/detector.port.js"],
+    ["packages/detectors/src/shared/http-body.ts", "../../../core/src/domain/finding/finding.js"],
     [
       "packages/detectors/scripts/copy-pi-assets.ts",
       "../../core/src/infrastructure/git-discovery/git-discovery.adapter.js",
     ],
     [
-      "packages/detectors/src/agw/agw-transport/agw.detector.test.ts",
-      "../../../../core/src/infrastructure/git-discovery/git-discovery.adapter.js",
+      "packages/detectors/src/agw/agw.detector.test.ts",
+      "../../../core/src/infrastructure/git-discovery/git-discovery.adapter.js",
     ],
   ])("rejects relative escapes from %s to %s", async (filePath, target) => {
+    expectSource(filePath, target);
     const results = await eslint.lintText(`export * from "${target}";`, {
       filePath,
     });
@@ -124,10 +134,11 @@ describe("detector package relative escapes", { timeout: 30_000 }, () => {
 describe("detector package public boundaries", { timeout: 30_000 }, () => {
   it.each([
     "@codescan/core",
-    "../../../../core/src/index.js",
-    "../../pi/index.js",
-    "../../shared/http-body.js",
+    "../../../core/src/index.js",
+    "../pi/index.js",
+    "../shared/http-body.js",
   ])("allows the public boundary %s", async (target) => {
+    if (target.startsWith(".")) expectSource(detector, target);
     const results = await eslint.lintText(`export * from "${target}";`, {
       filePath: detector,
     });
@@ -137,19 +148,16 @@ describe("detector package public boundaries", { timeout: 30_000 }, () => {
 
 describe("CLI folder restricted paths", { timeout: 30_000 }, () => {
   it.each([
-    ['import "../ui/cache-warning/dto.js";', "import-x/no-restricted-paths"],
-    ['export * from "../ui/cache-warning/dto.js";', "import-x/no-restricted-paths"],
-    ['export const dto = import("../ui/cache-warning/dto.js");', "import-x/no-restricted-paths"],
+    ['import "../ui/contract/dto.js";', "import-x/no-restricted-paths"],
+    ['export * from "../ui/contract/dto.js";', "import-x/no-restricted-paths"],
+    ['export const dto = import("../ui/contract/dto.js");', "import-x/no-restricted-paths"],
+    ['export type Dto = import("../ui/contract/dto.js").ApiScanSummary;', "no-restricted-syntax"],
     [
-      'export type Dto = import("../ui/cache-warning/dto.js").ApiScanSummary;',
+      'import type Dto = require("../ui/contract/dto.js");\nexport type D = Dto.ApiScanSummary;',
       "no-restricted-syntax",
     ],
     [
-      'import type Dto = require("../ui/cache-warning/dto.js");\nexport type D = Dto.ApiScanSummary;',
-      "no-restricted-syntax",
-    ],
-    [
-      'import Dto = require("../ui/cache-warning/dto.js");\nexport const d = Dto;',
+      'import Dto = require("../ui/contract/dto.js");\nexport const d = Dto;',
       "no-restricted-syntax",
     ],
   ])("keeps central/ and pi/ out of ui/: %s", async (text, ruleId) => {
@@ -167,8 +175,8 @@ describe("CLI folder allowed imports", { timeout: 30_000 }, () => {
   it("lets ui/ modules and central/ tests import ui/", async () => {
     await (
       [
-        ['import "../cache-warning/dto.js";', "apps/cli/src/ui/add-stream/api.ts"],
-        ['import "../ui/cache-warning/dto.js";', "apps/cli/src/central/history.test.ts"],
+        ['import "../contract/dto.js";', "apps/cli/src/ui/requests/api.ts"],
+        ['import "../ui/contract/dto.js";', "apps/cli/src/central/history.test.ts"],
       ] as const
     ).reduce(async (previous, [text, filePath]) => {
       await previous;
@@ -179,9 +187,9 @@ describe("CLI folder allowed imports", { timeout: 30_000 }, () => {
 
 describe("CLI inline type under the suppression guard", { timeout: 30_000 }, () => {
   it.each([
-    ["inline type", 'export type Dto = import("../ui/cache-warning/dto.js").ApiScanSummary;'],
-    ["import type = require()", 'import type Dto = require("../ui/cache-warning/dto.js");'],
-    ["import = require()", 'import Dto = require("../ui/cache-warning/dto.js");'],
+    ["inline type", 'export type Dto = import("../ui/contract/dto.js").ApiScanSummary;'],
+    ["import type = require()", 'import type Dto = require("../ui/contract/dto.js");'],
+    ["import = require()", 'import Dto = require("../ui/contract/dto.js");'],
   ])("reports the %s even with an eslint-disable comment", async (_name, line) => {
     const results = await guard.lintText(
       `// eslint-disable-next-line no-restricted-syntax -- bypass\n${line}\n`,

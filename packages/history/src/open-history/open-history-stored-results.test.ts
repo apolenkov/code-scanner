@@ -2,7 +2,7 @@ import type { Finding, GroupCompleted } from "@codescan/core";
 import { pathSetFingerprint } from "@codescan/core";
 import { describe, expect, it } from "vitest";
 
-import type { HistoryStore, StoredResultFingerprint } from "../history-contract/history-store.js";
+import type { HistoryStore, StoredResultFingerprint } from "../history-store.js";
 import {
   completedGroup,
   dbPathIn,

@@ -1,7 +1,7 @@
 import { openHistory } from "@codescan/history";
 import { expect } from "vitest";
 
-import { completedGroup, request } from "../../test-utils/async-fixture/central-history.fixture.js";
+import { completedGroup, request } from "../../test-utils/scan/central-history.fixture.js";
 import { beginCentralRun, type RunHistorySummary } from "../run.js";
 
 const STREAM_SCAN_ID = "stream-scan";

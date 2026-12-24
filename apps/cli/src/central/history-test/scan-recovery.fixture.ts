@@ -2,12 +2,8 @@ import type { GroupCompleted } from "@codescan/core";
 import { openHistory } from "@codescan/history";
 import { expect } from "vitest";
 
-import { completedGroup, request } from "../../test-utils/async-fixture/central-history.fixture.js";
-import {
-  CLOCK,
-  FILE_MODE,
-  SHA256_LENGTH,
-} from "../../test-utils/async-fixture/test-values.fixture.js";
+import { completedGroup, request } from "../../test-utils/scan/central-history.fixture.js";
+import { CLOCK, FILE_MODE, SHA256_LENGTH } from "../../test-utils/scan/test-values.fixture.js";
 import { beginCentralRun } from "../run.js";
 
 const CRASH_SCAN_ID = "crash-scan";

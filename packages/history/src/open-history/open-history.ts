@@ -18,31 +18,23 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { backup, DatabaseSync } from "node:sqlite";
 
-import { createConsolidatedRead } from "../cache-warning/consolidated-read.js";
-import { createFileWrites } from "../cache-warning/file-writes.js";
-import { findingFromRow } from "../history-contract/history-finding-rows.js";
-import type { HistoryOpenPlan } from "../history-contract/history-preflight.js";
-import {
-  BUSY_TIMEOUT_MS,
-  preflightHistoryDatabase,
-} from "../history-contract/history-preflight.js";
-import { fileFromRow, resumeKeyFromRow } from "../history-contract/history-rows.js";
-import { scanFromRow } from "../history-contract/history-run-rows.js";
-import { createHistorySchema } from "../history-contract/history-schema.js";
-import type {
-  HistoryStore,
-  ListScansQuery,
-  OpenScanInput,
-  ScanRecord,
-} from "../history-contract/history-store.js";
-import { createManifestStore } from "../history-types/manifest-store.js";
-import { pinHistoryFile, repinSidecars, validateHistoryPath } from "../pi-added/pin-history.js";
-import type { ScanQueueApi } from "../pi-added/queued-scans.js";
-import { createQueuedScans } from "../pi-added/queued-scans.js";
-import type { RunLock } from "../row-codecs/run-lock.js";
-import { createRunLock } from "../row-codecs/run-lock.js";
-import { requestJsonOf } from "../row-codecs/scan-request-json.js";
-import { createScanRuns } from "../row-codecs/scan-runs.js";
+import type { HistoryOpenPlan } from "../database/history-preflight.js";
+import { BUSY_TIMEOUT_MS, preflightHistoryDatabase } from "../database/history-preflight.js";
+import { createHistorySchema } from "../database/history-schema.js";
+import { pinHistoryFile, repinSidecars, validateHistoryPath } from "../database/pin-history.js";
+import type { RunLock } from "../database/run-lock.js";
+import { createRunLock } from "../database/run-lock.js";
+import { createFileWrites } from "../file-writes/file-writes.js";
+import type { HistoryStore, ListScansQuery, OpenScanInput, ScanRecord } from "../history-store.js";
+import { requestJsonOf } from "../json-columns/scan-request-json.js";
+import { findingFromRow } from "../rows/history-finding-rows.js";
+import { fileFromRow, resumeKeyFromRow } from "../rows/history-rows.js";
+import { scanFromRow } from "../rows/history-run-rows.js";
+import type { ScanQueueApi } from "../scan-queue/queued-scans.js";
+import { createQueuedScans } from "../scan-queue/queued-scans.js";
+import { createConsolidatedRead } from "../scan-runs/consolidated-read.js";
+import { createManifestStore } from "../scan-runs/manifest-store.js";
+import { createScanRuns } from "../scan-runs/scan-runs.js";
 
 const HISTORY_DIR_NAME = ".code-scanner";
 const HISTORY_DB_NAME = "history.db";

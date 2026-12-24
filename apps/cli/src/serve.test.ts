@@ -9,9 +9,9 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { ServeHandle } from "./scan-command/serve.js";
 import { serveReport } from "./scan-command/serve.js";
-import { createStateCell, requireCell, setCell } from "./scan-command/state-cell.js";
-import { forEachSequential } from "./test-utils/async-fixture/async-fixture.js";
-import { createMutableArray } from "./ui/lifecycle/mutable-collections.js";
+import { createMutableArray } from "./state/mutable-collections.js";
+import { createStateCell, requireCell, setCell } from "./state/state-cell.js";
+import { forEachSequential } from "./test-utils/scan/async-fixture.js";
 
 const FOREIGN_HOST = "evil.com";
 

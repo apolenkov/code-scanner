@@ -8,7 +8,7 @@ import { performance } from "node:perf_hooks";
 
 import { describe, expect, it } from "vitest";
 
-import { zipStore } from "./recall-zip.js";
+import { zipStore } from "../recall-corpus/recall-zip.js";
 
 const SMALL_COUNT = 4000;
 const LARGE_COUNT = 16_000;

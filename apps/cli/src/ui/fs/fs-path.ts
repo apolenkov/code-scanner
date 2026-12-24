@@ -2,7 +2,7 @@ import { realpath, stat } from "node:fs/promises";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 
 import { defineErrorType } from "../../args/error-type.js";
-import { UiApiError } from "../add-stream/api.js";
+import { UiApiError } from "../requests/api.js";
 
 const HTTP = { forbidden: 403, notFound: 404, unprocessable: 422 } as const;
 const SECRET_DIRECTORIES = new Set([".ssh", ".gnupg", ".aws", ".code-scanner"]);

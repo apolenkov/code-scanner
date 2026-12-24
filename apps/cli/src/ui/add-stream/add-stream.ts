@@ -1,23 +1,23 @@
 import { HistoryOwnershipError } from "@codescan/history";
 
 import type { CentralRun } from "../../central/history.js";
-import { createStateCell, type StateCell } from "../../scan-command/state-cell.js";
-import type { AddStreamRequest } from "../cache-warning/dto.js";
+import { createStateCell, type StateCell } from "../../state/state-cell.js";
+import type { AddStreamRequest } from "../contract/dto.js";
 import { ossToolsOf } from "../resume/resume.js";
-import type { RunManager } from "../resume/run-operations.js";
-import type { LocalJob, PreparedAddStream } from "../resume/run-operations.js";
+import type { RunManager } from "../run-manager/run-operations.js";
+import type { LocalJob, PreparedAddStream } from "../run-manager/run-operations.js";
 import {
   closeBuiltDetectors,
   createLocalJob,
   failUnstartedJob,
   throwBusy,
-} from "../resume/run-operations.js";
-import { createPendingBuilds, type PendingBuilds } from "../sse/stream-input.js";
-import { completedResultsForAdd, completedResultsForRetry } from "../sse/stream-retry.js";
+} from "../run-manager/run-operations.js";
 import { launchAddedStream, type StreamLaunchOptions } from "./add-stream-launch.js";
 import type { UiAddStreamOperationOptions } from "./add-stream-prepare.js";
 import { prepareAddStream } from "./add-stream-prepare.js";
 import type { AddStreamMode } from "./add-stream-validate.js";
+import { createPendingBuilds, type PendingBuilds } from "./stream-input.js";
+import { completedResultsForAdd, completedResultsForRetry } from "./stream-retry.js";
 
 export type { UiAddStreamOperationOptions } from "./add-stream-prepare.js";
 

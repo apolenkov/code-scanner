@@ -21,9 +21,9 @@ const run = async (cwd: string, command: string, args: readonly string[]) => {
 
 const fixtures = [
   ["apps/cli/src/serve.test.ts", "const TOKEN ="],
-  ["packages/core/src/application/masking.service.test.ts", "const secret ="],
-  ["packages/detectors/src/oss/gitleaks.suppression.test.ts", "const KEY_A ="],
-  ["packages/detectors/src/oss/gitleaks.suppression.test.ts", "const KEY_B ="],
+  ["packages/core/src/application/fusion-mask/masking.service.test.ts", "const secret ="],
+  ["packages/detectors/src/oss/gitleaks-report/gitleaks.suppression.test.ts", "const KEY_A ="],
+  ["packages/detectors/src/oss/gitleaks-report/gitleaks.suppression.test.ts", "const KEY_B ="],
 ] as const;
 
 interface FixtureLocation {

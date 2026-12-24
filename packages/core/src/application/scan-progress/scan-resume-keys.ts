@@ -1,8 +1,8 @@
-import type { DetectorId, OssTool } from "../../domain/baseline/finding-kind.js";
-import type { PiReviewProvenance } from "../../domain/finding.js";
-import type { StoredDetectorResult } from "../detector.port.js";
-import { canReusePiResult } from "../pi-coverage/pi-result-reuse.js";
-import type { GroupScan } from "../scan-stream-control/scan-types.js";
+import type { PiReviewProvenance } from "../../domain/finding/finding.js";
+import type { DetectorId, OssTool } from "../../domain/finding/finding-kind.js";
+import { canReusePiResult } from "../pi/pi-result-reuse.js";
+import type { StoredDetectorResult } from "../ports/detector.port.js";
+import type { GroupScan } from "../scan-result/scan-types.js";
 import { resumeKey, streamKeyOf } from "./scan-progress.js";
 
 export interface ResumeKeysRequest {

@@ -1,9 +1,9 @@
 import { useCallback } from "react";
 
-import type { DashboardApi } from "../../api/api-context/dashboard-api.js";
-import { useResource } from "../../hooks/use-now/use-resource.js";
-import type { NavMode } from "../../hooks/use-type-ahead/use-url-state.js";
-import type { UrlState } from "../../model/tools-summary/url-state.js";
+import type { DashboardApi } from "../../api/contract/dashboard-api.js";
+import { useResource } from "../../hooks/common/use-resource.js";
+import type { NavMode } from "../../hooks/common/use-url-state.js";
+import type { UrlState } from "../../model/url-state.js";
 
 /** Busy-slot notice: resume and add-stream stay a `scan-already-running`
  * refusal while another scan runs — never a queue ticket. The notice says

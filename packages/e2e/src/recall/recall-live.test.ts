@@ -23,15 +23,15 @@ import { promisify } from "node:util";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { removeTempDir } from "../temp-dir.js";
-import { CORPUS_DOMAINS } from "./recall-archive/recall-bank.fixture.js";
-import type { WrittenRecallCorpus } from "./recall-compare-parse/recall-corpus.js";
-import { RECALL_DEFAULT_SEED, writeRecallCorpus } from "./recall-compare-parse/recall-corpus.js";
-import { commitRecallCorpus } from "./recall-compare-parse/recall-git.js";
-import { parseLiveReport } from "./recall-compare-parse/recall-live-report.js";
-import type { RecallStream } from "./recall-compare-parse/recall-match.js";
+import { CORPUS_DOMAINS } from "./recall-bank/recall-bank.fixture.js";
+import type { WrittenRecallCorpus } from "./recall-corpus/recall-corpus.js";
+import { RECALL_DEFAULT_SEED, writeRecallCorpus } from "./recall-corpus/recall-corpus.js";
+import { commitRecallCorpus } from "./recall-corpus/recall-git.js";
+import type { RecallLabel } from "./recall-corpus/recall-types.js";
+import { parseLiveReport } from "./recall-metrics/recall-live-report.js";
+import type { RecallStream } from "./recall-metrics/recall-match.js";
 import { computeRecallReport } from "./recall-metrics/recall-metrics.js";
 import { missedLabelLines, reportMarkdown } from "./recall-metrics/recall-report.js";
-import type { RecallLabel } from "./recall-metrics/recall-types.js";
 
 const execFileAsync = promisify(execFile);
 

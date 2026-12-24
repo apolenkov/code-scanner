@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
 
-import { setCell } from "../../scan-command/state-cell.js";
-import type { UiProgressEvent } from "../cache-warning/dto.js";
-import { createMutableArray } from "../lifecycle/mutable-collections.js";
+import { createMutableArray } from "../../state/mutable-collections.js";
+import { setCell } from "../../state/state-cell.js";
+import type { UiProgressEvent } from "../contract/dto.js";
 import { queueBlockingFixture, startAndWaitForIdle } from "./add-stream-blocking.fixture.js";
 
 const expectTerminalFailure = (events: readonly UiProgressEvent[]): void => {

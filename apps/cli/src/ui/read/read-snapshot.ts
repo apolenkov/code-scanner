@@ -7,8 +7,8 @@ import { isRecord } from "@codescan/core";
 import type { ScanRequestSnapshot } from "@codescan/history";
 import { decodeScanSummary } from "@codescan/history";
 
-import type { ApiScanRequest } from "../cache-warning/dto.js";
-import { isIsoInstant, OSS_TOOLS } from "../cache-warning/dto.js";
+import type { ApiScanRequest } from "../contract/dto.js";
+import { isIsoInstant, OSS_TOOLS } from "../contract/dto.js";
 
 const safeId = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const safeDetectorVersion = /^[A-Za-z0-9][A-Za-z0-9._:+@-]{0,255}$/;

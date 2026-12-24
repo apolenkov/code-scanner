@@ -8,10 +8,10 @@
 
 import { basename } from "node:path";
 
-import { isMaskEdge } from "../../application/masking.service.js";
-import type { ScanFileConfig } from "../../application/safe-diagnostic/scan-config.js";
-import { SCAN_CONFIG_ROOT_KEYS } from "../../application/scan-config-keys.js";
-import { isRecord } from "../../domain/finding.js";
+import { isMaskEdge } from "../../application/fusion-mask/masking.service.js";
+import type { ScanFileConfig } from "../../application/scan-config/scan-config.js";
+import { SCAN_CONFIG_ROOT_KEYS } from "../../application/scan-config/scan-config-keys.js";
+import { isRecord } from "../../domain/finding/finding.js";
 import { withOptionalField } from "../../domain/optional-field.js";
 import { badConfig, configFileError } from "./config-file.error.js";
 import { parsePiSection } from "./config-file-parse-pi.js";

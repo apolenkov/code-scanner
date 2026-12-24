@@ -1,6 +1,6 @@
 import { afterEach, describe, it, vi } from "vitest";
 
-import { cleanupFixtures } from "../../test-utils/ui-api/ui-export.fixture.js";
+import { cleanupFixtures } from "../../test-utils/ui/ui-export.fixture.js";
 import {
   exportDisabledHistoricalScan,
   exportInconsistentPiCoverageRejected,
@@ -14,11 +14,11 @@ import {
 } from "./export-test/pi-export-scenarios.fixture.js";
 
 vi.mock("@codescan/report", async (importOriginal) =>
-  (await import("../../test-utils/ui-api/ui-export-mocks.fixture.js")).reportMock(importOriginal),
+  (await import("../../test-utils/ui/ui-export-mocks.fixture.js")).reportMock(importOriginal),
 );
 
 vi.mock("../../viewer-template.js", async () =>
-  (await import("../../test-utils/ui-api/ui-export-mocks.fixture.js")).viewerTemplateMock(),
+  (await import("../../test-utils/ui/ui-export-mocks.fixture.js")).viewerTemplateMock(),
 );
 
 afterEach(cleanupFixtures);

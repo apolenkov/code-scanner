@@ -2,8 +2,8 @@ import type { Dirent } from "node:fs";
 import { lstat, readdir, realpath, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
-import { UiApiError } from "../add-stream/api.js";
-import type { ApiFsEntry, ApiFsListing } from "../cache-warning/dto.js";
+import type { ApiFsEntry, ApiFsListing } from "../contract/dto.js";
+import { UiApiError } from "../requests/api.js";
 import {
   assertInsideHome,
   fsCode,

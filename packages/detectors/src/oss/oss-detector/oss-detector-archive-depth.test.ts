@@ -5,10 +5,10 @@ import { join, relative } from "node:path";
 import type { DetectorInput, DetectorResult } from "@codescan/core";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
-import type { OssExecFileFn } from "../gitleaks-exec/gitleaks-exec.js";
+import type { OssExecFileFn } from "../gitleaks-run/gitleaks-exec.js";
 import { createOssDetector } from "./oss.detector.js";
 
-vi.mock("../corp-toml/gitleaks-binary.js", () => ({
+vi.mock("../gitleaks-run/gitleaks-binary.js", () => ({
   resolveGitleaksBinary: () => ({
     path: "/fake/gitleaks",
     sha256: "a".repeat(64),

@@ -7,11 +7,11 @@ import type {
   ScanRunRecord,
 } from "@codescan/history";
 
-import type { RequestFingerprint } from "../../preflight/request-fingerprint.js";
-import { UiApiError } from "../add-stream/api.js";
-import type { StartScanRequest } from "../cache-warning/dto.js";
-import { isOssStreamKey } from "../cache-warning/dto.js";
-import { mismatch } from "../sse/stream-retry.js";
+import type { RequestFingerprint } from "../../fingerprint/request-fingerprint.js";
+import { mismatch } from "../add-stream/stream-retry.js";
+import type { StartScanRequest } from "../contract/dto.js";
+import { isOssStreamKey } from "../contract/dto.js";
+import { UiApiError } from "../requests/api.js";
 import {
   assertNoRemovedFeatures,
   assertResumeFingerprint,

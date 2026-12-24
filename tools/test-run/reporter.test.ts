@@ -77,7 +77,7 @@ describe("names of listed skips", () => {
   it.each([
     ["packages/e2e/src/live-canary.test.ts", "live canary > agw: a new test"],
     [
-      "packages/detectors/src/oss/corp-toml/corp-toml.test.ts",
+      "packages/detectors/src/oss/gitleaks-run/corp-toml.test.ts",
       "buildGitleaksConfig — real gitleaks binary: a new test",
     ],
   ])("rejects a new test of %s that shares words with a listed one", (file, name) => {

@@ -4,18 +4,9 @@
 
 import type { FindingKind } from "@codescan/core";
 
-import type {
-  MatchResult,
-  ObservedFinding,
-  RecallStream,
-} from "../recall-compare-parse/recall-match.js";
-import {
-  categoryOf,
-  compareText,
-  matchFindings,
-  streamFindings,
-} from "../recall-compare-parse/recall-match.js";
-import type { RecallLabel } from "./recall-types.js";
+import type { RecallLabel } from "../recall-corpus/recall-types.js";
+import type { MatchResult, ObservedFinding, RecallStream } from "./recall-match.js";
+import { categoryOf, compareText, matchFindings, streamFindings } from "./recall-match.js";
 
 export interface Counts {
   readonly tp: number;

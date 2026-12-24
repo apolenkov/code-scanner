@@ -14,7 +14,7 @@
 
 import { resolve } from "node:path";
 
-import type { DiscoveredEntry } from "../../application/cache-deferred/discovery.port.js";
+import type { DiscoveredEntry } from "../../application/ports/discovery.port.js";
 import type { ExecFileFn } from "./git-exec.js";
 import {
   LS_FILES_INVOCATION,
@@ -24,7 +24,7 @@ import {
   unparseableRecord,
 } from "./git-exec.js";
 
-export type { DiscoveredEntry } from "../../application/cache-deferred/discovery.port.js";
+export type { DiscoveredEntry } from "../../application/ports/discovery.port.js";
 export type { WorktreeStatus } from "./git-drift.adapter.js";
 export { gitHeadSha, worktreeStatus } from "./git-drift.adapter.js";
 export type { ExecFileFn, ExecFileOptions, ExecOutput, GitDiscoveryErrorCode } from "./git-exec.js";

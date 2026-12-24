@@ -65,8 +65,8 @@ export const overrideConfig: Linter.Config[] = [
   },
   {
     files: [
-      "apps/dashboard/src/components/live-region/phase-log.tsx",
-      "apps/viewer/src/finding-details/findings-table.tsx",
+      "apps/dashboard/src/components/running-panel/phases/phase-log.tsx",
+      "apps/viewer/src/findings/findings-table.tsx",
     ],
     // Keyboard users need focus on these scrollable regions to scroll them.
     rules: { "jsx-a11y/no-noninteractive-tabindex": ["error", { roles: ["region"] }] },
@@ -74,7 +74,7 @@ export const overrideConfig: Linter.Config[] = [
   // The focused drawer and its descendants share Escape handling. Preserve
   // the complementary landmark and exempt only its delegated key handler.
   {
-    files: ["apps/viewer/src/file-drawer.tsx"],
+    files: ["apps/viewer/src/files/file-drawer.tsx"],
     rules: {
       "jsx-a11y/no-noninteractive-element-interactions": [
         "error",

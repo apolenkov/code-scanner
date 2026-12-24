@@ -5,8 +5,8 @@ import type {
   AddStreamView,
   ConfirmStep,
   DialogState,
-} from "../../hooks/poll-delay/use-add-stream.js";
-import { hasDrift } from "../../model/scan-request/scan-request.js";
+} from "../../hooks/scan-detail/streams/use-add-stream.js";
+import { hasDrift } from "../../model/scan/scan-request.js";
 
 /** Presentational steps of the add-stream dialog: the stream picker, the
  * drift confirm panel and the starting/error notices. Stateless — every

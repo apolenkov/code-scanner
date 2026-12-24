@@ -4,10 +4,10 @@ import {
   type QueueFixture,
   queueFixture,
   queueRequest,
-} from "../../test-utils/ui-api/ui-queue-fixture.js";
-import type { StartScanRequest } from "../cache-warning/dto.js";
+} from "../../test-utils/ui/ui-queue-fixture.js";
+import type { StartScanRequest } from "../contract/dto.js";
 import { uiReadStoreFrom } from "../read/read.js";
-import { createUiServer } from "../scan-deps/server.js";
+import { createUiServer } from "../server/server.js";
 
 const withServer = async (
   check: (fixture: QueueFixture, url: string) => Promise<void>,

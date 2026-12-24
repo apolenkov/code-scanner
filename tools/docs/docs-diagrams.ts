@@ -12,9 +12,9 @@ import puppeteer from "puppeteer";
 
 const INSTALL_COMMAND = "pnpm exec puppeteer browsers install chrome-headless-shell";
 export const DIAGRAM_SOURCES = [
-  "docs/architecture.md",
-  "docs/architecture-diagrams.md",
-  "docs/dashboard-scan-management.md",
+  "docs/architecture/architecture.md",
+  "docs/architecture/architecture-diagrams.md",
+  "docs/architecture/dashboard-scan-management.md",
 ] as const;
 
 // A trace frame ends in `:line:column` with an optional closing parenthesis.

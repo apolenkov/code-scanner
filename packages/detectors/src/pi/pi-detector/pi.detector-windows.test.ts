@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { splitIntoWindows } from "../pi-domain-hint/pi-windows.js";
+import { splitIntoWindows } from "../pi-run/pi-windows.js";
 import {
   createFakeChild,
   detector,

@@ -14,9 +14,9 @@ import { fuseFindings } from "@codescan/core";
 import type { GroupStreamStatus, HistoryFileRow, HistoryStore } from "@codescan/history";
 import { openHistory } from "@codescan/history";
 
-import { historicJevFingerprint, judgmentInputHash } from "../../../exit-code/judge-overlay.js";
-import { SHA256_LENGTH } from "../../../test-utils/async-fixture/test-values.fixture.js";
-import { requestSnapshot, roots, stores } from "../../../test-utils/ui-api/ui-read.fixture.js";
+import { historicJevFingerprint, judgmentInputHash } from "../../../judge/judge-overlay.js";
+import { SHA256_LENGTH } from "../../../test-utils/scan/test-values.fixture.js";
+import { requestSnapshot, roots, stores } from "../../../test-utils/ui/ui-read.fixture.js";
 
 export type PiCoverageInput = PiCoverageCounts & {
   readonly mode: "triage";

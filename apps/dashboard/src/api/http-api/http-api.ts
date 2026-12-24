@@ -1,11 +1,11 @@
-import { asContext } from "../api-context/api-context-guards.js";
+import { asContext } from "../contract/api-context-guards.js";
 import {
   asCreateScanResult,
   asFsListing,
   asQueue,
   asQueueCancel,
   asQueueTicket,
-} from "../api-context/api-fs-queue-guards.js";
+} from "../contract/api-fs-queue-guards.js";
 import {
   asDriftInfo,
   asExportResult,
@@ -18,7 +18,7 @@ import {
   asStopAck,
   asStreamJob,
   asStreamOptions,
-} from "../api-context/api-guards.js";
+} from "../contract/api-guards.js";
 import {
   buildQuery,
   contextPath,
@@ -27,14 +27,14 @@ import {
   fsPath,
   scansPath,
   seg,
-} from "../api-context/api-paths.js";
+} from "../contract/api-paths.js";
 import type {
   ContextQuery,
   DashboardApi,
   FilesQuery,
   FindingsQuery,
   ScanListQuery,
-} from "../api-context/dashboard-api.js";
+} from "../contract/dashboard-api.js";
 import type { ApiErrorBody, PlannedFiles, QueueSnapshot } from "../types.js";
 import { gateRoutes } from "./http-gate-api.js";
 

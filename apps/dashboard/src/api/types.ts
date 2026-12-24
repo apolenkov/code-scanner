@@ -17,7 +17,7 @@ import type { PiCoverageSummary, PiProvenanceSummary, ViewerFinding } from "@cod
 export type { ApiFileRow, GateDto, ProgressDto, StreamCoverage };
 export type { DriftInfo } from "@codescan/core";
 
-/** Frozen UI↔server contract (spec dashboard-history). Kept in step with the server DTOs in `apps/cli/src/ui/cache-warning/dto.ts`
+/** Frozen UI↔server contract (spec dashboard-history). Kept in step with the server DTOs in `apps/cli/src/ui/contract/dto.ts`
  * by the type-level check in `contract-sync.test.ts` (`pnpm typecheck` fails
  * on drift); runtime shapes are checked by `api-guards.ts`. */
 
@@ -201,4 +201,4 @@ export type {
   QueueItem,
   QueueSnapshot,
   QueueTicket,
-} from "./api-context/fs-queue-types.js";
+} from "./contract/fs-queue-types.js";

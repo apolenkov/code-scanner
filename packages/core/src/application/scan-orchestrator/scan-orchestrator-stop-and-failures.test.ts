@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { DetectorResult } from "../../index.js";
-import { createStateCell } from "../scan-stream-control/state-cell.js";
+import { createStateCell } from "../shared/state-cell.js";
 import {
   BASE_CONFIG,
   type Collector,

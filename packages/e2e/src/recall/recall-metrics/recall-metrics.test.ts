@@ -5,8 +5,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { removeTempDir } from "../../temp-dir.js";
-import { buildRecallCorpus, RECALL_DEFAULT_SEED } from "../recall-compare-parse/recall-corpus.js";
-import type { ObservedFinding } from "../recall-compare-parse/recall-match.js";
+import { buildRecallCorpus, RECALL_DEFAULT_SEED } from "../recall-corpus/recall-corpus.js";
+import type { RecallLabel } from "../recall-corpus/recall-types.js";
+import type { ObservedFinding } from "./recall-match.js";
 import { computeRecallReport } from "./recall-metrics.js";
 import {
   missedLabelLines,
@@ -14,7 +15,6 @@ import {
   reportMarkdown,
   writeRecallReport,
 } from "./recall-report.js";
-import type { RecallLabel } from "./recall-types.js";
 
 type LabelSpec = Partial<RecallLabel> & {
   readonly startLine: number;

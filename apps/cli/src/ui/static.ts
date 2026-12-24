@@ -17,9 +17,9 @@ import { fileURLToPath } from "node:url";
 
 import type { ContainedFile } from "../args/contained-file.js";
 import { openContainedFile, orUndefined } from "../args/contained-file.js";
-import { createStateCell } from "../scan-command/state-cell.js";
+import { createStateCell } from "../state/state-cell.js";
 import { resolveSafely, sendContainedFile } from "./contained-response.js";
-import { sendUiError, UI_CSP } from "./scan-deps/security.js";
+import { sendUiError, UI_CSP } from "./session/security.js";
 
 const MIME_TYPES: Readonly<Record<string, string>> = {
   ".html": "text/html; charset=utf-8",

@@ -8,12 +8,12 @@ import type { ScanRecord } from "@codescan/history";
 
 import type { CentralRun } from "../../central/history.js";
 import type { ResolvedInput } from "../../scan-command/scan-input.js";
-import { checkDrift } from "../cache-warning/drift.js";
-import type { AddStreamRequest } from "../cache-warning/dto.js";
+import type { AddStreamRequest } from "../contract/dto.js";
+import { checkDrift } from "../resume/drift.js";
 import { readTrackedManifestForScan } from "../resume/resume.js";
-import type { AddStreamDeps, PreparedAddStream } from "../resume/run-operations.js";
-import { manifestEntriesForTarget } from "../resume/run-operations.js";
-import { resolveUiInput } from "../streams/streams.js";
+import type { AddStreamDeps, PreparedAddStream } from "../run-manager/run-operations.js";
+import { manifestEntriesForTarget } from "../run-manager/run-operations.js";
+import { resolveUiInput } from "../scan-input/streams.js";
 import {
   type AddStreamMode,
   assertStreamRequest,

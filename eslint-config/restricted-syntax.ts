@@ -61,17 +61,17 @@ export const restrictSyntax = ({
 
 // Mocked adapters load after their doubles are installed or refer to external types.
 export const detectorImportTests = [
-  "packages/detectors/src/agw/agw-transport/agw.detector.test.ts",
-  "packages/detectors/src/oss/corp-toml/corp-toml.test.ts",
-  "packages/detectors/src/oss/gitleaks-exec/gitleaks-report.test.ts",
-  "packages/detectors/src/oss/gitleaks-stage-archive/gitleaks-stage.adapter-encoding.test.ts",
-  "packages/detectors/src/oss/gitleaks-stage-archive/gitleaks-stage.adapter.fs-mock.fixture.ts",
-  "packages/detectors/src/oss/gitleaks-stage-archive/gitleaks-stage.adapter.test.ts",
-  "packages/detectors/src/oss/gitleaks-tmp-sweep/gitleaks-tmp-sweep.test.ts",
-  "packages/detectors/src/oss/gitleaks-tmp-sweep/gitleaks.adapter-failures.test.ts",
-  "packages/detectors/src/oss/gitleaks-tmp-sweep/gitleaks.adapter-scan-dir.test.ts",
-  "packages/detectors/src/oss/gitleaks-tmp-sweep/gitleaks.adapter.fs-mock.fixture.ts",
-  "packages/detectors/src/oss/gitleaks-tmp-sweep/gitleaks.adapter.test.ts",
+  "packages/detectors/src/agw/agw.detector.test.ts",
+  "packages/detectors/src/oss/gitleaks-run/corp-toml.test.ts",
+  "packages/detectors/src/oss/gitleaks-report/gitleaks-report.test.ts",
+  "packages/detectors/src/oss/gitleaks-stage/gitleaks-stage.adapter-encoding.test.ts",
+  "packages/detectors/src/oss/gitleaks-stage/gitleaks-stage.adapter.fs-mock.fixture.ts",
+  "packages/detectors/src/oss/gitleaks-stage/gitleaks-stage.adapter.test.ts",
+  "packages/detectors/src/oss/gitleaks/gitleaks-tmp-sweep.test.ts",
+  "packages/detectors/src/oss/gitleaks/gitleaks.adapter-failures.test.ts",
+  "packages/detectors/src/oss/gitleaks/gitleaks.adapter-scan-dir.test.ts",
+  "packages/detectors/src/oss/gitleaks/gitleaks.adapter.fs-mock.fixture.ts",
+  "packages/detectors/src/oss/gitleaks/gitleaks.adapter.test.ts",
   "packages/detectors/src/pi/pi-detector/pi.detector-contract.test.ts",
   "packages/detectors/src/pi/pi-detector/pi.detector-process-failures.test.ts",
   "packages/detectors/src/pi/pi-detector/pi.detector-windows.test.ts",
@@ -118,6 +118,8 @@ export const relativeDetectorTypeRestriction = {
 export const importExpressionConfig: Linter.Config[] = [
   ...restrictSyntax({
     files: ["packages/detectors/**/*.{ts,tsx}"],
+    // Vitest loads its settings only by their default export.
+    ignores: ["packages/detectors/vitest.mutation.config.ts"],
     restrictions: [relativeDetectorTypeRestriction],
   }),
   // The normal and guard passes both disable inline configuration, so the

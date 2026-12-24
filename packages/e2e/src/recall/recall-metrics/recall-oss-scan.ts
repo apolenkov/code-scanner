@@ -9,7 +9,7 @@ import type { ScanConfig, ScanOutcome } from "@codescan/core";
 import { DEFAULT_MAX_FILE_BYTES, listTrackedFiles, runScan } from "@codescan/core";
 import { createOssDetector } from "@codescan/detectors";
 
-import { CORPUS_DOMAINS } from "../recall-archive/recall-bank.fixture.js";
+import { CORPUS_DOMAINS } from "../recall-bank/recall-bank.fixture.js";
 import { defaultScanConcurrency, defaultScanRuntime } from "../scan-defaults.js";
 
 const ossConfig = (repoDir: string): ScanConfig => ({

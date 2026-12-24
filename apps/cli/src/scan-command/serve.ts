@@ -19,13 +19,9 @@ import { extname, resolve, sep } from "node:path";
 
 import { openContainedFile, orUndefined } from "../args/contained-file.js";
 import { defineErrorType } from "../args/error-type.js";
+import { createStateCell, type StateCell } from "../state/state-cell.js";
 import { resolveSafely, sendContainedFile } from "../ui/contained-response.js";
-import {
-  createUiSession,
-  gateUiRequest,
-  sendUiSessionBootstrap,
-} from "../ui/scan-deps/security.js";
-import { createStateCell, type StateCell } from "./state-cell.js";
+import { createUiSession, gateUiRequest, sendUiSessionBootstrap } from "../ui/session/security.js";
 
 export const DEFAULT_SERVE_PORT = 8080;
 const LOOPBACK = "127.0.0.1";

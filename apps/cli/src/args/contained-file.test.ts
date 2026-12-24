@@ -13,8 +13,8 @@ import { join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createStateCell, setCell } from "../scan-command/state-cell.js";
-import { setRealpathSwap } from "../test-utils/async-fixture/realpath-race.fixture.js";
+import { createStateCell, setCell } from "../state/state-cell.js";
+import { setRealpathSwap } from "../test-utils/scan/realpath-race.fixture.js";
 import { openContainedFile } from "./contained-file.js";
 
 const INSIDE = "inside-content-marker-1a2b";
@@ -26,9 +26,7 @@ const OUTSIDE = "outside-secret-marker-9f3c";
 // the window where a replaced leaf or ancestor escapes the containment
 // check the caller already ran on the returned string.
 vi.mock("node:fs/promises", async (importOriginal) =>
-  (await import("../test-utils/async-fixture/realpath-race.fixture.js")).wrapRealpathRace(
-    importOriginal,
-  ),
+  (await import("../test-utils/scan/realpath-race.fixture.js")).wrapRealpathRace(importOriginal),
 );
 
 const sandbox = createStateCell("");

@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export * from "./pi-domain-hint/pi-run.js";
+export * from "./pi-run/pi-run.js";
 
 import type { PiProviderConfig, PiThinkingLevel } from "@codescan/core";
 

@@ -90,19 +90,7 @@ overrides:
 auditConfig:
   ignoreGhsas: []
 
-minimumReleaseAgeExclude:
-  - "@pnpm/exe.android-arm64@12.12.0"
-  - "@pnpm/exe.android-x64@12.12.0"
-  - "@pnpm/exe.darwin-arm64@12.12.0"
-  - "@pnpm/exe.darwin-x64@12.12.0"
-  - "@pnpm/exe.freebsd-x64@12.12.0"
-  - "@pnpm/exe.linux-arm64-musl@12.12.0"
-  - "@pnpm/exe.linux-arm64@12.12.0"
-  - "@pnpm/exe.linux-ppc64@12.12.0"
-  - "@pnpm/exe.linux-riscv64@12.12.0"
-  - "@pnpm/exe.linux-s390x@12.12.0"
-  - "@pnpm/exe.linux-x64-musl@12.12.0"
-  - "@pnpm/exe.linux-x64@12.12.0"
-  - "@pnpm/exe.win32-arm64@12.12.0"
-  - "@pnpm/exe.win32-x64@12.12.0"
-  - pnpm@12.12.0
+# A version is taken a week after its release, in minutes: a tampered release is usually found and
+# pulled sooner. For an urgent security fix add minimumReleaseAgeExclude with that one
+# package@version and the reason, and remove it after the week.
+minimumReleaseAge: 10080

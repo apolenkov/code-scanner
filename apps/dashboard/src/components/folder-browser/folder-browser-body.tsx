@@ -1,9 +1,9 @@
 import { useCallback, useState } from "react";
 
-import type { DashboardApi } from "../../api/api-context/dashboard-api.js";
+import type { DashboardApi } from "../../api/contract/dashboard-api.js";
 import { isApiError } from "../../api/http-api/http-api.js";
 import type { FsListing } from "../../api/types.js";
-import { useResource } from "../../hooks/use-now/use-resource.js";
+import { useResource } from "../../hooks/common/use-resource.js";
 import { Crumbs, crumbsFor } from "./folder-crumbs.js";
 import { FolderOptions } from "./folder-options.js";
 

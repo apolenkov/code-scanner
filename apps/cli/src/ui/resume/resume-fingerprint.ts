@@ -5,9 +5,9 @@ import { REMOVED_STREAM_ID, sortedStrings } from "@codescan/core";
 import { PI_BATCH_VERSION_SUFFIX } from "@codescan/detectors";
 import type { ScanRecord, ScanRequestSnapshot } from "@codescan/history";
 
-import type { RequestFingerprint } from "../../preflight/request-fingerprint.js";
-import { UiApiError } from "../add-stream/api.js";
-import { mismatch } from "../sse/stream-retry.js";
+import type { RequestFingerprint } from "../../fingerprint/request-fingerprint.js";
+import { mismatch } from "../add-stream/stream-retry.js";
+import { UiApiError } from "../requests/api.js";
 
 const DETECTORS_MISMATCH = "detectors";
 const REQUEST_UNAVAILABLE = "request-unavailable";

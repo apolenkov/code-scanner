@@ -2,7 +2,7 @@ import type { ScanDeps } from "@codescan/core";
 import { createFileCacheStore, createNullCacheStore } from "@codescan/core";
 
 import type { CentralRun } from "../../central/history.js";
-import { createStateCell } from "../../scan-command/state-cell.js";
+import { createStateCell } from "../../state/state-cell.js";
 
 /** One safe, best-effort notice per UI run. */
 const createCachePermissionsNotice = (

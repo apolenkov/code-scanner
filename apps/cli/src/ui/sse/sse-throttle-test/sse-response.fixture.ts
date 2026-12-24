@@ -1,10 +1,10 @@
 import { EventEmitter } from "node:events";
 import type { ServerResponse } from "node:http";
 
-import { setField, setRawField } from "../../../test-utils/async-fixture/mutable-fixture.js";
-import type { ProgressDto, UiProgressEvent } from "../../cache-warning/dto.js";
-import type { LocalJob } from "../../fs/job.js";
-import { createMutableArray, type MutableArray } from "../../lifecycle/mutable-collections.js";
+import { createMutableArray, type MutableArray } from "../../../state/mutable-collections.js";
+import { setField, setRawField } from "../../../test-utils/scan/mutable-fixture.js";
+import type { ProgressDto, UiProgressEvent } from "../../contract/dto.js";
+import type { LocalJob } from "../../run-manager/job.js";
 
 export type FakeSseResponse = ServerResponse & {
   writes: MutableArray<string>;

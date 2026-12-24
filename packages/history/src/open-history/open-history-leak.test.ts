@@ -2,9 +2,9 @@ import { DatabaseSync } from "node:sqlite";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type * as runLockModule from "../row-codecs/run-lock.js";
+import type * as runLockModule from "../database/run-lock.js";
 
-vi.mock("../row-codecs/run-lock.js", async (importOriginal) => {
+vi.mock("../database/run-lock.js", async (importOriginal) => {
   const mod = await importOriginal<typeof runLockModule>();
   return {
     ...mod,

@@ -7,8 +7,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createStateCell, setCell } from "../scan-command/state-cell.js";
-import { forEachSequential } from "../test-utils/async-fixture/async-fixture.js";
+import { createStateCell, setCell } from "../state/state-cell.js";
+import { forEachSequential } from "../test-utils/scan/async-fixture.js";
 import { serveUiStatic, uiStaticDirCandidates } from "./static.js";
 
 const HTML = "<!doctype html><html><body>dashboard</body></html>";

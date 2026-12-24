@@ -18,7 +18,7 @@
 #### Scenario: браузер есть
 
 - **WHEN** файл браузера существует
-- **THEN** mermaid-cli отрисовывает `docs/architecture.md` и команда завершается кодом 0
+- **THEN** mermaid-cli отрисовывает `docs/architecture/architecture.md` и команда завершается кодом 0
 
 ### Requirement: Переменная PUPPETEER_EXECUTABLE_PATH не указывает на файл
 
@@ -44,7 +44,7 @@
 
 #### Scenario: ошибка в диаграмме
 
-- **WHEN** в `docs/architecture.md` есть диаграмма с синтаксической ошибкой
+- **WHEN** в `docs/architecture/architecture.md` есть диаграмма с синтаксической ошибкой
 - **THEN** команда выводит текст ошибки без кадров трассировки, первая строка начинается с `docs:diagrams:`, код выхода 1
 
 #### Scenario: временный каталог
@@ -63,7 +63,7 @@
 
 #### Scenario: код этапа в документе
 
-- **WHEN** `docs/architecture.md` содержит слово C8
+- **WHEN** `docs/architecture/architecture.md` содержит слово C8
 - **THEN** тест завершается ошибкой
 
 ### Requirement: Исключения и управляющие символы в публичных текстах

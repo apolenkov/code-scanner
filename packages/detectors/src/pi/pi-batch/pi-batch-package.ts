@@ -1,9 +1,9 @@
 // One package call of the pi batch mode plus the per-file fallback path.
 import type { DetectorInput } from "@codescan/core";
 
+import { PI_DIAGNOSTICS } from "../pi.constants.js";
 import { buildPiBatchSkillInvocation } from "../pi-detector/skill-invocation.js";
-import { PI_DIAGNOSTICS } from "../pi-domain-hint/pi.constants.js";
-import { isPiStopReasonOk, piStopReasonCode, runPiMessage } from "../pi-domain-hint/pi-message.js";
+import { isPiStopReasonOk, piStopReasonCode, runPiMessage } from "../pi-run/pi-message.js";
 import {
   BATCH_CANCELLED,
   distribute,

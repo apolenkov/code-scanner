@@ -6,7 +6,7 @@
 // First observation sets the baseline without a stamp: a stream that never
 // moved has no entry.
 
-import { createStateCell } from "../scan-command/state-cell.js";
+import { createStateCell } from "../state/state-cell.js";
 
 interface StreamCounters {
   readonly checked: number;

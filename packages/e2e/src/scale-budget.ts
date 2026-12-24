@@ -1,5 +1,5 @@
 // Scale-smoke budget. Limits sit at least 2x away from the worst reference run
-// in docs/scale-smoke.md (scan 7.0 s, 717 files/s, 404 MB sampled RSS) so a
+// in docs/development/scale-smoke.md (scan 7.0 s, 717 files/s, 404 MB sampled RSS) so a
 // noisy CI runner does not fail the scheduled job; real regressions still do.
 export interface ScaleBudget {
   readonly maxWallMs: number;

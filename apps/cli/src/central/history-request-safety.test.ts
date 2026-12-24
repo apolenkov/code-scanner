@@ -15,11 +15,12 @@ import { runScan } from "@codescan/core";
 import { openHistory } from "@codescan/history";
 import { describe, expect, it } from "vitest";
 
-import type { RequestFingerprint } from "../preflight/request-fingerprint.js";
-import { buildRequestFingerprint } from "../preflight/request-fingerprint.js";
+import type { BuiltDetectors } from "../detectors/wire-detectors.js";
+import type { RequestFingerprint } from "../fingerprint/request-fingerprint.js";
+import { buildRequestFingerprint } from "../fingerprint/request-fingerprint.js";
 import type { ResolvedInput } from "../scan-command/scan-input.js";
-import type { BuiltDetectors } from "../stream-activity/wire-detectors.js";
-import { forEachSequential } from "../test-utils/async-fixture/async-fixture.js";
+import { createMutableArray, type MutableArray } from "../state/mutable-collections.js";
+import { forEachSequential } from "../test-utils/scan/async-fixture.js";
 import {
   activeEnv,
   COMMAND_HEADER_ENV,
@@ -33,8 +34,7 @@ import {
   GITLEAKS_DIGEST,
   HTTP_HEADER_ENV,
   request,
-} from "../test-utils/async-fixture/central-history.fixture.js";
-import { createMutableArray, type MutableArray } from "../ui/lifecycle/mutable-collections.js";
+} from "../test-utils/scan/central-history.fixture.js";
 import { combineRunHistory, openRunHistory, type RunHistory } from "./history.js";
 import { beginCentralRun, type CentralRun } from "./run.js";
 

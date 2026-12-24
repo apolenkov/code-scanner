@@ -1,4 +1,4 @@
-import { ensure } from "../api-context/api-context-guards.js";
+import { ensure } from "../contract/api-context-guards.js";
 import {
   isArrayOf,
   isBoolean,
@@ -7,7 +7,7 @@ import {
   isString,
   isStringArray,
   opt,
-} from "../api-context/api-predicates.js";
+} from "../contract/api-predicates.js";
 import type { StreamOption, StreamOptions } from "../types.js";
 
 /** Structural guards for `GET /streams`. A proxy, a stale bundle or a

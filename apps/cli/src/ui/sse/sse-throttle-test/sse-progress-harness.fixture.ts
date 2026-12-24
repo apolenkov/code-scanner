@@ -1,11 +1,11 @@
 import { vi } from "vitest";
 
 import type { CentralRun } from "../../../central/history.js";
-import { createStateCell, type StateCell, updateCell } from "../../../scan-command/state-cell.js";
-import type { UiProgressEvent } from "../../cache-warning/dto.js";
-import { createLocalJob, type LocalJob } from "../../fs/job.js";
-import { createMutableMap, type MutableMap } from "../../lifecycle/mutable-collections.js";
-import type { UiRouteContext } from "../../resume/routes.js";
+import { createMutableMap, type MutableMap } from "../../../state/mutable-collections.js";
+import { createStateCell, type StateCell, updateCell } from "../../../state/state-cell.js";
+import type { UiProgressEvent } from "../../contract/dto.js";
+import type { UiRouteContext } from "../../routes/routes.js";
+import { createLocalJob, type LocalJob } from "../../run-manager/job.js";
 import { createUiScanDeps } from "../../scan-deps/scan-deps.js";
 
 const TOTAL_FILES = 1000;

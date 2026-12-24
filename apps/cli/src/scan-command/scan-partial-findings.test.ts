@@ -9,9 +9,9 @@ import { DatabaseSync } from "node:sqlite";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { Io } from "../exit-code/io.js";
 import { main } from "../main.js";
-import { createMutableArray } from "../ui/lifecycle/mutable-collections.js";
+import type { Io } from "../process/io.js";
+import { createMutableArray } from "../state/mutable-collections.js";
 
 /** Real scans: seconds on a loaded CI container, not the default 5 s. */
 const REAL_SCAN_TIMEOUT_MS = 30_000;

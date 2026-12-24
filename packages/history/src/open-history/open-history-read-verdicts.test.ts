@@ -1,7 +1,7 @@
 import type { DetectorId, FileVerdict, SkipReason } from "@codescan/core";
 import { describe, expect, it } from "vitest";
 
-import type { GroupStreamStatus, HistoryStore } from "../history-contract/history-store.js";
+import type { GroupStreamStatus, HistoryStore } from "../history-store.js";
 import {
   completedGroup,
   countProbeRuns,

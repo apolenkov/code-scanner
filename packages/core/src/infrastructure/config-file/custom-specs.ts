@@ -15,14 +15,14 @@
 import type {
   CustomDetectorSpec,
   CustomDetectorSpecBase,
-} from "../../application/safe-diagnostic/scan-config.js";
-import type { FindingKind } from "../../domain/baseline/finding-kind.js";
+} from "../../application/scan-config/scan-config.js";
+import { isRecord } from "../../domain/finding/finding.js";
+import type { FindingKind } from "../../domain/finding/finding-kind.js";
 import {
   DETECTOR_IDS,
   FINDING_KINDS,
   REMOVED_STREAM_ID,
-} from "../../domain/baseline/finding-kind.js";
-import { isRecord } from "../../domain/finding.js";
+} from "../../domain/finding/finding-kind.js";
 import { badConfig } from "./config-file.error.js";
 
 const CONCURRENCY_MIN = 1;

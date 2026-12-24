@@ -12,9 +12,9 @@ import {
   spawnHistoryChild,
   tempDir,
 } from "../history-contract.fixture.js";
+import type { HistoryStore } from "../history-store.js";
 import { HistoryOwnershipError } from "../index.js";
-import { testClock } from "../stream-state/test-clock.fixture.js";
-import type { HistoryStore } from "./history-store.js";
+import { testClock } from "../test-clock.fixture.js";
 
 const STALE = 45_000;
 

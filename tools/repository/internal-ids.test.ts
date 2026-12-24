@@ -10,8 +10,11 @@ import { describe, expect, it } from "vitest";
 const ROOT = resolve(import.meta.dirname, "..", "..");
 
 const CODE_FILE = /\.(?:ts|tsx|mjs)$/u;
-const DOC_FILE =
-  /^(?:README[^/]*\.md|ONBOARDING\.md|CONTRIBUTING\.md|SECURITY\.md|docs\/(?:en\/)?[^/]+\.md|(?:apps|packages)\/[^/]+\/readme\.md)$/iu;
+const DOC_FILES: readonly RegExp[] = [
+  /^(?:README[^/]*|ONBOARDING|CONTRIBUTING|SECURITY)\.md$/iu,
+  /^docs\/.+\.md$/iu,
+  /^(?:apps|packages)\/[^/]+\/readme\.md$/iu,
+];
 const EXEMPT =
   /^(?:docs\/(?:adr|evidence)\/|openspec\/|tools\/repository\/internal-ids\.test\.ts$)|\.fixture\.ts$/u;
 
@@ -26,7 +29,7 @@ const TRACES: readonly (readonly [string, RegExp])[] = [
 ];
 
 const inScope = (path: string): boolean =>
-  (CODE_FILE.test(path) || DOC_FILE.test(path)) && !EXEMPT.test(path);
+  (CODE_FILE.test(path) || DOC_FILES.some((pattern) => pattern.test(path))) && !EXEMPT.test(path);
 
 const around = (line: string, at: number): string =>
   line.slice(Math.max(0, at - 30), at + 50).trim();
@@ -59,7 +62,7 @@ describe("public text without internal codes", () => {
   });
 
   it("names the found word even far from the start of a long line", () => {
-    const [found] = findTraces("docs/usage.md", `${"слово ".repeat(60)}C8 и MR`);
+    const [found] = findTraces("docs/guides/usage.md", `${"слово ".repeat(60)}C8 и MR`);
     expect(found).toContain('stage code "C8"');
     expect(found).toContain("C8 и MR");
   });
@@ -69,7 +72,7 @@ describe("public text without internal codes", () => {
   });
 
   it.each(["C2", "C8", "C19", "P1", "P9", "T13"])("flags the stage code %s as a word", (code) => {
-    expect(findTraces("docs/usage.md", `The ${code} stage`)).toHaveLength(1);
+    expect(findTraces("docs/guides/usage.md", `The ${code} stage`)).toHaveLength(1);
   });
 
   it("flags MR in prose", () => {
@@ -92,7 +95,7 @@ describe("public text exclusions", () => {
 
   it("skips records of decisions, evidence, specs and fixtures", () => {
     [
-      "docs/adr/0001-c8-mvp-history-reset.md",
+      "docs/adr/0001-history-reset-for-pi-status.md",
       "docs/evidence/recall-pi.md",
       "openspec/specs/finding-model/spec.md",
       "packages/history/src/stored-values.fixture.ts",

@@ -8,8 +8,8 @@ import { join } from "node:path";
 import type { DetectorResult } from "@codescan/core";
 import { describe, expect, it, onTestFinished } from "vitest";
 
-import type { FioPool } from "../corp-toml/fio-pool.js";
-import type { OssExecFileFn } from "../gitleaks-tmp-sweep/gitleaks.adapter.js";
+import type { FioPool } from "../fio/fio-pool.js";
+import type { OssExecFileFn } from "../gitleaks/gitleaks.adapter.js";
 import type { OssDetectorOptions } from "./oss.detector.js";
 import { createOssDetector } from "./oss.detector.js";
 
