@@ -92,7 +92,7 @@
     "puppeteer": "25.19.0",
     "tsx": "catalog:",
     "type-fest": "^6.0.3",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
     "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2"
   }
