@@ -9,7 +9,7 @@ import type { MaskEdge } from "@codescan/core";
 export { isArgsError } from "./args-error.js";
 export { parseCliArgs } from "./args-parse.js";
 
-/** Mirrors package.json "version" (main.test.ts keeps them equal): the
+/** Mirrors package.json "version" (args.test.ts keeps them equal): the
  * emitted tree sits at a different depth than src, so no runtime lookup. */
 export const CLI_VERSION = "0.4.0";
 
