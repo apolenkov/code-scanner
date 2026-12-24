@@ -90,7 +90,7 @@ const fillIndex = async (
   });
 };
 
-/** Members excluded from packing (empty text) and any still-unanswered
+/** Members excluded from packing (empty or over the byte cap) and any still-unanswered
  * slots go through the ordinary path; aborted members are skipped
  * outright — `pi-scan-aborted` without a new process. */
 const fillOrdinary = async (request: FillRequest): Promise<BatchProgress> => {
@@ -101,9 +101,18 @@ const fillOrdinary = async (request: FillRequest): Promise<BatchProgress> => {
   return final;
 };
 
-const packableIndices = (inputs: readonly DetectorInput[]): readonly number[] =>
+/** Members left out of the packs take the ordinary path: it owns the
+ * `pi-file-too-large` answer. */
+const packableIndices = (
+  inputs: readonly DetectorInput[],
+  maxFileBytes: number,
+): readonly number[] =>
   inputs.flatMap((input, index) =>
-    input.item.text.length === 0 || input.signal.aborted ? [] : [index],
+    input.item.text.length === 0 ||
+    input.signal.aborted ||
+    Buffer.byteLength(input.item.text, "utf8") > maxFileBytes
+      ? []
+      : [index],
   );
 
 const estimatesOf = (
@@ -118,7 +127,7 @@ export const executeBatch = async (
 ): Promise<BatchResultSlots> => {
   const empty: BatchResultSlots = inputs.map(() => undefined);
   try {
-    const packable = packableIndices(inputs);
+    const packable = packableIndices(inputs, ports.maxFileBytes);
     const groups = packBatchMembers(estimatesOf(inputs, packable), await limits);
     const afterGroups = await runGroups({ slots: empty, inputs, groups, packable, ports });
     if (afterGroups.failed) {

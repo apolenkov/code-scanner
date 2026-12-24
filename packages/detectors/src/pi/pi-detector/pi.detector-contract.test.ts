@@ -199,6 +199,27 @@ const batchDomainsTest = (): void => {
   });
 };
 
+/** Two small files around one that is over the cap in UTF-8 bytes (22) but
+ * not in characters (11). */
+const withOversized = [
+  input(item("const a = 1;", "a.ts")),
+  input(item("я".repeat(11), "big.ts")),
+  input(item("const c = 3;", "c.ts")),
+];
+
+const batchCapTest = (): void => {
+  it("skips a batch member over maxFileBytes and packs the rest", async () => {
+    const spawn = spawnFor();
+    const d = detector({ batch: true, maxFileBytes: 20, spawnImpl: spawn });
+    const results = await d.batching?.scanBatch(withOversized);
+    expect(results?.map((result) => result.status)).toEqual(["ok", "skipped", "ok"]);
+    expect(results?.[1]).toMatchObject({ reason: "pi-file-too-large" });
+    expect(spawn).toHaveBeenCalledTimes(1);
+    const stdin = (spawn.mock.results[0]?.value as FakeChild).stdinBuf.join("");
+    expect(stdin).not.toContain("я");
+  });
+};
+
 const envTest = (): void => {
   it("env: PI_CODING_AGENT_DIR points at the bundled slim profile", async () => {
     const spawn = vi.fn((_c: string, _a: readonly string[], o: { env: Record<string, string> }) => {
@@ -236,5 +257,6 @@ describe("pi.detector", () => {
   skillInvocationTest();
   domainsTest();
   batchDomainsTest();
+  batchCapTest();
   envTest();
 });

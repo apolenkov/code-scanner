@@ -71,6 +71,7 @@ interface BatchingInput {
   readonly context: PiMessageContext;
   readonly scanFile: PiBatchPorts["scanFile"];
   readonly version: string;
+  readonly maxFileBytes: number;
 }
 
 /** The batch capability of an opted-in detector: byte-level hints for
@@ -81,6 +82,7 @@ const createBatching = ({
   context,
   scanFile,
   version,
+  maxFileBytes,
 }: BatchingInput): DetectorBatching => ({
   maxItemBytes: PI_BATCH_MAX_ITEM_BYTES,
   maxBatchBytes: PI_BATCH_MAX_BATCH_BYTES,
@@ -97,6 +99,7 @@ const createBatching = ({
     },
     modelLimits: () => readPiModelLimits(context.profileDir, options.provider),
     version,
+    maxFileBytes,
   }),
 });
 
@@ -125,6 +128,6 @@ export const createPiDetector = (options: PiDetectorOptions): Detector => {
     id: PI_DETECTOR_ID,
     version,
     scan: scanFile,
-    ...(batch ? { batching: createBatching({ options, context, scanFile, version }) } : {}),
+    ...(batch ? { batching: createBatching({ options, context, scanFile, ...fileOptions }) } : {}),
   };
 };
