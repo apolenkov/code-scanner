@@ -6,6 +6,7 @@ multi-ecosystem-groups:
     schedule:
       interval: "cron"
       cronjob: "0 9 1,15 * *"
+    open-pull-requests-limit: 2
 
 updates:
   - package-ecosystem: "npm"
@@ -15,17 +16,8 @@ updates:
     schedule:
       interval: "cron"
       cronjob: "0 9 1,15 * *"
-    # One PR per group: minor/patch together, majors separately.
-    open-pull-requests-limit: 2
     cooldown:
       default-days: 7
-    groups:
-      minor-and-patch:
-        patterns: ["*"]
-        update-types: ["minor", "patch"]
-      major:
-        patterns: ["*"]
-        update-types: ["major"]
     ignore:
       # typescript-eslint requires TypeScript below 6.1
       - dependency-name: "typescript"
@@ -48,14 +40,5 @@ updates:
     schedule:
       interval: "cron"
       cronjob: "0 9 1,15 * *"
-    # One PR per group: minor/patch together, majors separately.
-    open-pull-requests-limit: 2
     cooldown:
       default-days: 7
-    groups:
-      minor-and-patch:
-        patterns: ["*"]
-        update-types: ["minor", "patch"]
-      major:
-        patterns: ["*"]
-        update-types: ["major"]
