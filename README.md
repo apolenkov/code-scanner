@@ -82,9 +82,10 @@ report directory; keep reports where access suits their content.
   the scale smoke test.
 - Mutation testing (Stryker) runs in `pnpm check:full` and in CI on manual
   dispatch (`gh workflow run mutation.yml`).
-- CodeQL (`gh workflow run codeql.yml`) and OpenSSF Scorecard
-  (`gh workflow run scorecard.yml`) run on manual dispatch in the public
-  repository.
+- OpenSSF Scorecard (`gh workflow run scorecard.yml`) runs on manual dispatch in
+  the public repository. The CodeQL workflow is disabled on GitHub and runs only
+  after it is enabled (`gh workflow enable codeql.yml`, then
+  `gh workflow run codeql.yml`).
 - Requirements live in [`openspec/specs`](openspec/specs), decisions with
   their measurements in [24 ADRs](docs/adr), the threat model in
   [SECURITY.md](SECURITY.md).
