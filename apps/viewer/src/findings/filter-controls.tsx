@@ -4,7 +4,7 @@ import type { FindingFilter, FindingSortBy, GroupBy, ReportData } from "../model
 import { distinct } from "../model/model.js";
 import type { SelectSpec } from "./filters.js";
 import { FilterBar, FilterSelect, FindingSortSelect, selectField } from "./filters.js";
-import { findingKindLabel, streamTag } from "./finding-labels.js";
+import { findingKindLabel, streamTag } from "./finding/finding-labels.js";
 import { GroupBySelect } from "./group-by.js";
 
 type Report = ReportData;

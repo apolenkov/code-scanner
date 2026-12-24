@@ -1,9 +1,9 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { DashboardApi } from "../../api/contract/dashboard-api.js";
-import { ApiError } from "../../api/http-api/http-api.js";
-import type { QueueTicket } from "../../api/types.js";
+import type { DashboardApi } from "../../../api/contract/dashboard-api.js";
+import { ApiError } from "../../../api/http-api/http-api.js";
+import type { QueueTicket } from "../../../api/types.js";
 import { useQueueTicket } from "./use-queue-ticket.js";
 
 const POLL_MS = 3000;

@@ -3,8 +3,8 @@ export { FileDrawer } from "./files/file-drawer.js";
 export { FilesTable } from "./files/files-table.js";
 export type { SelectSpec } from "./findings/filters.js";
 export { FilterBar, FilterSelect, FindingSortSelect, selectField } from "./findings/filters.js";
-export type { ExcerptMode } from "./findings/finding-details.js";
-export { excerptModeOf } from "./findings/finding-details.js";
+export type { ExcerptMode } from "./findings/finding/finding-details.js";
+export { excerptModeOf } from "./findings/finding/finding-details.js";
 export {
   detectorStreamLabel,
   findingCountLabel,
@@ -12,7 +12,7 @@ export {
   findingKindLabel,
   piStatusLabel,
   streamTag,
-} from "./findings/finding-labels.js";
+} from "./findings/finding/finding-labels.js";
 export { FindingsTable } from "./findings/findings-table.js";
 export * from "./model/model.js";
 export { isSafePiReason, piReasonLabel } from "./model/pi-reason.js";

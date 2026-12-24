@@ -18,7 +18,7 @@
     "typecheck": "tsc6 --noEmit -p tsconfig.json",
     "test": "TEST_MIN_EXECUTED=600 vitest run",
     "coverage": "TEST_MIN_EXECUTED=600 vitest run --coverage",
-    "mutation": "node ../core/node_modules/@stryker-mutator/core/bin/stryker.js run"
+    "mutation": "stryker run"
   },
   "knip": {
     "tags": [
@@ -30,6 +30,7 @@
     "tinypool": "catalog:"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "10.1.1",
     "@types/node": "catalog:",
     "fast-check": "catalog:"
   }

@@ -1,4 +1,4 @@
-import type { ScanStatus } from "../../api/types.js";
+import type { ScanStatus } from "../../../api/types.js";
 
 /** A stream counts as stalled after two minutes without progress. */
 const STALL_THRESHOLD_MS = 120_000;

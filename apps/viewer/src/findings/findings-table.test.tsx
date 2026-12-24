@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { FindingGroup } from "../model/model.js";
-import { detectorStreamLabel, findingEngineLabel } from "./finding-labels.js";
+import { detectorStreamLabel, findingEngineLabel } from "./finding/finding-labels.js";
 import { FindingsTable } from "./findings-table.js";
 
 const finding: Finding = {

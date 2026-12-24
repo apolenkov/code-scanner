@@ -1,4 +1,4 @@
-import type { GateDto, ScanStatus, StreamCoverage } from "../../api/types.js";
+import type { GateDto, ScanStatus, StreamCoverage } from "../../../api/types.js";
 import { settledOverall } from "./run-progress.js";
 
 /** Honest scan outcome from the scan status plus per-stream counters.

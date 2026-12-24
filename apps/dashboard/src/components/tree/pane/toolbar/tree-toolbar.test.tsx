@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { FailedTool, TreeFilter } from "../../../model/files/tree-visible.js";
+import type { FailedTool, TreeFilter } from "../../../../model/files/tree/tree-visible.js";
 import { TreeToolbar } from "./tree-toolbar.js";
 
 const testCase1 = (): void => {

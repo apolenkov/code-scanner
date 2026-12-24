@@ -2,8 +2,8 @@
  * a mini-bar while scanning, percent plus a full bar once done). Without
  * a usable plan the row keeps the plain "N checked" label. */
 
-import type { FileTreeNode } from "../../../model/files/file-tree.js";
-import { folderPercent } from "../../../model/files/folder-progress.js";
+import type { FileTreeNode } from "../../../model/files/tree/file-tree.js";
+import { folderPercent } from "../../../model/files/tree/folder-progress.js";
 
 const FULL_PERCENT = 100;
 

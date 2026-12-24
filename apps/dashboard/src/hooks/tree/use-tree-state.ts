@@ -5,9 +5,9 @@
 import type { Dispatch, SetStateAction } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import type { FileTreeNode } from "../../model/files/file-tree.js";
-import type { FailedTool, TreeFilter } from "../../model/files/tree-visible.js";
-import { problemPaths } from "../../model/files/tree-visible.js";
+import type { FileTreeNode } from "../../model/files/tree/file-tree.js";
+import type { FailedTool, TreeFilter } from "../../model/files/tree/tree-visible.js";
+import { problemPaths } from "../../model/files/tree/tree-visible.js";
 import { type SetOpen, useAncestorExpand, useShown } from "./use-tree-expand.js";
 
 /** Entries kept per scan; hard cap so a huge manual opening never

@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { ToolChips } from "../rows/tool-chips.js";
-import { TreeToolbar } from "./tree-toolbar.js";
+import { TreeToolbar } from "./toolbar/tree-toolbar.js";
 
 const testCase1 = (): void => {
   render(

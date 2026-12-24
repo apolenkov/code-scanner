@@ -1,8 +1,8 @@
 /** Toolbar over the tree open-state and the effective filter.
  * Split from tree-ready.tsx for the lint function budget. */
 
-import type { TreeState } from "../../../hooks/tree/use-tree-state.js";
-import type { FailedTool, TreeFilter } from "../../../model/files/tree-visible.js";
+import type { TreeState } from "../../../../hooks/tree/use-tree-state.js";
+import type { FailedTool, TreeFilter } from "../../../../model/files/tree/tree-visible.js";
 import { TreeToolbar } from "./tree-toolbar.js";
 
 interface LoadedToolbarProps {

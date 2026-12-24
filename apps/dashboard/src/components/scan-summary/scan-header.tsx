@@ -2,7 +2,7 @@ import { streamTag } from "@codescan/viewer";
 
 import type { ApiScanDetail } from "../../api/types.js";
 import { formatDayTime, pluralize } from "../../model/format.js";
-import { resolveRunOutcome } from "../../model/progress/run-outcome.js";
+import { resolveRunOutcome } from "../../model/progress/run/run-outcome.js";
 import { isResumableStatus } from "../../model/scan/scan-status.js";
 import { CopyPath } from "../copy-path/copy-path.js";
 import { OutcomeBadge } from "./badges.js";

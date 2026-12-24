@@ -8,9 +8,9 @@ import type { PanelState } from "../../hooks/scan-detail/use-running-panel.js";
 import type { StampedPhase } from "../../hooks/scan-detail/use-scan-progress.js";
 import type { ToolsSummary } from "../../model/progress/tools-summary.js";
 import { GateLanes } from "../gate-lanes/gate-lanes.js";
-import { PhaseLog } from "./phase-log.js";
+import { PhaseLog } from "./phases/phase-log.js";
 import { SummaryRow } from "./running-panel-summary.js";
-import { ToolsPanel } from "./tools-panel.js";
+import { ToolsPanel } from "./tools/tools-panel.js";
 
 interface TailToolsProps {
   readonly perStream: ApiScanDetail["coverage"];

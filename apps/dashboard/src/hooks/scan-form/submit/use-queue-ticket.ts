@@ -1,10 +1,10 @@
 import type { Dispatch, SetStateAction } from "react";
 import { useEffect, useEffectEvent, useState } from "react";
 
-import type { DashboardApi } from "../../api/contract/dashboard-api.js";
-import { isApiError } from "../../api/http-api/http-api.js";
-import type { QueueTicket } from "../../api/types.js";
-import { isAborted, waitForDelay } from "../common/poll-delay.js";
+import type { DashboardApi } from "../../../api/contract/dashboard-api.js";
+import { isApiError } from "../../../api/http-api/http-api.js";
+import type { QueueTicket } from "../../../api/types.js";
+import { isAborted, waitForDelay } from "../../common/poll-delay.js";
 
 /** Polls one queue ticket until it leaves the queue. Started tickets stop
  * the timer and report through `onStarted`; every other state is delivered

@@ -3,8 +3,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import type { StampedPhase } from "../../hooks/scan-detail/use-scan-progress.js";
-import { formatClock } from "../../model/format.js";
+import type { StampedPhase } from "../../../hooks/scan-detail/use-scan-progress.js";
+import { formatClock } from "../../../model/format.js";
 
 const VISIBLE_PHASES = 20;
 

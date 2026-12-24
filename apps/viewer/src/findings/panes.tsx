@@ -16,8 +16,8 @@ import {
 import { ReportCatalogSummary } from "../report/catalog-summary.js";
 import { readHash, useHashState } from "../report/hash-state.js";
 import { FindingsFilterBar } from "./filter-controls.js";
-import { excerptModeOf } from "./finding-details.js";
-import { findingCountLabel } from "./finding-labels.js";
+import { excerptModeOf } from "./finding/finding-details.js";
+import { findingCountLabel } from "./finding/finding-labels.js";
 import { FindingsTable } from "./findings-table.js";
 import { GROUP_VALUES } from "./group-by.js";
 

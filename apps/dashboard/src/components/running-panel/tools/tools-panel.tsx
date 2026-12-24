@@ -3,13 +3,13 @@
  * controls arrive with the gate contract — the reserved slot stays
  * empty until the server offers them. */
 
-import type { ApiFileRow, ApiScanDetail, ProgressDto } from "../../api/types.js";
-import { formatClock, formatCount } from "../../model/format.js";
+import type { ApiFileRow, ApiScanDetail, ProgressDto } from "../../../api/types.js";
+import { formatClock, formatCount } from "../../../model/format.js";
 import {
   summarizeTools,
   type ToolLane,
   type ToolsSummary,
-} from "../../model/progress/tools-summary.js";
+} from "../../../model/progress/tools-summary.js";
 import { OssSubtools } from "./tools-oss-subtools.js";
 
 interface ToolsPanelProps {

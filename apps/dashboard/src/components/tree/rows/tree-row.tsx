@@ -1,8 +1,8 @@
 /** One file-tree row: chevron, state glyph, highlightable name,
  * severity badges and the folder composition bar. */
 
-import type { FileTreeNode } from "../../../model/files/file-tree.js";
-import type { VisibleRow } from "../../../model/files/tree-visible.js";
+import type { FileTreeNode } from "../../../model/files/tree/file-tree.js";
+import type { VisibleRow } from "../../../model/files/tree/tree-visible.js";
 import { FileToolChips } from "./tool-chips.js";
 import { CompositionBar } from "./tree-composition-bar.js";
 import { FolderProgress } from "./tree-folder-progress.js";

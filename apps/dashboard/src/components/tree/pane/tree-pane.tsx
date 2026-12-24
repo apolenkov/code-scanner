@@ -3,8 +3,8 @@
  * through a deferred value so typing never blocks the list. */
 
 import type { TreeState } from "../../../hooks/tree/use-tree-state.js";
-import type { buildFileTree } from "../../../model/files/file-tree.js";
-import type { FailedTool, TreeFilter } from "../../../model/files/tree-visible.js";
+import type { buildFileTree } from "../../../model/files/tree/file-tree.js";
+import type { FailedTool, TreeFilter } from "../../../model/files/tree/tree-visible.js";
 import { useTreeModel } from "./tree-hooks.js";
 import { ReadyPane } from "./tree-ready.js";
 import { PaneError, PaneShell } from "./tree-shell.js";

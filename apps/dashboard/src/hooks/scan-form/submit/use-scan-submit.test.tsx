@@ -1,8 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { DashboardApi } from "../../api/contract/dashboard-api.js";
-import { makeDefaultUrlState } from "../../test-utils/fixtures.js";
+import type { DashboardApi } from "../../../api/contract/dashboard-api.js";
+import { makeDefaultUrlState } from "../../../test-utils/fixtures.js";
 import { useScanSubmit } from "./use-scan-submit.js";
 
 const depsFor = (api: DashboardApi) => ({

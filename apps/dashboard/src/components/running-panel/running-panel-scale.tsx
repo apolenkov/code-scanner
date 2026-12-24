@@ -5,10 +5,10 @@
 import type { ApiScanDetail, DoneDto, StopReason } from "../../api/types.js";
 import type { PanelState } from "../../hooks/scan-detail/use-running-panel.js";
 import { formatCount, formatEta } from "../../model/format.js";
-import type { EtaSample } from "../../model/progress/eta.js";
-import { estimateEta } from "../../model/progress/eta.js";
+import type { EtaSample } from "../../model/progress/run/eta.js";
+import { estimateEta } from "../../model/progress/run/eta.js";
 import type { ToolsSummary } from "../../model/progress/tools-summary.js";
-import { NightScale } from "./night-scale.js";
+import { NightScale } from "./phases/night-scale.js";
 
 /** Remaining time: hidden once settled, stale, or a tool needs attention. */
 interface LiveEtaInput {

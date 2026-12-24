@@ -1,5 +1,5 @@
 /** Synthetic show-next row for tree paging. */
-import { CHILD_LIMIT, type VisibleRow } from "../../../model/files/tree-visible.js";
+import { CHILD_LIMIT, type VisibleRow } from "../../../model/files/tree/tree-visible.js";
 import { rowKey } from "./tree-keys.js";
 
 const ROW_BUTTON_CLASSES =

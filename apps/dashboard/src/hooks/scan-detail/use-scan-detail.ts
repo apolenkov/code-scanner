@@ -9,7 +9,7 @@ import type { CatalogData, CatalogFiles } from "../catalog/use-catalog-resource.
 import { useCatalogResource } from "../catalog/use-catalog-resource.js";
 import { useResource } from "../common/use-resource.js";
 import type { NavMode } from "../common/use-url-state.js";
-import { useStopRequest } from "./use-stop-request.js";
+import { useStopRequest } from "./streams/use-stop-request.js";
 
 /** Data and actions behind the scan-detail view: scan + catalog + stream
  * options resources, the add-stream job bookkeeping and report export. */

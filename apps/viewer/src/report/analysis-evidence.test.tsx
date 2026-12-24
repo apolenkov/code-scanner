@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { FileDrawer } from "../files/file-drawer.js";
-import { FindingDetails } from "../findings/finding-details.js";
+import { FindingDetails } from "../findings/finding/finding-details.js";
 import type {
   PiCoverageSummary,
   PiProvenanceSummary,

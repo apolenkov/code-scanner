@@ -1,4 +1,4 @@
-import type { StreamCoverage } from "../../api/types.js";
+import type { StreamCoverage } from "../../../api/types.js";
 
 /** Settled files per stream and across streams. Settled means the
  * stream produced a verdict for the file: checked, skipped or error. */

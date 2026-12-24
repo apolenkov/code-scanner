@@ -1,7 +1,7 @@
 /** Tree glyph vocabulary and query highlighting. Colour is always
  * redundant — every glyph ships a screen-reader word. */
 
-import type { FileTreeNode, TreeWorst } from "../../../model/files/file-tree.js";
+import type { FileTreeNode, TreeWorst } from "../../../model/files/tree/file-tree.js";
 
 type GlyphKey = TreeWorst | "unchecked" | "scanning";
 

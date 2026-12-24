@@ -1,8 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { buildFileTree, toTreeEntries } from "../../model/files/file-tree.js";
-import { flattenVisible } from "../../model/files/tree-visible.js";
+import { buildFileTree, toTreeEntries } from "../../model/files/tree/file-tree.js";
+import { flattenVisible } from "../../model/files/tree/tree-visible.js";
 import { useTreeState } from "./use-tree-state.js";
 
 const testCase1 = (): void => {

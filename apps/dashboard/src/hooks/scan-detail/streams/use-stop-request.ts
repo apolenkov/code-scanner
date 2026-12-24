@@ -1,6 +1,6 @@
 import { useReducer } from "react";
 
-import type { DashboardApi } from "../../api/contract/dashboard-api.js";
+import type { DashboardApi } from "../../../api/contract/dashboard-api.js";
 
 const toError = (value: unknown): Error =>
   value instanceof Error ? value : new Error(String(value));

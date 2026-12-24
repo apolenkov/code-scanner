@@ -1,7 +1,7 @@
 /** File-tree toolbar: collapse/expand/problems, the open counter,
  * the All/Problems/Errors/Skipped filter and the tree search field. */
 
-import type { FailedTool, TreeFilter } from "../../../model/files/tree-visible.js";
+import type { FailedTool, TreeFilter } from "../../../../model/files/tree/tree-visible.js";
 
 const FILTERS: readonly {
   readonly value: TreeFilter;

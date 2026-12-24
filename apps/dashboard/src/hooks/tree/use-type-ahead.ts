@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 
 import { rowKey } from "../../components/tree/rows/tree-keys.js";
-import type { VisibleRow } from "../../model/files/tree-visible.js";
+import type { VisibleRow } from "../../model/files/tree/tree-visible.js";
 
 /** Keystrokes merge into one needle while they arrive within this pause. */
 const TYPE_AHEAD_RESET_MS = 500;

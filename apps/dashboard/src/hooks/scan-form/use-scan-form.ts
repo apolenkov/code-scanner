@@ -3,11 +3,11 @@ import { useState } from "react";
 import type { StreamOption } from "../../api/types.js";
 import { splitSelection, startHint, submitDisabled } from "../../model/scan/scan-request.js";
 import type { UrlState } from "../../model/url-state.js";
+import { useScanSubmit } from "./submit/use-scan-submit.js";
 import type { DriftState } from "./use-drift-ack.js";
 import { driftState, useDriftAcknowledgment } from "./use-drift-ack.js";
 import { useResumePrefill } from "./use-resume-prefill.js";
 import { useScanResources } from "./use-scan-resources.js";
-import { useScanSubmit } from "./use-scan-submit.js";
 import { useStreamDefaults } from "./use-stream-defaults.js";
 import { useStreamSelection } from "./use-stream-selection.js";
 

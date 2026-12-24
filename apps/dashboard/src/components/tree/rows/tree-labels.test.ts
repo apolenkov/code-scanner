@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildFileTree, toTreeEntries } from "../../../model/files/file-tree.js";
+import { buildFileTree, toTreeEntries } from "../../../model/files/tree/file-tree.js";
 import { glyphFor, splitHighlight, TREE_GLYPHS } from "./tree-labels.js";
 
 const testCase1 = (): void => {

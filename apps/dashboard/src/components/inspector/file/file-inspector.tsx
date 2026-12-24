@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { DashboardApi } from "../../../api/contract/dashboard-api.js";
 import type { ApiFileRow, ContextResponse } from "../../../api/types.js";
 import type { ContextSession } from "../../../hooks/catalog/use-finding-context.js";
-import type { FileTreeNode } from "../../../model/files/file-tree.js";
+import type { FileTreeNode } from "../../../model/files/tree/file-tree.js";
 import type { FindingContextDeps } from "../context/context-part.js";
 import { FileHeader } from "./file-header.js";
 import { FindingCard } from "./finding-card.js";

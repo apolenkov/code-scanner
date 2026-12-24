@@ -1,5 +1,9 @@
 // Per-stream coverage list and stream tag shared across reports.
-import { BUILTIN_STREAMS, detectorStreamLabel, streamTag } from "../findings/finding-labels.js";
+import {
+  BUILTIN_STREAMS,
+  detectorStreamLabel,
+  streamTag,
+} from "../findings/finding/finding-labels.js";
 import { isSafePiReason, piReasonLabel } from "../model/pi-reason.js";
 import type { CoverageByStream, ViewerFile } from "../model/report-data.js";
 

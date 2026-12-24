@@ -5,14 +5,14 @@ import { useDeferredValue, useMemo } from "react";
 
 import type { TreeState } from "../../../hooks/tree/use-tree-state.js";
 import { useTreeState } from "../../../hooks/tree/use-tree-state.js";
-import { buildFileTree, toTreeEntries } from "../../../model/files/file-tree.js";
-import { countPlannedByFolder } from "../../../model/files/folder-progress.js";
-import type { VisibleRow } from "../../../model/files/tree-visible.js";
+import { buildFileTree, toTreeEntries } from "../../../model/files/tree/file-tree.js";
+import { countPlannedByFolder } from "../../../model/files/tree/folder-progress.js";
+import type { VisibleRow } from "../../../model/files/tree/tree-visible.js";
 import {
   type FailedTool,
   flattenVisible,
   type TreeFilter,
-} from "../../../model/files/tree-visible.js";
+} from "../../../model/files/tree/tree-visible.js";
 
 type Findings = readonly {
   readonly paths: readonly string[];

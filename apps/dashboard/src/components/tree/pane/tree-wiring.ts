@@ -5,7 +5,7 @@ import { useCallback, useEffect, useReducer, useRef } from "react";
 
 import { useTreeKeyboard } from "../../../hooks/tree/use-tree-keyboard.js";
 import type { TreeState } from "../../../hooks/tree/use-tree-state.js";
-import type { VisibleRow } from "../../../model/files/tree-visible.js";
+import type { VisibleRow } from "../../../model/files/tree/tree-visible.js";
 import { rowKey } from "../rows/tree-keys.js";
 import { useSelectedSync } from "./tree-selected-sync.js";
 

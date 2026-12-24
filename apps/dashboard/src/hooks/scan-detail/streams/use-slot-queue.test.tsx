@@ -1,8 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { DashboardApi } from "../../api/contract/dashboard-api.js";
-import type { QueueSnapshot } from "../../api/types.js";
+import type { DashboardApi } from "../../../api/contract/dashboard-api.js";
+import type { QueueSnapshot } from "../../../api/types.js";
 import { useSlotQueue } from "./use-slot-queue.js";
 
 const POLL_MS = 10_000;

@@ -1,5 +1,5 @@
-import type { ScanStatus, StopReason } from "../../api/types.js";
-import { formatClock, formatCount, formatPercent, pluralize } from "../../model/format.js";
+import type { ScanStatus, StopReason } from "../../../api/types.js";
+import { formatClock, formatCount, formatPercent, pluralize } from "../../../model/format.js";
 
 /** The night scale — the primary visual progress indicator. The progress bar is a
  * time axis: left edge = scan start, right edge = the deadline or an open

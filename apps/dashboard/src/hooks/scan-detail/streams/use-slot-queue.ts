@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 
-import type { DashboardApi } from "../../api/contract/dashboard-api.js";
-import type { QueueSnapshot } from "../../api/types.js";
-import { isAborted, waitForDelay } from "../common/poll-delay.js";
+import type { DashboardApi } from "../../../api/contract/dashboard-api.js";
+import type { QueueSnapshot } from "../../../api/types.js";
+import { isAborted, waitForDelay } from "../../common/poll-delay.js";
 
 /** Queue snapshot behind the header slot chip: one `GET /api/queue`
  * on mount, then a self-scheduling re-read. A slow response never stacks

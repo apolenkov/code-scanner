@@ -1,6 +1,6 @@
 /** Folder file composition: flex segments, text label for screen readers. */
 
-import type { FileTreeNode } from "../../../model/files/file-tree.js";
+import type { FileTreeNode } from "../../../model/files/tree/file-tree.js";
 
 interface BarSegment {
   readonly count: number;

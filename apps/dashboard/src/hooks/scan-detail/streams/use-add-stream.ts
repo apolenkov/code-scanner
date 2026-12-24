@@ -1,10 +1,15 @@
 import type { Dispatch, RefObject } from "react";
 import { useCallback, useEffect, useReducer, useRef } from "react";
 
-import type { DashboardApi } from "../../api/contract/dashboard-api.js";
-import { isApiError } from "../../api/http-api/http-api.js";
-import type { AddStreamRequest, ApiScanDetail, DriftInfo, StreamOption } from "../../api/types.js";
-import { hasDrift } from "../../model/scan/scan-request.js";
+import type { DashboardApi } from "../../../api/contract/dashboard-api.js";
+import { isApiError } from "../../../api/http-api/http-api.js";
+import type {
+  AddStreamRequest,
+  ApiScanDetail,
+  DriftInfo,
+  StreamOption,
+} from "../../../api/types.js";
+import { hasDrift } from "../../../model/scan/scan-request.js";
 
 /** Add-stream flow with drift confirmation: pick a missing stream → see the
  * worktree drift (HEAD then vs now, changed files) → an explicit second

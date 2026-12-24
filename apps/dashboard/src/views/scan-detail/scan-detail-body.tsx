@@ -12,7 +12,7 @@ import type { NavMode } from "../../hooks/common/use-url-state.js";
 import type { ScanDetail } from "../../hooks/scan-detail/use-scan-detail.js";
 import type { OpenStream } from "../../hooks/scan-detail/use-scan-progress.js";
 import { groupSpots } from "../../model/errors/spot-groups.js";
-import type { TreeFilter } from "../../model/files/tree-visible.js";
+import type { TreeFilter } from "../../model/files/tree/tree-visible.js";
 import type { UrlState } from "../../model/url-state.js";
 import {
   AddStreamLayer,

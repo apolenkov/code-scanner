@@ -75,7 +75,7 @@ detectorVersion}` — **без** id/detectors/severity/paths: их ставит
    `packages/core/src/infrastructure/config-file/config-file-parse.ts`;
 4. `apps/cli/src/ui/contract/dto.ts` — подпись в каталоге потоков
    (`defaultStreamOptions`); иначе поток подпишется как `pi agent`;
-5. `apps/viewer/src/findings/finding-labels.ts` — `BUILTIN_STREAMS`; иначе поток
+5. `apps/viewer/src/findings/finding/finding-labels.ts` — `BUILTIN_STREAMS`; иначе поток
    отобразится как пользовательский;
 6. ветки по `detector.id` в `packages/core/src/application/`
    (`detector-outcome`, `scan-progress`, `scan-stream-resume` и др.) —

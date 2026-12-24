@@ -5,7 +5,7 @@
 import { useEffect, useReducer } from "react";
 
 import type { TreeState } from "../../../hooks/tree/use-tree-state.js";
-import type { VisibleRow } from "../../../model/files/tree-visible.js";
+import type { VisibleRow } from "../../../model/files/tree/tree-visible.js";
 
 /** Keyboard focus follows selection changes only: a live catalog tick
  * must not drag the roving tabindex back onto the selected row while

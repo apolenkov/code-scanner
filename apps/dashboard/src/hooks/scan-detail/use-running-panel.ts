@@ -19,10 +19,10 @@ import {
   type ToolsSummary,
 } from "../../model/progress/tools-summary.js";
 import { useNow } from "../common/use-now.js";
+import type { StopRequest } from "./streams/use-stop-request.js";
 import { useJobBaseline } from "./use-job-baseline.js";
 import type { OpenStream } from "./use-scan-progress.js";
 import { useScanProgress } from "./use-scan-progress.js";
-import type { StopRequest } from "./use-stop-request.js";
 
 type LiveProgress = ProgressDto;
 

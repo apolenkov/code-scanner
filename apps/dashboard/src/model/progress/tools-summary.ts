@@ -9,8 +9,8 @@ import { errorStreamOf, errorWordsFor } from "../errors/error-words.js";
 import { streamLabel } from "../scan/stream-labels.js";
 import { hasPendingGateWork, orderGateStreams } from "./gate-lanes.js";
 import { type LaneStatus, laneStatusOf } from "./lane-state.js";
-import { settledForStream, settledOverall } from "./run-progress.js";
-import { stalledStreams } from "./stall.js";
+import { settledForStream, settledOverall } from "./run/run-progress.js";
+import { stalledStreams } from "./run/stall.js";
 
 /** One tool row: counters, counter-read state, plain-word reason. */
 

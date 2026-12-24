@@ -65,7 +65,7 @@ export const overrideConfig: Linter.Config[] = [
   },
   {
     files: [
-      "apps/dashboard/src/components/running-panel/phase-log.tsx",
+      "apps/dashboard/src/components/running-panel/phases/phase-log.tsx",
       "apps/viewer/src/findings/findings-table.tsx",
     ],
     // Keyboard users need focus on these scrollable regions to scroll them.

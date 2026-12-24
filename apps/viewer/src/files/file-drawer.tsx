@@ -1,8 +1,8 @@
 // Per-file details drawer shared by the portable report and dashboard.
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import type { ExcerptMode } from "../findings/finding-details.js";
-import { piStatusLabel } from "../findings/finding-labels.js";
+import type { ExcerptMode } from "../findings/finding/finding-details.js";
+import { piStatusLabel } from "../findings/finding/finding-labels.js";
 import { FindingsTable } from "../findings/findings-table.js";
 import type { ViewerFile, ViewerFinding } from "../model/model.js";
 import { piReasonLabel } from "../model/pi-reason.js";

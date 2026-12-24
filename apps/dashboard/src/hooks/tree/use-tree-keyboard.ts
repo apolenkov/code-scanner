@@ -3,7 +3,7 @@
  * the pane's element registry. */
 
 import { rowKey } from "../../components/tree/rows/tree-keys.js";
-import type { VisibleRow } from "../../model/files/tree-visible.js";
+import type { VisibleRow } from "../../model/files/tree/tree-visible.js";
 import { type TypeAhead, useTypeAhead } from "./use-type-ahead.js";
 
 interface TreeKeyboardDeps {

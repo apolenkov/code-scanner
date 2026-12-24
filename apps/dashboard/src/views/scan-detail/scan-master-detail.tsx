@@ -11,7 +11,7 @@ import { TreePane } from "../../components/tree/pane/tree-pane.js";
 import { useResource } from "../../hooks/common/use-resource.js";
 import type { NavMode } from "../../hooks/common/use-url-state.js";
 import type { ScanDetail } from "../../hooks/scan-detail/use-scan-detail.js";
-import type { TreeFilter } from "../../model/files/tree-visible.js";
+import type { TreeFilter } from "../../model/files/tree/tree-visible.js";
 import type { UrlState } from "../../model/url-state.js";
 
 interface MasterDetailProps {

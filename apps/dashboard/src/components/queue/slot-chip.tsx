@@ -2,8 +2,8 @@ import type { MouseEvent } from "react";
 
 import type { DashboardApi } from "../../api/contract/dashboard-api.js";
 import type { QueueActive } from "../../api/types.js";
+import { useSlotQueue } from "../../hooks/scan-detail/streams/use-slot-queue.js";
 import { useScanProgress } from "../../hooks/scan-detail/use-scan-progress.js";
-import { useSlotQueue } from "../../hooks/scan-detail/use-slot-queue.js";
 import { formatPercent } from "../../model/format.js";
 
 /** Busy-slot chip in the header: the active scan with its live percent

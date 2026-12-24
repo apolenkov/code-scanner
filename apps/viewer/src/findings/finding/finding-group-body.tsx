@@ -1,9 +1,9 @@
 // One group body: optional header row plus one row per finding.
 /** One group body: optional header row plus one row per finding. */
 
-import type { ViewerFinding } from "../model/model.js";
-import type { FindingGroup, GroupBy } from "../model/model.js";
-import { VerdictBadge } from "../report/severity-badge.js";
+import type { ViewerFinding } from "../../model/model.js";
+import type { FindingGroup, GroupBy } from "../../model/model.js";
+import { VerdictBadge } from "../../report/severity-badge.js";
 import type { ExcerptMode } from "./finding-details.js";
 import { findingCountLabel, findingKindLabel, piStatusLabel, streamTag } from "./finding-labels.js";
 import { FindingRow } from "./finding-row.js";

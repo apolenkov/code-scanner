@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import type { SelectSpec } from "../findings/filters.js";
 import { FilterBar, FilterSelect, selectField } from "../findings/filters.js";
-import { excerptModeOf } from "../findings/finding-details.js";
+import { excerptModeOf } from "../findings/finding/finding-details.js";
 import type { FileFilter, ReportData, ViewerFile } from "../model/model.js";
 import {
   ALL_FILES,

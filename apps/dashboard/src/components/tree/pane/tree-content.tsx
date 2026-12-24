@@ -4,8 +4,8 @@
  * typing or scrolling. */
 
 import type { TreeState } from "../../../hooks/tree/use-tree-state.js";
-import type { buildFileTree } from "../../../model/files/file-tree.js";
-import type { FailedTool, TreeFilter } from "../../../model/files/tree-visible.js";
+import type { buildFileTree } from "../../../model/files/tree/file-tree.js";
+import type { FailedTool, TreeFilter } from "../../../model/files/tree/tree-visible.js";
 import { TreeBody } from "./tree-body.js";
 import { useVisibleRows } from "./tree-hooks.js";
 

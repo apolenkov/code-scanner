@@ -1,5 +1,5 @@
 import type { ScanStatus } from "../../api/types.js";
-import type { RunOutcome } from "../../model/progress/run-outcome.js";
+import type { RunOutcome } from "../../model/progress/run/run-outcome.js";
 
 /** Scan-status badges. Severity badges (viewer) are square-cornered; status
  * badges are round pills with a state glyph, so a scan status is never

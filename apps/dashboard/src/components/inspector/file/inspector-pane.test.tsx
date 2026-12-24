@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { DashboardApi } from "../../../api/contract/dashboard-api.js";
-import { buildFileTree } from "../../../model/files/file-tree.js";
+import { buildFileTree } from "../../../model/files/tree/file-tree.js";
 import { InspectorPane } from "./inspector-pane.js";
 
 const testCase1 = (): void => {

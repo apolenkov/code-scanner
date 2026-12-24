@@ -1,5 +1,5 @@
 // File table with verdicts, directories and optional Pi status.
-import { piStatusLabel } from "../findings/finding-labels.js";
+import { piStatusLabel } from "../findings/finding/finding-labels.js";
 import type { ViewerFile } from "../model/model.js";
 import { directoryOf } from "../model/model.js";
 import { VerdictBadge } from "../report/severity-badge.js";

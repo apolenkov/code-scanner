@@ -2,7 +2,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import type { ViewerFinding } from "../model/model.js";
+import type { ViewerFinding } from "../../model/model.js";
 import { FindingRow } from "./finding-row.js";
 
 const finding: ViewerFinding = {

@@ -1,23 +1,23 @@
 import { useState } from "react";
 
-import type { CreateScanResult, DashboardApi } from "../../api/contract/dashboard-api.js";
-import { isQueuedScan } from "../../api/contract/dashboard-api.js";
-import { isApiError } from "../../api/http-api/http-api.js";
-import type { CreateScanRequest, QueueTicket, StreamOption } from "../../api/types.js";
-import type { FormError } from "../../model/errors/form-error.js";
+import type { CreateScanResult, DashboardApi } from "../../../api/contract/dashboard-api.js";
+import { isQueuedScan } from "../../../api/contract/dashboard-api.js";
+import { isApiError } from "../../../api/http-api/http-api.js";
+import type { CreateScanRequest, QueueTicket, StreamOption } from "../../../api/types.js";
+import type { FormError } from "../../../model/errors/form-error.js";
 import {
   availableOssTools,
   scanFormError,
   scanRequestFor,
   splitSelection,
-} from "../../model/scan/scan-request.js";
-import type { UrlState } from "../../model/url-state.js";
-import { LEFT_NEW_SCAN } from "../../model/url-state.js";
-import type { NavMode } from "../common/use-url-state.js";
-import type { DriftState } from "./use-drift-ack.js";
+} from "../../../model/scan/scan-request.js";
+import type { UrlState } from "../../../model/url-state.js";
+import { LEFT_NEW_SCAN } from "../../../model/url-state.js";
+import type { NavMode } from "../../common/use-url-state.js";
+import type { DriftState } from "../use-drift-ack.js";
+import { useUndoOffer } from "../use-undo-offer.js";
 import { useQueueTicket } from "./use-queue-ticket.js";
 import { useScanPost } from "./use-scan-post.js";
-import { useUndoOffer } from "./use-undo-offer.js";
 
 /** Submit flow of the new-scan view: validation, the honest POST, and the
  * queue wait that follows a 202 ticket. A queued scan stays on the form

@@ -4,8 +4,8 @@
 
 import { type Dispatch, type SetStateAction, useCallback, useState } from "react";
 
-import type { FileTreeNode } from "../../model/files/file-tree.js";
-import { CHILD_LIMIT } from "../../model/files/tree-visible.js";
+import type { FileTreeNode } from "../../model/files/tree/file-tree.js";
+import { CHILD_LIMIT } from "../../model/files/tree/tree-visible.js";
 
 export type SetOpen = Dispatch<SetStateAction<ReadonlySet<string>>>;
 

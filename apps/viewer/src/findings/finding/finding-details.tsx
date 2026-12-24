@@ -1,7 +1,7 @@
 // Expandable finding details with provenance, streams and Pi reviews.
-import type { ViewerFinding } from "../model/model.js";
-import { piReviewReasonLabel } from "../model/pi-reason.js";
-import { StreamTag } from "../report/engine-coverage.js";
+import type { ViewerFinding } from "../../model/model.js";
+import { piReviewReasonLabel } from "../../model/pi-reason.js";
+import { StreamTag } from "../../report/engine-coverage.js";
 import { detectorStreamLabel, findingEngineLabel, findingKindLabel } from "./finding-labels.js";
 
 const UNKNOWN_SOURCE = "Unknown (not recorded)";

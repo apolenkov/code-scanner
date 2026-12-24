@@ -1,7 +1,7 @@
 /** The ARIA tree itself: flat rows, keyboard, roving tabindex. */
 
 import type { TreeState } from "../../../hooks/tree/use-tree-state.js";
-import type { VisibleRow } from "../../../model/files/tree-visible.js";
+import type { VisibleRow } from "../../../model/files/tree/tree-visible.js";
 import { rowKey } from "../rows/tree-keys.js";
 import { TreeRow } from "../rows/tree-row.js";
 import { useBodyWiring } from "./tree-wiring.js";

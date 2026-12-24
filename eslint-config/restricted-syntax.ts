@@ -118,6 +118,8 @@ export const relativeDetectorTypeRestriction = {
 export const importExpressionConfig: Linter.Config[] = [
   ...restrictSyntax({
     files: ["packages/detectors/**/*.{ts,tsx}"],
+    // Vitest loads its settings only by their default export.
+    ignores: ["packages/detectors/vitest.mutation.config.ts"],
     restrictions: [relativeDetectorTypeRestriction],
   }),
   // The normal and guard passes both disable inline configuration, so the

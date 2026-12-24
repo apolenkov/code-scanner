@@ -1,6 +1,6 @@
-import type { ApiFileRow } from "../../api/types.js";
-import { formatCount } from "../../model/format.js";
-import type { ToolLane } from "../../model/progress/tools-summary.js";
+import type { ApiFileRow } from "../../../api/types.js";
+import { formatCount } from "../../../model/format.js";
+import type { ToolLane } from "../../../model/progress/tools-summary.js";
 
 const toolCounts = (
   fileRows: readonly ApiFileRow[] | undefined,

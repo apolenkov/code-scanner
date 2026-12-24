@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { formatCount } from "../../model/format.js";
+import { formatCount } from "../../../model/format.js";
 import { NightScale } from "./night-scale.js";
 
 const testCase1 = (): void => {

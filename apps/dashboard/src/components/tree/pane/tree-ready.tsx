@@ -2,12 +2,12 @@
  * tree-pane.tsx to stay in lint budget. */
 
 import type { TreeState } from "../../../hooks/tree/use-tree-state.js";
-import type { buildFileTree } from "../../../model/files/file-tree.js";
-import type { FailedTool, TreeFilter } from "../../../model/files/tree-visible.js";
+import type { buildFileTree } from "../../../model/files/tree/file-tree.js";
+import type { FailedTool, TreeFilter } from "../../../model/files/tree/tree-visible.js";
 import { TreeLegend } from "../rows/tree-legend.js";
+import { LoadedToolbar } from "./toolbar/tree-loaded-toolbar.js";
 import { TreeContent } from "./tree-content.js";
 import { usePaneFilters, useReadyExtras } from "./tree-hooks.js";
-import { LoadedToolbar } from "./tree-loaded-toolbar.js";
 import { PaneShell } from "./tree-shell.js";
 
 interface LoadedPaneProps {

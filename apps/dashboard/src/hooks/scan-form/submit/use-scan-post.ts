@@ -1,13 +1,13 @@
 import { useState } from "react";
 
-import type { CreateScanResult, DashboardApi } from "../../api/contract/dashboard-api.js";
-import type { CreateScanRequest } from "../../api/types.js";
-import type { FormError } from "../../model/errors/form-error.js";
+import type { CreateScanResult, DashboardApi } from "../../../api/contract/dashboard-api.js";
+import type { CreateScanRequest } from "../../../api/types.js";
+import type { FormError } from "../../../model/errors/form-error.js";
 import {
   serverErrorCode,
   serverErrorField,
   serverErrorIssues,
-} from "../../model/errors/form-error.js";
+} from "../../../model/errors/form-error.js";
 
 /** The scan POST with its busy flag and error state. Returns null on a
  * transport error or a re-entrant call — the error (if any) is already

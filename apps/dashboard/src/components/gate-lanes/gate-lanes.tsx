@@ -15,7 +15,7 @@ import {
   hasPendingGateWork,
   orderGateStreams,
 } from "../../model/progress/gate-lanes.js";
-import { stalledStreams } from "../../model/progress/stall.js";
+import { stalledStreams } from "../../model/progress/run/stall.js";
 import { FinishBlock, GateRow } from "./gate-row.js";
 
 interface GateLanesProps {

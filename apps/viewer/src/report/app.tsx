@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 
 import { FilesPane } from "../files/files-pane.js";
-import { findingCountLabel } from "../findings/finding-labels.js";
+import { findingCountLabel } from "../findings/finding/finding-labels.js";
 import { FindingsPane } from "../findings/panes.js";
 import type { ViewerFile } from "../model/model.js";
 import { loadReport } from "../model/model.js";

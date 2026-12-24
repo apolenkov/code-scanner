@@ -2,9 +2,9 @@
 // Split from findings-table.tsx so the table module stays focused on grouping,
 // headers and the empty state.
 
-import type { ViewerFinding } from "../model/model.js";
-import { StreamTag } from "../report/engine-coverage.js";
-import { SeverityBadge } from "../report/severity-badge.js";
+import type { ViewerFinding } from "../../model/model.js";
+import { StreamTag } from "../../report/engine-coverage.js";
+import { SeverityBadge } from "../../report/severity-badge.js";
 import type { ExcerptMode } from "./finding-details.js";
 import { FindingDetails } from "./finding-details.js";
 import { findingEngineLabel, findingKindLabel } from "./finding-labels.js";

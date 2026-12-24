@@ -1,8 +1,8 @@
 // Findings table with grouping, captions and keyboard-accessible details.
 import type { FindingGroup, GroupBy, ViewerFinding } from "../model/model.js";
 import { EmptyBody } from "./empty-body.js";
-import type { ExcerptMode } from "./finding-details.js";
-import { GroupBody } from "./finding-group-body.js";
+import type { ExcerptMode } from "./finding/finding-details.js";
+import { GroupBody } from "./finding/finding-group-body.js";
 
 const EXCERPT_LABELS: Readonly<Record<ExcerptMode, string>> = {
   masked: "Masked Excerpt",

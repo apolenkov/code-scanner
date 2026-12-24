@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import type { ApiFileRow } from "../../api/types.js";
+import type { ApiFileRow } from "../../../api/types.js";
 import { ToolsPanel } from "./tools-panel.js";
 
 const testCase1 = (): void => {

@@ -4,8 +4,8 @@ import type { DashboardApi } from "../../api/contract/dashboard-api.js";
 import { isTerminalStatus } from "../../api/contract/dashboard-api.js";
 import { asDone, asProgress } from "../../api/http-api/sse-guards.js";
 import type { ApiScanDetail, DoneDto, PhaseEntry, ProgressDto } from "../../api/types.js";
-import type { EtaSample } from "../../model/progress/eta.js";
-import { pushEtaSample } from "../../model/progress/eta.js";
+import type { EtaSample } from "../../model/progress/run/eta.js";
+import { pushEtaSample } from "../../model/progress/run/eta.js";
 import { isAborted, waitForDelay } from "../common/poll-delay.js";
 
 /** Live progress channel for one scan: SSE on /api/scans/:id/progress, with a

@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 import type { DashboardApi } from "../../../api/contract/dashboard-api.js";
 import type { ApiFileRow } from "../../../api/types.js";
-import type { FileTreeNode } from "../../../model/files/file-tree.js";
+import type { FileTreeNode } from "../../../model/files/tree/file-tree.js";
 import { ModalFrame } from "../../modal/modal-frame.js";
 import type { FileInspectorBase } from "./file-inspector.js";
 import { FileInspector } from "./file-inspector.js";

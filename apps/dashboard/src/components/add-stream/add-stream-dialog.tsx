@@ -1,5 +1,5 @@
-import type { AddStreamDeps } from "../../hooks/scan-detail/use-add-stream.js";
-import { useAddStream } from "../../hooks/scan-detail/use-add-stream.js";
+import type { AddStreamDeps } from "../../hooks/scan-detail/streams/use-add-stream.js";
+import { useAddStream } from "../../hooks/scan-detail/streams/use-add-stream.js";
 import { ModalFrame } from "../modal/modal-frame.js";
 import { DialogBody } from "./add-stream-sections.js";
 
