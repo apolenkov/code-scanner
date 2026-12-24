@@ -357,7 +357,7 @@ const secretShapesTest = (): void => {
     ];
     const sources = recallSources();
     expect(sources.length).toBeGreaterThanOrEqual(20);
-    expect(sources).toContain(join("recall-archive", "recall-bank.fixture.ts"));
+    expect(sources).toContain(join("recall-bank", "recall-bank.fixture.ts"));
     sources.forEach((name) => {
       const text = readFileSync(join(HERE, name), "utf8");
       shapes.forEach((shape) => {
