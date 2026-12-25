@@ -1,7 +1,6 @@
 import { execFileSync } from "node:child_process";
 import {
   accessSync,
-  chmodSync,
   constants,
   existsSync,
   lstatSync,
@@ -178,24 +177,23 @@ describe("stageTrackedGitleaksFiles collision with a staged directory", () => {
 });
 
 describe("stageTrackedGitleaksFiles staging directory permission errors", () => {
-  it.skipIf(process.getuid?.() === 0)(
-    "an EACCES while creating the staging directory still fails the stream, it is not a collision",
-    async () => {
-      const repo = makeRoot();
-      const workspace = makeRoot();
-      const scanRoot = join(workspace, "source");
-      mkdirSync(scanRoot);
-      writeFile(repo, "d/x.txt", "synthetic\n");
-      chmodSync(scanRoot, 0o500);
-      try {
-        await expect(
-          stage(repo, scanRoot, new Set(["d/x.txt"]), MAX_FILE_BYTES),
-        ).rejects.toMatchObject({ code: "EACCES" });
-      } finally {
-        chmodSync(scanRoot, 0o700);
-      }
-    },
-  );
+  it("an EACCES while creating the staging directory still fails the stream, it is not a collision", async () => {
+    const repo = makeRoot();
+    const workspace = makeRoot();
+    const scanRoot = join(workspace, "source");
+    mkdirSync(scanRoot);
+    writeFile(repo, "d/x.txt", "synthetic\n");
+    // The seam raises EACCES instead of chmod 0o500: root and Windows ignore
+    // the mode, and the stream must fail on every host.
+    fsMock.setEaccesMkdir(true);
+    try {
+      await expect(
+        stage(repo, scanRoot, new Set(["d/x.txt"]), MAX_FILE_BYTES),
+      ).rejects.toMatchObject({ code: "EACCES" });
+    } finally {
+      fsMock.setEaccesMkdir(false);
+    }
+  });
 });
 
 describe("stageTrackedGitleaksFiles traversal and symlink skipping", () => {

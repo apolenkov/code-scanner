@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import type { IncomingMessage } from "node:http";
 import { request } from "node:http";
@@ -143,25 +142,23 @@ describe("serveReport — viewer responses", () => {
     await expectHeadViewerHeaders(port);
   });
 
-  // The viewer dist exists in lanes that build it (cli test builds it
-  // first); other lanes skip rather than pass vacuously.
-  it.runIf(existsSync(BUILT_VIEWER))(
-    "serves the built viewer document under its CSP with intact bytes",
-    async () => {
-      const built = await readFile(BUILT_VIEWER, "utf8");
-      // The CSP only works because the bundle is self-contained: every
-      // script/style is inline — no external src/href/resource fetches.
-      expect(built).not.toMatch(/<script[^>]*\ssrc=/);
-      expect(built).not.toMatch(/<link\b/);
-      expect(built).not.toMatch(/<img[^>]*\ssrc=(?!["']?data:)/);
-      const { url } = await setup();
-      await writeFile(join(dir.get(), "viewer.html"), built);
-      const res = await fetch(`${url}viewer.html`);
-      expect(res.status).toBe(200);
-      expect(res.headers.get("content-security-policy")).toBe(VIEWER_CSP);
-      expect(await res.text()).toBe(built);
-    },
-  );
+  // The cli test script builds the viewer before vitest starts. Without that
+  // build this test fails — it checks the real built document, and there is
+  // no substitute worth skipping for; run the build first.
+  it("serves the built viewer document under its CSP with intact bytes", async () => {
+    const built = await readFile(BUILT_VIEWER, "utf8");
+    // The CSP only works because the bundle is self-contained: every
+    // script/style is inline — no external src/href/resource fetches.
+    expect(built).not.toMatch(/<script[^>]*\ssrc=/);
+    expect(built).not.toMatch(/<link\b/);
+    expect(built).not.toMatch(/<img[^>]*\ssrc=(?!["']?data:)/);
+    const { url } = await setup();
+    await writeFile(join(dir.get(), "viewer.html"), built);
+    const res = await fetch(`${url}viewer.html`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-security-policy")).toBe(VIEWER_CSP);
+    expect(await res.text()).toBe(built);
+  });
 });
 
 describe("serveReport — binding and startup", () => {

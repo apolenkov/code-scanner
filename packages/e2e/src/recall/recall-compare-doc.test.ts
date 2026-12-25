@@ -29,6 +29,6 @@ describe("docs/evidence/scanner-comparison.md", () => {
   });
 
   it("states its limits", () => {
-    expect(page).toContain("## Ограничения");
+    expect(page).toContain("## Limitations");
   });
 });

@@ -49,7 +49,7 @@
     "docs:diagrams": "node tools/docs/docs-diagrams.ts",
     "demo": "pnpm build && pnpm exec tsx tools/demo/demo.ts full",
     "demo:local": "pnpm build && node --import tsx tools/demo/demo.ts local",
-    "test:live": "pnpm --filter @codescan/e2e exec vitest run src/live-canary.test.ts",
+    "test:live": "pnpm --filter @codescan/e2e test:live",
     "prepare": "lefthook install"
   },
   "dependencies": {
