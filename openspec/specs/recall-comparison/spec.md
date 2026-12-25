@@ -36,18 +36,18 @@ All runs SHALL read the same corpus working directory without a `.git` directory
 #### Scenario: Report parsing
 
 - **WHEN** the test parses synthetic `gitleaks` (JSON) and `trufflehog` (JSON-lines) reports
-- **THEN** the path is normalized to a path relative to the corpus, a file inside an archive (`archive.zip!file`) counts as the archive, the line is taken from the report, a finding without a line is kept without a span, and journal lines and foreign sources are skipped
+- **THEN** the path is normalized to a path relative to the corpus, a file inside an archive (`archive.zip!file`) counts as the archive, the line is taken from the report, a finding without a line is kept without a span, and log lines and unrelated sources are skipped
 
 ### Requirement: Measurement page
 
-The page `docs/evidence/scanner-comparison.md` SHALL name the tool versions, the command, the seed, the measurement date and the limits: synthetic data, one corpus, the `oss` stream is built on `gitleaks`. The numbers SHALL stay, including the places where the `oss` stream is no better than a standalone tool.
+The page `docs/evidence/scanner-comparison.md` SHALL name the tool versions, the command, the seed, the measurement date and the limitations: synthetic data, one corpus, the `oss` stream is built on `gitleaks`. The reported numbers SHALL also retain cases where the `oss` stream is no better than a standalone tool.
 
 #### Scenario: Measurement page
 
 - **WHEN** the test reads `docs/evidence/scanner-comparison.md`
-- **THEN** it names both tool versions, the `recall-v1` seed, the `recall:compare` command and a limits section
+- **THEN** it names both tool versions, the `recall-v1` seed, the `recall:compare` command and a limitations section
 
-#### Scenario: Page numbers match the run
+#### Scenario: Numbers on the page match the run
 
 - **WHEN** the `recall:compare` command prints the `credential-secret` table
 - **THEN** every row of the table without the time column appears in the page text, otherwise the command fails

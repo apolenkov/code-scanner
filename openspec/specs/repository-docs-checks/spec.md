@@ -12,7 +12,7 @@ The `pnpm docs:diagrams` command MUST, before rendering, check that the browser 
 will pick is a file (a directory does not count). If the file is missing, the command MUST exit
 with code 1 and print the path it looked for, the variable name `PUPPETEER_EXECUTABLE_PATH` and the
 browser install command (`pnpm exec puppeteer browsers install chrome-headless-shell`) when this
-variable is unset or unset itself.
+variable is not set or has been unset.
 
 #### Scenario: no browser
 
@@ -27,13 +27,13 @@ variable is unset or unset itself.
 ### Requirement: PUPPETEER_EXECUTABLE_PATH does not point at a file
 
 When `PUPPETEER_EXECUTABLE_PATH` is set and does not point at a file, the message MUST name the
-variable as the reason and offer to fix the path or unset the variable; it MAY name the install
+variable as the reason and suggest fixing the path or unsetting the variable; it MAY name the install
 command only as an action to take after the variable is unset.
 
 #### Scenario: the variable does not point at a file
 
 - **WHEN** `PUPPETEER_EXECUTABLE_PATH` is set and points at a directory or a missing path
-- **THEN** the command and the `--check` flag end with code 1, the message names this variable as the reason and offers to fix the path or unset the variable; the install command is named only as an action after that
+- **THEN** the command and the `--check` flag end with code 1, the message names this variable as the reason and suggests fixing the path or unsetting the variable; the install command is named only as an action after that
 
 ### Requirement: The --check run without rendering and in pre-push
 
@@ -68,7 +68,7 @@ contributor who runs pre-push on a fresh machine.
 The test `tools/repository/internal-ids.test.ts` MUST fail with a path and a line number when a
 tracked code file (`.ts`, `.tsx`, `.mjs`) or a user-facing document (`README*.md`, `ONBOARDING.md`,
 `CONTRIBUTING.md`, `SECURITY.md`, `docs/*.md`, `docs/en/*.md`, `readme.md` in `apps/*` and
-`packages/*`) contains a plan reference in any case (`plan C6`, `plan §P6`, `audit plan`), a stage
+`packages/*`) contains a case-insensitive plan reference (`plan C6`, `plan §P6`, `audit plan`), a stage
 code as a standalone word (C2 to C19, P1 to P9, T10 to T19) or the word MR.
 
 #### Scenario: a plan reference in a comment
@@ -132,9 +132,10 @@ condenses.
 ### Requirement: Language of project documents
 
 `pnpm lang:check` MUST fail on Cyrillic in production code outside the whitelisted detection-domain
-data files and fixtures, and on Russian prose in docs (`*.md` in `docs/`, `openspec/`, `.github/`,
-the root and the `apps/`/`packages/` readmes) except `*.ru.md` copies and `docs/en/` (checked by
-tools/docs/docs-en.ts). `pnpm docs:stale` MUST scan `docs/en/`.
+data files and fixtures, on Russian prose in docs (`*.md` in `docs/`, `openspec/`, `.github/`,
+the root and the `apps/`/`packages/` readmes) except `*.ru.md` copies, and on Cyrillic in
+`docs/en/**/*.md` (including subdirectories) outside code blocks and inline code; these files
+MUST NOT be required to contain Russian prose. `pnpm docs:stale` MUST scan `docs/en/`.
 
 #### Scenario: Cyrillic in an English document
 

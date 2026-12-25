@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This spec describes person-name (FIO) checking by regular expressions and the
+This spec describes person-name (FIO, Russian full-name) checking by regular expressions and the
 person-name task deadline.
 It is split out of `detector-oss-rules`; the shared domain requirements live there.
 
@@ -11,15 +11,16 @@ It is split out of `detector-oss-rules`; the shared domain requirements live the
 ### Requirement: Person-name checking by regular expressions
 
 In the `oss` stream the `person-name` check MUST run by regular expressions in a
-`worker_threads` pool. The patterns look for "Surname I. O.", "I. O. Surname" and
+`worker_threads` pool. The patterns look for "Surname F. P." (surname with first-name and
+patronymic initials), "F. P. Surname" and
 "Name Surname" in the Cyrillic nominative case. A match on a pattern alone gets
 `confidence:"low"`; a match with the list from `--names-file` gets `confidence:"high"`. A
 list of frequent words that are not names MUST be applied.
 
 #### Scenario: The roster raises confidence
 
-- GIVEN `--names-file` contains `Petrov Pyotr Petrovich` and the file contains
-  `Petrov P. P.`
+- GIVEN `--names-file` contains `Петров Пётр Петрович` (Petrov Pyotr Petrovich) and the file
+  contains `Петров П. П.` (Petrov P. P.)
 - WHEN a scan runs
 - THEN the `person-name` finding has `confidence:"high"`.
 
@@ -60,7 +61,7 @@ unusable for later dispatches.
 
 ### Requirement: Hyphenated surnames and scalable FIO positions
 
-The person-name detector SHALL keep hyphenated surnames when matching the roster and SHALL compute finding positions without a full second pass over the line list for each finding. The streaming worker SHALL honor the same contract.
+The person-name detector SHALL keep hyphenated surnames when matching the roster and SHALL compute finding positions without scanning again the full line list for each finding. The worker-thread worker SHALL honor the same contract.
 
 #### Scenario: Confirmation and dense text
 

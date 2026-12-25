@@ -40,7 +40,7 @@ own rules, and person names (FIO) are checked by a separate regex task.
 
 #### Scenario: A cp1251 file with a person name
 
-- GIVEN a tracked file in cp1251 containing `Ivanov I. I.`
+- GIVEN a tracked file in cp1251 containing a Cyrillic person name (e.g., "Ivanov I. I." in Cyrillic)
 - WHEN scan
 - THEN the file is decoded to UTF-8, and a `person-name` finding appears in the
   result.
@@ -84,7 +84,7 @@ measure processing speed and peak memory use; the limits must not be exceeded.
 `DetectorResult.status:"error"` on a file MUST be recorded in the file verdict (`error`
 with a diagnostic without content) and in `summary.json`; the run continues. Findings
 handed back together with the error MUST be normalized and masked just as on success, and
-enter the report; such a result MUST NOT be written to cache. Re-running a file that did
+enter the report; such a result MUST NOT be written to cache. A file retry that did
 not finish checking MUST NOT remove the previous attempt's findings.
 
 #### Scenario: A pi crash on one file
@@ -101,8 +101,8 @@ not finish checking MUST NOT remove the previous attempt's findings.
 
 ### Requirement: Stopped-attempt and cancellation errors
 
-A stopped or skipped retry MUST leave the file the previous attempt's error, even if it
-gave no findings. Cancelling the run or a stream MUST NOT drop findings already obtained
+A stopped or skipped retry MUST keep the previous attempt's error on the file, even if that
+attempt gave no findings. Cancelling the run or a stream MUST NOT drop findings already obtained
 for a file: the stream gets status `skipped` without an error diagnostic, and the findings
 stay in the report.
 
@@ -129,7 +129,7 @@ stay in the report.
 The run MUST support stopping: an external AbortSignal (manual) and a deadline with a grace
 period. The stop controller MUST merge the sources into one signal (`AbortSignal.any`) and
 pass it to every `detector.scan`; a manual abort interrupts in-flight calls at once, the
-deadline — after `graceMs`. Once the stop reason is fixed, new groups MUST NOT be
+deadline — after `graceMs`. Once a stop reason is recorded, new groups MUST NOT be
 dispatched — groups that never started stay unprocessed and are re-checked on resume.
 
 #### Scenario: A deadline with a grace period
@@ -141,13 +141,13 @@ dispatched — groups that never started stay unprocessed and are re-checked on 
 
 ### Requirement: No new pi calls after cancellation
 
-After a fixed cancellation, no new `pi` calls MUST run. The final status MUST reflect the
+Once cancellation is recorded, new `pi` calls MUST NOT run. The final status MUST reflect the
 first reason: `completed` | `stopped-manual` | `stopped-deadline`.
 
 #### Scenario: Cancellation before a pi call
 
 - GIVEN the `pi` stream, a group is queued for a call
-- WHEN global cancellation is fixed before the pi dispatch
+- WHEN global cancellation is recorded before the pi dispatch
 - THEN the pi call for this group does not run; on resume the group is
   re-checked.
 

@@ -57,7 +57,7 @@ MUST delete, in the same system temp directory, orphaned directories of the exac
 
 ### Requirement: Only real directories are deleted
 
-Only a real directory (not a symbolic link) owned by the current user, whose owning process is gone (`ESRCH`), MUST be deleted; the age of a dead process's directory does not matter, such a directory MUST be deleted at once. The exceptions — an old-format directory without `<pid>`, and an unregistered directory with the current process's PID older than an hour — MUST be deleted by the age rules below.
+Cleanup MUST delete only a real directory (not a symbolic link) owned by the current user whose owning process is gone (`ESRCH`); the age of a dead process's directory does not matter, such a directory MUST be deleted at once. The exceptions — an old-format directory without `<pid>`, and an unregistered directory with the current process's PID older than an hour — MUST be deleted by the age rules below.
 
 #### Scenario: A symbolic link and a foreign prefix are untouched
 
@@ -97,7 +97,7 @@ A delete failure MUST NOT interrupt the scan and MUST be reported by the
 Copying tracked files into the gitleaks private directory MUST use the asynchronous file
 system with a bounded number of concurrent copies and MUST NOT hold the event loop for the
 whole stage. Each path prefix directory SHOULD be checked for being a symlink at most once
-per run. Paths that match ignoring case and NFC MUST be processed in list order: the first
+per run. Paths that match after case folding and NFC normalization MUST be processed in list order: the first
 wins, the rest count as collisions.
 
 #### Scenario: Cancellation during copying

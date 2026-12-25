@@ -4,7 +4,7 @@ Vulnerability and report handling: [SECURITY.md](../../SECURITY.md).
 
 - **The report is a sensitive artifact.** Excerpts are masked by default: two
   characters visible on each edge plus the length. `--mask-edge 1` leaves one
-  character, `--mask-edge 0` hides the value completely. `--reveal` opens the
+  character on each edge, `--mask-edge 0` hides the value completely. `--reveal` opens the
   excerpts in the report. The report directory is created **outside** the scanned
   tree by default (`code-scanner-report-*` is in .gitignore — do not commit it).
 - Raw gitleaks reports and file content are not written to logs or persistent
@@ -14,8 +14,8 @@ Vulnerability and report handling: [SECURITY.md](../../SECURITY.md).
   The cache itself stores paths and masked findings; protect it as a sensitive
   artifact.
 - The central history stores masked excerpts; for a scan with `--reveal` it saves
-  only finding metadata. The report directory itself under `--reveal` contains open
-  text and needs protection as a sensitive file.
+  only finding metadata. The report directory itself under `--reveal` contains
+  plaintext and needs protection as a sensitive file.
 - `--reveal` does not control data transmission: the selected AGW, `pi` and a
   user HTTP detector receive the file text per their own contract. For a fully
   local run use `--streams oss`.

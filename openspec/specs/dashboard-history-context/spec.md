@@ -162,7 +162,7 @@ mask stays and "exact value not isolated — see the highlighted line" is added.
 
 - GIVEN the user loaded a finding's context and the masked value is longer than 8
 - WHEN the mask window is found once in the finding's lines
-- THEN "Found" shows the value itself; with zero or several matches the
+- THEN "Found" shows the value itself; with zero or more than one match the
   mask stays with the text "exact value not isolated — see the highlighted line".
 
 ### Requirement: Showing the value on a single match

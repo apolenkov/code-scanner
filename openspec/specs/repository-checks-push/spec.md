@@ -35,8 +35,8 @@ and the tests of `tools/docs`, `tools/release` and `tools/lint/spell.test.ts`.
 #### Scenario: Documents only
 
 - **WHEN** a branch changes only Markdown, images and README and is pushed to a normal branch
-- **THEN** after the static checks run the secrets and commitlint of the new commits,
-  `spec:check`, `repo:lint`, `docs:links`, `docs:diagrams --check` and the document tests, and
+- **THEN** after the static checks, the secrets and commitlint of the new commits,
+  `spec:check`, `repo:lint`, `docs:links`, `docs:diagrams --check` and the document tests run, and
   the package tests do not run
 
 ### Requirement: Package tests that open files directly

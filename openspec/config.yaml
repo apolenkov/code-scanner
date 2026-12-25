@@ -6,13 +6,13 @@ context: |
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
 
   code-scanner — a local service for auditing data-leak protection. Its stack,
-  layers, flows and rules are not repeated here: before writing an artifact, read
+  layers, streams and rules are not repeated here: before writing an artifact, read
   docs/architecture/architecture.md, docs/security/security-invariants.md, AGENTS.md and package.json.
 
 rules:
   proposal:
     - "Structure — Why / What Changes / Capabilities / Impact / Non-goals"
-    - "The proposal lists the finished streams and the data passed to AGW, the external gateway and optional user detectors"
+    - "The proposal lists the built-in streams and the data passed to AGW, the external gateway and optional user detectors"
   design:
     - "Every decision records the alternative and the reason for refusing it"
     - "Risks are verifiable (which test/fixture closes the risk)"

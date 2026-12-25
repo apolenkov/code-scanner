@@ -25,12 +25,14 @@ with `--max-archive-depth 2`.
   2; non-archive files over 1 MiB with a gitleaks-allowlist extension; other
   zip containers without renaming (`.apk`, `.ear`, `.ods`, `.odp` and similar); a
   broken or encrypted docx/jar (not a zip) is silently skipped; content with an
-  unresolved extension inside an archive.
+  disallowed extension inside an archive.
 - The limit and residual risk: the unpacking run works under `ulimit -f` — in `sh`
   on Linux (busybox ash, dash) that is 96 MiB per written file (measured 11.10.2026),
   in macOS `sh` (bash 3.2) 192 MiB; gitleaks processes up to 40 files at once; the
-  estimate is up to 40 × N simultaneously live temporary copies of nested archives
-  (about 3.75 GiB at 96 MiB and 7.5 GiB at 192 MiB); on top of that there is room for
+  estimate is up to 40 × N of disk space for simultaneously live temporary
+  copies of nested archives
+  (about 3.75 GiB at 96 MiB and 7.5 GiB at 192 MiB); on top of that, extra disk
+  space is needed for
   source staging, the report and service files; the total size of the private
   directory is not capped by this limit. Verified in Linux arm64 containers (alpine
   with busybox ash and bookworm-slim with dash; alpine also under amd64 emulation):

@@ -57,7 +57,7 @@ the status polls and the mapping fetch.
 HTTP 429 and 5xx answers MUST be re-requested with bounded delay and within the shared
 deadline. A transport failure without a server answer (connection error, DNS, connection
 setup timeout) MAY be re-requested within the same bounded budget and under the same
-deadline — the request never reached the server and is safe to repeat; spending the budget
+deadline — the request never reached the server and is safe to repeat; exhausting the budget
 gives `agw-fetch-failed`. The codes for the remaining errors are set by the requirement "AGW
 error classification".
 
@@ -71,8 +71,8 @@ error classification".
 ### Requirement: AGW submit and poll statuses
 
 Waiting statuses: the version 1.0 documentation names `PENDING`, while the live service
-returns `CREATED`; the submit answer MUST accept both statuses, and polling — also
-`PROCESSING`.
+returns `CREATED`; both statuses MUST be accepted in the submit response, and `PROCESSING` as
+well during polling.
 
 #### Scenario: Both waiting-status names are accepted
 
@@ -84,7 +84,7 @@ returns `CREATED`; the submit answer MUST accept both statuses, and polling — 
 
 The verification statuses `PENDING_VERIFICATION`, `VERIFICATION_IN_PROGRESS`, `REJECTED` and
 `VERIFICATION_FAILED` in a poll answer MUST end the chunk processing at once with the error
-`agw-verification-required`, without further polls: the scanner does not pass manual
+`agw-verification-required`, without further polls: the scanner does not perform manual
 verification, and waiting until the poll limit is spent gives nothing. The consumer is the
 report user: from the code in `summary.json` they see that manual verification was turned on
 for the key, not an anonymous failure.
@@ -120,7 +120,7 @@ with status COMPLETED (that is how the live service behaves). The mapping MUST k
 `{original, placeholder, type}` for each entity; repeating placeholders MUST NOT overwrite
 each other.
 
-#### Scenario: scores null does not drop the result
+#### Scenario: scores null does not break the result
 
 - GIVEN a COMPLETED answer with `scores:null` and an empty summary
 - WHEN parsing
@@ -271,7 +271,7 @@ The shared bounded HTTP reader MUST observe the rejection of an already created 
 
 ### Requirement: The AGW address comes from the configuration
 
-The `agw` stream SHALL take the base address from the `AGW_BASE_URL` environment variable. The default code and configuration SHALL NOT contain an AGW address. An address outside loopback SHALL use `https`. Without an address, preflight SHALL end with an error naming `AGW_BASE_URL`.
+The `agw` stream SHALL take the base address from the `AGW_BASE_URL` environment variable. The code and default configuration SHALL NOT contain an AGW address. An address outside loopback SHALL use `https`. Without an address, preflight SHALL end with an error naming `AGW_BASE_URL`.
 
 #### Scenario: The address is not set
 

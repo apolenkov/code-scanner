@@ -40,10 +40,11 @@ runs it with `--max-archive-depth 2`.
 - Limit and residual risk: the unpacking run goes under `ulimit -f` — in
   `sh` on Linux (busybox ash, dash) that is 96 MiB per written file (measured
   11.10.2026), in macOS `sh` (bash 3.2) 192 MiB; gitleaks handles up to 40
-  files at once; the estimate is up to 40 × N for live temporary copies of
-  nested archives at the same time (about 3.75 GiB at 96 MiB and 7.5 GiB at
-  192 MiB); on top of that, room for source staging, the report and service
-  files; the private directory's total size is not bounded by this limit.
+  files at once; the estimate is up to 40 × N of disk space for live
+  temporary copies of nested archives at the same time (about 3.75 GiB at 96
+  MiB and 7.5 GiB at 192 MiB); on top of that, extra disk space is needed for
+  source staging, the report and service files; the private directory's total
+  size is not bounded by this limit.
   Verified in Linux arm64 containers (alpine with busybox ash and
   bookworm-slim with dash; alpine also under amd64 emulation): archive tests,
   the `recall-v1` corpus, the `ulimit -f` wrapper; native x86_64 and hosts
@@ -80,12 +81,12 @@ the log (verified on gitleaks 8.30.1) gives the named file an
 archive of the run; WRN lines about depth get their own separate diagnostic
 and an outer-archive error. Gitleaks handles up to 40 files at once, one
 temporary copy of a nested archive up to the per-file limit, so up to
-40 × 96..192 MiB (about 3.75..7.5 GiB). On top of that, room for source
-staging, the report and service files; the private directory's total size is
-not bounded by this limit. Details and residual risk — in SECURITY.md. A
+40 × 96..192 MiB (about 3.75..7.5 GiB). On top of that, extra disk space is
+needed for source staging, the report and service files; the private
+directory's total size is not bounded by this limit. Details and residual risk — in SECURITY.md. A
 finding path inside an archive (`a.zip!mid.zip!deep/p`) is matched to the
 first prefix before a `!` that exists among the copy's files; the remainder is
-kept as a conditional "inside archive" note at the adapter level and does not
+kept as a nominal "inside archive" note at the adapter level and does not
 reach `Finding` (the contract has no field for it).
 
 ## Cache and determinism
@@ -97,7 +98,7 @@ rename is re-checked. The cache stores **normalized masked** findings; a hit
 re-derives paths/id from the current run's dedup group. `reveal` or
 `cache.enabled:false` → a null-store inside `runScan` (the wiring cannot be
 forgotten). Batched-flush errors do not interrupt the scan; a final-flush
-error yields a safe code unless an earlier primary error occurred.
+error yields a fail-safe exit code unless an earlier primary error occurred.
 The batched path (`batching`) writes and reads the cache under the same key
 and by the same rule: a stream without a reusable result (Pi without
 provenance pins) neither consults nor fills the store, so a second run

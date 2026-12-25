@@ -117,7 +117,7 @@ one-line files must not give a million requests. The packing MUST keep all rules
 
 - GIVEN several small files
 - WHEN the `agw` stream checks them in a batch
-- THEN they go through the separator `\n\n---\n\n` in list order, the request is no longer
+- THEN they are joined with the separator `\n\n---\n\n` in list order, the request is no longer
   than the limit, and a one-file batch is sent like a plain file.
 
 ### Requirement: Turning offsets into file lines

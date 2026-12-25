@@ -11,7 +11,7 @@ This spec describes counting Pi attempts and tokens. It is split out of
 
 The usage totals MUST count separately the files that called Pi (`piCalls`) and the model
 calls including retries (`piAttempts`); `piTokens` MUST sum the tokens of all attempts. A
-file checked in windows (the requirement "Group whose token estimate exceeds the limit")
+file checked in windows (the requirement "Windows for files exceeding context")
 MUST count as one in `piCalls`, and the calls of all its windows and their retries — in
 `piAttempts` and `piTokens`.
 
@@ -41,7 +41,7 @@ The shared parser of normalized Pi events MUST sum the usage of all `message_end
 with `message.role=assistant` inside the received output of one launch, including completed
 answers with an error before an internal retry. The text, model and stop reason MUST be
 taken from the last completed assistant answer. Events of other roles, `message_update` and
-`turn_end` MUST NOT be added to or replace the last answer.
+`turn_end` MUST NOT be added to the usage total or replace the last answer.
 
 #### Scenario: A retry when no completed answer exists
 
@@ -61,7 +61,7 @@ taken from the last completed assistant answer. Events of other roles, `message_
 ### Requirement: Computing input tokens of a Pi answer
 
 For each answer the parser MUST compute input as the sum of `usage.input`,
-`usage.cacheRead` and `usage.cacheWrite`; later summaries MUST use this ready counter without
+`usage.cacheRead` and `usage.cacheWrite`; downstream aggregators MUST use this precomputed counter without
 adding the cache again. The `cacheWrite1h` and `reasoning` subsets, and the `totalTokens`
 aggregate, MUST NOT be added separately.
 
@@ -75,7 +75,7 @@ aggregate, MUST NOT be added separately.
 ### Requirement: Invalid usage components count as zero
 
 A missing or invalid component MUST count as zero; the final total MUST pass the same
-non-negative safe-integer check and MUST count as zero on failure. Retries MUST stay within
+non-negative safe-integer check and MUST count as zero on failure. Retries MUST be performed up to
 `PI_VERDICT_MAX_ATTEMPTS` for the codes `pi-verdict-invalid`, `pi-no-message`,
 `pi-stop-error`, `pi-stop-aborted`, `pi-stop-other`; attempt tokens MUST be summed.
 
@@ -87,7 +87,7 @@ non-negative safe-integer check and MUST count as zero on failure. Retries MUST 
 - THEN the component counts as zero, there are no more than three attempts, their tokens are
   added, and the result is a `pi-verdict-invalid` error.
 
-### Requirement: Pi error codes allow no retry
+### Requirement: Single-attempt Pi error codes
 
 The codes `pi-stop-length`, `pi-context-exceeded`, `pi-timeout`, `pi-exit`,
 `pi-spawn-failed`, `pi-output-overflow` MUST stay single-attempt: the same input and the

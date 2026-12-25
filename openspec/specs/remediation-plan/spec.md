@@ -19,7 +19,7 @@ For each finding kind in the report a section is created with the fitting steps:
 - GIVEN the report has findings of several kinds
 - WHEN the report files are written
 - THEN `remediation-plan.md` contains one section per kind found, with its steps,
-  without open values even under `--reveal`.
+  without plaintext values even under `--reveal`.
 
 ### Requirement: Finding grouping and kind labels
 

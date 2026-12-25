@@ -8,15 +8,15 @@ This spec describes `fix-request.md` — a portable prompt for a fixing agent: i
 
 ### Requirement: A portable prompt for a fixing agent
 
-The report catalog MUST contain `fix-request.md` — a self-contained task
+The report directory MUST contain `fix-request.md` — a self-contained task
 for any configured model or agent that fixes findings in the repository. The file is written on
 every scan together with the other report documents and is not tied to a particular agent, model
 or execution tool.
 
-#### Scenario: the file is present in the report catalog
+#### Scenario: the file is present in the report directory
 
 - GIVEN a finished scan run
-- WHEN the report catalog is written
+- WHEN the report directory is written
 - THEN it contains `fix-request.md` alongside `findings.json`,
   `summary.json`, `remediation-plan.md`, `findings.sarif`, `index.html`.
 
@@ -32,7 +32,7 @@ or execution tool.
 The prompt MUST include:
 
 ```text
-the context (the repository passed a DLP scan and the number of findings), the finding list with `path:line` locations, the finding kind, `id`, severity/confidence, the masked excerpt and the detector list; fix steps for each finding kind present; the agent's explicit duties — fix the listed findings, show the diff of the touched files, run the applicable checks (lint, typecheck, test) and re-check the handled files with a follow-up scan when code-scanner is available in the agent's environment.
+the context (the repository underwent a DLP scan and the number of findings), the finding list with `path:line` locations, the finding kind, `id`, severity/confidence, the masked excerpt and the detector list; fix steps for each finding kind present; the agent's explicit duties — fix the listed findings, show the diff of the touched files, run the applicable checks (lint, typecheck, test) and re-check the handled files with a follow-up scan when code-scanner is available in the agent's environment.
 ```
 
 The fix steps MUST come from the shared kind-to-steps table, shared with

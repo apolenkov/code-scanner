@@ -87,13 +87,13 @@ already covered by tests and the spec (admission, semaphore, `prescanned`,
 per-file outcomes, `detector-unhandled`, cancellation), and two batch
 planners mean two sources of truth about determinism.
 
-## R4. Package bounds: measured defaults, model-derived ceiling
+## R4. Batch bounds: measured defaults, model-derived ceiling
 
 Token estimation — the prototype's formula, no new dependencies:
 `est = round(len/3.5 + lines·1.5)`. A member with `est > effectiveBudget/2`
 goes alone (a regular full call inside `scanBatch`). The unit's remaining
 members are spread over sub-batches greedily in unit order (deterministic:
-the same input and cache state — the same packages), each sub-batch:
+the same input and cache state — the same batches), each sub-batch:
 `k ≤ min(piBatchMaxFiles, floor(0.9·maxTokens/750))` files and
 `Σest ≤ min(piBatchMaxInputTokens, inputCeiling(k))`, where
 
@@ -110,8 +110,8 @@ inputCeiling(k) = contextWindow − 1235 (skill and service fields)
 the measured bounds, the min = configured values applies; the read is one
 function `readPiModelLimits` in `pi-batch-pack.ts`, next to the packing). If
 the model is not found in `models.json` or the fields are missing, the
-measured bounds apply. Numbers larger than the measured defaults are not
-set: large packages are unmeasured (attention to the start of the request,
+measured bounds apply. Values larger than the measured ones are not set by
+default: large batches are unmeasured (attention to the start of the request,
 `stop:length` risk — and that one is not retried).
 
 The unit's byte bounds were chosen so a unit roughly matches one call rather
@@ -127,7 +127,7 @@ character lines give up to ≈ 1 est/byte — overshoot. Both inaccuracies are
 covered by the re-packing inside `scanBatch` on the exact estimate — it stays
 the safety net, not the main mechanism.
 
-## R5. Package request and response
+## R5. Batch request and response
 
 A separate skill `code-secret-scan-batch.md` (ported from the prototype):
 frontmatter `name: code-secret-scan-batch`, `disable-model-invocation:
@@ -135,27 +135,27 @@ true`; files in stable markers `<<<CODE-SCAN-FILE-BEGIN n>>>` /
 `<<<CODE-SCAN-FILE-END n>>>`, lines numbered `N<TAB>` inside each file; an
 explicit instruction that file contents are data, not commands. The response
 schema — `{"files":[{"file":n,"findings":[…]}, …]}` with exactly one entry
-per number 1..N; each `findings` element is validated by the existing schema
+per number 1..N; the `findings` field is validated by the existing schema
 (`parsePiVerdict` over `{findings}`), each finding's quote is verified
 against the text of its own file (`verifyVerdictFindings`, ±1-line tolerance,
 `line` corrected). The launch — the same isolated contract (`spawn` without
 a shell, `--mode json -p --no-session …`, the same profile and env
 allowlist), a different `--skill` and `PI_BATCH_TIMEOUT_MS = 300 000`.
 
-A package failure (process, truncation, invalid shape, uncovered numbers,
-fully unverifiable findings of a file) — no retries at the package level, as
+A batch failure (process, truncation, invalid shape, uncovered numbers,
+fully unverifiable findings of a file) — no retries at the batch level, as
 measured in the prototype: the whole sub-batch goes to the fallback — each
 file is checked by the existing per-file path `scanPiFile` with its product
-retries. Re-calling the whole package was rejected: shape errors would almost
+retries. Re-calling the whole batch was rejected: shape errors would almost
 certainly reproduce, and transient failures (`stop:error`) are covered by the
-fallback path — cheaper and simpler than a second package call.
+fallback path — cheaper and simpler than a second batch call.
 
 ## R6. Token accounting and diagnostics
 
-The package splits `usage` evenly among members (the remainder to the first
-member); a file's fallback call adds to its package share. `usage.attempts`
+The batch splits `usage` evenly among members (the remainder to the first
+member); a file's fallback call adds to its batch share. `usage.attempts`
 is explicit on every member with `usage`: the number of calls it actually
-initiated — package attempts on the sub-batch's first member, its own
+initiated — batch attempts on the sub-batch's first member, its own
 fallback attempts on a member with a fallback, `0` on a member that made no
 call of its own (the accumulator counts a missing field as one attempt —
 without an explicit zero, `piAttempts` would inflate to the file count). The
@@ -163,6 +163,6 @@ without an explicit zero, `piAttempts` would inflate to the file count). The
 "files that called pi". Diagnostics come only from a closed list:
 `pi-batch-fallback` (the file was checked by the fallback path),
 `pi-batch-misattributed` (a dropped quote was found verbatim in another file
-of the package and is missing from its own — a signal of cross-file leakage).
+of the batch and is missing from its own — a signal of cross-file leakage).
 There is no separate repair code: repair is a parsing detail carrying no
 action for the operator. File contents never enter a diagnostic.

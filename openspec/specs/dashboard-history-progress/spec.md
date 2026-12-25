@@ -24,8 +24,8 @@ the last change to a stream's counters; a stream that has not moved has no entry
 ### Requirement: Stopping a scan by button or deadline
 
 The user MUST be able to stop a scan with a button: a cancel signal `AbortSignal` is passed to every
-`detector.scan`, or the user can set a **stop deadline** (for example "until 07:00" — for overnight
-windows): once it arrives, the scan MUST finish the current detector calls after a short grace
+`detector.scan`, or MUST be able to set a **stop deadline** (for example "until 07:00" — for overnight
+windows): once it arrives, the scan MUST finish the current detector calls after the configured grace
 period, record the status `stopped(deadline|manual)`, and save partial results.
 
 #### Scenario: The overnight window
@@ -103,7 +103,7 @@ streams' counters MUST NOT be zeroed. `reopenScan` MUST NOT clear
 
 ### Requirement: The stream activity marker
 
-The marker `streamActivity[<stream>]` MUST update only when the stream's whole counter triple
+The marker `streamActivity[<stream>]` MUST update only when the stream's counter triple as a whole
 changes (a rebalance with an unchanged sum is also movement); a stream that has not moved gets no
 marker, and a stream with no entry has none. `reopenScan` MUST reset `progress_json`: a resumed
 run starts from a clean snapshot. Rows with `progress_json = NULL` MUST read as "no snapshot".
@@ -198,9 +198,9 @@ snapshots without `files` MUST still read. The client type, guard, and strict
 
 ### Requirement: Terminal streams do not age into stalled
 
-The dashboard MUST compute `stalled` only for streams with unfinished work. Checks `ok`,
+The dashboard MUST compute `stalled` only for streams with unfinished work. Gates `ok`,
 `skipped`, and `awaiting-finish` MUST NOT get `stalled` or the Skip button, regardless of
-how old the last result is. Checks `running`, `errors`, and `retrying` with `pendingFiles > 0` MUST
+how old the last result is. Gates `running`, `errors`, and `retrying` with `pendingFiles > 0` MUST
 keep the ability to age; when `gates` are absent, a stream fully accounted for by counters MUST
 keep `done`, `failed`, or `done with errors`.
 
@@ -212,7 +212,7 @@ keep `done`, `failed`, or `done with errors`.
 
 #### Scenario: An error with pending leftovers
 
-- GIVEN a running scan and an errors or retrying check with pendingFiles above zero
+- GIVEN a running scan and an errors or retrying gate with pendingFiles above zero
 - WHEN more than two minutes pass without that stream's results
 - THEN Tools and Stream gates show stalled, and a permitted Skip remains available
 
@@ -225,7 +225,7 @@ keep `done`, `failed`, or `done with errors`.
 ### Requirement: One stream-aging rule everywhere
 
 The Tools panel, Stream gates, and live-area announcements MUST apply the same aging
-threshold. The client-side Skip guard MUST reject a terminal check even when the `stalled`
+restriction. The client-side Skip guard MUST reject a terminal gate even when the `stalled`
 flag is wrong.
 
 #### Scenario: A finished stream does not become stalled

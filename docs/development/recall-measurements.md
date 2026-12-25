@@ -34,7 +34,7 @@ blindly):
   zero, there is no `application`-type signature at the start (gitleaks skips PE,
   ELF, zip and gzip under any name, verified on 8.30.1). The corpus also contains
   `blobs/bundle.zip` and `blobs/report.docx` (zip without compression, label lines
-  are counted inside the archive file): gitleaks unpacks them with
+  are counted inside the file within the archive): gitleaks unpacks them with
   `--max-archive-depth 2`, the docx after renaming to `.docx.zip`;
 - cp1251 markers (`legacy/old-memo.txt`) — `oss` finds them, no divergence;
 - the Russian negation "не является коммерческой тайной" gives an expected false
@@ -74,7 +74,7 @@ profile. The regular tests check requests and responses with a stub HTTP client.
 
 You need the synthetic `recall-v1` corpus and one OpenAI-compatible gateway. On one
 file set you run three `low` runs and two `off` runs, each given a separate data
-directory, with the cache and the first file selection turned off so every run gets the same file
+directory, with the cache and file pre-selection turned off so every run gets the same file
 set. The runs are compared per finding kind against the corpus's labeled
 expectations, and the three `low` runs are also compared with each other to estimate
 model spread. Record recall, time, token spend, errors and retries. The default is
@@ -85,5 +85,5 @@ configuration.
 
 You need one synthetic corpus and one model configuration; repeat the measurement at
 each concurrency value, with a separate data directory, no cache and no
-first file selection. Record time, call count, token spend and batch-processing errors.
+file pre-selection. Record time, call count, token spend and batch-processing errors.
 Concurrency depends on the gateway's throughput and the operator's limits.

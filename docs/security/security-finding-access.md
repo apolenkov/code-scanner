@@ -51,8 +51,8 @@ points (`truncated: true` on truncation); control and C1 characters, `U+FEFF`,
 `U+061C`, zero-width, bidi ranges, `U+2060–U+2064`, isolates and `U+FFF9–U+FFFB` are
 replaced by a visible marker without shifting the length (the tab is kept). The blob is
 decoded by the same `decodeFile` as in the scan, and the sha256 of the decoded text is
-checked against the manifest's sha256 — a mismatch gives an honest 409, not a string
-substitution. Reading is `spawn` without a shell as an argument array, the
+checked against the manifest's sha256 — a mismatch gives an honest 409, not
+substituted file lines. Reading is `spawn` without a shell as an argument array, the
 `core.fsmonitor=false` pin, an allowlisted environment, a 1 MiB output cap, a 10 s
 timeout with SIGKILL; one context in flight per process. Under `--no-auth` the endpoint
 is closed (403), `GET /api/health` returns `context: false`, and the button is not

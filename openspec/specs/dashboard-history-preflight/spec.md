@@ -42,7 +42,7 @@ something to say), and the error reason in dictionary words.
 
 - WHEN a scan runs and the user looks at a stream row
 - THEN the state and "settled N of T" are visible; a stuck one shows "no result for N min",
-  otherwise "last result HH:MM", and a waiting one "waiting for the first result", otherwise the
+  otherwise "last result HH:MM", or, for a waiting one, "waiting for the first result", otherwise the
   phrase is absent.
 
 ### Requirement: oss tool sub-rows in the panel
@@ -122,7 +122,7 @@ user's key, and a plain cross-site GET carries no Origin, so under `--no-auth` t
 not enough; the static answer without `check=1` needs no header) and MUST return `{options:
 StreamOption[]}`.
 
-#### Scenario: A down AGW is switched off before the start
+#### Scenario: An unavailable AGW is switched off before the start
 
 - GIVEN `ui` without `AGW_API_KEY` and the dashboard open on New scan
 - WHEN the form requests `GET /api/streams?check=1`
@@ -181,7 +181,7 @@ There MUST be at most one check in flight; the result MUST be cached for 5 minut
 ### Requirement: A local Pi check with no network
 
 - Pi: the program and profile files are checked locally, with no network; the provider and the key are checked by the scan start; the model host's availability MUST NOT be checked; when the local checks pass, the answer MUST be `unknown` "Pi is installed but a live answer is only confirmed when a scan runs", not `ok`.
-- oss MUST be checked per tool as now (gitleaks `--version`, fio names reachable).
+- oss MUST be checked per tool as now (gitleaks `--version`, fio names available).
 
 #### Scenario: A set key is not checked before the start
 
@@ -202,7 +202,7 @@ There MUST be at most one check in flight; the result MUST be cached for 5 minut
 
 - The `reason` MUST name only variable names and the origin — no key values, no full URLs, and no paths outside `piProfileDir`. Git is checked by the scan start: this check MUST NOT run git, and a hung git MUST NOT delay the answer. Without `check=1` the route MUST serve the old static answer.
 
-#### Scenario: A URL naming a down stream loses the pick with a tag
+#### Scenario: A URL requesting an unavailable stream deselects it with a tag
 
 - GIVEN a URL with `streams=agw` is open and the check says `agw.state=unavailable`
 - WHEN the form applies availability

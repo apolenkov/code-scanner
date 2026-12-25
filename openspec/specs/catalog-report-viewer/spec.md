@@ -170,14 +170,14 @@ a hit area at least 24 px tall.
 ### Requirement: Table headers and an accessible file drawer
 
 Table headers MUST stay accessible to assistive technology. On a wide screen
-the ordinary table with the file catalog MUST stay. Opening the drawer and returning focus after it
+the ordinary table with the file's directory MUST stay. Opening the drawer and returning focus after it
 closes MUST stay.
 
 #### Scenario: wide table and opening the drawer
 
 - GIVEN a 1440 px window and a files table with Pi status
 - WHEN the user opens a file and closes the drawer with the button or Escape
-- THEN the catalog and all table values are visible, focus returns to the full file-path button.
+- THEN the directory and all table values are visible, focus returns to the full file-path button.
 
 ### Requirement: Wrapping a long target in the header
 
@@ -219,12 +219,12 @@ with role status (a finding with several paths counts once), not only for assist
 
 ### Requirement: Keeping viewer state across navigation
 
-The viewer MUST keep the selected catalog without truncation after a reload or sharing the URL. The
+The viewer MUST keep the selected directory without truncation after a reload or sharing the URL. The
 Skip to Results link MUST move focus to main and scroll to the results, keeping the tab and filters
 in the URL.
 
-#### Scenario: a long catalog and jumping to results
+#### Scenario: a long directory and jumping to results
 
-- GIVEN a selected catalog longer than 128 characters, or the Files tab is active with a saved filter
+- GIVEN a selected directory longer than 128 characters, or the Files tab is active with a saved filter
 - WHEN the user reloads the URL or activates Skip to Results
-- THEN the catalog selection and the visible results are kept; the jump does not replace the state fragment.
+- THEN the directory selection and the visible results are kept; the jump does not replace the state fragment.

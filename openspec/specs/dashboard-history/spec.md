@@ -117,7 +117,7 @@ valid cookie present. A token from the environment MUST NOT be printed in output
 
 ### Requirement: Compatibility with old Judge records
 
-The history database MUST keep reading the older `scans.request_json.judge` field and the
+The history database MUST remain able to read the older `scans.request_json.judge` field and the
 `judgments` table. For a historical scan, a stored judgment MUST apply only to its original
 finding, when both `input_hash` and `judge_fp` match; on a mismatch it is ignored.
 This compatibility exists only to read old results. New scans, resumes, and follow-up runs MUST
@@ -155,8 +155,8 @@ as is.
 
 A report export MUST end with error `export-metadata-invalid` when the part it needs is absent,
 and `piProvenance` MUST carry exactly the known keys and safe values. `scans.request_json` MUST
-be validated when the row is read: a wrong required field (`streams`, `detectors`,
-`maxFileBytes`, `inputHashes`) or an optional field MUST raise the error `history:
+be validated when the row is read: an invalid required field (`streams`, `detectors`,
+`maxFileBytes`, `inputHashes`) or an invalid optional field MUST raise the error `history:
 scans.request_json holds invalid <field>`.
 
 #### Scenario: piProvenance with an extra key

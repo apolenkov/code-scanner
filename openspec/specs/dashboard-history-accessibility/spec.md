@@ -8,7 +8,7 @@ this area live there.
 
 ## Requirements
 
-### Requirement: Honest deadline hints and an empty filter
+### Requirement: Honest deadline and empty-filter hints
 
 The deadline preview in the new-scan form MUST update as time passes while
 the deadline is set, and match the time that will be sent in the request.
@@ -25,7 +25,7 @@ time. An empty result of the repository filter MUST look different from an empty
 
 #### Scenario: The switch to daylight saving
 
-- GIVEN timezone `America/New_York` and a request at 07:00 on the day before March 8
+- GIVEN timezone `America/New_York` and a request for 07:00 on the day before March 8
 - WHEN the next deadline is computed
 - THEN the result's local time is 07:00.
 
@@ -38,7 +38,7 @@ time. An empty result of the repository filter MUST look different from an empty
 ### Requirement: Safe actions and dashboard accessibility
 
 The catalog MUST show native help for / and g with the letters n, f, k, d, s, i and a checkbox
-to turn off letter commands. If localStorage is available, the setting MUST persist in the
+to turn off character commands. If localStorage is available, the setting MUST persist in the
 browser. A localStorage read or write error MUST NOT break the catalog or the theme choice; a
 setting change MUST take effect in the current window. Turning the commands off MUST clear a
 half-typed prefix, and Escape MUST stay available.
@@ -52,7 +52,7 @@ half-typed prefix, and Escape MUST stay available.
 ### Requirement: Keyboard commands and composed input
 
 Commands MUST NOT fire while ctrl/meta/alt is held, during composed input, with focus in an
-editable element, or inside a dialog. Grouping MUST fit without inner horizontal scrolling at
+editable element, or inside a dialog. Grouping MUST wrap without inner horizontal scrolling at
 375 px width. There is one Stop button, in the feed; confirmation is inline (Stop
 / Keep running) before any request; cancelling MUST NOT send the request. A modal MUST make the
 background inert and restore its prior state before returning focus, without blocking its own container.
@@ -65,7 +65,7 @@ background inert and restore its prior state before returning focus, without blo
 
 #### Scenario: Closing the modal
 
-- GIVEN a background with inert and its original values
+- GIVEN a background with its original inert values
 - WHEN the modal closes
 - THEN the values are restored before focus returns to the opening element.
 
@@ -143,7 +143,7 @@ progressbar values MUST stay.
 
 - GIVEN progress 0/0, 0/1, 1/1, or 1/2
 - WHEN the progress meter is shown
-- THEN the labels read "0 files", "1 file", "1 file", "2 files" respectively, and the percents and progressbar values do not change.
+- THEN the labels contain "0 files", "1 file", "1 file", "2 files" respectively, and the percents and progressbar values do not change.
 
 #### Scenario: Excluded stale findings
 
@@ -238,7 +238,7 @@ reachable in both Tab directions. The initial focus MUST follow the same visibil
 
 The UI MUST emit, on a skipped chmod, a safe warning to stderr and as boolean cachePermissionsWarning
 in the scan details. The dashboard MUST show a polite status after the heading only when true.
-Paths, the raw message, and values MUST NOT be stored. The checked marker MUST survive
+Paths, the raw message, and values MUST NOT be stored. The validated marker MUST survive
 finish/resume and restart; the diagnostic write MUST stay non-fatal and fenced.
 
 #### Scenario: chmod refused

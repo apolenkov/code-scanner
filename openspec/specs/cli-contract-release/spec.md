@@ -71,7 +71,7 @@ synthetic repository SHALL find one finding.
 ### Requirement: Release tarball without builder account names
 
 A release tarball recipient MUST see for every tar entry the numeric owner and
-group `0`, without machine account or group names and without extended
+group `0`, without build-machine account or group names and without extended
 attributes. `release-tarball.ts verify` MUST reject a tarball that breaks this.
 
 #### Scenario: tarball headers are neutral
@@ -86,7 +86,7 @@ A release tarball recipient MUST see for every tar entry the same modification t
 the build commit time, with no time in the gzip header, and MUST NOT see the builder's home
 directory path in entry names. A home directory path is a build path containing a `Users`, `home`
 or `root` folder at any depth (including `/var/home`). `release-tarball.ts verify` MUST reject a
-tarball with differing entry dates, a time or a file name in the gzip header, and such a path in
+tarball with differing entry dates, a time or a file name in the gzip header, or such a path in
 entry names.
 
 #### Scenario: tarball dates are neutral

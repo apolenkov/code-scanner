@@ -16,7 +16,7 @@ here. The date is when the question was recorded.
   analysis spec until the share grows.
 - **The `minimal` level and another model** (2026-10-06): `piThinking` is
   configurable, but only `off` against `low` was checked, on one model (the
-  comparison order is in `docs/development/recall-measurements.md`).
+  comparison procedure is in `docs/development/recall-measurements.md`).
 - **Small machines and CI** (2026-10-06): 8 `pi` processes were measured on 14 cores
   (about 0.6 core and 1 GB of memory); 2–4 cores and CI were not tested.
 - **Recall on real data** (2026-10-06, refined 2026-12-06): since 2026-10-11 recall

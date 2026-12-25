@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This spec describes gitleaks archive checking, unpack-bomb protection and unread archives.
+This spec describes gitleaks archive checking, unpack-bomb protection and unopened archives.
 It is split out of `detector-oss-rules`; the shared domain requirements live there.
 
 ## Requirements
@@ -40,9 +40,9 @@ finding path MUST NOT produce a match.
 
 If a private-copy file name looks like an archive, the first run MUST face the scanner's
 hard 60 s timeout. If it is killed on timeout or fails (except a missing binary or
-cancellation), the stream MUST retry over the same copy without opening archives, on the old
-120 s timeout, and the result MUST carry `oss-gitleaks-incomplete` with a reason; earlier
-conclusions about plain files MUST stay. A partial report and unpacked leftovers of the
+cancellation), the stream MUST retry over the same copy without opening archives, with the
+usual 120 s timeout, and the result MUST carry `oss-gitleaks-incomplete` with a reason; existing
+plain-file results MUST be preserved. A partial report and unpacked leftovers of the
 killed run MUST be deleted before the retry.
 
 #### Scenario: A stuck unpack does not cancel the plain-file check
@@ -128,7 +128,7 @@ the launch without a retry.
 - WHEN the launch ends with an error
 - THEN no retry launch runs
 
-### Requirement: An unread archive is not checked
+### Requirement: An unopened archive does not count as checked
 
 When gitleaks is retried without opening archives, the CLI user and CI MUST get an
 `oss-gitleaks-incomplete` error for each archive file, together with what was already found.
@@ -142,7 +142,7 @@ Such a result MUST NOT be cached. The other files MUST stay checked.
 - **THEN** the archive is `error` with the code `oss-gitleaks-incomplete`, the plain file is
   checked, exit code `3` with no findings.
 
-### Requirement: An archive deeper than the limit is not checked
+### Requirement: An archive deeper than the limit does not count as checked
 
 The CLI user and CI MUST get an `oss-gitleaks-incomplete` error for an archive file in which
 gitleaks skipped a nested archive because of the depth limit, together with what was already

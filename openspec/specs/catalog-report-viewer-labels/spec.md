@@ -20,9 +20,9 @@ actual text/background pairs in both themes MUST provide at least 4.5:1 contrast
 - WHEN the user clicks a file and then closes the drawer
 - THEN focus returns to that file's button.
 
-### Requirement: One skip reason shared by viewer and dashboard
+### Requirement: Unified skip-reason attribution for viewer and dashboard
 
-The viewer and the dashboard MUST attribute a common skip reason to each stream only for files
+The viewer and the dashboard MUST attribute the file's overall skip reason to each stream only for files
 with verdict skipped and reason missing, symlink, submodule or untracked: such files never reach
 the detectors. Files with reasons size, binary and encoding may be checked by detectors with
 scansSkipped; these reasons, detector-skip and pi-not-selected MUST NOT be attributed to an
@@ -34,17 +34,17 @@ arbitrary stream from the file's overall verdict.
 - WHEN OSS and Pi coverage are shown with one skip each
 - THEN both streams list that file's reason.
 
-#### Scenario: a shared reason does not replace another file's skip reason
+#### Scenario: a file-level reason does not replace another file's skip reason
 
-- GIVEN OSS checked a file with a shared reason size, binary or encoding, and another file is skipped with reason detector-skip; OSS coverage is checked=1, skipped=1, errors=0
+- GIVEN OSS checked a file with a file-level reason size, binary or encoding, and another file is skipped with reason detector-skip; OSS coverage is checked=1, skipped=1, errors=0
 - WHEN OSS coverage is shown
-- THEN the skip shows "Skip reasons not recorded", the checked file's shared reason is not attributed to OSS.
+- THEN the skip shows "Skip reasons not recorded", the checked file's overall reason is not attributed to OSS.
 
 #### Scenario: a skip by some stream is not attributed to a stream
 
 - GIVEN a file is skipped with reason detector-skip or pi-not-selected and the OSS stream has a skip
 - WHEN OSS coverage is shown
-- THEN the shared reason is not attributed to OSS, and the missing reason is marked explicitly.
+- THEN the file's overall reason is not attributed to OSS, and the missing reason is marked explicitly.
 
 #### Scenario: partially missing reasons
 
@@ -154,7 +154,7 @@ The line MUST stay hidden when Pi did not run and all of its counters are zero.
 
 ### Requirement: Displaying custom stream identifiers
 
-The viewer MUST render valid custom stream identifiers as lines even when they match inherited
+The viewer MUST render valid custom stream identifiers as strings even when they match inherited
 JavaScript names. The label of an unknown stream MUST NOT take a value from the label table's
 prototype.
 

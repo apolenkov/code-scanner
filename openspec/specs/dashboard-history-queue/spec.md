@@ -48,9 +48,9 @@ be kept in queued_scans. A restart MUST restore the same ticketIds, times, and F
 - THEN the request gets `409 queue-full`; waiting tickets are kept, local timers
   do not hold the process open, and queued scans do not start.
 
-The store MUST keep only the allowed enqueue parameters, with no environment values, config, findings, or contents. The directory MUST have mode 0700, SQLite and its sidecars 0600. At most 20 waiting tickets and 100 shared-registry records; terminal records MUST clear their parameters. The sequence MUST keep FIFO when timestamps tie.
+The store MUST keep only the allowed enqueue parameters, with no environment values, config, findings, or contents. The directory MUST have mode 0700, SQLite and its sidecars 0600. At most 20 waiting tickets and 100 total registry records; terminal records MUST clear their parameters. The sequence MUST keep FIFO when timestamps tie.
 
-Claiming the head MUST use the shared run_lock and a transaction. The move to started MUST happen atomically with creating scans/scan_runs; after that, an error belongs to the scan. A successful cancel of a queued ticket MUST prevent creation and start; cancelling a started ticket MUST return 409. Preparation that ends in an error before the scan is created MUST keep failed under the current owner before releasing the lease; shutdown MUST keep queued.
+Claiming the head MUST use the shared run_lock and a transaction. The move to started MUST happen atomically with creating scans/scan_runs; after that, an error belongs to the scan. A successful cancel of a queued ticket MUST prevent creation and start; cancelling a started ticket MUST return 409. Preparation that ends in an error before the scan is created MUST persist failed under the current owner before releasing the lease; shutdown MUST keep the ticket queued.
 
 Recovery MUST first, under the transaction lock, link an existing scan row to started, then keep the ticket of a live owner, and only then apply parameter errors, deadlineAt <= now, and a missing target. After a stale claim without a scan row, preparation MUST repeat with the same scanId; after the scan row exists, it MUST NOT start again. A ticket without a deadline MUST NOT expire under some arbitrary TTL. The initial poll MUST start without a new submit.
 
@@ -141,8 +141,8 @@ hold the process open or block the stop.
 A `queued` answer MUST keep the form in place and show a "Queued · position N"
 card with `aria-live="polite"`; the `queueTicket` poll MUST run every 3 seconds
 and stop on unmount. A `started` state MUST navigate to `?scan=<scanId>`;
-`failed` MUST show a `role="alert"` with the ticket message and return the form;
-`cancelled` MUST return the form. Cancel MUST need no confirmation, and "Undo"
+`failed` MUST show a `role="alert"` with the ticket message and restore the form;
+`cancelled` MUST restore the form. Cancel MUST need no confirmation, and "Undo"
 MUST work for 8 seconds by resending the same request.
 
 #### Scenario: A second scan on a busy slot

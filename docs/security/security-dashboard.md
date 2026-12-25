@@ -1,4 +1,4 @@
-# Dashboard security: directories, queue, checks
+# Dashboard security: directories, queue, gates
 
 The details behind the [SECURITY.md](../../SECURITY.md) policy for managing scans from
 `ui`.
@@ -62,7 +62,7 @@ The routes `POST /api/scans/:id/streams/:stream/skip`,
 pass the shared Host, Origin and token control like every other mutation; the server
 listens on `127.0.0.1` only. The `:stream` segment accepts only a token shaped
 `^[A-Za-z0-9_-]+$` (the format of stream and custom detector identifiers); the operation
-itself checks the stream's ownership of the scan (`422 invalid-request` for a foreign
+itself checks that the stream belongs to the scan (`422 invalid-request` for a foreign
 stream). Error messages name only stream identifiers — no paths, values or secrets.
 
 The skipped-stream registry `scans.stream_state_json` (since schema version v10) stores

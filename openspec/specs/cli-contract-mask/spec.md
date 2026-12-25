@@ -68,8 +68,8 @@ keys.
 
 A width other than 2 MUST enter the stream configuration hash and the resume fingerprint: a run
 does not take findings of another width from the cache and does not resume them. Width 2 MUST NOT
-change any hash, so cache keys and fingerprints of earlier runs stay valid. `summary.json`, the
-report format and the default history schema MUST NOT change.
+change any hash, so cache keys and fingerprints of earlier runs stay valid. By default,
+`summary.json`, the report format and the history schema MUST NOT change.
 
 #### Scenario: the cache does not mix widths
 

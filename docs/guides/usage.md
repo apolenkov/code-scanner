@@ -94,7 +94,7 @@ Each run is saved in a new directory `examples/.demo-work/run-<timestamp>-<id>/`
 holds the Git repository, the `before/` and `after/` reports, a shared `history.db` and
 `comparison.json`. Earlier results are kept; the directory is excluded from Git. Open
 `before/index.html` and `after/index.html`, and in `comparison.json` check the verdicts
-and Pi coverage per path, the finding sources, deduplication and token spend. If the
+and Pi coverage, the finding sources, deduplication and token spend. If the
 gateway does not reveal the pinned model revision, the comparison keeps
 `modelRevision: "unknown"`; the demo does not substitute a model or route identifier
 for it.
@@ -171,7 +171,7 @@ A run stopped without a signal (the "Stop" button in the dashboard, a deadline) 
 give code `0`: with no findings that affect the code it is `3`, and
 `--allow-check-errors` does not turn it off.
 
-Code `0` does not mean every file was checked. An unreadable file (binary, over the
+Code `0` does not mean every file was checked. An unread file (binary, over the
 size limit, unsupported encoding) counts in every stream's coverage as `skipped`, even
 if a per-repository detector (Gitleaks) saw it; that detector's findings stay in the
 report. Rule-based skips do not change the code until `--fail-on-skip` is set: with it,
@@ -190,7 +190,8 @@ Flags of `scan`:
 - `--domains-file <path>` — extra internal domains (the `pi` stream receives them
   too, up to 50; values that are not domain-shaped are dropped, and `scan` warns with
   the count);
-- `--names-file <path>` — the FIO roster;
+- `--names-file <path>` — the person-name list (surname, given name,
+  patronymic);
 - `--max-file-bytes <n>` — the file size limit;
 - `--concurrency <n>` — overall concurrency (1–128);
 - `--pi-concurrency <n>` and `--agw-concurrency <n>` — the concurrency of the `pi`

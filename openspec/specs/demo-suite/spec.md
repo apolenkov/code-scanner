@@ -80,8 +80,8 @@ Each run MUST save artifacts to `examples/.demo-work/<run-id>/`: `repo`, `before
 
 `pnpm demo` MUST run two completed scans of one target with different Git SHAs (before and after)
 and write `comparison.json` with a summary of coverage, sources, deduplication and token usage. All
-26 eligible paths MUST be checked by `agw` and `oss` without errors and skips; `pi` coverage MUST
-show a `selected` equal to the number of eligible paths, without errors and technical skips. The
+26 eligible paths MUST be checked by `agw` and `oss` without errors or skips; `pi` coverage MUST
+show a `selected` equal to the number of eligible paths, without errors or technical skips. The
 artifacts MUST contain evidence of real Gitleaks, `pi` and service calls.
 
 #### Scenario: two scans and a comparison summary

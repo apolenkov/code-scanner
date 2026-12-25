@@ -49,7 +49,7 @@ root, `parent` is `null`; there is no navigation above the root. An escape via a
 
 - GIVEN the home folder holds plain, hidden, and secret directories
 - WHEN `/api/fs` is requested with no path, then with `hidden=1`
-- THEN the first answer hides every dotted name; the second shows
+- THEN the first answer hides every dot-prefixed name; the second shows
   allowed hidden folders but never the secret ones.
 
 #### Scenario: Escaping the trust root
@@ -89,7 +89,7 @@ contents.
 
 ### Requirement: Telling isGit without running git
 
-`isGit` means `.git` exists as a file or directory; no Git command MUST be run to determine it.
+`isGit` means `.git` exists as a file or directory; a Git command MUST NOT be run to determine it.
 The answer MUST be capped at 2000 entries; when cut, `truncated: true` is added. The route MUST
 pass the shared Host, Origin, and token checks; the server still binds only to `127.0.0.1`.
 
@@ -194,7 +194,7 @@ directory.
 ### Requirement: The folder browser recovers after a move or an error
 
 The dashboard's folder browser MUST show a skeleton only while a listing is pending. If the
-request and an available move home both failed, the dialog MUST show a
+request and an available fallback to home after a failure both failed, the dialog MUST show a
 `role="alert"`, an enabled Cancel button, and a disabled Select folder; an unconfirmed path MUST
 NOT be placed into the target. The existing hidden toggle, history, path input, and
 Escape MUST keep working.
@@ -212,7 +212,7 @@ first row of the new listing. An empty directory MUST focus the list with Backsp
 up, and a full failure MUST return focus to Cancel. If the user already moved focus to a
 surviving control while waiting, a landing listing MUST NOT move focus.
 
-#### Scenario: A folder failure and a move home
+#### Scenario: Both the folder request and the home fallback fail
 
 - GIVEN a folder path is set
 - WHEN the folder request and the following home request are rejected
@@ -250,7 +250,7 @@ focus into the list on its own.
 
 ### Requirement: Pagination outside collapsed projects
 
-History MUST place the shared sentinel and Load more outside the collapsible project sections; loading the next pages MUST not require expanding the last project.
+History MUST place the shared sentinel and Load more outside the collapsible project sections; loading the next pages MUST NOT require expanding the last project.
 
 #### Scenario: The last project is collapsed
 

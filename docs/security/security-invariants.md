@@ -5,7 +5,7 @@ Part of the [architecture](../architecture/architecture.md): a checklist for rev
 ## Security invariants (review checklist)
 
 - When adding a stream, the source scan's fingerprint is verified before the new
-  stream set is allowed. Egress settings and trusted pins go through the standard
+  stream set is resolved. Egress settings and trusted pins go through the standard
   preflight.
 - The E2E residue witness reads only directory names in its own run directory
   `cs-e2e-run-*` (which is also the Vitest `TMPDIR`) and in directly nested
@@ -100,7 +100,7 @@ Part of the [architecture](../architecture/architecture.md): a checklist for rev
   timers.
 - The UI warning about a skipped cache chmod is a fixed text in stderr and a boolean
   cachePermissionsWarning in the summary/API, without a path or the raw message. The
-  entry is fenced and non-fatal; on finish/resume only a verified marker is kept. The
+  The write is fenced and non-fatal; on finish/resume only a verified marker is kept. The
   dashboard notification uses polite status.
 - The live progress snapshot `scans.progress_json` carries stream keys, numbers
   (`perStream`, `streamActivity`) and an optional `files`: paths, excerpts, prompts
@@ -116,7 +116,7 @@ Part of the [architecture](../architecture/architecture.md): a checklist for rev
 - Gate control: `POST .../streams/:stream/skip`, `.../retry` and
   `POST .../finish-skipped` go through the shared guard (Host, Origin, token, mutation
   headers); `:stream` is only the token `^[A-Za-z0-9_-]+$`, and the operation checks
-  the scan's ownership (otherwise 422). The `scans.stream_state_json` registry stores
+  that the stream belongs to the scan (otherwise 422). The `scans.stream_state_json` registry stores
   only stream keys; the `CODE_SCANNER_RETRY_ATTEMPTS` variable is read by the
   composition root (`apps/cli`), the application layer sees no environment. The finish
   pass writes only its own stream's findings and done-keys and never touches the
@@ -132,10 +132,10 @@ Part of the [architecture](../architecture/architecture.md): a checklist for rev
   tools are already part of its aggregated result. The field is only a non-negative
   safe integer, without paths or excerpts; the client boundary checks this list of
   allowed numeric values. A catalog limited to 20,000 rows does not participate; an
-  old server means unavailable. Someone else's quiet re-check reads the exact
+  old server means unavailable. An external scan's quiet re-check reads the exact
   intersection and gates from one snapshot before comparing: a gate change fires SSE
   even when the intersection and the original `progress_json` are unchanged. To
-  compute someone else's gates, no local manager is passed, ruling out a recursive
+  compute an external scan's gates, no local manager is passed, ruling out a recursive
   progress request.
 - gitleaks tmp artifacts live strictly outside the scanned tree. Before the run the
   adapter removes orphaned `code-scanner-gitleaks-[<pid>-]*`: a finished process's

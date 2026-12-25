@@ -35,7 +35,7 @@ only the paths of the original set.
 - THEN the stream considers every path of the original set, including the ones
   never processed, and excludes new paths from the current checkout.
 
-### Requirement: A path missing from the original set
+### Requirement: A missing path in the original set
 
 A path missing from disk is handled by the existing read-phase rules and is not replaced with a
 new path. Old records without a full original set MUST NOT have it rebuilt from the
@@ -101,7 +101,7 @@ MUST be rejected with an explicit "removed" error.
 
 - GIVEN a dashboard, a scan start, or a stream follow-up on history
 - WHEN the user opens the stream choice
-- THEN there are no `laya` or `pi` mode switches; a direct API request with
+- THEN there is no `laya` switch or `pi` mode switch; a direct API request with
   `piMode:"triage"` or a `laya` stream is rejected.
 
 ### Requirement: Adding a missing stream from history
@@ -153,8 +153,8 @@ admission-window slots, or the groups hang.
 
 ### Requirement: Stream skip errors by status
 
-Skipping a scan that does not exist MUST return `404 scan-not-found`, skipping on a scan that was
-never started `409 not-running`, a repeated skip and a skip of a finished stream
+Skipping a scan that does not exist MUST return `404 scan-not-found`, skipping on a scan that is
+not running `409 not-running`, a repeated skip and a skip of a finished stream
 `409 stream-not-skippable`, and an unknown stream `422 invalid-request`.
 
 #### Scenario: A repeated skip is rejected
@@ -186,7 +186,7 @@ A busy slot MUST return `409 scan-already-running`.
 - THEN the streams run one by one, the flags clear, and the files of both
   streams get checked.
 
-### Requirement: Saving fingerprints and progress counters
+### Requirement: Preserving fingerprints and progress counters
 
 Fingerprint checks and `configHash` MUST stay; `request_json` MUST NOT change. During a catch-up
 of one stream, the `progress_json` counters of the other streams MUST NOT be zeroed. A stream
@@ -209,15 +209,15 @@ In-process retries of `pi` and `agw` MUST stay as they are.
 
 #### Scenario: A flaky detector recovers within the budget
 
-- GIVEN a detector that fails K times out of N attempts, K<N
+- GIVEN a detector that fails K times with a budget of N attempts, K<N
 - WHEN the run executes
 - THEN the outcome is `checked`, K pauses happened, with delays `2s, 4s, …`.
 
 #### Scenario: Budget spent — an honest error
 
-- GIVEN a detector that fails K times out of N attempts, K≥N
+- GIVEN a detector that fails K times with a budget of N attempts, K≥N
 - WHEN the run executes
-- THEN the outcome is `errors`, N pauses happened, and the check reports `attempt = N`.
+- THEN the outcome is `errors`, N pauses happened, and the gate reports `attempt = N`.
 
 ### Requirement: No automatic retry without RunManager
 

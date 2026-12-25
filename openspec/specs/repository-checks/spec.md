@@ -22,7 +22,7 @@ additionally exclude `dist`.
 ### Requirement: Exclusions only for synthetic values
 
 The repository's Gitleaks self-check MUST suppress only exact synthetic values in approved
-fixtures. Exclusions by a single path, rule and line number without a binding to a value MUST NOT
+fixtures. Exclusions by path, rule, and line number alone without binding to a value MUST NOT
 be used. Historical exclusions with a commit SHA are allowed.
 
 #### Scenario: regression check
@@ -35,7 +35,7 @@ be used. Historical exclusions with a commit SHA are allowed.
 
 E2E MUST give Vitest a TMPDIR (mkdtemp, `cs-e2e-run-*` in the system tmpdir). It MUST then look
 for E2E leftovers only in TMPDIR and `TMPDIR/codescan-test-root-*/tmp`, without following links
-or foreign trees. Outside TMPDIR it MUST read, count and delete nothing.
+or entering foreign trees. Outside TMPDIR it MUST NOT read, count, or delete anything.
 
 #### Scenario: Leftovers
 

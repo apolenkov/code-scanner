@@ -70,7 +70,7 @@ The client MUST clear a successful Stop and any errors of the previous job when 
 
 #### Scenario: A new job after Stop
 
-- **WHEN** the previous job's Stop was sent successfully and the operator starts a catch-up run or a check retry
+- **WHEN** the previous job's Stop was sent successfully and the operator starts a catch-up run or a gate retry
 - **THEN** the new job has an enabled Stop and an independent request state
 
 ### Requirement: Each scan's client progress has its own lifecycle

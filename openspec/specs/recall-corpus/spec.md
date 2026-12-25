@@ -222,9 +222,9 @@ the rule above.
 
 The check SHALL require: contract recall over labels with `oss` in `expectedBy` equals 1.0;
 no positive found in `oss-baseline.json` is lost; the false-positive set of the form
-`path:line:kind` is a subset of the baseline. The baseline SHALL store, for each positive
-label, a found flag and a false-positive list without excerpts, and SHALL be updated only by
-a run with `RECALL_UPDATE=1`, and that run SHALL print the diff.
+`path:line:kind` is a subset of the baseline. The baseline SHALL store a found flag for each
+positive label and a false-positive list without excerpts, and SHALL be updated only by
+a run with `RECALL_UPDATE=1`, and the diff SHALL be printed.
 
 #### Scenario: C19
 
@@ -307,12 +307,12 @@ build the project and run this test with `LIVE=1`.
   equals 0
 - **THEN** the test fails, because the measurement did not happen
 
-### Requirement: Fixation
+### Requirement: Recording results
 
-Run results SHALL be fixed manually in `docs/evidence/recall-pi.md` with the model version,
+Run results SHALL be recorded manually in `docs/evidence/recall-pi.md` with the model version,
 date and run count.
 
 #### Scenario: C28
 
 - **WHEN** Pi recall for some kind is below expectation
-- **THEN** the test does not fail: the number is fixed in `docs/evidence/recall-pi.md`
+- **THEN** the test does not fail: the number is recorded in `docs/evidence/recall-pi.md`

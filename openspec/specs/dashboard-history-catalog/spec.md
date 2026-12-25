@@ -83,7 +83,7 @@ catalog shows the final data without a reload.
 ### Requirement: A failed history page does not re-request itself
 
 A failed next page MUST clear `hasMore` and stop the
-auto-retry (Projects) and the sentinel (History): the same page MUST NOT be
+auto-fetching (Projects) and the sentinel (History): the same page MUST NOT be
 re-requested without user action. The error MUST show
 with an explicit "Retry loading scans" button that restarts the
 list from the first page.
@@ -111,7 +111,7 @@ scans of one repository do not look identical.
 ### Requirement: Telling scans with the same target apart
 
 When several scans in the shown list share one target (`targetDir`), each such
-row MUST additionally show "#N in order" (N is the position among rows with the
+row MUST additionally show a sequential "#N" (N is the position among rows with the
 same target in display order, starting at 1). Time, commit, and number MUST be
 readable by assistive technology as part of the row.
 
@@ -119,7 +119,7 @@ readable by assistive technology as part of the row.
 
 - GIVEN two scans share a `targetDir` in one list
 - WHEN the list is shown
-- THEN the rows carry "#1" and "#2" in order respectively.
+- THEN the rows carry "#1" and "#2" respectively.
 
 ### Requirement: Per-file gitleaks and FIO without a migration
 
@@ -138,7 +138,7 @@ the row — no `tools`.
 ### Requirement: Engine errors in the file row
 
 One engine's error sinks the whole row (the detector drops the second tool's output), so a split
-like "gitleaks error, fio checked" MUST never be drawn — `errorCode` carries the reason.
+like "gitleaks error, fio checked" MUST NOT ever be drawn — `errorCode` carries the reason.
 An unchosen tool MUST be absent (unselected). The client type, guard, and
 `contract-sync.test.ts` MUST stay in sync. File chips and the inspector header MUST read their own
 states, otherwise an honest "via oss"; the Tools panel MUST show per-file counters separately,
@@ -191,8 +191,8 @@ The table's content and controls MUST NOT change.
 
 The file catalog SHALL extend the OSS tools chosen by the original request only with finished
 stream runs. The canonical key `oss` SHALL include `fio` and `gitleaks`; the key `oss:<tool>`
-SHALL include that tool alone. An unfinished run SHALL NOT credit a tool with the status of the
-aggregate OSS stream it earlier checked.
+SHALL include that tool alone. An unfinished run SHALL NOT credit a tool with the status of
+a previously checked aggregate OSS stream.
 
 #### Scenario: The added tool stopped
 
@@ -207,8 +207,8 @@ aggregate OSS stream it earlier checked.
 ### Requirement: Independent attribution of OSS tool findings
 
 A clean recheck of one OSS subset MUST NOT hide the neighboring tool's findings on the same SHA.
-Scan-run findings with a NULL stream_key MUST supersede only on a full oss recheck or when the
-engine attribution unambiguously names their own subset. Ambiguous mixed or unknown attributions
+Scan-run findings with a NULL stream_key MUST be superseded only on a full oss recheck or when the
+engine attribution unambiguously matches the subset being rechecked. Ambiguous mixed or unknown attributions
 MUST survive until a full recheck.
 
 #### Scenario: A follow-up run of the neighboring tool
@@ -226,7 +226,7 @@ MUST survive until a full recheck.
 ### Requirement: A slow catalog's answer still lands when polled
 
 The client MUST publish a finished catalog result even when the HTTP request runs longer than the
-poll interval. A scheduled tick MUST not cancel delivery of the current result; an explicit refresh
+poll interval. A scheduled tick MUST NOT cancel delivery of the current result; an explicit refresh
 after a finished job MUST keep one deferred repeat request.
 
 #### Scenario: The request runs past five seconds

@@ -79,6 +79,7 @@ initialised
 interquartile
 interruptible
 iqr
+ivanov
 jev
 jpe
 laya
@@ -123,6 +124,7 @@ pathext
 pdb
 persistable
 petrov
+petrovich
 pii
 pipfile
 pkb

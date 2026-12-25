@@ -11,7 +11,7 @@ there.
 ### Requirement: Packing small groups into shared stream requests
 
 A detector with the optional `batching` capability (`agw` always declares it, `pi` by
-default until batch mode is turned off by the explicit refusal
+default unless batch mode is turned off by the explicit opt-out
 `--no-pi-batch`/`piBatch:false`, spec detector-pi-agent "Pi batch mode") MUST receive small
 groups in batches. The consumer is the owner of a repository with a very large number of
 small files: the request count must grow with the total volume, not with the file count.
@@ -75,7 +75,7 @@ The orchestrator MUST support several `batching` streams at once and MUST keep a
 ### Requirement: Batch reading and semaphore slots
 
 ```text
-- the unit is the admission unit: the unit's files are re-read through the shared read semaphore, then each batching stream calls `scanBatch` over its member subset, and each such call takes one slot of that stream's semaphore; a stream's concurrent call count stays within its limit, and memory is bounded by the batch size and the admission window;
+- the batch is the admission unit: the unit's files are re-read through the shared read semaphore, then each batching stream calls `scanBatch` over its member subset, and each such call takes one slot of that stream's semaphore; a stream's concurrent call count stays within its limit, and memory is bounded by the batch size and the admission window;
 ```
 
 ```text

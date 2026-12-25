@@ -19,7 +19,7 @@ be `1`.
 
 #### Scenario: check error without findings → exit 3
 
-- GIVEN a single-file check failed with an error and there are no findings
+- GIVEN checking one file failed with an error and there are no findings
 - WHEN `scan`
 - THEN exit code 3, the report is written, stderr shows the number of files with errors and the error code.
 
@@ -49,7 +49,7 @@ not in a configuration file. Codes `2` and signal-stop codes MUST have priority 
 
 #### Scenario: each flag disables only its own exit code
 
-- GIVEN a run where a file failed to check and there are no findings
+- GIVEN a run where a file could not be checked and there are no findings
 - WHEN `scan` runs with `--no-fail` or with `--allow-check-errors`
 - THEN with `--no-fail` the exit code stays 3, with `--allow-check-errors` it is 0.
 
@@ -199,8 +199,8 @@ exit 2 with usage.
 
 - GIVEN `code-scanner scan . --no-pi-batch`
 - WHEN detectors are built
-- THEN the `pi` version has no suffix and `batching` is absent: identity
-  with the old per-file mode; the same opt-out comes from `piBatch:false` in
+- THEN the `pi` version has no suffix and `batching` is absent: the same
+  identity as the old per-file mode; the same opt-out comes from `piBatch:false` in
   a trusted `--config`.
 
 #### Scenario: conflicting batching flags
@@ -214,7 +214,7 @@ exit 2 with usage.
 Removed flags and streams (ADR 0009) MUST be rejected with a dedicated error rather than the
 generic unknown-flag help: `--pi-mode` and `--pi-triage-threshold` with any value, and `laya` in
 the `--streams` list → exit 2 and a message that the flag or stream was removed, with its name and
-a link to ADR 0009. Silent ignoring MUST NOT be used: a run that asked for selective mode or the
+a reference to ADR 0009. Silent ignoring MUST NOT be used: a run that asked for selective mode or the
 classifier must not look like a normal full run.
 
 #### Scenario: removed mode rejected explicitly

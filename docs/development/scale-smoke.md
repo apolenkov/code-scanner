@@ -52,8 +52,8 @@ margin at least ×2. There is no override through environment variables.
 | Environment                | Node v26.9.0, macOS arm64  |
 
 The corpus: 5,000 TypeScript modules of roughly 40 lines in 50 packages. Some files
-contain fictional full names, the domain `internal.example.invalid`, a test line in a
-`password` field, or the marker «Коммерческая тайна».
+contain fictional full names, the domain `internal.example.invalid`, a test
+string in a `password` field, or the marker «Коммерческая тайна».
 
 This result was obtained on 23 September 2026 on Node v26.9.0 and macOS arm64, after
 fixing Gitleaks path attribution and limiting reading to Git files. A rerun on the

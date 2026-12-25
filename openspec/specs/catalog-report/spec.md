@@ -166,13 +166,13 @@ MUST be kept as a fact even if excerpts were not stored in the portable report.
 
 For the `pi` stream the summary MUST contain `piMode` (always `full`; kept for v2 readers) and
 path counters: eligible, selected, checked, not-selected, error, technical skips — plus the number
-of separate `pi` calls per SHA group. The `not-selected` counter MUST equal the number of paths in
+of separate `pi` calls across SHA groups. The `not-selected` counter MUST equal the number of paths in
 the `not-selected` state; the current version never assigns it, so in new runs it is zero.
 `timings` holds `totalWallMs` and `piCallMs`; there is no `layaCallMs` key.
 
 #### Scenario: summary of a pi run
 
-- GIVEN a run: 26 eligible paths, 25 `pi` calls per SHA group (one
+- GIVEN a run: 26 eligible paths, 25 `pi` calls across SHA groups (one
   pair of identical files), one path got a technical skip
 - WHEN `summary.json` is read
 - THEN `piMode:"full"`, eligible=26, selected=26, checked=25, not-selected=0,
@@ -182,7 +182,7 @@ the `not-selected` state; the current version never assigns it, so in new runs i
 ### Requirement: Reconciling pi counters when writing the report
 
 Before writing the report the CLI `scan` MUST reconcile the `pi` coverage counters with path states
-in `findings.json`. `eligible` MUST equal the number of paths with the `pi` state without reason
+in `findings.json`. `eligible` MUST equal the number of paths with a `pi` state without reason
 `file-excluded`; `selected`, `checked`, `error` and technical skips MUST be counted only among
 those paths; the call count MUST equal `usage.piCalls` and not exceed `selected`. A path with
 reason `file-excluded` MUST have state `technical-skip` and no selection reason.
@@ -234,7 +234,7 @@ shown as `Triage threshold: unknown`.
 ### Requirement: Coverage lines only for chosen engines
 
 The viewer and dashboard catalog summary MUST show a coverage line only for an engine the run
-chose or has coverage for. An engine with neither a choice nor coverage MUST NOT have a line: the
+chose or has coverage for. An engine that was neither chosen nor has coverage MUST NOT have a line: the
 words "not selected" do not appear in the coverage list. An engine chosen by a run without
 recorded coverage MUST be shown with the words "no coverage recorded". If no engine was chosen and
 there is no coverage, the list MUST NOT be rendered.

@@ -8,7 +8,7 @@
 
 ADR 0008 did not accept the `--pi-mode triage` mode: the `laya` stream's
 scores do not tell labeled files apart from clean ones (AUC 0.389), and
-triage costs more than `full`. Consequence 0008 kept the triage code and the
+triage costs more than `full`. A consequence of ADR 0008 kept the triage code and the
 `pnpm demo:triage` demo as a measurement tool and allowed a Laya calibration
 task. The product owner set the condition: if Laya does not help, it goes,
 and triage goes with it, since it rests only on Laya's scores.
@@ -81,12 +81,12 @@ Compatibility, without which removal is forbidden:
   a `--config` file exit with code 2 naming the key; in an auto-discovered
   repository config they are ignored with a warning (like the other
   privileged keys), so a foreign repository with a stale config stays
-  scannable. The `CODE_SCANNER_LAYA_*` variables now read nothing and are
+  scannable. The `CODE_SCANNER_LAYA_*` variables are no longer read and are
   silently ignored.
 - **Resume.** `triage` runs and runs with the `laya` stream are readable but
   not resumable (an explicit error). The dashboard does not offer `laya` or
   the mode.
-- **Benchmarks and demos.** The measurement and selection stands, the
+- **Benchmarks and demos.** The measurement and selection harnesses, the
   `corpus:c9` and `demo:triage` scripts, and the Laya demo code are removed.
   The evidence lives in this ADR, ADR 0008 and the closed git history (the
   last commit holding Laya code).
@@ -122,7 +122,7 @@ Compatibility, without which removal is forbidden:
   executing the removal plan (the `remove-laya-triage` OpenSpec change).
 - Old data stays readable; the schema and the kind and reason enums keep
   deprecated read-only values (marked in code and specs).
-- With C9 goes the only labeled corpus (the selection stand's fixtures) and
+- With C9 goes the only labeled corpus (the selection harness fixtures) and
   its matcher, which also measured Pi (59.1 of 60). Re-measuring Pi (a new
   version) is possible only by restoring the corpus from closed history.
 - Rollback: the last commit with Laya code in closed history and ADR 0008

@@ -50,7 +50,7 @@ If an adapter does throw, `guardedScan` turns it into
 `RawFindingInput` = `{kind, excerpt (unmasked), span?, confidence,
 detectorVersion}` — **without** id/detectors/severity/paths: the pipeline
 fills those in. `normalizeAll` masks findings before they are written to the
-cache and the regular report. `--reveal` mode deliberately keeps open
+cache and the regular report. `--reveal` mode deliberately keeps unmasked
 excerpts in the report directory; the central history does not store them.
 
 ## How to add a check

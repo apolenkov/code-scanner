@@ -15,8 +15,9 @@ exist at all. The interface can neither show per-stream coverage (`agw`,
 manager's memory — that behavior is kept and must not degrade.
 
 The live-indicator requirements (ETA over a measurement window, a "no
-movement" label, the "Problem spots" and "Tree" sections) were fixed by the
-`2026-10-04-dashboard-run-visibility` delta and implemented by the UI in the
+movement" label, the "Problem spots" and "Tree" sections) were specified by
+the `2026-10-04-dashboard-run-visibility` delta and implemented by the UI in
+the
 same branch. Only storing and delivering the snapshot is decided here.
 
 ## Decision
@@ -41,8 +42,9 @@ same branch. Only storing and delivering the snapshot is decided here.
   and in the run under `RunManager` (`progressForwarder`/`progressDto`), so
   the stamps in the history snapshot and in the in-memory DTO are set by
   different clocks (`Date.now()` in `CentralRun.onProgress`, `input.now()`
-  under `RunManager`) and may differ by milliseconds. `reopenScan` zeroes
-  `progress_json`: a resumed run starts from a clean snapshot. The report's
+  under `RunManager`) and may differ by milliseconds. `reopenScan` clears
+  `progress_json` (sets it to `NULL`): a resumed run starts from a clean
+  snapshot. The report's
   `findings.db` is written by the path without a snapshot
   (`progress_json = NULL`): the local `openRunHistory` path updates counters
   only, the snapshot lives only in the central history.
@@ -84,7 +86,7 @@ same branch. Only storing and delivering the snapshot is decided here.
 - Old writers leave `progress_json = NULL` — the dashboard behaves as before
   (empty `perStream`, no stamps).
 - No paths, excerpts or secrets enter history — counters and stamps only; the
-  invariant is fixed in `docs/architecture/architecture.md`.
+  invariant is recorded in `docs/architecture/architecture.md`.
 - The client requirements (ETA hidden at zero rate, insufficient samples and
   `done >= total`; "no movement" only while `running` with a stamp older than
   120 s; "Problem spots" only on errors; "Tree" in a native `<details>`) were

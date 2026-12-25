@@ -50,7 +50,7 @@ The `pi` stream MUST account for the coverage of each path in the states `checke
 technical skip, `not-selected` and `error`. `summary.json` MUST contain path counters:
 eligible (`eligible`), selected (`selected`), checked (`checked`), not selected
 (`notSelected`), errors (`error`) and technically skipped (`technical-skipped`), plus the
-number of `pi` calls per SHA group. In new runs the `notSelected` counter MUST stay zero —
+number of `pi` calls across SHA groups. In new runs the `notSelected` counter MUST stay zero —
 the v2 format does not change for readers.
 
 #### Scenario: The summary tells the states apart
@@ -61,9 +61,9 @@ the v2 format does not change for readers.
 - THEN eligible=10, selected=10, checked=8, not-selected=0, error=1,
   technical-skipped=1.
 
-### Requirement: pi coverage counters converge
+### Requirement: pi coverage counters reconcile
 
-The counters MUST converge: `eligible` equals `selected` + `notSelected`; `selected` equals
+The counters MUST reconcile: `eligible` equals `selected` + `notSelected`; `selected` equals
 `checked` + `error` + `technical-skipped`. A group not called because of `piMaxFiles`, and a
 group above the `maxFileBytes` limit of the detector `pi`, MUST be counted as
 `technical-skipped`. A path excluded at the read stage MUST NOT count as eligible for `pi`.
@@ -95,9 +95,9 @@ something in it.
 
 ### Requirement: An excluded path stays outside coverage
 
-An excluded path MUST enter neither `eligible` nor `technical-skipped`; its general verdict,
-skip reason and the findings of other streams MUST be preserved. The consumers are the CLI
-report record of `scan`, the central history and the report export from it, the viewer and
+An excluded path MUST NOT be included in either `eligible` or `technical-skipped`; its general verdict,
+skip reason and the findings of other streams MUST be preserved. The consumers are CLI `scan`
+report writing, the central history and the report export from it, the viewer and
 the dashboard. Scan progress (`done`, `pending`) MUST count the `pi` decision on an excluded
 path as finished. The consumers are the CLI progress and the dashboard live progress.
 

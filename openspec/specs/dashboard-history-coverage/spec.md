@@ -26,7 +26,7 @@ are written before grouping and when the scan stops.
 
 A run without `pi`, including a dashboard follow-up run of another stream, MUST NOT change a
 row's stored `pi` state; a row first written by a run without `pi` stores no `pi` state.
-Exporting a report from history MUST reconcile the `pi` coverage counters with the per-path
+Exporting a report from history MUST verify the `pi` coverage counters against the per-path
 states using the CLI `scan` report-write rule (the catalog-report spec): paths with reason
 `file-excluded` are not in `eligible` and in no counter.
 
@@ -50,7 +50,7 @@ states using the CLI `scan` report-write rule (the catalog-report spec): paths w
 
 ### Requirement: An export error when coverage disagrees
 
-A mismatch, and a row of a run with `pi` that has no `pi` state or reason, MUST end the export
+A mismatch, or a row of a run with `pi` missing a `pi` state or `pi` reason, MUST end the export
 with error `export-metadata-invalid`. History rows written before this rule MUST NOT be
 rewritten. Consumers: the dashboard's report export and the central history.
 
@@ -64,7 +64,7 @@ rewritten. Consumers: the dashboard's report export and the central history.
 
 ### Requirement: Drift for a target inside the repository
 
-The drift check SHALL compare changed and deleted paths against the chosen scan directory, including a target inside a repository. Porcelain paths relative to the Git root SHALL be rewritten with the target prefix; paths outside the target SHALL NOT enter the result.
+The drift check SHALL compare changed and deleted paths relative to the chosen scan directory, including a target inside a repository. Porcelain paths relative to the Git root SHALL be relativized by stripping the target prefix; paths outside the target SHALL NOT enter the result.
 
 #### Scenario: A change in a nested target
 
@@ -111,12 +111,12 @@ be zero.
 - WHEN the server serves detail and progress
 - THEN checkedByAll is zero while each stream has checked equal to one.
 
-#### Scenario: Another run's check changes without growing the intersection
+#### Scenario: Another run's gate changes without growing the intersection
 
-- GIVEN someone else's silent recheck fixes one stream's error while another stream is still missing
-- WHEN the first stream's check turned ok but checkedByAll and progress_json did not change
-- THEN the snapshot comparison accounts for the checks and SSE delivers their new state
-- AND the checks and the exact intersection are computed from one full registry snapshot without paths or excerpts.
+- GIVEN an external scan's silent recheck fixes one stream's error while another stream is still missing
+- WHEN the first stream's gate turned ok but checkedByAll and progress_json did not change
+- THEN the snapshot comparison accounts for the gates and SSE delivers their new state
+- AND the gates and the exact intersection are computed from one full registry snapshot without paths or excerpts.
 
 ### Requirement: One coverage snapshot for details and progress
 
@@ -143,7 +143,7 @@ deriving it from the minimum of counters or a partial page.
 - GIVEN a second UI process subscribes to another party's stream recheck while the original progress_json stays put
 - WHEN the recheck wrote checked in place of error and the intersection grew
 - THEN the snapshot comparison for the foreign run accounts for the exact checkedByAll from the full registry
-- AND SSE delivers the new counter and checks without paths or excerpts, even though the old progress_json counters did not change.
+- AND SSE delivers the new counter and gates without paths or excerpts, even though the old progress_json counters did not change.
 
 ### Requirement: Showing a missing checked-by-all field
 
@@ -159,10 +159,10 @@ detail number.
 
 ### Requirement: pi coverage from history matches the report
 
-A dashboard user and a report from history MUST see the same file status in the `pi` stream's
-coverage as in the CLI `scan`'s `summary.json`: an unreadable file and a technical skip are
+A user of the dashboard or a report from history MUST see the same file status in the `pi` stream's
+coverage as in the CLI `scan`'s `summary.json`: an unread file and a technical skip are
 `skipped`, an error is `errors`. A run without `pi` MUST NOT give a file that stream's status. A
-`pi` follow-up on a finished scan MUST write the file status that `pi` does not receive, together
+`pi` follow-up on a finished scan MUST write the status of a file that `pi` does not receive, together
 with that file's record, without waiting for the stream to enter the scan's stream list.
 
 #### Scenario: A binary file with pi on
@@ -179,7 +179,7 @@ with that file's record, without waiting for the stream to enter the scan's stre
 
 ### Requirement: Pi coverage on stop and resume
 
-History MUST keep the Pi state and stream status for each file excluded at read time during a Pi
+History MUST persist the Pi state and stream status for each file excluded at read time during a Pi
 follow-up, even if the operator stopped the run before text files were checked. On a read error
 in a run without Pi, history MUST keep the earlier Pi coverage and record the file error. If a
 new path has no Pi coverage yet, it stays empty.
@@ -202,6 +202,6 @@ When resuming a detector with `dependsOnPaths`, the scanner MUST reuse the earli
 
 #### Scenario: Another path joins the group of the same SHA
 
-- **GIVEN** a detector result that considers file names was stored for one path
+- **GIVEN** the result of a detector that considers file names was stored for one path
 - **WHEN** on resume a second file from the original list has the same bytes and falls in the same group
 - **THEN** the scanner checks the group with both paths; on the next resume with the same paths it may use this result.

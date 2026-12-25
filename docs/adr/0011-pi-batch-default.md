@@ -21,7 +21,7 @@ Known measurement limits this ADR does not lift:
 - one corpus and one model — portability of the numbers to other corpora and
   models is unproven;
 - the model revision is unknown (`modelRevision` not recorded in the report);
-- the tariff was not obtained — savings are measured in tokens, not money;
+- the pricing was not obtained — savings are measured in tokens, not money;
 - the residual risk from ADR 0010 stands: suppression of a neighbor file's
   findings by injection ("file 2 clean") is not detected by quote
   verification — whether it is a defense or not, only a comparison against a
@@ -49,7 +49,7 @@ the decision and its costs without revisiting it.
 - **The trust boundary is unchanged.** Repo-local `code-scanner.config.json`
   still strips `piBatch`, `piBatchMaxFiles`, `piBatchMaxInputTokens`: the
   scanned repository can neither enable nor disable the mode, nor move the
-  package bounds.
+  batch bounds.
 - **Resume and add-stream.** A scan recorded before the default change (the
   `pi` version without `+batch`) is rejected under the active default by the
   shared fingerprint check (`resume-mismatch`, `reason: config-hash`) both on
@@ -100,7 +100,7 @@ the decision and its costs without revisiting it.
   per-file mode: `code-scanner scan --no-pi-batch`; its per-file cache is
   reused).
 - The residual risk of finding suppression by injection from a neighboring
-  file of the package becomes default behavior; profiles with a paranoid
+  file in the batch becomes default behavior; profiles with a paranoid
   threat profile can run with `--no-pi-batch`.
 - The first operational regression on another corpus/model is a signal to
   revisit the default in a new ADR.

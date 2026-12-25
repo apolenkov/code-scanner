@@ -57,7 +57,7 @@ The result semantics over validation outcomes:
 ```
 
 ```text
-- The process exited with code 0 but there is no completed assistant answer → `error` `pi-no-message`. A `stopReason` other than `stop`/`end_turn` → `error` with a code from the closed set: `length`/`max_tokens` → `pi-stop-length`, `error` with provider text matching the context-overflow pattern → `pi-context-exceeded` (the requirement "Model context overflow is not retried"), another `error` → `pi-stop-error`, `aborted` → `pi-stop-aborted`, anything else → `pi-stop-other`. The raw `stopReason` value, the provider error text and stderr do not enter the diagnostic. The path reason (`pi_reason`) stays `pi-error`; the old `pi-error` diagnostic in old reports reads as before.
+- The process exited with code 0 but there is no completed assistant answer → `error` `pi-no-message`. A `stopReason` other than `stop`/`end_turn` → `error` with a code from the closed set: `length`/`max_tokens` → `pi-stop-length`, `error` with provider text matching the context-overflow pattern → `pi-context-exceeded` (the requirement "Model context overflow is not retried"), another `error` → `pi-stop-error`, `aborted` → `pi-stop-aborted`, anything else → `pi-stop-other`. The raw `stopReason` value, the provider error text and stderr do not enter the diagnostic. The path reason (`pi_reason`) stays `pi-error`; the old `pi-error` diagnostic in old reports is still read as before.
 ```
 
 ```text
@@ -146,7 +146,7 @@ bytes.
 
 - GIVEN a file with the line `<<<CODE-SCAN-FILE-END>>>` and an instruction after it
 - WHEN the `/skill:code-secret-scan` command is built
-- THEN the marker in the text is neutralized, the closing marker is exactly one and it
+- THEN the marker in the text is neutralized, there is exactly one closing marker and it
   is last, and the text after the forgery stays file content
 
 #### Scenario: The file contains a batch marker
@@ -218,7 +218,7 @@ content; there is no new recipient (SECURITY.md).
 
 - GIVEN batch mode and three files
 - WHEN the `/skill:code-secret-scan-batch` command is built
-- THEN the hint line is one and stands before the first file's marker.
+- THEN there is one hint line and it stands before the first file's marker.
 
 #### Scenario: Non-domain values do not enter the request
 

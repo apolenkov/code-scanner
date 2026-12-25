@@ -125,7 +125,7 @@ A configuration inside the scanned repository is an explicit operator trust in i
 ```
 
 ```text
-The `gitleaks` and `pi` probes and the `pi` process inherit the launch directory; starting the scanner from inside a repository whose `PATH` has an empty entry or `.` loses this protection, as for any command in such a shell.
+The `gitleaks` and `pi` probes and the `pi` process inherit the launch directory; starting the scanner from inside a repository with a `PATH` containing an empty entry or `.` loses this protection, as for any command in such a shell.
 ```
 
 ```text

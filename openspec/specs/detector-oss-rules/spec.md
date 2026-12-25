@@ -214,7 +214,7 @@ source root. Suppression is allowed only from the trusted `--config`.
 
 If in the `oss` stream one engine finished and the other ended with an error, the detector MUST return the finished engine's findings to the report reader together with the error and its code. The file MUST get the verdict `error`. Such a result MUST NOT be written to cache or count as checked on resume.
 
-#### Scenario: A secret and an FIO deadline in one file
+#### Scenario: A secret and a person-name deadline in one file
 
 - **GIVEN** Gitleaks found a secret in the file, and the file's person-name (FIO) task passed its deadline or the worker died
 - **WHEN** scan
@@ -265,7 +265,7 @@ diagnostic.
 
 ### Requirement: ERR without a path, and archive depth
 
-If an ERR line names no staged path, the path is not parsed or fits several files, every
+If an ERR line names no staged path, the path cannot be parsed or fits several files, every
 archive file of the run MUST get the error, and if there are no archives — every file of the
 run. A WRN line about archive depth MUST NOT produce this error.
 

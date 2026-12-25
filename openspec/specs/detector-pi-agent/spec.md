@@ -37,7 +37,7 @@ Each call MUST be served by a process
 called only explicitly).
 
 ```text
-stdin contains exactly one skill call: the file text — one file window (the requirement "Group whose token estimate exceeds the limit") — with line numbers (`N<TAB>` before each line; the numbers are absolute, and for a window they start at the number of the window's first line in the file) — the command argument inside the stable markers `<<<CODE-SCAN-FILE-BEGIN>>>`/`<<<CODE-SCAN-FILE-END>>>`; when internal domains are configured, one domain-hint line stands before the first marker (it is not part of the file block).
+stdin contains exactly one skill call: the file text — or one file window (the requirement "Windows for files exceeding context") — with line numbers (`N<TAB>` before each line; the numbers are absolute, and for a window they start at the number of the window's first line in the file) — the command argument inside the stable markers `<<<CODE-SCAN-FILE-BEGIN>>>`/`<<<CODE-SCAN-FILE-END>>>`; when internal domains are configured, one domain-hint line stands before the first marker (it is not part of the file block).
 ```
 
 #### Scenario: A hostile repository
@@ -102,7 +102,7 @@ marked files) and the call timeout differ.
 
 ### Requirement: The piThinking setting in the config
 
-The level MUST be set by the `piThinking` key of the trusted `--config` and MUST be one of
+The `<level>` value MUST be set by the `piThinking` key of the trusted `--config` and MUST be one of
 `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max` (the `pi` level values); any other
 value is a configuration error (code 2). The default MUST stay `low` until a differential
 measurement shows that another level does not lose findings.
@@ -182,7 +182,7 @@ The endpoint pin probe MUST require a non-empty `model` string in every answer. 
 ### Requirement: pi provider, key and model come from the configuration
 
 The `pi` stream SHALL take `providerId`, the key variable name `apiKeyEnv` and `modelId`
-from the `pi` section of the trusted configuration. The default code and profile SHALL NOT
+from the `pi` section of the trusted configuration. The code and the default profile SHALL NOT
 contain values of these fields. Without a complete section, preflight SHALL end with an
 error naming the missing field, with no network call and no `pi` launch. `apiKeyEnv` SHALL
 match `[A-Z][A-Z0-9_]*` and SHALL NOT equal operator variables.

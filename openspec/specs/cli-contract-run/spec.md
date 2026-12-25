@@ -32,8 +32,8 @@ query or fragment planted in it MUST NOT end up in diagnostics.
 The `ui` command MUST, on SIGINT, SIGTERM or SIGHUP (a closed terminal or ssh session), interrupt
 all jobs it started, wait (bounded) for the final cache flush, the end of history writing and the
 release of the lease, then close the server and the history store. A repeated signal MUST
-end the process immediately, but first it synchronously deletes the gitleaks temporary directories
-created by this process (they hold an unrevealed report).
+end the process immediately, but MUST first synchronously delete the gitleaks temporary
+directories created by this process (they hold an unredacted report).
 
 #### Scenario: signal during a dashboard scan
 
@@ -101,7 +101,7 @@ report directory boundary MUST apply to the UI report export.
 
 ### Requirement: Warning about a stale full pi scan
 
-With `pi.pinFromEndpoint` (the pin taken from endpoint data) the scanner MUST store the date of
+With `pi.pinFromEndpoint` (the pin accepted from endpoint data) the scanner MUST store the date of
 the last successful `--no-cache` run in the data directory (next to the history, a file with mode
 0600; it does not write to the cache). Preflight MUST print exactly one warning line if the mark is
 missing, unreadable, or more than 35 days old; the line MUST NOT contain pin values, keys or
@@ -109,7 +109,7 @@ addresses.
 
 #### Scenario: the mark is missing or older than 35 days
 
-- GIVEN `pi.pinFromEndpoint: true`, the pin is taken, the mark is missing or
+- GIVEN `pi.pinFromEndpoint: true`, the pin is accepted, the mark is missing or
   36 days old
 - WHEN `code-scanner scan .`
 - THEN preflight prints one line `pi pins: no full scan with --no-cache
@@ -117,7 +117,7 @@ in the last 35 days ...`; the scan proceeds as usual.
 
 #### Scenario: a successful no-cache run sets the mark
 
-- GIVEN `pi.pinFromEndpoint: true`, the pin is taken, `--no-cache`
+- GIVEN `pi.pinFromEndpoint: true`, the pin is accepted, `--no-cache`
 - WHEN the run finishes without an error
 - THEN the run date is written; a corrupted mark file reads as "no mark".
 
@@ -236,8 +236,8 @@ repository for a clean one.
 ### Requirement: A repeated signal during stopping
 
 A repeated signal that arrives before stopping finishes SHALL end the process with code 130
-immediately, but first it synchronously deletes the temporary directories with unrevealed findings
-created by this process. Signal handlers SHALL be removed when `scan` finishes. Write errors to
+immediately, but SHALL first synchronously delete the temporary directories with unredacted
+findings created by this process. Signal handlers SHALL be removed when `scan` finishes. Write errors to
 stdout and stderr (EPIPE, EIO) after the first signal SHALL be ignored: a closed terminal or pipe
 does not replace the stop code with zero or a crash.
 

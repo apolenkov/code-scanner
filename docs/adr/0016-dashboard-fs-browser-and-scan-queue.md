@@ -27,8 +27,8 @@ layer does not read the environment.
 
 The trust root is the canonical home directory. The `realpath` of the
 requested path and of every entry is checked, respecting path-component
-boundaries. Escaping the root in the requested path — via `..`, an encoded
-bypass or a symbolic link — is rejected with `403 outside-home`. A listing
+boundaries. Escaping the root in the requested path — including via `..`,
+encoded traversal or a symbolic link — is rejected with `403 outside-home`. A listing
 entry whose canonical path is external is silently skipped: the listing
 succeeds without that entry.
 
@@ -86,7 +86,7 @@ already-started ticket gives `409 not-queued`; stopping a scan stays a
 separate operation.
 
 The manager polls the shared lease every 2 seconds and launches the next
-ticket once it frees, including when someone else's CLI scan finishes. A busy
+ticket once it frees, including when an external CLI scan finishes. A busy
 lease leaves tickets pending. Timers do not hold the process; `shutdown()`
 stops local timers and keeps pending tickets for the next UI.
 
@@ -124,7 +124,8 @@ must be accounted for in the display. Cancelling before the atomic scan
 creation gives cancelled and starts nothing. After creation the ticket is
 already started, cancel gives 409; stopping the scan is a separate operation.
 
-The 11.10.2026 amendment replaces the original memory bound. The UI also
+The 2026-10-11 amendment replaces the original in-memory limitation. The UI
+also
 passes both cache-adapter warnings to stderr and to scan details: the boolean
 cachePermissionsWarning only, fixed text without a path or the source error. A
 marker-save failure does not turn a non-fatal chmod into a failure; a stale

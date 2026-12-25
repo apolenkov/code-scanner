@@ -21,7 +21,7 @@ labeled cases, 40 clean; pi `0.99.2`, model `model-a`):
 - across all runs: savings 38.2 % against the stated full baseline and 32.0 %
   against the measured full runs; all 12 "file × run" pairs kept a quality
   score of 1.0000 — no loss of finding recall;
-- the package bound in the measurement: up to 5 files and up to 6 000
+- the batch bound in the measurement: up to 5 files and up to 6 000
   estimated input tokens; response repair — append up to two closing
   `}`/`]` for brackets unclosed outside strings; the remaining non-parse
   failures were `stop:error` and one invalid finding record.
@@ -33,13 +33,13 @@ the whole corpus; the product packs differently — greedily in unit order
 inside a byte batch — so the savings figures do not carry over directly.
 NOT VERIFIED: savings against the product `full` with retries and under the
 product's packing (greedy in unit order, not the prototype's
-first-fit-decreasing) are unmeasured; the tariff was not obtained. The
+first-fit-decreasing) are unmeasured; the pricing was not obtained. The
 confirming product measurement is the plan's final manual step, the task's
 closing condition (not the condition for making the mode the default).
 
 The batch mode was designed as **optional**: by default the product must stay
 byte-for-byte the same (`request/v3`, `streamConfigHash`, cache key), and a
-package result must not mix into the cache and resume of per-file results.
+batch result must not mix into the cache and resume of per-file results.
 This document records the design before implementation (stage 1 of the
 task): there is no product code at this stage.
 
@@ -113,13 +113,13 @@ stay unchanged.
   toggle field in `StartScanRequest`/the new-run form is a separate task once
   its value is confirmed.
 
-### R4. Package bounds: measured defaults, model-derived ceiling
+### R4. Batch bounds: measured defaults, model-derived ceiling
 
-The text moved to [the appendix](../architecture/pi-batch-implementation.md#r4-package-bounds-measured-defaults-model-derived-ceiling).
+The text moved to [the appendix](../architecture/pi-batch-implementation.md#r4-batch-bounds-measured-defaults-model-derived-ceiling).
 
-### R5. Package request and response
+### R5. Batch request and response
 
-The text moved to [the appendix](../architecture/pi-batch-implementation.md#r5-package-request-and-response).
+The text moved to [the appendix](../architecture/pi-batch-implementation.md#r5-batch-request-and-response).
 
 ### R6. Token accounting and diagnostics
 
@@ -138,19 +138,20 @@ The text moved to [the appendix](../architecture/pi-batch-implementation.md#r6-t
   Pro: explicit shape. Con: duplicates what the version already gives; one
   more edit to a frozen channel; the outcome — same `configHash`, same
   `detectorFp`.
-- **D. Fallback: partial (only failed files).** Con: a package response with
+- **D. Fallback: partial (only failed files).** Con: a batch response with
   a broken shape or skipped numbers is not trustworthy in part; the whole
-  package to fallback — simple, measured behavior.
-- **E. Retry the whole package before fallback.** Con: shape errors
+  batch to fallback — simple, measured behavior.
+- **E. Retry the whole batch before fallback.** Con: shape errors
   reproduce; `stop:length` is not retryable; the prototype showed the
   fallback path is enough to pass the savings threshold.
-- **F. Split package tokens by est weight.** Con: looks more precise than it
+- **F. Split batch tokens by est weight.** Con: looks more precise than it
   is; even split is simpler, and the approximation is marked explicitly.
 
 ## Consequences
 
 - Batch mode is opt-in (see ADR 0011: on by default since 01.10.2026);
-  without the flag no identity form changes and the golden tests stay alone.
+  without the flag no identity form changes and the golden tests remain
+  untouched.
 - The enabled mode changes the run's `configHash`: toggling the mode makes
   every stream's cache miss once (old-mode entries stay valid for old-mode
   runs).
@@ -173,5 +174,5 @@ The text moved to [the appendix](../architecture/pi-batch-implementation.md#r6-t
   neighbor file); suppression of a neighbor's findings by injection
   ("file 2 clean") is undetectable — on its own, an argument to keep the mode
   off by default.
-- Out of this delta's scope: a mode toggle in the dashboard, bound config
-  keys in the CLI, corpus measurement tools.
+- Out of this delta's scope: a mode toggle in the dashboard, batch-bounds
+  config keys in the CLI, corpus measurement tools.

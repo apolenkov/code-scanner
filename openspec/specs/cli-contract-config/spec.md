@@ -97,8 +97,8 @@ and at width 0 replacing a value with another of the same length stays suppresse
 The internal-domain set MUST be built as the union of three sources: the built-in seed
 (northwind.example, contoso.example, fabrikam.example) ∪ `--domains-file` ∪ domains derived from
 the `NO_PROXY`/`no_proxy` env vars (the system list of internal hosts — the original intent). From
-NO_PROXY only values that look like domains/suffixes (after normalizing `*.` and `.` prefixes)
-MUST be taken; ports, the wildcard `*` and IP addresses MUST be dropped.
+NO_PROXY, the scanner MUST take only values that look like domains/suffixes (after normalizing
+`*.` and `.` prefixes); ports, the wildcard `*` and IP addresses MUST be dropped.
 
 ```text
 The union is deduplicated; the result is visible in the preflight output (a count, not the values).
@@ -196,11 +196,11 @@ not found` before the scan starts.
 - WHEN `code-scanner scan .`
 - THEN exit 2 naming the key and the word "removed".
 
-#### Scenario: a removed check section is rejected
+#### Scenario: a removed gate section is rejected
 
 - GIVEN a configuration file with a `piGate` section, passed through `--config`
   or sitting in the checked repository
-- WHEN the scan starts
+- WHEN a scan is launched
 - THEN exit 2 with a message naming `piGate` as an unknown key; the scan
   does not start.
 

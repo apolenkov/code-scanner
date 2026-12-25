@@ -44,7 +44,7 @@ enter the resume map — otherwise a skipped stream would resume as if
 checked. A skipped stream starts only through `finish-skipped` (all skipped
 ones) or `retry` (one stream, the flag clears).
 
-### Requirement: Recording filtered-out files during resume
+### Requirement: Recording filtered-out files for resume
 
 Files filtered out before grouping (verdict `skipped` with reason `symlink`/`submodule`/`missing`
 and read errors `file-stat-failed`/`file-read-failed`) MUST also be written to `files` as they are
@@ -204,7 +204,7 @@ A skipped stream starts only through `finish-skipped`
 
 - GIVEN a finished scan with a skipped `agw`
 - WHEN an ordinary resume runs
-- THEN `agw` never calls the detector, there are no `*|agw` done-keys, and the
+- THEN the `agw` detector is not called, there are no `*|agw` done-keys, and the
   `skipped` flag stands.
 
 ### Requirement: Recovering leftovers per exact stream
@@ -212,7 +212,7 @@ A skipped stream starts only through `finish-skipped`
 Missing rows of the original manifest SHALL stay leftovers in terminal scans. A retry SHALL use
 the last exact stream run with unchanged inputFp and detectorFp, including a completed run with
 error tails. When a full scan's sameness is verified, recovery SHALL tell its baseInputFp apart
-from a single stream's exact inputFp. Historically incompatible scans and streams, version
+from a single stream's exact inputFp. Incompatible historical scans and streams, version
 changes, and legacy keys without run_id SHALL NOT be recovered.
 
 #### Scenario: An added stream with errors

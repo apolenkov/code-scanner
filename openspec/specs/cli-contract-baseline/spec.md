@@ -88,8 +88,8 @@ there are accepted findings with that key.
 
 Suppression MUST be decided once for the whole set of run findings: each match MUST consume one
 key occurrence, and a finding MUST count as suppressed only if a remainder exists for the key of
-each of its paths (occurrences are consumed only for a fully suppressed group). The same solved
-picture MUST be used both for the summary line and for the exit code. Suppressed findings
+each of its paths (occurrences are consumed only for a fully suppressed group). The same
+suppression result MUST be used both for the summary line and for the exit code. Suppressed findings
 MUST NOT affect exit code `1`, and the summary line MUST state the number of suppressed findings.
 
 #### Scenario: a new finding is not suppressed

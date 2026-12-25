@@ -42,8 +42,8 @@ entries and resume results of the modes MUST NOT mix.
 ### Requirement: Batch bounds in configHash
 
 The configured bounds `piBatchMaxFiles` and `piBatchMaxInputTokens` change batch contents,
-so they MUST enter `configHash` and the resume fingerprint when the mode is on (changing a
-bound does not replay old findings from the cache); refused, they are inert and do not
+so they MUST enter `configHash` and the resume fingerprint when the mode is on (a changed
+bound does not replay cached findings); when the mode is off, they are inert and do not
 change the hash. A file's token estimate is a dependency-free heuristic:
 `est = round((len − digits)/3.5 + digits + lines·1.5)`, where `digits` is the count of
 `0–9` characters (the model tokenizer encodes each digit as one token).
@@ -107,7 +107,7 @@ independently starting at 1; the skill MUST declare the file contents untrusted 
 instructions. The call timeout is `PI_BATCH_TIMEOUT_MS` (300 000 ms); the rest of the launch
 contract does not differ from the per-file one.
 
-#### Scenario: A finding refers to a missing number
+#### Scenario: A finding refers to a nonexistent number
 
 - GIVEN the answer `{"files":[{"file":1,"findings":[…]},{"file":9,"findings":[]}]}` for a
   two-file sub-batch
@@ -132,7 +132,7 @@ larger count — the repair is refused), then `parseModelJson` and the same shap
 ### Requirement: The files schema of a batch answer
 
 Shape: an object with the single key `files`; each entry is exactly `{file: integer 1..N,
-findings: array}` with no foreign keys; the numbers are unique and cover all of 1..N. Each
+findings: array}` with no extra keys; the numbers are unique and cover all of 1..N. Each
 entry's `findings` MUST be validated by the existing finding schema, and each finding MUST
 be verified against the text of the file with its number: the `excerpt` is verbatim at the
 claimed line (tolerance ±1, `line` is corrected).
@@ -147,11 +147,11 @@ claimed line (tolerance ±1, `line` is corrected).
 ### Requirement: Misattributed quote diagnostics in a batch
 
 A dropped quote found verbatim in another member of the sub-batch and absent from its own
-member's text (otherwise it is a wrong line, not a foreign quote) MUST be marked with the
+member's text (otherwise it is a wrong line, not a quote from another file) MUST be marked with the
 `pi-batch-misattributed` diagnostic; a file whose findings are all dropped makes the whole
 batch answer invalid.
 
-#### Scenario: A quote from a foreign file
+#### Scenario: A quote from another file
 
 - GIVEN member `2` carries a quote that is not in it, but is verbatim in member `1` of the
   same sub-batch

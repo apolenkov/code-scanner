@@ -7,7 +7,7 @@ split out of `detector-pi-agent`; the shared domain requirements live there.
 
 ## Requirements
 
-### Requirement: Group whose token estimate exceeds the limit
+### Requirement: Windows for files exceeding context
 
 A group whose token estimate `est` (the formula of the "Pi batch mode" requirement:
 `round((len − digits)/3.5 + digits + lines·1.5)`) exceeds `piWindowTokens` (trusted
@@ -22,7 +22,7 @@ excerpt verbatim checking against the full file text.
 - THEN the window borders match, each file line is in exactly one
   window, and line order is kept.
 
-### Requirement: A file is checked only by all its windows
+### Requirement: Checking a file across all windows
 
 A file MUST count as checked only when all its windows are checked; window findings are
 merged. When a window fails, the findings of the checked windows MUST come back together
@@ -45,7 +45,7 @@ detector, the cache, the report and the dashboard.
 #### Scenario: A digits file
 
 - GIVEN a file where digits make up most characters (a CSV export), and the
-  estimate without digits is not above `piWindowTokens`
+  estimate without counting digits separately is not above `piWindowTokens`
 - WHEN windows are built
 - THEN digits count as one token per character in the estimate, the file is
   split into windows, and each window estimate, except a one-line window, is not
@@ -68,7 +68,7 @@ detector, the cache, the report and the dashboard.
 
 #### Scenario: A line longer than a window
 
-- GIVEN a file whose single line alone exceeds `piWindowTokens`
+- GIVEN a file in which one line alone exceeds `piWindowTokens`
 - WHEN windows are built
 - THEN that line forms a window of its own, whole; lines are not split.
 
@@ -105,7 +105,7 @@ from the closed set, a retry MUST NOT start, and the raw error text MUST NOT
 enter diagnostics, the report, the history or the output. Consumers: the `pi`
 detector, the report, the dashboard and the viewer.
 
-#### Scenario: The overflow is recognized and single
+#### Scenario: The overflow is recognized and not retried
 
 - GIVEN the first attempt ended with `stopReason` `error` and provider error text
   about exceeding the maximum context length

@@ -32,7 +32,7 @@ file list.
 ### Requirement: errorCode and chips when two streams fail
 
 A file carries one `errorCode`: with two failed streams the words read only on that stream's own
-chip (`<stream>-…`; the `file-*`/`detector-*` families — on any chip), other chips show a shared
+chip (`<stream>-…`; the `file-*`/`detector-*` families — on any chip), other chips show a generic
 "couldn't check"; the Problem spots group and the "What it means" note are credited to a stream by
 the code prefix. The directory tree MUST sit on the first screen under the scan feed:
 
@@ -93,7 +93,7 @@ Errors filter.
 ### Requirement: Folder progress from the planned-scope
 
 During a live scan a folder MUST show a `◐ 63%` segment and a mini bar from the `planned` scope; a
-finished folder — a full one; without a usable plan (absent, `truncated`, 404) it MUST stay
+finished folder — a full mini bar; without a usable plan (absent, `truncated`, 404) it MUST stay
 "N checked" with no errors in the UI. When `truncated`, the tree MUST show "tree limited to
 20 000 files". The live catalog MUST re-read every 5 s with at most one request in flight;
 `planned` MUST be read once per scan.
@@ -145,7 +145,7 @@ live area.
 ### Requirement: The file header and the folder summary
 
 The file header MUST show the path, stream statuses, `errorCode`, `skipReason`, and
-`piStatus/piReason`; the card list MUST follow the rows; a folder MUST show a summary
+`piStatus/piReason`; the card list MUST be ordered by line number; a folder MUST show a summary
 (`bySeverity`, top-5 files, "Expand problems here"). A finding-list row: kind with severity glyph →
 dim folder + bold `file:line` → the mask as a chip → a stream tag; at 360 px — two lines.
 
@@ -236,7 +236,7 @@ transition) and only for low and medium severity findings; high severity and
 The "Hide context" button and the Escape key MUST move the context to `idle` without a reload: a
 hidden window MUST NOT come back on its own — only via the "Show in context" button or after
 closing and reopening the card (the reopen reads the session cache without a new
-request). A card fully closed while another request runs MUST NOT send its own queued request.
+request). A card closed before another request finishes MUST NOT send its own queued request.
 
 #### Scenario: Hide after an auto-load does not bring context back
 

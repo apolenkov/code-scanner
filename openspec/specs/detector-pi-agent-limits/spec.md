@@ -15,7 +15,7 @@ number of started processes. A launch interrupted by a timeout MUST end with the
 `pi-timeout` error only after the process is closed (SIGKILL after `killGraceMs` — a
 backstop), so that the temp profile is removed after the process exits.
 
-#### Scenario: The retry fell on an exit code
+#### Scenario: The retry failed with an exit code
 
 - GIVEN the first attempt returned an invalid verdict (100/20 tokens) and the second ended with code 1
 - WHEN the file is checked
@@ -93,7 +93,7 @@ The hash MUST enter `configHash`, the cache key and the resume fingerprint, so e
 skill MUST make stored results miss without a manual detector version bump. Changing the
 detector and model version MUST still change the key.
 
-#### Scenario: Editing the skill drops the cache
+#### Scenario: Editing the skill invalidates the cache
 
 - GIVEN a pinned run with stored results
 - WHEN the skill content changed, while the detector version and pins did not
@@ -102,7 +102,7 @@ detector and model version MUST still change the key.
 
 ### Requirement: A preflight info line about Pi pins
 
-A run with the `pi` stream and both pins missing MUST say, in a preflight info line (like
+A run with the `pi` stream without both pins MUST say, in a preflight info line (like
 the other notes), that `pi` results are not reused between runs and how to pin them (the
 `pi` section of the trusted `--config`); the line MUST NOT contain pin values, keys or
 paths.

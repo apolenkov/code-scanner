@@ -43,7 +43,7 @@ deduplicated by the `stream:state` key); the progress bar MUST have an `aria-val
 
 ### Requirement: The Stop scan button in the feed
 
-The `Stop scan` button MUST be unique — in the feed, two-step ("Stop scan? [Stop] [Keep running]")
+There MUST be only one `Stop scan` button — in the feed, two-step ("Stop scan? [Stop] [Keep running]")
 with focus on "Keep running". Stream rows MUST be rendered by the Tools panel (the "Tools panel"
 requirement below). The overall bar — NightScale with a "settled" fill: the settled number large,
 "checked by all" small; the label "settled S of T · checked by all C (unique files)"; ETA hidden
@@ -76,7 +76,7 @@ duplicates ("scan × 3").
 pendingFiles, attempt?, maxAttempts?, lastError?}>`, computed by one server function from
 `files`/`scan_runs`/`stream_state_json`/the live tracker. `skipped` MUST mean "skipped and the
 scan still runs", `awaiting-finish` — "skipped and the scan finished", `retrying` — "a catch-up
-run is in flight or its leftovers await". The client MUST compute `stalled` itself from
+run is in flight or leftover files await one". The client MUST compute `stalled` itself from
 `streamActivity`.
 
 #### Scenario: The checks of a finished scan with a skip
@@ -171,8 +171,8 @@ when the scan finishes (`awaiting-finish`).
 Repeat clicks on Retry/Skip/"Finish skipped" MUST send one POST; the buttons MUST NOT become
 `disabled` (that would reset focus). At scan level, with `awaiting-finish`, there MUST be "Finish
 skipped (<streams>: N files)". A server failure MUST show a `role="alert"` under the stream row
-("Retry failed: \<message\>. The gate is unchanged."), and the button MUST stay. Until the server
-sends `gates` (an old server) there MUST be no buttons, and nothing MUST break.
+("Retry failed: \<message\>. The gate is unchanged."), and the button MUST stay. When the server
+omits `gates` (an old server), there MUST be no buttons and the UI MUST NOT break.
 
 #### Scenario: A double click sends one POST
 
@@ -239,7 +239,7 @@ below). The initial snapshot and later events MUST use the shared computation.
 
 ### Requirement: Coalescing progress events of the active job
 
-`progress` events of the active job MAY be coalesced: the first event of a window MUST go out at once, later ones MUST give way to the latest snapshot, and window-driven events MUST stay at least a second apart; the last snapshot MUST arrive before `done`. Three sends skip the interval rule: the initial snapshot on connect, the deferred flush right before `done`, and the newest snapshot after the socket buffer frees.
+`progress` events of the active job MAY be coalesced: the first event of a window MUST go out at once, and later ones in the window MUST be replaced by the latest snapshot, and window-driven events MUST stay at least a second apart; the last snapshot MUST be sent before `done`. Three sends skip the interval rule: the initial snapshot on connect, the deferred flush right before `done`, and the newest snapshot after the socket buffer frees.
 
 #### Scenario: Frequent progress events coalesce, and the last one arrives before done
 
