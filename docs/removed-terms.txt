@@ -1,8 +1,8 @@
-# Удалённые термины: пользовательская документация (README, ONBOARDING,
-# CONTRIBUTING, SECURITY, docs/*.md) может упоминать их только в абзаце со
-# ссылкой на ADR. ADR, docs/adr|evidence и openspec/
-# не проверяются. Одна строка — одно регулярное выражение (без учёта регистра).
-# Убрали функцию: добавь её имя сюда в том же PR (см. CONTRIBUTING.md).
+# Removed terms: user-facing documentation (README, ONBOARDING, CONTRIBUTING,
+# SECURITY, docs/*.md) may mention them only in a paragraph citing an ADR.
+# ADRs, docs/adr|evidence and openspec/ are not checked. One line — one
+# regular expression (case-insensitive). Removed a feature: add its name here
+# in the same PR (see CONTRIBUTING.md).
 \blaya\b
 \btriage\b
 \bpi-?gate
