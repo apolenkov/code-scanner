@@ -23,28 +23,32 @@ export interface FastPlan {
 
 export type PushPlan = FullPlan | FastPlan;
 
-const MAX_REPORTED_PATHS = 10;
+// Documents and images cannot change what a package does, so they never select a
+// package or its dependents for the fast test run, wherever they live in the tree.
+const DOC_AND_IMAGE_SUFFIXES = [
+  ".md",
+  ".markdown",
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".svg",
+  ".webp",
+  ".ico",
+] as const;
 
-const isInsidePackageSource = (path: string, packages: readonly WorkspacePackage[]): boolean =>
-  packages.some((pkg) => path.startsWith(`${pkg.dir}/src/`));
-
-const fallbackReasonForFiles = (
-  changedFiles: readonly string[],
-  packages: readonly WorkspacePackage[],
-): string | undefined => {
-  const refused = changedFiles.filter((path) => !isInsidePackageSource(path, packages));
-  if (refused.length === 0) return undefined;
-  const listed = refused.slice(0, MAX_REPORTED_PATHS).join(", ");
-  return `changed paths outside package src: ${listed}`;
-};
+const selectableFiles = (changedFiles: readonly string[]): readonly string[] =>
+  changedFiles.filter((path) => !DOC_AND_IMAGE_SUFFIXES.some((suffix) => path.endsWith(suffix)));
 
 const packagesTouchedBy = (
   changedFiles: readonly string[],
   packages: readonly WorkspacePackage[],
-): readonly WorkspacePackage[] =>
-  packages.filter((pkg) =>
-    changedFiles.some((path) => path === pkg.dir || path.startsWith(`${pkg.dir}/`)),
+): readonly WorkspacePackage[] => {
+  const files = selectableFiles(changedFiles);
+  return packages.filter((pkg) =>
+    files.some((path) => path === pkg.dir || path.startsWith(`${pkg.dir}/`)),
   );
+};
 
 export const directPackagesFor = (
   changedFiles: readonly string[],
@@ -72,11 +76,15 @@ export const affectedPackagesFor = (
   return packages.filter((pkg) => affected.has(pkg.name)).map((pkg) => pkg.name);
 };
 
+// A branch push stays fast whatever paths changed: only main, a missing comparison
+// base or a failed Git read widen it. Long checks live in `pnpm check`, `pnpm
+// check:full`, the `main` push set and CI, so settings, `tools/` and documents no
+// longer select the tests of every package here.
 export const fullFallbackReason = (input: SelectionInput): string | undefined => {
   if (input.targetIsMain) return "push targets main";
   if (!input.originMainAvailable) return "origin/main is not available";
   if (input.gitError !== undefined) return `git comparison failed: ${input.gitError}`;
-  return fallbackReasonForFiles(input.changedFiles, input.packages);
+  return undefined;
 };
 
 const withSkip = (step: CheckStep, skipReason: string | undefined): CheckStep =>

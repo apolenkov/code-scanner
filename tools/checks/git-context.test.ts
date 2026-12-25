@@ -304,7 +304,41 @@ describe("check:push fast branch plan", { timeout: 30_000 }, () => {
       const run = captureRun();
       expect(await runPushChecks(root, ["--push-refs", refs], run.deps)).toBe(0);
       const ids = run.captured[0]?.map((step) => step.id);
-      expect(ids).toEqual(expect.arrayContaining(FAST_STEP_IDS));
+      expect(ids).toEqual(FAST_STEP_IDS);
+      expect(log).toHaveBeenCalledWith(expect.stringContaining("fast branch checks"));
+    } finally {
+      log.mockRestore();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+const topicCommitFixture = (
+  path: string,
+  content: string,
+): { readonly root: string; readonly refs: string } => {
+  const { root } = createRepo();
+  git(root, ["checkout", "-q", "-b", "topic"]);
+  const head = commitFile(root, path, content);
+  return { root, refs: `refs/heads/topic ${head} refs/heads/topic ${ZERO}` };
+};
+
+const COMMIT_CHECK_IDS = ["secrets:commits", "commitlint:commits"];
+
+describe("check:push documents and settings branch plan", { timeout: 30_000 }, () => {
+  test.each([
+    "docs/guide.md",
+    "docs/images/map.svg",
+    "README.md",
+    "pnpm-lock.yaml",
+    "lefthook.yml",
+  ])("a commit changing %s runs the commit checks without any package tests", async (path) => {
+    const { root, refs } = topicCommitFixture(path, "changed\n");
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    try {
+      const run = captureRun();
+      expect(await runPushChecks(root, ["--push-refs", refs], run.deps)).toBe(0);
+      expect(run.captured[0]?.map((step) => step.id)).toEqual(COMMIT_CHECK_IDS);
       expect(log).toHaveBeenCalledWith(expect.stringContaining("fast branch checks"));
     } finally {
       log.mockRestore();
