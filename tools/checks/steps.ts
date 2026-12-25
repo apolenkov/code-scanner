@@ -95,7 +95,6 @@ const FULL_STEPS: readonly CheckStep[] = [
     command: "pnpm",
     args: [CI_TESTS_STEP],
     phase: PHASE_BUILD_CONSUMERS,
-    env: { CODESCAN_REQUIRE_GITLEAKS: "1" },
   },
   scriptStep("mutation", PHASE_MUTATION),
   scriptStep("docs:links"),

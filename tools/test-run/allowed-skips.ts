@@ -10,13 +10,9 @@ export interface AllowedSkip {
   readonly when?: () => boolean;
 }
 
-// CODESCAN_REQUIRE_GITLEAKS=1 (CI and the full check) makes a missing binary a failure.
-const gitleaksOptional = (): boolean => process.env.CODESCAN_REQUIRE_GITLEAKS !== "1";
 const cannotRefuse = (): boolean => process.getuid?.() === 0 || process.platform === "win32";
 const onWindows = (): boolean => process.platform === "win32";
 
-const NEEDS_GITLEAKS = "needs the gitleaks binary";
-const NOT_REQUIRED = "the binary is not required in this run";
 const ROOT_IGNORES = "root ignores the file permissions this test relies on";
 const OPT_IN = "an opt-in run that needs a live service or an explicit switch";
 
@@ -44,91 +40,11 @@ export const allowedSkips: readonly AllowedSkip[] = [
     reason: "needs /usr/bin/openssl",
   },
   {
-    file: "apps/cli/src/run-report/same-text-paths.test.ts",
-    names: [
-      "same text under a name gitleaks skips > finds the secret in one run when the skipped name comes first",
-      "same text under a name gitleaks skips > does not reuse the clean result of the skipped name for another name",
-      "same text under a name gitleaks skips > checks again when a copy joins the skipped name",
-    ],
-    reason: NEEDS_GITLEAKS,
-    when: gitleaksOptional,
-  },
-  {
     file: "packages/core/src/infrastructure/file-source/file-source.adapter-open-races.test.ts",
     names: [
       "readFileItem > reads a tracked path whose disk casing differs on a case-insensitive volume",
     ],
     reason: "needs a case-insensitive volume",
-  },
-  {
-    file: "packages/detectors/src/oss/gitleaks-run/corp-toml.test.ts",
-    names: ["gitleaks binary is installed when required"],
-    reason: NOT_REQUIRED,
-    when: gitleaksOptional,
-  },
-  {
-    file: "packages/detectors/src/oss/gitleaks-run/corp-toml.test.ts",
-    names: [
-      "buildGitleaksConfig — real gitleaks binary: default config and apostrophes > default config parses and matches under the installed binary",
-      "buildGitleaksConfig — real gitleaks binary: default config and apostrophes > a config with apostrophe markers parses — and the marker matches",
-      "buildGitleaksConfig — real gitleaks binary: quotes and control characters > a '''-bearing domain and marker parse — and both match",
-      "buildGitleaksConfig — real gitleaks binary: quotes and control characters > control characters in markers parse — unicode escapes match",
-    ],
-    reason: NEEDS_GITLEAKS,
-    when: gitleaksOptional,
-  },
-  {
-    file: "packages/detectors/src/oss/gitleaks-report/gitleaks.suppression.test.ts",
-    names: [
-      "gitleaks suppression by the scanned repo > ignores a tracked .gitleaksignore and inline gitleaks:allow",
-    ],
-    reason: NEEDS_GITLEAKS,
-    when: gitleaksOptional,
-  },
-  {
-    file: "packages/detectors/src/oss/gitleaks/gitleaks.unpack-limit.test.ts",
-    names: [
-      "gitleaks archive run file size limit — real binary > over the limit the nested archive is skipped and flagged, the plain file is kept, no partial copy stays",
-      "gitleaks archive run file size limit — real binary > under the default limit the key inside the nested archive is found, with no note",
-      "archives under a name that only holds the extension — real binary > finds the key inside pack.zipx",
-      "archives under a name that only holds the extension — real binary > finds the key inside backup.zip.bak",
-    ],
-    reason: NEEDS_GITLEAKS,
-    when: gitleaksOptional,
-  },
-  {
-    file: "packages/detectors/src/oss/gitleaks/gitleaks.archive-names.test.ts",
-    names: [
-      "gitleaks over names that look like archives > reads the plain text of src/app.browser.js",
-      "gitleaks over names that look like archives > reads the plain text of user.zipcode.ts",
-      "gitleaks over names that look like archives > reads the plain text of build.target.json",
-      "gitleaks over names that look like archives > reads the plain text of logo.zip.svg",
-      "gitleaks over names that look like archives > reads the plain text of x.tar.docx",
-      "gitleaks over names that look like archives > reads the plain text of notes.gz",
-      "gitleaks over names that look like archives > gives the text copy the decoded cp1251 text",
-      "gitleaks over names that look like archives > reads a text over the size cap",
-      "gitleaks over names that look like archives > finds the key in both files of one text",
-      "gitleaks over names that look like archives > opens a compressed file that has no zero byte",
-    ],
-    reason: NEEDS_GITLEAKS,
-    when: gitleaksOptional,
-  },
-  {
-    file: "packages/detectors/src/oss/gitleaks/gitleaks.lock-names.test.ts",
-    names: [
-      "gitleaks skipped names > reads lower-case names and maps findings back",
-      "gitleaks skipped names > reads upper-case names and maps findings back",
-    ],
-    reason: NEEDS_GITLEAKS,
-    when: gitleaksOptional,
-  },
-  {
-    file: "packages/detectors/src/oss/gitleaks-run/gitleaks-signature.test.ts",
-    names: [
-      "gitleaks file signatures — real binary > scans a headerless file under the renamed name and skips PE/ELF/zip signatures",
-    ],
-    reason: NEEDS_GITLEAKS,
-    when: gitleaksOptional,
   },
   {
     file: "packages/detectors/src/oss/gitleaks/gitleaks.adapter-failures.test.ts",
@@ -182,23 +98,6 @@ export const allowedSkips: readonly AllowedSkip[] = [
     file: "packages/e2e/src/scale-smoke.test.ts",
     names: ["scale-smoke > runs the oss stream over a ~5000-file corpus"],
     reason: OPT_IN,
-  },
-  {
-    file: "packages/e2e/src/recall/recall-oss.test.ts",
-    names: ["gitleaks binary is installed when required"],
-    reason: NOT_REQUIRED,
-    when: gitleaksOptional,
-  },
-  {
-    file: "packages/e2e/src/recall/recall-oss.test.ts",
-    names: [
-      "recall corpus — oss offline gate > finds every label whose contract names oss (contract recall 1.0)",
-      "recall corpus — oss offline gate > loses no positive the baseline already finds",
-      "recall corpus — oss offline gate > keeps false positives inside the baseline",
-      "recall corpus — oss offline gate > reports baseline drift so a human can refresh it",
-    ],
-    reason: NEEDS_GITLEAKS,
-    when: gitleaksOptional,
   },
   {
     file: "packages/e2e/src/recall/recall-live.test.ts",

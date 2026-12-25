@@ -15,7 +15,7 @@
   репозитория идут через `pnpm`; версия закреплена в поле
   `packageManager` корневого `package.json`.
 - `git` — обязательно: сканируются только git-tracked файлы.
-- `gitleaks` 8.27 или новее — для локального потока `oss` и для демо
+- `gitleaks` 8.27 или новее — для `pnpm test`, локального потока `oss` и демо
   (`brew install gitleaks`).
 - `pi` и раздел `pi` доверенного `--config` (`providerId`, `apiKeyEnv`, `modelId`; ключ — переменная, имя которой в `apiKeyEnv`) — для внешнего потока `pi`. Это CLI
   `@earendil-works/pi-coding-agent`; установка: `npm install -g

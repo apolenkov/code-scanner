@@ -26,9 +26,10 @@ const write = (root: string, path: string, content: string): void => {
 
 // Synthetic AWS-key-shaped strings (not real credentials).
 const KEY_A = 'aws_key = "AKIAIOSFODNN7EXAMPL3"\n';
-const KEY_B = 'aws_key = "AKIAIOSFODNN7EXAMPL4" # gitleaks:allow\n';
+// The inline marker is test data: built from parts, so the scan of this repository keeps the line.
+const KEY_B = `aws_key = "AKIAIOSFODNN7EXAMPL4" # ${["gitleaks", "allow"].join(":")}\n`;
 
-describe.runIf(gitleaksBin !== undefined)("gitleaks suppression by the scanned repo", () => {
+describe("gitleaks suppression by the scanned repo", () => {
   it("ignores a tracked .gitleaksignore and inline gitleaks:allow", async () => {
     const repo = makeTmp();
     write(repo, "a.cfg", KEY_A);

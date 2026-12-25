@@ -48,7 +48,7 @@ const scan = (files: Readonly<Record<string, string | Buffer>>) =>
 const filesFrom = (paths: readonly string[]): Record<string, string> =>
   Object.fromEntries(paths.map((path, index) => [path, `# ${String(index)}\n${KEY_LINE}`]));
 
-describe.runIf(gitleaksBin !== undefined)("gitleaks skipped names", () => {
+describe("gitleaks skipped names", () => {
   it("reads lower-case names and maps findings back", async () => {
     const found = await scan(filesFrom(NAMES));
     NAMES.forEach((path) => {

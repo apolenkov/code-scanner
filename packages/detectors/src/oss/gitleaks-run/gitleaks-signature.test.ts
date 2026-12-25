@@ -1,7 +1,7 @@
 // Facts about gitleaks 8.30.1 behind the staging rename (see
 // gitleaks-stage-names.ts): a file whose first bytes carry an `application/*`
 // signature is skipped under ANY name, so the rename helps only headerless
-// files. Runs the real binary; skipped where none resolves.
+// files. Runs the real binary; the binary is required.
 
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -49,7 +49,7 @@ const scanArgs = (dir: string): readonly string[] => [
   "0",
 ];
 
-describe.runIf(gitleaksBin !== undefined)("gitleaks file signatures — real binary", () => {
+describe("gitleaks file signatures — real binary", () => {
   it("scans a headerless file under the renamed name and skips PE/ELF/zip signatures", async () => {
     const dir = mkdtempSync(join(tmpdir(), "oss-signature-"));
     onTestFinished(() => {
