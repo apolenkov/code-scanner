@@ -2,15 +2,28 @@
 
 Code Scanner checks the files tracked by Git for data that must not leave a
 team: secrets, personal names, internal domains from your list and
-confidentiality markers. The report shows the file, line and kind of every
-finding and masks the matched text by default.
+confidentiality markers. It is for teams that hand repositories outside their
+boundary — to clients, contractors or the public — and for the reviewers of
+such handovers. The report shows the file, line and kind of every finding and
+masks the matched text by default.
 
 [Русская версия](README.ru.md)
 
+![Animation in four beats: a synthetic repository of 26 Git-tracked files is
+checked for secrets, personal names, internal domains and confidentiality
+markers; the scan reports 22 masked findings in 13 of 26 files, among them a
+credential; after one round of fixes 8 findings remain in 5 files and no
+secret; every run writes one report — index.html, findings.json,
+findings.sarif, findings.db and remediation-plan.md.](docs/gif/overview.gif)
+
+The animation shows the `pnpm demo:local` run on the synthetic fixture from
+`examples/`: what the scan checks, what it finds (masked), what fixes change
+and which report files you get. The same run on the real report page, before
+and after a fixed set of edits:
+
 ![Code Scanner HTML report on a synthetic repository: before fixes, 22 findings in 13 of 26 files including a secret; after fixes, 8 findings in 5 files and no secret](docs/images/demo-report.gif)
 
-The report above comes from `pnpm demo:local` on a synthetic
-repository, before and after a fixed set of edits. Matched text stays masked, for
+Matched text stays masked, for
 example `gh…r8 [40]`. The images predate the current report summary: it no
 longer shows their `not selected` and `Gate: off` lines.
 

@@ -1,0 +1,344 @@
+<!doctype html>
+<!--
+  Source scene for overview.gif (README top animation). Story: what the scan
+  checks -> what it finds -> what fixes change -> which report files you get.
+  All numbers, paths, lines and masked excerpts are the real output of the
+  `pnpm demo:local` scan of the synthetic fixture examples/demo-repo (26
+  files, masked by default); see docs/guides/demo.md.
+
+  Deterministic: window.seek(k) renders frame k with no animation. Capture
+  frames with one browser, one reload per frame (no eval is needed):
+    agent-browser open "file://$PWD/docs/gif/scene.html?k=K"   # each K in
+    agent-browser screenshot frame-K.png                       # 0..25
+  Then stitch with ffmpeg (palettegen/paletteuse). Open with ?auto auto-plays,
+  for humans reading the file. Layout note: every line of text is its own
+  block element, so reformatting this file cannot change the render.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Code Scanner overview scene</title>
+    <style>
+      :root {
+        --bg: #0b1220;
+        --panel: #131c2e;
+        --line: #24334d;
+        --ink: #eef3fb;
+        --dim: #9db0cc;
+        --accent: #6ea8fe;
+        --red: #ff6b6b;
+        --green: #4ade80;
+        --amber: #fbbf24;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 360px;
+        height: 600px;
+        overflow: hidden;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.35 system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .mono {
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      }
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 12px 16px 9px;
+        border-bottom: 2px solid var(--line);
+      }
+      header .name {
+        font-size: 19px;
+        font-weight: 800;
+      }
+      header .name em {
+        font-style: normal;
+        color: var(--accent);
+      }
+      header .beatno {
+        font-size: 13px;
+        color: var(--dim);
+      }
+      main {
+        position: relative;
+        height: 535px;
+      }
+      section {
+        position: absolute;
+        inset: 0;
+        padding: 16px 16px;
+        display: none;
+        flex-direction: column;
+        gap: 10px;
+      }
+      section.live {
+        display: flex;
+      }
+      h2 {
+        font-size: 22px;
+        line-height: 1.2;
+        font-weight: 800;
+      }
+      h2 .hl {
+        color: var(--accent);
+      }
+      .show {
+        opacity: 0;
+      }
+      .show.on {
+        opacity: 1;
+      }
+      .tree {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 14px;
+      }
+      .tree .ln {
+        font-size: 17px;
+        line-height: 1.55;
+        white-space: nowrap;
+      }
+      .tree .dir {
+        color: var(--accent);
+      }
+      .tree .note {
+        color: var(--dim);
+      }
+      .tree .small {
+        font-size: 14px;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .chip {
+        border: 1.5px solid var(--accent);
+        border-radius: 999px;
+        padding: 5px 12px;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .bignum {
+        font-size: 44px;
+        font-weight: 800;
+        line-height: 1.05;
+      }
+      .bignum.red {
+        color: var(--red);
+      }
+      .sub {
+        font-size: 20px;
+        color: var(--dim);
+        font-weight: 600;
+      }
+      .row {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--red);
+        border-radius: 8px;
+        padding: 8px 12px;
+      }
+      .row .kind {
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .row .loc {
+        font-size: 14px;
+        color: var(--dim);
+        margin-top: 1px;
+      }
+      .row .mask {
+        display: inline-block;
+        margin-top: 4px;
+        background: #1d2a42;
+        border-radius: 6px;
+        padding: 2px 8px;
+        font-size: 14px;
+        color: var(--amber);
+      }
+      .fine {
+        font-size: 14px;
+        color: var(--dim);
+      }
+      .ok {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--green);
+        font-size: 19px;
+        font-weight: 700;
+      }
+      .ok::before {
+        content: "✓";
+        font-size: 20px;
+      }
+      .files {
+        list-style: none;
+        font-size: 17px;
+      }
+      .files li {
+        padding: 6px 12px;
+        border-bottom: 1px solid var(--line);
+        white-space: nowrap;
+      }
+      .files li b {
+        color: var(--accent);
+        font-weight: 700;
+      }
+      .files li span {
+        color: var(--dim);
+        font-size: 14px;
+      }
+      footer {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 16px;
+      }
+      footer i {
+        flex: 1;
+        height: 5px;
+        border-radius: 3px;
+        background: var(--line);
+      }
+      footer i.hot {
+        background: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span class="name">Code <em>Scanner</em></span>
+      <span class="beatno mono" id="beatno"></span>
+    </header>
+    <main>
+      <section id="b0" data-beat="0">
+        <h2>Checks every file <span class="hl">Git tracks</span></h2>
+        <div class="tree mono show">
+          <div class="ln">
+            <span class="dir">demo-repo/</span> <span class="note">26 files</span>
+          </div>
+          <div class="ln"><span class="dir">src/ config/ data/</span></div>
+          <div class="ln"><span class="dir">docs/ contracts/</span></div>
+          <div class="ln"><span class="dir">notes/ public/</span></div>
+          <div class="ln note small">synthetic fixture, examples/</div>
+        </div>
+        <div class="chips">
+          <span class="chip show">secrets</span>
+          <span class="chip show">personal names</span>
+          <span class="chip show">internal domains</span>
+          <span class="chip show">confidentiality markers</span>
+        </div>
+      </section>
+      <section id="b1" data-beat="1">
+        <h2>The scan found</h2>
+        <div class="bignum red show">22 findings</div>
+        <div class="sub show">in 13 of 26 files</div>
+        <div class="row show">
+          <div class="kind">Credential or secret</div>
+          <div class="loc mono">config/auth-example.ts:6</div>
+          <span class="mask mono">gh…r8 [40]</span>
+        </div>
+        <div class="row show">
+          <div class="kind">Confidentiality marker</div>
+          <div class="loc mono">contracts/marked-contract.md:3</div>
+          <span class="mask mono">Ко…па [18]</span>
+        </div>
+        <div class="row show">
+          <div class="kind">Internal domain</div>
+          <div class="loc mono">README.md:16 · docs/company-guide.md:9</div>
+          <span class="mask mono">in…id [21]</span>
+        </div>
+        <div class="fine show">masking on by default · HTML · JSON · SARIF · SQLite</div>
+      </section>
+      <section id="b2" data-beat="2">
+        <h2>After one round of fixes</h2>
+        <div class="bignum red show">8 findings</div>
+        <div class="sub show">in 5 of 26 files</div>
+        <div class="ok show">no secret left</div>
+        <div class="row show">
+          <div class="kind">Internal domain</div>
+          <div class="loc mono">docs/company-guide.md:9</div>
+          <span class="mask mono">in…id [21]</span>
+        </div>
+        <div class="fine show">the rest waits in the remediation plan</div>
+      </section>
+      <section id="b3" data-beat="3">
+        <h2>Every run leaves <span class="hl">one report</span></h2>
+        <ul class="files mono">
+          <li class="show"><b>index.html</b> <span>masked findings</span></li>
+          <li class="show"><b>findings.json</b> <span>+ summary.json</span></li>
+          <li class="show"><b>findings.sarif</b> <span>for CI</span></li>
+          <li class="show"><b>findings.db</b> <span>scan history</span></li>
+          <li class="show"><b>remediation-plan.md</b></li>
+        </ul>
+        <div class="fine show">re-run: unchanged files are skipped</div>
+      </section>
+    </main>
+    <footer id="dots"><i></i><i></i><i></i><i></i></footer>
+    <script>
+      // Frame schedule: frame index ranges per beat, one new element per
+      // frame after the beat heading appears. Frames 5, 12, 18 and 25 are the
+      // beat-hold frames; ffmpeg gives them the long durations.
+      const BEATS = [
+        [0, 5],
+        [6, 12],
+        [13, 18],
+        [19, 25],
+      ];
+      const FRAME_COUNT = 26;
+      const els = (sel) => [...document.querySelectorAll(sel)];
+      const marks = els("section").map((s) => ({
+        s,
+        kids: els("#" + s.id + " .show"),
+        first: BEATS[+s.dataset.beat][0],
+        last: BEATS[+s.dataset.beat][1],
+      }));
+      window.FRAME_COUNT = FRAME_COUNT;
+      window.seek = (k) => {
+        for (const b of marks) {
+          const live = k >= b.first && k <= b.last;
+          b.s.classList.toggle("live", live);
+          const local = k - b.first;
+          b.kids.forEach((el, i) => el.classList.toggle("on", live && local >= i + 1));
+        }
+        const beat = BEATS.findIndex(([a, z]) => k >= a && k <= z);
+        document.getElementById("beatno").textContent = beat + 1 + " / 4";
+        els("#dots i").forEach((d, i) => d.classList.toggle("hot", i === beat));
+      };
+      const wanted = Number((location.search.match(/[?&]k=(\d+)/) ?? [])[1]);
+      if (location.search.includes("auto")) {
+        let k = 0;
+        const tick = () => {
+          window.seek(k);
+          k = (k + 1) % FRAME_COUNT;
+          setTimeout(tick, 450);
+        };
+        tick();
+      } else {
+        window.seek(Number.isFinite(wanted) ? Math.min(wanted, FRAME_COUNT - 1) : 0);
+      }
+    </script>
+  </body>
+</html>
