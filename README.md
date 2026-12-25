@@ -14,7 +14,7 @@ personal data before you publish — over the files of a synthetic repository of
 26 Git-tracked files, looking for secrets, personal names, internal domains
 and confidentiality markers. Then the scan reports 22 masked findings in 13 of
 26 files, among them a credential; after one round of fixes 8 findings remain
-in 5 files and no secret. The last frame says “8 left, no secrets — safe to
+in 5 files and no secret. The last frame says “8 left, no secrets — ready for
 review” and lists the report of every run: index.html, findings.json,
 findings.sarif, findings.db and remediation-plan.md.](docs/gif/overview.gif)
 
@@ -69,7 +69,8 @@ report directory; keep reports where access suits their content.
 
 ## How the project is checked
 
-- No GitHub workflow starts by itself: pull requests get no automatic checks.
+- Only the bug and vulnerability scan starts by itself once a week; pull
+  requests get no automatic checks.
   The CI runs on manual dispatch (`gh workflow run ci.yml`): Gitleaks over the
   tree and the full history, `pnpm audit`, formatting, ESLint with a guard
   against suppressions, file names, spelling, types, OpenSpec validation, repository lint, offline
@@ -81,10 +82,15 @@ report directory; keep reports where access suits their content.
   packages, plus commitlint. Pre-push runs the static checks of the whole repository
   (formatting, both ESLint passes, types, layers, copies, unused code, spelling and
   file names) and then `pnpm check:push`. Branch pushes run the tests of the
-  changed packages and their dependents, and look for secrets in new commits since
-  `origin/main`; pushes to `main`, a missing `origin/main`, and changes outside
-  workspace package `src/**` (configuration, lockfile, hooks, tools, root
-  files, documentation and OpenSpec) fall back to the push set with a printed reason: every
+  changed packages and their dependents, and look
+  for secrets in new commits since `origin/main`; a document or an image
+  selects a package only inside its `src`. The `tools/repository` tests run on every
+  push, and a push that changes documents or images additionally runs
+  `spec:check`, `repo:lint`, the offline link check, the quick diagram check and
+  the tests that read documents. Pushes to `main`, a missing `origin/main`, and
+  any changed path outside package `src/**` that is neither a document nor an
+  image (configuration, lockfile, hooks, tools, CI) or is test data (the
+  `examples/` corpora) fall back to the push set with a printed reason: every
   full check except mutation testing, which stays in `pnpm check:full`, and the
   static checks that the hook has already run. Before any push the working tree and index must match `HEAD` for
   tracked files, and no untracked source files may remain in packages; the
@@ -97,10 +103,9 @@ report directory; keep reports where access suits their content.
   the scale smoke test.
 - Mutation testing (Stryker) runs in `pnpm check:full` and in CI on manual
   dispatch (`gh workflow run mutation.yml`).
-- OpenSSF Scorecard (`gh workflow run scorecard.yml`) runs on manual dispatch in
-  the public repository. The CodeQL workflow is disabled on GitHub and runs only
-  after it is enabled (`gh workflow enable codeql.yml`, then
-  `gh workflow run codeql.yml`).
+- OpenSSF Scorecard and CodeQL run in the public repository on manual dispatch
+  (`gh workflow run codeql.yml` and `gh workflow run scorecard.yml`) and once a
+  week on their own.
 - Requirements live in [`openspec/specs`](openspec/specs), decisions with
   their measurements in [24 ADRs](docs/adr), the threat model in
   [SECURITY.md](SECURITY.md).
