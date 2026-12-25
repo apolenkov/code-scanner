@@ -140,7 +140,7 @@ const manifestOrderTest = async (): Promise<void> => {
   // Pass 1 reads all files before the hash snapshot; each group then
   // re-reads its file right before the detector call (interleaved).
   expect(events.items().slice(0, 4)).toEqual(["manifest", "read:a.ts", "read:b.ts", "hashes"]);
-  expect([...events.items().slice(4)].toSorted((a, b) => a.localeCompare(b))).toEqual([
+  expect([...events.items().slice(4)].toSorted()).toEqual([
     "detector",
     "detector",
     "read:a.ts",

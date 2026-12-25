@@ -215,12 +215,7 @@ describe("loadDotenv — proxy hints", () => {
     const blocked = loadDotenv(path, env);
 
     // A checked-out .env must not be able to steer credential-bearing egress.
-    expect([...blocked].sort((a, b) => a.localeCompare(b))).toEqual([
-      "ALL_PROXY",
-      "HTTP_PROXY",
-      "https_proxy",
-      "NO_PROXY",
-    ]);
+    expect([...blocked].sort()).toEqual(["ALL_PROXY", "HTTP_PROXY", "NO_PROXY", "https_proxy"]);
     expect(env.SAFE_KEY).toBe("1");
     expect(env.HTTP_PROXY).toBeUndefined();
     expect(env.https_proxy).toBeUndefined();
@@ -239,7 +234,7 @@ describe("loadDotenv — filesystem overrides", () => {
 
     const blocked = loadDotenv(path, env);
 
-    expect([...blocked].sort((a, b) => a.localeCompare(b))).toEqual(["Temp", "tmp", "TMPDIR"]);
+    expect([...blocked].sort()).toEqual(["TMPDIR", "Temp", "tmp"]);
     expect(env.TMPDIR).toBeUndefined();
     expect(env.SAFE_KEY).toBe("1");
   });
@@ -254,7 +249,7 @@ describe("loadDotenv — filesystem overrides", () => {
 
     const blocked = loadDotenv(path, env);
 
-    expect([...blocked].sort((a, b) => a.localeCompare(b))).toEqual(["HOME", "userprofile"]);
+    expect([...blocked].sort()).toEqual(["HOME", "userprofile"]);
     expect(env.HOME).toBeUndefined();
     expect(env.SAFE_KEY).toBe("1");
   });
@@ -365,7 +360,7 @@ describe("loadDotenv case folding", () => {
 
     // Case-insensitive environments fold these onto the real variables, so
     // the comparison itself has to be case-insensitive everywhere.
-    expect([...blocked].sort((a, b) => a.localeCompare(b))).toEqual([
+    expect([...blocked].sort()).toEqual([
       "Code_Scanner_out",
       "codescan_streams",
       "node_options",

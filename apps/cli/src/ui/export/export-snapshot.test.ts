@@ -73,14 +73,12 @@ const assertPortableFindingIds = (
   portable: DatabaseSync,
   report: { findings: readonly Finding[] },
 ): void => {
-  expect(
-    report.findings.map((finding) => finding.id).toSorted((a, b) => a.localeCompare(b)),
-  ).toEqual(
+  expect(report.findings.map((finding) => finding.id).toSorted()).toEqual(
     portable
       .prepare("SELECT finding_id FROM findings ORDER BY finding_id")
       .all()
       .map((row) => row.finding_id)
-      .sort((a, b) => String(a).localeCompare(String(b))),
+      .sort(),
   );
 };
 
@@ -98,9 +96,7 @@ const assertConcurrentExport = (
       .prepare("SELECT path FROM files ORDER BY path")
       .all()
       .map((row) => row.path);
-    expect(dbPaths).toEqual(
-      report.files.map((file) => file.path).toSorted((a, b) => a.localeCompare(b)),
-    );
+    expect(dbPaths).toEqual(report.files.map((file) => file.path).toSorted());
     expect(summary.counts).toEqual({
       files: report.files.length,
       findings: report.findings.length,
@@ -247,7 +243,7 @@ const testRejectsInvalidUsage = async (): Promise<void> => {
     code: "export-metadata-invalid",
   });
   expect(existsSync(outDir)).toBe(false);
-  expect((await readdir(root)).toSorted((a, b) => a.localeCompare(b))).toEqual(["home"]);
+  expect((await readdir(root)).toSorted()).toEqual(["home"]);
 };
 
 const testRemovesStagingOnFailure = async (): Promise<void> => {
@@ -260,7 +256,7 @@ const testRemovesStagingOnFailure = async (): Promise<void> => {
   await expect(exportReport("failure", outDir)).rejects.toThrow("forced report writer failure");
 
   expect(existsSync(outDir)).toBe(false);
-  expect((await readdir(root)).toSorted((a, b) => a.localeCompare(b))).toEqual(["home"]);
+  expect((await readdir(root)).toSorted()).toEqual(["home"]);
 };
 
 const testUsesBackupSnapshot = async (): Promise<void> => {

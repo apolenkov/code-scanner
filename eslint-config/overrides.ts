@@ -19,6 +19,8 @@ const recommendedInteractionRule = jsxA11y.configs.recommended.rules[
 const sharedTestContourRules: Linter.RulesRecord = {
   // Large scenario suites share fixture setup across related assertions.
   "max-lines": "off",
+  // These assertions compare sorted string sets without a custom order.
+  "sonarjs/no-alphabetical-sort": "off",
 };
 
 export const overrideConfig: Linter.Config[] = [
@@ -104,6 +106,7 @@ export const overrideConfig: Linter.Config[] = [
       // so it demanded a disable at every site. The vitest rule understands
       // `expect` calls and flags everything else — a stricter check than a
       // blanket suppression.
+      "@typescript-eslint/unbound-method": "off",
       "vitest/unbound-method": "error",
       // Keep only failure-prevention rules; preference/style rules belong to
       // production code quality, not the test contour.

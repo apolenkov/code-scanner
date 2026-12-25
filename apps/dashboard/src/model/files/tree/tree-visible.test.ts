@@ -107,10 +107,7 @@ const filtersKinds = (): void => {
     ],
     [{ paths: ["bad.ts"], severity: "low" }],
   );
-  expect(namesOf(root, "problems").toSorted((a, b) => a.localeCompare(b))).toEqual([
-    "bad.ts",
-    "broken.ts",
-  ]);
+  expect(namesOf(root, "problems").toSorted()).toEqual(["bad.ts", "broken.ts"]);
   expect(namesOf(root, "errors")).toEqual(["broken.ts"]);
   expect(namesOf(root, "skipped")).toEqual(["skip.ts"]);
 };
@@ -137,9 +134,10 @@ const TOOL_ROWS = [
 
 const filtersByTool = (): void => {
   const root = buildFileTree(toTreeEntries(TOOL_ROWS, []));
-  expect(
-    namesOf(root, "failed-tool", { failedTool: null }).toSorted((a, b) => a.localeCompare(b)),
-  ).toEqual(["agw-bad.ts", "pi-bad.ts"]);
+  expect(namesOf(root, "failed-tool", { failedTool: null }).toSorted()).toEqual([
+    "agw-bad.ts",
+    "pi-bad.ts",
+  ]);
   expect(namesOf(root, "failed-tool", { failedTool: "agw" })).toEqual(["agw-bad.ts"]);
   expect(namesOf(root, "failed-tool", { failedTool: "pi" })).toEqual(["pi-bad.ts"]);
   expect(namesOf(root, "failed-tool", { failedTool: "gitleaks" })).toEqual([]);
@@ -187,7 +185,7 @@ const collectsProblemPaths = (): void => {
       { paths: ["c/med.ts"], severity: "medium" },
     ],
   );
-  expect([...problemPaths(root)].toSorted((a, b) => a.localeCompare(b))).toEqual(["a", "b"]);
+  expect([...problemPaths(root)].toSorted()).toEqual(["a", "b"]);
 };
 
 describe("flattenVisible", () => {

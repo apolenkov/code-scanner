@@ -147,7 +147,7 @@ const formatAxisTest = (): void => {
 const windowedFileTest = (): void => {
   it("plants a windowed file: over the Pi window target, under the read cap, cases in the first and last window", () => {
     const rows = corpus.labels.filter((row) => row.placement === "windowed");
-    expect(rows.map((row) => row.kind).sort((a, b) => a.localeCompare(b))).toEqual([
+    expect(rows.map((row) => row.kind).sort()).toEqual([
       "confidentiality-marker",
       "credential-secret",
     ]);

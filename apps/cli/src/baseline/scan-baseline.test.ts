@@ -90,7 +90,7 @@ it(
     const parsed = JSON.parse(text) as { version: number; keys: string[] };
     expect(parsed.version).toBe(2);
     expect(parsed.keys).toHaveLength(2);
-    expect(parsed.keys).toEqual([...parsed.keys].sort((a, b) => a.localeCompare(b)));
+    expect(parsed.keys).toEqual([...parsed.keys].sort());
     parsed.keys.forEach((key) => {
       expect(key).toMatch(/^[0-9a-f]{64}$/);
     });

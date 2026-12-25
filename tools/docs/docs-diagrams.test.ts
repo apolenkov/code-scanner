@@ -37,9 +37,7 @@ describe("DIAGRAM_SOURCES", () => {
       .filter((file) => file.endsWith(".md"))
       .filter((file) => readFileSync(join(docs, file), "utf8").includes("```mermaid"))
       .map((file) => `docs/${file}`);
-    expect(withDiagrams.toSorted((a, b) => a.localeCompare(b))).toEqual(
-      [...DIAGRAM_SOURCES].toSorted((a, b) => a.localeCompare(b)),
-    );
+    expect(withDiagrams.toSorted()).toEqual([...DIAGRAM_SOURCES].toSorted());
   });
 });
 

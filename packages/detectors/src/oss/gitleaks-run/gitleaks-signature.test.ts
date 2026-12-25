@@ -67,9 +67,7 @@ describe("gitleaks file signatures — real binary", () => {
     const report = JSON.parse(readFileSync(join(dir, "report.json"), "utf8")) as {
       File: string;
     }[];
-    const scanned = report
-      .map(({ File }) => File.split("/").at(-1))
-      .toSorted((a, b) => String(a).localeCompare(String(b)));
+    const scanned = report.map(({ File }) => File.split("/").at(-1)).toSorted();
     expect(scanned).toEqual(["plain.bin.codescan.txt", "plain.pdb.codescan.txt"]);
   });
 });

@@ -17,8 +17,6 @@ import {
 import type { GroupCompleted, ScanConfig, ScanDeps } from "./scan-orchestrator.js";
 import { runScan } from "./scan-orchestrator.js";
 
-const byText = (a: string, b: string): number => a.localeCompare(b);
-
 const expectResumedRun = (
   out: Awaited<ReturnType<typeof runScan>>,
   completed: Collector<GroupCompleted>,
@@ -28,19 +26,19 @@ const expectResumedRun = (
   expect(out.coverage.oss).toEqual({ checked: 3, skipped: 0, errors: 0 });
   // A stored empty result is confirmed-clean evidence for a.ts.
   expect(out.files.find((f) => f.path === "a.ts")?.verdict).toBe("clean");
-  expect(out.findings.flatMap((f) => f.paths).toSorted(byText)).toEqual(["b.ts", "c.ts"]);
+  expect(out.findings.flatMap((f) => f.paths).toSorted()).toEqual(["b.ts", "c.ts"]);
   // Nothing new to persist for the resumed group → no completion event.
   expect(
     completed
       .items()
       .map((g) => g.paths[0])
-      .toSorted((a, b) => String(a).localeCompare(String(b))),
+      .toSorted(),
   ).toEqual(["b.ts", "c.ts"]);
   expect(
     completed
       .items()
       .flatMap((g) => g.resumeKeys)
-      .toSorted(byText),
+      .toSorted(),
   ).toEqual(["b.ts|oss", "c.ts|oss"]);
 };
 
@@ -62,7 +60,7 @@ const resumedRunTest = async (): Promise<void> => {
       },
     },
   );
-  expect([...oss.calls].toSorted(byText)).toEqual(["b.ts", "c.ts"]);
+  expect([...oss.calls].toSorted()).toEqual(["b.ts", "c.ts"]);
   expectResumedRun(out, completed);
 };
 
@@ -192,7 +190,7 @@ const earlyPersistenceTest = async (): Promise<void> => {
     completed
       .items()
       .map((group) => group.paths[0])
-      .toSorted((a, b) => String(a).localeCompare(String(b))),
+      .toSorted(),
   ).toEqual(["a.ts", "b.ts"]);
   expect(completed.items()).toHaveLength(2);
 };
@@ -361,7 +359,7 @@ const stoppedThenResumedTest = async (): Promise<void> => {
   expect(second.status).toBe("completed");
   // oss re-scans everything except the persisted a.ts; agw persisted
   // nothing in night one, so it legitimately scans all six files.
-  const [ossCalls, agwCalls] = nightTwo.map((d) => [...d.calls].toSorted(byText));
+  const [ossCalls, agwCalls] = nightTwo.map((d) => [...d.calls].toSorted());
   expect(ossCalls).toEqual(["b.ts", "c.ts", "d.ts", "e.ts", "f.ts"]);
   expect(agwCalls).toEqual(["a.ts", "b.ts", "c.ts", "d.ts", "e.ts", "f.ts"]);
   expect(second.progress).toMatchObject({ done: 6, total: 6, pending: 0 });
@@ -378,7 +376,7 @@ const stoppedThenResumedTest = async (): Promise<void> => {
     secondEvents
       .items()
       .map((g) => g.paths[0])
-      .toSorted((a, b) => String(a).localeCompare(String(b))),
+      .toSorted(),
   ).toEqual(["a.ts", "b.ts", "c.ts", "d.ts", "e.ts", "f.ts"]);
 };
 
@@ -418,7 +416,7 @@ const ossSubsetResumeTest = async (): Promise<void> => {
       ]),
     },
   });
-  expect([...full.calls].toSorted(byText)).toEqual(["a.ts", "b.ts"]);
+  expect([...full.calls].toSorted()).toEqual(["a.ts", "b.ts"]);
 };
 
 describe("runScan progress, stop and resume (part 7)", () => {

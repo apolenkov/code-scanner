@@ -14,8 +14,6 @@ import { describe, expect, it, onTestFinished } from "vitest";
 
 import { stageScanDir, stageTrackedGitleaksFiles } from "./gitleaks-stage.adapter.js";
 
-const byText = (a: string, b: string): number => a.localeCompare(b);
-
 const MAX_FILE_BYTES = 1024 * 1024;
 const makeRoot = (): string => {
   const dir = mkdtempSync(join(tmpdir(), "stage-archive-"));
@@ -80,7 +78,7 @@ describe("staging archive containers", () => {
       "../text/2/lib/z.jar_zip": "lib/z.jar",
       "../text/3/pkg_tar_gz": "pkg.tgz",
     });
-    expect([...tracked].sort(byText)).toEqual(["a/x.docx", "a/y.xlsx", "lib/z.jar", "pkg.tgz"]);
+    expect([...tracked].sort()).toEqual(["a/x.docx", "a/y.xlsx", "lib/z.jar", "pkg.tgz"]);
     expect(existsSync(join(scanRoot, "a/x.docx.zip"))).toBe(true);
     expect(existsSync(join(scanRoot, "a/x.docx"))).toBe(false);
   });

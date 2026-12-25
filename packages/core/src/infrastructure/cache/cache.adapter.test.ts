@@ -436,9 +436,7 @@ describe("createFileCacheStore (part 13)", () => {
       mkdirSync(join(dir, `${key}.json`));
 
       await expect(store.flush()).rejects.toThrow();
-      expect(readdirSync(dir).toSorted((a, b) => a.localeCompare(b))).toEqual(
-        [".gitignore", `${key}.json`].toSorted((a, b) => a.localeCompare(b)),
-      );
+      expect(readdirSync(dir).toSorted()).toEqual([".gitignore", `${key}.json`].toSorted());
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

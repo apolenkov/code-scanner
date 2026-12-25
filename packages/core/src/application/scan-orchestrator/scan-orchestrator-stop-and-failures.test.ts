@@ -75,7 +75,7 @@ const manualAbortTest = async (stream: "oss" | "pi"): Promise<void> => {
   // Admission window = 2 × oss limit: a and b entered dispatch; a's call
   // completed as checked, b was gated by the aborted signal and persisted
   // as skipped without a resume key. The rest never reached the gate.
-  expect([...oss.calls].sort((a, b) => a.localeCompare(b))).toEqual(["a.ts"]);
+  expect([...oss.calls].sort()).toEqual(["a.ts"]);
   expect(out.status).toBe("stopped-manual");
   expect(out.files.map((f) => [f.path, f.verdict])).toEqual([
     ["a.ts", "clean"],
@@ -142,7 +142,7 @@ const polledDeadlineTest = async (): Promise<void> => {
       deadline: { at: 100, graceMs: 0 },
     },
   );
-  expect([...oss.calls].sort((a, b) => a.localeCompare(b))).toEqual(["a.ts", "b.ts"]);
+  expect([...oss.calls].sort()).toEqual(["a.ts", "b.ts"]);
   expect(out.status).toBe("stopped-deadline");
   expect(out.progress).toMatchObject({ done: 2, total: 6, pending: 4 });
 };

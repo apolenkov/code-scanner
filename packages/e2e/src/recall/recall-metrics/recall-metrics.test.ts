@@ -186,8 +186,7 @@ const keysSorted = (value: unknown): boolean => {
   if (typeof value !== "object" || value === null) return true;
   if (Array.isArray(value)) return value.every(keysSorted);
   return (
-    Object.keys(value).join() ===
-      [...Object.keys(value)].sort((a, b) => a.localeCompare(b)).join() &&
+    Object.keys(value).join() === [...Object.keys(value)].sort().join() &&
     Object.values(value).every(keysSorted)
   );
 };

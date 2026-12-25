@@ -45,9 +45,6 @@ describe("gitleaks suppression by the scanned repo", () => {
     });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect([...result.byFile.keys()].toSorted((a, b) => a.localeCompare(b))).toEqual([
-      "a.cfg",
-      "b.cfg",
-    ]);
+    expect([...result.byFile.keys()].toSorted()).toEqual(["a.cfg", "b.cfg"]);
   }, 60_000);
 });

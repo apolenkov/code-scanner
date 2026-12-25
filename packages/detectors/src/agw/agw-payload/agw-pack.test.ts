@@ -79,7 +79,7 @@ const separatorSpanTest = (): void => {
     if (request === undefined) throw new Error("no request");
     const start = (first?.end ?? 0) - 2;
     const split = splitPackedEntities(request, [positioned("an---Pe", start, 2 + sep + 2)]);
-    expect([...(split?.rescan ?? [])].toSorted((a, b) => a - b)).toEqual([0, 1]);
+    expect([...(split?.rescan ?? [])].toSorted()).toEqual([0, 1]);
     expect(split?.byMember.get(0)).toEqual([]);
     expect(split?.byMember.get(2)).toEqual([]);
   });

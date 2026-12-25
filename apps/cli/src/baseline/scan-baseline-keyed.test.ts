@@ -105,7 +105,7 @@ it(
             .digest("hex"),
         ),
       )
-      .toSorted((a, b) => a.localeCompare(b));
+      .toSorted();
     const parsed = JSON.parse(await readFile(base, "utf8")) as {
       version: number;
       keys: string[];

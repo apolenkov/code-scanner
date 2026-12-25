@@ -93,16 +93,14 @@ describe("buildGitleaksConfig string escaping", () => {
 
 describe("buildGitleaksConfig rule ids", () => {
   it("GITLEAKS_RULE_KIND keys are the literal corp rule ids", () => {
-    expect(Object.keys(GITLEAKS_RULE_KIND).sort((a, b) => a.localeCompare(b))).toEqual([
+    expect(Object.keys(GITLEAKS_RULE_KIND).sort()).toEqual([
       "corp-confidentiality-marker",
       "corp-internal-domain",
     ]);
     // The emitted ids and the kind map must stay in the core contract —
     // a drift in FINDING_RULE_IDS fails this test rather than silently
     // remapping findings.
-    expect(Object.keys(GITLEAKS_RULE_KIND).sort((a, b) => a.localeCompare(b))).toEqual(
-      [...FINDING_RULE_IDS].sort((a, b) => a.localeCompare(b)),
-    );
+    expect(Object.keys(GITLEAKS_RULE_KIND).sort()).toEqual([...FINDING_RULE_IDS].sort());
   });
 });
 

@@ -164,11 +164,12 @@ describe("read API — history contract", () => {
       readonly items: readonly Record<string, unknown>[];
     };
     expect(filePage.total).toBe(4);
-    expect(
-      filePage.items
-        .map((file) => file.verdict)
-        .toSorted((a, b) => String(a).localeCompare(String(b))),
-    ).toEqual(["clean", "error", "flagged", "skipped"]);
+    expect(filePage.items.map((file) => file.verdict).toSorted()).toEqual([
+      "clean",
+      "error",
+      "flagged",
+      "skipped",
+    ]);
     expect(filePage.items.every((file) => typeof file.sha256 === "string")).toBe(true);
     expect(filePage.items.every((file) => !("findingIds" in file))).toBe(true);
   });

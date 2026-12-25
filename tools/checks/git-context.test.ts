@@ -132,7 +132,7 @@ describe("real Git rename selection", { timeout: 30_000 }, () => {
       git(root, ["commit", "-q", "-m", "refactor(report): move reader"]);
       const changed = readChangedFiles(root, "origin/main");
       expect(changed.ok).toBe(true);
-      expect([...changed.files].sort((a, b) => a.localeCompare(b))).toEqual([
+      expect([...changed.files].sort()).toEqual([
         "apps/cli/src/read.ts",
         "packages/report/src/read.ts",
       ]);
@@ -155,9 +155,7 @@ describe("real Git spaced paths", { timeout: 30_000 }, () => {
 describe("real Git file readers", { timeout: 30_000 }, () => {
   test("file-reading tests are found and production modules are ignored", () => {
     withRepo(({ root }) => {
-      expect(
-        readFileReadingTests(root, "packages/report").toSorted((a, b) => a.localeCompare(b)),
-      ).toEqual([
+      expect(readFileReadingTests(root, "packages/report").toSorted()).toEqual([
         "src/io.fixture.ts",
         "src/io.fixtures.ts",
         "src/reader.test.ts",

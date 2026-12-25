@@ -18,8 +18,6 @@ import {
   small,
 } from "./scan-pack.fixture.js";
 
-const byText = (a: string, b: string): number => a.localeCompare(b);
-
 const PI_CONFIG: ScanConfig = { ...CONFIG, streams: ["pi"] };
 
 /** Pinned Pi provenance — modelRevision + routeFingerprint make this
@@ -59,8 +57,8 @@ describe("several batching streams", () => {
     const agw = batchDetector();
     const second = batchDetector({ id: "oss" });
     const outcome = await twoPhaseOne({ files, a: agw, b: second });
-    expect(agw.batches.flat().toSorted(byText)).toEqual([...files.keys()]);
-    expect(second.batches.flat().toSorted(byText)).toEqual([...files.keys()]);
+    expect(agw.batches.flat().toSorted()).toEqual([...files.keys()]);
+    expect(second.batches.flat().toSorted()).toEqual([...files.keys()]);
     expect(agw.singles).toEqual([]);
     expect(second.singles).toEqual([]);
     expect(outcome.coverage.agw).toEqual({ checked: 4, skipped: 0, errors: 0 });
@@ -79,7 +77,7 @@ describe("several batching streams", () => {
     const oss = batchDetector({ id: "oss" });
     await twoPhaseOne({ files, a: agw, b: oss, deps: { cache } });
     expect(agw.batches).toEqual([["f000.txt"]]);
-    expect(oss.batches.flat().toSorted(byText)).toEqual(["f000.txt", "f001.txt"]);
+    expect(oss.batches.flat().toSorted()).toEqual(["f000.txt", "f001.txt"]);
   });
 });
 
@@ -115,7 +113,7 @@ describe("several batching streams (part 3)", () => {
     );
     expect(pi.batches).toEqual([["f000.txt", "f001.txt"]]);
     expect(pi.singles).toEqual([]);
-    expect(agw.batches.flat().toSorted(byText)).toEqual([...files.keys()]);
+    expect(agw.batches.flat().toSorted()).toEqual([...files.keys()]);
     expect(outcome.coverage.pi).toEqual({ checked: 2, skipped: 1, errors: 0 });
   });
 });
@@ -125,7 +123,7 @@ describe("pi stream batching", () => {
     const files = small(10);
     const pi = batchDetector({ id: "pi", provenance: PINNED_PI });
     const outcome = await runScan(PI_CONFIG, depsFor(files, pi.detector));
-    expect(pi.batches.flat().toSorted(byText)).toEqual([...files.keys()]);
+    expect(pi.batches.flat().toSorted()).toEqual([...files.keys()]);
     expect(pi.singles).toEqual([]);
     expect(outcome.coverage.pi).toEqual({ checked: 10, skipped: 0, errors: 0 });
     expect(outcome.status).toBe("completed");
@@ -141,8 +139,8 @@ describe("pi stream batching", () => {
         detectors: [agw.detector, pi.detector],
       },
     );
-    expect(agw.batches.flat().toSorted(byText)).toEqual([...files.keys()]);
-    expect(pi.batches.flat().toSorted(byText)).toEqual([...files.keys()]);
+    expect(agw.batches.flat().toSorted()).toEqual([...files.keys()]);
+    expect(pi.batches.flat().toSorted()).toEqual([...files.keys()]);
     expect(agw.singles).toEqual([]);
     expect(pi.singles).toEqual([]);
     expect(outcome.coverage.agw.checked).toBe(8);
@@ -174,7 +172,7 @@ describe("pi stream batching (part 2)", () => {
     const second = batchDetector({ id: "pi" });
     await runScan(PI_CONFIG, depsFor(small(6), second.detector, { cache }));
     // Nothing was stored — every member is re-packed and re-scanned.
-    expect(second.batches.flat().toSorted(byText)).toEqual([...small(6).keys()]);
+    expect(second.batches.flat().toSorted()).toEqual([...small(6).keys()]);
     expect(cache.size()).toBe(0);
   });
 });
@@ -219,6 +217,6 @@ describe("pi stream batching (part 4)", () => {
       },
     };
     await runScan(PI_CONFIG, depsFor(files, pi));
-    expect(seen.items().toSorted(byText)).toEqual([...files.keys()]);
+    expect(seen.items().toSorted()).toEqual([...files.keys()]);
   });
 });

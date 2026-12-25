@@ -201,9 +201,7 @@ describe("demo fixture determinism", () => {
 
     const hashesA = await hashTree(dirA);
     const hashesB = await hashTree(dirB);
-    expect([...hashesB.entries()].toSorted((a, b) => String(a).localeCompare(String(b)))).toEqual(
-      [...hashesA.entries()].toSorted((a, b) => String(a).localeCompare(String(b))),
-    );
+    expect([...hashesB.entries()].toSorted()).toEqual([...hashesA.entries()].toSorted());
   });
 });
 

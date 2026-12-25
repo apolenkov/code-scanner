@@ -289,11 +289,13 @@ const assertFirstCollisionRecord = (firstOut: string): void => {
   expect(centralScans).toHaveLength(1);
   const centralScan = centralScans[0];
   expect(centralScan?.status).toBe("completed");
-  expect(
-    Object.keys(centralScan?.summary as Record<string, unknown>).toSorted((a, b) =>
-      a.localeCompare(b),
-    ),
-  ).toEqual(["counts", "durationMs", "pi", "timings", "usage"]);
+  expect(Object.keys(centralScan?.summary as Record<string, unknown>).toSorted()).toEqual([
+    "counts",
+    "durationMs",
+    "pi",
+    "timings",
+    "usage",
+  ]);
   expect(central.scanRuns(centralScan?.id ?? "")[0]?.detail).toEqual({
     usage: (centralScan?.summary as { usage: unknown }).usage,
   });

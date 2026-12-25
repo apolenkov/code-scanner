@@ -362,9 +362,7 @@ describe("fuseFindings excerpt selection and determinism", () => {
     const forward = fuseFindings([a, b, c, d]);
     const reverse = fuseFindings([d, c, b, a]);
     expect(forward).toEqual(reverse);
-    expect(forward.map((f) => f.paths[0])).toEqual(
-      [...forward.map((f) => f.paths[0])].sort((a, b) => String(a).localeCompare(String(b))),
-    );
+    expect(forward.map((f) => f.paths[0])).toEqual([...forward.map((f) => f.paths[0])].sort());
   });
 });
 
