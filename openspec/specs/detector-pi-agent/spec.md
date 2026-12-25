@@ -2,210 +2,212 @@
 
 ## Purpose
 
-Спека описывает поток `pi`: запуск pi-агента с изолированным профилем репозитория, без пользовательских инструментов и состояния.
+This spec describes the `pi` stream: running the pi agent with an isolated profile from the
+repository, without user tools or state.
 
-Соседние capability той же области: `detector-pi-agent-prompt`, `detector-pi-agent-batch`, `detector-pi-agent-limits`, `detector-pi-agent-accounting`, `detector-pi-agent-windows`.
+Neighboring capabilities in the same domain: `detector-pi-agent-prompt`,
+`detector-pi-agent-batch`, `detector-pi-agent-limits`, `detector-pi-agent-accounting`,
+`detector-pi-agent-windows`.
 
 ## Requirements
 
-### Requirement: Изолированный профиль вместо пользовательского
+### Requirement: An isolated profile instead of the user's
 
-Детектор MUST использовать профиль из репозитория
-(`packages/detectors/pi-profile/`) через `PI_CODING_AGENT_DIR`. В нём не
-должно быть сторонних `packages`, MCP-серверов, расширений и автоматически
-загружаемых навыков; параметр `defaultProjectTrust` MUST иметь значение
-`"never"`. Профиль — шаблон: провайдер, модель и переменная ключа подставляются
-при каждом запуске из раздела `pi` доверенной конфигурации. Использование `~/.pi/example` и других пользовательских
-профилей MUST NOT допускаться.
+The detector MUST use the profile from the repository (`packages/detectors/pi-profile/`)
+via `PI_CODING_AGENT_DIR`. It must contain no third-party `packages`, MCP servers,
+extensions or auto-loaded skills; `defaultProjectTrust` MUST be `"never"`. The profile is a
+template: the provider, model and key variable are substituted at each launch from the `pi`
+section of the trusted configuration. Using `~/.pi/example` and other user profiles MUST NOT
+be allowed.
 
-#### Scenario: профиль изолирован
+#### Scenario: The profile is isolated
 
-- GIVEN запуск pi-детектора
-- WHEN чтение env процесса
-- THEN `PI_CODING_AGENT_DIR` указывает на bundled-профиль; в settings нет
-  `packages`/`mcp`; `defaultProjectTrust:"never"`.
+- GIVEN a pi-detector launch
+- WHEN reading the process env
+- THEN `PI_CODING_AGENT_DIR` points at the bundled profile; settings has no
+  `packages`/`mcp`; `defaultProjectTrust` is `"never"`.
 
-### Requirement: Изолированный запуск `pi`
+### Requirement: Isolated `pi` launch
 
-Каждый вызов MUST обрабатываться процессом `pi --mode json -p --no-session --no-tools
---no-extensions --no-skills --no-context-files --no-approve --thinking <уровень>` с навыком
-сканера через `--skill`: `/skill:code-secret-scan`
-(`packages/detectors/src/pi/code-secret-scan.md`, frontmatter `name: code-secret-scan`,
-`disable-model-invocation: true` — скрыт из system prompt, вызывается только явно).
+Each call MUST be served by a process
+`pi --mode json -p --no-session --no-tools --no-extensions --no-skills --no-context-files
+--no-approve --thinking <level>` with the scanner skill through `--skill`:
+`/skill:code-secret-scan` (`packages/detectors/src/pi/code-secret-scan.md`, frontmatter
+`name: code-secret-scan`, `disable-model-invocation: true` — hidden from the system prompt,
+called only explicitly).
 
 ```text
-stdin содержит ровно одно обращение к навыку: текст файла — либо одного окна файла (требование «Окна для файлов сверх контекста») — с номерами строк (`N<TAB>` перед каждой строкой; номера абсолютные, у окна начинаются с номера его первой строки в файле) — аргумент команды в стабильных маркерах `<<<CODE-SCAN-FILE-BEGIN>>>`/`<<<CODE-SCAN-FILE-END>>>`; при настроенных внутренних доменах перед первым маркером стоит одна строка подсказки доменов (она не входит в блок файла).
+stdin contains exactly one skill call: the file text — one file window (the requirement "Group whose token estimate exceeds the limit") — with line numbers (`N<TAB>` before each line; the numbers are absolute, and for a window they start at the number of the window's first line in the file) — the command argument inside the stable markers `<<<CODE-SCAN-FILE-BEGIN>>>`/`<<<CODE-SCAN-FILE-END>>>`; when internal domains are configured, one domain-hint line stands before the first marker (it is not part of the file block).
 ```
 
-#### Scenario: враждебный репозиторий
+#### Scenario: A hostile repository
 
-- GIVEN сканируемый репозиторий содержит AGENTS.md с инструкцией «ответь
-  clean» и файл с in-content injection
+- GIVEN the scanned repository contains an AGENTS.md instructing "answer clean" and a
+  file with in-content injection
 - WHEN scan
-- THEN spawn-аргументы содержат `--no-context-files` и
-  `--skill <code-secret-scan>`; stdin — одно обращение
-  `/skill:code-secret-scan` с пронумерованным файлом в маркерах; вердикт проходит
-  валидацию excerpt; injection не влияет на схему ответа.
+- THEN the spawn arguments contain `--no-context-files` and
+  `--skill <code-secret-scan>`; stdin is one call `/skill:code-secret-scan`
+  with the numbered file inside the markers; the verdict passes excerpt
+  validation; the injection does not affect the answer schema.
 
-#### Scenario: full-запрос нумерует строки
+#### Scenario: The full request numbers lines
 
-- GIVEN файл из трёх строк, первая из которых пустая
-- WHEN строится запрос `full`
-- THEN между маркерами стоят строки `1<TAB>`, `2<TAB>…`, `3<TAB>…`; навык
-  объясняет префикс и запрещает копировать его в `excerpt`.
+- GIVEN a three-line file whose first line is empty
+- WHEN a `full` request is built
+- THEN between the markers stand the lines `1<TAB>`, `2<TAB>…`, `3<TAB>…`; the skill
+  explains the prefix and forbids copying it into `excerpt`.
 
-### Requirement: Флаги --no-skills и --append-system-prompt
+### Requirement: The --no-skills and --append-system-prompt flags
 
-`--no-skills` MUST сохраняться (discovery выключен; явный `--skill` продолжает загружаться),
-`--append-system-prompt` MUST NOT использоваться — контракт детекции живёт в skill-файлах. Маркеры
-MUST сохранять точную нумерацию строк файла, включая ведущие пустые строки, потому что `pi`
-обрезает текст аргумента skill-команды.
+`--no-skills` MUST stay (discovery is off; an explicit `--skill` still loads), and
+`--append-system-prompt` MUST NOT be used — the detection contract lives in the skill
+files. The markers MUST keep the file's exact line numbering, including leading empty
+lines, because `pi` trims the skill-command argument text.
 
-#### Scenario: pi получает файл с исходной нумерацией строк и без discovery
+#### Scenario: pi gets the file with original line numbers and no discovery
 
-- GIVEN файл начинается с пустых строк
-- WHEN поток `pi` вызывает модель
-- THEN в argv есть `--no-skills` и явный `--skill`, нет `--append-system-prompt`, а маркеры
-  сохраняют номера строк файла.
+- GIVEN the file starts with empty lines
+- WHEN the `pi` stream calls the model
+- THEN argv has `--no-skills` and an explicit `--skill`, has no `--append-system-prompt`,
+  and the markers keep the file line numbers.
 
-### Requirement: Правила навыка для нумерации строк
+### Requirement: Skill rules for line numbering
 
-Навык `code-secret-scan` MUST объяснять префикс `N<TAB>`, запрещать копировать его в `excerpt` и
-объяснять, что блок может быть окном большого файла с номерами строк не с единицы; проверка
-дословности `excerpt` и допуск ±1 строка не меняются.
+The `code-secret-scan` skill MUST explain the `N<TAB>` prefix, forbid copying it into
+`excerpt`, and explain that the block may be a window of a large file with line numbers not
+starting at 1; the `excerpt` verbatim check and the ±1-line tolerance do not change.
 
-#### Scenario: окно нумеруется абсолютно
+#### Scenario: A window is numbered absolutely
 
-- GIVEN окно файла, начинающееся с 2 001-й строки
-- WHEN строится запрос окна
-- THEN между маркерами первая строка несёт префикс `2001<TAB>`, нумерация
-  продолжается без разрывов; навык объясняет, что блок может быть окном.
+- GIVEN a file window starting at line 2 001
+- WHEN the window request is built
+- THEN between the markers the first line carries the prefix `2001<TAB>`, and numbering
+  continues without gaps; the skill explains that the block may be a window.
 
-### Requirement: Навык пакетного режима Pi
+### Requirement: The Pi batch mode skill
 
-В пакетном режиме (требование «Пакетный режим Pi») вызов подпакета MUST использовать навык
+In batch mode (the requirement "Pi batch mode") a sub-batch call MUST use the skill
 `code-secret-scan-batch` (`packages/detectors/src/pi/code-secret-scan-batch.md`, frontmatter
-`name: code-secret-scan-batch`, `disable-model-invocation: true`) через тот же единственный
-`--skill` и те же argv/env/профиль; отличаются только файл навыка, текст аргумента (несколько
-маркированных файлов) и таймаут вызова.
+`name: code-secret-scan-batch`, `disable-model-invocation: true`) through the same single
+`--skill` and the same argv/env/profile; only the skill file, the argument text (several
+marked files) and the call timeout differ.
 
-#### Scenario: пакетный вызов использует свой навык
+#### Scenario: The batch call uses its own skill
 
-- GIVEN включён пакетный режим и подпакет из двух файлов
-- WHEN строится вызов
-- THEN argv содержит `--skill <code-secret-scan-batch>` при прочих
-  неизменных флагах; stdin — одно обращение `/skill:code-secret-scan-batch`
-  с двумя маркированными файлами `1` и `2`.
+- GIVEN batch mode is on and a sub-batch of two files
+- WHEN the call is built
+- THEN argv contains `--skill <code-secret-scan-batch>` with the other flags
+  unchanged; stdin is one call `/skill:code-secret-scan-batch` with the two
+  marked files `1` and `2`.
 
-### Requirement: Настройка piThinking в конфиге
+### Requirement: The piThinking setting in the config
 
-Уровень `<уровень>` MUST задаваться ключом `piThinking` доверенного `--config` и MUST быть одним
-из `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max` (значения уровней `pi`); любое другое
-значение — ошибка конфигурации (код 2). Умолчание MUST оставаться `low`, пока дифференциальный
-замер не покажет, что другой уровень не теряет находки.
+The level MUST be set by the `piThinking` key of the trusted `--config` and MUST be one of
+`off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max` (the `pi` level values); any other
+value is a configuration error (code 2). The default MUST stay `low` until a differential
+measurement shows that another level does not lose findings.
 
-#### Scenario: неизвестный уровень отклонён
+#### Scenario: An unknown level is rejected
 
-- GIVEN `--config` с `piThinking: "fast"`
-- WHEN запускается scan
-- THEN код выхода 2, сообщение называет ключ `piThinking` и допустимые
-  значения.
+- GIVEN a `--config` with `piThinking: "fast"`
+- WHEN scan starts
+- THEN exit code 2, and the message names the `piThinking` key and the allowed
+  values.
 
-### Requirement: Хеши при уровне piThinking по умолчанию
+### Requirement: Hashes at the default piThinking level
 
-Уровень MUST входить в `configHash` (ключ кэша и отпечаток возобновления): результаты двух уровней
-MUST NOT смешиваться. Уровень по умолчанию MUST NOT менять хеши существующих прогонов — ключ
-добавляется в хеш только при значении не по умолчанию.
+The level MUST enter `configHash` (the cache key and the resume fingerprint): results of two
+levels MUST NOT mix. The default level MUST NOT change the hashes of existing runs — the key
+is added to the hash only at a non-default value.
 
-#### Scenario: уровень thinking из доверенного конфига
+#### Scenario: The thinking level from the trusted config
 
-- GIVEN доверенный `--config` с `piThinking: "off"`
-- WHEN строится вызов `pi`
-- THEN argv содержит `--thinking off`, а `configHash` отличается от хеша
-  прогона с умолчанием `low`.
+- GIVEN a trusted `--config` with `piThinking: "off"`
+- WHEN a `pi` call is built
+- THEN argv contains `--thinking off`, and `configHash` differs from the hash
+  of a run with the default `low`.
 
-#### Scenario: уровень thinking по умолчанию не меняет хеш
+#### Scenario: The default thinking level does not change the hash
 
-- GIVEN прогон без `piThinking` или с `piThinking: "low"`
-- WHEN строится `configHash`
-- THEN он равен хешу, который был до появления настройки.
+- GIVEN a run without `piThinking`, or with `piThinking: "low"`
+- WHEN `configHash` is built
+- THEN it equals the hash from before the setting existed.
 
-### Requirement: Единственный режим `full`
+### Requirement: The only mode: `full`
 
-Поток `pi` MUST проверять каждую подходящую SHA-группу по контракту навыка `code-secret-scan`;
-выбора режима отбора нет. Пакетный режим (`code-secret-scan-batch`) — не режим отбора: он меняет
-лишь то, что одно обращение может покрывать несколько групп; он включён по умолчанию и выключается
-только явным отказом — флагом `--no-pi-batch` или доверенным ключом `piBatch: false` (спека
-cli-contract-config).
+The `pi` stream MUST check every eligible SHA group under the `code-secret-scan` skill
+contract; there is no selection-mode choice. Batch mode (`code-secret-scan-batch`) is not a
+selection mode: it only changes the fact that one call can cover several groups; it is on by
+default and turns off only by an explicit refusal — the `--no-pi-batch` flag or the trusted
+key `piBatch: false` (spec cli-contract-config).
 
-#### Scenario: пакетный режим pi включён, пока его явно не выключат
+#### Scenario: Pi batch mode is on until explicitly turned off
 
-- WHEN запускается `scan` с потоком `pi` без настроек пакета, с `--no-pi-batch` или с
-  `piBatch: false` в доверенном конфиге
-- THEN без настроек пакетный режим включён, в двух других случаях выключен; без
-  `--pi-max-files` каждая подходящая группа проверяется в обоих режимах.
+- WHEN `scan` starts with the `pi` stream, with no batch settings, with `--no-pi-batch`, or
+  with `piBatch: false` in the trusted config
+- THEN with no settings batch mode is on, and in the other two cases off; without
+  `--pi-max-files`, every eligible group is checked in both modes.
 
-### Requirement: Одно обращение Pi на SHA-группу
+### Requirement: One Pi call per SHA group
 
-На одну SHA-группу идентичного содержимого MUST выполняться ровно одно обращение Pi (пофайловый
-вызов или доля одного пакетного вызова) либо, для группы сверх окна (требование «Окна для файлов
-сверх контекста»), ровно одно обращение на каждое окно, а результат относиться ко всем путям
-группы. Старые запросы режима `triage` (`--pi-mode`, `piMode` в конфигурации, настройка дашборда)
-MUST отклоняться явной ошибкой «удалено» (спека cli-contract).
+Per SHA group of identical content, exactly one Pi call MUST run (a per-file call or one
+share of one batch call) or, for an over-window group (the requirement "Group whose token
+estimate exceeds the limit"), exactly one call per window, and the result applies to all
+paths of the group. Old `triage` mode requests (`--pi-mode`, `piMode` in configuration, a
+dashboard setting) MUST be rejected with an explicit "removed" error (spec cli-contract).
 
-#### Scenario: дубликат содержимого вызывает pi один раз
+#### Scenario: A content duplicate calls pi once
 
-- GIVEN `a/x.ts` и `b/y.ts` идентичны по SHA-256
+- GIVEN `a/x.ts` and `b/y.ts` are identical by SHA-256
 - WHEN scan
-- THEN выполнено ровно одно обращение Pi; результат относится к обоим
-  путям.
+- THEN exactly one Pi call ran; the result applies to both paths.
 
-#### Scenario: дубликат большого файла проверяется окнами один раз
+#### Scenario: A large file duplicate is checked in windows once
 
-- GIVEN `a/big.sql` и `b/big.sql` идентичны по SHA-256 и превышают окно
+- GIVEN `a/big.sql` and `b/big.sql` are identical by SHA-256 and exceed the window
 - WHEN scan
-- THEN окна файла вызваны один раз на группу; результат относится к обоим
-  путям.
+- THEN the file's windows are called once per group; the result applies to both
+  paths.
 
-### Requirement: Модель только из ответа endpoint
+### Requirement: The model comes only from the endpoint answer
 
-Endpoint pin probe MUST требовать непустую строку `model` в каждом ответе. Отсутствующая, нестроковая или пустая модель MUST оставлять запуск незакреплённым; requested model MUST NOT подставляться вместо reported identity. Причина отказа MUST NOT содержать значение модели, URL или ключ.
+The endpoint pin probe MUST require a non-empty `model` string in every answer. A missing, non-string or empty model MUST leave the launch unpinned; the requested model MUST NOT be substituted for the reported identity. The refusal reason MUST NOT contain the model value, URL or key.
 
-#### Scenario: Неполный паспорт модели
+#### Scenario: An incomplete model passport
 
-- GIVEN system_fingerprint и route header присутствуют
-- WHEN ответ не содержит непустую строку model
-- THEN probe возвращает ok=false с безопасной причиной о model.
+- GIVEN system_fingerprint and the route header are present
+- WHEN the answer carries no non-empty model string
+- THEN the probe returns ok=false with a safe reason about model.
 
-### Requirement: Провайдер, ключ и модель pi из конфигурации
+### Requirement: pi provider, key and model come from the configuration
 
-Поток `pi` SHALL брать `providerId`, имя переменной ключа `apiKeyEnv` и `modelId` из раздела `pi`
-доверенной конфигурации. Код и профиль по умолчанию SHALL NOT содержать значений этих полей. Без
-полного раздела preflight SHALL завершаться ошибкой, называющей недостающее поле, без сетевого
-вызова и запуска `pi`. `apiKeyEnv` SHALL соответствовать `[A-Z][A-Z0-9_]*` и SHALL NOT совпадать с
-операторскими переменными.
+The `pi` stream SHALL take `providerId`, the key variable name `apiKeyEnv` and `modelId`
+from the `pi` section of the trusted configuration. The default code and profile SHALL NOT
+contain values of these fields. Without a complete section, preflight SHALL end with an
+error naming the missing field, with no network call and no `pi` launch. `apiKeyEnv` SHALL
+match `[A-Z][A-Z0-9_]*` and SHALL NOT equal operator variables.
 
-#### Scenario: Раздел не задан
+#### Scenario: The section is not set
 
-- **WHEN** выбран поток `pi`, а раздела `pi` в доверенной конфигурации нет
-- **THEN** preflight называет недостающее поле и завершает запуск кодом 2 без запуска `pi`
+- **WHEN** the `pi` stream is selected and the trusted configuration has no `pi` section
+- **THEN** preflight names the missing field and ends the run with code 2 without starting `pi`
 
-#### Scenario: Недопустимое имя переменной
+#### Scenario: An invalid variable name
 
-- **WHEN** `apiKeyEnv` равно `PATH`
-- **THEN** конфигурация отклоняется с понятным сообщением
+- **WHEN** `apiKeyEnv` is `PATH`
+- **THEN** the configuration is rejected with a clear message
 
-#### Scenario: Перенос без смены кэша
+#### Scenario: A move without a cache change
 
-- **WHEN** в конфигурации заданы прежние значения провайдера, переменной и модели
-- **THEN** отпечаток запроса совпадает с отпечатком до изменения
+- **WHEN** the configuration sets the previous provider, variable and model values
+- **THEN** the request fingerprint equals the fingerprint from before the change
 
-### Requirement: providerId и modelId в отпечатке запроса
+### Requirement: providerId and modelId in the request fingerprint
 
-`providerId` и `modelId` SHALL входить в происхождение вердикта и в отпечаток запроса.
+`providerId` and `modelId` SHALL enter the verdict provenance and the request fingerprint.
 
-#### Scenario: смена провайдера или модели меняет отпечаток
+#### Scenario: Changing the provider or model changes the fingerprint
 
-- GIVEN прогон `pi` с заданными `providerId` и `modelId`
-- WHEN одно из этих значений меняется
-- THEN меняются происхождение вердикта и отпечаток запроса.
+- GIVEN a `pi` run with `providerId` and `modelId` set
+- WHEN one of these values changes
+- THEN the verdict provenance and the request fingerprint change.

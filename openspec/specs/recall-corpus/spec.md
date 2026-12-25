@@ -2,268 +2,317 @@
 
 ## Purpose
 
-Спецификация описывает размеченный синтетический корпус для измерения полноты и точности потоков `oss` и Pi: генератор с метками, правило сопоставления находок с метками, офлайн-гейт `oss` и опциональный живой замер Pi.
+This spec describes the labeled synthetic corpus for measuring recall and precision of the
+`oss` and Pi streams: the generator with labels, the rule that matches findings to labels,
+the offline `oss` check and the optional live Pi measurement.
 
 ## Requirements
 
-### Requirement: Синтетика
+### Requirement: Synthetic data
 
-Корпус полноты SHALL состоять только из синтетических данных. Хосты и адреса почты SHALL
-принадлежать зарезервированным зонам `*.example`, `*.invalid`, `*.test` (публичные примеры
-`example.com` и `example.org` допустимы только в хард-негативах). У ИНН и СНИЛС контрольная сумма
-SHALL быть намеренно неверной, телефоны SHALL браться из фиксированного вымышленного префикса, у
-токена `ghp_` CRC SHALL быть неверным, ФИО SHALL составляться из пула частых имён и фамилий.
+The recall corpus SHALL consist of synthetic data only. Hosts and mail addresses SHALL
+belong to the reserved zones `*.example`, `*.invalid`, `*.test` (the public examples
+`example.com` and `example.org` are allowed only in hard negatives). INN and SNILS checksums
+SHALL be deliberately wrong, phones SHALL come from a fixed fictional prefix, the CRC of a
+`ghp_` token SHALL be wrong, and person names SHALL be built from a pool of common first and
+last names.
 
-#### Scenario: С1
+#### Scenario: C1
 
-- **WHEN** тест корпуса разбирает заложенные значения и все собранные файлы
-- **THEN** каждый хост принадлежит зарезервированной зоне, контрольные суммы ИНН и СНИЛС неверны, телефоны лежат в вымышленном префиксе, CRC `ghp_` неверен, слова ФИО взяты из пула
+- **WHEN** the corpus test parses the planted values and all built files
+- **THEN** every host belongs to a reserved zone, the INN and SNILS checksums are wrong,
+  phones lie inside the fictional prefix, the `ghp_` CRC is wrong, and the name words come
+  from the pool
 
-### Requirement: Секреты
+### Requirement: Secrets
 
-Исходные тексты банка и генератора SHALL NOT содержать литералов, похожих на секрет: значения
-собираются из дескрипторов (префикс, алфавит, длина, шаблон без тела) во время сборки корпуса,
-чтобы `gitleaks dir .` и `gitleaks git .` репозитория не срабатывали ни на коде, ни на истории.
+The bank and generator sources SHALL NOT contain literals that look like a secret: values
+are assembled from descriptors (prefix, alphabet, length, a template without the body) while
+the corpus is built, so that `gitleaks dir .` and `gitleaks git .` over the repository fire
+neither on the code nor on the history.
 
-#### Scenario: С2
+#### Scenario: C2
 
-- **WHEN** тест читает исходные файлы каталога `recall/`
-- **THEN** в них не находится ни одна из форм секрета (ключ AWS, `ghp_`, `glpat-`, `xoxb-`, `github_pat_`, JWT, тело PEM)
+- **WHEN** the test reads the source files of the `recall/` directory
+- **THEN** none of the secret shapes is found in them (an AWS key, `ghp_`, `glpat-`,
+  `xoxb-`, `github_pat_`, a JWT, a PEM body)
 
-### Requirement: Метки
+### Requirement: Labels
 
-Генератор SHALL писать сканируемые файлы только в каталог `repo/` корпуса, а метки (`labels.jsonl`) и манифест (`manifest.json`) SHALL лежать рядом с `repo/` и SHALL NOT попадать внутрь него. Строка метки SHALL содержать `caseId`, `family`, `path`, `truth` (`pos` или `hard-neg`), `kind`, `span` (включительные `startLine` и `endLine`), `expectedBy`, `format`, `encoding` и `placement`. Чистые файлы SHALL перечисляться в манифесте без меток.
+The generator SHALL write scannable files only into the corpus `repo/` directory; the labels
+(`labels.jsonl`) and the manifest (`manifest.json`) SHALL lie next to `repo/` and SHALL NOT
+get inside it. A label line SHALL carry `caseId`, `family`, `path`, `truth` (`pos` or
+`hard-neg`), `kind`, `span` (inclusive `startLine` and `endLine`), `expectedBy`, `format`,
+`encoding` and `placement`. Clean files SHALL be listed in the manifest without labels.
 
-#### Scenario: С3
+#### Scenario: C3
 
-- **WHEN** корпус записан на диск
-- **THEN** `labels.jsonl` и `manifest.json` лежат в корне корпуса, под `repo/` нет файлов меток или манифеста, а количество файлов под `repo/` равно количеству файлов корпуса
+- **WHEN** the corpus is written to disk
+- **THEN** `labels.jsonl` and `manifest.json` sit in the corpus root, there is no label or
+  manifest file under `repo/`, and the file count under `repo/` equals the corpus file count
 
-#### Scenario: С4
+#### Scenario: C4
 
-- **WHEN** тест берёт строки файла по `span` метки (с учётом кодировки файла)
-- **THEN** заложенное значение целиком находится внутри этих строк
+- **WHEN** the test takes the file lines by the label `span` (respecting the file encoding)
+- **THEN** the planted value lies wholly inside those lines
 
-### Requirement: Детерминизм
+### Requirement: Determinism
 
-Корпус SHALL строиться детерминированно по seed: один и тот же seed SHALL давать побайтно одинаковые файлы, одинаковые метки и одинаковые заложенные значения. Другой seed SHALL менять заложенные значения. Содержимое файлов SHALL быть уникальным по SHA-256, кроме одной намеренной пары одинаковых файлов для проверки групп дедупликации (`paths[]`).
+The corpus SHALL build deterministically by seed: the same seed SHALL give byte-identical
+files, identical labels and identical planted values. Another seed SHALL change the planted
+values. File contents SHALL be unique by SHA-256, except one deliberate pair of identical
+files that tests deduplication groups (`paths[]`).
 
-#### Scenario: С5
+#### Scenario: C5
 
-- **WHEN** корпус строится дважды с одним seed
-- **THEN** SHA-256 каждого файла и все метки совпадают
+- **WHEN** the corpus is built twice with one seed
+- **THEN** the SHA-256 of every file and all labels match
 
-#### Scenario: С6
+#### Scenario: C6
 
-- **WHEN** тест группирует файлы корпуса по SHA-256
-- **THEN** есть ровно одна группа из двух файлов, и эти два пути принадлежат меткам с размещением `dup`
+- **WHEN** the test groups corpus files by SHA-256
+- **THEN** there is exactly one group of two files, and those two paths belong to labels
+  with placement `dup`
 
-### Requirement: Состав корпуса v1
+### Requirement: Corpus v1 composition
 
-Корпус SHALL покрывать шесть видов находок (`credential-secret`, `internal-domain`, `confidentiality-marker`, `person-name`, `personal-data`, `corporate-sensitive`), хард-негативы и 25 чистых файлов. Не менее 20 файлов SHALL содержать только виды `personal-data` или `corporate-sensitive`. Корпус SHALL представлять оси формата: BOM с CRLF, cp1251, строку длиннее 10 тыс. символов, файл на 100–200 КиБ с позитивом в хвосте, файл больше лимита чтения (1 МиБ) с ожиданием только от `oss`.
+The corpus SHALL cover six finding kinds (`credential-secret`, `internal-domain`,
+`confidentiality-marker`, `person-name`, `personal-data`, `corporate-sensitive`), hard
+negatives and 25 clean files. At least 20 files SHALL hold only `personal-data` or
+`corporate-sensitive` kinds. The corpus SHALL show the format axes: BOM with CRLF,
+cp1251, a line longer than 10 thousand characters, a 100–200 KiB file with a positive at its
+tail, and a file above the read limit (1 MiB) expected only from `oss`.
 
-#### Scenario: С7
+#### Scenario: C7
 
-- **WHEN** тест считает метки и файлы корпуса
-- **THEN** присутствуют все шесть видов, все оси формата и размещения, не менее 28 хард-негативов и ровно 25 чистых файлов
+- **WHEN** the test counts corpus labels and files
+- **THEN** all six kinds, all format axes and placements are present, with at least 28 hard
+  negatives and exactly 25 clean files
 
-### Requirement: Оси
+### Requirement: Axes
 
-Корпус SHALL представлять оси формата: бинарный файл с ключом (`blobs/archive.bin`, ожидает `oss` благодаря переименованию в приватной копии), zip и docx с синтетическим ключом внутри (ожидают `oss`; строки метки считаются внутри архивного файла), и пару одинаковых файлов. У хард-негативов `expectedBy` SHALL быть пустым; пустой `expectedBy` у позитивной метки допускается только с записанной причиной.
+The corpus SHALL present the format axes: a binary file with a key (`blobs/archive.bin`,
+expected from `oss` thanks to the rename in the private copy), a zip and a docx with a
+synthetic key inside (expected from `oss`; the label lines are counted inside the archive
+file), and a pair of identical files. A hard negative's `expectedBy` SHALL be empty; an
+empty `expectedBy` on a positive label is allowed only with a written reason.
 
-#### Scenario: ключ в бинарном файле и архивах
+#### Scenario: Key in a binary file and in archives
 
-- WHEN корпус строится
-- THEN метки в `.bin`, zip и docx несут `expectedBy: ["oss"]`, у хард-негативов он пуст.
+- WHEN the corpus is built
+- THEN labels in `.bin`, zip and docx carry `expectedBy: ["oss"]`, and hard negatives have it
+  empty.
 
-### Requirement: Сопоставление
+### Requirement: Matching
 
-Находка SHALL считаться попаданием в позитивную метку, если выполнены все условия: путь метки
-входит в `paths[]` находки (находка раскрывается в наблюдение на каждый свой путь), вид совпадает,
-а включительные диапазоны строк `[startLine..endLine]` находки и метки пересекаются хотя бы в
-одной строке.
+A finding SHALL count as a hit on a positive label when all conditions hold: the label path
+is in the finding's `paths[]` (the finding expands to one observation per path), the kinds
+match, and the inclusive line ranges `[startLine..endLine]` of the finding and the label
+intersect in at least one line.
 
-#### Scenario: С9
+#### Scenario: C9
 
-- **WHEN** диапазон находки `5..7` и диапазон метки `7..9` пересекаются в строке 7
-- **THEN** находка совпадает с меткой, а находка `5..6` с той же меткой не совпадает
+- **WHEN** the finding range `5..7` and the label range `7..9` intersect on line 7
+- **THEN** the finding matches the label, while a finding `5..6` does not match that label
 
-#### Scenario: С10
+#### Scenario: C10
 
-- **WHEN** находка имеет `paths[]` из двух путей, и у каждого пути есть метка с тем же видом и строкой
-- **THEN** обе метки считаются найденными
+- **WHEN** a finding has `paths[]` of two paths, and each path has a label with the same kind
+  and line
+- **THEN** both labels count as found
 
-### Requirement: Категории
+### Requirement: Categories
 
-Параллельно SHALL считаться уровень категорий (`credentials`: `credential-secret`; `personal`:
-`person-name`, `personal-data`; `corporate`: `corporate-sensitive`, `internal-domain`,
-`confidentiality-marker`), где вместо вида совпадать должна категория; у видов `agw-entity` и
-`classifier-sensitive` категории нет. Сопоставление SHALL быть «один к одному» и жадным:
-позитивные метки обходятся в порядке (путь, строка), каждая берёт первое свободное наблюдение в
-порядке (путь, строка).
+In parallel, the category level SHALL be counted (`credentials`: `credential-secret`;
+`personal`: `person-name`, `personal-data`; `corporate`: `corporate-sensitive`,
+`internal-domain`, `confidentiality-marker`), where the category must match instead of the
+kind; the `agw-entity` and `classifier-sensitive` kinds have no category. The matching SHALL
+be one-to-one and greedy: positive labels are visited in the order (path, line), and each
+takes the first free observation in the order (path, line).
 
-#### Scenario: С11
+#### Scenario: C11
 
-- **WHEN** одна находка пересекает две позитивные метки
-- **THEN** она достаётся метке, идущей раньше в порядке (путь, строка), а вторая метка считается пропущенной
+- **WHEN** one finding intersects two positive labels
+- **THEN** it goes to the label that comes first in the order (path, line), and the second
+  label counts as missed
 
-### Requirement: Потоки
+### Requirement: Streams
 
-Поток SHALL определяться по `detectors[]` находки: поток `oss` берёт находки с `oss`, поток `pi` —
-с `pi`, поток `merged` — все находки. Находка без спана (отсутствует или `startLine` меньше 1)
-SHALL считаться отдельно и SHALL NOT попадать ни в сопоставление, ни в ложные срабатывания.
-Несопоставленное наблюдение, пересекающее уже сопоставленную позитивную метку того же вида, SHALL
-считаться дубликатом и SHALL NOT входить в FP и в precision.
+The stream SHALL be determined by the finding's `detectors[]`: the `oss` stream takes
+findings with `oss`, the `pi` stream those with `pi`, the `merged` stream all findings. A
+finding without a span (missing, or `startLine` below 1) SHALL be counted separately and
+SHALL NOT enter either matching or false positives. An unmatched observation that intersects
+an already matched positive label of the same kind SHALL count as a duplicate and SHALL NOT
+enter FP or precision.
 
-#### Scenario: С12
+#### Scenario: C12
 
-- **WHEN** у находки нет спана или `startLine` равен 0
-- **THEN** она считается отдельно как находка без спана и не попадает ни в TP, ни в FP
+- **WHEN** a finding has no span or its `startLine` is 0
+- **THEN** it is counted separately as a span-less finding and enters neither TP nor FP
 
-### Requirement: Ложные
+### Requirement: False positives
 
-Наблюдение без спана и дубликат на уже сопоставленной позитивной метке того же вида не считаются ложными срабатываниями. Остальные несопоставленные наблюдения SHALL считаться ложными срабатываниями; если наблюдение пересекает хард-негатив по пути и строкам (вид не учитывается: обманул детектор сам текст приманки), оно SHALL быть отнесено к нему и учтено в доле срабатываний на хард-негативах.
+An observation without a span, and a duplicate on an already matched positive label of the
+same kind, are not false positives. Other unmatched observations SHALL count as false
+positives; if an observation crosses a hard negative on path and lines (the kind is ignored:
+the decoy text itself fooled the detector), it SHALL be attributed to that hard negative and
+counted in the hard-negative hit rate.
 
-#### Scenario: срабатывание на приманке считается ложным
+#### Scenario: A decoy hit counts as a false positive
 
-- GIVEN находка другого вида на строках хард-негатива
-- WHEN считаются метрики
-- THEN это ложное срабатывание этой приманки.
+- GIVEN a finding of another kind on the lines of a hard negative
+- WHEN metrics are computed
+- THEN it is a false positive of that decoy.
 
-### Requirement: Метрики
+### Requirement: Metrics
 
-Метрики SHALL считаться по потоку (`oss`, `pi`, `merged`) и виду (а также по категории): TP, FN,
-FP, recall и precision; отношение с нулевым знаменателем SHALL отдаваться как `null`. Отдельно
-SHALL считаться доля хард-негативов, на которых сработал поток, число ложных срабатываний в чистых
-файлах и контрактный recall по `expectedBy` (знаменатель — позитивные метки, где поток указан в
-`expectedBy`; для `merged` — метки с непустым `expectedBy`).
+Metrics SHALL be computed per stream (`oss`, `pi`, `merged`) and kind (and also by
+category): TP, FN, FP, recall and precision; a ratio with a zero denominator SHALL be
+returned as `null`. Separately, the share of hard negatives the stream fired on, the number
+of false positives in clean files, and the contract recall over `expectedBy` SHALL be
+computed (the denominator is positive labels where the stream is listed in `expectedBy`; for
+`merged`, labels with a non-empty `expectedBy`).
 
-#### Scenario: С14
+#### Scenario: C14
 
-- **WHEN** метрики считаются на ручном наборе меток и находок с известным ответом
-- **THEN** TP, FN, FP, recall, precision, контрактный recall, попадания в хард-негативы и ложные в чистых файлах совпадают с ожидаемыми значениями
+- **WHEN** metrics are computed on a hand-made set of labels and findings with a known
+  answer
+- **THEN** TP, FN, FP, recall, precision, contract recall, hard-negative hits and false
+  positives in clean files match the expected values
 
-### Requirement: Отчёт
+### Requirement: Report
 
-Отчёт `recall-report.json` SHALL быть детерминированным: ключи отсортированы, порядок входных
-находок и меток на результат не влияет, выдержек из файлов в нём нет. Список ложных срабатываний
-SHALL иметь вид `путь:строка:вид`. Таблица markdown SHALL выводиться по каждому потоку.
+The `recall-report.json` report SHALL be deterministic: keys are sorted, the order of input
+findings and labels does not affect the result, and it contains no excerpts from files. The
+false-positive list SHALL look like `path:line:kind`. A markdown table SHALL be printed for
+each stream.
 
-#### Scenario: С15
+#### Scenario: C15
 
-- **WHEN** метки и находки поданы в обратном порядке
-- **THEN** `recall-report.json` совпадает побайтно, а ключи упорядочены
+- **WHEN** labels and findings are fed in reverse order
+- **THEN** `recall-report.json` matches byte for byte, and keys are ordered
 
-### Requirement: Офлайн
+### Requirement: Offline
 
-Тест `packages/e2e/src/recall/recall-oss.test.ts` SHALL входить в обычный `pnpm test` и без сети
-запускать настоящий поток `oss` (gitleaks `dir` и `git`, пул FIO, синтетические `CORPUS_DOMAINS`)
-в одном процессе на корпусе, записанном во временный каталог с `git init` и коммитом внутри
-`repo/`. Находки SHALL сопоставляться с метками правилом выше.
+The test `packages/e2e/src/recall/recall-oss.test.ts` SHALL be part of the regular
+`pnpm test` and, without network, run the real `oss` stream (gitleaks `dir` and `git`, the
+FIO pool, synthetic `CORPUS_DOMAINS`) in one process over a corpus written to a temporary
+directory with `git init` and a commit inside `repo/`. Findings SHALL be matched to labels by
+the rule above.
 
-#### Scenario: С16
+#### Scenario: C16
 
-- **WHEN** gitleaks `dir` и `git` обрабатывают бинарный файл `blobs/archive.dat` с ключом AWS
-- **THEN** ключ находится, метка ожидает `oss`
+- **WHEN** gitleaks `dir` and `git` process the binary file `blobs/archive.dat` with an AWS
+  key
+- **THEN** the key is found, and the label expects `oss`
 
-#### Scenario: С17
+#### Scenario: C17
 
-- **WHEN** gitleaks `dir` и `git` обрабатывают такой же файл `blobs/archive.bin`
-- **THEN** ключ находится благодаря переименованию в приватной копии, метка ожидает `oss` без пометки `knownGap`, а в baseline она записана как найденная
+- **WHEN** gitleaks `dir` and `git` process the same file named `blobs/archive.bin`
+- **THEN** the key is found thanks to the rename in the private copy, the label expects `oss`
+  without a `knownGap` mark, and the baseline records it as found
 
-#### Scenario: С18
+#### Scenario: C18
 
-- **WHEN** поток `oss` обрабатывает `blobs/bundle.zip` и `blobs/report.docx` с синтетическим ключом внутри
-- **THEN** обе метки найдены, а остальные находки baseline не изменились
+- **WHEN** the `oss` stream processes `blobs/bundle.zip` and `blobs/report.docx` with a
+  synthetic key inside
+- **THEN** both labels are found, and the other baseline findings are unchanged
 
-### Requirement: Гейт oss
+### Requirement: oss check
 
-Гейт SHALL требовать: контрактный recall по меткам с `oss` в `expectedBy` равен 1,0; ни один
-позитив, найденный в `oss-baseline.json`, не потерян; множество ложных срабатываний вида
-`путь:строка:вид` входит в baseline. Baseline SHALL хранить для каждой позитивной метки признак
-«найдена» и список ложных срабатываний без выдержек, а обновляться SHALL только запуском с
-`RECALL_UPDATE=1`, при этом дифф SHALL печататься.
+The check SHALL require: contract recall over labels with `oss` in `expectedBy` equals 1.0;
+no positive found in `oss-baseline.json` is lost; the false-positive set of the form
+`path:line:kind` is a subset of the baseline. The baseline SHALL store, for each positive
+label, a found flag and a false-positive list without excerpts, and SHALL be updated only by
+a run with `RECALL_UPDATE=1`, printing the diff.
 
-#### Scenario: С19
+#### Scenario: C19
 
-- **WHEN** гейт сопоставляет находки `oss` с метками корпуса
-- **THEN** все метки с `oss` в `expectedBy` найдены, а список `contractMissed` пуст
+- **WHEN** the check matches `oss` findings against corpus labels
+- **THEN** all labels with `oss` in `expectedBy` are found, and the `contractMissed` list is
+  empty
 
-#### Scenario: С20
+#### Scenario: C20
 
-- **WHEN** `oss` выдаёт ложное срабатывание, которого нет в `oss-baseline.json`
-- **THEN** гейт падает и называет `путь:строка:вид`, а baseline не меняется без `RECALL_UPDATE=1`
+- **WHEN** `oss` reports a false positive absent from `oss-baseline.json`
+- **THEN** the check fails naming `path:line:kind`, and the baseline does not change without
+  `RECALL_UPDATE=1`
 
-#### Scenario: С21
+#### Scenario: C21
 
-- **WHEN** позитив, помеченный в baseline как найденный, больше не находится
-- **THEN** гейт падает и называет `caseId`
+- **WHEN** a positive marked found in the baseline is no longer found
+- **THEN** the check fails naming the `caseId`
 
-#### Scenario: С22
+#### Scenario: C22
 
-- **WHEN** гейт проходит на текущем корпусе
-- **THEN** в baseline записаны срабатывание на русском отрицании «не является коммерческой тайной» (`confidentiality-marker`) и шесть срабатываний `person-name` на топонимах, улицах и названиях компаний
+- **WHEN** the check passes on the current corpus
+- **THEN** the baseline records the `confidentiality-marker` hit on the corpus phrase that
+  states, in Russian, that something is not a trade secret, and six `person-name` hits on
+  place names, street names and company names
 
 ### Requirement: Gitleaks
 
-Бинарь `gitleaks` в `PATH` обязателен: без него прогон SHALL падать. Изменение `expectedBy` по итогам калибровки SHALL
-сопровождаться записанной причиной.
+The `gitleaks` binary in `PATH` is required: without it the run SHALL fail. A change of
+`expectedBy` after calibration SHALL come with a written reason.
 
-#### Scenario: gitleaks нет в PATH
+#### Scenario: gitleaks is not in PATH
 
-- WHEN запускается набор recall для `oss` без `gitleaks`
-- THEN прогон падает.
+- WHEN the recall suite for `oss` starts without `gitleaks`
+- THEN the run fails.
 
-### Requirement: Живой замер полноты Pi
+### Requirement: Live Pi recall measurement
 
-Тест `packages/e2e/src/recall/recall-live.test.ts` SHALL пропускаться, пока не заданы `LIVE=1` и
-`LIVE_PI_PROVIDER_ID`, `LIVE_PI_API_KEY_ENV`, `LIVE_PI_MODEL_ID` и непустая переменная ключа,
-названная в `LIVE_PI_API_KEY_ENV`, и SHALL NOT входить в обычный `pnpm test` с реальным вызовом
-Pi.
+The test `packages/e2e/src/recall/recall-live.test.ts` SHALL skip until `LIVE=1` and
+`LIVE_PI_PROVIDER_ID`, `LIVE_PI_API_KEY_ENV`, `LIVE_PI_MODEL_ID` and the non-empty key
+variable named in `LIVE_PI_API_KEY_ENV` are set, and SHALL NOT be part of the regular
+`pnpm test` making a real Pi call.
 
-#### Scenario: С24
+#### Scenario: C24
 
-- **WHEN** `LIVE` не равен `1` либо не заданы `LIVE_PI_*` или переменная ключа
-- **THEN** оба теста набора пропущены, CLI не запускается и сеть не используется
+- **WHEN** `LIVE` is not `1`, or the `LIVE_PI_*` variables or the key variable are unset
+- **THEN** both tests of the suite are skipped, the CLI is not started and no network is used
 
-### Requirement: Живой замер
+### Requirement: Live measurement
 
-При включении он SHALL записать корпус во временный каталог с `git init` и коммитом, затем вызвать
-СОБРАННЫЙ CLI дважды: `scan <repo> --streams pi` и `scan <repo> --streams oss,pi`, оба с
-`--no-fail` и `--out` во временный каталог; окружение дочернего процесса SHALL быть ограничено
-списком разрешённых переменных (посторонняя конфигурация окружения в измеряемый прогон не
-попадает).
+When enabled, it SHALL write the corpus to a temporary directory with `git init` and a
+commit, then call the BUILT CLI twice: `scan <repo> --streams pi` and
+`scan <repo> --streams oss,pi`, both with `--no-fail` and `--out` into the temporary
+directory; the child environment SHALL be limited to the allowlist of variables (foreign
+environment configuration does not enter the measured run).
 
-#### Scenario: живой замер запускает собранный CLI дважды
+#### Scenario: Live measurement runs the built CLI twice
 
-- GIVEN заданы `LIVE=1` и настройки провайдера Pi
-- WHEN запускается живой замер recall
-- THEN CLI запускается с `--streams pi` и `--streams oss,pi`, оба раза с `--no-fail`.
+- GIVEN `LIVE=1` and the Pi provider settings are set
+- WHEN the live recall measurement starts
+- THEN the CLI runs with `--streams pi` and `--streams oss,pi`, both times with `--no-fail`.
 
-### Requirement: Метрики потоков
+### Requirement: Stream metrics
 
-Отчёт CLI SHALL сопоставляться с метками правилом выше, а метрики по потоку (`oss`, `pi`, слияние)
-и виду вместе с контрактным recall по `expectedBy` SHALL печататься в stdout. Порогов полноты тест
-SHALL NOT проверять, потому что Pi стохастичен; падением SHALL считаться только прогон, который не
-завершился (`exitReason` не `completed`) или в котором Pi не проверил ни одного файла. Скрипт
-`recall:live` пакета `@codescan/e2e` SHALL собирать проект и запускать этот тест с `LIVE=1`.
+The CLI report SHALL be matched to labels by the rule above, and metrics per stream (`oss`,
+`pi`, merged) and kind, together with the contract recall over `expectedBy`, SHALL be
+printed to stdout. The test SHALL NOT check recall thresholds, because Pi is stochastic;
+only a run that did not finish (`exitReason` not `completed`) or where Pi checked no file
+SHALL count as a failure. The `recall:live` script of the `@codescan/e2e` package SHALL
+build the project and run this test with `LIVE=1`.
 
-#### Scenario: С26
+#### Scenario: C26
 
-- **WHEN** заданы `LIVE=1`, `LIVE_PI_*` и переменная ключа
-- **THEN** выполняются `--streams pi` и `--streams oss,pi`, а в stdout печатаются таблицы метрик и контрактный recall по каждому потоку
+- **WHEN** `LIVE=1`, the `LIVE_PI_*` variables and the key variable are set
+- **THEN** `--streams pi` and `--streams oss,pi` run, and stdout prints the metrics tables
+  and contract recall for each stream
 
-#### Scenario: С27
+#### Scenario: C27
 
-- **WHEN** отчёт CLI имеет `exitReason`, отличный от `completed`, или `piCoverage.checked` равен 0
-- **THEN** тест падает, потому что замер не состоялся
+- **WHEN** the CLI report has an `exitReason` other than `completed`, or `piCoverage.checked`
+  equals 0
+- **THEN** the test fails, because the measurement did not happen
 
-### Requirement: Фиксация
+### Requirement: Fixation
 
-Результаты прогонов SHALL фиксироваться вручную в `docs/evidence/recall-pi.md` с версией модели,
-датой и числом прогонов.
+Run results SHALL be fixed manually in `docs/evidence/recall-pi.md` with the model version,
+date and run count.
 
-#### Scenario: С28
+#### Scenario: C28
 
-- **WHEN** recall Pi по какому-либо виду ниже ожидаемого
-- **THEN** тест не падает: число фиксируется в `docs/evidence/recall-pi.md`
+- **WHEN** Pi recall for some kind is below expectation
+- **THEN** the test does not fail: the number is fixed in `docs/evidence/recall-pi.md`

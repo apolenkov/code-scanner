@@ -2,115 +2,120 @@
 
 ## Purpose
 
-Спека описывает окна для файлов сверх контекста модели и переполнение контекста. Выделена из `detector-pi-agent`; общие требования области — там.
+This spec describes windows for files over the model context, and context overflow. It is
+split out of `detector-pi-agent`; the shared domain requirements live there.
 
 ## Requirements
 
-### Requirement: Окна для файлов сверх контекста
+### Requirement: Group whose token estimate exceeds the limit
 
-Группа, чья оценка токенов `est` (формула требования «Пакетный режим Pi»: `round((len −
-digits)/3.5 + digits + lines·1.5)`) превышает `piWindowTokens` (доверенный `--config`, целое > 0,
-по умолчанию 48 000), MUST проверяться окнами: детерминированное разбиение по строкам без
-перекрытия, каждое окно — отдельное обращение `pi` с абсолютной нумерацией строк, проверка
-дословности выдержек по полному тексту файла.
+A group whose token estimate `est` (the formula of the "Pi batch mode" requirement:
+`round((len − digits)/3.5 + digits + lines·1.5)`) exceeds `piWindowTokens` (trusted
+`--config`, integer > 0, default 48 000), MUST be checked in windows: a deterministic split
+by lines without overlap, each window a separate `pi` call with absolute line numbering, and
+excerpt verbatim checking against the full file text.
 
-#### Scenario: разбиение детерминировано и без перекрытия
+#### Scenario: The split is deterministic and does not overlap
 
-- GIVEN один и тот же файл в двух прогонах
-- WHEN строятся окна
-- THEN границы окон совпадают, каждая строка файла входит ровно в одно
-  окно, порядок строк сохранён.
+- GIVEN the same file in two runs
+- WHEN windows are built
+- THEN the window borders match, each file line is in exactly one
+  window, and line order is kept.
 
-### Requirement: Проверка файла по всем окнам
+### Requirement: A file is checked only by all its windows
 
-Файл MUST считаться проверенным только если проверены все окна; находки окон объединяются. При
-сбое окна находки проверенных окон MUST возвращаться вместе с ошибкой файла. При отмене между
-окнами находки проверенных окон MUST оставаться в отчете, а поток по файлу MUST получать `skipped`, а результат MUST нести `usage` — сумму токенов и попыток отвеченных окон.
-Потребители — детектор `pi`, кэш, отчёт и дашборд.
+A file MUST count as checked only when all its windows are checked; window findings are
+merged. When a window fails, the findings of the checked windows MUST come back together
+with the file error. On an abort between windows, the findings of checked windows MUST stay
+in the report, the stream for the file MUST get `skipped`, and the result MUST carry
+`usage` — the sum of tokens and attempts of the answered windows. Consumers: the `pi`
+detector, the cache, the report and the dashboard.
 
-#### Scenario: большой файл проверяется окнами
+#### Scenario: A large file is checked in windows
 
-- GIVEN файл, оценка которого втрое превышает `piWindowTokens`, с находкой
-  в первой и в последней трети
-- WHEN поток `pi` проверяет файл
-- THEN выполнено три обращения `pi`; каждое несёт блок с номерами строк,
-  начинающимися с первой строки окна; обе находки подтверждены по полному
-  тексту файла и попали в результат; результат несёт диагностику
-  `pi-windowed` с числом окон 3; `piCalls` для файла равен 1, `piAttempts`
-  — 3, `piTokens` — сумма окон.
+- GIVEN a file whose estimate is three times `piWindowTokens`, with a finding
+  in the first and the last third
+- WHEN the `pi` stream checks the file
+- THEN three `pi` calls ran; each carries a block with line numbers
+  starting at the window's first line; both findings are confirmed against the
+  full file text and are in the result; the result carries the diagnostic
+  `pi-windowed` with window count 3; the file's `piCalls` is 1, `piAttempts`
+  is 3, and `piTokens` is the window sum.
 
-#### Scenario: файл из цифр
+#### Scenario: A digits file
 
-- GIVEN файл, где цифры составляют большую часть символов (выгрузка CSV),
-  а оценка без учёта цифр не выше `piWindowTokens`
-- WHEN строятся окна
-- THEN цифры входят в оценку по токену за символ, файл делится на окна,
-  и оценка каждого окна, кроме окна из одной строки, не выше
-  `piWindowTokens`.
+- GIVEN a file where digits make up most characters (a CSV export), and the
+  estimate without digits is not above `piWindowTokens`
+- WHEN windows are built
+- THEN digits count as one token per character in the estimate, the file is
+  split into windows, and each window estimate, except a one-line window, is not
+  above `piWindowTokens`.
 
-#### Scenario: малый файл не меняется
+#### Scenario: A small file is unchanged
 
-- GIVEN файл с оценкой не выше `piWindowTokens`
-- WHEN поток `pi` проверяет файл
-- THEN одно обращение `pi`, диагностики `pi-windowed` нет.
+- GIVEN a file with an estimate not above `piWindowTokens`
+- WHEN the `pi` stream checks the file
+- THEN one `pi` call, and no `pi-windowed` diagnostic.
 
-#### Scenario: сбой окна — ошибка файла
+#### Scenario: A window failure is a file error
 
-- GIVEN файл из трёх окон, второе окно трижды вернуло невалидный вердикт
-- WHEN поток `pi` проверяет файл
-- THEN результат файла — `error` с кодом `pi-verdict-invalid`, находки
-  первого окна публикуются, третье окно не вызывается, `usage` несёт
-  сумму токенов и попыток выполненных обращений.
+- GIVEN a three-window file whose second window returned an invalid verdict three
+  times
+- WHEN the `pi` stream checks the file
+- THEN the file result is `error` with the code `pi-verdict-invalid`, the first
+  window's findings are published, the third window is not called, and `usage`
+  carries the token and attempt sum of the calls that ran.
 
-#### Scenario: строка длиннее окна
+#### Scenario: A line longer than a window
 
-- GIVEN файл, одна строка которого сама превышает `piWindowTokens`
-- WHEN строятся окна
-- THEN эта строка образует отдельное окно целиком; строки не делятся.
+- GIVEN a file whose single line alone exceeds `piWindowTokens`
+- WHEN windows are built
+- THEN that line forms a window of its own, whole; lines are not split.
 
-#### Scenario: отмена между окнами
+#### Scenario: An abort between windows
 
-- GIVEN файл из трёх окон с находкой в первом и `signal`, отменённый после первого
-- WHEN поток `pi` проверяет файл
-- THEN второе и третье окна не вызываются, поток по файлу `skipped`, находка
-  первого окна есть в отчете, результат не кэшируется, `usage` несёт токены
-  первого окна.
+- GIVEN a three-window file with a finding in the first, and a `signal` aborted after the
+  first
+- WHEN the `pi` stream checks the file
+- THEN the second and third windows are not called, the stream for the file is `skipped`,
+  the first window's finding is in the report, the result is not cached, and `usage` carries
+  the first window's tokens.
 
-#### Scenario: отмена между окнами без находок
+#### Scenario: An abort between windows without findings
 
-- GIVEN файл из трёх окон без находок в первом и `signal`, отменённый после первого
-- WHEN поток `pi` проверяет файл
-- THEN второе и третье окна не вызываются, результат — `skipped`
-  `pi-scan-aborted`, `usage` несёт токены первого окна.
+- GIVEN a three-window file with no finding in the first, and a `signal` aborted after the
+  first
+- WHEN the `pi` stream checks the file
+- THEN the second and third windows are not called, the result is `skipped`
+  `pi-scan-aborted`, and `usage` carries the first window's tokens.
 
-#### Scenario: ключ окна в хеше
+#### Scenario: The window key is in the hash
 
-- GIVEN доверенный `--config` с `piWindowTokens: 30000`
-- WHEN считаются `configHash` и отпечаток возобновления
-- THEN они отличаются от прогона с умолчанием; прогон с умолчанием не
-  добавляет ключ в хеш.
+- GIVEN a trusted `--config` with `piWindowTokens: 30000`
+- WHEN `configHash` and the resume fingerprint are computed
+- THEN they differ from a run with the default; a run with the default does not
+  add the key to the hash.
 
-### Requirement: Переполнение контекста модели не повторяется
+### Requirement: Model context overflow is not retried
 
-Если `pi` вернул `stopReason` `error`, а текст ошибки провайдера
-соответствует фиксированному шаблону переполнения контекста
-(`ContextWindowExceededError` либо `maximum context length`), результат
-MUST нести код `pi-context-exceeded` из закрытого набора, повтор MUST NOT
-запускаться, а сырой текст ошибки MUST NOT попадать в диагностику, отчёт,
-историю и вывод. Потребители — детектор `pi`, отчёт, дашборд и
-просмотрщик.
+If `pi` returned `stopReason` `error` and the provider error text matches the
+fixed context-overflow pattern (`ContextWindowExceededError` or
+`maximum context length`), the result MUST carry the code `pi-context-exceeded`
+from the closed set, a retry MUST NOT start, and the raw error text MUST NOT
+enter diagnostics, the report, the history or the output. Consumers: the `pi`
+detector, the report, the dashboard and the viewer.
 
-#### Scenario: переполнение распознано и однократно
+#### Scenario: The overflow is recognized and single
 
-- GIVEN первая попытка завершилась `stopReason` `error` с текстом ошибки
-  провайдера о превышении максимальной длины контекста
-- WHEN детектор решает, повторять ли вызов
-- THEN повтор не запускается: один вызов `pi`, DetectorResult `error` с
-  кодом `pi-context-exceeded` и токенами этой попытки; текста ошибки в
-  результате нет.
+- GIVEN the first attempt ended with `stopReason` `error` and provider error text
+  about exceeding the maximum context length
+- WHEN the detector decides whether to retry the call
+- THEN no retry starts: one `pi` call, a DetectorResult `error` with the
+  code `pi-context-exceeded` and the tokens of that attempt; the error text is
+  not in the result.
 
-#### Scenario: иная ошибка провайдера остаётся `pi-stop-error`
+#### Scenario: Another provider error stays `pi-stop-error`
 
-- GIVEN `stopReason` `error` с текстом, не совпадающим с шаблоном
-- WHEN валидация
-- THEN код `pi-stop-error`, повтор в пределах бюджета как прежде.
+- GIVEN `stopReason` `error` with text that does not match the pattern
+- WHEN validation runs
+- THEN the code `pi-stop-error`, and a retry within budget as before.

@@ -2,177 +2,181 @@
 
 ## Purpose
 
-Спека описывает деление больших файлов на фрагменты и упаковку мелких файлов в общий запрос AGW. Выделена из `detector-remote-agw`; общие требования области — там.
+This spec describes splitting large files into chunks and packing small files into one AGW
+request. It is split out of `detector-remote-agw`; the shared domain requirements live
+there.
 
 ## Requirements
 
-### Requirement: Обработка больших файлов фрагментами
+### Requirement: Chunking large files
 
-Текст длиннее `AGW_CHUNK_CHARS` MUST делиться на фрагменты. Лимит — 10 000 единиц UTF-16. Сервис
-ограничивает поле `text` 10 000 символов и считает их в code points; счёт в единицах UTF-16 не
-мягче (измерено: 10 000 символов принимается, 10 001 отклоняется; префикс из 10 000 code points
-длиной 10 040 единиц UTF-16 принимается). Потребитель — сервис AGW: фрагмент длиннее лимита он
-отклоняет с HTTP 400, и файл остаётся непроверенным.
+Text longer than `AGW_CHUNK_CHARS` MUST be split into chunks. The limit is 10 000 UTF-16
+units. The service caps the `text` field at 10 000 characters and counts them in code
+points; counting in UTF-16 units is no softer (measured: 10 000 characters are accepted,
+10 001 are rejected; a prefix of 10 000 code points that is 10 040 UTF-16 units long is
+accepted). The consumer is the AGW service: it rejects a chunk longer than the limit with
+HTTP 400, and the file stays unchecked.
 
-#### Scenario: длинный файл уходит частями не больше лимита
+#### Scenario: A long file goes out in parts no longer than the limit
 
-- GIVEN файл длиннее 10 000 единиц UTF-16
-- WHEN поток `agw` его проверяет
-- THEN каждый запрос не длиннее `AGW_CHUNK_CHARS`, а номера строк находок относятся к
-  целому файлу.
+- GIVEN a file longer than 10 000 UTF-16 units
+- WHEN the `agw` stream checks it
+- THEN every request is no longer than `AGW_CHUNK_CHARS`, and the finding line numbers
+  refer to the whole file.
 
-### Requirement: Правила нарезки текста на фрагменты
+### Requirement: Rules for splitting text into chunks
 
-Нарезка MUST соблюдать все правила:
+The split MUST keep all rules:
 
-- каждый фрагмент не длиннее `AGW_CHUNK_CHARS` единиц UTF-16;
-- строка не длиннее лимита (без символа перевода строки) MUST целиком попадать хотя бы в один фрагмент; делить внутри строки MUST только строку длиннее лимита;
-- граница фрагмента MUST NOT разрывать суррогатную пару;
-- фрагменты MUST покрывать весь текст без пропусков и идти по возрастанию смещения.
+- every chunk is no longer than `AGW_CHUNK_CHARS` UTF-16 units;
+- a line no longer than the limit (without the line-break character) MUST fall whole into at least one chunk; splitting inside a line MUST apply only to a line longer than the limit;
+- a chunk boundary MUST NOT break a surrogate pair;
+- the chunks MUST cover the whole text without gaps and go in ascending offset order.
 
-#### Scenario: строка длиннее лимита делится внутри строки
+#### Scenario: A line longer than the limit is split inside the line
 
-- GIVEN текст из 30 коротких строк, одной строки из 25 000 символов ASCII
-  и 5 коротких строк
-- WHEN нарезка
-- THEN каждый фрагмент не длиннее 10 000 единиц UTF-16; фрагменты
-  покрывают весь текст; длинная строка делится внутри строки, и её
-  соседние сегменты перекрываются не менее чем на 1 000 единиц.
+- GIVEN text of 30 short lines, one line of 25 000 ASCII characters and 5 short
+  lines
+- WHEN splitting runs
+- THEN every chunk is no longer than 10 000 UTF-16 units; the chunks cover
+  the whole text; the long line is split inside the line, and its
+  neighboring segments overlap by at least 1 000 units.
 
-#### Scenario: разрез не рвёт суррогатную пару
+#### Scenario: A cut does not break a surrogate pair
 
-- GIVEN строка длиннее лимита, в которой место разреза приходится между
-  половинами суррогатной пары (эмодзи)
-- WHEN нарезка
-- THEN ни один фрагмент не начинается с младшей и не заканчивается
-  старшей половиной пары; текст покрыт полностью.
+- GIVEN a line longer than the limit whose cut point falls between the halves
+  of a surrogate pair (an emoji)
+- WHEN splitting runs
+- THEN no chunk starts with the low half or ends with the high half of a
+  pair; the text is covered fully.
 
-#### Scenario: строка короче лимита не делится и не порождает лишний фрагмент
+#### Scenario: A line shorter than the limit is not split and adds no extra chunk
 
-- GIVEN текст из 30 коротких строк, строки из 9 500 символов и 5 коротких
-  строк
-- WHEN нарезка
-- THEN строка из 9 500 символов целиком лежит в одном фрагменте; ни один
-  фрагмент не лежит целиком внутри предыдущего; фрагментов ровно два.
+- GIVEN text of 30 short lines, one line of 9 500 characters and 5 short lines
+- WHEN splitting runs
+- THEN the 9 500-character line lies whole in one chunk; no chunk lies fully
+  inside the previous one; there are exactly two chunks.
 
-### Requirement: Перекрытие соседних фрагментов
+### Requirement: Overlap between neighboring chunks
 
-Нарезка MUST соблюдать все правила:
+The split MUST keep all rules:
 
-- каждый следующий фрагмент MUST начинаться и заканчиваться позже предыдущего: фрагмент, целиком лежащий внутри предыдущего, MUST NOT отправляться;
-- сущность внутри одной строки не длиннее 1 000 единиц UTF-16 MUST целиком попадать хотя бы в один фрагмент, в том числе на стыке внутри длинной строки. Для этого соседние фрагменты перекрываются примерно на 1 000 единиц (`AGW_CHUNK_OVERLAP_CHARS`).
+- every next chunk MUST start and end later than the previous one: a chunk lying wholly inside the previous one MUST NOT be sent;
+- an entity inside one line, no longer than 1 000 UTF-16 units, MUST fall whole into at least one chunk, including at a seam inside a long line. For this, neighboring chunks overlap by roughly 1 000 units (`AGW_CHUNK_OVERLAP_CHARS`).
 
-Находки на стыках MUST объединяться по общим правилам.
+Findings at the seams MUST be merged by the shared rules.
 
-#### Scenario: сущность на стыке
+#### Scenario: An entity at the seam
 
-- GIVEN файл больше 10 000 символов, ФИО на границе первых 10 000 символов
+- GIVEN a file above 10 000 characters, with a person name at the boundary of
+  the first 10 000 characters
 - WHEN scan
-- THEN находка найдена ровно один раз.
+- THEN the finding is found exactly once.
 
-#### Scenario: сущность на стыке внутри длинной строки
+#### Scenario: An entity at a seam inside a long line
 
-- GIVEN строка из 25 000 символов, ФИО пересекает место разреза между
-  сегментами; подменённый `fetch` возвращает это ФИО в mapping каждого
-  фрагмента, который его содержит
-- WHEN scan (детектор и слияние находок)
-- THEN находка найдена ровно один раз, её диапазон строк указывает на
-  длинную строку.
+- GIVEN a line of 25 000 characters where a person name crosses the cut point
+  between segments; a stubbed `fetch` returns this name in the mapping of
+  every chunk that contains it
+- WHEN scan (the detector and finding merging)
+- THEN the finding is found exactly once, and its line range points at the
+  long line.
 
-### Requirement: Поиск сущности на границе чанка
+### Requirement: Finding an entity at a chunk boundary
 
-Сущность на границе чанка MUST быть обнаружена (фикстура обязательна).
+An entity at a chunk boundary MUST be detected (a fixture is required).
 
-#### Scenario: сущность на стыке частей находится
+#### Scenario: An entity at the seam between parts is found
 
-- GIVEN имя в файле попадает на границу двух частей
-- WHEN поток `agw` проверяет файл
-- THEN имя целиком видно в перекрытии и найдено.
+- GIVEN a name in the file lands on the boundary of two parts
+- WHEN the `agw` stream checks the file
+- THEN the name is fully visible in the overlap and is found.
 
-### Requirement: Упаковка мелких файлов в общий запрос
+### Requirement: Packing small files into one request
 
-Детектор MAY принимать несколько мелких файлов одним вызовом `batching.scanBatch` и MUST
-возвращать по одному результату на файл, в порядке входа. Потребитель — оркестратор: миллион
-однострочных файлов не должен давать миллион запросов. Упаковка MUST соблюдать все правила:
+The detector MAY accept several small files in one `batching.scanBatch` call and MUST
+return one result per file, in input order. The consumer is the orchestrator: a million
+one-line files must not give a million requests. The packing MUST keep all rules:
 
-- в один запрос попадают только файлы, чей текст непустой и не длиннее `AGW_CHUNK_CHARS`; пустой файл по-прежнему даёт `agw-empty-file` без запроса, файл длиннее лимита идёт обычным путём с нарезкой.
+- one request takes only files whose text is non-empty and no longer than `AGW_CHUNK_CHARS`; an empty file still gives `agw-empty-file` without a request, and a file longer than the limit takes the regular chunking path.
 
-#### Scenario: файлы делят запрос, строки возвращаются в свои файлы
+#### Scenario: Files share a request, lines return to their files
 
-- GIVEN пять файлов: обычный, с CRLF, пустой, с астральными символами и
-  без находок; подменённый AGW ведёт себя как настоящий
+- GIVEN five files: plain, CRLF, empty, one with astral characters, and one with
+  no findings; a stubbed AGW behaves like the real one
 - WHEN `scanBatch`
-- THEN отправлен один запрос; результаты совпадают с поштучными; номера
-  строк находок относятся к своим файлам; пустой файл — `skipped`.
+- THEN one request was sent; the results match the per-file ones; the finding
+  line numbers refer to their own files; the empty file is `skipped`.
 
-### Requirement: Склейка файлов разделителем
+### Requirement: Joining files with a separator
 
-- файлы соединяются разделителем `\n\n---\n\n` (пустая строка, маркер, пустая строка); длина упакованного текста в единицах UTF-16 MUST NOT превышать `AGW_CHUNK_CHARS`, набор запросов MUST зависеть только от порядка и текстов файлов;
-- пачка из одного файла MUST отправляться так же, как обычный файл.
+- the files are joined with the separator `\n\n---\n\n` (empty line, marker, empty line); the packed text length in UTF-16 units MUST NOT exceed `AGW_CHUNK_CHARS`, and the set of requests MUST depend only on the file order and texts;
+- a batch of one file MUST be sent exactly like a plain file.
 
-#### Scenario: мелкие файлы склеиваются в запрос в пределах лимита
+#### Scenario: Small files are glued into one request within the limit
 
-- GIVEN несколько маленьких файлов
-- WHEN поток `agw` проверяет их пакетом
-- THEN они идут через разделитель `\n\n---\n\n` в порядке списка, запрос не длиннее
-  лимита, а пачка из одного файла отправляется как обычный файл.
+- GIVEN several small files
+- WHEN the `agw` stream checks them in a batch
+- THEN they go through the separator `\n\n---\n\n` in list order, the request is no longer
+  than the limit, and a one-file batch is sent like a plain file.
 
-### Requirement: Перевод смещений в строки файлов
+### Requirement: Turning offsets into file lines
 
-- смещение сущности в упакованном тексте MUST переводиться в строку файла по границам файлов в этом тексте; строки считаются по `\n`, как при поштучной проверке (CRLF и суррогатные пары не ломают счёт);
-- сущность, которую нельзя отнести ровно к одному файлу (пересекает разделитель, лежит внутри него или не найдена в тексте), MUST NOT порождать находку: файлы такого запроса MUST перепроверяться по одному.
+- an entity offset in the packed text MUST be turned into a file line by the file boundaries in that text; lines are counted by `\n`, as in per-file checking (CRLF and surrogate pairs do not break the count);
+- an entity that cannot be attributed to exactly one file (it crosses the separator, lies inside it, or was not found in the text) MUST NOT produce a finding: the files of such a request MUST be re-checked one by one.
 
-#### Scenario: сущность через разделитель
+#### Scenario: An entity across the separator
 
-- GIVEN подменённый AGW возвращает сущность, охватывающую разделитель
+- GIVEN a stubbed AGW returns an entity that spans the separator
 - WHEN `scanBatch`
-- THEN файлы запроса перепроверены по одному, находка через границу не
-  создана.
+- THEN the request files are re-checked one by one, and no finding across the
+  boundary was created.
 
-### Requirement: Неоднозначные сущности упакованного запроса
+### Requirement: Ambiguous entities in a packed request
 
-- если исходная строка сущности встречается в упакованном тексте чаще, чем её заглушка, и эти вхождения лежат в разных файлах, то какой файл AGW на самом деле обезличил, неизвестно: эти файлы MUST перепроверяться по одному, находка по догадке MUST NOT создаваться.
+- if the entity's original string appears in the packed text more often than its placeholder, and those occurrences lie in different files, then which file AGW actually anonymized is unknown: those files MUST be re-checked one by one, and a finding by guesswork MUST NOT be created.
 
-#### Scenario: строка сущности есть в двух файлах, заменена в одном
+#### Scenario: The entity string is in two files, replaced in one
 
-- GIVEN в первом файле `sha 12345678`, во втором `inn 12345678`;
-  подменённый AGW в упакованном запросе заменил только второе вхождение
+- GIVEN the first file has `sha 12345678`, the second has `inn 12345678`; a
+  stubbed AGW replaced only the second occurrence in the packed request
 - WHEN `scanBatch`
-- THEN оба файла перепроверены по одному; у первого находок нет, у
-  второго одна.
+- THEN both files were re-checked one by one; the first has no findings, the
+  second has one.
 
-### Requirement: Обработка ошибок упакованного запроса
+### Requirement: Packed request error handling
 
-- ошибка упакованного запроса, вызванная содержимым (например, `agw-submit-rejected`), MUST приводить к поштучной перепроверке файлов запроса; системные ошибки (`agw-auth`, `agw-verification-required`, `agw-rate-limited`, `agw-server-error`, `agw-deadline`, `agw-fetch-failed`) и отмена по сигналу MUST NOT приводить к перепроверке — все файлы получают тот же код: повтор каждого файла только добавил бы нагрузку на сервис.
+- a packed-request error caused by content (for example `agw-submit-rejected`) MUST lead to a per-file re-check of the request files; system errors (`agw-auth`, `agw-verification-required`, `agw-rate-limited`, `agw-server-error`, `agw-deadline`, `agw-fetch-failed`) and signal cancellation MUST NOT lead to a re-check — every file gets the same code: re-running each file would only add load to the service.
 
-#### Scenario: отказ по содержимому и системная ошибка
+#### Scenario: A content refusal and a system error
 
-- GIVEN упакованный запрос отклонён 400
+- GIVEN a packed request was refused with 400
 - WHEN `scanBatch`
-- THEN каждый файл проверен отдельным запросом
-- AND при 401 на упакованном запросе все файлы получают `agw-auth`, других
-  запросов нет.
+- THEN every file was checked by its own request
+- AND on a 401 for the packed request every file gets `agw-auth`, and there are no
+  other requests.
 
-### Requirement: Совпадение находок пакетного и поштучного режимов
+### Requirement: Batch and per-file findings match
 
-- находки файла в упакованном режиме MUST совпадать с находками того же файла в поштучном режиме; версия детектора для этого не меняется.
+- a file's findings in packed mode MUST equal the findings of the same file in per-file mode; the detector version does not change for this.
 
-Разделитель проверен на рабочем сервисе: полное ФИО в конце одного файла и в начале следующего не
-склеивается в одну сущность.
+The separator was checked on the live service: a full person name at the end of one file
+and the start of the next does not glue into one entity.
 
-#### Scenario: пакетный режим даёт те же находки, что поштучный
+#### Scenario: Batch mode gives the same findings as per-file
 
-- GIVEN один и тот же набор файлов
-- WHEN он проверяется пакетами и по одному
-- THEN находки каждого файла совпадают.
+- GIVEN the same set of files
+- WHEN it is checked in batches and one by one
+- THEN each file's findings match.
 
-### Requirement: Сбой позднего куска не стирает найденное
+### Requirement: A late chunk failure does not erase found results
 
-Читатель отчета MUST видеть находки уже проверенных кусков файла, когда запрос следующего куска завершился
-ошибкой: детектор MUST вернуть их вместе с ошибкой файла и ее кодом.
+The report reader MUST see the findings of the file's already-checked chunks when the next
+chunk's request ended with an error: the detector MUST return them together with the file
+error and its code.
 
-#### Scenario: второй кусок отклонен
+#### Scenario: The second chunk was rejected
 
-- **GIVEN** файл из двух кусков, в первом есть сущность, запрос второго завершается ошибкой
-- **WHEN** поток `agw` проверяет файл
-- **THEN** результат `error` с кодом второго запроса и находкой из первого куска.
+- **GIVEN** a file of two chunks, the first has an entity, and the second chunk's request ends with an error
+- **WHEN** the `agw` stream checks the file
+- **THEN** the result is `error` with the second request's code and the first chunk's finding.

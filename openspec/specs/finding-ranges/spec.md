@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Спека описывает объединение пересекающихся диапазонов строк находок при слиянии без расширения на аргументы функции.
+This spec describes merging overlapping finding line ranges during fusion, without expanding into function arguments.
 
 ## Requirements
 

@@ -2,238 +2,247 @@
 
 ## Purpose
 
-Спека описывает показ контекста строки по явному запросу: эндпоинт и карточку на клиенте. Выделена из `dashboard-history`; общие требования области — там.
+This spec covers showing a line's context on an explicit request: the endpoint and the
+client card. Split out of `dashboard-history`; the shared rules for this area live there.
 
 ## Requirements
 
-### Requirement: Контекст строки по явному запросу
+### Requirement: Line context on an explicit request
 
-`GET /api/scans/:id/context?path=<путь>&line=<n>&end=<m>` MUST отдавать окно строк файла из блоба
-коммита скана (`git cat-file blob <headSha>:<path>`, окна `[line-3, end+3]`; `end` необязателен,
-`m ≤ n + 12`). Параметр `radius` (полуширина окна, по умолчанию 3, максимум 5) MAY заменять `end`
-для одиночной строки; `end` и `radius` вместе MUST отклоняться.
+`GET /api/scans/:id/context?path=<path>&line=<n>&end=<m>` MUST serve a window of file lines from
+the scan commit's blob (`git cat-file blob <headSha>:<path>`, window `[line-3, end+3]`; `end` is
+optional, `m ≤ n + 12`). The `radius` parameter (half-window, default 3, maximum 5) MAY replace
+`end` for a single line; `end` and `radius` together MUST be rejected.
 
-#### Scenario: запрос окна строк
+#### Scenario: Requesting a line window
 
-- GIVEN скан с файлом в манифесте и валидные `path` и `line`
-- WHEN запрошен контекст с `radius` для одиночной строки или с `end`
-- THEN при `end` окно — `[line-3, end+3]`; `radius` до 5 заменяет `end` как полуширина окна одиночной строки; `end` и `radius` вместе отклоняются.
+- GIVEN a scan with the file in the manifest and valid `path` and `line`
+- WHEN context is requested with `radius` for a single line or with `end`
+- THEN with `end` the window is `[line-3, end+3]`; a `radius` up to 5 replaces `end` as the half-window of a single line; `end` and `radius` together are rejected.
 
-### Requirement: Строки и заголовки ответа контекста
+### Requirement: Lines and headers of the context response
 
-Каждая строка ответа MUST содержать номер, текст не длиннее 400 code points (`truncated: true` при
-обрезке) и MUST заменять управляющие и bidi-символы видимым маркером без сдвига длины в code
-points. Ответ 200: `{hit: {start, end}, hitLine, fileSha, lines: [{n, text, truncated}]}`, где
-`fileSha` — sha256 декодированного текста. Ответ MUST нести `Cache-Control: no-store` и
-`X-Content-Type-Options: nosniff`.
+Every response line MUST carry its number, text no longer than 400 code points (`truncated: true`
+when cut), and MUST replace control and bidi characters with a visible marker without shifting the
+code point count. The 200 answer: `{hit: {start, end}, hitLine, fileSha, lines: [{n, text,
+truncated}]}`, where `fileSha` is the sha256 of the decoded text. The answer MUST carry
+`Cache-Control: no-store` and `X-Content-Type-Options: nosniff`.
 
-#### Scenario: успешный ответ 200
+#### Scenario: A successful 200 answer
 
-- GIVEN скан с файлом в манифесте и валидные `path`, `line`
-- WHEN запрошен `GET /api/scans/:id/context` с заголовком `X-Codescan-Request: 1`
-- THEN ответ 200 с `hit`, `hitLine`, `fileSha`, `lines`; заголовки `Cache-Control: no-store` и `X-Content-Type-Options: nosniff`.
+- GIVEN a scan with the file in the manifest and valid `path` and `line`
+- WHEN `GET /api/scans/:id/context` is requested with the header `X-Codescan-Request: 1`
+- THEN the answer is 200 with `hit`, `hitLine`, `fileSha`, `lines`; headers `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`.
 
-### Requirement: Порядок проверок контекста и запрет утечки
+### Requirement: The order of context checks and the leak ban
 
-Порядок проверок (каждый отказ — JSON-конверт без побочных эффектов):
+The check order (each refusal is a JSON envelope with no side effects):
 
 ```text
-1. Контекст выключен (`--no-auth`, токен пуст) → 403 `auth-required`; `GET /api/health` MUST отдавать `{ok: true, context: boolean}`, и при `context: false` UI MUST NOT показывать кнопку.
-2. Нет заголовка `X-Codescan-Request: 1` (защита от кросс-сайтового чтения через навигацию) → 403 `forbidden`. Общий guard (Host/Origin/токен) применяется как у всех маршрутов.
-3. Скан не найден → 404; у записи нет `headSha` → 503 `context-unavailable`.
-4. Путь невалиден (`..`, абсолютный, NUL, пустые сегменты) или `line`/`end`/`radius` не целые в границах → 422 `invalid-request`.
-5. Путь отсутствует в `scan_manifest` этого скана либо его mode не файловый (симлинк, gitlink) → 404 `not-found`: ответ MUST NOT различать «нет файла» и «чужой путь».
-6. Basename пути в списке отказа (секретные типы файлов) → 422 `context-refused`, без текста файла.
-7. Второй параллельный запрос → 503 `context-busy` с `Retry-After: 1` (проверяется до лимита, отклонённый запрос в окно лимита не попадает).
-8. Больше 30 запросов в минуту на процесс → 429 `rate-limited`.
-9. Чтение только через `spawn` без shell массивом аргументов, с пином `core.fsmonitor=false`, окружением по allowlist, кэпом вывода 1 МиБ и таймаутом 10 с (SIGKILL). Переполнение кэпа → 422 `context-too-large`; любая другая ошибка git → 503 `context-unavailable`.
-10. `decodeFile` как в скане: бинарный или нераспознанный файл → 422 `context-binary`.
-11. sha256 декодированного текста не совпал с sha256 манифеста (когда записан) → 409 `context-mismatch`: номера строк не совпадают с тем, что видел скан.
-12. `line`/`end` вне диапазона строк файла → 422 `invalid-request`.
+1. Context off (`--no-auth`, empty token) → 403 `auth-required`; `GET /api/health` MUST answer `{ok: true, context: boolean}`, and with `context: false` the UI MUST NOT show the button.
+2. Missing `X-Codescan-Request: 1` header (protection against cross-site reading through navigation) → 403 `forbidden`. The shared guard (Host/Origin/token) applies as on every route.
+3. Scan not found → 404; the record has no `headSha` → 503 `context-unavailable`.
+4. Invalid path (`..`, absolute, NUL, empty segments) or `line`/`end`/`radius` not integers in bounds → 422 `invalid-request`.
+5. Path absent from this scan's `scan_manifest`, or its mode is not a file (symlink, gitlink) → 404 `not-found`: the answer MUST NOT distinguish "no such file" from "someone else's path".
+6. The path's basename is on the refusal list (secret file types) → 422 `context-refused`, without the file text.
+7. A second parallel request → 503 `context-busy` with `Retry-After: 1` (checked before the limit; a refused request does not enter the limit window).
+8. More than 30 requests per minute per process → 429 `rate-limited`.
+9. Reading only through `spawn`, no shell, as an argument array, pinned `core.fsmonitor=false`, allowlisted environment, a 1 MiB output cap, and a 10 s timeout (SIGKILL). Cap overflow → 422 `context-too-large`; any other git error → 503 `context-unavailable`.
+10. `decodeFile` as in the scan: a binary or unrecognized file → 422 `context-binary`.
+11. The sha256 of the decoded text does not match the manifest sha256 (when recorded) → 409 `context-mismatch`: the line numbers do not match what the scan saw.
+12. `line`/`end` outside the file's line range → 422 `invalid-request`.
 ```
 
-Содержимое строк MUST NOT попадать в БД, отчёты, `findings.json`/SARIF, SSE, экспорт, логи и
-ответы других эндпоинтов — только в ответ этого эндпоинта. Путь и строки MUST NOT логироваться.
-Манифест читается только этого скана; запись никуда не производится.
+Line contents MUST NOT enter the DB, reports, `findings.json`/SARIF, SSE, exports, logs, or the
+answers of other endpoints — only the answer of this endpoint. The path and the lines MUST NOT be
+logged. The manifest read is only this scan's; nothing is written anywhere.
 
-#### Scenario: --no-auth выключает контекст
+#### Scenario: --no-auth turns context off
 
-- GIVEN сервер запущен с `--no-auth`
-- WHEN запрошен контекст или `GET /api/health`
-- THEN контекст отвечает 403 `auth-required`, а health отдаёт
+- GIVEN a server started with `--no-auth`
+- WHEN context or `GET /api/health` is requested
+- THEN context answers 403 `auth-required`, and health answers
   `{ok: true, context: false}`.
 
-#### Scenario: путь вне манифеста неотличим от отсутствующего
+#### Scenario: A path outside the manifest is indistinguishable from a missing one
 
-- GIVEN скан с манифестом из одного файла
-- WHEN запрошен контекст пути, отсутствующего в манифесте
-- THEN ответ 404 `not-found` одинаковой формы во всех случаях.
+- GIVEN a scan whose manifest holds one file
+- WHEN context is requested for a path absent from the manifest
+- THEN the answer is 404 `not-found` in one and the same shape in all cases.
 
-#### Scenario: изменённый файл честно отдаёт mismatch
+#### Scenario: A changed file honestly answers mismatch
 
-- GIVEN блоб коммита скана отличается от текста, который видел скан
-  (sha256 не совпал)
-- WHEN запрошен контекст
-- THEN ответ 409 `context-mismatch`, строк файла в ответе нет.
+- GIVEN the scan commit's blob differs from the text the scan saw
+  (the sha256 does not match)
+- WHEN context is requested
+- THEN the answer is 409 `context-mismatch`, with no file lines in it.
 
-#### Scenario: секретный файл не показывается
+#### Scenario: A secret file is never shown
 
-- GIVEN путь с basename `.pem` или `.env.local` есть в манифесте скана
-- WHEN запрошен контекст
-- THEN ответ 422 `context-refused` без текста файла.
+- GIVEN a path with basename `.pem` or `.env.local` is in the scan's manifest
+- WHEN context is requested
+- THEN the answer is 422 `context-refused` without the file text.
 
-#### Scenario: параллельный запрос отклоняется
+#### Scenario: A parallel request is refused
 
-- GIVEN один запрос контекста ещё читает блоб
-- WHEN приходит второй запрос контекста
-- THEN второй отвечает 503 `context-busy` с `Retry-After: 1`.
+- GIVEN one context request is still reading the blob
+- WHEN a second context request arrives
+- THEN the second answers 503 `context-busy` with `Retry-After: 1`.
 
-#### Scenario: превышение лимита запросов
+#### Scenario: Past the request limit
 
-- GIVEN процесс обработал 30 запросов контекста за минуту
-- WHEN приходит следующий запрос
-- THEN ответ 429 `rate-limited` без текста файла.
+- GIVEN the process handled 30 context requests in a minute
+- WHEN the next request arrives
+- THEN the answer is 429 `rate-limited` without file text.
 
-### Requirement: Карточка контекста строки на клиенте
+### Requirement: The line-context card on the client
 
-Кнопка «Show in context» (`aria-expanded`, `aria-controls`, `aria-keyshortcuts="c"`, фокус не
-уходит) MUST запрашивать окно строк `GET /api/scans/:id/context` с заголовком `X-Codescan-Request:
-1` через `DashboardApi.context(scanId, path, line, radius)`. Ответ проверяется guard `asContext`,
-хранится только в памяти компонента (без `localStorage`, URL и кэша), устаревший ответ
-игнорируется, сворачивание карточки, смена файла/скана и размонтирование MUST удалять контекст из
-DOM.
+The "Show in context" button (`aria-expanded`, `aria-controls`, `aria-keyshortcuts="c"`, focus
+stays) MUST request the line window `GET /api/scans/:id/context` with the header
+`X-Codescan-Request: 1` through `DashboardApi.context(scanId, path, line, radius)`. The
+`asContext` guard checks the answer; it lives only in component memory (no `localStorage`, URL, or
+cache); a stale answer is ignored; collapsing the card, switching the file or scan, and unmounting
+MUST clear the context from the DOM.
 
-#### Scenario: сворачивание удаляет контекст из DOM
+#### Scenario: Collapsing removes context from the DOM
 
-- GIVEN загруженное окно контекста
-- WHEN карточка сворачивается
-- THEN текста строк нет в DOM.
+- GIVEN a loaded context window
+- WHEN the card collapses
+- THEN no line text is in the DOM.
 
-### Requirement: Тексты и порядок проверок карточки контекста
+### Requirement: Texts and check order of the context card
 
-Порядок проверок и тексты: `context:false` в `/api/health` → кнопки нет, строка «Context is off…».
-High severity или `credential-secret` → inline-подтверждение «This line may contain a live secret.
-Show it on screen? [Show line] [Cancel]» с фокусом на Cancel, до «Show line» запрос MUST NOT
-уходить и в DOM нет ни байта контекста. `422` `context-refused` → «Not shown: key and credential
-files are never displayed here…», кнопка исчезает для этой находки.
+The check order and texts: `context:false` in `/api/health` → no button, the line "Context is off…".
+High severity or `credential-secret` → an inline confirmation "This line may contain a live secret.
+Show it on screen? [Show line] [Cancel]" with focus on Cancel; before "Show line" the request MUST
+NOT go out and not a byte of context is in the DOM. `422` `context-refused` → "Not shown: key and credential
+files are never displayed here…", and the button disappears for this finding.
 
-#### Scenario: без контекста кнопки нет
+#### Scenario: No button when context is off
 
-- GIVEN дашборд с `--no-auth` (`GET /api/health` отвечает `context: false`)
-- WHEN открыт инспектор файла
-- THEN кнопки «Show in context» нет, видна строка «Context is off…».
+- GIVEN a dashboard with `--no-auth` (`GET /api/health` answers `context: false`)
+- WHEN the file inspector is open
+- THEN there is no "Show in context" button, and the line "Context is off…" shows.
 
-#### Scenario: high не грузится без подтверждения
+#### Scenario: High loads only after confirmation
 
-- GIVEN находка severity high
-- WHEN карточка раскрывается
-- THEN запрос не уходит до нажатия «Show line», текста строк нет в DOM.
+- GIVEN a finding of severity high
+- WHEN the card opens
+- THEN no request goes out before "Show line" is pressed, and no line text is in the DOM.
 
-### Requirement: Состояния строки Found и окна контекста
+### Requirement: States of the Found line and the context window
 
 ```text
-Остальные коды → понятные английские тексты с действием (`context-mismatch`, `context-too-large`, `auth-required`, 404, 429), «Try again» только для 503.
+The remaining codes → clear English texts with an action (`context-mismatch`, `context-too-large`, `auth-required`, 404, 429); "Try again" only for 503.
 ```
 
 ```text
-Состояния: idle с подписью «Reads lines A–B from your repository. Nothing is saved.»; loading «Reading…» (`aria-busy`, скелет 7 строк `motion-safe:animate-pulse` после 150 мс); loaded «Hide context» + live «Context loaded, N lines».
+States: idle with the label "Reads lines A–B from your repository. Nothing is saved."; loading "Reading…" (`aria-busy`, a 7-line skeleton `motion-safe:animate-pulse` after 150 ms); loaded "Hide context" plus a live "Context loaded, N lines".
 ```
 
 ```text
-Окно — `<figure role="group">` с `<ol>`: номера `aria-hidden` + `user-select:none` (не копируются), `white-space:pre-wrap`, `translate="no"`; строка находки — полоса 3 px, глиф ▶, `aria-current`, скрытый текст «finding line», окно маски — `<mark>` (подчёркивание + 600, не только цвет), совпадение ищется клиентом по code points, иначе подсвечивается только строка; `truncated` → «… (line truncated)»; подпись «This line is read from your repository and is not stored».
+The window is a `<figure role="group">` with an `<ol>`: numbers `aria-hidden` + `user-select:none` (not copied), `white-space:pre-wrap`, `translate="no"`; the finding's line — a 3 px band, a ▶ glyph, `aria-current`, hidden text "finding line", the mask window in `<mark>` (underline + weight 600, not color alone); the match is searched by the client over code points, otherwise only the line is highlighted; `truncated` → "… (line truncated)"; the caption "This line is read from your repository and is not stored".
 ```
 
 ```text
-Токены `--code-bg`/`--code-hit` в обеих темах, контраст ink ≥ 4.9:1.
+The `--code-bg`/`--code-hit` tokens in both themes, ink contrast ≥ 4.9:1.
 ```
 
 ```text
-Клавиатура списка находок (обработчик на контейнере, не `document`): `j`/`k` — фокус по `<summary>`, `c` — контекст текущей карточки, Esc — закрыть контекст с фокусом на кнопке; без модификаторов, вне редактируемых полей, без конфликта с `g`+буква и `/`.
+Keyboard over the finding list (handler on the container, not `document`): `j`/`k` — focus across `<summary>`s, `c` — the current card's context, Esc — close the context with focus back on the button; no modifiers, outside editable fields, no conflict with `g`+letter or `/`.
 ```
 
-Строка «Found» после загрузки контекста MUST показывать само значение, когда окно маски (начало +
-конец + длина N по code points) однозначно находится в строке находки: ровно одно совпадение в
-строках спана находки, границы строк у многострочного span MUST учитываться (поиск идёт по каждой
-строке отдельно, склейка строк через перевод строки MUST NOT давать совпадение). Когда совпадения нет или оно не одно, остаётся маска и добавляется «exact value not isolated — see the highlighted line».
+After the context loads, the "Found" line MUST show the value itself when the mask window (start +
+end + length N in code points) sits in the finding's line unambiguously: exactly one match across
+the finding's span lines, with line boundaries of a multi-line span accounted for (the search runs
+line by line, and a match across a newline MUST NOT count). With no match or more than one, the
+mask stays and "exact value not isolated — see the highlighted line" is added.
 
-#### Scenario: значение в строке Found показано только при одном совпадении
+#### Scenario: The Found line shows the value only on a single match
 
-- GIVEN пользователь загрузил контекст находки, длина значения в маске больше 8
-- WHEN окно маски находится в строках находки один раз
-- THEN в «Found» стоит само значение; если совпадений нет или их несколько, остаётся
-  маска с текстом «exact value not isolated — see the highlighted line».
+- GIVEN the user loaded a finding's context and the masked value is longer than 8
+- WHEN the mask window is found once in the finding's lines
+- THEN "Found" shows the value itself; with zero or several matches the
+  mask stays with the text "exact value not isolated — see the highlighted line".
 
-### Requirement: Показ значения при единственном совпадении
+### Requirement: Showing the value on a single match
 
-Строка «Found» после загрузки контекста MUST показывать само значение, когда окно маски (начало + конец + длина N по code points) однозначно находится в строке находки: ровно одно совпадение в строках спана находки, границы строк у многострочного span MUST учитываться (поиск идёт по каждой строке отдельно, склейка строк через перевод строки MUST NOT давать совпадение). Короткие значения (длина маски ≤ 8 или без длины) MUST оставаться полностью скрытыми («short value, fully hidden»).
+After the context loads, the "Found" line MUST show the value itself when the mask window (start +
+end + length N in code points) sits in the finding's line unambiguously: exactly one match across
+the finding's span lines, with line boundaries of a multi-line span accounted for (the search runs
+line by line, and a match across a newline MUST NOT count). Short values (mask length ≤ 8 or no
+length) MUST stay fully hidden ("short value, fully hidden").
 
-#### Scenario: однозначное значение показывается в строке Found
+#### Scenario: An unambiguous value appears in the Found line
 
-- GIVEN находка low с маской `Ба…В. [13]` и загруженное окно, где строка
-  находки содержит ровно одно окно маски по code points
-- WHEN окно загружено
-- THEN в строке «Found» вместо маски показано само значение в `<code>`
-  и пометка «read from your repository, not stored».
+- GIVEN a low finding with the mask `Ba…V. [13]` and a loaded window where the
+  finding's line contains the mask window exactly once in code points
+- WHEN the window is loaded
+- THEN the "Found" line shows the value itself in `<code>` instead of the mask,
+  with the tag "read from your repository, not stored".
 
-#### Scenario: два совпадения оставляют маску
+#### Scenario: Two matches keep the mask
 
-- GIVEN загруженное окно, где окно маски находится в строке находки дважды
-- WHEN окно загружено
-- THEN в строке «Found» остаётся маска и показан текст «exact value not
-  isolated — see the highlighted line», сырое значение в строке «Found» отсутствует.
+- GIVEN a loaded window where the mask window sits twice in the finding's line
+- WHEN the window is loaded
+- THEN the "Found" line keeps the mask and shows the text "exact value not
+  isolated — see the highlighted line", and the raw value is absent from the "Found" line.
 
-### Requirement: Хранение значения контекста в памяти
+### Requirement: The context value lives in memory
 
-Значение MUST жить только в состоянии компонента: не в `localStorage`, URL, логах и DOM закрытой
-карточки; сворачивание карточки, смена файла и смена находки MUST сбрасывать значение из DOM.
-Смена файла/скана MUST также очищать сессионный кэс контекста этой сессии просмотра файла. При однозначном совпадении в строке «Found» вместо маски показывается само значение (`<code>`, перенос длинного через `wrap-anywhere`) и пометка «read from your repository, not stored».
+The value MUST live only in component state: not in `localStorage`, URLs, logs, or the DOM of a
+closed card; collapsing the card, switching the file, and switching the finding MUST drop the value
+from the DOM. Switching the file or scan MUST also clear this file-view session's context cache. On
+an unambiguous match, the "Found" line shows the value itself instead of the mask (`<code>`, long
+values wrap via `wrap-anywhere`) with the tag "read from your repository, not stored".
 
-#### Scenario: сворачивание удаляет значение из DOM
+#### Scenario: Collapsing removes the value from the DOM
 
-- GIVEN в строке «Found» показано однозначное значение
-- WHEN карточка сворачивается
-- THEN значения нет в DOM, видна маска.
+- GIVEN an unambiguous value shows in the "Found" line
+- WHEN the card collapses
+- THEN the value is gone from the DOM and the mask shows.
 
-### Requirement: Автоподгрузка контекста при раскрытии карточки
+### Requirement: Context auto-loads when the card opens
 
-Раскрытие карточки MUST автоподгружать контекст для severity low и medium, когда `health.context
-=== true`, вид находки не `credential-secret` и файл не в списке отказа: запрос уходит без клика
-по кнопке после раскрытия. Для high и `credential-secret` автоподгрузка MUST NOT выполняться — как
-сейчас: кнопка и подтверждение ДО запроса. Ответ 422 `context-refused` при автоподгрузке MUST
-показываться как сейчас (текст отказа без строк, кнопка исчезает для этой находки).
+Opening the card MUST auto-load context for severity low and medium when `health.context
+=== true`, the finding kind is not `credential-secret`, and the file is not on the refusal list:
+the request goes out without a button click after opening. For high and `credential-secret` the
+auto-load MUST NOT run — as now: button and confirmation BEFORE the request. A 422
+`context-refused` during auto-load MUST show as now (refusal text without lines, the button
+disappears for this finding).
 
-#### Scenario: секретный файл не показывается
+#### Scenario: A secret file is never shown
 
-- GIVEN находка в файле из серверного списка отказа (например `.pem`)
-- WHEN запрошен контекст
-- THEN показан отказ без текста строк, кнопка для этой находки исчезла.
+- GIVEN a finding in a file from the server's refusal list (for example `.pem`)
+- WHEN context is requested
+- THEN a refusal shows without line text, and the button is gone for this finding.
 
-#### Scenario: high требует подтверждения до запроса
+#### Scenario: High needs confirmation before the request
 
-- GIVEN находка severity high
-- WHEN открыта карточка
-- THEN до нажатия «Show line» запрос не уходит и текста строк нет в DOM;
-  «Cancel» возвращает кнопку, фокус стоял на «Cancel».
+- GIVEN a finding of severity high
+- WHEN the card is open
+- THEN before "Show line" is pressed no request goes out and no line text is in the
+  DOM; "Cancel" restores the button, and focus sat on "Cancel".
 
-#### Scenario: low автоподгружается при раскрытии
+#### Scenario: Low auto-loads when opened
 
-- GIVEN находка severity low, `health.context === true`, вид не
+- GIVEN a finding of severity low, `health.context === true`, a kind other than
   `credential-secret`
-- WHEN карточка раскрывается
-- THEN запрос контекста уходит без клика по кнопке.
+- WHEN the card opens
+- THEN the context request goes out without a button click.
 
-### Requirement: Закрытая карточка и очередь запросов
+### Requirement: A closed card and the request queue
 
-Закрытая карточка MUST NOT делать запросов и MUST NOT содержать контекста в DOM (инвариант S5).
-Клиент MUST выполнять не более одного запроса контекста за раз: при быстром раскрытии нескольких
-карточек раскрытие и загрузка идут по очереди через клиентскую очередь без шторма. Повторное
-раскрытие MUST NOT перезапрашивать уже загруженное в этой сессии просмотра файла: сессионный кэш в
-памяти компонента отдаёт окно без нового запроса, при смене файла и размонтировании кэш MUST
-очищаться.
+A closed card MUST make no requests and MUST NOT hold context in the DOM (invariant S5).
+The client MUST run at most one context request at a time: when several cards open quickly,
+opening and loading take their turn through a client queue, without a storm. Reopening MUST NOT
+re-request what this file-view session already loaded: a session cache in
+component memory serves the window without a new request, and switching the file or unmounting MUST
+clear the cache.
 
-#### Scenario: контекст запрашивается по одному и не повторяется
+#### Scenario: Context is requested one at a time and never repeated
 
-- WHEN пользователь быстро раскрывает несколько карточек, а потом снова открывает уже
-  загруженную
-- THEN запросы контекста идут по одному, повторное открытие нового запроса не даёт, а
-  закрытая карточка запросов не делает.
+- WHEN the user quickly opens several cards and then reopens one already
+  loaded
+- THEN context requests go one at a time, the reopen sends no new request, and a
+  closed card sends none at all.

@@ -2,196 +2,197 @@
 
 ## Purpose
 
-Спека описывает ограничения стоимости и времени вызовов `pi` и учёт стоимости при сбоях. Выделена из `detector-pi-agent`; общие требования области — там.
+This spec describes cost and time limits of `pi` calls and cost accounting on failures. It
+is split out of `detector-pi-agent`; the shared domain requirements live there.
 
 ## Requirements
 
-### Requirement: Учёт стоимости при сбое повтора и очистка профиля
+### Requirement: Cost accounting on retry failure and profile cleanup
 
-Если повторная попытка Pi завершилась ошибкой на уровне процесса
-(тайм-аут, код выхода, переполнение вывода), результат ошибки MUST нести
-`usage` с суммой токенов ответивших попыток и числом запущенных
-процессов. Запуск, прерванный по тайм-ауту, MUST завершаться ошибкой
-`pi-timeout` только после закрытия процесса (SIGKILL по истечении
-`killGraceMs` — страховка), чтобы временный профиль удалялся после
-выхода процесса.
+If a retry attempt of Pi failed at the process level (timeout, exit code, output overflow),
+the error result MUST carry a `usage` with the token sum of the answered attempts and the
+number of started processes. A launch interrupted by a timeout MUST end with the
+`pi-timeout` error only after the process is closed (SIGKILL after `killGraceMs` — a
+backstop), so that the temp profile is removed after the process exits.
 
-#### Scenario: повтор упал по коду выхода
+#### Scenario: The retry fell on an exit code
 
-- GIVEN первая попытка вернула невалидный вердикт (100/20 токенов), вторая завершилась кодом 1
-- WHEN файл проверен
-- THEN результат — ошибка `pi-exit` с `usage: { input: 100, output: 20, attempts: 2 }`
+- GIVEN the first attempt returned an invalid verdict (100/20 tokens) and the second ended with code 1
+- WHEN the file is checked
+- THEN the result is a `pi-exit` error with `usage: { input: 100, output: 20, attempts: 2 }`
 
-#### Scenario: тайм-аут ждёт закрытия процесса
+#### Scenario: The timeout waits for the process to close
 
-- GIVEN процесс не закрылся после SIGTERM
-- WHEN истёк тайм-аут запуска
-- THEN обещание запуска ожидает `close` и лишь затем отклоняется с `pi-timeout`
+- GIVEN the process did not close after SIGTERM
+- WHEN the launch timeout expired
+- THEN the launch promise waits for `close` and only then rejects with `pi-timeout`
 
-### Requirement: Ограничение стоимости и времени вызовов `pi`
+### Requirement: Cost and time limits of `pi` calls
 
-Детектор MUST поддерживать `--pi-max-files`, дедлайн обработки каждого вызова, `--pi-concurrency`
-(по умолчанию 8) и лимит файла `maxFileBytes` (детектор — 256 KiB, CLI — 1 MiB;
-прочитанный файл больше лимита — `pi-file-too-large`). `--pi-max-files` ограничивает отсортированный список подходящих групп.
-`summary.json` MUST содержать сумму использованных токенов и число вызовов `pi`. Совпадение записи
-в кэше по `detectorVersion` и модели MUST исключать повторный вызов.
+The detector MUST support `--pi-max-files`, a per-call processing deadline, `--pi-concurrency`
+(8 by default) and the file limit `maxFileBytes` (detector — 256 KiB, CLI — 1 MiB; a read
+file above the limit — `pi-file-too-large`). `--pi-max-files` caps the sorted list of
+eligible groups. `summary.json` MUST contain the used token sum and the number of `pi`
+calls. A cache hit on `detectorVersion` and model MUST exclude a repeated call.
 
-#### Scenario: cap по числу файлов
+#### Scenario: A cap by file count
 
-- GIVEN 100 файлов и `--pi-max-files 10`
+- GIVEN 100 files and `--pi-max-files 10`
 - WHEN scan
-- THEN pi вызван ровно 10 раз; остальные файлы имеют покрытие `pi` в
-  состоянии технического пропуска (счётчик `technical-skipped`).
+- THEN pi is called exactly 10 times; the other files have `pi` coverage in the
+  technical-skip state (the `technical-skipped` counter).
 
-#### Scenario: повторный закреплённый прогон не вызывает модель
+#### Scenario: A repeat pinned run does not call the model
 
-- GIVEN доверенный `--config` с обоими пинами и репозиторий, отсканированный
-  потоком `pi`
-- WHEN тот же репозиторий сканируется снова без изменений
-- THEN число вызовов `pi` и токенов в `summary.json` равно 0, а покрытие
-  `pi` совпадает с первым прогоном.
+- GIVEN a trusted `--config` with both pins, and a repository already scanned by the
+  `pi` stream
+- WHEN the same repository is scanned again unchanged
+- THEN the number of `pi` calls and tokens in `summary.json` is 0, and the `pi` coverage
+  matches the first run.
 
-### Requirement: Переиспользование результатов и пины развёртывания
+### Requirement: Result reuse and deployment pins
 
-Повторное использование результата между прогонами допускается только при закреплённой
-идентичности развёртывания: доверенный `--config` MAY нести секцию `pi` с операторскими
-`modelRevision` и `routeFingerprint` (оба обязательны вместе); без обоих пинов provenance остаётся
-`unknown` и результат MUST NOT ни читаться из кэша/резюме, ни записываться туда (спека
+Reusing a result between runs is allowed only with a pinned deployment identity: the trusted
+`--config` MAY carry a `pi` section with the operator's `modelRevision` and
+`routeFingerprint` (both required together); without both pins the provenance stays
+`unknown` and the result MUST NOT be read from cache or resume, nor written there (spec
 scan-orchestration-cache, pi-result-reuse).
 
-#### Scenario: изменяемый псевдоним ревизии не закрепляет результат
+#### Scenario: A mutable revision alias does not pin the result
 
-- GIVEN доверенный `--config` с `pi.modelRevision: "latest"` и
+- GIVEN a trusted `--config` with `pi.modelRevision: "latest"` and a
   `routeFingerprint`
-- WHEN прогон завершён
-- THEN результат `pi` не записан в кэш и не читается из него при
-  следующем прогоне.
+- WHEN the run finishes
+- THEN the `pi` result is not written to cache and not read from it on the next run.
 
-#### Scenario: умолчание конкуренции pi — 8
+#### Scenario: The default pi concurrency is 8
 
-- GIVEN прогон без `--pi-concurrency` и без `concurrency.pi` в конфиге
+- GIVEN a run without `--pi-concurrency` and without `concurrency.pi` in the config
 - WHEN scan
-- THEN поток `pi` выполняется с конкуренцией 8; хеш конфигурации и ключи
-  кэша не меняются, потому что конкуренция не влияет на результат.
+- THEN the `pi` stream runs with concurrency 8; the configuration hash and cache keys do
+  not change, because concurrency does not affect the result.
 
-### Requirement: Запрет изменяемых псевдонимов модели
+### Requirement: No mutable model aliases
 
-Изменяемые псевдонимы (`unknown`, `latest`) MUST NOT считаться закреплённой ревизией: результат с
-ними переиспользоваться не может, даже если оператор указал их явно. Закреплённая идентичность
-MUST включать хеш содержимого навыков, которые читает этот прогон (навык одного файла и, в
-пакетном режиме, пакетный): `routeFingerprint` в provenance MUST иметь вид `<оператор>+skill.<12
-hex sha256>`.
+Mutable aliases (`unknown`, `latest`) MUST NOT count as a pinned revision: a result with
+them cannot be reused, even if the operator set them explicitly. The pinned identity MUST
+include the content hash of the skills this run reads (the single-file skill and, in batch
+mode, the batch skill): the `routeFingerprint` in provenance MUST look like
+`<operator>+skill.<12 hex sha256>`.
 
-#### Scenario: отпечаток маршрута несёт хеш навыка
+#### Scenario: The route fingerprint carries the skill hash
 
-- GIVEN закреплённый маршрут и навык, который читает прогон
-- WHEN прогон строит происхождение вердикта
-- THEN `routeFingerprint` имеет вид `<оператор>+skill.<12 hex>`, а правка навыка меняет
-  отпечаток.
+- GIVEN a pinned route and the skill the run reads
+- WHEN the run builds the verdict provenance
+- THEN `routeFingerprint` looks like `<operator>+skill.<12 hex>`, and editing the skill
+  changes the fingerprint.
 
-### Requirement: Хеш навыка в configHash
+### Requirement: The skill hash in configHash
 
-Хеш MUST входить в `configHash`, ключ кэша и отпечаток возобновления, поэтому правка навыка MUST
-делать сохранённые результаты промахом без ручного повышения версии детектора. Смена версии
-детектора и модели MUST по-прежнему менять ключ.
+The hash MUST enter `configHash`, the cache key and the resume fingerprint, so editing a
+skill MUST make stored results miss without a manual detector version bump. Changing the
+detector and model version MUST still change the key.
 
-#### Scenario: правка навыка сбрасывает кэш
+#### Scenario: Editing the skill drops the cache
 
-- GIVEN закреплённый прогон с сохранёнными результатами
-- WHEN содержимое навыка изменилось, а версия детектора и пины — нет
-- THEN `routeFingerprint` другой, ключ кэша другой, результаты не берутся
-  из кэша.
+- GIVEN a pinned run with stored results
+- WHEN the skill content changed, while the detector version and pins did not
+- THEN the `routeFingerprint` is different, the cache key is different, and results are not
+  taken from the cache.
 
-### Requirement: Информационная строка preflight о пинах Pi
+### Requirement: A preflight info line about Pi pins
 
-Прогон с потоком `pi` без обоих пинов MUST сообщить информационной строкой preflight (как прочие
-заметки), что результаты `pi` не переиспользуются между прогонами и как их закрепить (секция `pi`
-доверенного `--config`); строка MUST NOT содержать значений пинов, ключей и путей.
+A run with the `pi` stream and both pins missing MUST say, in a preflight info line (like
+the other notes), that `pi` results are not reused between runs and how to pin them (the
+`pi` section of the trusted `--config`); the line MUST NOT contain pin values, keys or
+paths.
 
-#### Scenario: без пинов оператор предупреждён
+#### Scenario: Without pins the operator is warned
 
-- GIVEN прогон с потоком `pi` и без секции `pi` в `--config`
-- WHEN прогон стартует
-- THEN в заметках preflight одна строка о том, что результаты `pi` не
-  переиспользуются, и как их закрепить; значений пинов в ней нет.
+- GIVEN a run with the `pi` stream and no `pi` section in `--config`
+- WHEN the run starts
+- THEN the preflight notes have one line saying that `pi` results are not reused and how to
+  pin them; it carries no pin values.
 
-### Requirement: Закрепление пинов через pinFromEndpoint
+### Requirement: Pinning through pinFromEndpoint
 
-Доверенный `--config` MAY вместо операторских пинов нести `pi.pinFromEndpoint: true` (только
-литерал `true`; вместе с `modelRevision` или `routeFingerprint` — ошибка конфигурации, называющая
-оба ключа; репозиторный конфиг MUST игнорировать ключ, как всю секцию `pi`).
+Instead of operator pins, the trusted `--config` MAY carry `pi.pinFromEndpoint: true` (only
+the literal `true`; together with `modelRevision` or `routeFingerprint` it is a
+configuration error naming both keys; the repository config MUST ignore the key, like the
+whole `pi` section).
 
-#### Scenario: смешение режимов закрепления
+#### Scenario: Mixing the pinning modes
 
-- GIVEN `pi.pinFromEndpoint: true` вместе с `pi.modelRevision`
-- WHEN чтение конфига
-- THEN отказ с кодом 2, сообщение называет оба ключа.
+- GIVEN `pi.pinFromEndpoint: true` together with `pi.modelRevision`
+- WHEN the config is read
+- THEN a refusal with code 2, and the message names both keys.
 
-### Requirement: Проба эндпоинта в начале прогона
+### Requirement: The endpoint probe at run start
 
-Если доверенный `--config` вместо операторских пинов несёт `pi.pinFromEndpoint: true`, тогда в начале прогона с потоком `pi` CLI MUST выполнить два подряд запроса `POST {baseUrl}/chat/completions` (базовый адрес берётся из поставляемого профиля pi, провайдер и id модели — из раздела `pi`, ключ — из переменной `apiKeyEnv`, один токен ответа, температура 0) и закрепить `modelRevision` равным полю `model` ответа, а `routeFingerprint` равным `<system_fingerprint>+<x-litellm-model-id>`.
+If, instead of operator pins, the trusted `--config` carries `pi.pinFromEndpoint: true`, then at the start of a `pi` run the CLI MUST make two back-to-back requests `POST {baseUrl}/chat/completions` (the base address from the shipped pi profile, the provider and model id from the `pi` section, the key from `apiKeyEnv`, one answer token, temperature 0) and pin `modelRevision` to the answer's `model` field, and `routeFingerprint` to `<system_fingerprint>+<x-litellm-model-id>`.
 
-#### Scenario: пины берутся из эндпоинта
+#### Scenario: The pins come from the endpoint
 
-- GIVEN доверенный `--config` с `pi.pinFromEndpoint: true` и эндпоинт, дважды
-  отвечающий одинаковыми `model`, `system_fingerprint` и `x-litellm-model-id`
-- WHEN репозиторий сканируется дважды без изменений
-- THEN второй прогон делает 0 вызовов `pi`, а preflight сообщает источник
-  пинов `from endpoint` без значений.
+- GIVEN a trusted `--config` with `pi.pinFromEndpoint: true`, and an endpoint that answers twice with the same `model`, `system_fingerprint` and `x-litellm-model-id`
+- WHEN the repository is scanned twice unchanged
+- THEN the second run makes 0 `pi` calls, and preflight reports the pin source `from endpoint` without values.
 
-### Requirement: Совпадение результатов двух проб
+### Requirement: The two probes must agree
 
-При `pi.pinFromEndpoint: true` оба запроса MUST дать одинаковые значения обоих полей, и оба значения MUST быть допустимой закреплённой идентичностью. Любое отсутствие поля, расхождение или ошибка запроса MUST оставить прогон без пинов (provenance `unknown`, без чтения и записи кэша) и MUST быть названо одной строкой с причиной без значений. Результаты такого прогона MUST попасть в постоянный кэш только после повторной пробы в конце прогона, подтвердившей те же значения.
+With `pi.pinFromEndpoint: true` both requests MUST give equal values for both fields, and
+both values MUST be a valid pinned identity. Any missing field, disagreement or request
+error MUST leave the run without pins (provenance `unknown`, no cache read or write) and
+MUST be named in one line with a reason without values. Such a run's results MUST enter the
+permanent cache only after a re-probe at the end of the run confirms the same values.
 
-#### Scenario: изменяемый псевдоним от эндпоинта не закрепляет прогон
+#### Scenario: A mutable alias from the endpoint does not pin the run
 
-- GIVEN `pi.pinFromEndpoint: true`, а эндпоинт называет модель `latest`
-- WHEN начинается прогон
-- THEN прогон идёт без пинов и без кэша, а одна строка называет причину без значений.
+- GIVEN `pi.pinFromEndpoint: true`, and the endpoint names the model `latest`
+- WHEN the run starts
+- THEN the run goes without pins and without cache, and one line names the reason without
+  values.
 
-### Requirement: Сообщение о неудачной повторной пробе
+### Requirement: Reporting a failed re-probe
 
-Если повторная проба не подтвердила те же значения, результаты прогона с пинами из эндпоинта MUST NOT попадать в кэш, и вывод MUST сообщить одной строкой: при других значениях — что эндпоинт сообщил другое развёртывание; без ответа пробы — что развёртывание не подтверждено, с той же фиксированной причиной пробы, что печатает начало прогона (запрос не удался, отказ, отсутствие поля, расхождение двух запросов, непригодные идентификаторы). Строка MUST NOT содержать значений пинов, ключей и адресов.
+If the re-probe does not confirm the same values, a run pinned from the endpoint MUST NOT cache its results, and the output MUST say in one line: with other values — that the endpoint reported a different deployment; with no probe answer — that the deployment is not confirmed, with the same fixed probe reason the run start prints (request failed, refusal, missing field, the two requests disagreed, unusable identifiers). The line MUST NOT contain pin values, keys or addresses.
 
-#### Scenario: эндпоинт не даёт стабильного отпечатка
+#### Scenario: The endpoint gives no stable fingerprint
 
-- GIVEN `pi.pinFromEndpoint: true` и эндпоинт без `system_fingerprint`, либо
-  два запроса дали разные значения
-- WHEN начинается прогон
-- THEN прогон идёт без пинов и без кэша, а одна строка называет причину
-  (отпечаток не получен или эндпоинт балансирует нагрузку) без значений.
+- GIVEN `pi.pinFromEndpoint: true` and an endpoint without `system_fingerprint`, or two
+  requests that gave different values
+- WHEN the run starts
+- THEN the run goes without pins and without cache, and one line names the reason (the
+  fingerprint was not obtained, or the endpoint load-balances) without values.
 
-#### Scenario: отпечаток сменился за время прогона
+#### Scenario: The fingerprint changed during the run
 
-- GIVEN прогон с пинами из эндпоинта и проба в конце, давшая другие значения
-- WHEN прогон завершается
-- THEN результаты этого прогона не записаны в постоянный кэш, а одна строка
-  вывода сообщает, что эндпоинт сообщил другое развёртывание; значений
-  в ней нет.
+- GIVEN a run pinned from the endpoint and an end-of-run probe that gave other values
+- WHEN the run finishes
+- THEN this run's results are not written to the permanent cache, and one output line says
+  the endpoint reported a different deployment; it carries no values.
 
-#### Scenario: проба в конце прогона не ответила
+#### Scenario: The end-of-run probe did not answer
 
-- GIVEN прогон с пинами из эндпоинта и проба в конце, которая не дала
-  значений: запрос не удался, либо два запроса разошлись (эндпоинт
-  балансирует нагрузку), либо ответ без `system_fingerprint`
-- WHEN прогон завершается
-- THEN результаты этого прогона не записаны в постоянный кэш, а одна строка
-  вывода сообщает, что развёртывание не подтверждено, и называет ту же
-  причину, которую печатает проба в начале прогона; значений пинов, ключей
-  и адресов в ней нет.
+- GIVEN a run pinned from the endpoint and an end probe that gave no values: the request
+  failed, or the two requests disagreed (the endpoint load-balances), or the answer has no
+  `system_fingerprint`
+- WHEN the run finishes
+- THEN this run's results are not written to the permanent cache, and one output line says
+  the deployment is not confirmed and names the same reason the start-of-run probe prints;
+  it carries no pin values, keys or addresses.
 
-### Requirement: Источник пинов в preflight
+### Requirement: The pin source in preflight
 
-Потребитель — оператор, читающий stdout `scan`, чтобы отличить сбой сети от балансировки нагрузки
-эндпоинтом без ручного повтора пробы. Preflight MUST печатать источник пинов (`from endpoint` или
-`from --config`) и MUST NOT печатать их значения. Закрепление по данным эндпоинта не подтверждает
-неизменность весов внутри той же сборки (остаточный риск, ADR 0023); полный скан MUST запускаться
-с `--no-cache`.
+The consumer is the operator reading `scan` stdout, to tell a network failure apart from
+endpoint load balancing without re-running the probe by hand. Preflight MUST print the pin
+source (`from endpoint` or `from --config`) and MUST NOT print the values. Pinning from
+endpoint data does not confirm that the weights stayed the same inside the same build (a
+residual risk, ADR 0023); a full scan MUST be started with `--no-cache`.
 
-#### Scenario: preflight называет источник пинов без значений
+#### Scenario: preflight names the pin source without values
 
-- GIVEN оба пина заданы конкретными значениями (не `latest` и не `unknown`) в `--config` или
-  получены от эндпоинта
-- WHEN запускается `scan` с потоком `pi`
-- THEN в stdout напечатана строка `pi pins: from --config` или
-  `pi pins: from endpoint (reported by the model server)`, значений пинов в ней нет.
+- GIVEN both pins are set to concrete values (not `latest` and not `unknown`) in `--config`
+  or were obtained from the endpoint
+- WHEN `scan` starts with the `pi` stream
+- THEN stdout prints the line `pi pins: from --config` or
+  `pi pins: from endpoint (reported by the model server)`, and it carries no pin values.

@@ -2,284 +2,289 @@
 
 ## Purpose
 
-Спека описывает контракт командной строки code-scanner: команды, флаги, preflight-проверки окружения и коды выхода.
+This spec describes the code-scanner command-line contract: commands, flags, preflight environment checks and exit codes.
 
-Соседние capability той же области: `cli-contract-config`, `cli-contract-env`, `cli-contract-run`, `cli-contract-baseline`, `cli-contract-release`.
+Neighboring capabilities in the same area: `cli-contract-config`, `cli-contract-env`, `cli-contract-run`, `cli-contract-baseline`, `cli-contract-release`.
 
 ## Requirements
 
-### Requirement: Команды и exit-коды
+### Requirement: Commands and exit codes
 
-CLI MUST предоставлять `code-scanner scan <path>` — прогон; и `code-scanner serve <report-dir>` —
-просмотр отчёта. Пользователь CLI и CI MUST получать от `scan` такие коды: `0` — нет ни
-неподавленных находок, ни файлов с вердиктом `error`; `1` — есть неподавленные находки; `2` —
-инфраструктурная ошибка; `3` — прогон завершён, код `1` не выставлен, но хотя бы один файл получил
-вердикт `error` (ошибка чтения или детектора). Если есть и находки, и ошибки, код MUST быть `1`.
+The CLI MUST provide `code-scanner scan <path>` — a run; and `code-scanner serve <report-dir>` —
+report viewing. A CLI user and CI MUST get these codes from `scan`: `0` — neither unsuppressed
+findings nor files with verdict `error`; `1` — there are unsuppressed findings; `2` —
+an infrastructure error; `3` — the run finished, code `1` was not set, but at least one file got
+verdict `error` (a read or detector error). If there are both findings and errors, the code MUST
+be `1`.
 
-#### Scenario: ошибка проверки без находок → exit 3
+#### Scenario: check error without findings → exit 3
 
-- GIVEN проверка одного файла завершилась ошибкой, находок нет
+- GIVEN a single-file check failed with an error and there are no findings
 - WHEN `scan`
-- THEN exit code 3, отчёт записан, в stderr число файлов с ошибкой и код ошибки.
+- THEN exit code 3, the report is written, stderr shows the number of files with errors and the error code.
 
-#### Scenario: находки и ошибки → exit 1
+#### Scenario: findings and errors → exit 1
 
-- GIVEN есть неподавленная находка и файл с ошибкой
+- GIVEN there is an unsuppressed finding and a file with an error
 - WHEN `scan`
-- THEN exit code 1, в stderr строка об ошибках.
+- THEN exit code 1, stderr has a line about the errors.
 
-#### Scenario: все находки в базовой линии, но есть ошибка
+#### Scenario: all findings in the baseline but there is an error
 
-- GIVEN все находки подавлены `--baseline` и есть файл с ошибкой
+- GIVEN all findings are suppressed by `--baseline` and there is a file with an error
 - WHEN `scan`
 - THEN exit code 3.
 
-#### Scenario: прежнее поведение по флагу
+#### Scenario: previous behavior behind a flag
 
-- GIVEN файл с ошибкой и нет неподавленных находок
+- GIVEN a file with an error and no unsuppressed findings
 - WHEN `scan --allow-check-errors`
 - THEN exit code 0.
 
-### Requirement: Флаги --no-fail и --allow-check-errors
+### Requirement: The --no-fail and --allow-check-errors flags
 
-`--no-fail` MUST отключать только код `1`: при ошибках файлов код становится `3`. Флаг
-`--allow-check-errors` MUST отключать только код `3` и MUST задаваться только в командной строке,
-не в файле конфигурации. Коды `2` и коды остановки по сигналу MUST иметь приоритет над `3`.
+`--no-fail` MUST disable only code `1`: when files have errors the code becomes `3`. The
+`--allow-check-errors` flag MUST disable only code `3` and MUST be set only on the command line,
+not in a configuration file. Codes `2` and signal-stop codes MUST have priority over `3`.
 
-#### Scenario: каждый флаг отключает только свой код выхода
+#### Scenario: each flag disables only its own exit code
 
-- GIVEN прогон, где файл не удалось проверить, а находок нет
-- WHEN запускается `scan` с `--no-fail` или с `--allow-check-errors`
-- THEN с `--no-fail` код выхода остаётся 3, с `--allow-check-errors` он равен 0.
+- GIVEN a run where a file failed to check and there are no findings
+- WHEN `scan` runs with `--no-fail` or with `--allow-check-errors`
+- THEN with `--no-fail` the exit code stays 3, with `--allow-check-errors` it is 0.
 
-### Requirement: Код выхода при остановке без сигнала
+### Requirement: Exit code for a stop without a signal
 
-Прогон, остановленный без сигнала (запрос остановки из дашборда, дедлайн), MUST NOT давать код
-`0`: без находок, выставляющих `1`, пользователь получает `3`, и ни `--no-fail`, ни
-`--allow-check-errors` этот код не отключают.
+A run stopped without a signal (a stop request from the dashboard, a deadline) MUST NOT give code
+`0`: with no findings that set `1`, the user gets `3`, and neither `--no-fail` nor
+`--allow-check-errors` disables that code.
 
 ```text
-Выбор кода для завершённого прогона («находки» — неподавленные базовой линией):
+Exit-code choice for a finished run ("findings" means not suppressed by the baseline):
 ```
 
 ```text
-| Находки | Ошибки файлов | без флагов | `--no-fail` | `--allow-check-errors` | оба флага |
-| ------- | ------------- | ---------- | ----------- | ---------------------- | --------- |
-| нет     | нет           | 0          | 0           | 0                      | 0         |
-| есть    | нет           | 1          | 0           | 1                      | 0         |
-| нет     | есть          | 3          | 3           | 0                      | 0         |
-| есть    | есть          | 1          | 3           | 1                      | 0         |
+| Findings | File errors | no flags | `--no-fail` | `--allow-check-errors` | both flags |
+| -------- | ----------- | -------- | ----------- | ---------------------- | --------- |
+| none     | none        | 0        | 0           | 0                      | 0         |
+| some     | none        | 1        | 0           | 1                      | 0         |
+| none     | some        | 3        | 3           | 0                      | 0         |
+| some     | some        | 1        | 3           | 1                      | 0         |
 ```
 
 ```text
-Пропуски файлов (бинарный, по размеру, кодировке, лимиту потока, отсутствующий на диске и другие) ошибками не являются и без `--fail-on-skip` код не меняют: код `0` не подтверждает, что прочитан каждый файл.
+File skips (binary, size, encoding, stream limit, missing on disk and others) are not errors and do not change the code without `--fail-on-skip`: code `0` does not confirm that every file was read.
 ```
 
-#### Scenario: остановка из дашборда
+#### Scenario: stop from the dashboard
 
-- **GIVEN** идущий `scan` и запрос остановки из дашборда
-- **WHEN** прогон завершается со статусом `stopped-manual` без находок
-- **THEN** код выхода `3`.
+- **GIVEN** a running `scan` and a stop request from the dashboard
+- **WHEN** the run finishes with status `stopped-manual` and no findings
+- **THEN** exit code `3`.
 
-#### Scenario: находки → exit 1
+#### Scenario: findings → exit 1
 
-- GIVEN прогон с ≥1 находкой
-- WHEN завершение
-- THEN exit code 1; с `--no-fail` и без ошибок файлов → 0.
+- GIVEN a run with ≥1 finding
+- WHEN it finishes
+- THEN exit code 1; with `--no-fail` and no file errors → 0.
 
-#### Scenario: --no-fail не скрывает ошибки
+#### Scenario: --no-fail does not hide errors
 
-- GIVEN есть находка и файл с ошибкой
+- GIVEN there is a finding and a file with an error
 - WHEN `scan --no-fail`
 - THEN exit code 3.
 
-### Requirement: Ошибки ввода-вывода и отчёт по файлам
+### Requirement: I/O errors and the per-file report
 
-Нет прав или ошибка ввода-вывода при чтении — это ошибка, а не пропуск. Ошибки и пропуски по
-отдельным файлам указываются в отчёте. Когда есть файлы с вердиктом `error`, `scan` MUST писать в
-stderr одну строку с их числом и кодами ошибок, без путей и содержимого файлов, при любом коде
-выхода. Любой недоступный детектор при явно включённом потоке → preflight error (exit 2), не
-молчаливый skip.
+A missing permission or an I/O error while reading is an error, not a skip. Errors and skips for
+individual files are listed in the report. When there are files with verdict `error`, `scan` MUST
+write to stderr one line with their count and error codes, without file paths or contents, at any
+exit code. Any unavailable detector with an explicitly enabled stream → preflight error (exit 2),
+not a silent skip.
 
-#### Scenario: чисто → exit 0
+#### Scenario: clean → exit 0
 
-- GIVEN все прочитанные файлы проверены без ошибок и находок
-- WHEN завершение
+- GIVEN all read files were checked with no errors and no findings
+- WHEN it finishes
 - THEN exit code 0.
 
-#### Scenario: пропуск не является ошибкой
+#### Scenario: a skip is not an error
 
-- GIVEN в репозитории есть бинарный файл, ошибок и находок нет
+- GIVEN the repository has a binary file, no errors and no findings
 - WHEN `scan`
 - THEN exit code 0.
 
-#### Scenario: остановка сигналом сильнее ошибок
+#### Scenario: a signal stop outweighs errors
 
-- GIVEN файл с ошибкой, прогон остановлен SIGTERM
-- WHEN завершение
+- GIVEN a file with an error, the run stopped by SIGTERM
+- WHEN it finishes
 - THEN exit code 143.
 
-### Requirement: Версия и самодостаточная сборка
+### Requirement: Version and self-contained build
 
-`code-scanner --version` MUST печатать версию пакета CLI и завершаться с
-кодом 0. Сборка CLI MUST выполняться после сборки дашборда и просмотрщика и
-включать их копии в `dist`; отсутствие собранного интерфейса MUST завершать
-сборку CLI ошибкой, а не пропуском.
+`code-scanner --version` MUST print the CLI package version and exit with code 0. The CLI build
+MUST run after the dashboard and viewer builds and include their copies in `dist`; a missing built
+UI MUST fail the CLI build rather than being skipped.
 
-#### Scenario: печать версии
+#### Scenario: printing the version
 
-- GIVEN собранный CLI
+- GIVEN a built CLI
 - WHEN `code-scanner --version`
-- THEN в stdout версия из `package.json` CLI и exit 0.
+- THEN stdout has the version from the CLI's `package.json` and exit 0.
 
-#### Scenario: сборка без интерфейса
+#### Scenario: build without the UI
 
-- GIVEN дашборд не собран
-- WHEN шаг копирования дашборда при сборке CLI
-- THEN сборка завершается ошибкой с указанием собрать `@codescan/dashboard`.
+- GIVEN the dashboard is not built
+- WHEN the dashboard copy step of the CLI build
+- THEN the build fails with a message to build `@codescan/dashboard`.
 
-### Requirement: Грамматическая форма итоговой строки скана
+### Requirement: Grammar of the scan summary line
 
-Итоговая строка `scan <status>: …` MUST использовать «finding» и «file» при
-числе 1 и «findings» и «files» при числе 0 или больше 1.
+The summary line `scan <status>: …` MUST use "finding" and "file" when the count is 1 and
+"findings" and "files" when the count is 0 or greater than 1.
 
-#### Scenario: Одна находка в одном файле
+#### Scenario: one finding in one file
 
-- GIVEN скан завершён с одной находкой в одном файле
-- WHEN CLI печатает итоговую строку
-- THEN строка начинается с «scan completed: 1 finding in 1 file».
+- GIVEN a scan completed with one finding in one file
+- WHEN the CLI prints the summary line
+- THEN the line starts with "scan completed: 1 finding in 1 file".
 
-### Requirement: Грамматическая форма числа групп в прогрессе CLI
+### Requirement: Grammar of the group count in CLI progress
 
-В строке фазы завершения CLI MUST использовать «group» при общем числе
-групп 1 и «groups» при числе 0 или больше 1. Форма MUST определяться общим
-числом групп, а не числом завершённых. Правило MUST применяться в терминале
-и при перенаправлении stdout в канал.
+In the completion-phase line the CLI MUST use "group" when the total number of groups is 1 and
+"groups" when the count is 0 or greater than 1. The form MUST be determined by the total number of
+groups, not by the number completed. The rule MUST apply in a terminal and when stdout is
+redirected to a pipe.
 
-#### Scenario: Ноль, одна и две группы
+#### Scenario: zero, one and two groups
 
-- GIVEN завершена обработка 0, 1 или 2 групп
-- WHEN CLI выводит фазу завершения в терминал или канал
-- THEN строка содержит соответственно «0/0 groups», «1/1 group» или «2/2 groups».
+- GIVEN processing of 0, 1 or 2 groups has completed
+- WHEN the CLI prints the completion phase to a terminal or a pipe
+- THEN the line contains "0/0 groups", "1/1 group" or "2/2 groups" respectively.
 
-#### Scenario: Единственная группа не завершена
+#### Scenario: the only group is not completed
 
-- GIVEN общее число групп равно 1, а число завершённых равно 0
-- WHEN CLI выводит фазу завершения
-- THEN строка содержит «0/1 group».
+- GIVEN the total number of groups is 1 and the completed count is 0
+- WHEN the CLI prints the completion phase
+- THEN the line contains "0/1 group".
 
-### Requirement: Предварительная проверка
+### Requirement: Preflight check
 
-До сканирования MUST проверяться: наличие `gitleaks` и `pi` (для включённых
-потоков), env `AGW_API_KEY`/`AGW_USER_ID` (agw), переменная `apiKeyEnv` из раздела `pi` (pi; без полного раздела названы
-недостающие поля), валидность
-slim-профиля, читаемость целевого git-репозитория. Ошибки MUST быть
-понятными: указывать, какой инструмент установить или какую переменную
-настроить.
+Before scanning the following MUST be checked: presence of `gitleaks` and `pi` (for enabled
+streams), the `AGW_API_KEY`/`AGW_USER_ID` env vars (agw), the `apiKeyEnv` variable from the `pi`
+section (pi; without a full section the missing fields are named), the
+validity of the slim profile, readability of the target git repository. Errors MUST be
+understandable: they must name the tool to install or the variable to configure.
 
-#### Scenario: отсутствует gitleaks
+#### Scenario: gitleaks is missing
 
-- GIVEN gitleaks недоступен в PATH
-- WHEN `code-scanner scan` с потоком oss
-- THEN exit 2 и сообщение «install gitleaks (brew install gitleaks)».
+- GIVEN gitleaks is not available in PATH
+- WHEN `code-scanner scan` with the oss stream
+- THEN exit 2 and the message "install gitleaks (brew install gitleaks)".
 
-### Requirement: Флаги командной строки
+### Requirement: Command-line flags
 
-CLI MUST поддерживать флаги: `--out`, `--streams agw,pi,oss`, `--domains-file`, `--names-file`,
+The CLI MUST support the flags: `--out`, `--streams agw,pi,oss`, `--domains-file`, `--names-file`,
 `--max-file-bytes`, `--concurrency`, `--pi-concurrency`, `--pi-max-files`, `--pi-batch`,
-`--no-pi-batch`, `--agw-concurrency`, `--no-cache`, `--reveal`, `--no-fail`. Неизвестный флаг →
-exit 2 с usage.
+`--no-pi-batch`, `--agw-concurrency`, `--no-cache`, `--reveal`, `--no-fail`. An unknown flag →
+exit 2 with usage.
 
-#### Scenario: неизвестный флаг
+#### Scenario: unknown flag
 
 - GIVEN `code-scanner scan . --bogus`
-- WHEN разбор аргументов
-- THEN exit 2 и usage в stderr.
+- WHEN arguments are parsed
+- THEN exit 2 and usage in stderr.
 
-#### Scenario: отказ от пакетного режима
+#### Scenario: opting out of batching
 
 - GIVEN `code-scanner scan . --no-pi-batch`
-- WHEN собраны детекторы
-- THEN версия `pi` без суффикса и `batching` отсутствует: идентичность
-  прежнего пофайлового режима; тот же отказ даёт `piBatch:false` в
-  доверенном `--config`.
+- WHEN detectors are built
+- THEN the `pi` version has no suffix and `batching` is absent: identity
+  with the old per-file mode; the same opt-out comes from `piBatch:false` in
+  a trusted `--config`.
 
-#### Scenario: конфликт флагов пакетного режима
+#### Scenario: conflicting batching flags
 
 - GIVEN `code-scanner scan . --pi-batch --no-pi-batch`
-- WHEN разбор аргументов
-- THEN exit 2 и сообщение о взаимоисключающих флагах; скан не начинается.
+- WHEN arguments are parsed
+- THEN exit 2 and a message about mutually exclusive flags; the scan does not start.
 
-### Requirement: Отклонение удалённых флагов и потоков
+### Requirement: Rejection of removed flags and streams
 
-Удалённые флаги и потоки (ADR 0009) MUST отклоняться отдельной ошибкой, а не общей справкой о
-неизвестном флаге: `--pi-mode` и `--pi-triage-threshold` с любым значением, а также `laya` в
-списке `--streams` → exit 2 и сообщение, что флаг или поток удалён, с именем и ссылкой на ADR 0009. Молчаливое игнорирование MUST NOT применяться: запуск, который просил выборочный режим или
-классификатор, не должен выглядеть как обычный полный прогон.
+Removed flags and streams (ADR 0009) MUST be rejected with a dedicated error rather than the
+generic unknown-flag help: `--pi-mode` and `--pi-triage-threshold` with any value, and `laya` in
+the `--streams` list → exit 2 and a message that the flag or stream was removed, with its name and
+a link to ADR 0009. Silent ignoring MUST NOT be used: a run that asked for selective mode or the
+classifier must not look like a normal full run.
 
-#### Scenario: удалённый режим отклонён явно
+#### Scenario: removed mode rejected explicitly
 
-- GIVEN `code-scanner scan . --pi-mode triage` (то же для `--pi-mode full`
-  и `--pi-triage-threshold 0.3`)
-- WHEN разбор аргументов
-- THEN exit 2 и сообщение «`--pi-mode` was removed (ADR 0009)»; общая справка о
-  неизвестном флаге не выводится.
+- GIVEN `code-scanner scan . --pi-mode triage` (the same for `--pi-mode full`
+  and `--pi-triage-threshold 0.3`)
+- WHEN arguments are parsed
+- THEN exit 2 and the message "`--pi-mode` was removed (ADR 0009)"; the generic unknown-flag help
+  is not printed.
 
-#### Scenario: удалённый поток отклонён явно
+#### Scenario: removed stream rejected explicitly
 
 - GIVEN `code-scanner scan . --streams agw,pi,laya`
-- WHEN разбор аргументов
-- THEN exit 2 и сообщение, что поток `laya` удалён (ADR 0009); скан не
-  начинается.
+- WHEN arguments are parsed
+- THEN exit 2 and a message that the `laya` stream was removed (ADR 0009); the scan does not
+  start.
 
-#### Scenario: пакетный режим включается флагом
+#### Scenario: batching is enabled by a flag
 
-- GIVEN `code-scanner scan .` без флагов режима и без доверенного
-  `piBatch` (пакетный режим включён по умолчанию) или с явным
+- GIVEN `code-scanner scan .` with no mode flags and no trusted
+  `piBatch` (batching is on by default) or with an explicit
   `--pi-batch`
-- WHEN собраны детекторы
-- THEN детектор `pi` объявляет `batching` и версию
-  `pi@0.8.0:<modelId>+batch`; явный флаг не меняет поведения.
+- WHEN detectors are built
+- THEN the `pi` detector declares `batching` and version
+  `pi@0.8.0:<modelId>+batch`; the explicit flag does not change behavior.
 
-### Requirement: Диапазон порта
+### Requirement: Port range
 
-Флаг `--port` команд `ui` и `serve` SHALL принимать только десятичные целые числа от 1 до 65535 (без `0x`, экспоненты, дробной части и пробелов). Значение вне диапазона SHALL давать exit 2 и сообщение `--port must be in 1..65535`, а не ошибку привязки сокета.
+The `--port` flag of the `ui` and `serve` commands SHALL accept only decimal integers from 1 to
+65535 (no `0x`, exponent, fractional part or whitespace). An out-of-range value SHALL give exit 2
+and the message `--port must be in 1..65535`, not a socket bind error.
 
-#### Scenario: Порт вне диапазона
+#### Scenario: port out of range
 
-- **WHEN** запущено `code-scanner ui --port 70000`
-- **THEN** exit 2, сообщение содержит «--port must be in 1..65535, got 70000», сервер не стартует
+- **WHEN** `code-scanner ui --port 70000` is run
+- **THEN** exit 2, the message contains "--port must be in 1..65535, got 70000", the server does not start
 
-### Requirement: Внешняя проверка выключена по умолчанию
+### Requirement: External check off by default
 
-Набор потоков по умолчанию SHALL быть `oss`. Потоки `agw`, `pi` и `customDetectors` вида `http` SHALL включаться только явно. Когда набор потоков не содержит внешнего потока, CLI SHALL вывести в stderr одну строку `external check disabled: …`, SHALL NOT выполнять сетевые вызовы и запуск `pi`, а exit-код SHALL определяться находками.
+The default stream set SHALL be `oss`. The `agw` and `pi` streams and `http`-kind
+`customDetectors` SHALL be enabled only explicitly. When the stream set contains no external
+stream, the CLI SHALL print one line `external check disabled: …` to stderr, SHALL NOT make
+network calls or run `pi`, and the exit code SHALL be determined by the findings.
 
-#### Scenario: Запуск без настройки
+#### Scenario: run with no configuration
 
-- **WHEN** запущен `code-scanner scan .` с пустым окружением
-- **THEN** выполняется только `oss`, в stderr есть строка `external check disabled: …`, внешних вызовов нет
+- **WHEN** `code-scanner scan .` runs with an empty environment
+- **THEN** only `oss` runs, stderr has the line `external check disabled: …`, there are no external calls
 
-#### Scenario: Явный внешний поток
+#### Scenario: explicit external stream
 
-- **WHEN** запущен `code-scanner scan . --streams oss,agw` без `AGW_BASE_URL`
-- **THEN** preflight завершает запуск кодом 2 и называет `AGW_BASE_URL`
+- **WHEN** `code-scanner scan . --streams oss,agw` runs without `AGW_BASE_URL`
+- **THEN** preflight ends the run with code 2 and names `AGW_BASE_URL`
 
-### Requirement: Строгий режим пропусков
+### Requirement: Strict skip mode
 
-Пользователь CLI и CI MUST получать код `3` с флагом `--fail-on-skip`, когда прогон не получил код `1`
-или `2`, а в покрытии хотя бы одного потока `skipped` больше нуля. Без флага пропуски MUST NOT менять
-код. `--no-fail` и `--allow-check-errors` MUST NOT отключать этот код. Флаг MUST задаваться только в
-командной строке. При этом коде `scan` MUST писать в stderr одну строку с числом пропущенных файлов
-по потокам, без путей.
+A CLI user and CI MUST get code `3` with the `--fail-on-skip` flag when the run did not get code
+`1` or `2` and the coverage of at least one stream has `skipped` above zero. Without the flag,
+skips MUST NOT change the code. `--no-fail` and `--allow-check-errors` MUST NOT disable this code.
+The flag MUST be set only on the command line. With this code, `scan` MUST write to stderr one
+line with the number of skipped files per stream, without paths.
 
-#### Scenario: пропуск в строгом режиме
+#### Scenario: a skip in strict mode
 
-- **GIVEN** репозиторий с двоичным файлом без находок
+- **GIVEN** a repository with a binary file and no findings
 - **WHEN** `scan . --fail-on-skip`
-- **THEN** код выхода `3`; без флага код `0`.
+- **THEN** exit code `3`; without the flag code `0`.
 
-#### Scenario: находки приоритетнее
+#### Scenario: findings take priority
 
-- **GIVEN** репозиторий с находкой и двоичным файлом
+- **GIVEN** a repository with a finding and a binary file
 - **WHEN** `scan . --fail-on-skip`
-- **THEN** код `1`, а с `--no-fail` код `3`.
+- **THEN** code `1`, and with `--no-fail` code `3`.

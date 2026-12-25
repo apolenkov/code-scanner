@@ -2,221 +2,240 @@
 
 ## Purpose
 
-Спека описывает возобновление прерванного скана и восстановление хвостов потоков. Выделена из `dashboard-history`; общие требования области — там.
+This spec covers resuming an interrupted scan and recovering a stream's leftovers.
+Split out of `dashboard-history`; the shared rules for this area live there.
 
 ## Requirements
 
-### Requirement: Возобновление прерванного скана
+### Requirement: Resuming an interrupted scan
 
-Остановленный/прерванный скан MUST возобновляться с места остановки: результаты записываются в
-историю по мере завершения групп. Возобновление MUST обрабатывать только необработанные группы —
-повторный запуск не пересканирует и не перезапрашивает детекторы для уже готовых групп
-(content-hash + кэш + уже записанные строки истории).
+A stopped or interrupted scan MUST resume from where it stopped: results go into
+history as groups finish. Resume MUST process only unprocessed groups — a
+rerun does not rescan and does not re-ask detectors for groups already done
+(content-hash + cache + history rows already written).
 
-#### Scenario: старый пустой результат не подтверждает чистоту
+#### Scenario: An old empty result proves nothing clean
 
-- GIVEN прерванный скан с отпечатком `request/v1` и завершённой группой без
-  строк находок
-- WHEN текущая версия пытается возобновить его с эпохой `request/v3`
-- THEN возобновление отклоняется до чтения группы и её пустого результата;
-  старые строки истории не меняются, детектор автоматически не запускается.
+- GIVEN an interrupted scan with fingerprint `request/v1` and a finished group with no
+  finding rows
+- WHEN the current version tries to resume it in the `request/v3` era
+- THEN the resume is refused before reading the group and its empty result;
+  old history rows do not change, and no detector starts on its own.
 
-#### Scenario: несовместимый отпечаток пересчитывает прогон
+#### Scenario: An incompatible fingerprint recomputes the run
 
-- GIVEN прерванный скан `full` и возобновление с изменённым
-  идентификатором или ревизией модели Pi
-- WHEN возобновление
-- THEN сохранённые результаты `pi` не применяются: группы пересчитываются,
-  старые строки истории остаются неизменными.
+- GIVEN an interrupted `full` scan and a resume with a changed Pi model
+  id or revision
+- WHEN the resume runs
+- THEN stored `pi` results are not applied: the groups recompute,
+  and old history rows stay unchanged.
 
-#### Scenario: прерванный скан full возобновляется после обновления
+#### Scenario: An interrupted full scan resumes after the upgrade
 
-- GIVEN прерванный скан `full`, начатый версией до удаления `triage`
-- WHEN текущая версия возобновляет его
-- THEN отпечаток запроса совпадает, готовые группы не вызывают детекторы
-  повторно.
+- GIVEN an interrupted `full` scan started before `triage` was removed
+- WHEN the current version resumes it
+- THEN the request fingerprint matches, and finished groups do not call detectors
+  again.
 
-Обычное возобновление MUST NOT запускать потоки из `stream_state_json`
-(схема v10): полный отпечаток сохраняется без rebase, пропущенные потоки
-исключаются на уровне диспетчера, а их stored-результаты MUST NOT
-попадать в resume-карту — иначе пропущенный поток возобновился бы как
-проверенный. Пропущенный поток запускается
-только через `finish-skipped` (все пропущенные) или `retry` (один поток,
-флаг снимается).
+An ordinary resume MUST NOT start streams from `stream_state_json`
+(schema v10): the full fingerprint is kept without a rebase, skipped streams
+are excluded at the dispatcher level, and their stored results MUST NOT
+enter the resume map — otherwise a skipped stream would resume as if
+checked. A skipped stream starts only through `finish-skipped` (all skipped
+ones) or `retry` (one stream, the flag clears).
 
-### Requirement: Запись отсеянных файлов в resume
+### Requirement: Recording filtered-out files during resume
 
-Файлы, отсеянные до группировки (verdict `skipped` с причиной `symlink`/`submodule`/`missing` и
-ошибки чтения `file-stat-failed`/`file-read-failed`), MUST тоже записываться в `files` по мере
-обработки — с вердиктом, причиной пропуска и кодом ошибки (`error_code`). Ключей для возобновления
-у них нет, поскольку детекторы не запускались; такие файлы перечитываются при возобновлении.
-Статус каждого потока в строке фиксируется как `skipped`.
+Files filtered out before grouping (verdict `skipped` with reason `symlink`/`submodule`/`missing`
+and read errors `file-stat-failed`/`file-read-failed`) MUST also be written to `files` as they are
+processed — with the verdict, the skip reason, and the error code (`error_code`). They have no
+resume keys, since detectors never ran; such files are re-read on resume. Each stream's status in
+the row is recorded as `skipped`.
 
-#### Scenario: resume после пропуска не запускает поток
+#### Scenario: A resume after a skip does not start the stream
 
-- GIVEN завершённый скан с пропущенным потоком `agw`
-- WHEN обычный resume того же скана
-- THEN детектор `agw` не вызывается, done-ключей `*|agw` нет, флаг
-  `skipped` на месте, остальные потоки доходят до конца.
+- GIVEN a finished scan with a skipped `agw` stream
+- WHEN an ordinary resume of the same scan runs
+- THEN the `agw` detector is not called, there are no `*|agw` done-keys, the
+  `skipped` flag stands, and the other streams run to the end.
 
-### Requirement: Ошибки чтения в покрытии потоков
+### Requirement: Read errors in stream coverage
 
-Файлы, отсеянные до группировки (verdict `skipped` с причиной `symlink`/`submodule`/`missing` и ошибки чтения `file-stat-failed`/`file-read-failed`), в покрытии, которое пользователь видит в дашборде и в отчете из истории, MUST считаться так: ошибка чтения — `errors` каждого такого потока, а остальные такие файлы — `skipped`, как в `summary.json` CLI `scan`.
+Files filtered out before grouping (verdict `skipped` with reason `symlink`/`submodule`/`missing`
+and read errors `file-stat-failed`/`file-read-failed`) MUST count, in the coverage a user sees in the
+dashboard and in a report from history, like this: a read error goes to every such stream's
+`errors`, and the remaining such files to `skipped` — as in the CLI `scan`'s `summary.json`.
 
-#### Scenario: нечитаемый файл в покрытии из истории
+#### Scenario: An unreadable file in history coverage
 
-- GIVEN завершённый прогон: один файл не читается из-за прав, второй — символическая ссылка
-- WHEN пользователь открывает прогон в дашборде или выгружает отчет
-- THEN у потока `errors` равно 1 и `skipped` равно 1.
+- GIVEN a finished run: one file cannot be read for permission reasons, the second is a symbolic link
+- WHEN the user opens the run in the dashboard or exports the report
+- THEN the stream shows `errors` equal to 1 and `skipped` equal to 1.
 
-### Requirement: Пометка прерванного скана
+### Requirement: Marking an interrupted scan
 
-Скан, оставшийся в статусе `running` без живой аренды `run_lock` (heartbeat устарел или строки аренды нет), MUST считаться прерванным аварийным завершением: владелец держит аренду на всё время жизни прогона, поэтому аренда — единственный оракул живости, а не `scans.status` и не PID. Дашборд MUST помечать такой скан как прерванным (`interrupted` в API) и предлагать его возобновление вместо остановки.
+A scan left in status `running` without a live `run_lock` lease (the heartbeat went stale or the
+lease row is gone) MUST be treated as interrupted by a crash: the owner holds the lease for the
+whole run, so the lease is the only liveness oracle — not `scans.status`, not the PID. The
+dashboard MUST mark such a scan as interrupted (`interrupted` in the API) and offer to resume it
+instead of stop it.
 
-#### Scenario: живой скан защищён от захвата
+#### Scenario: A live scan is protected from takeover
 
-- GIVEN скан выполняется в другом процессе и его аренда свежа
-- WHEN дашборд открывает этот скан
-- THEN скан не помечается прерванным и возобновление ему не предлагается.
+- GIVEN a scan runs in another process and its lease is fresh
+- WHEN the dashboard opens this scan
+- THEN the scan is not marked interrupted and no resume is offered for it.
 
-### Requirement: Атомарное возобновление прерванного скана
+### Requirement: Resuming an interrupted scan atomically
 
-Возобновление прерванного скана MUST выполняться атомарно под fencing-владением вызывающего: ещё открытые прогоны умершего писателя закрываются как `failed` с причиной `interrupted` в `detail_json`, зафиксированные группы и ключи возобновления сохраняются, а выполняется только незавершённая работа.
+Resuming an interrupted scan MUST happen atomically under the caller's fencing ownership: still
+open runs of a dead writer close as `failed` with reason `interrupted` in `detail_json`, recorded
+groups and resume keys are kept, and only unfinished work runs.
 
-#### Scenario: ночь за ночью
+#### Scenario: Night after night
 
-- GIVEN скан остановлен на 40% (deadline)
-- WHEN resume на следующую ночь с тем же target
-- THEN обрабатываются только оставшиеся ~60%; итоговый отчёт совпадает с
-  отчётом непрерывного прогона (`findings` и `files` идентичны).
+- GIVEN a scan stopped at 40% (deadline)
+- WHEN resume runs the next night on the same target
+- THEN only the remaining ~60% processes; the final report matches a
+  continuous run (`findings` and `files` identical).
 
-#### Scenario: возобновление после сбоя
+#### Scenario: Resuming after a crash
 
-- GIVEN скан прерван убийством процесса на 2 из 3 групп, heartbeat его
-  аренды устарел
-- WHEN пользователь возобновляет скан в дашборде
-- THEN мёртвый прогон закрывается как `failed` с причиной `interrupted`,
-  сохранённая группа не вызывает детектор повторно, оставшаяся группа
-  обрабатывается, итоговые `findings`/`files` совпадают с непрерывным
-  прогоном.
+- GIVEN a scan interrupted by a process kill at 2 of 3 groups, its lease
+  heartbeat stale
+- WHEN the user resumes the scan in the dashboard
+- THEN the dead run closes as `failed` with reason `interrupted`, the
+  recorded group does not call the detector again, the remaining group
+  processes, and the final `findings`/`files` match a continuous
+  run.
 
-### Requirement: Живая аренда и старые режимы
+### Requirement: A live lease and the old modes
 
-Скан с живой арендой MUST оставаться недоступным для возобновления другим владельцем и MUST NOT
-помечаться прерванным. Прогон, начатый в режиме `triage` или с потоком `laya` (данные прежних
-версий), MUST оставаться читаемым, но MUST NOT возобновляться и MUST NOT принимать дозапуск
-потока: такой запрос отклоняется явной ошибкой «режим/поток удалён (ADR 0009)» до чтения
-результатов, строки истории не меняются; повторная проверка требует нового скана.
+A scan with a live lease MUST stay unavailable for resume by another owner and MUST NOT be
+marked interrupted. A run started in `triage` mode or with a `laya` stream (older versions'
+data) MUST stay readable, but MUST NOT resume and MUST NOT accept a stream
+follow-up: such a request is rejected with an explicit "mode/stream removed (ADR 0009)" error
+before any result is read, and history rows do not change; a recheck requires a new scan.
 
-#### Scenario: чистая перепроверка потока замещает его частичную находку
+#### Scenario: A clean recheck supersedes the stream's own partial finding
 
-- GIVEN запуск потока завершился ошибкой и сохранил частичную находку
-  для содержимого с тем же SHA, а соседний поток сохранил свою находку
-- WHEN тот же поток чисто перепроверяет тот же SHA
-- THEN объединённое представление не содержит частичной находки потока,
-  находка соседнего потока остаётся, а исходные строки истории остаются
-  доступными для аудита (помечены замещёнными, не удаляются).
+- GIVEN a stream run ended in error and stored a partial finding
+  for content with the same SHA, while a neighboring stream stored its own finding
+- WHEN the same stream cleanly rechecks the same SHA
+- THEN the consolidated view holds no partial finding of that stream,
+  the neighbor's finding stays, and the original history rows remain
+  available for audit (marked superseded, never deleted).
 
-#### Scenario: прогон triage или laya не возобновляется и не дозапускается
+#### Scenario: A triage or laya run neither resumes nor gets follow-ups
 
-- GIVEN скан старой версии с `piMode:"triage"` или потоком `laya`
-- WHEN пользователь пытается его возобновить или дозапустить на нём поток
-- THEN запрос отклонён ответом 422 `triage-removed` или `laya-removed` с
-  понятным сообщением об удалении режима или потока,
-  скан остаётся читаемым, строки истории не изменены.
+- GIVEN an old version's scan with `piMode:"triage"` or a `laya` stream
+- WHEN the user tries to resume it or add a stream to it
+- THEN the request is rejected with 422 `triage-removed` or `laya-removed` and a
+  clear message about the removed mode or stream, the scan stays readable,
+  and history rows are unchanged.
 
-### Requirement: Сохранение отпечатка прогонов full
+### Requirement: The fingerprint of full runs is kept
 
-Отпечаток запроса для прогонов `full` MUST остаться побайтово прежним (поле `piMode` входит в него
-константой `full`), чтобы прерванные прогоны `full` из существующей истории продолжали
-возобновляться. До реализации same-scan пересчёта C8/v7 отпечаток эпохи `request/v1` MUST
-отклоняться до чтения результатов при текущем `request/v3`. Этот переходный отказ оставляет
-прежнюю историю неизменной и не запускает автоматическую перепроверку; повторная проверка требует
-нового скана.
+The request fingerprint for `full` runs MUST stay byte-for-byte the same (the `piMode` field
+enters it as the constant `full`), so interrupted `full` runs from existing history keep
+resuming. Until the same-scan C8/v7 recompute ships, a fingerprint from the `request/v1` era MUST
+be refused before results are read under the current `request/v3`. This transitional refusal
+leaves old history untouched and starts no automatic recheck; a recheck requires a new scan.
 
-#### Scenario: сохранённый полный скан возобновляется с прежним отпечатком
+#### Scenario: A saved full scan resumes with its old fingerprint
 
-- GIVEN в истории есть прерванный скан `full` с отпечатком эпохи `request/v3`
-- WHEN пользователь возобновляет его без изменения настроек
-- THEN отпечаток совпадает с сохранённым и результаты берутся из истории.
+- GIVEN history holds an interrupted `full` scan with a `request/v3` era fingerprint
+- WHEN the user resumes it without changing settings
+- THEN the fingerprint matches the stored one and results come from history.
 
-### Requirement: Распознавание сканов до пакетного режима
+### Requirement: Recognizing pre-batch scans
 
-Скан, записанный до включения пакетного режима `pi` по умолчанию (подпись «единственное различие списков детекторов — суффикс `+batch` у `pi`» в запросе эпохи C8), при действующем умолчании MUST отклоняться отказом `resume-mismatch` при возобновлении и MUST NOT принимать дозапуск потока. Эта подпись MUST NOT относиться к same-scan пересчёту: смена режима меняет контракт доказательства уже записанных результатов, поэтому пересчёт в том же скане не запускается и строки истории не изменяются.
+A scan recorded before `pi` batch mode became the default (the C8-era request's detector-list
+signature differing only by the `+batch` suffix on `pi`) MUST, under the current default, be
+refused at resume with `resume-mismatch` and MUST NOT accept a stream follow-up. This signature
+MUST NOT join the same-scan recompute: switching the mode changes the proof contract for already
+recorded results, so no same-scan recompute starts and history rows do not change.
 
-#### Scenario: скан до пакетного режима не возобновляется и не принимает поток
+#### Scenario: A pre-batch scan neither resumes nor takes a stream
 
-- GIVEN в истории есть скан с `pi` без `+batch`, отпечаток которого отличается только этим
-  суффиксом
-- WHEN пользователь возобновляет его или добавляет поток
-- THEN ответ `resume-mismatch`, строки истории не меняются.
+- GIVEN history holds a scan with `pi` without `+batch`, whose fingerprint differs only by
+  that suffix
+- WHEN the user resumes it or adds a stream
+- THEN the answer is `resume-mismatch`, and history rows do not change.
 
-### Requirement: Отказ возобновления старого скана
+### Requirement: Refusing to resume an old scan
 
-Скан, записанный до включения пакетного режима `pi` по умолчанию, распознаваемый подписью «единственное различие списков детекторов — суффикс `+batch` у `pi`» в запросе эпохи C8, при действующем умолчании не возобновляется; сообщение отказа MUST сообщать об этом и подсказывать запуск нового скана — `code-scanner scan --no-pi-batch` сохраняет прежнюю пофайловую идентичность и переиспользует её кэш.
+A scan recorded before `pi` batch mode became the default, recognized by the C8-era request's
+signature — the detector lists differing only by the `+batch` suffix on `pi` — does not resume
+under the current default; the refusal message MUST say so and hint at starting a new scan —
+`code-scanner scan --no-pi-batch` keeps the old per-file identity and reuses its cache.
 
-#### Scenario: скан до смены умолчания отклоняется с подсказкой
+#### Scenario: A pre-flip scan is refused with a hint
 
-- GIVEN скан с версией `pi` без суффикса `+batch`, записанный до
-  включения пакетного режима по умолчанию
-- WHEN пользователь пытается возобновить его или дозапустить на нём
-  поток при действующем умолчании
-- THEN запрос отклонён ответом `resume-mismatch`; сообщение сообщает,
-  что скан не возобновляется, и содержит `code-scanner scan
---no-pi-batch` как команду нового скана в прежнем режиме; пересчёт в
-  том же скане не запускается, строки истории не изменены.
+- GIVEN a scan whose `pi` version lacks the `+batch` suffix, recorded before
+  batch mode became the default
+- WHEN the user tries to resume it or add a stream to it under the current
+  default
+- THEN the request is rejected with `resume-mismatch`; the message says the scan
+  does not resume and carries `code-scanner scan --no-pi-batch` as the new-scan
+  command in the old mode; no same-scan recompute starts, and history rows are unchanged.
 
-### Requirement: Возобновление сканов эпохи opt-in
+### Requirement: Resuming opt-in era scans
 
-Сканы с версией `pi@…+batch` (эпоха opt-in) MUST продолжать возобновляться и принимать дозапуск
-под новым умолчанием без различий.
+Scans with a `pi@…+batch` version (the opt-in era) MUST keep resuming and accepting follow-up
+runs under the new default, with no differences.
 
-#### Scenario: скан с pi@…+batch возобновляется как обычно
+#### Scenario: A pi@…+batch scan resumes as usual
 
-- GIVEN скан записан с включённым тогда вручную пакетным режимом (`pi@…+batch`)
-- WHEN его возобновляют или добавляют поток при нынешнем умолчании
-- THEN отказа из-за режима нет.
+- GIVEN a scan recorded with batch mode once turned on by hand (`pi@…+batch`)
+- WHEN it is resumed or gets a stream under today's default
+- THEN there is no refusal because of the mode.
 
-### Requirement: Resume не запускает пропущенный поток
+### Requirement: Resume never starts a skipped stream
 
-Обычное возобновление MUST NOT запускать потоки из `stream_state_json`
-(схема v10): полный отпечаток сохраняется без rebase (`request_json` и
-`configHash` не меняются), а пропущенные потоки исключаются на уровне
-диспетчера и MUST NOT попадать в resume-карту stored-результатов.
-Пропущенный поток запускается только через `finish-skipped`
-(или `retry`).
+An ordinary resume MUST NOT start streams from `stream_state_json`
+(schema v10): the full fingerprint is kept without a rebase (`request_json` and
+`configHash` do not change), and skipped streams are excluded at the
+dispatcher level and MUST NOT enter the stored-results resume map.
+A skipped stream starts only through `finish-skipped`
+(or `retry`).
 
-#### Scenario: resume после пропуска
+#### Scenario: A resume after a skip
 
-- GIVEN завершённый скан с пропущенным `agw`
-- WHEN обычный resume
-- THEN `agw` не вызывается детектором, done-ключей `*|agw` нет, флаг
-  `skipped` на месте.
+- GIVEN a finished scan with a skipped `agw`
+- WHEN an ordinary resume runs
+- THEN `agw` never calls the detector, there are no `*|agw` done-keys, and the
+  `skipped` flag stands.
 
-### Requirement: Восстановление хвостов по точному потоку
+### Requirement: Recovering leftovers per exact stream
 
-Отсутствующие строки исходного манифеста SHALL оставаться хвостами в terminal-сканах. Повтор SHALL использовать последний точный stream run с неизменными inputFp и detectorFp, включая completed запуск с error tails. При проверенной неизменности полного скана восстановление SHALL различать его baseInputFp и точный inputFp одиночного потока. Исторические несовместимые сканы и потоки, смена версии и legacy-ключи без run_id SHALL NOT восстанавливаться.
+Missing rows of the original manifest SHALL stay leftovers in terminal scans. A retry SHALL use
+the last exact stream run with unchanged inputFp and detectorFp, including a completed run with
+error tails. When a full scan's sameness is verified, recovery SHALL tell its baseInputFp apart
+from a single stream's exact inputFp. Historically incompatible scans and streams, version
+changes, and legacy keys without run_id SHALL NOT be recovered.
 
-#### Scenario: Добавленный поток с ошибками
+#### Scenario: An added stream with errors
 
-- **WHEN** после OSS-only скана добавлен AGW с успешными группами и ошибками
-- **THEN** AGW retry допускается и обрабатывает только хвосты
+- **WHEN** an AGW stream with successful groups and errors was added after an OSS-only scan
+- **THEN** an AGW retry is allowed and processes only the leftovers
 
-#### Scenario: Второй повтор без кэша
+#### Scenario: A second retry without the cache
 
-- **WHEN** первый одиночный повтор исправил часть ошибок, а остальные сохранил
-- **THEN** следующий повтор восстанавливает успешные группы полного и одиночного проходов и вызывает детектор только для оставшихся хвостов
+- **WHEN** the first single retry fixed some errors and kept the rest
+- **THEN** the next retry recovers the successful groups of the full and single passes and calls the detector only for the remaining leftovers
 
-#### Scenario: Не запущенная группа после остановки
+#### Scenario: Groups never started after a stop
 
-- **WHEN** остановленный или failed скан не создал строку для пути исходного манифеста
-- **THEN** повтор считает этот путь хвостом
+- **WHEN** a stopped or failed scan created no row for a path of the original manifest
+- **THEN** the retry counts that path as a leftover
 
-### Requirement: Независимое заполнение полей возобновления
+### Requirement: Resume fields fill independently
 
-Клиент MUST заполнить path и streams однократно на resume id; поздние значения OSS по умолчанию MUST не заполнять эти поля повторно. Сохранённый набор инструментов имеет приоритет над defaults.
+The client MUST fill path and streams once per resume id; late OSS default values MUST NOT refill
+those fields. A saved tool set wins over defaults.
 
-#### Scenario: Поздний список инструментов
+#### Scenario: A late tool list
 
-- **WHEN** оператор редактирует target после загрузки resumed scan, а список инструментов приходит позже
-- **THEN** редактирование сохраняется и OSS получает доступные значения по умолчанию
+- **WHEN** the operator edits the target after the resumed scan loads and the tool list arrives later
+- **THEN** the edit stands and OSS gets available defaults

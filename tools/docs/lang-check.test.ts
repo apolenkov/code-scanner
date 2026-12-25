@@ -21,7 +21,7 @@ it("accepts English docs, *.ru.md copies, listed paths and source fixtures", asy
   state.files.mockReturnValue({
     "docs/guide.md": "English ".repeat(100),
     "docs/en/guide.md": "English ".repeat(100),
-    "openspec/specs/old/spec.md": "Описание ".repeat(100), // still on the NOT_TRANSLATED list
+    "openspec/specs/github-workflows/spec.md": "Описание ".repeat(100), // still on the NOT_TRANSLATED list
     "README.md": "English ".repeat(100),
     "README.ru.md": "Описание ".repeat(100),
     "packages/core/readme.md": "English ".repeat(100),
@@ -45,7 +45,7 @@ it("reports the source line and Russian prose before failing", async () => {
 });
 it("fails a listed path that is already English, asking to remove it", async () => {
   state.files.mockReturnValue({
-    "openspec/specs/finding-ranges/spec.md": "English ".repeat(100),
+    "openspec/specs/repository-checks/spec.md": "English ".repeat(100),
   });
   const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
   vi.spyOn(process, "exit").mockImplementation(() => {

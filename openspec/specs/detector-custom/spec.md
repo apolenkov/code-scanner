@@ -2,260 +2,262 @@
 
 ## Purpose
 
-Спека описывает поток `custom`: пользовательские детекторы из конфигурации и wire-форматы запуска внешних команд и HTTP-эндпоинтов.
+This spec describes the `custom` stream: user detectors from the configuration, and the wire
+formats for running external commands and HTTP endpoints.
 
 ## Requirements
 
-### Requirement: Пользовательский детектор объявляется в конфигурации
+### Requirement: A custom detector is declared in the configuration
 
-Пользовательская проверка MUST подключаться без изменения кода: секция `customDetectors` в
-`code-scanner.config.json` объявляет детектор вида `command` или `http`; общий адаптер
-`packages/detectors/src/custom/` реализует порт `Detector` и возвращает `RawFindingInput` —
-нормализация, маскирование, атрибуция, fusion и кэш MUST работать для него без дополнительной
-проводки. Это необязательное расширение дополняет готовые потоки `agw`, `pi` и `oss` и не включено
-по умолчанию.
-
-```text
-Поля объявления: `id` (уникальный, становится `DetectorId`/`--streams` значением), `kind: "command" | "http"`, адрес endpoint либо command и args
-```
-
-#### Scenario: пользовательский HTTP-детектор подключён через конфиг
-
-- GIVEN в `customDetectors` объявлен HTTP-детектор с `id` и `kindMap`, а его
-  `id` указан в `--streams`
-- WHEN прогон
-- THEN адаптер вызывает настроенный endpoint для каждого файла, ответ
-  преобразуется в `RawFindingInput`, а находки объединяются с остальными и
-  получают атрибуцию этого детектора.
-
-### Requirement: Описание полей headersEnv и kindMap
-
-`headersEnv` (имя заголовка → имя переменной окружения; сами значения секретов MUST NOT храниться
-в конфиге; имя переменной с префиксом `CODESCAN_` или `CODE_SCANNER_` без учёта регистра MUST
-отклоняться ошибкой конфигурации «headersEnv must not reference <NAME>» с кодом 2: такие
-переменные принадлежат самому инструменту, например `CODESCAN_BASELINE_KEY`).
+A user check MUST attach without code changes: the `customDetectors` section in
+`code-scanner.config.json` declares a `command` or `http` detector; the shared adapter
+`packages/detectors/src/custom/` implements the `Detector` port and returns
+`RawFindingInput` — normalization, masking, attribution, fusion and cache MUST work for it
+without extra wiring. This optional extension complements the ready streams `agw`, `pi` and
+`oss` and is not enabled by default.
 
 ```text
-`kindMap` (тип ответа → `FindingKind`, `*` — значение по умолчанию), `concurrency` (1..128), `timeoutMs`.
+Declaration fields: `id` (unique, becomes the `DetectorId`/`--streams` value), `kind: "command" | "http"`, the endpoint address or the command and args
 ```
 
-#### Scenario: headersEnv ссылается на переменную инструмента
+#### Scenario: A user HTTP detector is attached through the config
 
-- GIVEN `headersEnv` содержит `CODESCAN_BASELINE_KEY` (или `code_scanner_x`)
-- WHEN `scan` читает конфигурацию
-- THEN код выхода 2, сообщение «headersEnv must not reference CODESCAN_BASELINE_KEY», детектор не запускается.
+- GIVEN `customDetectors` declares an HTTP detector with an `id` and a `kindMap`, and its
+  `id` is listed in `--streams`
+- WHEN a run happens
+- THEN the adapter calls the configured endpoint for each file, the answer
+  becomes `RawFindingInput`, and the findings merge with the others and get
+  this detector's attribution.
 
-### Requirement: Wire-форматы custom-детектора
+### Requirement: The headersEnv and kindMap fields
 
-`command`: полный текст файла передаётся процессу через stdin → stdout JSONL-строки `{kind,
-excerpt, line?, confidence?}` — тот же формат и валидация, что у pi-вердикта (excerpt MUST
-верифицироваться по исходному тексту; неверифицируемые находки отбрасываются с диагностикой).
-Excerpt, состоящий только из пробельных символов, MUST считаться невалидной строкой — наравне с
-пустым: верифицировать в тексте файла нечего.
+`headersEnv` (header name → environment variable name; the secret values themselves MUST NOT
+be stored in the config; a variable name with the prefix `CODESCAN_` or `CODE_SCANNER_`,
+ignoring case, MUST be rejected with the configuration error `headersEnv must not reference
+<NAME>` and exit code 2: such variables belong to the tool itself, for example
+`CODESCAN_BASELINE_KEY`).
+
+```text
+`kindMap` (answer type → `FindingKind`, `*` is the default value), `concurrency` (1..128), `timeoutMs`.
+```
+
+#### Scenario: headersEnv references a tool variable
+
+- GIVEN `headersEnv` contains `CODESCAN_BASELINE_KEY` (or `code_scanner_x`)
+- WHEN `scan` reads the configuration
+- THEN exit code 2, the message `headersEnv must not reference CODESCAN_BASELINE_KEY`, the detector does not start.
+
+### Requirement: Custom detector wire formats
+
+`command`: the full file text goes to the process over stdin → stdout JSONL lines `{kind,
+excerpt, line?, confidence?}` — the same format and validation as a pi verdict (an excerpt
+MUST be verified against the source text; unverifiable findings are dropped with a
+diagnostic). An excerpt made only of whitespace MUST count as an invalid line, just like an
+empty one: there is nothing to verify in the file text.
 
 ```text
 `http`: `POST {path, text}` → `{entities: [{type, original, start?, end?}]}`.
 ```
 
 ```text
-`path` — путь относительно корня репозитория, `text` — полный текст файла без маскирования.
+`path` is a path relative to the repository root, `text` is the full file text without masking.
 ```
 
 ```text
-Данные отправляются на endpoint из конфига; его выбор и доверие к нему лежат на владельце конфигурации.
+Data is sent to the endpoint from the config; choosing that endpoint and trusting it is on the config owner.
 ```
 
 ```text
-Позиции восстанавливаются по `original` в тексте файла; `kindMap` отображает `type` на `FindingKind` (нет ключа и `*` — диагностика `custom-kind-unmapped`, находка отброшена).
+Positions are restored by locating `original` in the file text; `kindMap` maps `type` to `FindingKind` (no key and no `*` — diagnostic `custom-kind-unmapped`, the finding is dropped).
 ```
 
-#### Scenario: неверифицируемый excerpt отброшен
+#### Scenario: An unverifiable excerpt is dropped
 
-- GIVEN command-детектор вернул excerpt, отсутствующий в файле
-- WHEN нормализация ответа
-- THEN находка отброшена, diagnostics `custom-excerpt-dropped`, файл не
-  считается ошибочным.
+- GIVEN a command detector returned an excerpt absent from the file
+- WHEN the answer is normalized
+- THEN the finding is dropped, diagnostics `custom-excerpt-dropped`, and the file
+  is not an error file.
 
-#### Scenario: пробельный excerpt не становится находкой
+#### Scenario: A whitespace excerpt does not become a finding
 
-- GIVEN command-детектор вернул строку с excerpt из одних пробелов
-- WHEN разбор JSONL
-- THEN строка считается невалидной (диагностика `custom-line-invalid`), а
-  не находкой, которую затем отбросит верификация.
+- GIVEN a command detector returned a line whose excerpt is only spaces
+- WHEN the JSONL is parsed
+- THEN the line counts as invalid (diagnostic `custom-line-invalid`), not as a
+  finding that verification would later drop.
 
-### Requirement: Границы custom-потока
+### Requirement: Custom stream boundaries
 
-Пользовательские детекторы MUST работать для каждого файла отдельно (псевдо-группы им не
-передаются — `scansSkipped` только у first-party адаптеров). Вызовы MUST идти без shell, с
-env-allowlist (`headersEnv` значения), timeout и капом вывода — как у pi/agw. Для HTTP-детектора
-preflight проверяет доступность endpoint, а затем сканер отправляет ему путь и полный текст файла.
-Command-детектор получает полный текст через stdin; сканер не ограничивает сетевые обращения
-запущенной команды.
+User detectors MUST work on each file separately (pseudo-groups are not passed to them —
+`scansSkipped` exists only on first-party adapters). Calls MUST run without a shell, with an
+env allowlist (`headersEnv` values), a timeout and an output cap — like pi/agw. For an HTTP
+detector, preflight checks endpoint availability, and the scanner sends it the path and the
+full file text. A command detector gets the full text over stdin; the scanner does not
+restrict the command's network calls.
 
-#### Scenario: отсутствует env-ключ
+#### Scenario: A missing env key
 
-- GIVEN `headersEnv` ссылается на `CUSTOM_API_KEY`, которого нет в окружении
-- WHEN preflight
-- THEN exit 2, сообщение называет `CUSTOM_API_KEY` и id детектора.
+- GIVEN `headersEnv` references `CUSTOM_API_KEY`, which is not in the environment
+- WHEN preflight runs
+- THEN exit 2, and the message names `CUSTOM_API_KEY` and the detector id.
 
-### Requirement: Проверка доступности custom-детектора
+### Requirement: Custom detector availability check
 
-Preflight MUST проверять доступность endpoint или исполняемого файла и наличие env-ключей; ошибка
-— exit 2 с именем ключа конфига.
+Preflight MUST check endpoint or binary availability and the presence of env keys; an error
+is exit 2 naming the config key.
 
-#### Scenario: недоступный custom-детектор называется до сканирования
+#### Scenario: An unavailable custom detector is named before scanning
 
-- GIVEN у выбранного custom-детектора не задана переменная из `headersEnv`, не отвечает
-  `endpoint` или нет команды в PATH
-- WHEN запускается `scan`
-- THEN код выхода 2, в сообщении названы `id` детектора и то, чего не хватает.
+- GIVEN the selected custom detector misses a `headersEnv` variable, its
+  `endpoint` does not answer, or its command is not in PATH
+- WHEN `scan` starts
+- THEN exit code 2, and the message names the detector `id` and what is missing.
 
-### Requirement: Рабочий каталог command-детектора
+### Requirement: command detector working directory
 
-Процесс `command`-детектора и его проба `command --version` MUST запускаться в каталоге файла
-`--config` (единственный источник `customDetectors`, доверенный оператором): относительные
-`command` и `args` разрешаются относительно конфигурации, а не корня сканируемого репозитория и не
-каталога запуска, иначе недоверенный репозиторий подставлял бы файлы для относительных путей,
-пустых записей `PATH` и автопоиска конфигурации инструментом.
-
-```text
-Конфигурация внутри сканируемого репозитория — явное доверие оператора к его содержимому.
-```
+The `command` detector process and its probe `command --version` MUST start in the directory
+of the `--config` file (the single source of `customDetectors`, trusted by the operator):
+relative `command` and `args` resolve against the configuration, not the scanned repository
+root and not the launch directory — otherwise an untrusted repository could substitute files
+for relative paths, empty `PATH` entries and the tool's configuration auto-discovery.
 
 ```text
-Пробы `gitleaks` и `pi` и процесс `pi` наследуют каталог запуска; при запуске сканера изнутри репозитория с `PATH`, содержащим пустую запись или `.`, эта защита не действует, как и для любой команды в таком shell.
+A configuration inside the scanned repository is an explicit operator trust in its contents.
 ```
 
 ```text
-`git` работает в каталоге репозитория.
+The `gitleaks` and `pi` probes and the `pi` process inherit the launch directory; starting the scanner from inside a repository whose `PATH` has an empty entry or `.` loses this protection, as for any command in such a shell.
 ```
 
-#### Scenario: процесс не стартует в корне репозитория
+```text
+`git` runs in the repository directory.
+```
 
-- GIVEN `command`-детектор, сканер запущен из `/repo`, конфигурация лежит в
-  `/etc/codescan/`
-- WHEN сканер запускает команду для файла
-- THEN `process.cwd()` команды равен `/etc/codescan`, а не `/repo`.
+#### Scenario: The process does not start in the repository root
 
-#### Scenario: предварительная проверка не стартует в корне репозитория
+- GIVEN a `command` detector, the scanner launched from `/repo`, the configuration
+  in `/etc/codescan/`
+- WHEN the scanner runs the command for a file
+- THEN the command's `process.cwd()` is `/etc/codescan`, not `/repo`.
 
-- GIVEN `command`-детектор, потоки `oss` и `pi`, сканирование `/repo`
-- WHEN выполняется предварительная проверка
-- THEN проба команды запускается в каталоге конфигурации, пробы `gitleaks` и
-  `pi` — без каталога, а `git rev-parse` — в `/repo`.
+#### Scenario: The preflight probe does not start in the repository root
 
-### Requirement: Ошибки http-детектора без причины транспорта
+- GIVEN a `command` detector, streams `oss` and `pi`, scanning `/repo`
+- WHEN preflight runs
+- THEN the command probe starts in the configuration directory, the `gitleaks`
+  and `pi` probes run without a directory, and `git rev-parse` runs in `/repo`.
 
-Ошибка `custom-http-failed` MUST содержать только стабильный код или
-сообщение сканера (например, статус ответа). Текст причины сбоя `fetch` или
-чтения тела ответа MUST NOT попадать в ошибку, поскольку может повторять адрес
-endpoint с учётными данными или токеном.
+### Requirement: http detector errors carry no transport cause
 
-#### Scenario: сбой транспорта не раскрывает адрес
+The `custom-http-failed` error MUST contain only a stable scanner code or message (for
+example, the response status). The text of the `fetch` failure or response-body read cause
+MUST NOT enter the error, because it can repeat the endpoint address with credentials or a
+token.
 
-- GIVEN `fetch` отклоняется ошибкой, текст которой содержит
+#### Scenario: A transport failure does not reveal the address
+
+- GIVEN `fetch` rejects with an error whose text contains
   `https://user:tok3n@host/check?key=abc`
-- WHEN выполняется запрос http-детектора
-- THEN ошибка имеет код `custom-http-failed` и сообщение `custom-http-failed`.
+- WHEN the http detector request runs
+- THEN the error has the code `custom-http-failed` and the message `custom-http-failed`.
 
-### Requirement: Границы предварительной проверки пользовательских детекторов
+### Requirement: Custom detector preflight boundaries
 
-Предварительная проверка MUST вызывать только детекторы, чей `id` выбран в `streams`, и MUST NOT
-проверять `headersEnv` невыбранных детекторов. Проба пользовательской команды MUST запускаться в
-каталоге файла `--config`, как и запуск самого детектора; проверка git MUST оставаться в целевом
-каталоге.
+Preflight MUST call only detectors whose `id` is selected in `streams`, and MUST NOT check
+the `headersEnv` of unselected detectors. A user command probe MUST start in the directory
+of the `--config` file, like the detector run itself; the git check MUST stay in the target
+directory.
 
-#### Scenario: невыбранные детекторы не вызываются
+#### Scenario: Unselected detectors are not called
 
-- GIVEN объявлены пользовательские детекторы команд и HTTP с `headersEnv`
-- WHEN выбран только `oss`
-- THEN пользовательские команды и адреса не вызываются, их ключи не требуются.
+- GIVEN user command and HTTP detectors with `headersEnv` are declared
+- WHEN only `oss` is selected
+- THEN no user command or address is called, and their keys are not required.
 
-#### Scenario: относительная команда не подменяется целью
+#### Scenario: A relative command is not taken from the target
 
-- GIVEN одноимённая относительная команда в каталоге конфигурации и в целевом
-  репозитории, сканер запущен из целевого репозитория
-- WHEN предварительная проверка выбранного детектора запускает команду
-- THEN выполняется команда из каталога конфигурации.
+- GIVEN a same-named relative command exists in the configuration directory and in the
+  target repository, and the scanner runs from the target repository
+- WHEN preflight of the selected detector starts the command
+- THEN the command from the configuration directory runs.
 
-### Requirement: Безопасная ошибка HTTP-пробы
+### Requirement: Safe HTTP probe error
 
-Ошибка HTTP-пробы MUST содержать только схему, имя сервера и порт адреса (`origin`) и стабильное
-сообщение сканера; учётные данные, путь, параметры запроса, фрагмент и произвольная причина
-транспортной ошибки MUST NOT попадать в диагностику.
+The HTTP probe error MUST contain only the address scheme, server name and port (`origin`)
+and a stable scanner message; credentials, path, query parameters, fragment and any
+transport error cause MUST NOT enter the diagnostic.
 
-#### Scenario: транспортная ошибка не раскрывает секреты адреса
+#### Scenario: A transport error does not leak address secrets
 
-- GIVEN адрес детектора содержит синтетические учётные данные, параметры
-  запроса и фрагмент, а причина отклонённого запроса повторяет их
-- WHEN предварительная HTTP-проба неуспешна
-- THEN диагностика содержит только `origin` и стабильное сообщение сканера.
+- GIVEN the detector address carries synthetic credentials, query parameters and a
+  fragment, and the rejected request's cause repeats them
+- WHEN the HTTP preflight probe fails
+- THEN the diagnostic contains only the `origin` and a stable scanner message.
 
-### Requirement: Внешняя отмена прерывает запуск команды
+### Requirement: An external abort stops the command start
 
-Внешний `AbortSignal` MUST прерывать `command`-детектор независимо от момента отмены. Если сигнал
-уже прерван к моменту запуска, `runCustomCommand` MUST завершаться ошибкой `custom-timeout` без
-спавна дочернего процесса. Если отмена приходит в окне между спавном и навешиванием слушателя,
-запуск MUST быть прерван явной проверкой `signal.aborted` (слушатель на уже прерванном сигнале не
-срабатывает).
+An external `AbortSignal` MUST interrupt a `command` detector regardless of when the abort
+happens. If the signal is already aborted at start time, `runCustomCommand` MUST fail with
+`custom-timeout` without spawning a child process. If the abort arrives in the window
+between the spawn and attaching the listener, the start MUST be aborted by an explicit
+`signal.aborted` check (a listener on an already aborted signal never fires).
 
-#### Scenario: сигнал прерван до запуска
+#### Scenario: The signal is aborted before the start
 
-- GIVEN `runCustomCommand` с уже прерванным сигналом
-- WHEN вызов
-- THEN ошибка `custom-timeout` («aborted»), `spawn` не вызывается
+- GIVEN `runCustomCommand` with an already aborted signal
+- WHEN the call happens
+- THEN the error is `custom-timeout` ("aborted"), and `spawn` is not called
 
-#### Scenario: отмена пришла между спавном и навешиванием слушателя
+#### Scenario: The abort arrives between spawn and attaching the listener
 
-- GIVEN сигнал прерывается синхронно внутри `spawnImpl`
-- WHEN `wireRun` навешивает слушатель
-- THEN запуск прерывается, дочерний процесс получает `SIGKILL`, промис отклоняется
+- GIVEN the signal aborts synchronously inside `spawnImpl`
+- WHEN `wireRun` attaches the listener
+- THEN the start is aborted, the child process gets `SIGKILL`, and the promise rejects
 
-### Requirement: Завершение дочернего процесса по SIGKILL
+### Requirement: Child process killed with SIGKILL
 
-Если отмена приходит в окне между спавном и навешиванием слушателя, дочерний процесс MUST получать `SIGKILL`, а результат MUST NOT рапортовать успех или обычный таймаут.
+If the abort arrives in the window between spawn and attaching the listener, the child process MUST receive `SIGKILL`, and the result MUST NOT report success or a normal timeout.
 
-#### Scenario: отмена в момент запуска всё равно убивает процесс
+#### Scenario: An abort during the start still kills the process
 
-- GIVEN отмена пришла, когда дочерний процесс уже создаётся
-- WHEN custom-детектор запускает команду
-- THEN процесс получает `SIGKILL`, а результат — ошибка `custom-timeout` с сообщением
-  `custom-timeout: aborted`, не обычный тайм-аут.
+- GIVEN the abort arrived while the child process was already being created
+- WHEN the custom detector starts the command
+- THEN the process gets `SIGKILL`, and the result is a `custom-timeout` error with the
+  message `custom-timeout: aborted`, not a normal timeout.
 
-### Requirement: Детерминированная версия custom-детектора
+### Requirement: Deterministic custom detector version
 
-`Detector.version` custom-потока MUST вычисляться из материала, ключи
-которого упорядочены по UTF-16 code-unit (`compareStrings`/`sortedStrings`),
-и MUST NOT зависеть от локали хоста, версии ICU или переменных `LC_*`. Один
-и тот же конфиг MUST давать одну и ту же версию (и, следовательно, один и
-тот же ключ кэша и resume-отпечаток) на любой машине.
+The custom stream's `Detector.version` MUST be computed from material whose keys
+are ordered by UTF-16 code unit (`compareStrings`/`sortedStrings`), and MUST NOT
+depend on the host locale, the ICU version or `LC_*` variables. The same config
+MUST give the same version (and therefore the same cache key and resume fingerprint)
+on any machine.
 
-#### Scenario: не-ASCII ключи конфигурации
+#### Scenario: Non-ASCII configuration keys
 
-- GIVEN http-конфиг с `headersEnv` `{"ä": "A_KEY", "z": "Z_KEY"}`
-- WHEN вычисление `Detector.version`
-- THEN порядок ключей — `z` перед `ä` (code-unit) и хеш не меняется при
-  смене локали хоста.
+- GIVEN an http config with `headersEnv` `{"ä": "A_KEY", "z": "Z_KEY"}`
+- WHEN `Detector.version` is computed
+- THEN the key order is `z` before `ä` (code-unit), and the hash does not change
+  when the host locale changes.
 
-### Requirement: Освобождение тела HTTP-отказа
+### Requirement: Rejected HTTP responses release the body
 
-Custom HTTP-детектор SHALL отменить незачитанное response body при каждом отвергнутом HTTP-статусе, включая nonretryable ответ и последнюю retryable попытку. Ошибка отмены SHALL NOT раскрывать сообщения транспорта или заменять безопасный `custom-http-failed` код.
+The custom HTTP detector SHALL cancel an unread response body on every rejected HTTP status, including a nonretryable answer and the last retryable attempt. The cancel error SHALL NOT reveal transport messages or replace the safe `custom-http-failed` code.
 
-#### Scenario: Окончательный отказ с открытым телом
+#### Scenario: A final rejection with an open body
 
-- **WHEN** endpoint отвечает 403 или последним 429/5xx с незавершённым body
-- **THEN** body отменён до terminal-возврата custom-http-failed
+- **WHEN** the endpoint answers 403 or the last 429/5xx with an unfinished body
+- **THEN** the body is cancelled before the terminal custom-http-failed return
 
-### Requirement: Уникальные позиции повторённых HTTP-сущностей
+### Requirement: Unique positions for repeated HTTP entities
 
-Подтверждённая start/end позиция SHALL резервировать соответствующее verbatim совпадение для original. Последующая сущность без подходящей позиции SHALL выбирать первую свободную позицию того же original, включая свободные позиции до уже занятой.
+A confirmed start/end position SHALL reserve the matching verbatim occurrence for its original. A later entity without a suitable position SHALL take the first free position of the same original, including free positions before an already taken one.
 
-#### Scenario: Подтверждённое первое совпадение
+#### Scenario: The confirmed first occurrence
 
-- **WHEN** одинаковое имя встречается на двух строках, первый entity содержит корректные offsets, второй их не содержит
-- **THEN** findings занимают обе строки
+- **WHEN** the same name appears on two lines, the first entity carries correct offsets and the second carries none
+- **THEN** the findings take both lines
 
-#### Scenario: Позиции приходят не по порядку
+#### Scenario: Positions arrive out of order
 
-- **WHEN** первый entity подтверждает второе совпадение, а следующий не содержит offsets
-- **THEN** следующий entity занимает первое свободное совпадение
+- **WHEN** the first entity confirms the second occurrence, and the next entity carries no offsets
+- **THEN** the next entity takes the first free occurrence

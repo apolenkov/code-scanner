@@ -2,256 +2,265 @@
 
 ## Purpose
 
-Спека описывает доступность и тексты интерфейса дашборда: фокус, модальные окна, подписи, подсказки и тему. Выделена из `dashboard-history`; общие требования области — там.
+This spec covers the dashboard's accessibility and interface texts: focus, modals,
+labels, hints, and the theme. Split out of `dashboard-history`; the shared rules for
+this area live there.
 
 ## Requirements
 
-### Requirement: Честные подсказки дедлайна и пустого фильтра
+### Requirement: Honest deadline hints and an empty filter
 
-Превью дедлайна в форме нового скана MUST обновляться по ходу времени, пока
-дедлайн задан, и совпадать с временем, которое будет отправлено в запросе.
-Следующий дедлайн MUST быть тем же местным временем `HH:MM` следующего
-календарного дня, а не через 24 часа, включая дни перехода часов;
-несуществующее местное время MUST разрешаться вперёд, неоднозначное — в
-раннее вхождение, и превью MUST показывать фактическое время. Пустой
-результат фильтра по репозиторию MUST отличаться от пустой истории.
+The deadline preview in the new-scan form MUST update as time passes while
+the deadline is set, and match the time that will be sent in the request.
+The next deadline MUST be the same local `HH:MM` on the next calendar
+day, not 24 hours later, including clock-change days; a nonexistent local time MUST resolve
+forward, an ambiguous one to the earlier occurrence, and the preview MUST show the actual
+time. An empty result of the repository filter MUST look different from an empty history.
 
-#### Scenario: превью переходит на завтра
+#### Scenario: The preview rolls to tomorrow
 
-- GIVEN форма открыта в 06:58 с дедлайном 07:00
-- WHEN проходит время 07:00
-- THEN превью показывает «tomorrow 07:00».
+- GIVEN the form is open at 06:58 with a deadline of 07:00
+- WHEN the clock passes 07:00
+- THEN the preview shows "tomorrow 07:00".
 
-#### Scenario: переход на летнее время
+#### Scenario: The switch to daylight saving
 
-- GIVEN часовой пояс `America/New_York` и запрос 07:00 накануне 8 марта
-- WHEN вычисляется следующий дедлайн
-- THEN местное время результата 07:00.
+- GIVEN timezone `America/New_York` and a request at 07:00 on the day before March 8
+- WHEN the next deadline is computed
+- THEN the result's local time is 07:00.
 
-#### Scenario: фильтр без совпадений
+#### Scenario: A filter with no matches
 
-- GIVEN в истории есть сканы и задан фильтр `no-such-repo`
-- WHEN список пуст
-- THEN показано «No scans for this repo.» с кнопкой сброса, а не «No scans yet».
+- GIVEN history has scans and the filter `no-such-repo` is set
+- WHEN the list is empty
+- THEN it shows "No scans for this repo." with a reset button, not "No scans yet".
 
-### Requirement: Безопасные действия и доступность дашборда
+### Requirement: Safe actions and dashboard accessibility
 
-Каталог MUST показывать нативную справку для / и g с буквами n,f,k,d,s,i и флажок выключения
-символьных команд. Если localStorage доступен, настройка MUST сохраняться в браузере. Ошибка
-чтения или записи localStorage MUST NOT прерывать работу каталога или выбор темы; изменение
-настройки MUST действовать в текущем окне. Выключение MUST очищать незавершённый префикс, Escape
-MUST оставаться доступным.
+The catalog MUST show native help for / and g with the letters n, f, k, d, s, i and a checkbox
+to turn off letter commands. If localStorage is available, the setting MUST persist in the
+browser. A localStorage read or write error MUST NOT break the catalog or the theme choice; a
+setting change MUST take effect in the current window. Turning the commands off MUST clear a
+half-typed prefix, and Escape MUST stay available.
 
-#### Scenario: недоступное хранилище
+#### Scenario: Storage unavailable
 
-- GIVEN чтение или запись localStorage бросает исключение
-- WHEN пользователь открывает каталог или меняет настройку
-- THEN интерфейс остаётся работоспособным.
+- GIVEN reading or writing localStorage throws
+- WHEN the user opens the catalog or changes a setting
+- THEN the interface stays usable.
 
-### Requirement: Команды клавиатуры и составной ввод
+### Requirement: Keyboard commands and composed input
 
-Команды MUST NOT срабатывать при удержании ctrl/meta/alt, во время составного ввода, при фокусе в
-редактируемом элементе или внутри диалога. Группировка MUST переноситься без внутренней
-горизонтальной прокрутки при ширине 375 px. Кнопка Stop одна, в ленте; подтверждение inline (Stop
-/ Keep running) до запроса; отмена MUST NOT отправлять запрос. Модальное окно MUST делать фон
-inert и восстанавливать исходное состояние до возврата фокуса, не блокируя свой контейнер.
+Commands MUST NOT fire while ctrl/meta/alt is held, during composed input, with focus in an
+editable element, or inside a dialog. Grouping MUST fit without inner horizontal scrolling at
+375 px width. There is one Stop button, in the feed; confirmation is inline (Stop
+/ Keep running) before any request; cancelling MUST NOT send the request. A modal MUST make the
+background inert and restore its prior state before returning focus, without blocking its own container.
 
-#### Scenario: отмена остановки
+#### Scenario: Cancelling a stop
 
-- GIVEN активный скан
-- WHEN пользователь выбирает Keep running
-- THEN запрос не отправлен.
+- GIVEN an active scan
+- WHEN the user picks Keep running
+- THEN no request is sent.
 
-#### Scenario: закрытие модального окна
+#### Scenario: Closing the modal
 
-- GIVEN фон с исходными значениями inert
-- WHEN окно закрывается
-- THEN значения восстановлены до возврата фокуса на открывший элемент.
+- GIVEN a background with inert and its original values
+- WHEN the modal closes
+- THEN the values are restored before focus returns to the opening element.
 
-### Requirement: Единственный h1 на странице скана
+### Requirement: One h1 on the scan page
 
-Страница скана MUST содержать ровно один h1 при загрузке, ошибке, отсутствии скана и успешном
-получении данных.
+The scan page MUST contain exactly one h1 while loading, on error, when the scan is missing, and
+after a successful fetch.
 
-#### Scenario: на странице скана один h1 в любом состоянии
+#### Scenario: The scan page has one h1 in every state
 
-- WHEN страница скана загружается, получила данные, получила ошибку или не нашла скан
-- THEN на странице ровно один h1.
+- WHEN the scan page is loading, has data, has an error, or finds no scan
+- THEN the page has exactly one h1.
 
-### Requirement: Удержание фокуса на границе модального окна
+### Requirement: Focus stays inside the modal border
 
-Модальное окно дашборда MUST удерживать переходы Tab и Shift+Tab внутри
-диалога, в том числе когда клик по фону передал фокус самому контейнеру
-с `tabindex=-1`. В этом состоянии Tab MUST переводить фокус на первый
-доступный элемент, Shift+Tab — на последний. При отсутствии таких элементов
-переход MUST быть отменён. Исходное поведение Escape, блокировки фона
-и возврата фокуса MUST сохраняться.
+The dashboard's modal MUST keep Tab and Shift+Tab moves inside
+the dialog, including when a background click moved focus to the
+container itself with `tabindex=-1`. In that state Tab MUST move
+focus to the first available element, Shift+Tab to the last. When no such
+elements exist, the move MUST be prevented. The existing Escape behavior, background
+inertness, and focus return MUST stay.
 
-#### Scenario: переход с контейнера после клика по фону
+#### Scenario: Tabbing from the container after a background click
 
-- GIVEN открытый диалог добавления потока, заблокированный фон и фокус на самом контейнере после клика по фону
-- WHEN пользователь нажимает Shift+Tab или Tab
-- THEN фокус переходит соответственно на последний или первый доступный элемент диалога и не покидает его.
+- GIVEN an open add-stream dialog, an inert background, and focus on the container itself after a background click
+- WHEN the user presses Shift+Tab or Tab
+- THEN focus moves to the dialog's last or first available element respectively and does not leave it.
 
-### Requirement: Перенос полного заголовка модального окна
+### Requirement: The full modal title wraps
 
-Общий контейнер модального окна дашборда MUST разрешать нативный перенос
-непрерывных слов во вложенном заголовке при ширине окна 375 px.
-Полный текст заголовка MUST оставаться читаемым в пределах карточки
-в обеих темах без обрезки или многоточия. Доступное имя диалога,
-переходы Tab и Shift+Tab, блокировка фона, закрытие и возврат фокуса MUST
-сохраняться.
+The shared modal container of the dashboard MUST allow native wrapping of
+unbroken words in the nested title at a window width of 375 px.
+The full title text MUST stay readable inside the card
+in both themes without clipping or an ellipsis. The dialog's accessible name,
+Tab and Shift+Tab moves, background inertness, closing, and focus return MUST
+stay.
 
-#### Scenario: длинное имя репозитория в диалоге
+#### Scenario: A long repository name in the dialog
 
-- GIVEN скан с непрерывным именем репозитория длиной 180 символов и окно 375 px
-- WHEN пользователь открывает диалог добавления потока в любой теме
-- THEN полный заголовок переносится внутри карточки, элементы управления доступны, поведение фокуса и закрытия сохраняется.
+- GIVEN a scan with an unbroken 180-character repository name and a 375 px window
+- WHEN the user opens the add-stream dialog in either theme
+- THEN the full title wraps inside the card, the controls are reachable, and the focus and close behavior is kept.
 
-### Requirement: Грамматическая форма доли отмеченных файлов
+### Requirement: The flagged-file ratio reads grammatically
 
-Доля отмеченных файлов в истории и заголовке скана MUST использовать «file»
-при общем числе файлов 1 и «files» при числе 0 или больше 1.
+The flagged-file ratio in history and in the scan header MUST use "file"
+at a total of 1 file and "files" at 0 or more than 1.
 
-#### Scenario: Один файл в скане
+#### Scenario: One file in the scan
 
-- GIVEN скан с одним файлом
-- WHEN показана доля отмеченных файлов
-- THEN подпись имеет вид «1/1 file flagged» или «0/1 file flagged».
+- GIVEN a scan with one file
+- WHEN the flagged-file ratio is shown
+- THEN the label reads "1/1 file flagged" or "0/1 file flagged".
 
-### Requirement: Ссылка New scan в шапке остаётся в одну строку
+### Requirement: The New scan header link stays on one line
 
-Ссылка «New scan» в шапке дашборда MUST оставаться в одну строку и MUST NOT сжиматься при ширине окна 375 px.
+The "New scan" link in the dashboard header MUST stay on one line and MUST NOT shrink at a window width of 375 px.
 
-#### Scenario: Узкое окно
+#### Scenario: A narrow window
 
-- GIVEN окно 375 px
-- WHEN показана шапка дашборда
-- THEN подпись «New scan» занимает одну строку, шапка при нехватке места переносится во второй ряд и не шире окна.
+- GIVEN a 375 px window
+- WHEN the dashboard header is shown
+- THEN the "New scan" label takes one line, and the header, when short on room, wraps to a second row and stays no wider than the window.
 
-### Requirement: Грамматическая форма количественных подписей дашборда
+### Requirement: Quantitative dashboard labels read grammatically
 
-Прогресс дашборда MUST использовать «file» при общем числе файлов 1
-и «files» при числе 0 или больше 1. Форма MUST зависеть от общего числа,
-а не от числа обработанных файлов. Предупреждение об исключённых устаревших
-находках MUST использовать «stale finding» при числе 1 и «stale findings»
-при большем числе; при нуле предупреждение MUST оставаться скрытым.
-Числа, проценты, состояние скана и значения progressbar MUST сохраняться.
+The dashboard progress MUST use "file" at a total of 1 file and "files"
+at 0 or more than 1. The form MUST depend on the total, not on the
+number of processed files. The warning about excluded stale findings MUST
+use "stale finding" at 1 and "stale findings" at a larger count; at zero
+the warning MUST stay hidden. Numbers, percents, the scan state, and the
+progressbar values MUST stay.
 
-#### Scenario: Прогресс с единственным файлом
+#### Scenario: Progress with a single file
 
-- GIVEN прогресс 0/0, 0/1, 1/1 или 1/2
-- WHEN показана шкала прогресса
-- THEN подписи соответственно содержат «0 files», «1 file», «1 file», «2 files», проценты и значения progressbar не меняются.
+- GIVEN progress 0/0, 0/1, 1/1, or 1/2
+- WHEN the progress meter is shown
+- THEN the labels read "0 files", "1 file", "1 file", "2 files" respectively, and the percents and progressbar values do not change.
 
-#### Scenario: Исключённые устаревшие находки
+#### Scenario: Excluded stale findings
 
-- GIVEN 0, 1 или 2 исключённые устаревшие находки
-- WHEN показан заголовок скана
-- THEN при нуле сообщения нет, при одном показано «1 stale finding excluded», при двух — «2 stale findings excluded».
+- GIVEN 0, 1, or 2 excluded stale findings
+- WHEN the scan header is shown
+- THEN at zero there is no message, at one it shows "1 stale finding excluded", at two "2 stale findings excluded".
 
-### Requirement: Форма запуска без повтора подписи Pi
+### Requirement: A launch form without a repeated Pi label
 
-Группа полей Pi в форме нового скана MUST иметь доступное имя «Pi review» и MUST NOT показывать рядом с подписью «Pi review mode» второй такой же заголовок. Подписи потоков MUST занимать не менее 24 px по высоте.
+The Pi field group in the new-scan form MUST have the accessible name "Pi review" and MUST NOT
+show a second such heading next to the "Pi review mode" label. Stream labels MUST take at least 24 px
+of height.
 
-#### Scenario: Форма нового скана
+#### Scenario: The New scan form
 
-- GIVEN открыта форма нового скана
-- WHEN показан блок Pi
-- THEN заголовок группы доступен вспомогательным технологиям, но визуально скрыт, видна только подпись «Pi review mode».
+- GIVEN the new-scan form is open
+- WHEN the Pi block is shown
+- THEN the group heading is available to assistive technology but visually hidden, and only the "Pi review mode" label is visible.
 
-### Requirement: Граница окна добавления потока
+### Requirement: The Add stream dialog stands apart
 
-Карточка окна Add stream MUST отделяться от страницы границей цвета control и тенью, чтобы быть различимой в светлой теме.
+The Add stream card MUST separate from the page with a control-colored border and a shadow, so it
+stays distinguishable in the light theme.
 
-#### Scenario: Светлая тема
+#### Scenario: The light theme
 
-- GIVEN открыто окно Add stream
-- WHEN оно показано на странице
-- THEN карточка имеет границу control и тень.
+- GIVEN the Add stream dialog is open
+- WHEN it shows on the page
+- THEN the card has a control border and a shadow.
 
-### Requirement: Навигация, тема и даты
+### Requirement: Navigation, theme, and dates
 
-Шапка MUST содержать `<nav aria-label="Main">` со ссылками Projects ·
-History · New scan и `aria-current` на активном разделе; общий обработчик
-MUST пропускать meta/ctrl/shift/alt и не-левую кнопку (Cmd+клик открывает
-вкладку). Тема MUST переключаться одной кнопкой-циклом
-`aria-label="Theme: system"`. Даты MUST форматироваться
-`Intl.DateTimeFormat("en-GB")`. Строки истории и шапка скана MUST
-показывать путь с кнопкой копирования, тихой при отсутствии clipboard.
+The header MUST contain `<nav aria-label="Main">` with links Projects ·
+History · New scan and `aria-current` on the active section; a shared handler
+MUST skip meta/ctrl/shift/alt and non-left buttons (Cmd+click opens
+a tab). The theme MUST switch with one cycling button
+`aria-label="Theme: system"`. Dates MUST be formatted with
+`Intl.DateTimeFormat("en-GB")`. History rows and the scan header MUST
+show the path with a copy button that stays quiet when the clipboard is missing.
 
-#### Scenario: Cmd+клик не перехватывается
+#### Scenario: Cmd+click is not hijacked
 
-- GIVEN история сканов
-- WHEN Cmd+клик по «New scan»
-- THEN приложение не делает собственного перехода (нет pushState).
+- GIVEN the scan history
+- WHEN Cmd+click lands on "New scan"
+- THEN the app does no navigation of its own (no pushState).
 
-### Requirement: Системная тема по умолчанию и сохранение выбора
+### Requirement: System theme by default, choice persisted
 
-Дашборд MUST по умолчанию использовать системную тему (`prefers-color-scheme`).
-Ручной выбор темы (`light` или `dark`) MUST сохраняться в `localStorage` при
-доступности хранилища и восстанавливаться при повторном открытии.
+The dashboard MUST use the system theme (`prefers-color-scheme`) by default.
+A manual theme choice (`light` or `dark`) MUST be saved to `localStorage` when the
+storage is available and restored on the next open.
 
-#### Scenario: Системная тема и сохранение ручного выбора
+#### Scenario: The system theme and a saved manual choice
 
-- GIVEN чистый `localStorage` и активный дашборд
-- WHEN пользователь открывает страницу и затем переключает тему на `dark`
-- THEN до переключения используется системная тема (`prefers-color-scheme`), а после переключения выбор сохраняется в `localStorage` и восстанавливается при повторном открытии.
+- GIVEN a clean `localStorage` and a live dashboard
+- WHEN the user opens the page and then switches the theme to `dark`
+- THEN before the switch the system theme (`prefers-color-scheme`) applies, and after it the choice is saved in `localStorage` and restored on reopen.
 
-### Requirement: Понятный отказ занятого слота
+### Requirement: A busy slot refuses clearly
 
-Отказ `scan-already-running` у возобновления и дозапуска потока MUST
-показываться текстом «Another scan is running. Wait for it to finish
-or open it» со ссылкой на активный скан из `GET /api/queue`; в очередь
-такие запросы MUST NOT попадать.
+A `scan-already-running` refusal for a resume or a stream follow-up MUST
+show the text "Another scan is running. Wait for it to finish
+or open it" with a link to the active scan from `GET /api/queue`; such
+requests MUST NOT enter the queue.
 
-#### Scenario: возобновление при занятом слоте
+#### Scenario: Resume on a busy slot
 
-- GIVEN слот занят и запрошено возобновление
-- WHEN сервер отвечает `409 scan-already-running`
-- THEN форма показывает понятный текст со ссылкой на активный скан.
+- GIVEN the slot is busy and a resume was requested
+- WHEN the server answers `409 scan-already-running`
+- THEN the form shows the clear text with a link to the active scan.
 
-### Requirement: Клавиатурная доступность сворачиваемых секций диалога
+### Requirement: Collapsible dialog sections work by keyboard
 
-Диалог MUST включать первый нативный summary в последовательность Tab. Содержимое закрытого details MUST NOT получать фокус, кроме его собственного первого summary. После раскрытия controls MUST становиться доступны в обоих направлениях Tab. Начальный фокус MUST соблюдать те же правила видимости.
+The dialog MUST include the first native summary in the Tab order. The content of a closed
+details MUST NOT take focus, except its own first summary. After opening, its controls MUST become
+reachable in both Tab directions. The initial focus MUST follow the same visibility rules.
 
-#### Scenario: Закрытая секция
+#### Scenario: A closed section
 
-- GIVEN диалог содержит закрытый details с summary и кнопкой внутри
-- WHEN оператор проходит Tab и Shift+Tab между соседними действиями
-- THEN summary получает фокус
-- AND скрытая кнопка не участвует в переходе.
+- GIVEN a dialog contains a closed details with a summary and a button inside
+- WHEN the operator walks Tab and Shift+Tab between neighboring actions
+- THEN the summary takes focus
+- AND the hidden button takes no part in the walk.
 
-#### Scenario: Раскрытая секция
+#### Scenario: An open section
 
-- GIVEN оператор раскрывает details в диалоге
-- WHEN оператор продолжает переходы Tab
-- THEN внутренние действия доступны в порядке документа.
+- GIVEN the operator opens a details in the dialog
+- WHEN the operator continues the Tab walk
+- THEN the inner actions are reachable in document order.
 
-### Requirement: Предупреждение о правах кэша в UI
+### Requirement: A cache-permission warning in the UI
 
-UI MUST выводить при пропущенном chmod безопасное предупреждение в stderr и как boolean cachePermissionsWarning в деталях скана. Дашборд MUST показывать polite status после заголовка только при true. Пути, raw message и значения MUST NOT сохраняться. Проверенный маркер MUST переживать finish/resume и рестарт; диагностическая запись MUST оставаться нефатальной и fenced.
+The UI MUST emit, on a skipped chmod, a safe warning to stderr and as boolean cachePermissionsWarning
+in the scan details. The dashboard MUST show a polite status after the heading only when true.
+Paths, the raw message, and values MUST NOT be stored. The checked marker MUST survive
+finish/resume and restart; the diagnostic write MUST stay non-fatal and fenced.
 
-#### Scenario: chmod отказал
+#### Scenario: chmod refused
 
-- GIVEN UI скан использует findings cache
-- WHEN chmod возвращает EPERM либо EACCES
-- THEN flush продолжается, фиксированный notice виден в stderr и UI; после открытия истории маркер сохранён, raw path отсутствует.
+- GIVEN a UI scan uses the findings cache
+- WHEN chmod returns EPERM or EACCES
+- THEN the flush continues, a fixed notice appears in stderr and the UI; after opening history the marker is kept and no raw path appears.
 
-#### Scenario: нормальный кэш или старая история
+#### Scenario: A normal cache or old history
 
-- GIVEN chmod успешен либо детали скана не имеют true marker
-- WHEN дашборд отображает скан
-- THEN notice отсутствует; EIO остаётся прежней ошибкой, а не предупреждением.
+- GIVEN chmod succeeds or the scan details carry no true marker
+- WHEN the dashboard shows the scan
+- THEN there is no notice; EIO stays the old error, not a warning.
 
-#### Scenario: повторные flush и отказ диагностики
+#### Scenario: Repeated flushes and a failed diagnostics write
 
-- GIVEN кэш находок использует каталог, chmod которого пропущен
-- WHEN повторяются flush либо запись маркера не удалась
-- THEN за один UI run выдаётся один notice: `Cache directory permissions could not be restricted to 0700. Check the cache directory permissions.`; отсутствие записи маркера не ломает flush, stale owner не пишет.
+- GIVEN the findings cache uses a directory whose chmod was skipped
+- WHEN flushes repeat or the marker write fails
+- THEN one UI run emits one notice: `Cache directory permissions could not be restricted to 0700. Check the cache directory permissions.`; a missing marker write does not break the flush, and a stale owner does not write.
 
-#### Scenario: возобновление и замена summary
+#### Scenario: Resume and summary replacement
 
-- GIVEN история содержит true маркер и предыдущие счётчики
-- WHEN скан возобновляется или завершается
-- THEN сохраняется только отдельно проверенный boolean; устаревшие терминальные поля очищаются при resume, произвольный текст вместо маркера не переносится.
+- GIVEN history holds a true marker and earlier counters
+- WHEN the scan resumes or finishes
+- THEN only the separately checked boolean survives; stale terminal fields are cleared on resume, and arbitrary text in place of the marker is not carried over.

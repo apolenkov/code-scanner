@@ -2,28 +2,31 @@
 
 ## Purpose
 
-Спека описывает показ значения в строке Found по маске выдержки: ширину видимых краёв маски и отказ от поиска значения для маски без краёв. Выделена из `dashboard-history-context`; общие требования области — там.
+This spec covers showing the value in the "Found" line through the excerpt mask:
+the width of the visible mask edges and refusing to search for the value when the
+mask has no edges. Split out of `dashboard-history-context`; the shared rules for
+this area live there.
 
 ## Requirements
 
-### Requirement: Определение ширины краёв маски по выдержке
+### Requirement: Derive the mask edge width from the excerpt
 
-Клиентский поиск окна значения (требование "Состояния строки Found и окна контекста") MUST определять число видимых краев по самой выдержке, а не по константе: маска `x…y [N]` несет по одному символу с каждого края, маска `xy…zw [N]` по два, счет по code points. Остальные правила прежние: ровно одно совпадение в строках спана, значения до 8 символов скрыты полностью.
+The client-side search for the value window (the "States of the Found line and the context window" requirement) MUST derive the number of visible edges from the excerpt itself, not from a constant: the mask `x…y [N]` carries one character per edge, `xy…zw [N]` carries two, counted in code points. The other rules stay as before: exactly one match in the span lines, and values of up to 8 characters stay fully hidden.
 
-#### Scenario: край в один символ
+#### Scenario: One-character edge
 
-- GIVEN находка с маской `a…i [9]` и загруженное окно, где строка находки
-  содержит ровно одно окно из 9 code points, начинающееся с `a` и заканчивающееся `i`
-- WHEN окно загружено
-- THEN в строке "Found" показано само значение, как при двух краях.
+- GIVEN a finding with the mask `a…i [9]` and a loaded window where the finding line
+  contains exactly one run of 9 code points starting with `a` and ending with `i`
+- WHEN the window is loaded
+- THEN the "Found" line shows the value itself, as it does with two edges.
 
-### Requirement: Маска без краёв не ищет значение
+### Requirement: A mask without edges does not search for the value
 
-Маска без краев (`… [N]`, ширина 0 по `--mask-edge`) MUST NOT давать окно: пустые края подошли бы к любому окну той же длины в строке. Для такой маски в строке "Found" MUST остаться маска, а значение MUST NOT показываться.
+A mask without edges (`… [N]`, width 0 under `--mask-edge`) MUST NOT open the window: empty edges would match any run of the same length in the line. For such a mask the "Found" line MUST keep the mask and MUST NOT show the value.
 
-#### Scenario: маска без краев не ищет значение
+#### Scenario: A mask without edges does not search for the value
 
-- GIVEN находка с маской `… [24]` и загруженное окно, где строка находки
-  содержит 24 code points
-- WHEN окно загружено
-- THEN в строке "Found" остается маска, значения в строке нет.
+- GIVEN a finding with the mask `… [24]` and a loaded window where the finding line
+  contains 24 code points
+- WHEN the window is loaded
+- THEN the "Found" line keeps the mask and the value does not appear in it.

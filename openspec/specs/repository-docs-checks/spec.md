@@ -2,129 +2,159 @@
 
 ## Purpose
 
-Спека описывает проверки документации и публичных текстов: английский слой `docs/en/`, наличие браузера перед отрисовкой диаграмм, запрет внутренних кодов и ссылок на закрытые планы в публичных текстах и проверку ссылок и якорей Markdown через lychee.
+This spec describes the checks over documentation and public texts: the English documentation layer, browser presence before diagram rendering, the ban on internal codes and links to closed plans in public texts, and the lychee check of Markdown links and anchors.
 
 ## Requirements
 
-### Requirement: Проверка наличия браузера перед отрисовкой
+### Requirement: Browser presence check before rendering
 
-Команда `pnpm docs:diagrams` MUST до отрисовки проверить, что по пути браузера, который выберет puppeteer, лежит файл (каталог не подходит). Если файла нет, команда MUST завершиться кодом 1 и вывести путь, который искала, имя переменной `PUPPETEER_EXECUTABLE_PATH` и команду установки браузера (`pnpm exec puppeteer browsers install chrome-headless-shell`), если эта переменная не задана или снята.
+The `pnpm docs:diagrams` command MUST, before rendering, check that the browser path puppeteer
+will pick is a file (a directory does not count). If the file is missing, the command MUST exit
+with code 1 and print the path it looked for, the variable name `PUPPETEER_EXECUTABLE_PATH` and the
+browser install command (`pnpm exec puppeteer browsers install chrome-headless-shell`) when this
+variable is unset or unset itself.
 
-#### Scenario: браузера нет
+#### Scenario: no browser
 
-- **WHEN** puppeteer указывает на несуществующий файл браузера
-- **THEN** команда завершается кодом 1 и выводит этот путь, команду установки и `PUPPETEER_EXECUTABLE_PATH`, а mermaid-cli не запускается
+- **WHEN** puppeteer points at a browser file that does not exist
+- **THEN** the command ends with code 1 and prints that path, the install command and `PUPPETEER_EXECUTABLE_PATH`, and mermaid-cli is not started
 
-#### Scenario: браузер есть
+#### Scenario: the browser exists
 
-- **WHEN** файл браузера существует
-- **THEN** mermaid-cli отрисовывает `docs/architecture/architecture.md` и команда завершается кодом 0
+- **WHEN** the browser file exists
+- **THEN** mermaid-cli renders `docs/architecture/architecture.md` and the command ends with code 0
 
-### Requirement: Переменная PUPPETEER_EXECUTABLE_PATH не указывает на файл
+### Requirement: PUPPETEER_EXECUTABLE_PATH does not point at a file
 
-Если `PUPPETEER_EXECUTABLE_PATH` задана и не указывает на файл, сообщение MUST назвать причиной переменную и предложить исправить путь или снять переменную; команду установки оно MAY назвать только как действие после того, как переменная снята.
+When `PUPPETEER_EXECUTABLE_PATH` is set and does not point at a file, the message MUST name the
+variable as the reason and offer to fix the path or unset the variable; it MAY name the install
+command only as an action to take after the variable is unset.
 
-#### Scenario: переменная указывает не на файл
+#### Scenario: the variable does not point at a file
 
-- **WHEN** `PUPPETEER_EXECUTABLE_PATH` задана и указывает на каталог или на несуществующий путь
-- **THEN** команда и ключ `--check` завершаются кодом 1, сообщение называет эту переменную причиной и предлагает исправить путь или снять переменную; команда установки названа только как действие после этого
+- **WHEN** `PUPPETEER_EXECUTABLE_PATH` is set and points at a directory or a missing path
+- **THEN** the command and the `--check` flag end with code 1, the message names this variable as the reason and offers to fix the path or unset the variable; the install command is named only as an action after that
 
-### Requirement: Проверка --check без отрисовки и в pre-push
+### Requirement: The --check run without rendering and in pre-push
 
-Ключ `--check` MUST выполнять только эту проверку без отрисовки. Pre-push MUST вызывать проверку с ключом `--check` до долгих проверок.
+The `--check` flag MUST run only this check without rendering. Pre-push MUST call the check with
+the `--check` flag before the long checks.
 
-#### Scenario: только проверка
+#### Scenario: check only
 
-- **WHEN** команда запущена с ключом `--check` и браузер есть
-- **THEN** она завершается кодом 0 и ничего не рисует
+- **WHEN** the command runs with the `--check` flag and the browser exists
+- **THEN** it ends with code 0 and draws nothing
 
-### Requirement: Ошибка отрисовки диаграмм и временный каталог
+### Requirement: Diagram rendering errors and the temporary directory
 
-Если отрисовка завершилась ошибкой, команда MUST вывести текст ошибки mermaid-cli без кадров трассировки браузера, с префиксом `docs:diagrams:` в первой строке, и завершиться кодом 1. Каталог с результатом отрисовки MUST удаляться после запуска. Потребитель требования: участник проекта, который запускает pre-push на новой машине.
+If rendering fails, the command MUST print the mermaid-cli error text without browser stack
+frames, with a `docs:diagrams:` prefix on the first line, and exit with code 1. The directory with
+the rendering result MUST be deleted after the run. Consumer of the requirement: a project
+contributor who runs pre-push on a fresh machine.
 
-#### Scenario: ошибка в диаграмме
+#### Scenario: an error in a diagram
 
-- **WHEN** в `docs/architecture/architecture.md` есть диаграмма с синтаксической ошибкой
-- **THEN** команда выводит текст ошибки без кадров трассировки, первая строка начинается с `docs:diagrams:`, код выхода 1
+- **WHEN** `docs/architecture/architecture.md` contains a diagram with a syntax error
+- **THEN** the command prints the error text without stack frames, the first line starts with `docs:diagrams:`, exit code 1
 
-#### Scenario: временный каталог
+#### Scenario: the temporary directory
 
-- **WHEN** отрисовка завершилась успехом или ошибкой
-- **THEN** каталог с результатом удален
+- **WHEN** rendering finished with success or failure
+- **THEN** the result directory is deleted
 
-### Requirement: Публичные тексты без внутренних кодов и ссылок на закрытые планы
+### Requirement: Public texts without internal codes or links to closed plans
 
-Тест `tools/repository/internal-ids.test.ts` MUST завершаться ошибкой с путем и номером строки, если отслеживаемый файл кода (`.ts`, `.tsx`, `.mjs`) или пользовательский документ (`README*.md`, `ONBOARDING.md`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/*.md`, `docs/en/*.md`, `readme.md` в `apps/*` и `packages/*`) содержит ссылку на план в любом регистре (`plan C6`, `plan §P6`, `audit plan`), код этапа как отдельное слово (C2 до C19, P1 до P9, T10 до T19) или слово MR.
+The test `tools/repository/internal-ids.test.ts` MUST fail with a path and a line number when a
+tracked code file (`.ts`, `.tsx`, `.mjs`) or a user-facing document (`README*.md`, `ONBOARDING.md`,
+`CONTRIBUTING.md`, `SECURITY.md`, `docs/*.md`, `docs/en/*.md`, `readme.md` in `apps/*` and
+`packages/*`) contains a plan reference in any case (`plan C6`, `plan §P6`, `audit plan`), a stage
+code as a standalone word (C2 to C19, P1 to P9, T10 to T19) or the word MR.
 
-#### Scenario: ссылка на план в комментарии
+#### Scenario: a plan reference in a comment
 
-- **WHEN** комментарий в `.ts` файле содержит `plan C6`
-- **THEN** тест сообщает путь, строку и найденное слово и завершается ошибкой
+- **WHEN** a comment in a `.ts` file contains `plan C6`
+- **THEN** the test reports the path, the line and the matched word and fails
 
-#### Scenario: код этапа в документе
+#### Scenario: a stage code in a document
 
-- **WHEN** `docs/architecture/architecture.md` содержит слово C8
-- **THEN** тест завершается ошибкой
+- **WHEN** `docs/architecture/architecture.md` contains the word C8
+- **THEN** the test fails
 
-### Requirement: Исключения и управляющие символы в публичных текстах
+### Requirement: Exceptions and control characters in public texts
 
-Тест `tools/repository/internal-ids.test.ts` MUST пропускать записи решений и данные: `docs/adr`, `docs/evidence`, `openspec/`, файлы `*.fixture.ts` и сам тест. Коды C0 и C1 (управляющие символы) MUST NOT считаться нарушением. Потребитель требования: участник проекта, открывающий PR.
+The test `tools/repository/internal-ids.test.ts` MUST skip decision records and data: `docs/adr`,
+`docs/evidence`, `openspec/`, `*.fixture.ts` files and the test itself. The codes C0 and C1 (control
+characters) MUST NOT count as a violation. Consumer of the requirement: a project contributor
+opening a PR.
 
-#### Scenario: запись решения
+#### Scenario: a decision record
 
-- **WHEN** ADR в `docs/adr` содержит слово C8
-- **THEN** тест не сообщает нарушения
+- **WHEN** an ADR in `docs/adr` contains the word C8
+- **THEN** the test reports no violation
 
-#### Scenario: управляющие символы
+#### Scenario: control characters
 
-- **WHEN** комментарий описывает управляющие символы C0 и C1
-- **THEN** тест не сообщает нарушения
+- **WHEN** a comment describes the control characters C0 and C1
+- **THEN** the test reports no violation
 
-### Requirement: Ссылки и якоря в Markdown проверяет lychee
+### Requirement: lychee checks Markdown links and anchors
 
-Проверка ссылок между файлами и якорей заголовков в Markdown MUST выполняться командой `pnpm docs:links` (lychee с `include_fragments = "full"`, без сети) в CI и в pre-push. Репозиторий MUST NOT содержать собственного разборщика Markdown-ссылок, который только проверяет, что цель или якорь ссылки существует. Проверки, которым нужно больше, чем существование цели (например, альтернативный текст и вес картинок README), остаются. Потребитель требования: участник проекта, который правит документы.
+The check of cross-file links and heading anchors in Markdown MUST run via `pnpm docs:links`
+(lychee with `include_fragments = "full"`, offline) in CI and in pre-push. The repository MUST NOT
+keep its own Markdown link parser that only checks that a link's target or anchor exists. Checks
+that need more than target existence (for example README image alt text and weight) stay. Consumer
+of the requirement: a project contributor editing documents.
 
-#### Scenario: ссылка на несуществующий файл
+#### Scenario: a link to a missing file
 
-- **WHEN** документ ссылается на файл, которого нет
-- **THEN** `pnpm docs:links` завершается ошибкой и называет файл и строку
+- **WHEN** a document links to a file that does not exist
+- **THEN** `pnpm docs:links` fails and names the file and the line
 
-#### Scenario: ссылка на несуществующий якорь
+#### Scenario: a link to a missing anchor
 
-- **WHEN** документ ссылается на заголовок, которого нет в существующем файле
-- **THEN** `pnpm docs:links` завершается ошибкой и называет якорь
+- **WHEN** a document links to a heading that is not in an existing file
+- **THEN** `pnpm docs:links` fails and names the anchor
 
-### Requirement: Слой документации на английском
+### Requirement: English documentation layer
 
-Каталог `docs/en/` MUST содержать английские документы `README.md` (указатель), `usage.md`, `architecture.md`, `security.md` и `decisions.md`. Каждый из них MUST ссылаться на русский источник, который остается нормативным.
+Project documentation is English prose: `README.md` is the English front door, `README.ru.md` is
+its Russian copy, and every Russian document lives as a `*.ru.md` copy next to its English
+original. The directory `docs/en/` MUST contain the English documents `README.md` (an index),
+`usage.md`, `architecture.md`, `security.md` and `decisions.md`, each linking the main document it
+condenses.
 
-#### Scenario: читатель без русского языка
+#### Scenario: a reader without Russian
 
-- WHEN читатель открывает `docs/en/README.md`
-- THEN он видит перечень английских документов и для каждого путь русского источника.
+- WHEN a reader opens `docs/en/README.md`
+- THEN they see the list of English documents and, for each, the path of its main source.
 
-### Requirement: Язык английских документов
+### Requirement: Language of project documents
 
-`pnpm lang:check` MUST считать ошибкой кириллицу в `docs/en/**/*.md`, включая подкаталоги, вне блоков и фрагментов кода и MUST NOT требовать от этих файлов русской прозы. `pnpm docs:stale` MUST просматривать `docs/en/`.
+`pnpm lang:check` MUST fail on Cyrillic in production code outside the whitelisted detection-domain
+data files and fixtures, and on Russian prose in docs (`*.md` in `docs/`, `openspec/`, `.github/`,
+the root and the `apps/`/`packages/` readmes) except `*.ru.md` copies and `docs/en/` (checked by
+tools/docs/docs-en.ts). The `NOT_TRANSLATED` list in tools/docs/lang-check.ts only shrinks: a
+listed path already English fails the check until removed. `pnpm docs:stale` MUST scan `docs/en/`.
 
-#### Scenario: кириллица в английском документе
+#### Scenario: Cyrillic in an English document
 
-- GIVEN в `docs/en/usage.md` вне блока кода появилось русское слово
-- WHEN запущен `pnpm lang:check`
-- THEN проверка завершается ошибкой с путем и номером строки.
+- GIVEN a Russian word appeared in `docs/en/usage.md` outside a code block
+- WHEN `pnpm lang:check` runs
+- THEN the check fails with the path and the line number.
 
-### Requirement: Полнота английского слоя
+### Requirement: Completeness of the English layer
 
-Проверка `tools/docs/docs-en.ts` в `pnpm repo:lint` MUST завершаться ошибкой, если `docs/en/decisions.md` не называет файл из `docs/adr/` или `docs/en/usage.md` не называет флаг текста справки CLI.
+The check `tools/docs/docs-en.ts` in `pnpm repo:lint` MUST fail when `docs/en/decisions.md` does
+not name a file from `docs/adr/` or `docs/en/usage.md` does not name a flag of the CLI help text.
 
-#### Scenario: новое решение без строки в перечне
+#### Scenario: a new decision with no line in the index
 
-- GIVEN в `docs/adr/` добавлен файл `9999-example.md`, а `docs/en/decisions.md` его не называет
-- WHEN запущен `pnpm repo:lint`
-- THEN проверка `tools/docs/docs-en.ts` завершается ошибкой с именем файла.
+- GIVEN `docs/adr/` gained the file `9999-example.md` and `docs/en/decisions.md` does not name it
+- WHEN `pnpm repo:lint` runs
+- THEN the check `tools/docs/docs-en.ts` fails with the file name.
 
-#### Scenario: новый флаг без описания
+#### Scenario: a new flag with no description
 
-- GIVEN в тексте справки CLI появился флаг `--example`, а `docs/en/usage.md` его не называет
-- WHEN запущен `pnpm repo:lint`
-- THEN проверка `tools/docs/docs-en.ts` завершается ошибкой с именем флага.
+- GIVEN the CLI help text gained the flag `--example` and `docs/en/usage.md` does not name it
+- WHEN `pnpm repo:lint` runs
+- THEN the check `tools/docs/docs-en.ts` fails with the flag name.

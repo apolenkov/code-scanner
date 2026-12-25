@@ -2,112 +2,113 @@
 
 ## Purpose
 
-Спека описывает файл `.env` рабочего каталога: доверие, ограниченное чтение и запрет прокси-хинтов. Выделена из `cli-contract`; общие требования области — там.
+This spec describes the working directory's `.env` file: trust, bounded reading and the ban on proxy hints. It was split out of `cli-contract`; the shared requirements for the area live there.
 
 ## Requirements
 
-### Requirement: Доверие к `.env` в рабочем каталоге
+### Requirement: Trust in the working directory's `.env`
 
-`.env` из текущего каталога MAY загружаться до разбора аргументов, но ключи, управляющие
-поведением инструмента или среды выполнения (`CODESCAN_*`, `CODE_SCANNER_*`,
-`PI_CODING_AGENT_DIR`, `NO_PROXY`/`no_proxy` и остальные прокси-переменные `HTTP_PROXY`,
-`HTTPS_PROXY`, `ALL_PROXY`, каталог временных файлов `TMPDIR`/`TMP`/`TEMP`), MUST игнорироваться
-из файла с stderr-предупреждением: каталог может быть чужим репозиторием.
+The `.env` of the current directory MAY be loaded before argument parsing, but keys that control
+tool behavior or the runtime environment (`CODESCAN_*`, `CODE_SCANNER_*`,
+`PI_CODING_AGENT_DIR`, `NO_PROXY`/`no_proxy` and the other proxy variables `HTTP_PROXY`,
+`HTTPS_PROXY`, `ALL_PROXY`, the temporary-file directory `TMPDIR`/`TMP`/`TEMP`) MUST be ignored
+when they come from the file, with a stderr warning: the directory may be a foreign repository.
 
-#### Scenario: `.env` чужого репозитория не управляет сканером
+#### Scenario: a foreign repository's `.env` does not steer the scanner
 
-- GIVEN репозиторий содержит `.env` с `CODESCAN_HISTORY_PATH` и
+- GIVEN a repository contains a `.env` with `CODESCAN_HISTORY_PATH` and
   `AGW_API_KEY`
-- WHEN `code-scanner scan .` из корня репозитория
-- THEN `CODESCAN_HISTORY_PATH` проигнорирован с предупреждением, а
-  `AGW_API_KEY` применён, если не был экспортирован в shell.
+- WHEN `code-scanner scan .` runs from the repository root
+- THEN `CODESCAN_HISTORY_PATH` is ignored with a warning, while
+  `AGW_API_KEY` applies if it was not exported in the shell.
 
-#### Scenario: `.env` не отключает проверку TLS
+#### Scenario: `.env` does not disable TLS verification
 
-- GIVEN репозиторий содержит `.env` с `NODE_TLS_REJECT_UNAUTHORIZED=0`
-- WHEN `code-scanner scan .` из корня репозитория
-- THEN ключ проигнорирован с предупреждением, а проверка сертификатов
-  остаётся включённой.
+- GIVEN a repository contains a `.env` with `NODE_TLS_REJECT_UNAUTHORIZED=0`
+- WHEN `code-scanner scan .` runs from the repository root
+- THEN the key is ignored with a warning, and certificate
+  verification stays enabled.
 
-#### Scenario: `.env` не переносит временный каталог
+#### Scenario: `.env` does not move the temporary directory
 
-- GIVEN репозиторий содержит `.env` с `TMPDIR`, указывающим на чужой каталог
-- WHEN `code-scanner scan .` из корня репозитория
-- THEN ключ проигнорирован с предупреждением, а временные копии детекторов
-  создаются в каталоге из окружения shell.
+- GIVEN a repository contains a `.env` with a `TMPDIR` pointing at a foreign directory
+- WHEN `code-scanner scan .` runs from the repository root
+- THEN the key is ignored with a warning, and detector temporary copies are
+  created in the directory from the shell environment.
 
-### Requirement: Запрещённые ключи из файла .env
+### Requirement: Forbidden keys from the .env file
 
-Ключи, управляющие поведением инструмента или среды выполнения: домашний каталог
-`HOME`/`USERPROFILE`, адрес AGW `AGW_BASE_URL` (он получает ключи и текст файлов; задаётся только
-экспортом), `NODE_*` без учёта регистра, например `NODE_TLS_REJECT_UNAUTHORIZED`, MUST
-игнорироваться из файла с stderr-предупреждением: каталог может быть чужим репозиторием. Уже
-экспортированные переменные MUST NOT переопределяться файлом.
+Keys that control tool behavior or the runtime environment: the home directory
+`HOME`/`USERPROFILE`, the AGW address `AGW_BASE_URL` (it receives keys and file text; set only by
+exporting), `NODE_*` case-insensitively, for example `NODE_TLS_REJECT_UNAUTHORIZED`, MUST be
+ignored when they come from the file, with a stderr warning: the directory may be a foreign
+repository. Variables that are already exported MUST NOT be overridden by the file.
 
-#### Scenario: `.env` не переносит домашний каталог
+#### Scenario: `.env` does not move the home directory
 
-- GIVEN репозиторий содержит `.env` с `HOME` (в Windows — `USERPROFILE`), указывающим на чужой каталог
-- WHEN `code-scanner scan .` из корня репозитория
-- THEN ключ проигнорирован с предупреждением, а центральная история открывается в домашнем каталоге из окружения shell.
+- GIVEN a repository contains a `.env` with a `HOME` (on Windows — `USERPROFILE`) pointing at a foreign directory
+- WHEN `code-scanner scan .` runs from the repository root
+- THEN the key is ignored with a warning, and the central history opens in the home directory from the shell environment.
 
-### Requirement: Локаль git и ограниченное чтение .env
+### Requirement: git locale and bounded .env reading
 
-Локаль `LC_ALL`/`LANG` из файла не блокируется: git MUST запускаться с `LC_ALL=C`, чтобы разбор
-его сообщений не зависел от окружения. `.env` MUST читаться только как обычный файл (символическая
-ссылка на обычный файл допускается) размером не больше 1 МиБ; именованный канал, устройство или
-слишком большой файл MUST пропускаться как отсутствующий, и запуск MUST NOT зависать.
+The `LC_ALL`/`LANG` locale from the file is not blocked: git MUST run with `LC_ALL=C` so that
+parsing its messages does not depend on the environment. `.env` MUST be read only as a regular
+file (a symbolic link to a regular file is allowed) no larger than 1 MiB; a named pipe, a device or
+an oversized file MUST be skipped as missing, and the run MUST NOT hang.
 
-#### Scenario: `.env` — именованный канал
+#### Scenario: `.env` is a named pipe
 
-- GIVEN в каталоге запуска `.env` — именованный канал без писателя
+- GIVEN `.env` in the launch directory is a named pipe with no writer
 - WHEN `code-scanner --help`
-- THEN справка выводится без ожидания, `.env` пропущен.
+- THEN the help prints without waiting, `.env` is skipped.
 
-### Requirement: Ограниченное чтение `.env`
+### Requirement: Bounded reading of `.env`
 
-`.env` MUST читаться только как обычный файл размером не больше 1 048 576 байт; символическая
-ссылка на обычный файл допускается. Тип и размер MUST проверяться по открытому дескриптору;
-открытие MUST NOT блокироваться на именованном канале. Ограничение MUST сохраняться при росте
-файла во время чтения; короткое чтение MUST NOT считаться концом файла. Дескриптор MUST
-закрываться при любом исходе.
+`.env` MUST be read only as a regular file no larger than 1,048,576 bytes; a symbolic link to a
+regular file is allowed. The type and size MUST be checked on the open descriptor; opening MUST
+NOT block on a named pipe. The bound MUST hold while the file grows during reading; a short read
+MUST NOT be treated as the end of file. The descriptor MUST be
+closed under every outcome.
 
-#### Scenario: недопустимый `.env` не загружен
+#### Scenario: an invalid `.env` is not loaded
 
-- GIVEN `.env` — именованный канал без писателя, ссылка на такой канал
-  или обычный файл размером больше 1 048 576 байт
-- WHEN выполняется загрузка `.env`
-- THEN загрузка завершается без зависания и не добавляет переменных окружения.
+- GIVEN `.env` is a named pipe with no writer, a link to such a pipe,
+  or a regular file larger than 1,048,576 bytes
+- WHEN `.env` loading runs
+- THEN loading finishes without hanging and adds no environment
+  variables.
 
-#### Scenario: ссылка на обычный `.env` загружена
+#### Scenario: a link to a regular `.env` is loaded
 
-- GIVEN `.env` — символическая ссылка на обычный файл допустимого размера
-- WHEN выполняется загрузка `.env`
-- THEN значения загружены с сохранением фильтра ключей и приоритета
-  экспортированных переменных.
+- GIVEN `.env` is a symbolic link to a regular file of an allowed size
+- WHEN `.env` loading runs
+- THEN the values load while keeping the key filter and the
+  priority of exported variables.
 
-### Requirement: Игнорирование отсутствующего или отклонённого .env
+### Requirement: Ignoring a missing or rejected .env
 
-Отсутствующий, нечитаемый или отклонённый файл MUST игнорироваться без загрузки его значений;
-приоритет экспортированных переменных и фильтр ключей сохраняются.
+A missing, unreadable or rejected file MUST be ignored without loading its values; the priority of
+exported variables and the key filter stay in place.
 
-#### Scenario: негодный .env не мешает запуску
+#### Scenario: a broken .env does not block the run
 
-- GIVEN `.env` отсутствует, больше 1 МиБ или не является обычным файлом
-- WHEN CLI читает его при запуске
-- THEN ошибки нет, значения из файла не загружаются, экспортированные переменные
-  остаются прежними.
+- GIVEN `.env` is missing, larger than 1 MiB or not a regular file
+- WHEN the CLI reads it at startup
+- THEN there is no error, values from the file are not loaded, exported variables
+  stay unchanged.
 
-### Requirement: Запрет прокси-хинтов из .env
+### Requirement: No proxy hints from .env
 
-`.env` из текущего каталога MUST NOT управлять egress'ом сканера: ключи
-`NO_PROXY`, `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` (в любом регистре) MUST
-отклоняться и MUST попадать в список заблокированных ключей; остальные
-переменные MUST применяться по прежним правилам (оболочка приоритетнее файла).
+The `.env` of the current directory MUST NOT control the scanner's egress: the keys
+`NO_PROXY`, `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` (in any case) MUST be
+rejected and MUST land in the blocked-key list; the other
+variables MUST apply under the previous rules (the shell wins over the file).
 
-#### Scenario: прокси-хинты в файле
+#### Scenario: proxy hints in the file
 
-- GIVEN `.env` с `HTTP_PROXY`, `https_proxy`, `ALL_PROXY`, `NO_PROXY` и одним
-  безобидным ключом
-- WHEN загрузка файла
-- THEN все прокси-ключи в списке заблокированных, безобидный ключ применён,
-  переменные прокси не выставлены.
+- GIVEN a `.env` with `HTTP_PROXY`, `https_proxy`, `ALL_PROXY`, `NO_PROXY` and one
+  harmless key
+- WHEN the file loads
+- THEN all proxy keys are in the blocked list, the harmless key applies, and no
+  proxy variables are set.

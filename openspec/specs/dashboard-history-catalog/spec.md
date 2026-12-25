@@ -2,245 +2,263 @@
 
 ## Purpose
 
-Спека описывает списки прогонов и каталог находок в дашборде: фильтры, группировку, счётчики и attribution. Выделена из `dashboard-history`; общие требования области — там.
+This spec covers the run lists and the finding catalog in the dashboard: filters,
+grouping, counters, and attribution. Split out of `dashboard-history`; the shared
+rules for this area live there.
 
 ## Requirements
 
-### Requirement: Каталог в дашборде и состояние в URL
+### Requirement: Catalog in the dashboard, state in the URL
 
-При открытии скана дашборд MUST показывать каталог находок, сгруппированный
-хотя бы по файлу (все находки и итоговый статус файла), виду находки, потоку,
-уровню важности и папке. Должны быть фильтры по виду, потоку, важности и
-статусу, а также поиск. Выбранный скан, группировка и фильтры MUST
-сохраняться в параметрах URL: открытая ссылка восстанавливает тот же вид.
+When a scan opens, the dashboard MUST show a finding catalog grouped by at
+least file (all findings and the file's final status), finding kind, stream,
+severity, and folder. There must be filters by kind, stream, severity, and
+status, plus search. The chosen scan, grouping, and filters MUST
+persist in URL parameters: an opened link restores the same view.
 
-#### Scenario: ссылка восстанавливает выбранный вид
+#### Scenario: A link restores the chosen view
 
-- GIVEN открыт скан, выставлен фильтр kind=person-name и группировка по
-  файлам
-- WHEN URL скопирован и открыт заново
-- THEN дашборд восстанавливает тот же скан, фильтр и группировку.
+- GIVEN a scan is open with filter kind=person-name and grouping by
+  files
+- WHEN the URL is copied and reopened
+- THEN the dashboard restores the same scan, filter, and grouping.
 
-#### Scenario: смена группировки
+#### Scenario: Changing the grouping
 
-- GIVEN каталог скана сгруппирован по файлам
-- WHEN переключение на «по типу угрозы»
-- THEN находки перегруппированы по kind, счётчики групп корректны, URL
-  отражает выбор.
+- GIVEN a scan catalog grouped by files
+- WHEN the user switches to "by threat type"
+- THEN findings regroup by kind, group counters are correct, and the URL
+  reflects the choice.
 
-### Requirement: Число показанных находок и сброс фильтров в каталоге дашборда
+### Requirement: Shown-finding count and filter reset in the catalog
 
-Каталог находок дашборда MUST показывать доступный статус «N of M findings shown» (находка с несколькими путями считается один раз) и, когда заданный фильтр (kind, detector, severity, verdict, q) скрыл все находки, MUST давать в пустом состоянии кнопку Clear Filters, сбрасывающую эти поля состояния адреса.
+The dashboard's finding catalog MUST show an accessible status "N of M findings shown" (a finding
+with several paths counts once) and, when the set filters (kind, detector, severity, verdict, q)
+hide every finding, MUST offer a Clear Filters button in the empty state that resets those
+address-state fields.
 
-#### Scenario: Фильтр скрыл все находки
+#### Scenario: A filter hid every finding
 
-- GIVEN скан с двумя находками и поиск, которому не соответствует ни одна
-- WHEN открыт каталог
-- THEN статус читает «0 of 2 findings shown», а Clear Filters очищает фильтры.
+- GIVEN a scan with two findings and a search that matches neither
+- WHEN the catalog is open
+- THEN the status reads "0 of 2 findings shown" and Clear Filters clears the filters.
 
-### Requirement: Видимое число показанных находок в каталоге дашборда
+### Requirement: The shown-finding count is visible text
 
-Каталог дашборда MUST показывать «N of M findings shown» видимым текстом с ролью status, а не только для вспомогательных технологий.
+The dashboard catalog MUST show "N of M findings shown" as visible text with role status, not
+only for assistive technology.
 
-#### Scenario: Поиск скрыл часть находок
+#### Scenario: Search hid part of the findings
 
-- GIVEN скан с двумя находками и поиск, которому соответствует одна
-- WHEN открыт каталог
-- THEN на экране виден текст «1 of 2 findings shown».
+- GIVEN a scan with two findings and a search that matches one
+- WHEN the catalog is open
+- THEN the screen shows the text "1 of 2 findings shown".
 
-### Requirement: Заметная отметка активной группировки
+### Requirement: A visible mark on the active grouping
 
-Активная кнопка Group By MUST отличаться от прочих акцентной нижней чертой, а не только фоном; неактивные кнопки MUST иметь прозрачную черту той же толщины, чтобы ряд не сдвигался.
+The active Group By button MUST differ from the others with an accent underline, not just a
+background; inactive buttons MUST carry a transparent underline of the same thickness so the row
+does not shift.
 
-#### Scenario: Выбрана группировка по файлам
+#### Scenario: File grouping is chosen
 
-- GIVEN каталог с группировкой File
-- WHEN показан ряд Group By
-- THEN у кнопки File акцентная нижняя черта, у остальных она прозрачна.
+- GIVEN a catalog grouped by File
+- WHEN the Group By row is shown
+- THEN the File button has an accent underline and the others a transparent one.
 
-### Requirement: Живой каталог не замирает на дозавершённом запросе
+### Requirement: The live catalog does not freeze on a late reply
 
-Живой каталог MUST перечитываться раз в 5 с при не более одного запроса
-в полёте; обновление, пришедшее поверх незавершённого запроса
-(терминальное событие прогресса), MUST ставить в очередь одно свежее
-чтение: после завершения общего запроса выполняется второй запрос, и
-каталог показывает финальные данные без перезагрузки.
+The live catalog MUST re-read every 5 s with at most one request
+in flight; an update that lands while a request is still open
+(a terminal progress event) MUST queue one fresh
+read: once the shared request finishes, a second request runs, and the
+catalog shows the final data without a reload.
 
-#### Scenario: терминальное событие поверх запроса в полёте
+#### Scenario: A terminal event lands on a request in flight
 
-- GIVEN идёт запрос каталога, приходит терминальное событие
-- WHEN запрос завершается
-- THEN выполняется второе чтение каталога, данные финальные.
+- GIVEN a catalog request is running when a terminal event arrives
+- WHEN that request finishes
+- THEN a second catalog read runs and the data is final.
 
-### Requirement: Упавшая страница истории не перезапрашивается сама
+### Requirement: A failed history page does not re-request itself
 
-Упавшая следующая страница MUST гасить `hasMore` и останавливать
-автодозапрос (Projects) и сентинел (History): повторный запрос той же
-страницы без действия пользователя MUST NOT выполняться. Ошибка MUST
-показываться с явной кнопкой «Retry loading scans», перезапускающей
-список с первой страницы.
+A failed next page MUST clear `hasMore` and stop the
+auto-retry (Projects) and the sentinel (History): the same page MUST NOT be
+re-requested without user action. The error MUST show
+with an explicit "Retry loading scans" button that restarts the
+list from the first page.
 
-#### Scenario: пауза до явного повтора
+#### Scenario: Paused until an explicit retry
 
-- GIVEN запрос следующей страницы упал
-- WHEN страница осела в ошибку
-- THEN повторных запросов нет до клика на «Retry loading scans».
+- GIVEN the next-page request failed
+- WHEN the page settles into the error
+- THEN no further requests happen until "Retry loading scans" is clicked.
 
-### Requirement: Различимые строки истории сканов
+### Requirement: Distinguishable scan history rows
 
-Строки истории в `views/history-view` и списке сканов MUST показывать рядом с именем время старта
-(HH:MM:SS, `Intl.DateTimeFormat("en-GB")` с часами, минутами и секундами) и короткий коммит
-(первые 7 символов `head`, при отсутствии — без коммита, но со временем), чтобы два скана одного
-репозитория не выглядели одинаково.
+History rows in `views/history-view` and in the scan list MUST show the start time next to
+the name (HH:MM:SS, `Intl.DateTimeFormat("en-GB")` with hours, minutes, and seconds) and the short
+commit (the first 7 characters of `head`, or no commit when absent, but always the time), so two
+scans of one repository do not look identical.
 
-#### Scenario: два скана одного репозитория различимы
+#### Scenario: Two scans of one repository look different
 
-- GIVEN два скана одного репозитория с разным временем старта и коммитом
-- WHEN открыт список сканов
-- THEN обе строки показывают HH:MM:SS и короткий коммит рядом с именем,
-  строки не выглядят одинаково.
+- GIVEN two scans of one repository with different start times and commits
+- WHEN the scan list is open
+- THEN both rows show HH:MM:SS and the short commit next to the name,
+  and the rows do not look the same.
 
-### Requirement: Различение сканов с одинаковой целью
+### Requirement: Telling scans with the same target apart
 
-Когда в показанном списке несколько сканов имеют одинаковую цель (`targetDir`), каждая такая
-строка MUST дополнительно показывать «#N по порядку» (N — порядковый номер среди строк с той же
-целью в порядке показа, начиная с 1). Время, коммит и номер MUST читаться вспомогательными
-технологиями как часть строки.
+When several scans in the shown list share one target (`targetDir`), each such
+row MUST additionally show "#N in order" (N is the position among rows with the
+same target in display order, starting at 1). Time, commit, and number MUST be
+readable by assistive technology as part of the row.
 
-#### Scenario: одинаковая цель нумеруется
+#### Scenario: The same target gets numbers
 
-- GIVEN два скана с одинаковым `targetDir` в одном списке
-- WHEN список показан
-- THEN обе строки содержат «#1» и «#2 по порядку» соответственно.
+- GIVEN two scans share a `targetDir` in one list
+- WHEN the list is shown
+- THEN the rows carry "#1" and "#2" in order respectively.
 
-### Requirement: Отдельные gitleaks и FIO по файлам без миграции
+### Requirement: Per-file gitleaks and FIO without a migration
 
-`ApiFileRow` MUST нести необязательное `tools` (`{gitleaks?: state, fio?: state}`), выведенное из
-имеющихся `streams.oss` + выбранных инструментов, без новой колонки БД: состояние инструментов
-MUST тождественно совпадать с `streams.oss` (`checked`/`skipped`/`error` — оба так же); `oss` нет
-в строке — `tools` нет.
+`ApiFileRow` MUST carry an optional `tools` (`{gitleaks?: state, fio?: state}`) derived from the
+existing `streams.oss` plus the chosen tools, with no new DB column: tool states MUST match
+`streams.oss` exactly (`checked`/`skipped`/`error` — both the same); no `oss` in
+the row — no `tools`.
 
-#### Scenario: состояния gitleaks и FIO повторяют состояние oss
+#### Scenario: gitleaks and FIO mirror the oss state
 
-- GIVEN в строке файла есть состояние потока `oss`
-- WHEN клиент получает список файлов скана
-- THEN в `tools` каждый выбранный инструмент имеет то же состояние, при ошибке `oss` —
-  ошибка у обоих; без `oss` поля `tools` нет.
+- GIVEN a file row holds the `oss` stream state
+- WHEN the client fetches the scan's file list
+- THEN in `tools` each chosen tool has the same state, and on an `oss` error both are
+  in error; without `oss` there is no `tools` field.
 
-### Requirement: Отображение ошибки движка в строке файла
+### Requirement: Engine errors in the file row
 
-Ошибка одного движка роняет строку целиком (детектор отбрасывает вывод второго), поэтому split
-вида «gitleaks error, fio checked» MUST NOT рисоваться никогда — причину несёт `errorCode`.
-Невыбранный инструмент MUST отсутствовать (unselected). Клиентский тип, guard и
-`contract-sync.test.ts` MUST быть синхронны. Чипы файлов и шапка инспектора MUST читать свои
-состояния, иначе — честный «via oss»; панель Tools MUST показывать отдельные счётчики по файлам,
-иначе — «via oss».
+One engine's error sinks the whole row (the detector drops the second tool's output), so a split
+like "gitleaks error, fio checked" MUST never be drawn — `errorCode` carries the reason.
+An unchosen tool MUST be absent (unselected). The client type, guard, and
+`contract-sync.test.ts` MUST stay in sync. File chips and the inspector header MUST read their own
+states, otherwise an honest "via oss"; the Tools panel MUST show per-file counters separately,
+otherwise "via oss".
 
-#### Scenario: упавший движок роняет оба чипа
+#### Scenario: One crashed engine takes both chips down
 
-- GIVEN файл с `streams.oss=error`, `errorCode=oss-gitleaks-spawn`
-- WHEN дашборд рисует чипы
-- THEN gitleaks `!` и FIO `!`, без «via oss», причина читается
-  из `errorCode`.
+- GIVEN a file with `streams.oss=error`, `errorCode=oss-gitleaks-spawn`
+- WHEN the dashboard draws the chips
+- THEN gitleaks `!` and FIO `!`, no "via oss", and the reason reads
+  from `errorCode`.
 
-### Requirement: Честный итог в списке истории
+### Requirement: An honest outcome in the history list
 
-`ApiScanSummary` MUST нести покрытие по потокам
-(checked/skipped/errors на поток, как в деталях скана), посчитанное
-из строк файлов. Список MUST использовать ту же функцию итога
-(`model/run-outcome.ts`), что детали: скан с упавшим потоком MUST
-показывать «▲ Completed with errors» или «✕ Nothing was checked»,
-а не зелёный «completed». Без `coverage` (старый сервер) список MUST
-показывать сырой статус. Логика итога MUST NOT дублироваться.
+`ApiScanSummary` MUST carry per-stream coverage
+(checked/skipped/errors per stream, as in the scan details), computed
+from the file rows. The list MUST use the same outcome function
+(`model/run-outcome.ts`) as the details: a scan with a failed stream MUST
+show "▲ Completed with errors" or "✕ Nothing was checked",
+not a green "completed". Without `coverage` (an old server) the list MUST
+show the raw status. The outcome logic MUST NOT be duplicated.
 
-#### Scenario: упавший AGW честен в истории
+#### Scenario: A failed AGW reads honest in history
 
-- GIVEN скан `completed`, `agw` errors на 26 файлах, `oss` checked 26
-- WHEN открыт список истории
-- THEN бейдж «▲ Completed with errors», а не «✓ completed».
+- GIVEN a scan `completed`, `agw` errors on 26 files, `oss` checked 26
+- WHEN the history list opens
+- THEN the badge is "▲ Completed with errors", not "✓ completed".
 
-### Requirement: Каталог находок свёрнут по умолчанию
+### Requirement: The finding table is collapsed by default
 
-Таблица находок на странице скана MUST находиться в блоке `<details>` с
-заголовком «All findings (table)», закрытом по умолчанию. Блок MUST быть
-открыт, когда в адресе заданы `kind`, `detector`, `severity`, `verdict`,
-`q`, `file` либо `group` или `sort` отличны от значений по умолчанию.
-Содержимое таблицы и её управление MUST NOT меняться.
+The findings table on the scan page MUST live in a `<details>` block headed
+"All findings (table)", closed by default. The block MUST be
+open when the address sets `kind`, `detector`, `severity`, `verdict`,
+`q`, or `file`, or when `group` or `sort` differ from their defaults.
+The table's content and controls MUST NOT change.
 
-#### Scenario: страница без фильтров
+#### Scenario: A page with no filters
 
-- GIVEN адрес страницы скана без параметров фильтра
-- WHEN страница открыта
-- THEN блок «All findings (table)» закрыт, дерево файлов и «проблемные места» видны
+- GIVEN a scan page address with no filter parameters
+- WHEN the page opens
+- THEN the "All findings (table)" block is closed, the file tree and Problem spots are visible
 
-#### Scenario: ссылка с фильтром
+#### Scenario: A link with a filter
 
-- GIVEN адрес содержит `severity=high`
-- WHEN страница открыта
-- THEN блок «All findings (table)» открыт и показывает отфильтрованную таблицу
+- GIVEN the address carries `severity=high`
+- WHEN the page opens
+- THEN the "All findings (table)" block is open and shows the filtered table
 
-### Requirement: Завершённые OSS-инструменты в каталоге
+### Requirement: Finished OSS tools in the catalog
 
-Каталог файлов SHALL расширять выбранные исходным запросом OSS-инструменты только по завершённым stream runs. Канонический ключ `oss` SHALL включать `fio` и `gitleaks`; ключ `oss:<tool>` SHALL включать соответствующий инструмент. Незавершённый запуск SHALL NOT приписывать инструменту статус ранее проверенного агрегатного OSS-потока.
+The file catalog SHALL extend the OSS tools chosen by the original request only with finished
+stream runs. The canonical key `oss` SHALL include `fio` and `gitleaks`; the key `oss:<tool>`
+SHALL include that tool alone. An unfinished run SHALL NOT credit a tool with the status of the
+aggregate OSS stream it earlier checked.
 
-#### Scenario: Добавленный инструмент остановлен
+#### Scenario: The added tool stopped
 
-- **WHEN** исходный скан выбрал `fio`, а добавленный `oss:gitleaks` ещё работает, остановлен или завершился ошибкой
-- **THEN** каталог показывает только `fio`
+- **WHEN** the original scan chose `fio` and the added `oss:gitleaks` is still running, stopped, or ended in error
+- **THEN** the catalog shows only `fio`
 
-#### Scenario: Добавлен полный набор
+#### Scenario: The full set was added
 
-- **WHEN** исходный скан выбрал `fio`, а добавленный запуск с ключом `oss` завершён
-- **THEN** каталог показывает `fio` и `gitleaks`
+- **WHEN** the original scan chose `fio` and the added run with key `oss` finished
+- **THEN** the catalog shows `fio` and `gitleaks`
 
-### Requirement: Независимая attribution находок OSS-инструментов
+### Requirement: Independent attribution of OSS tool findings
 
-Чистый recheck одного OSS subset MUST NOT скрывать находки соседнего инструмента на том же SHA. Scan-run находки с NULL stream_key MUST supersede только при полном oss recheck либо при однозначной engine attribution своему subset. Неоднозначные смешанные или неизвестные attribution MUST сохраняться до полного recheck.
+A clean recheck of one OSS subset MUST NOT hide the neighboring tool's findings on the same SHA.
+Scan-run findings with a NULL stream_key MUST supersede only on a full oss recheck or when the
+engine attribution unambiguously names their own subset. Ambiguous mixed or unknown attributions
+MUST survive until a full recheck.
 
-#### Scenario: Дозапуск соседнего инструмента
+#### Scenario: A follow-up run of the neighboring tool
 
-- GIVEN первоначальный gitleaks нашёл credential на SHA
-- WHEN fio успешно проверил тот же SHA без находок
-- THEN gitleaks finding остаётся в consolidated view и файл остаётся flagged.
+- GIVEN the original gitleaks found a credential on a SHA
+- WHEN fio checked the same SHA successfully with no findings
+- THEN the gitleaks finding stays in the consolidated view and the file stays flagged.
 
-#### Scenario: Повторная проверка собственного инструмента
+#### Scenario: A recheck by the tool that owns it
 
-- GIVEN находка однозначно принадлежит fio
-- WHEN fio успешно повторно проверил тот же SHA без находок
-- THEN прежняя fio finding superseded; соседние attribution сохраняются.
+- GIVEN a finding belongs to fio unambiguously
+- WHEN fio rechecked the same SHA successfully with no findings
+- THEN the old fio finding is superseded; other attributions survive.
 
-### Requirement: Результат медленного каталога при опросе
+### Requirement: A slow catalog's answer still lands when polled
 
-Клиент MUST публиковать завершённый результат каталога даже если HTTP-запрос длится дольше интервала опроса. Плановый тик MUST не отменять получение текущего результата; явное обновление после завершения job MUST сохранять один отложенный повторный запрос.
+The client MUST publish a finished catalog result even when the HTTP request runs longer than the
+poll interval. A scheduled tick MUST not cancel delivery of the current result; an explicit refresh
+after a finished job MUST keep one deferred repeat request.
 
-#### Scenario: Запрос длится больше пяти секунд
+#### Scenario: The request runs past five seconds
 
-- **WHEN** плановый опрос наступает до ответа files
-- **THEN** ответ становится доступным в каталоге, следующий запрос не накладывается на текущий
+- **WHEN** the scheduled poll arrives before the files answer
+- **THEN** the answer becomes available in the catalog and the next request does not overlap the current one
 
-### Requirement: Актуальные пути повторно записанной находки
+### Requirement: Current paths of a re-recorded finding
 
-История MUST сохранять актуальные пути находки при повторной записи того же идентификатора на том же SHA. Объединённые находки и список файлов MUST показывать идентификатор находки на каждом текущем пути группы, в том числе после повторного открытия базы.
+History MUST keep the current paths of a finding when the same id is recorded again on the same
+SHA. Consolidated findings and the file list MUST show the finding's id on every current path of
+the group, including after the database is reopened.
 
-#### Scenario: Копия присоединяется к группе при возобновлении
+#### Scenario: A copy joins the group on resume
 
-- GIVEN находка сохранена для a.ts и один поток группы ещё не завершён
-- WHEN при возобновлении b.ts присоединяется к той же SHA-группе и находка повторно записана для обоих путей
-- THEN после открытия базы находка привязана к a.ts и b.ts, оба файла flagged и содержат её идентификатор.
+- GIVEN a finding is stored for a.ts and one stream of the group is still unfinished
+- WHEN on resume b.ts joins the same SHA group and the finding is recorded again for both paths
+- THEN after reopening the database the finding is attached to a.ts and b.ts, both files are flagged and carry its id.
 
-### Requirement: Сортировка находок
+### Requirement: Finding sort order
 
-Сортировка по важности, пути и источнику MUST быть детерминированной и сохраняться при навигации
-по истории. Старым записям без движка его MUST NOT приписывать: дашборд показывает только поток,
-автономный отчёт — «Unknown (not recorded)». Поле
-`findings.engines_json` хранит известные движки; `NULL` означает, что движок неизвестен. Поле
-`findings.rule_ids_json` хранит множество допустимых идентификаторов правил; `NULL` означает
-отсутствие атрибуции правила.
+Sorting by severity, path, and source MUST be deterministic and survive navigation
+through history. Old records with no engine MUST NOT be credited one: the dashboard shows only the
+stream, a standalone report shows "Unknown (not recorded)". The
+`findings.engines_json` field stores known engines; `NULL` means the engine is
+unknown. The `findings.rule_ids_json` field stores the set of acceptable rule
+ids; `NULL` means no rule attribution.
 
-#### Scenario: порядок находок повторяется, неизвестный движок не угадывается
+#### Scenario: The finding order repeats, and no engine is guessed
 
-- GIVEN в истории есть находки, в том числе старые без `engines_json`
-- WHEN пользователь выбирает сортировку по пути или источнику (`file`, `source`) вместо
-  умолчания `severity` и переходит по истории
-- THEN порядок при тех же данных тот же, выбор записан в адресе, а у старой находки в таблице
-  показан только поток, без движка.
+- GIVEN history holds findings, including old ones without `engines_json`
+- WHEN the user picks sorting by path or source (`file`, `source`) instead of
+  the default `severity` and walks through history
+- THEN the order over the same data is the same, the choice is recorded in the address, and an old
+  finding's table row shows only the stream, with no engine.

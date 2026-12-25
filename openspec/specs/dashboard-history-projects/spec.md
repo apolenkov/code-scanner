@@ -2,258 +2,257 @@
 
 ## Purpose
 
-Спека описывает вид Projects и браузер каталогов внутри домашнего каталога. Выделена из `dashboard-history`; общие требования области — там.
+This spec covers the Projects view and the directory browser inside the home folder.
+Split out of `dashboard-history`; the shared rules for this area live there.
 
 ## Requirements
 
-### Requirement: Вид Projects на клиенте
+### Requirement: The Projects view on the client
 
-Вид Projects MUST группировать `ApiScanSummary` по `targetDir`: карточка
-с последним сканом, статусом, дельтой находок к предыдущему (текст+глиф),
-спарклайном `<svg role="img" aria-label>` 60×16 по последним сканам
-и кнопками «Open» и «Scan now» (ведёт в New scan с `path`). История MUST
-группировать сканы по проектам в `<details>`, поиск MUST оставаться
-`type=search`. Параметр `view=projects` MUST парситься и сериализоваться
-в URL.
+The Projects view MUST group `ApiScanSummary` by `targetDir`: a card
+with the latest scan, its status, the finding delta versus the previous scan (text + glyph),
+a sparkline `<svg role="img" aria-label>` 60×16 over the latest scans,
+and "Open" and "Scan now" buttons (the latter leads to New scan with the `path`). History MUST
+group scans by project inside `<details>`, and search MUST stay
+`type=search`. The `view=projects` parameter MUST be parsed and serialized
+in the URL.
 
-#### Scenario: карточка проекта с дельтой и спарклайном
+#### Scenario: A project card with a delta and a sparkline
 
-- GIVEN два скана одного каталога с 8 и 20 находками
-- WHEN открыт вид Projects
-- THEN карточка показывает последний скан, «+12 vs previous»
-  и спарклайн SVG 60×16 с текстовым описанием.
+- GIVEN two scans of one directory with 8 and 20 findings
+- WHEN the Projects view is open
+- THEN the card shows the latest scan, "+12 vs previous",
+  and a 60×16 sparkline SVG with a text description.
 
-### Requirement: Безопасное перечисление каталогов внутри домашнего каталога
+### Requirement: Safe directory listing inside the home folder
 
-`GET /api/fs?path=<abs>&hidden=0|1` MUST возвращать `{path, parent, entries: [{name, path,
-isGit}]}` только для каталогов, отсортированных по имени. Без токена сервера маршрут MUST отвечать
-403 `auth-required`. Без `path` используется `os.homedir()` через внедряемую зависимость;
-прикладной слой MUST NOT читать `process.env`.
+`GET /api/fs?path=<abs>&hidden=0|1` MUST return `{path, parent, entries: [{name, path,
+isGit}]}` only for directories, sorted by name. Without a server token the route MUST answer
+403 `auth-required`. With no `path` it uses `os.homedir()` through an injected dependency;
+the application layer MUST NOT read `process.env`.
 
-#### Scenario: список каталогов требует токен и начинается с домашнего
+#### Scenario: The folder listing needs a token and starts at home
 
-- WHEN клиент вызывает `GET /api/fs` без `path`
-- THEN при сервере без токена ответ 403 `auth-required`, с токеном — каталоги домашней
-  директории, отсортированные по имени, с `isGit`.
+- WHEN a client calls `GET /api/fs` with no `path`
+- THEN against a server without a token the answer is 403 `auth-required`, and with a token — the
+  home directory's folders, sorted by name, with `isGit`.
 
-### Requirement: Домашний каталог как корень доверия
+### Requirement: The home folder as the trust root
 
-Домашний каталог является корнем доверия: сервер MUST проверять `realpath` запрошенного каталога и
-каждого элемента на принадлежность каноническому корню по границам компонентов пути. У корня
-`parent` равен `null`; выше корня навигации нет. Выход за корень через абсолютный путь, `..`,
-кодированный обход или символическую ссылку в запрошенном пути MUST возвращать `403` с `error.code
-= "outside-home"`.
+The home folder is the trust root: the server MUST check the `realpath` of the requested
+directory and of every entry against the canonical root at path-component boundaries. At the
+root, `parent` is `null`; there is no navigation above the root. An escape via an absolute path,
+`..`, an encoded traversal, or a symbolic link in the requested path MUST return `403` with
+`error.code = "outside-home"`.
 
-#### Scenario: домашний каталог и скрытые элементы
+#### Scenario: Home entries and hidden names
 
-- GIVEN в домашнем каталоге есть обычные, скрытые и секретные каталоги
-- WHEN запрошен `/api/fs` без пути, затем с `hidden=1`
-- THEN первый ответ скрывает все имена с точкой; второй показывает
-  разрешённые скрытые каталоги, но никогда не секретные.
+- GIVEN the home folder holds plain, hidden, and secret directories
+- WHEN `/api/fs` is requested with no path, then with `hidden=1`
+- THEN the first answer hides every dotted name; the second shows
+  allowed hidden folders but never the secret ones.
 
-#### Scenario: обход корня доверия
+#### Scenario: Escaping the trust root
 
-- GIVEN каталог внутри домашнего каталога содержит ссылку наружу
-- WHEN запрошен внешний путь, выход через `..` или `%2e%2e`
-- THEN запрос отклонён как `403 outside-home` без выдачи внешних имён.
+- GIVEN a directory inside the home folder contains a link pointing out
+- WHEN an outside path, a `..` escape, or `%2e%2e` is requested
+- THEN the request is rejected as `403 outside-home` without revealing outside names.
 
-### Requirement: Пропуск внешних элементов листинга
+### Requirement: Skipping outside entries in a listing
 
-Элемент перечисления, чей канонический путь оказался внешним, MUST молча пропускаться: листинг
-остаётся `200` без этого элемента, без выдачи внешних имён. Несуществующий путь MUST возвращать
-`404 not-directory`, файл вместо каталога — `422 not-directory`, NUL или относительный путь — `422
-invalid-request`. Все ошибки имеют общий формат `{error: {code, message}}`.
+A listing entry whose canonical path turns out to be outside MUST be skipped silently: the
+listing stays `200` without that entry and reveals no outside names. A nonexistent path MUST
+return `404 not-directory`, a file instead of a directory `422 not-directory`, and a NUL or
+relative path `422 invalid-request`. Every error uses the shared format `{error: {code, message}}`.
 
-#### Scenario: внешний элемент в перечислении
+#### Scenario: An outside entry in the listing
 
-- GIVEN каталог внутри домашнего каталога содержит ссылку наружу
-- WHEN запрошен листинг этого каталога
-- THEN ответ `200` без внешнего элемента; запрошенный путь при этом
-  не меняется.
+- GIVEN a directory inside the home folder contains a link pointing out
+- WHEN the listing of that directory is requested
+- THEN the answer is `200` without the outside entry; the requested path
+  itself does not change.
 
-### Requirement: Скрытые и запрещённые каталоги
+### Requirement: Hidden and forbidden directories
 
-Скрытые каталоги MUST выдаваться только при `hidden=1`; `.ssh`, `.gnupg`, `.aws` и `.code-scanner`
-MUST NOT раскрываться при любом значении `hidden`, включая символические ссылки на них. Прямой
-запрос секретного каталога или его содержимого MUST отклоняться с `403 outside-home`. Ответ MUST
-содержать только имена, пути и `isGit`, без времени изменения, размеров, прав и содержимого
-файлов.
+Hidden directories MUST be listed only with `hidden=1`; `.ssh`, `.gnupg`, `.aws`, and `.code-scanner`
+MUST NOT be revealed under any `hidden` value, including symbolic links to them. A direct
+request for a secret directory or its contents MUST be rejected with `403 outside-home`. The answer
+MUST contain only names, paths, and `isGit` — no modification times, sizes, permissions, or file
+contents.
 
-#### Scenario: секретные каталоги не раскрываются ни при каком hidden
+#### Scenario: Secret folders never show, at any hidden value
 
-- GIVEN в домашнем каталоге есть скрытые папки, `.ssh` и ссылка на неё
-- WHEN клиент просит список с `hidden=0` или `hidden=1` либо открывает `.ssh` напрямую
-- THEN обычные скрытые видны только при `hidden=1`, секретных нет в списке, а прямой запрос
-  получает `403 outside-home`.
+- GIVEN the home folder has hidden folders, `.ssh`, and a link to it
+- WHEN the client asks for the listing with `hidden=0` or `hidden=1`, or opens `.ssh` directly
+- THEN plain hidden names appear only with `hidden=1`, secret ones are absent from the listing, and
+  the direct request gets `403 outside-home`.
 
-### Requirement: Определение isGit без запуска git
+### Requirement: Telling isGit without running git
 
-`isGit` означает наличие `.git` как файла или каталога; команда Git для его определения MUST NOT
-запускаться. Ответ MUST ограничиваться 2000 элементами; при отсечении добавляется `truncated:
-true`. Маршрут MUST проходить общий контроль Host, Origin и токена; привязка сервера остаётся
-только к `127.0.0.1`.
+`isGit` means `.git` exists as a file or directory; no Git command MUST be run to determine it.
+The answer MUST be capped at 2000 entries; when cut, `truncated: true` is added. The route MUST
+pass the shared Host, Origin, and token checks; the server still binds only to `127.0.0.1`.
 
-#### Scenario: ограничение ответа и проверка происхождения
+#### Scenario: A capped answer and an origin check
 
-- GIVEN каталог содержит больше 2000 разрешённых подкаталогов
-- WHEN запрос проходит общий контроль доступа
-- THEN ответ содержит не более 2000 записей и `truncated: true`;
-  запрос с чужим Origin или Host отклоняется, запрос без требуемого токена
-  не получает список каталогов.
+- GIVEN a directory holds more than 2000 allowed subdirectories
+- WHEN a request passes the shared access checks
+- THEN the answer carries at most 2000 records and `truncated: true`;
+  a request from a foreign Origin or Host is rejected, and a request without the required token
+  gets no folder listing.
 
-### Requirement: Чтение замороженного списка запланированных файлов
+### Requirement: Reading the frozen list of planned files
 
-`GET /api/scans/:id/planned` MUST возвращать
-`{paths: string[], truncated: boolean}` из `scan_manifest` скана
-(ADR 0006), не из текущего `git ls-files` и не из результатов `files`.
-Ответ MUST содержать не более 50 000 путей; отсечение MUST обозначаться
-`truncated: true`. Неизвестный скан MUST давать `404`; скан с
-`manifest_complete=0` MUST давать `{paths: [], truncated: false}`.
+`GET /api/scans/:id/planned` MUST return
+`{paths: string[], truncated: boolean}` from the scan's `scan_manifest`
+(ADR 0006), not from the current `git ls-files` and not from the `files` results.
+The answer MUST carry at most 50,000 paths; a cut MUST show as
+`truncated: true`. An unknown scan MUST return `404`; a scan with
+`manifest_complete=0` MUST return `{paths: [], truncated: false}`.
 
-#### Scenario: рабочее дерево изменилось после старта
+#### Scenario: The working tree changed after the start
 
-- GIVEN сохранён полный манифест, затем добавлен новый tracked-файл
-- WHEN клиент запрашивает `planned`
-- THEN ответ содержит только замороженные пути, включая ещё не
-  обработанные, без нового файла из рабочего дерева.
+- GIVEN a full manifest was saved and a new tracked file was then added
+- WHEN the client requests `planned`
+- THEN the answer holds only the frozen paths, including ones not yet
+  processed, without the new working-tree file.
 
-#### Scenario: неполный или отсутствующий манифест
+#### Scenario: An incomplete or missing manifest
 
-- GIVEN скан существует, но `manifest_complete=0`
-- WHEN клиент запрашивает `planned`
-- THEN возвращается пустой список без восстановления из `files`.
+- GIVEN the scan exists but `manifest_complete=0`
+- WHEN the client requests `planned`
+- THEN an empty list comes back, with no rebuild from `files`.
 
-#### Scenario: ограничение большого манифеста
+#### Scenario: Capping a huge manifest
 
-- GIVEN полный манифест содержит больше 50 000 путей
-- WHEN клиент запрашивает `planned`
-- THEN возвращаются 50 000 путей и `truncated: true`.
+- GIVEN a full manifest holds more than 50,000 paths
+- WHEN the client requests `planned`
+- THEN 50,000 paths and `truncated: true` come back.
 
-### Requirement: Канонический путь проекта в истории CLI
+### Requirement: The canonical project path in CLI history
 
-CLI MUST сохранять `target_dir` нового скана как `realpath` цели,
-как это делает запуск через UI. Разные ссылки на один каталог MUST NOT
-создавать разные ключи проекта. Серверный маршрут `/api/projects`
-не требуется: проекты строятся клиентом по истории.
+The CLI MUST save a new scan's `target_dir` as the target's `realpath`,
+as the UI-launched run already does. Different links to one directory MUST NOT
+become different project keys. No server route `/api/projects` is
+needed: the client builds projects from history.
 
-#### Scenario: CLI запускает скан через символическую ссылку
+#### Scenario: CLI starts a scan through a symbolic link
 
-- GIVEN путь аргумента CLI является ссылкой на репозиторий
-- WHEN создаётся строка скана в истории
-- THEN `target_dir` содержит канонический путь репозитория,
-  совпадающий с путём скана, запущенного через UI.
+- GIVEN the CLI argument path is a link to a repository
+- WHEN the scan row is created in history
+- THEN `target_dir` holds the repository's canonical path,
+  matching the path of a scan launched through the UI.
 
-### Requirement: Клиентский порт очереди и браузера каталогов
+### Requirement: The client port for the queue and the directory browser
 
-Дашборд MUST запрашивать `GET /api/fs`, `GET /api/queue`,
-`GET /api/queue/:ticketId` и `POST /api/queue/:ticketId/cancel` через
-`DashboardApi` со структурными гардами; ответ `POST /api/scans` MUST
-приниматься в обеих формах — `201 {id}` и `202 {ticketId, queued: true,
-position}`. Ошибки `outside-home` и `not-directory` MUST доходить до UI
-как `ApiError` с исходным кодом. На сервере без очереди (`404`)
-снимок MUST считаться пустым, а не ошибкой.
+The dashboard MUST request `GET /api/fs`, `GET /api/queue`,
+`GET /api/queue/:ticketId`, and `POST /api/queue/:ticketId/cancel` through
+`DashboardApi` with structural guards; the `POST /api/scans` answer MUST
+be accepted in both shapes — `201 {id}` and `202 {ticketId, queued: true,
+position}`. The `outside-home` and `not-directory` errors MUST reach the UI
+as `ApiError` with the original code. Against a server without a queue (`404`)
+the snapshot MUST read as empty, not as an error.
 
-#### Scenario: занятый слот отвечает билетом, а не отказом
+#### Scenario: A busy slot answers with a ticket, not a refusal
 
-- GIVEN выполняется один скан
-- WHEN дашборд отправляет валидный запрос нового скана
-- THEN ответ `202` превращается в карточку ожидания, а не в переход
-  на деталь скана и не в `invalid-response`.
+- GIVEN one scan is running
+- WHEN the dashboard submits a valid new-scan request
+- THEN the `202` answer becomes a waiting card, not a jump to scan
+  details and not an `invalid-response`.
 
-### Requirement: Браузер каталогов в домашнем каталоге
+### Requirement: A directory browser inside the home folder
 
-Диалог выбора каталога MUST открываться кнопкой «Browse…» из поля цели, стартовать с текущего пути
-поля или домашнего каталога и жить в существующем `ModalFrame`. Хлебные крошки MUST иметь `nav
-aria-label="Folder path"`, список — `role="listbox"` с `option` (стрелки, Enter, Backspace —
-вверх), git-репозитории MUST помечаться `⎇`.
+The folder picker dialog MUST open from the "Browse…" button of the target field, start from the
+field's current path or the home folder, and live in the existing `ModalFrame`. The breadcrumbs
+MUST carry `nav aria-label="Folder path"`, the list `role="listbox"` with `option`s (arrows,
+Enter, Backspace — up), and Git repositories MUST be marked `⎇`.
 
-#### Scenario: путь вне домашнего каталога
+#### Scenario: A path outside the home folder
 
-- GIVEN в поле вставлен путь за пределами домашнего каталога
-- WHEN браузер пытается его открыть
-- THEN диалог показывает домашний листинг с предупреждением
-  об ошибке и остаётся пригодным для выбора.
+- GIVEN the field holds a path outside the home folder
+- WHEN the browser tries to open it
+- THEN the dialog shows the home listing with an error
+  warning and stays usable for picking.
 
-### Requirement: Элементы диалога выбора каталога
+### Requirement: Parts of the folder picker dialog
 
-Диалог MUST поддерживать переключатель «Show hidden», «Recent ▾» из истории, «Select folder», поле
-«or paste a path», скелет загрузки фиксированной высоты, `No subfolders` для пустого каталога и
-пометку «Showing the first 2000 folders» при `truncated`. Ошибка `outside-home` MUST показываться
-как `role="alert"` «Folder is outside your home directory»; выбор MUST подставлять путь в Target
+The dialog MUST support a "Show hidden" toggle, "Recent ▾" from history, "Select folder", an
+"or paste a path" field, a fixed-height loading skeleton, `No subfolders` for an empty directory,
+and a "Showing the first 2000 folders" note when `truncated`. An `outside-home` error MUST show
+as a `role="alert"` "Folder is outside your home directory"; picking MUST put the path into Target
 directory.
 
-#### Scenario: выбранный в диалоге каталог попадает в Target directory
+#### Scenario: A folder picked in the dialog lands in Target directory
 
-- GIVEN открыт диалог выбора каталога
-- WHEN пользователь переходит по списку, «Recent» или вставленному пути и нажимает «Select
-  folder»
-- THEN путь подставляется в Target directory; для пустой папки видно
-  `No subfolders`, для папки вне домашней — предупреждение
-  «Folder is outside your home directory».
+- GIVEN the folder picker dialog is open
+- WHEN the user walks the list, "Recent", or a pasted path and presses "Select
+  folder"
+- THEN the path lands in Target directory; an empty folder shows
+  `No subfolders`, and a folder outside home shows the warning
+  "Folder is outside your home directory".
 
-### Requirement: Восстановление браузера каталогов после перехода и ошибки
+### Requirement: The folder browser recovers after a move or an error
 
-Браузер каталогов дашборда MUST показывать скелет только во время ожидания листинга. Если запрос и
-доступный домашний переход после отказа завершились ошибкой, диалог MUST показывать
-`role="alert"`, доступную кнопку Cancel и недоступную Select folder; неподтверждённый путь MUST
-NOT подставляться в цель. Существующие переключатель скрытых каталогов, история, ввод пути и
-Escape MUST сохранять действие.
+The dashboard's folder browser MUST show a skeleton only while a listing is pending. If the
+request and an available move home both failed, the dialog MUST show a
+`role="alert"`, an enabled Cancel button, and a disabled Select folder; an unconfirmed path MUST
+NOT be placed into the target. The existing hidden toggle, history, path input, and
+Escape MUST keep working.
 
-#### Scenario: отказ домашнего запроса
+#### Scenario: The home request fails
 
-- GIVEN открыт выбор домашнего каталога
-- WHEN домашний листинг отклонён
-- THEN скелет исчезает, показана ошибка, Cancel доступна, Select folder недоступна.
+- GIVEN the home folder picker is open
+- WHEN the home listing is rejected
+- THEN the skeleton goes away, an error shows, Cancel is enabled, Select folder is disabled.
 
-### Requirement: Возврат фокуса после перехода
+### Requirement: Focus returns after a move
 
-После перехода из сфокусированного списка через Enter или Backspace фокус MUST возвращаться на
-первую строку нового листинга. Пустой каталог MUST получать фокус на список с возможностью
-Backspace вверх, а полный отказ MUST возвращать фокус на Cancel. Если пользователь уже перевёл
-фокус на сохранившийся элемент управления во время ожидания, поступление листинга MUST NOT
-перемещать фокус.
+After moving from a focused list via Enter or Backspace, focus MUST return to the
+first row of the new listing. An empty directory MUST focus the list with Backspace going
+up, and a full failure MUST return focus to Cancel. If the user already moved focus to a
+surviving control while waiting, a landing listing MUST NOT move focus.
 
-#### Scenario: отказ каталога и домашнего перехода
+#### Scenario: A folder failure and a move home
 
-- GIVEN задан путь каталога
-- WHEN запрос каталога и следующий домашний запрос отклонены
-- THEN показана ошибка и неподтверждённый путь нельзя выбрать.
+- GIVEN a folder path is set
+- WHEN the folder request and the following home request are rejected
+- THEN an error shows and the unconfirmed path cannot be selected.
 
-#### Scenario: последовательная клавиатурная навигация
+#### Scenario: Keyboard navigation in sequence
 
-- GIVEN фокус на строке подкаталога
-- WHEN Enter открывает подкаталог и затем Backspace возвращает вверх
-- THEN после каждого листинга первая строка действительно получает фокус.
+- GIVEN focus sits on a subdirectory row
+- WHEN Enter opens the subdirectory and Backspace then returns up
+- THEN after each listing the first row truly gets focus.
 
-#### Scenario: пустой каталог и полный отказ после перехода
+#### Scenario: An empty folder and a full failure after a move
 
-- GIVEN фокус на строке подкаталога
-- WHEN переход открывает пустой каталог либо заканчивается полным отказом
-- THEN фокус остаётся пригодным для действия: пустой список поддерживает Backspace вверх, Cancel закрывает ошибочный диалог.
+- GIVEN focus sits on a subdirectory row
+- WHEN the move opens an empty folder or ends in a full failure
+- THEN focus stays usable: an empty list supports Backspace up, Cancel closes the failed dialog.
 
-#### Scenario: пользователь продолжает работать во время ожидания
+#### Scenario: The user keeps working while waiting
 
-- GIVEN переход из сфокусированного списка ещё ожидает ответа
-- WHEN пользователь переводит фокус в поле пути и затем листинг поступает
-- THEN поле пути сохраняет фокус.
+- GIVEN a move from a focused list is still awaiting an answer
+- WHEN the user moves focus to the path field and the listing then lands
+- THEN the path field keeps focus.
 
-### Requirement: Фокус при загрузке листинга
+### Requirement: Focus while a listing loads
 
-Загрузка после переключения скрытых каталогов, выбора истории или ввода пути MUST NOT сама
-переносить фокус в список.
+A load after toggling hidden folders, picking from history, or typing a path MUST NOT move
+focus into the list on its own.
 
-#### Scenario: загрузка не забирает фокус у элементов управления
+#### Scenario: A load does not steal focus from the controls
 
-- GIVEN фокус стоит вне списка папок
-- WHEN пользователь переключает скрытые, выбирает путь из истории или вводит его и список
-  загружается
-- THEN фокус в список сам не переходит.
+- GIVEN focus sits outside the folder list
+- WHEN the user toggles hidden, picks a path from history, or types one and the list
+  loads
+- THEN focus does not jump into the list by itself.
 
-### Requirement: Пагинация вне свёрнутых проектов
+### Requirement: Pagination outside collapsed projects
 
-История MUST размещать общий sentinel и Load more вне сворачиваемых разделов проектов; загрузка следующих страниц MUST не требовать раскрытия последнего проекта.
+History MUST place the shared sentinel and Load more outside the collapsible project sections; loading the next pages MUST not require expanding the last project.
 
-#### Scenario: Последний проект свёрнут
+#### Scenario: The last project is collapsed
 
-- **WHEN** в истории несколько проектов и остались страницы
-- **THEN** Load more и sentinel доступны вне details, следующая страница добавляется обычным образом
+- **WHEN** history holds several projects and pages remain
+- **THEN** Load more and the sentinel sit outside details, and the next page appends as usual

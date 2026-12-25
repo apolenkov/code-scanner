@@ -2,285 +2,287 @@
 
 ## Purpose
 
-Спека описывает ленты гейтов: чтение в API и деталях скана, управление и подписанный прогресс. Выделена из `dashboard-history`; общие требования области — там.
+This spec covers the check ribbons: reading them in the API and the scan details, managing
+them, and progress over a subscription. Split out of `dashboard-history`; the shared rules
+for this area live there.
 
 ## Requirements
 
-### Requirement: Лента скана и чтение гейтов
+### Requirement: The scan feed and reading the checks
 
-Лента MUST использовать токен `--run` для заливки прогресса и бейджа `running` (янтарь остаётся
+The feed MUST use the `--run` token for the progress fill and the `running` badge (amber stays
 accent/medium/deadline).
 
-#### Scenario: идущий скан окрашен токеном --run
+#### Scenario: A running scan wears the --run token
 
-- WHEN скан идёт
-- THEN заливка его прогресса и бейдж `running` окрашены токеном `--run`, а не цветом
-  accent.
+- WHEN a scan is running
+- THEN its progress fill and `running` badge wear the `--run` token, not the
+  accent color.
 
-### Requirement: Единственная живая область ленты скана
+### Requirement: One live area for the scan feed
 
-`EtaLine` MUST NOT иметь роли; единственная скрытая `div role="status" aria-live="polite"` MUST
-монтироваться сразу, менять текст не чаще раза в 10 с и сразу — на событиях (туда же «Copied»,
-смена состояния инструмента и итог — каждый `stream:state` объявляется один раз, дедуп по ключу
-`stream:state`); прогресс-бар MUST иметь `aria-valuetext` вида «1 201 of 2 762 files, 43 percent».
-Сводка severity MUST браться из `counts.bySeverity`.
+`EtaLine` MUST NOT have a role; the single hidden `div role="status" aria-live="polite"` MUST
+mount immediately, change text no more than once per 10 s, and immediately on events (the same
+place for "Copied", tool state changes, and the outcome — each `stream:state` is announced once,
+deduplicated by the `stream:state` key); the progress bar MUST have an `aria-valuetext` like
+"1 201 of 2 762 files, 43 percent". The severity summary MUST come from `counts.bySeverity`.
 
-#### Scenario: одна живая область
+#### Scenario: One live area
 
-- GIVEN живой скан
-- WHEN рендерится лента
-- THEN в DOM ровно одна `role=status`, ETA — обычный текст, у
-  прогресс-бара есть `aria-valuetext` словами.
+- GIVEN a live scan
+- WHEN the feed renders
+- THEN the DOM holds exactly one `role=status`, ETA is plain text, and the
+  progress bar has `aria-valuetext` in words.
 
-#### Scenario: смена состояния объявляется один раз
+#### Scenario: A state change is announced once
 
-- GIVEN живой скан, поток `pi` переходит в `stalled`
-- WHEN меняется состояние
-- THEN живая область сразу объявляет «pi stalled»; повторных
-  объявлений без смены состояния нет.
+- GIVEN a live scan where stream `pi` moves to `stalled`
+- WHEN the state changes
+- THEN the live area announces "pi stalled" at once; no repeat announcements
+  without a state change.
 
-### Requirement: Кнопка Stop scan в ленте
+### Requirement: The Stop scan button in the feed
 
-Кнопка `Stop scan` MUST быть одна — в ленте, двухшаговая («Stop scan? [Stop] [Keep running]») с
-фокусом на «Keep running». Строки потоков MUST рендериться панелью Tools (требование «Панель
-Tools» ниже). Общая полоса — NightScale с заливкой «settled»: большое число settled, мелко
-«checked by all»; подпись «settled S of T · checked by all C (unique files)»; ETA скрыта при
-вставшем/упавшем потоке.
+The `Stop scan` button MUST be unique — in the feed, two-step ("Stop scan? [Stop] [Keep running]")
+with focus on "Keep running". Stream rows MUST be rendered by the Tools panel (the "Tools panel"
+requirement below). The overall bar — NightScale with a "settled" fill: the settled number large,
+"checked by all" small; the label "settled S of T · checked by all C (unique files)"; ETA hidden
+when a stream has stalled or failed.
 
-#### Scenario: остановка в два шага
+#### Scenario: Stopping in two steps
 
-- GIVEN живой скан
-- WHEN нажат «Stop scan»
-- THEN показан inline-запрос с фокусом на «Keep running»; «Keep running»
-  закрывает запрос без POST, «Stop» отправляет один POST.
+- GIVEN a live scan
+- WHEN "Stop scan" is pressed
+- THEN an inline prompt shows with focus on "Keep running"; "Keep running"
+  closes the prompt without a POST, "Stop" sends one POST.
 
-### Requirement: Оформление чисел и лога фаз
+### Requirement: Number formatting and the phase log
 
-Числа — `tabular-nums`, без `transition: all`, пульс только под `motion-safe`; серый сегмент
-skipped и сегмент ошибок — штриховкой с контрастом не ниже 3:1. Лог фаз MUST лежать в закрытом
-`<details>`, иметь `aria-live="off"` с фокусом и схлопывать подряд идущие дубли («scan × 3»).
+Numbers use `tabular-nums`, no `transition: all`, and pulse only under `motion-safe`; the gray
+skipped segment and the error segment use hatching with contrast no lower than 3:1. The phase log
+MUST live in a closed `<details>`, carry `aria-live="off"` with focus, and fold back-to-back
+duplicates ("scan × 3").
 
-#### Scenario: лог фаз закрыт и сворачивает повторы
+#### Scenario: The phase log is closed and folds repeats
 
-- GIVEN фаза `scan` пришла в лог три раза подряд
-- WHEN пользователь открывает закрытый по умолчанию лог фаз
-- THEN он видит одну строку «scan × 3»; в лог можно перевести фокус (`tabindex="0"`), и сам он не озвучивается
-  (`aria-live="off"`).
+- GIVEN phase `scan` entered the log three times in a row
+- WHEN the user opens the phase log, closed by default
+- THEN they see one row "scan × 3"; the log can take focus (`tabindex="0"`) and never speaks on its
+  own (`aria-live="off"`).
 
-### Requirement: Ленты гейтов в API
+### Requirement: Check ribbons in the API
 
-`ProgressDto.gates?` и `ApiScanDetail.gates?` MUST нести `Record<stream, {state, errors,
-pendingFiles, attempt?, maxAttempts?, lastError?}>`, вычисленный одной серверной функцией из
-`files`/`scan_runs`/ `stream_state_json`/живого трекера. `skipped` MUST означать «пропущен и скан
-ещё идёт», `awaiting-finish` — «пропущен и скан завершён», `retrying` — «идёт добивка либо хвосты
-её ждут». `stalled` клиент MUST считать сам по `streamActivity`.
+`ProgressDto.gates?` and `ApiScanDetail.gates?` MUST carry `Record<stream, {state, errors,
+pendingFiles, attempt?, maxAttempts?, lastError?}>`, computed by one server function from
+`files`/`scan_runs`/`stream_state_json`/the live tracker. `skipped` MUST mean "skipped and the
+scan still runs", `awaiting-finish` — "skipped and the scan finished", `retrying` — "a catch-up
+run is in flight or its leftovers await". The client MUST compute `stalled` itself from
+`streamActivity`.
 
-#### Scenario: гейты завершённого скана с пропуском
+#### Scenario: The checks of a finished scan with a skip
 
-- GIVEN завершённый скан: `agw` пропущен, `oss` проверен
+- GIVEN a finished scan: `agw` skipped, `oss` checked
 - WHEN `GET /api/scans/:id`
-- THEN `gates.agw.state` — `awaiting-finish`, `gates.oss.state` — `ok`.
+- THEN `gates.agw.state` is `awaiting-finish` and `gates.oss.state` is `ok`.
 
-### Requirement: Учёт непрочитанных файлов в errors
+### Requirement: Counting unread files in errors
 
-`errors` MUST считать ошибки так же, как покрытие: непрочитанный файл входит в `errors`, но не в
-`pendingFiles`, и не означает потраченных попыток повтора.
+`errors` MUST count errors the way coverage does: an unread file is in `errors` but not in
+`pendingFiles`, and it does not mean retry attempts were spent.
 
-#### Scenario: нечитаемый файл в гейтах
+#### Scenario: An unreadable file in the checks
 
-- GIVEN завершённый скан с одним файлом, который не удалось прочитать
+- GIVEN a finished scan with one file that could not be read
 - WHEN `GET /api/scans/:id`
-- THEN у потока `state` — `errors`, `errors` — 1, `pendingFiles` — 0, `attempt` отсутствует.
+- THEN the stream's `state` is `errors`, `errors` is 1, `pendingFiles` is 0, and `attempt` is absent.
 
-### Requirement: Управление гейтами в деталях скана
+### Requirement: Managing the checks in the scan details
 
-Полоса потоков в деталях скана MUST показывать у каждого потока глиф + слово из `gates[stream]`:
-`running`, `ok`, `N errors`, `skipped`, `awaiting finish`, `retrying N/M` (без попытки — просто
-`retrying`); при `lastError` MUST быть одна человеческая фраза из `model/error-words.ts` с именем
-потока как в остальном UI (без особых «AGW»/«Pi»). Состояние MUST читаться словами, а не только
-цветом.
+The stream bar in the scan details MUST show each stream a glyph + word from `gates[stream]`:
+`running`, `ok`, `N errors`, `skipped`, `awaiting finish`, `retrying N/M` (without an attempt —
+just `retrying`); with `lastError` there MUST be one human sentence from `model/error-words.ts`
+with the stream named as in the rest of the UI (no special "AGW"/"Pi"). The state MUST read in
+words, not by color alone.
 
-#### Scenario: строка каждого состояния
+#### Scenario: A row for each state
 
-- GIVEN скан с гейтами `running`, `ok`, `errors`, `skipped`,
+- GIVEN a scan with checks `running`, `ok`, `errors`, `skipped`,
   `awaiting-finish`, `retrying`
-- WHEN открыты детали скана
-- THEN каждая строка несёт свой глиф и слово («2 errors»,
-  «awaiting finish», «retrying 2/3»), у строки с `lastError` — фраза
-  из словаря, а не код.
+- WHEN the scan details are open
+- THEN each row carries its glyph and word ("2 errors",
+  "awaiting finish", "retrying 2/3"), and the row with `lastError` shows a
+  dictionary sentence, not a code.
 
-### Requirement: Порядок строк потоков и сохранение фокуса
+### Requirement: Stream row order and kept focus
 
-Строки MUST идти в порядке AGW, Pi, oss, остальные — по алфавиту, ключ строки — имя потока;
-обновление гейтов MUST NOT сбрасывать фокус. Строка без кнопок MUST NOT рендерить пустой `<p>`.
-Кнопка Retry MUST быть только при `errors` с `pendingFiles` больше нуля на завершённом скане (на
-`running` сервер отвечает 409; во время запроса — «Retrying…» + `aria-busy`); при
-`awaiting-finish` и `retrying` кнопки Retry MUST NOT быть (добивка — только «Finish skipped»).
+Rows MUST go in the order AGW, Pi, oss, the rest alphabetically, and a row's key is the stream
+name; refreshing the checks MUST NOT reset focus. A row without buttons MUST NOT render an empty
+`<p>`. The Retry button MUST appear only for `errors` with `pendingFiles` above zero on a finished
+scan (for `running` the server answers 409; during the request — "Retrying…" + `aria-busy`); with
+`awaiting-finish` and `retrying` there MUST be no Retry button (the catch-up is "Finish skipped"
+only).
 
-#### Scenario: retry добивает хвосты
+#### Scenario: Retry finishes the leftovers
 
-- GIVEN завершённый скан, гейт `agw` — `errors` с ожидающими файлами
-- WHEN нажата Retry у `agw`
-- THEN уходит `POST /api/scans/:id/streams/agw/retry`, во время запроса
-  кнопка читает «Retrying…» с `aria-busy`.
+- GIVEN a finished scan where the `agw` check is `errors` with pending files
+- WHEN Retry is pressed on `agw`
+- THEN `POST /api/scans/:id/streams/agw/retry` goes out, and during the request
+  the button reads "Retrying…" with `aria-busy`.
 
-#### Scenario: retry только на завершённом скане
+#### Scenario: Retry only on a finished scan
 
-- GIVEN running-скан, гейт `agw` — `errors`, либо завершённый скан,
-  гейт `pi` — `awaiting-finish`, либо гейт `oss` — `retrying` с `errors>0`
-- WHEN открыты детали скана
-- THEN кнопки Retry нет (на `running` сервер отвечает 409, добивка
-  пропущенного — только «Finish skipped»).
+- GIVEN a running scan with the `agw` check in `errors`, or a finished scan with
+  the `pi` check `awaiting-finish`, or the `oss` check `retrying` with `errors>0`
+- WHEN the scan details are open
+- THEN there is no Retry button (on `running` the server answers 409, and the
+  catch-up of a skip is "Finish skipped" only).
 
-#### Scenario: нечитаемый файл без retry
+#### Scenario: An unreadable file gets no retry
 
-- GIVEN завершённый скан, гейт `oss` — `errors` из-за нечитаемого файла, `pendingFiles` равен 0
-- WHEN открыты детали скана
-- THEN кнопки Retry нет (сервер ответил бы отказом).
+- GIVEN a finished scan where the `oss` check is `errors` from an unreadable file and `pendingFiles` is 0
+- WHEN the scan details are open
+- THEN there is no Retry button (the server would refuse).
 
-### Requirement: Кнопка Skip во время скана
+### Requirement: The Skip button while scanning
 
-Кнопка Skip — только пока скан `running` с живым локом (`interrupted` MUST скрывать Skip, сервер
-без лока отвечает `not-running`), а поток `running` или `stalled` (`stalled` клиент считает сам по
-`streamActivity`). Undo MUST NOT быть: после удачного Skip строка читает `skipped` без кнопок
-Retry/Skip, а «Finish skipped» появляется, когда скан завершён (`awaiting-finish`).
+The Skip button exists only while the scan is `running` with a live lock (`interrupted` MUST hide
+Skip; a server without a lock answers `not-running`), and the stream is `running` or `stalled`
+(the client computes `stalled` itself from `streamActivity`). There MUST be no Undo: after a
+successful Skip the row reads `skipped` without Retry/Skip buttons, and "Finish skipped" appears
+when the scan finishes (`awaiting-finish`).
 
-#### Scenario: skip без Undo
+#### Scenario: A skip with no Undo
 
-- GIVEN running-скан с живым локом, гейт `pi` — `running`
-- WHEN нажат Skip у `pi`
-- THEN уходит `POST /api/scans/:id/streams/pi/skip`, затем строка
-  читает `skipped` без кнопок Retry/Skip; «Finish skipped» появляется,
-  когда скан завершён (`awaiting-finish`).
+- GIVEN a running scan with a live lock and the `pi` check `running`
+- WHEN Skip is pressed on `pi`
+- THEN `POST /api/scans/:id/streams/pi/skip` goes out, and the row then
+  reads `skipped` without Retry/Skip buttons; "Finish skipped" appears once
+  the scan finishes (`awaiting-finish`).
 
-#### Scenario: skip без живого лока скрыт
+#### Scenario: Skip hides without a live lock
 
-- GIVEN running-скан с `interrupted: true` (нет живого лока),
-  гейт `pi` — `running`
-- WHEN открыты детали скана
-- THEN кнопки Skip нет (сервер ответил бы `not-running`).
+- GIVEN a running scan with `interrupted: true` (no live lock) and the `pi` check
+  `running`
+- WHEN the scan details are open
+- THEN there is no Skip button (the server would answer `not-running`).
 
-### Requirement: Один POST на клик Retry/Skip
+### Requirement: One POST per Retry/Skip click
 
-Повторный клик по Retry/Skip/«Finish skipped» MUST слать один POST; кнопки MUST NOT становиться
-`disabled` (иначе сбрасывается фокус). На уровне скана при `awaiting-finish` MUST быть «Finish
-skipped (<потоки>: N files)». Отказ сервера MUST показываться `role="alert"` под строкой потока
-(«Retry failed: \<message\>. The gate is unchanged.»), кнопка MUST оставаться. Пока сервер не
-отдал `gates` (старый сервер) кнопок MUST NOT быть, и ничего MUST NOT ломаться.
+Repeat clicks on Retry/Skip/"Finish skipped" MUST send one POST; the buttons MUST NOT become
+`disabled` (that would reset focus). At scan level, with `awaiting-finish`, there MUST be "Finish
+skipped (<streams>: N files)". A server failure MUST show a `role="alert"` under the stream row
+("Retry failed: \<message\>. The gate is unchanged."), and the button MUST stay. Until the server
+sends `gates` (an old server) there MUST be no buttons, and nothing MUST break.
 
-#### Scenario: двойной клик шлёт один POST
+#### Scenario: A double click sends one POST
 
-- GIVEN завершённый скан, гейт `agw` — `errors`
-- WHEN по Retry кликнули дважды подряд
-- THEN уходит один `POST /api/scans/:id/streams/agw/retry`, кнопка
-  не становится `disabled`, фокус не сбрасывается. То же — для
-  Skip и «Finish skipped».
+- GIVEN a finished scan with the `agw` check in `errors`
+- WHEN Retry is clicked twice in a row
+- THEN one `POST /api/scans/:id/streams/agw/retry` goes out, the button
+  does not become `disabled`, and focus is not reset. The same holds for
+  Skip and "Finish skipped".
 
-#### Scenario: finish skipped собирает пропущенное
+#### Scenario: Finish skipped gathers the skipped work
 
-- GIVEN завершённый скан, гейт `pi` — `awaiting-finish` (3 файла)
-- WHEN нажата «Finish skipped (pi: 3 files)»
-- THEN уходит `POST /api/scans/:id/finish-skipped`.
+- GIVEN a finished scan with the `pi` check `awaiting-finish` (3 files)
+- WHEN "Finish skipped (pi: 3 files)" is pressed
+- THEN `POST /api/scans/:id/finish-skipped` goes out.
 
-#### Scenario: отказ не теряет кнопку
+#### Scenario: A failure keeps the button
 
-- GIVEN завершённый скан, гейт `agw` — `errors`
-- WHEN retry отвечает отказом
-- THEN под строкой `role="alert"` с текстом отказа и фразой про
-  неизменный гейт, кнопка Retry на месте.
+- GIVEN a finished scan with the `agw` check in `errors`
+- WHEN the retry fails
+- THEN a `role="alert"` under the row shows the failure text and the phrase about
+  the unchanged gate, and the Retry button stays in place.
 
-#### Scenario: старый сервер без гейтов
+#### Scenario: An old server without gates
 
-- GIVEN детали скана без `gates`
-- WHEN страница показана
-- THEN кнопок Retry/Skip нет, остальное показано как раньше.
+- GIVEN scan details without `gates`
+- WHEN the page is shown
+- THEN there are no Retry/Skip buttons, and everything else shows as before.
 
-### Requirement: Итог скана с пропущенными потоками
+### Requirement: The outcome of a scan with skipped streams
 
-Итог скана (`model/run-outcome.ts`) MUST учитывать `skipped`/`awaiting-finish`: чистый скан с
-пропущенным потоком MUST NOT называться «Completed» и MUST NOT содержать «with errors» — вместо
-него «⊘ Completed — \<поток\> skipped (N files waiting)»; скан, где у потока есть и `errors>0`,
-остаётся «Completed with errors». Управление — только мышью и клавиатурой: все действия MUST быть
-нативными кнопками (Tab/Enter).
+The scan outcome (`model/run-outcome.ts`) MUST account for `skipped`/`awaiting-finish`: a clean
+scan with a skipped stream MUST NOT be called "Completed" and MUST NOT carry "with errors" —
+instead it reads "⊘ Completed — \<stream\> skipped (N files waiting)"; a scan where the stream also
+has `errors>0` stays "Completed with errors". Controls are mouse and keyboard only: every action
+MUST be a native button (Tab/Enter).
 
-#### Scenario: пропущенный поток портит итог честно
+#### Scenario: A skipped stream spoils the outcome honestly
 
-- GIVEN завершённый чистый скан, гейт `pi` — `awaiting-finish`
-  (3 файла, ошибок нет)
-- WHEN открыты детали скана
-- THEN итог — «⊘ Completed — pi skipped (3 files waiting)», слов
-  «with errors» нет.
+- GIVEN a finished clean scan with the `pi` check `awaiting-finish`
+  (3 files, no errors)
+- WHEN the scan details are open
+- THEN the outcome is "⊘ Completed — pi skipped (3 files waiting)", with no
+  words "with errors".
 
-#### Scenario: пропущенный поток с ошибками остаётся с ошибками
+#### Scenario: A skipped stream with errors stays with errors
 
-- GIVEN завершённый скан, гейт `pi` — `awaiting-finish`, у потока
-  есть и `errors>0`
-- WHEN открыты детали скана
-- THEN итог — «Completed with errors» с фразой про `pi skipped`.
+- GIVEN a finished scan where the `pi` check is `awaiting-finish` and the stream
+  also has `errors>0`
+- WHEN the scan details are open
+- THEN the outcome is "Completed with errors" with a phrase about `pi skipped`.
 
-### Requirement: Актуальные гейты подписанного прогресса
+### Requirement: Fresh checks in the progress of an open subscription
 
-Каждое live SSE событие `progress` MUST содержать gates, вычисленные из текущей истории и
-активного job на момент события (с допуском общего кэша периодических событий, см. ниже).
-Начальный snapshot и последующие события MUST использовать общий расчёт.
+Every live SSE `progress` event MUST carry gates computed from the current history and the
+active job at the moment of the event (with the shared cache of periodic events allowed, see
+below). The initial snapshot and later events MUST use the shared computation.
 
-#### Scenario: Изменение гейта в текущей подписке
+#### Scenario: A check changes within the current subscription
 
-- GIVEN открытая live SSE подписка и поток с ошибкой
-- WHEN успешная повторная попытка меняет историю и номер retry
-- THEN следующее progress содержит новый state, errors, pendingFiles и attempt
-- AND done закрывает соединение.
+- GIVEN an open live SSE subscription and a stream with an error
+- WHEN a successful retry changes the history and the retry number
+- THEN the next progress carries the new state, errors, pendingFiles, and attempt
+- AND done closes the connection.
 
-### Requirement: Объединение событий progress активного job
+### Requirement: Coalescing progress events of the active job
 
-События `progress` активного job MAY объединяться: первое событие окна MUST уходить сразу,
-последующие в окне MUST заменяться последним снимком, интервал между событиями, отправленными по
-окну, MUST быть не короче одной секунды, а последний снимок MUST быть отправлен до события `done`.
-Из правила интервала исключены три отправки: начальный снимок при подключении, сброс отложенного
-снимка непосредственно перед `done` и запись новейшего снимка после освобождения буфера сокета.
+`progress` events of the active job MAY be coalesced: the first event of a window goes out at once, later ones MUST give way to the latest snapshot, and window-driven events MUST stay at least a second apart; the last snapshot MUST arrive before `done`. Three sends skip the interval rule: the initial snapshot on connect, the deferred flush right before `done`, and the newest snapshot after the socket buffer frees.
 
-#### Scenario: частые события progress объединяются, последнее приходит до done
+#### Scenario: Frequent progress events coalesce, and the last one arrives before done
 
-- WHEN активный скан из дашборда шлёт несколько событий прогресса подряд и завершается
-- THEN первое уходит сразу, из остальных — только последний снимок, и он отправлен раньше
-  события `done`.
+- WHEN an active dashboard scan sends several progress events in a row and then finishes
+- THEN the first goes out at once, of the rest only the latest snapshot, and it is sent before
+  the `done` event.
 
-### Requirement: Новейший снимок при полном буфере сокета
+### Requirement: The newest snapshot when the socket buffer is full
 
-Если буфер сокета клиента полон, сервер MUST NOT писать и вычислять для него промежуточные снимки:
-MUST храниться только новейший, и он MUST быть записан после освобождения буфера. Событие `done`
-MUST завершать соединение как прежде и MUST NOT пропускаться.
+If a client's socket buffer is full, the server MUST NOT write or compute intermediate snapshots for
+it: only the newest MUST be kept, and it MUST be written once the buffer frees. The `done` event
+MUST end the connection as before and MUST NOT be skipped.
 
-#### Scenario: Медленный клиент
+#### Scenario: A slow client
 
-- GIVEN подписчик, чей буфер сокета полон
-- WHEN приходят новые события прогресса, затем done
-- THEN для него хранится только новейший снимок, он записывается после drain, а done доставляется всегда.
+- GIVEN a subscriber whose socket buffer is full
+- WHEN new progress events arrive, then done
+- THEN only the newest snapshot is kept for it, it is written after the drain, and done always arrives.
 
-### Requirement: Общий расчёт gates для подписчиков прогона
+### Requirement: One gates computation for a run's subscribers
 
-Подписчики одного прогона MUST делить расчёт gates только для периодических событий `progress`:
-для одного и того же снимка прогресса, состояния повторных попыток, статуса прогона, признака
-live, пропущенных потоков и истории запусков результат MAY переиспользоваться не дольше одной
-секунды, смена любого из них MUST вычислять gates заново. Начальный снимок при подключении и сброс
-отложенного снимка перед `done` MUST NOT брать gates из общего расчёта: они вычисляются заново.
+Subscribers of one run MUST share the gates computation only for periodic `progress` events: for
+the same progress snapshot, retry state, run status, live flag, skipped streams, and run history
+the result MAY be reused for no longer than one second, and a change of any of them MUST recompute
+the gates. The initial snapshot on connect and the deferred flush before `done` MUST NOT take
+gates from the shared computation: they recompute.
 
-#### Scenario: Всплеск событий прогресса
+#### Scenario: A burst of progress events
 
-- GIVEN открытая live SSE подписка и тысяча событий прогресса подряд
-- WHEN окно в секунду не истекло
-- THEN таблица файлов читается не более одного раза за окно
-- AND отложенный последний снимок отправляется до done.
+- GIVEN an open live SSE subscription and a thousand progress events in a row
+- WHEN the one-second window has not expired
+- THEN the file table is read at most once per window
+- AND the deferred last snapshot is sent before done.
 
-#### Scenario: Несколько вкладок одного прогона
+#### Scenario: Several tabs on one run
 
-- GIVEN три открытые live SSE подписки на один прогон и один снимок прогресса
-- WHEN каждая получает событие progress
-- THEN таблица файлов прочитана один раз, а все три события содержат gates
-- AND смена снимка, состояния повторных попыток или истечение секунды вызывают новый расчёт.
+- GIVEN three open live SSE subscriptions on one run and one progress snapshot
+- WHEN each receives a progress event
+- THEN the file table is read once and all three events carry gates
+- AND a change of the snapshot, the retry state, or an expired second triggers a new computation.
 
-#### Scenario: Сброс перед done не берёт кэш
+#### Scenario: The flush before done skips the cache
 
-- GIVEN вкладка A закэшировала gates со статусом «running» меньше секунды назад, а у вкладки B буфер сокета полон и держит отложенный снимок
-- WHEN буфер освобождается перед `done`
-- THEN gates этого снимка вычислены заново из текущей истории, а не взяты из кэша.
+- GIVEN tab A cached gates with status "running" less than a second ago, and tab B's socket buffer is full and holds a deferred snapshot
+- WHEN the buffer frees before `done`
+- THEN that snapshot's gates are recomputed from the current history, not taken from the cache.

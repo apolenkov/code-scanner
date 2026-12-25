@@ -2,288 +2,293 @@
 
 ## Purpose
 
-Спека описывает форму запуска скана и проверку доступности потоков и инструментов до старта. Выделена из `dashboard-history`; общие требования области — там.
+This spec covers the scan launch form and the pre-start check of stream and tool
+availability. Split out of `dashboard-history`; the shared rules for this area live
+there.
 
 ## Requirements
 
-### Requirement: Панель Tools
+### Requirement: The Tools panel
 
-Панель MUST заменять строки гейтов: `<h2>Tools</h2>`, `<ul>` строк состояния, фиксированный
-порядок AGW, Pi, oss (остальные потоки — по алфавиту следом). Состояние потока MUST читаться из
-счётчиков, а не из статуса скана: `waiting` (тихо и не встал), `running`, `stalled`, `done`
-(settled ≥ total, ошибок нет), `failed` (settled ≥ total, проверено 0, ошибки есть), `done with
-errors` (settled ≥ total, есть и проверенные, и ошибки), `stopped short` (терминал, settled <
+The panel MUST replace the gate rows: `<h2>Tools</h2>`, a `<ul>` of state rows, fixed
+order AGW, Pi, oss (other streams alphabetically after). A stream's state MUST read from
+the counters, not from the scan status: `waiting` (quiet and not stalled), `running`, `stalled`,
+`done` (settled ≥ total, no errors), `failed` (settled ≥ total, 0 checked, errors present), `done
+with errors` (settled ≥ total, both checked files and errors), `stopped short` (terminal, settled <
 total).
 
-#### Scenario: готовый oss не читается running
+#### Scenario: A finished oss does not read as running
 
-- GIVEN живой скан, `oss` 26/26 без ошибок
-- WHEN рендерится панель Tools
-- THEN строка oss — «✓ oss · done», а не «running».
+- GIVEN a live scan with `oss` 26/26 and no errors
+- WHEN the Tools panel renders
+- THEN the oss row reads "✓ oss · done", not "running".
 
-#### Scenario: упавший AGW читается failed с причиной
+#### Scenario: A failed AGW reads as failed, with a reason
 
-- GIVEN скан, `agw` 26 ошибок `agw-auth`
-- WHEN рендерится панель Tools
-- THEN строка AGW — «! AGW · failed» с текстом про отозванный доступ
-  и счётчиком «0 left»; итог при этом — Completed with errors, если
-  остальные потоки отработали.
+- GIVEN a scan where `agw` has 26 `agw-auth` errors
+- WHEN the Tools panel renders
+- THEN the AGW row reads "! AGW · failed" with text about revoked access
+  and a "0 left" counter; the overall outcome is Completed with errors when
+  the other streams finished.
 
-### Requirement: Стиль строк состояния потока
+### Requirement: The look of stream state rows
 
-Всегда глиф + слово, цвет вторичен. Строка MUST нести: полосу на всю ширину колонки (`✓` заливка,
-`⊘` и `!` — штриховка), счётчики «✓N ⊘M !K · settled N of T · R left» (`tabular-nums`), «last
-result HH:MM» / «no result for N min» / «waiting for the first result» (когда есть что сообщить),
-причину ошибки словами из словаря.
+Always glyph + word; color is secondary. A row MUST carry: a bar across the full column width
+(`✓` fill, `⊘` and `!` hatched), counters "✓N ⊘M !K · settled N of T · R left" (`tabular-nums`),
+"last result HH:MM" / "no result for N min" / "waiting for the first result" (whenever there is
+something to say), and the error reason in dictionary words.
 
-#### Scenario: строка потока говорит о результатах
+#### Scenario: A stream row tells its results
 
-- WHEN идёт скан и пользователь смотрит строку потока
-- THEN видны состояние и «settled N of T»; у застывшего — «no result for N min», иначе
-  «last result HH:MM» или у ожидающего «waiting for the first result», иначе фразы нет.
+- WHEN a scan runs and the user looks at a stream row
+- THEN the state and "settled N of T" are visible; a stuck one shows "no result for N min",
+  otherwise "last result HH:MM", and a waiting one "waiting for the first result", otherwise the
+  phrase is absent.
 
-### Requirement: Подстроки инструментов oss в панели
+### Requirement: oss tool sub-rows in the panel
 
-Под строкой oss — подстроки только выбранных в `request.ossTools` подинструментов (gitleaks, fio
-names): со счётчиками по файлам, а без них — с состоянием oss и честной пометкой «via oss»; без `ossTools`
-рисуются обе. Правая колонка — пустой слот под Retry/Skip: кнопок-заглушек MUST NOT быть. Сноска —
-«live via stream/poll».
+Under the oss row — sub-rows only for the sub-tools chosen in `request.ossTools` (gitleaks, fio
+names): with per-file counters, and without them with the oss state and an honest "via oss" tag;
+with no `ossTools` both are drawn. The right column — an empty slot for Retry/Skip: placeholder
+buttons MUST NOT be there. The footnote reads "live via stream/poll".
 
-#### Scenario: под oss только выбранные инструменты
+#### Scenario: Only chosen tools under oss
 
-- GIVEN в запросе `ossTools: ["gitleaks"]`
-- WHEN открыта панель потоков
-- THEN под oss лишь gitleaks: `✓N ⊘M !K` или «via oss»; без `ossTools` их две.
+- GIVEN the request carries `ossTools: ["gitleaks"]`
+- WHEN the stream panel is open
+- THEN under oss sits only gitleaks: `✓N ⊘M !K` or "via oss"; with no `ossTools` there are two.
 
-### Requirement: Словарь plain-word причин ошибок
+### Requirement: A plain-word dictionary of error reasons
 
-Словарь `model/error-words.ts` MUST давать на каждый код из `SAFE_DIAGNOSTIC_CODES` запись `{what,
-why, fix, scope}` (`setup | transient | file | internal`), называя только имена переменных
-окружения; тест MUST проверять покрытие каждого кода allowlist (копия allowlist заморожена в тесте
-— набор из core не экспортируется). Неизвестный код MUST давать безопасный запасной текст с именем
-кода.
+The dictionary `model/error-words.ts` MUST give every code in `SAFE_DIAGNOSTIC_CODES` an entry
+`{what, why, fix, scope}` (`setup | transient | file | internal`) naming only environment variable
+names; a test MUST check coverage of every allowlist code (a copy of the allowlist is frozen in
+the test — the set from core is not exported). An unknown code MUST give a safe fallback text
+with the code name.
 
-#### Scenario: каждый код allowlist имеет формулировку
+#### Scenario: Every allowlist code has wording
 
-- GIVEN копия allowlist в тесте словаря
-- WHEN запускается тест покрытия
-- THEN каждый код разрешается в непустые what/fix, а неизвестный код —
-  в запасной текст с именем кода.
+- GIVEN the allowlist copy in the dictionary test
+- WHEN the coverage test runs
+- THEN every code resolves to non-empty what/fix, and an unknown code
+  resolves to fallback text carrying the code name.
 
-### Requirement: Фраза ошибки agw-auth
+### Requirement: The agw-auth error sentence
 
-`agw-auth` MUST звучать как отозванный доступ («rejected the credentials», «access may have been
-removed or the key expired», «Choose other streams or ask for access.») и MUST NOT говорить «key
-missing». Группы
-Problem spots MUST строиться по паре (поток, код) и сортироваться `setup > transient > file >
-internal`, затем по числу файлов.
+`agw-auth` MUST sound like revoked access ("rejected the credentials", "access may have been
+removed or the key expired", "Choose other streams or ask for access.") and MUST NOT say "key
+missing". Problem spots groups MUST build on the pair (stream, code) and sort `setup > transient >
+file > internal`, then by file count.
 
-#### Scenario: agw-auth читается как отозванный доступ
+#### Scenario: agw-auth reads as revoked access
 
-- GIVEN есть файлы, не проверенные с кодом `agw-auth`
-- WHEN пользователь смотрит Problem spots
-- THEN настройка идёт первой; `agw-auth` — доступ отозван или ключ истёк.
+- GIVEN files unchecked with code `agw-auth`
+- WHEN the user looks at Problem spots
+- THEN the setup group comes first; `agw-auth` reads as access revoked or key expired.
 
-### Requirement: Глифы, чипы инструментов и инспектор файла
+### Requirement: Glyphs, tool chips, and the file inspector
 
-НАЙДЕНО: `▲` high, `◆` medium, `○` low (без изменений). НЕ СМОГ ПРОВЕРИТЬ: `!` (`sev-medium`,
-слово «couldn't check»). `✕` остаётся только у упавшего скана/итога. Строка каждого файла MUST
-нести чипы (см. требование «Секции «Problem spots» и «Tree» в деталях скана»); порядок групп находок и `WORST_RANK` не
-меняются — находки не скрываются, `!` рисуется рядом.
+FOUND: `▲` high, `◆` medium, `○` low (unchanged). COULDN'T CHECK: `!` (`sev-medium`,
+the word "couldn't check"). `✕` stays only for a crashed scan/outcome. Every file row MUST
+carry chips (see the requirement "The Problem spots and Tree sections in the scan details");
+the finding group order and `WORST_RANK` do not change — findings are not hidden, `!` draws
+next to them.
 
-#### Scenario: «не смог проверить» отличается от находки
+#### Scenario: 'couldn't check' stands apart from a finding
 
-- GIVEN один инструмент не смог проверить файл, в котором есть находки других
-- WHEN пользователь смотрит строку файла
-- THEN рядом с находками стоит `!` «couldn't check», сами находки не скрываются.
+- GIVEN one tool could not check a file that holds other tools' findings
+- WHEN the user looks at the file row
+- THEN `!` "couldn't check" sits next to the findings, and the findings stay visible.
 
-### Requirement: Шапка файла и чипы в инспекторе
+### Requirement: The file header and chips in the inspector
 
-Шапка файла в инспекторе MUST показывать те же чипы и при ошибке — пояснение «What it means»
-словами из словаря (поток, what, why, fix, чип кода). `aria-label` чипа — «Инструмент: состояние».
+The file header in the inspector MUST show the same chips and, on error, a "What it means"
+explanation in dictionary words (stream, what, why, fix, code chip). The chip's `aria-label` reads
+"Tool: state".
 
-#### Scenario: файл с упавшим AGW читается однозначно
+#### Scenario: A file with a failed AGW reads clearly
 
-- GIVEN файл, который `agw` не смог проверить (`agw-auth`), остальные
-  потоки чистые
-- WHEN открыты дерево и инспектор файла
-- THEN в строке — чипы с `!` у AGW и `✓` у остальных, в инспекторе —
-  «What it means» про отозванный доступ; `✕` в строке нет.
+- GIVEN a file that `agw` could not check (`agw-auth`) while the other
+  streams are clean
+- WHEN the tree and the file inspector are open
+- THEN the row shows chips with `!` on AGW and `✓` on the rest, and the inspector
+  shows "What it means" about revoked access; there is no `✕` in the row.
 
-### Requirement: Проверка доступности потоков до старта
+### Requirement: Checking stream availability before the start
 
-`GET /api/streams?check=1` MUST быть авторизованным маршрутом под общим guard, MUST требовать
-заголовок `X-Codescan-Request: 1` (без него — 403: запрос запускает пробы и ходит в AGW с ключом
-пользователя, а простой кросс-сайтовый GET не несёт Origin, поэтому при `--no-auth` одного guard
-мало; статический ответ без `check=1` заголовка не требует) и MUST возвращать `{options:
+`GET /api/streams?check=1` MUST be an authorized route under the shared guard, MUST require the
+header `X-Codescan-Request: 1` (without it — 403: the request runs probes and calls AGW with the
+user's key, and a plain cross-site GET carries no Origin, so under `--no-auth` the guard alone is
+not enough; the static answer without `check=1` needs no header) and MUST return `{options:
 StreamOption[]}`.
 
-#### Scenario: недоступный AGW выключен до старта
+#### Scenario: A down AGW is switched off before the start
 
-- GIVEN `ui` без `AGW_API_KEY`, дашборд открыт на New scan
-- WHEN форма запрашивает `GET /api/streams?check=1`
-- THEN AGW снят и disabled, под ним «No AGW key is set»,
-  пресет «Local only (oss)» запускает oss.
+- GIVEN `ui` without `AGW_API_KEY` and the dashboard open on New scan
+- WHEN the form requests `GET /api/streams?check=1`
+- THEN AGW is deselected and disabled, "No AGW key is set" shows under it,
+  and the "Local only (oss)" preset starts oss.
 
-#### Scenario: повтор в пределах кэша не бьёт в сервисы
+#### Scenario: A repeat inside the cache does not hit services
 
-- GIVEN проверка только что прошла
-- WHEN форма запрашивает `GET /api/streams?check=1` без `fresh=1`
-- THEN ответ отдан из памяти (до 5 минут), новых внешних вызовов нет.
+- GIVEN a check just finished
+- WHEN the form requests `GET /api/streams?check=1` without `fresh=1`
+- THEN the answer comes from memory (up to 5 minutes), with no new external calls.
 
-#### Scenario: проверка без маркерного заголовка отклонена
+#### Scenario: A check without the marker header is refused
 
-- GIVEN `ui --no-auth`, запрос приходит со стороннего сайта без заголовка
-  `X-Codescan-Request: 1`
-- WHEN запрошен `GET /api/streams?check=1&fresh=1`
-- THEN ответ 403, проб и вызовов AGW нет; с заголовком ответ прежний.
+- GIVEN `ui --no-auth` and a request arriving from a third-party site without the
+  `X-Codescan-Request: 1` header
+- WHEN `GET /api/streams?check=1&fresh=1` is requested
+- THEN the answer is 403, with no probes and no AGW calls; with the header the answer is
+  the usual one.
 
-### Requirement: Поля state, reason и checkedAt проверки
+### Requirement: The state, reason, and checkedAt fields
 
-Каждый `preflight`/`toolPreflight` MUST нести `state: ok | unavailable | unknown` и `checkedAt`, а
-при `state` не `ok` — ещё фразу `reason` на английском. Совместимость: `ok:
-true` означает выбираемый поток (`ok` или `unknown`), `ok: false` — недоступный; новые поля
-опциональны для старых серверов. Проверки MUST идти параллельно, потолок страницы около 20 с,
-медленный поток MUST NOT блокировать остальные.
+Every `preflight`/`toolPreflight` MUST carry `state: ok | unavailable | unknown` and `checkedAt`,
+and when `state` is not `ok` also an English `reason` sentence. Compatibility: `ok:
+true` means a selectable stream (`ok` or `unknown`), `ok: false` an unavailable one; the new
+fields are optional for old servers. Checks MUST run in parallel, the page ceiling is about 20 s,
+and a slow stream MUST NOT block the others.
 
-#### Scenario: зависшая проверка даёт unknown
+#### Scenario: A stuck check answers unknown
 
-- GIVEN учётные данные (`AGW_API_KEY`, `AGW_USER_ID`) и адрес AGW заданы, но AGW не отвечает
-- WHEN запрошен `GET /api/streams?check=1`
-- THEN не позже чем через 15 секунд у `agw` `state: "unknown"`, `ok: true` и `checkedAt`.
+- GIVEN credentials (`AGW_API_KEY`, `AGW_USER_ID`) and the AGW address are set, but AGW does not answer
+- WHEN `GET /api/streams?check=1` is requested
+- THEN within 15 seconds `agw` shows `state: "unknown"`, `ok: true`, and `checkedAt`.
 
-### Requirement: Кэш и таймауты проверки потоков
+### Requirement: Cache and timeouts of the stream check
 
-В полёте MUST быть не больше одной проверки; результат MUST кэшироваться на 5 минут в памяти
-процесса; `check=1&fresh=1` MUST обходить кэш. Таймауты MUST быть везде: AGW и Pi — жёстко.
+At most one check may be in flight; the result MUST be cached for 5 minutes in process memory;
+`check=1&fresh=1` MUST bypass the cache. Timeouts MUST be everywhere: AGW and Pi — hard ones.
 
-#### Scenario: Re-check обходит кэш
+#### Scenario: Re-check skips the cache
 
-- GIVEN кэш свеж
-- WHEN запрошен `check=1&fresh=1`
-- THEN проверки выполнены заново.
+- GIVEN the cache is fresh
+- WHEN `check=1&fresh=1` is requested
+- THEN the checks run again.
 
-### Requirement: Проверка доступности AGW
+### Requirement: Checking AGW availability
 
-- AGW MUST проверяться одним минимальным авторизованным вызовом через существующий AGW-клиент (текст «ping», без нового HTTP-клиента и без копии auth-логики): без ключа — `unavailable` «No AGW key is set»; 401/403 — `unavailable` с единой фразой из общего источника (та же, что в словаре клиента); сеть или таймаут — `unknown` «Could not reach AGW».
+- AGW MUST be checked with one minimal authorized call through the existing AGW client (text "ping", no new HTTP client and no copy of the auth logic): no key — `unavailable` "No AGW key is set"; 401/403 — `unavailable` with one shared sentence from a common source (the same one in the client dictionary); network or timeout — `unknown` "Could not reach AGW".
 
-#### Scenario: сеть до AGW недоступна — поток выбираем с предупреждением
+#### Scenario: No network to AGW — the stream stays selectable with a warning
 
-- GIVEN ключ задан, но AGW не отвечает (сеть или таймаут)
-- WHEN форма запрашивает проверку
-- THEN AGW остаётся выбираемым со статусом `unknown` «Could not reach AGW».
+- GIVEN the key is set but AGW does not answer (network or timeout)
+- WHEN the form requests the check
+- THEN AGW stays selectable with status `unknown` "Could not reach AGW".
 
-### Requirement: Локальная проверка Pi без сети
+### Requirement: A local Pi check with no network
 
-- Pi: программа и файлы профиля проверяются локально, без сети, провайдера и ключ проверяет старт скана; доступность хоста модели MUST NOT проверяться; при пройденных локальных проверках MUST возвращаться `unknown` «Pi is installed but a live answer is only confirmed when a scan runs», а не `ok`.
-- oss MUST проверяться per-tool как сейчас (gitleaks `--version`, fio-имена доступны).
+- Pi: the program and profile files are checked locally, with no network; the provider and the key are checked by the scan start; the model host's availability MUST NOT be checked; when the local checks pass, the answer MUST be `unknown` "Pi is installed but a live answer is only confirmed when a scan runs", not `ok`.
+- oss MUST be checked per tool as now (gitleaks `--version`, fio names reachable).
 
-#### Scenario: заданный ключ не проверен до старта
+#### Scenario: A set key is not checked before the start
 
-- GIVEN ключ AGW задан, но сервис отвечает 401/403
-- WHEN форма запрашивает `GET /api/streams?check=1`
-- THEN AGW недоступен с фразой «Anonymization gateway rejected the
-  credentials — access may have been removed or the key expired»; neutral-подписи
-  «credentials are checked when the scan starts» нет.
+- GIVEN the AGW key is set but the service answers 401/403
+- WHEN the form requests `GET /api/streams?check=1`
+- THEN AGW is unavailable with the sentence "Anonymization gateway rejected the
+  credentials — access may have been removed or the key expired"; there is no
+  neutral "credentials are checked when the scan starts" tag.
 
-#### Scenario: Pi честно неизвестен
+#### Scenario: Pi is honestly unknown
 
-- GIVEN программа Pi и профиль на месте
-- WHEN форма запрашивает проверку
-- THEN Pi выбираем со статусом `unknown` и фразой про подтверждение
-  живого ответа только прогоном.
+- GIVEN the Pi program and profile are in place
+- WHEN the form requests the check
+- THEN Pi is selectable with status `unknown` and a sentence about a live
+  answer being confirmed only by a run.
 
-### Requirement: Безопасность строки reason
+### Requirement: Keeping the reason string safe
 
-- `reason` MUST называть только имена переменных и origin, без значений ключей, без URL целиком и без путей вне `piProfileDir`. Git проверяет старт скана: эта проверка MUST NOT его запускать, зависший git MUST NOT задерживать ответ. Без `check=1` маршрут MUST отдавать старый статический ответ.
+- The `reason` MUST name only variable names and the origin — no key values, no full URLs, and no paths outside `piProfileDir`. Git is checked by the scan start: this check MUST NOT run git, and a hung git MUST NOT delay the answer. Without `check=1` the route MUST serve the old static answer.
 
-#### Scenario: URL с недоступным потоком снимается с пометкой
+#### Scenario: A URL naming a down stream loses the pick with a tag
 
-- GIVEN открыт URL с `streams=agw`, проверка говорит `agw.state=unavailable`
-- WHEN форма применяет доступность
-- THEN AGW снят, видна подпись «deselected: unavailable».
+- GIVEN a URL with `streams=agw` is open and the check says `agw.state=unavailable`
+- WHEN the form applies availability
+- THEN AGW is deselected, with the tag "deselected: unavailable" visible.
 
-### Requirement: Честная форма New scan
+### Requirement: An honest New scan form
 
-Форма MUST при открытии автоматически запускать проверку и показывать у каждого потока строку
-статуса: «checking…», затем «available», «unavailable: \<reason\>» (снят, disabled) или «unknown:
-\<reason\>» (выбираем с предупреждением). Фраза «credentials are checked when the scan starts»
-MUST отсутствовать. Флаг «AGW rejected in scan #…» из localStorage MUST использоваться только как
-запасной, когда живая проверка вернула `unknown`; источником правды MUST быть живая проверка.
+On open the form MUST automatically run the check and show a status line per stream:
+"checking…", then "available", "unavailable: \<reason\>" (deselected, disabled), or "unknown:
+\<reason\>" (selectable with a warning). The phrase "credentials are checked when the scan starts"
+MUST be absent. An "AGW rejected in scan #…" flag from localStorage MUST serve only as a fallback
+when the live check returned `unknown`; the live check MUST be the source of truth.
 
-#### Scenario: частичная недоступность не блокирует запуск
+#### Scenario: Partial unavailability does not block the launch
 
-- GIVEN выбраны `agw` (недоступен) и `pi` (доступен)
-- WHEN форма показывает Start
-- THEN видно «will run without: agw», кнопка включена, POST уходит
-  только с `streams: ["pi"]`.
+- GIVEN `agw` (unavailable) and `pi` (available) are chosen
+- WHEN the form shows Start
+- THEN "will run without: agw" is visible, the button is enabled, and the POST goes
+  out with only `streams: ["pi"]`.
 
-### Requirement: Статус доступности oss
+### Requirement: The oss availability status
 
-Статус `oss` MUST быть `available` только когда подтверждён хотя бы один инструмент; если ни один
-не подтверждён, а часть проверок не уложилась в потолок времени, статус — `unknown`, а не
-`available`. Пресеты и «Start scan» MUST учитывать результат: недоступные потоки не выбираются;
-если runnable пуст — Start заблокирован с понятным пояснением. Плашка про pin MUST быть одной
-понятной фразой без `modelRevision`/`routeFingerprint`/`--config` в основном тексте плюс
-`<details>` «How to pin».
+The `oss` status MUST be `available` only when at least one tool is confirmed; if none is
+confirmed and some checks ran past the time ceiling, the status is `unknown`, not `available`.
+Presets and "Start scan" MUST honor the result: unavailable streams are not chosen; when the
+runnable set is empty, Start is blocked with a clear explanation. The pin note MUST be one clear
+sentence without `modelRevision`/`routeFingerprint`/`--config` in the main text, plus a
+`<details>` "How to pin".
 
-#### Scenario: ни одного доступного потока
+#### Scenario: Not one stream available
 
-- GIVEN все выбранные потоки недоступны
-- WHEN форма показывает Start
-- THEN кнопка заблокирована с пояснением про отсутствие доступных потоков.
+- GIVEN every chosen stream is unavailable
+- WHEN the form shows Start
+- THEN the button is blocked with an explanation that no streams are available.
 
-### Requirement: Кнопка Re-check и доступность статусов
+### Requirement: The Re-check button and readable statuses
 
-«Re-check» MUST запускать проверку заново с обходом кэша. Статусы MUST читаться текстом, а не
-только цветом; результат проверки MUST объявляться через `aria-live="polite"`; клавиатурное
-управление MUST NOT ломаться. Остальное поведение (runnable-фильтр Start, очистка ошибки старта,
-список `details.issues`, localStorage в try/catch, пресеты «Local only (oss)» и «oss + Pi») MUST
-сохраняться.
+"Re-check" MUST run the check again, bypassing the cache. Statuses MUST read in text, not
+by color alone; the check result MUST be announced through `aria-live="polite"`; keyboard
+control MUST NOT break. The rest (the runnable-filter Start, clearing the start error, the
+`details.issues` list, localStorage in try/catch, the "Local only (oss)" and "oss + Pi" presets)
+MUST stay.
 
-#### Scenario: ошибка старта перечисляет проблемы
+#### Scenario: A start error lists the problems
 
-- GIVEN POST `/api/scans` ответил `preflight-failed` с
+- GIVEN POST `/api/scans` answered `preflight-failed` with
   `details.issues`
-- WHEN форма показывает ошибку
-- THEN виден список issues по потокам и «Checks run again on Start»,
-  общей фразы вместо списка нет.
+- WHEN the form shows the error
+- THEN a list of issues per stream shows with "Checks run again on Start",
+  and no generic sentence replaces the list.
 
-#### Scenario: Re-check обновляет статусы
+#### Scenario: Re-check refreshes the statuses
 
-- GIVEN статусы показаны
-- WHEN нажат Re-check
-- THEN уходит запрос с обходом кэша и статусы обновляются.
+- GIVEN statuses are shown
+- WHEN Re-check is pressed
+- THEN a cache-bypassing request goes out and the statuses update.
 
-### Requirement: details.issues в preflight-failed
+### Requirement: details.issues in preflight-failed
 
-Ответ `preflight-failed` MUST нести `details.issues` со списком проблем
-по потокам, каждая issue MUST уходить в `options.warn`. Форма MUST
-рисовать список, а не общую фразу. Сырой stderr запущенной и упавшей
-пробы MUST попадать только в `options.warn` (терминал оператора), с удалёнными
-управляющими последовательностями терминала; в `details.issues` вместо него
-MUST стоять фиксированная фраза. Адреса, которые формирует сам сканер, MUST
-выводиться в обоих каналах через `safeOrigin`.
+The `preflight-failed` answer MUST carry `details.issues` listing problems per stream, each
+issue MUST also go to `options.warn`. The form MUST draw the list, not a generic sentence. The
+raw stderr of a probe that ran and failed MUST go only to `options.warn` (the operator's
+terminal), with terminal control sequences stripped; in `details.issues` a fixed sentence MUST
+stand in its place. Addresses that the scanner itself forms MUST print in both channels through
+`safeOrigin`.
 
-#### Scenario: проблемы видны и в логе, и в форме
+#### Scenario: The problems show both in the log and in the form
 
-- GIVEN скан стартует без `AGW_API_KEY` и `AGW_USER_ID`
-- WHEN preflight падает
-- THEN ответ содержит `issues` с обоими именами, warn вызван на каждую,
-  форма показывает обе строки.
+- GIVEN a scan starts without `AGW_API_KEY` and `AGW_USER_ID`
+- WHEN the preflight fails
+- THEN the answer carries `issues` naming both, warn fired for each,
+  and the form shows both lines.
 
-#### Scenario: сырой stderr пробы только в терминале
+#### Scenario: A probe's raw stderr only in the terminal
 
-- GIVEN проба gitleaks упала и вернула stderr со служебным текстом
-- WHEN preflight падает
-- THEN `warn` получил строку с этим текстом, а `details.issues` содержит
-  фиксированную фразу `probe failed` без него.
+- GIVEN a gitleaks probe failed and returned stderr with service text
+- WHEN the preflight fails
+- THEN `warn` received a line with that text, and `details.issues` carries
+  the fixed phrase `probe failed` without it.
 
-### Requirement: Выбор доступных инструментов после повторной проверки
+### Requirement: Choosing available tools after a recheck
 
-Клиент MUST исключать из отправляемого набора OSS-инструменты, которые повторная проверка отметила недоступными, сохраняя выбранные доступные инструменты.
+The client MUST drop from the submitted set those OSS tools a recheck marked unavailable, while
+keeping the chosen available tools.
 
-#### Scenario: Часть инструментов стала недоступна
+#### Scenario: Some tools went unavailable
 
-- **WHEN** Re-check сообщает недоступность выбранного gitleaks при доступном выбранном fio
-- **THEN** checkbox gitleaks выключен, а Start отправляет только fio
+- **WHEN** Re-check reports the chosen gitleaks unavailable while the chosen fio is available
+- **THEN** the gitleaks checkbox turns off, and Start sends only fio

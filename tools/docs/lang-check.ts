@@ -47,7 +47,10 @@ const DOC_EXEMPT = [/\.ru\.md$/];
 /** Path prefixes whose docs are still untranslated while the translation
  * ships in parts. The list only shrinks: delete a prefix as soon as its
  * files are English, and a listed file found in English fails the gate. */
-const NOT_TRANSLATED = ["openspec/specs/"];
+const NOT_TRANSLATED = [
+  "openspec/specs/github-workflows/spec.md",
+  "openspec/specs/repository-checks/spec.md",
+];
 
 /** Minimum prose letters before the language-share check applies —
  * tiny files (stubs, generated) are skipped. */

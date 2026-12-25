@@ -2,77 +2,79 @@
 
 ## Purpose
 
-Спека описывает повторное использование результатов потоков из кэша. Выделена из `scan-orchestration`; общие требования области — там.
+This spec describes reusing stream results from the cache. It is split out of
+`scan-orchestration`; the shared domain requirements live there.
 
 ## Requirements
 
-### Requirement: Повторное использование результатов из кэша
+### Requirement: Result reuse from the cache
 
-Ключ кэша MUST включать SHA-256 содержимого, `detectorVersion` и хэш конфигурации потока. При
-совпадении ключа система MUST возвращать сохранённые находки без нового вызова детектора. Флаг
-`--no-cache` отключает чтение и запись. Кэш хранит нормализованные и замаскированные находки,
-поэтому при `--reveal` он MUST полностью обходиться: без чтения и записи. Реализация SHOULD
-подменять кэш пустым хранилищем.
+The cache key MUST include the content's SHA-256, `detectorVersion` and the hash of the
+stream configuration. When the key matches, the system MUST return the saved findings
+without calling the detector again. The `--no-cache` flag disables both reading and
+writing. The cache stores normalized and masked findings, so with `--reveal` it MUST be
+bypassed completely: neither reading nor writing. The implementation SHOULD substitute the
+cache with an empty store.
 
-#### Scenario: --reveal обходит кэш
+#### Scenario: --reveal bypasses the cache
 
-- GIVEN прогон с закэшированными masked-находками
+- GIVEN a run with masked findings already cached
 - WHEN `scan --reveal`
-- THEN хранилище не читается и не записывается (проверка показывает
-  0 вызовов get/set), а фрагменты выдаются без маскирования.
+- THEN the store is neither read nor written (the check shows 0 get/set
+  calls), and excerpts come out unmasked.
 
-### Requirement: Пересчёт путей и id при чтении кэша
+### Requirement: Paths and id recomputed on cache read
 
-При чтении из кэша система MUST пересчитывать `paths` и `id` для текущей группы одинаковых файлов;
-записи сохраняются отдельно по каждому детектору, до слияния находок. Записи кэша MUST нести
-версию обёртки; повышение версии MUST делать несовместимые записи промахом кэша без чтения их
-содержимого. Записи потока `laya` от прежних версий остаются в кэше мёртвым грузом: ключ включает
-идентификатор детектора, поток больше не запускается, и они не читаются.
+When reading from the cache, the system MUST recompute `paths` and `id` for the current
+group of identical files; entries are stored separately per detector, before finding
+merge. Cache entries MUST carry a wrapper version; a version bump MUST make incompatible
+entries cache misses without reading their content. `laya` stream entries from older
+versions stay in the cache as dead weight: the key includes the detector id, the stream no
+longer runs, and they are never read.
 
-#### Scenario: старый пустой результат кэша перепроверяется
+#### Scenario: An old empty cache result is re-checked
 
-- GIVEN старый envelope v1 с пустым списком находок для содержимого файла
-- WHEN текущая версия сканирует тот же файл и получает только невалидные
-  находки
-- THEN старый результат становится промахом, детектор запускается, поток
-  завершается ошибкой `finding-invalid`; новый envelope v4 с `[]` остаётся
-  допустимым чистым результатом.
+- GIVEN an old envelope v1 with an empty finding list for a file content
+- WHEN the current version scans the same file and gets only invalid findings
+- THEN the old result becomes a miss, the detector starts, and the stream ends with the
+  `finding-invalid` error; a new envelope v4 with `[]` stays a valid clean result.
 
-### Requirement: Сбой chmod существующего каталога кэша
+### Requirement: chmod failure on an existing cache directory
 
-Сброс кэша MUST NOT падать, если права на уже существующий каталог кэша (`chmod 0700`) изменить
-нельзя из-за EPERM или EACCES (каталог в чужом или общем месте): записи остаются `0600`, прочие
-ошибки MUST пробрасываться. В запуске из командной строки о пропущенном `chmod` система MUST один
-раз на хранилище за прогон сообщить оператору предупреждением (каталог и код ошибки, без
-содержимого файлов).
+Cache setup MUST NOT fail when the permissions of an already existing cache directory
+(`chmod 0700`) cannot be changed because of EPERM or EACCES (the directory is in someone
+else's or a shared place): entries stay `0600`, other errors MUST propagate. In a
+command-line run the system MUST tell the operator once per store per run about the skipped
+`chmod`, as a warning (directory and error code, no file content).
 
-#### Scenario: повторный прогон без изменений
+#### Scenario: A repeat run changes nothing
 
-- GIVEN успешный прогон и неизменный корпус
-- WHEN повторный scan
-- THEN детекторы не вызываются, а результаты совпадают.
+- GIVEN a successful run and an unchanged corpus
+- WHEN scan runs again
+- THEN the detectors are not called, and the results match.
 
-#### Scenario: каталог кэша нельзя перевести в 0700
+#### Scenario: The cache directory cannot be set to 0700
 
-- GIVEN `cacheDir` указывает на каталог, права которого процесс менять не может (EPERM)
-- WHEN выполняется сброс кэша
-- THEN записи кэша созданы, `.gitignore` на месте, сброс не завершён ошибкой.
+- GIVEN `cacheDir` points at a directory whose permissions the process cannot change (EPERM)
+- WHEN cache setup runs
+- THEN the cache entries are created, `.gitignore` is in place, and setup did not end with an error.
 
-#### Scenario: пропущенный chmod каталога кэша виден оператору
+#### Scenario: The operator sees a skipped chmod of the cache directory
 
-- GIVEN каталог кэша в чужом месте, `chmod 0700` даёт EPERM или EACCES
-- WHEN сбрасывается кэш
-- THEN сброс завершается успешно, а оператор получает одно предупреждение
-  с путём каталога и кодом ошибки.
+- GIVEN the cache directory is in someone else's place, and `chmod 0700` gives EPERM or EACCES
+- WHEN the cache is set up
+- THEN setup completes successfully, and the operator gets one warning with the directory
+  path and the error code.
 
-### Requirement: Кэш потока, результат которого зависит от имен
+### Requirement: Cache for a stream whose result depends on file names
 
-Детектор, результат которого зависит не только от текста, но и от имен файлов, MUST объявлять это.
-Такой детектор MUST получать все пути группы одинаковых файлов, а ключ кэша его результата MUST
-включать эти пути. Для остальных детекторов ключ кэша MUST NOT зависеть от путей.
+A detector whose result depends not only on the text but also on the file names MUST
+declare it. Such a detector MUST receive all paths of the identical-files group, and the
+cache key of its result MUST include those paths. For other detectors the cache key MUST
+NOT depend on the paths.
 
-#### Scenario: копия файла меняет ключ только у зависящего от имен
+#### Scenario: A file copy changes the key only for the name-dependent one
 
-- **GIVEN** прогон проверил `a.txt`, результаты двух детекторов, зависящего от имен и обычного, лежат в кэше
-- **WHEN** повторный прогон видит `a.txt` и его копию `b.txt`
-- **THEN** зависящий от имен детектор вызван снова и получил оба пути, обычный взят из кэша.
+- **GIVEN** a run checked `a.txt`, and the results of two detectors — a name-dependent one and a plain one — are in the cache
+- **WHEN** a repeat run sees `a.txt` and its copy `b.txt`
+- **THEN** the name-dependent detector was called again and got both paths, and the plain one came from the cache.

@@ -2,201 +2,206 @@
 
 ## Purpose
 
-Спека описывает покрытие и проверенный набор файлов: покрытие Pi, drift, точное пересечение и переносимую выгрузку. Выделена из `dashboard-history`; общие требования области — там.
+This spec covers coverage and the set of checked files: pi coverage, drift, the
+exact intersection, and the portable export. Split out of `dashboard-history`;
+the shared rules for this area live there.
 
 ## Requirements
 
-### Requirement: Состояние pi исключённых путей в истории и выгрузке
+### Requirement: The pi state of excluded paths in history and export
 
-Строка истории для пути, исключённого на этапе чтения, в прогоне с включённым `pi` MUST хранить то
-же состояние `pi`, что и `findings.json` этого прогона: `technical-skip` с причиной
-`file-excluded`. Правило MUST выполняться и для файлов, отсечённых до детекторов, чьи строки
-пишутся до группировки и при остановке скана.
+For a path excluded at the read stage in a run with `pi` enabled, the history row MUST keep the
+same `pi` state as that run's `findings.json`: `technical-skip` with reason
+`file-excluded`. The rule MUST also hold for files cut off before the detectors, whose rows
+are written before grouping and when the scan stops.
 
-#### Scenario: строка отсечённого файла совпадает с отчётом
+#### Scenario: The cut-off file row matches the report
 
-- GIVEN CLI `scan` с потоком `pi` и символической ссылкой в репозитории
-- WHEN прогон записан в историю
-- THEN строка истории ссылки хранит `technical-skip` с причиной
-  `file-excluded`, как и `findings.json`.
+- GIVEN a CLI `scan` with the `pi` stream and a symbolic link in the repository
+- WHEN the run is written to history
+- THEN the link's history row keeps `technical-skip` with reason
+  `file-excluded`, just like `findings.json`.
 
-### Requirement: Сохранение покрытия pi без дозапуска
+### Requirement: pi coverage survives a follow-up run without pi
 
-Прогон без `pi`, в том числе дозапуск другого потока из дашборда, MUST NOT менять сохранённое
-состояние `pi` строки; строка, впервые записанная прогоном без `pi`, состояния `pi` не хранит.
-Выгрузка отчёта из истории MUST сверять счётчики покрытия `pi` с состояниями путей по правилу
-записи отчёта CLI `scan` (спека catalog-report): пути с причиной `file-excluded` не входят в
-`eligible` и ни в один счётчик.
+A run without `pi`, including a dashboard follow-up run of another stream, MUST NOT change a
+row's stored `pi` state; a row first written by a run without `pi` stores no `pi` state.
+Exporting a report from history MUST reconcile the `pi` coverage counters with the per-path
+states using the CLI `scan` report-write rule (the catalog-report spec): paths with reason
+`file-excluded` are not in `eligible` and in no counter.
 
-#### Scenario: прогон дашборда с исключёнными файлами выгружается
+#### Scenario: A dashboard run with excluded files exports
 
-- GIVEN завершённый прогон дашборда с потоком `pi` над репозиторием из
-  текстового файла, бинарного файла и символической ссылки
-- WHEN пользователь выгружает отчёт
-- THEN выгрузка завершается успешно; строки истории обоих исключённых
-  файлов хранят `technical-skip` с причиной `file-excluded`, а счётчики
-  `summary.json` согласованы с `findings.json`.
+- GIVEN a finished dashboard run with the `pi` stream over a repository of
+  a text file, a binary file, and a symbolic link
+- WHEN the user exports the report
+- THEN the export succeeds; the history rows of both excluded
+  files keep `technical-skip` with reason `file-excluded`, and the
+  `summary.json` counters agree with `findings.json`.
 
-#### Scenario: дозапуск потока без pi сохраняет состояние исключённого файла
+#### Scenario: A follow-up run of a stream without pi keeps excluded-file state
 
-- GIVEN прогон с потоком `pi`, в истории строка символической ссылки хранит
-  `technical-skip` с причиной `file-excluded`
-- WHEN из дашборда дозапускается поток без `pi` и заново записывает
-  вердикты этапа чтения
-- THEN строка ссылки по-прежнему хранит `technical-skip` с причиной
-  `file-excluded`, и выгрузка отчёта проходит.
+- GIVEN a run with the `pi` stream where the history row of a symbolic link keeps
+  `technical-skip` with reason `file-excluded`
+- WHEN the dashboard starts a follow-up run of a stream without `pi` that rewrites
+  the read-stage verdicts
+- THEN the link's row still keeps `technical-skip` with reason
+  `file-excluded`, and the report export passes.
 
-### Requirement: Ошибка выгрузки при расхождении покрытия
+### Requirement: An export error when coverage disagrees
 
-Расхождение, а также строка прогона с `pi` без состояния или причины `pi` MUST завершать выгрузку
-ошибкой `export-metadata-invalid`. Строки истории, записанные до этого правила, MUST NOT
-переписываться. Потребители — выгрузка отчёта в дашборде и центральная история.
+A mismatch, and a row of a run with `pi` that has no `pi` state or reason, MUST end the export
+with error `export-metadata-invalid`. History rows written before this rule MUST NOT be
+rewritten. Consumers: the dashboard's report export and the central history.
 
-#### Scenario: старая запись без состояния pi не выгружается
+#### Scenario: An old record without pi state does not export
 
-- GIVEN прогон с потоком `pi`, записанный до этого правила: строка
-  символической ссылки не хранит состояние `pi`
-- WHEN пользователь выгружает отчёт
-- THEN выгрузка завершается `export-metadata-invalid`, строки истории не
-  меняются.
+- GIVEN a run with the `pi` stream written before this rule: the row of a
+  symbolic link stores no `pi` state
+- WHEN the user exports the report
+- THEN the export ends with `export-metadata-invalid` and history rows do
+  not change.
 
-### Requirement: Drift для цели внутри репозитория
+### Requirement: Drift for a target inside the repository
 
-Проверка drift SHALL сравнивать изменённые и удалённые пути относительно выбранного каталога скана, включая цель внутри репозитория. Porcelain-пути относительно корня Git SHALL преобразовываться через префикс цели; пути вне цели SHALL NOT попадать в результат.
+The drift check SHALL compare changed and deleted paths against the chosen scan directory, including a target inside a repository. Porcelain paths relative to the Git root SHALL be rewritten with the target prefix; paths outside the target SHALL NOT enter the result.
 
-#### Scenario: Изменение вложенной цели
+#### Scenario: A change in a nested target
 
-- **WHEN** в сканируемом подкаталоге изменён один tracked-файл и удалён другой без изменения HEAD
-- **THEN** drift сообщает оба пути относительно подкаталога, игнорируя изменения вне цели
+- **WHEN** one tracked file in the scanned subdirectory is modified and another deleted, with HEAD unchanged
+- **THEN** drift reports both paths relative to the subdirectory, ignoring changes outside the target
 
-### Requirement: Проверенные метаданные переносимого summary
+### Requirement: Verified metadata in the portable summary
 
-Переносимый экспорт истории MUST сохранять проверенный декодером
-`usage.piAttempts` в `summary.json` и `findings.db`. Число попыток MUST оставаться отдельным от `usage.piCalls`.
-Произвольные поля исходного summary MUST NOT переноситься.
-`scans.request_json` экспортируемой копии MUST содержать только известные поля снимка запроса; нечитаемый снимок MUST экспортироваться как NULL. Исходная запись истории MUST NOT меняться.
+The portable history export MUST keep `usage.piAttempts`, verified by the decoder,
+in `summary.json` and `findings.db`. The attempt count MUST stay separate from `usage.piCalls`.
+Arbitrary fields of the source summary MUST NOT be copied.
+The exported copy's `scans.request_json` MUST contain only known request-snapshot fields; an unreadable snapshot MUST export as NULL. The source history record MUST NOT change.
 
-#### Scenario: Повторные вызовы модели
+#### Scenario: Repeated model calls
 
-- GIVEN скан с `usage.piCalls=1` и `usage.piAttempts=3`
-- WHEN история экспортируется
-- THEN обе summary сохраняют `piCalls=1` и `piAttempts=3`.
+- GIVEN a scan with `usage.piCalls=1` and `usage.piAttempts=3`
+- WHEN history is exported
+- THEN both summaries keep `piCalls=1` and `piAttempts=3`.
 
-#### Scenario: Неизвестное поле снимка запроса
+#### Scenario: An unknown request-snapshot field
 
-- GIVEN запись истории, где `request_json` несёт поле вне известного набора снимка запроса
-- WHEN история экспортируется в переносимый отчёт
-- THEN в `findings.db` этого поля нет, а исходная запись не изменена.
+- GIVEN a history record whose `request_json` carries a field outside the known request-snapshot set
+- WHEN history is exported to a portable report
+- THEN `findings.db` has no such field and the source record is unchanged.
 
-#### Scenario: Нечитаемый снимок запроса
+#### Scenario: An unreadable request snapshot
 
-- GIVEN запись истории, чей `request_json` не читается как снимок запроса
-- WHEN строки скана копируются в переносимый `findings.db`
-- THEN `request_json` в копии равен NULL, а исходная запись не изменена.
+- GIVEN a history record whose `request_json` does not read as a request snapshot
+- WHEN the scan rows are copied into the portable `findings.db`
+- THEN `request_json` in the copy is NULL and the source record is unchanged.
 
-### Requirement: Точное пересечение проверенных файлов
+### Requirement: The exact intersection of checked files
 
-Поле checkedByAll в detail и progress MUST содержать число уникальных путей, у которых каждый
-участвующий поток имеет состояние checked. Участвующие потоки MUST включать streams записи, ключи
-полного покрытия и ключи текущего perStream. Отсутствующее состояние, ошибка и пропуск MUST
-исключать путь; закрытый поток MUST оставаться участником. OSS MUST учитываться как один
-агрегированный поток истории, включая выбранные инструменты. При отсутствии потоков результат MUST
-быть нулём.
+The checkedByAll field in detail and progress MUST hold the number of unique paths for which every
+participating stream has a checked state. The participating streams MUST include the record's
+streams, the full-coverage keys, and the current perStream keys. A missing state, an error, and a
+skip MUST exclude the path; a closed stream MUST stay a participant. OSS MUST count as one
+aggregated history stream, including the chosen tools. With no streams at all, the result MUST
+be zero.
 
-#### Scenario: Разные проверенные множества
+#### Scenario: Different checked sets
 
-- GIVEN AGW проверил только a.ts, а OSS только b.ts
-- WHEN сервер отдаёт detail и progress
-- THEN checkedByAll равен нулю при checked равном одному у каждого потока.
+- GIVEN AGW checked only a.ts and OSS only b.ts
+- WHEN the server serves detail and progress
+- THEN checkedByAll is zero while each stream has checked equal to one.
 
-#### Scenario: Изменение чужого гейта без роста пересечения
+#### Scenario: Another run's check changes without growing the intersection
 
-- GIVEN чужая тихая перепроверка исправляет error одного потока, а другой поток ещё отсутствует
-- WHEN гейт первого потока стал ok, но checkedByAll и progress_json не изменились
-- THEN сравнение снимков учитывает гейты и SSE доставляет их новое состояние
-- AND гейты и точное пересечение вычисляются по одному полному снимку реестра без путей и выдержек.
+- GIVEN someone else's silent recheck fixes one stream's error while another stream is still missing
+- WHEN the first stream's check turned ok but checkedByAll and progress_json did not change
+- THEN the snapshot comparison accounts for the checks and SSE delivers their new state
+- AND the checks and the exact intersection are computed from one full registry snapshot without paths or excerpts.
 
-### Requirement: Единый снимок покрытия для деталей и прогресса
+### Requirement: One coverage snapshot for details and progress
 
-Сервер MUST использовать один полный консолидированный снимок для checkedByAll и gates в каждом
-detail и событии progress, включая activeJob и подписанный SSE. Пагинация и ограничение каталога
-MUST NOT ограничивать этот счётчик. Счётчик MUST быть неотрицательным безопасным целым числом и
-MUST NOT содержать пути или фрагменты файлов. Панель MUST отображать точный checkedByAll без
-вывода из минимума счётчиков или частичной страницы.
+The server MUST use one full consolidated snapshot for checkedByAll and gates in every
+detail and progress event, including activeJob and the subscribed SSE. Pagination and the catalog
+limit MUST NOT bound this counter. The counter MUST be a non-negative safe integer and MUST
+NOT contain paths or file fragments. The panel MUST show the exact checkedByAll without
+deriving it from the minimum of counters or a partial page.
 
-#### Scenario: Пересечение изменилось после повторного запуска
+#### Scenario: The intersection changed after a rerun
 
-- GIVEN путь имел ошибку одного потока и подписка SSE уже открыта
-- WHEN история получает checked для этого потока
-- THEN следующее progress и шкала панели показывают новый точный счётчик.
+- GIVEN a path had one stream's error and the SSE subscription is already open
+- WHEN history receives checked for that stream
+- THEN the next progress and the panel's meter show the new exact counter.
 
-#### Scenario: Полный снимок и старый сервер
+#### Scenario: Full snapshot against an old server
 
-- GIVEN полный снимок содержит более 20 000 путей либо сервер не прислал новое поле
-- WHEN панель показывает общий результат
-- THEN новый сервер считает все пути, а старый не подменяет неизвестное пересечение оценкой.
+- GIVEN the full snapshot holds more than 20,000 paths or the server sent no new field
+- WHEN the panel shows the overall result
+- THEN the new server counts all paths, and the old one never replaces an unknown intersection with an estimate.
 
-#### Scenario: Тихая перепроверка чужого прогона
+#### Scenario: A silent recheck of someone else's run
 
-- GIVEN второй процесс UI подписан на чужую перепроверку потока, а исходный progress_json не меняется
-- WHEN перепроверка записала checked вместо error и пересечение выросло
-- THEN сравнение снимков чужого прогона учитывает точный checkedByAll из полного реестра
-- AND SSE доставляет новый счётчик и гейты без путей и выдержек, хотя прежние счётчики progress_json не изменились.
+- GIVEN a second UI process subscribes to another party's stream recheck while the original progress_json stays put
+- WHEN the recheck wrote checked in place of error and the intersection grew
+- THEN the snapshot comparison for the foreign run accounts for the exact checkedByAll from the full registry
+- AND SSE delivers the new counter and checks without paths or excerpts, even though the old progress_json counters did not change.
 
-### Requirement: Отображение отсутствующего поля checked by all
+### Requirement: Showing a missing checked-by-all field
 
-Отсутствие поля у старого сервера MUST отображаться как checked by all unavailable. Live progress
-MUST заменять прежний detail; отсутствие поля в live progress MUST NOT возвращать устаревшее число
-detail.
+A missing field from an old server MUST show as checked by all unavailable. Live progress
+MUST replace the earlier detail; a missing field in live progress MUST NOT bring back a stale
+detail number.
 
-#### Scenario: без поля от старого сервера число не показывается
+#### Scenario: No number when an old server omits the field
 
-- GIVEN панель идущего скана показывает «checked by all N»
-- WHEN приходит прогресс без этого поля
-- THEN подпись меняется на «checked by all unavailable», прежнее число не остаётся.
+- GIVEN the panel of a running scan shows "checked by all N"
+- WHEN progress arrives without the field
+- THEN the label changes to "checked by all unavailable" and the old number does not stay.
 
-### Requirement: Покрытие pi из истории совпадает с отчетом
+### Requirement: pi coverage from history matches the report
 
-Пользователь дашборда и отчета из истории MUST видеть в покрытии потока `pi` тот же статус файла,
-что в `summary.json` CLI `scan`: непрочитанный файл и технический пропуск `skipped`, ошибка
-`errors`. Прогон без `pi` MUST NOT добавлять файлу статус этого потока. Дозапуск `pi` на
-готовом скане MUST записывать статус файла, который `pi` не получает, вместе с записью этого файла,
-не дожидаясь, пока поток войдет в список потоков скана.
+A dashboard user and a report from history MUST see the same file status in the `pi` stream's
+coverage as in the CLI `scan`'s `summary.json`: an unreadable file and a technical skip are
+`skipped`, an error is `errors`. A run without `pi` MUST NOT give a file that stream's status. A
+`pi` follow-up on a finished scan MUST write the file status that `pi` does not receive, together
+with that file's record, without waiting for the stream to enter the scan's stream list.
 
-#### Scenario: двоичный файл с включенным pi
+#### Scenario: A binary file with pi on
 
-- **GIVEN** завершенный прогон с потоками `oss` и `pi` над текстовым и двоичным файлом
-- **WHEN** покрытие читается из истории
-- **THEN** у `pi` `checked: 1, skipped: 1, errors: 0`.
+- **GIVEN** a finished run with the `oss` and `pi` streams over a text file and a binary file
+- **WHEN** coverage is read from history
+- **THEN** `pi` shows `checked: 1, skipped: 1, errors: 0`.
 
-#### Scenario: pi дозапущен на скане с oss
+#### Scenario: pi follows up on a scan with oss
 
-- **GIVEN** скан с потоком `oss` над двоичным файлом, символической ссылкой и нечитаемым файлом
-- **WHEN** из дашборда дозапускается `pi`
-- **THEN** у всех трех файлов есть статус потока `pi`: пропуски `skipped`, ошибка чтения в покрытии `errors`.
+- **GIVEN** a scan with the `oss` stream over a binary file, a symbolic link, and an unreadable file
+- **WHEN** the dashboard starts a `pi` follow-up
+- **THEN** all three files have a `pi` stream status: skips in `skipped`, the read error in the `errors` coverage.
 
-### Requirement: Покрытие Pi при остановке и возобновлении
+### Requirement: Pi coverage on stop and resume
 
-История MUST сохранять состояние Pi и статус потока для каждого файла, исключённого при чтении в дозапуске Pi, даже если оператор остановил прогон до проверки текстовых файлов. При ошибке чтения в прогоне без Pi история MUST сохранять прежнее покрытие Pi и записывать ошибку файла. Если у нового пути покрытия Pi ещё нет, оно остаётся пустым.
+History MUST keep the Pi state and stream status for each file excluded at read time during a Pi
+follow-up, even if the operator stopped the run before text files were checked. On a read error
+in a run without Pi, history MUST keep the earlier Pi coverage and record the file error. If a
+new path has no Pi coverage yet, it stays empty.
 
-#### Scenario: Остановка после чтения двоичного файла
+#### Scenario: Stop after reading the binary file
 
-- **GIVEN** скан с потоком OSS и двоичным файлом
-- **WHEN** оператор дозапускает Pi и останавливает его после чтения файла
-- **THEN** история хранит для файла статус потока Pi `skipped` и состояние `technical-skip` с причиной `file-excluded`; прогон остаётся остановленным.
+- **GIVEN** a scan with the OSS stream and a binary file
+- **WHEN** the operator starts a Pi follow-up and stops it after the file was read
+- **THEN** history keeps for the file the Pi stream status `skipped` and the state `technical-skip` with reason `file-excluded`; the run stays stopped.
 
-#### Scenario: Ошибка чтения в следующем прогоне без Pi
+#### Scenario: A read error on the next run without Pi
 
-- **GIVEN** дозапуск Pi завершился и записал файлу `checked`
-- **WHEN** в прогоне без Pi чтение этого файла завершается ошибкой
-- **THEN** в истории видна ошибка чтения, а состояние файла и статус потока Pi сохраняют значение `checked`.
+- **GIVEN** a Pi follow-up finished and wrote `checked` for the file
+- **WHEN** in a run without Pi the read of this file fails
+- **THEN** history shows the read error, while the file state and the Pi stream status keep the value `checked`.
 
-### Requirement: Возобновление детектора, учитывающего пути группы
+### Requirement: Resume for a detector that depends on group paths
 
-При возобновлении детектора с `dependsOnPaths` сканер MUST повторно использовать прежний результат только при совпадении содержимого и набора путей группы. Если состав путей прежней проверки неизвестен или изменился, сканер MUST проверить текущую группу. Для детекторов, чей результат зависит только от содержимого, сохраняются прежние правила.
+When resuming a detector with `dependsOnPaths`, the scanner MUST reuse the earlier result only if both the content and the group's path set match. If the earlier check's path set is unknown or changed, the scanner MUST check the current group. For detectors whose result depends on content alone, the old rules stand.
 
-#### Scenario: К группе того же SHA присоединился другой путь
+#### Scenario: Another path joins the group of the same SHA
 
-- **GIVEN** результат детектора, учитывающего имена файлов, сохранён для одного пути
-- **WHEN** при возобновлении второй файл из исходного списка имеет те же байты и входит в ту же группу
-- **THEN** сканер проверяет группу с обоими путями; при следующем возобновлении с теми же путями он может использовать этот результат.
+- **GIVEN** a detector result that considers file names was stored for one path
+- **WHEN** on resume a second file from the original list has the same bytes and falls in the same group
+- **THEN** the scanner checks the group with both paths; on the next resume with the same paths it may use this result.

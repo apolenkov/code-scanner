@@ -2,200 +2,193 @@
 
 ## Purpose
 
-Спека описывает оркестрацию прогона: состав сканируемых файлов, кодировки и размерные лимиты, параллелизм, маскирование и слияние результатов потоков.
+This spec describes run orchestration: which files get scanned, encodings and size limits,
+parallelism, masking, and merging of stream results.
 
-Соседние capability той же области: `scan-orchestration-packing`, `scan-orchestration-pi`, `scan-orchestration-cache`.
+Neighboring capabilities in the same domain: `scan-orchestration-packing`,
+`scan-orchestration-pi`, `scan-orchestration-cache`.
 
 ## Requirements
 
-### Requirement: Сканируются только отслеживаемые Git файлы
+### Requirement: Only Git-tracked files are scanned
 
-Сканер MUST получать список файлов командой `git ls-files -s` (или
-эквивалентной командой, которая также возвращает режим Git-файла) в указанном
-пути. Файлы вне списка отслеживаемых Git файлов (неотслеживаемые,
-игнорируемые, `node_modules`, содержимое каталога отчёта) MUST NOT
-сканироваться.
-Симлинки (mode 120000) и gitlinks/submodules (mode 160000) MUST получать
-verdict `skipped` с причиной `symlink`/`submodule`.
+The scanner MUST get the file list from `git ls-files -s` (or an equivalent command that
+also returns the Git file mode) at the given path. Files outside the Git-tracked list
+(untracked, ignored, `node_modules`, the report directory content) MUST NOT be scanned.
+Symlinks (mode 120000) and gitlinks/submodules (mode 160000) MUST get verdict `skipped`
+with reason `symlink`/`submodule`.
 
-#### Scenario: неотслеживаемый файл не сканируется
+#### Scenario: An untracked file is not scanned
 
-- GIVEN репозиторий с tracked `a.ts` и untracked `secret.env`
-- WHEN выполнен scan
-- THEN `secret.env` отсутствует в результатах полностью.
+- GIVEN a repository with tracked `a.ts` and untracked `secret.env`
+- WHEN a scan runs
+- THEN `secret.env` is fully absent from the results.
 
-#### Scenario: подмодуль пропущен
+#### Scenario: A submodule is skipped
 
-- GIVEN tracked gitlink (submodule) и symlink
+- GIVEN a tracked gitlink (submodule) and a symlink
 - WHEN scan
-- THEN оба получают verdict `skipped` с соответствующей причиной.
+- THEN both get verdict `skipped` with the matching reason.
 
-### Requirement: Кодировки и размерные лимиты
+### Requirement: Encodings and size limits
 
-Файл MUST сначала декодироваться как UTF-8; если это невозможно, MUST
-выполняться попытка декодировать его в cp1251. Если обе попытки не удались,
-файл получает итог `skipped` с причиной `encoding`. Бинарные файлы
-(с нулевым байтом в первых 8 KiB) получают `skipped(binary)`. Файлы больше
-`--max-file-bytes` пропускаются потоками `agw` и `pi`; Gitleaks обрабатывает
-их по своим правилам, а FIO проверяется отдельной регулярной задачей.
+A file MUST first be decoded as UTF-8; if that fails, a cp1251 decode attempt MUST follow.
+If both attempts fail, the file gets the outcome `skipped` with reason `encoding`. Binary
+files (a zero byte in the first 8 KiB) get `skipped(binary)`. Files above
+`--max-file-bytes` are skipped by the `agw` and `pi` streams; Gitleaks handles them by its
+own rules, and FIO is checked by a separate regex task.
 
-#### Scenario: cp1251-файл с ФИО
+#### Scenario: A cp1251 file with a person name
 
-- GIVEN tracked-файл в cp1251, содержащий «Иванов И. И.»
+- GIVEN a tracked file in cp1251 containing `Ivanov I. I.`
 - WHEN scan
-- THEN файл декодируется в UTF-8, а находка `person-name` появляется в
-  результате.
+- THEN the file is decoded to UTF-8, and a `person-name` finding appears in the
+  result.
 
-### Requirement: Одинаковые файлы проверяются один раз
+### Requirement: Identical files are checked once
 
-Файлы с одинаковым хэшем SHA-256 MUST сканироваться один раз. Оркестратор
-MUST считать хэш по декодированному тексту, поэтому один и тот же текст в
-UTF-8 и в cp1251 образует одну группу. Находки MUST относиться ко всем
-путям этой группы (`Finding.paths`) и MUST NOT зависеть от того, какой путь
-группы стал первым: каждый поток, включая gitleaks, получает для всех
-путей группы одинаковое содержимое.
+Files with the same SHA-256 hash MUST be scanned once. The orchestrator MUST hash the
+decoded text, so the same text in UTF-8 and in cp1251 forms one group. Findings MUST apply
+to all paths of the group (`Finding.paths`) and MUST NOT depend on which group path came
+first: every stream, gitleaks included, gets the same content for all paths of the group.
 
-#### Scenario: дубликат контента
+#### Scenario: A content duplicate
 
-- GIVEN `a/x.ts` и `b/y.ts` идентичны и содержат домен
+- GIVEN `a/x.ts` and `b/y.ts` are identical and contain a domain
 - WHEN scan
-- THEN находка содержит `paths:["a/x.ts","b/y.ts"]`, детектор вызван один раз.
+- THEN the finding carries `paths:["a/x.ts","b/y.ts"]`, and the detector was called once.
 
-#### Scenario: дубликат в cp1251 и UTF-8
+#### Scenario: A duplicate in cp1251 and UTF-8
 
-- GIVEN `a/notes.sql` в cp1251 и `b/notes.sql` в UTF-8 с одинаковым
-  текстом, содержащим «Коммерческая тайна»
-- WHEN scan с потоком `oss`
-- THEN одна находка `confidentiality-marker` с
-  `paths:["a/notes.sql","b/notes.sql"]`, независимо от порядка путей в
-  git-tracked множестве.
+- GIVEN `a/notes.sql` in cp1251 and `b/notes.sql` in UTF-8 share one text carrying a
+  Russian trade-secret marking
+- WHEN a scan with the `oss` stream
+- THEN one `confidentiality-marker` finding with
+  `paths:["a/notes.sql","b/notes.sql"]`, regardless of path order in the
+  git-tracked set.
 
-### Requirement: Параллельная работа с ограничениями для потоков
+### Requirement: Bounded parallelism across streams
 
-Оркестратор MUST ограничивать число одновременных HTTP-запросов AGW
-(по умолчанию 8), процессов `pi` (4) и рабочих потоков регулярных выражений
-(`min(cores-1, 4)`). Проверка производительности MUST измерять скорость
-обработки и пиковое потребление памяти; лимиты превышаться не должны.
+The orchestrator MUST bound the number of concurrent AGW HTTP requests (8 by default),
+`pi` processes (4) and regex worker threads (`min(cores-1, 4)`). A performance check MUST
+measure processing speed and peak memory use; the limits must not be exceeded.
 
-#### Scenario: лимит pi-процессов соблюдён
+#### Scenario: The pi process cap holds
 
-- GIVEN 100 файлов и `--pi-concurrency 4`
+- GIVEN 100 files and `--pi-concurrency 4`
 - WHEN scan
-- THEN одновременно запущено ≤4 процессов pi (по логу spawn).
+- THEN at most 4 pi processes run at once (from the spawn log).
 
-### Requirement: Ошибка детектора не останавливает весь прогон
+### Requirement: A detector error does not stop the whole run
 
-`DetectorResult.status:"error"` на файле MUST фиксироваться в verdict файла (`error` с
-диагностикой без контента) и в `summary.json`; прогон продолжается. Находки, переданные вместе с
-ошибкой, MUST нормализоваться и маскироваться так же, как при успехе, и попадать в отчет; такой
-результат MUST NOT записываться в кэш. Повтор файла, который не завершился проверкой, MUST NOT
-убирать находки прежней попытки.
+`DetectorResult.status:"error"` on a file MUST be recorded in the file verdict (`error`
+with a diagnostic without content) and in `summary.json`; the run continues. Findings
+handed back together with the error MUST be normalized and masked just as on success, and
+enter the report; such a result MUST NOT be written to cache. Re-running a file that did
+not finish checking MUST NOT remove the previous attempt's findings.
 
-#### Scenario: crash pi на одном файле
+#### Scenario: A pi crash on one file
 
-- GIVEN один файл вызывает exit≠0 у pi
+- GIVEN one file makes pi exit≠0
 - WHEN scan
-- THEN файл `error`, остальные обработаны, прогон завершён.
+- THEN the file is `error`, the others are processed, and the run finished.
 
-#### Scenario: ошибка вместе с находками
+#### Scenario: An error together with findings
 
-- **GIVEN** детектор вернул ошибку и находки по файлу
+- **GIVEN** the detector returned an error and findings for a file
 - **WHEN** scan
-- **THEN** находки замаскированы и есть в отчете, файл `error`, кэш не записан.
+- **THEN** the findings are masked and in the report, the file is `error`, and no cache was written.
 
-### Requirement: Ошибки остановленной попытки и отмены
+### Requirement: Stopped-attempt and cancellation errors
 
-Остановленный или пропущенный повтор MUST оставлять у файла ошибку прежней попытки, даже если та
-не дала находок. Отмена прогона или потока MUST NOT отбрасывать находки, уже полученные по файлу:
-поток получает статус `skipped` без диагностики ошибки, а находки остаются в отчете.
+A stopped or skipped retry MUST leave the file the previous attempt's error, even if it
+gave no findings. Cancelling the run or a stream MUST NOT drop findings already obtained
+for a file: the stream gets status `skipped` without an error diagnostic, and the findings
+stay in the report.
 
-#### Scenario: неудачный повтор
+#### Scenario: A failed retry
 
-- **GIVEN** первая попытка вернула ошибку и находки, а повтор вернул ошибку без находок
-- **WHEN** scan с повторами
-- **THEN** находки первой попытки есть в отчете.
+- **GIVEN** the first attempt returned an error and findings, and the retry returned an error without findings
+- **WHEN** scan with retries
+- **THEN** the first attempt's findings are in the report.
 
-#### Scenario: пропущенный повтор без находок
+#### Scenario: A skipped retry without findings
 
-- **GIVEN** первая попытка вернула ошибку без находок, а повтор вернул `skipped`
-- **WHEN** scan с повторами
-- **THEN** файл остается `error` с кодом первой попытки.
+- **GIVEN** the first attempt returned an error without findings, and the retry returned `skipped`
+- **WHEN** scan with retries
+- **THEN** the file stays `error` with the first attempt's code.
 
-#### Scenario: отмена после находки
+#### Scenario: A cancellation after a finding
 
-- **GIVEN** детектор получил находку по файлу, а прогон отменен до конца проверки файла
-- **WHEN** scan завершается
-- **THEN** находка есть в отчете, поток по файлу `skipped`, ошибки по файлу нет, кэш не записан.
+- **GIVEN** the detector got a finding for a file, and the run was cancelled before the file check ended
+- **WHEN** scan finishes
+- **THEN** the finding is in the report, the stream for the file is `skipped`, the file has no error, and no cache was written.
 
-### Requirement: Остановка по сигналу и дедлайну
+### Requirement: Stopping by signal and deadline
 
-Прогон MUST поддерживать остановку: внешний AbortSignal (manual) и дедлайн с grace-периодом.
-Stop-контроллер MUST объединять источники в один сигнал (`AbortSignal.any`) и передавать его
-каждому `detector.scan`; manual-abort прерывает in-flight вызовы немедленно, дедлайн — после
-`graceMs`. При зафиксированной причине остановки новые группы MUST NOT диспетчаться — незапущенные
-группы остаются необработанными и перепроверяются при resume.
+The run MUST support stopping: an external AbortSignal (manual) and a deadline with a grace
+period. The stop controller MUST merge the sources into one signal (`AbortSignal.any`) and
+pass it to every `detector.scan`; a manual abort interrupts in-flight calls at once, the
+deadline — after `graceMs`. Once the stop reason is fixed, new groups MUST NOT be
+dispatched — groups that never started stay unprocessed and are re-checked on resume.
 
-#### Scenario: дедлайн с grace-периодом
+#### Scenario: A deadline with a grace period
 
-- GIVEN прогон с дедлайном `at` и `graceMs`
-- WHEN дедлайн истекает
-- THEN новые группы не диспетчатся, по истечении `graceMs` in-flight
-  вызовы получают abort, статус прогона — `stopped-deadline`.
+- GIVEN a run with deadline `at` and `graceMs`
+- WHEN the deadline expires
+- THEN new groups are not dispatched, after `graceMs` passes the in-flight
+  calls get abort, and the run status is `stopped-deadline`.
 
-### Requirement: Запрет новых вызовов pi после отмены
+### Requirement: No new pi calls after cancellation
 
-После зафиксированной отмены MUST NOT выполняться новые вызовы `pi`. Итоговый статус MUST отражать
-первую причину: `completed` | `stopped-manual` | `stopped-deadline`.
+After a fixed cancellation, no new `pi` calls MUST run. The final status MUST reflect the
+first reason: `completed` | `stopped-manual` | `stopped-deadline`.
 
-#### Scenario: отмена до вызова pi
+#### Scenario: Cancellation before a pi call
 
-- GIVEN поток `pi`, группа стоит в очереди на вызов
-- WHEN глобальная отмена зафиксирована до диспетча pi
-- THEN вызов pi для этой группы не выполняется; при resume группа
-  перепроверяется.
+- GIVEN the `pi` stream, a group is queued for a call
+- WHEN global cancellation is fixed before the pi dispatch
+- THEN the pi call for this group does not run; on resume the group is
+  re-checked.
 
-### Requirement: Предел чтения и режим конфликтного пути
+### Requirement: The read limit and the conflicting path mode
 
-Чтение открытого файла MUST останавливаться после `--max-file-bytes + 1`
-байта; превышение MUST давать `skipped(size)` без загрузки остатка файла.
-Если путь имеет несколько стадий индекса (конфликт слияния) с разными
-режимами, MUST использоваться режим обычного файла при его наличии у любой
-стадии; фактический тип рабочего объекта MUST проверяться при чтении, а
-настоящие symlink и submodule в рабочем дереве MUST по-прежнему
-пропускаться.
+Reading an opened file MUST stop after `--max-file-bytes + 1` bytes; going over MUST give
+`skipped(size)` without loading the rest of the file. If a path has several index stages (a
+merge conflict) with different modes, the regular file mode MUST be used when any stage has
+it; the actual type of the working object MUST be checked at read time, and real symlinks
+and submodules in the working tree MUST still be skipped.
 
-#### Scenario: файл вырос после проверки размера
+#### Scenario: The file grew after the size check
 
-- GIVEN `stat` сообщает размер ниже лимита, а содержимое превышает его
-- WHEN scan читает файл
-- THEN прочитано не более `maxFileBytes + 1` байт, итог `skipped(size)`.
+- GIVEN `stat` reports a size below the limit while the content exceeds it
+- WHEN scan reads the file
+- THEN at most `maxFileBytes + 1` bytes are read, and the outcome is `skipped(size)`.
 
-#### Scenario: конфликт symlink и обычного файла
+#### Scenario: A symlink and regular-file conflict
 
-- GIVEN первая стадия пути имеет режим 120000, вторая — 100644, рабочий файл обычный
+- GIVEN the first stage of the path has mode 120000, the second 100644, and the working file is regular
 - WHEN scan
-- THEN содержимое файла прочитано и просканировано.
+- THEN the file content is read and scanned.
 
-### Requirement: Обязательные монотонные часы прогона
+### Requirement: The run clock is a mandatory monotonic port
 
-Потребители `runScan` MUST передавать обязательный порт
-`ScanDeps.monotonicNow`, возвращающий монотонное время в миллисекундах.
-Прикладной слой MUST измерять метрики `ScanOutcome.timings`
-(`totalWallMs`, `piCallMs`) только через этот порт,
-без обращения к платформенным часам. Корень приложения CLI MUST передавать
-`() => performance.now()`. Часы календарного времени `ScanDeps.now` MUST
-оставаться отдельной зависимостью для дедлайнов и `ScanOutcome.durationMs`.
+Consumers of `runScan` MUST pass the required port `ScanDeps.monotonicNow`, which returns
+monotonic time in milliseconds. The application layer MUST measure the
+`ScanOutcome.timings` metrics (`totalWallMs`, `piCallMs`) only through this port, without
+touching the platform clock. The CLI application root MUST pass `() => performance.now()`.
+The wall clock `ScanDeps.now` MUST stay a separate dependency for deadlines and
+`ScanOutcome.durationMs`.
 
-#### Scenario: контролируемые длительности прогона
+#### Scenario: Controlled run durations
 
-- GIVEN конфигурация из `scan-timings.test.ts`: один файл, только поток
-  `pi`, один вызов тестового детектора; часы начинаются с нуля и добавляют
-  10 мс при каждом чтении
-- WHEN `runScan` выполняет прогон одного файла
-- THEN `timings.totalWallMs` и `timings.piCallMs` равны значениям, посчитанным по порту `monotonicNow`; ключа `layaCallMs` нет.
+- GIVEN the setup from `scan-timings.test.ts`: one file, only the `pi` stream, one
+  test-detector call; the clock starts at zero and adds 10 ms at each read
+- WHEN `runScan` runs the one-file scan
+- THEN `timings.totalWallMs` and `timings.piCallMs` equal the values computed from the `monotonicNow` port; there is no `layaCallMs` key.
 
-#### Scenario: неполная сборка зависимостей отклоняется
+#### Scenario: An incomplete dependency build is rejected
 
-- GIVEN потребитель TypeScript создаёт `ScanDeps` без `monotonicNow`
-- WHEN выполняется проверка типов
-- THEN отсутствие обязательного порта даёт ошибку компиляции.
+- GIVEN a TypeScript consumer builds a `ScanDeps` without `monotonicNow`
+- WHEN type checking runs
+- THEN the missing required port is a compile error.

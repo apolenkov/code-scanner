@@ -2,74 +2,84 @@
 
 ## Purpose
 
-Спека описывает флаг и ключ ширины маски выдержек: допустимые значения, приоритет источников, область действия и влияние на хеши и отчёт.
+This spec describes the excerpt mask width flag and key: allowed values, source priority, scope and the effect on hashes and the report.
 
 ## Requirements
 
-### Requirement: Флаг и ключ ширины маски выдержек
+### Requirement: The excerpt mask width flag and key
 
-`code-scanner scan` MUST принимать флаг `--mask-edge <n>`, а файл конфигурации MUST принимать ключ `maskEdge`: число видимых символов выдержки с каждого края (спека finding-model, "Маскирование excerpt"). Допустимы целые 0, 1 и 2; по умолчанию 2, то есть прежнее поведение.
+`code-scanner scan` MUST accept the flag `--mask-edge <n>`, and the configuration file MUST accept
+the key `maskEdge`: the number of visible excerpt characters per edge (spec finding-model, "Excerpt
+masking"). The integers 0, 1 and 2 are allowed; the default is 2, which is the previous behavior.
 
-#### Scenario: флаг задает ширину
+#### Scenario: the flag sets the width
 
-- GIVEN репозиторий с токеном из 24 символов
+- GIVEN a repository with a 24-character token
 - WHEN `code-scanner scan . --mask-edge 0`
-- THEN excerpt находки в `findings.json` равен `… [24]`, а без флага остается
-  прежним `su…ue [24]`; остальные поля отчета и `summary.json` те же.
+- THEN the finding's excerpt in `findings.json` is `… [24]`, and without the flag it stays
+  the previous `su…ue [24]`; the other report fields and `summary.json` are unchanged.
 
-### Requirement: Валидация и приоритет ширины маски
+### Requirement: Mask width validation and priority
 
-Любое другое значение (отрицательное, дробное, 3 и больше, не число) MUST давать exit 2 с именем флага или ключа. Приоритет MUST быть прежним: CLI-флаг, затем config-файл, затем встроенный default.
+Any other value (negative, fractional, 3 or more, not a number) MUST give exit 2 naming the flag or
+the key. The priority MUST stay as before: CLI flag, then config file, then built-in default.
 
-#### Scenario: приоритет
+#### Scenario: priority
 
-- GIVEN доверенный `--config` с `maskEdge: 1`
-- WHEN `scan . --config c.json`, то применяется 1; с `--mask-edge 0` применяется
-  0; без флага и ключа применяется 2.
-- THEN действует приоритет CLI-флаг > config-файл > встроенный default: значения 1, 0 и 2 соответственно.
+- GIVEN a trusted `--config` with `maskEdge: 1`
+- WHEN `scan . --config c.json`, then 1 applies; with `--mask-edge 0`,
+  0 applies; without the flag or key, 2 applies.
+- THEN the priority CLI flag > config file > built-in default holds: the values 1, 0 and 2 respectively.
 
-#### Scenario: недопустимое значение
+#### Scenario: invalid value
 
-- GIVEN `--mask-edge 3`, `--mask-edge -1`, `--mask-edge 1.5` или
-  `--mask-edge abc`; либо `--config` с `maskEdge: 3` или `"1"`
-- WHEN разбор аргументов или конфигурации
-- THEN exit 2 с именем `--mask-edge` или `maskEdge`, скан не начинается.
+- GIVEN `--mask-edge 3`, `--mask-edge -1`, `--mask-edge 1.5` or
+  `--mask-edge abc`; or a `--config` with `maskEdge: 3` or `"1"`
+- WHEN arguments or configuration are parsed
+- THEN exit 2 naming `--mask-edge` or `maskEdge`, the scan does not start.
 
-### Requirement: Ширина маски только из явного конфига
+### Requirement: Mask width only from an explicit config
 
-`maskEdge` MUST применяться только из файла, заданного явным `--config`, в том числе из `ui --config`. Авто-обнаруженный файл в сканируемом репозитории MUST его игнорировать с тем же stderr-предупреждением, что и прочие привилегированные ключи. Запрос дашборда из браузера MUST NOT его принимать.
+`maskEdge` MUST apply only from a file given by an explicit `--config`, including `ui --config`. An
+auto-discovered file in the scanned repository MUST ignore it with the same stderr warning as the
+other privileged keys. A dashboard request from the browser MUST NOT accept it.
 
-#### Scenario: репозиторий не меняет ширину
+#### Scenario: the repository does not change the width
 
-- GIVEN в целевом репозитории `code-scanner.config.json` с `maskEdge: 1`
-- WHEN `code-scanner scan .` без `--config`
-- THEN ширина остается 2, `maskEdge` перечислен в stderr-предупреждении; тот же
-  файл через `--config` применяет 1.
+- GIVEN the target repository has a `code-scanner.config.json` with `maskEdge: 1`
+- WHEN `code-scanner scan .` runs without `--config`
+- THEN the width stays 2, `maskEdge` is listed in the stderr warning; the same
+  file through `--config` applies 1.
 
-### Requirement: Область действия ширины маски
+### Requirement: Scope of the mask width
 
-Ширина MUST действовать на выдержки отчета, истории и кэша. Она MUST действовать и на артефакты, которые при `--reveal` маскируют сырое значение заново: план исправления, запрос на исправление, SARIF и ключи базовой линии.
+The width MUST act on report, history and cache excerpts. It MUST also act on the artifacts that
+re-mask the raw value under `--reveal`: the remediation plan, the fix request, SARIF and baseline
+keys.
 
-#### Scenario: перемаскирование при --reveal
+#### Scenario: re-masking under --reveal
 
 - GIVEN `scan . --reveal --mask-edge 0`
-- WHEN записан отчет
-- THEN `findings.json` хранит сырое значение, а план исправления, запрос на
-  исправление и SARIF несут `… [N]` без символов значения.
+- WHEN the report is written
+- THEN `findings.json` stores the raw value, while the remediation plan, the fix
+  request and SARIF carry `… [N]` with no characters of the value.
 
-### Requirement: Хеши и формат отчёта при ширине маски
+### Requirement: Hashes and report format under a mask width
 
-Ширина, отличная от 2, MUST входить в хеш конфигурации потоков и отпечаток возобновления: прогон не берет из кэша и не возобновляет находки другой ширины. Ширина 2 MUST NOT менять ни один хеш, поэтому ключи кэша и отпечатки прежних прогонов остаются валидными. `summary.json`, формат отчета и схема истории по умолчанию MUST NOT меняться.
+A width other than 2 MUST enter the stream configuration hash and the resume fingerprint: a run
+does not take findings of another width from the cache and does not resume them. Width 2 MUST NOT
+change any hash, so cache keys and fingerprints of earlier runs stay valid. `summary.json`, the
+report format and the default history schema MUST NOT change.
 
-#### Scenario: кэш не смешивает ширины
+#### Scenario: the cache does not mix widths
 
-- GIVEN прогон с шириной 2 заполнил кэш
-- WHEN повторный прогон того же репозитория с `--mask-edge 0`
-- THEN выдержки новой ширины (`… [N]`), находки старой ширины из кэша не
-  берутся; прогон с шириной 2 после этого снова использует прежний кэш.
+- GIVEN a run at width 2 filled the cache
+- WHEN the same repository is re-run with `--mask-edge 0`
+- THEN the excerpts have the new width (`… [N]`), old-width findings are not taken
+  from the cache; a run at width 2 afterwards uses the old cache again.
 
-#### Scenario: отпечатки прежних прогонов не меняются
+#### Scenario: fingerprints of earlier runs do not change
 
-- GIVEN конфигурация без `maskEdge` или с `maskEdge: 2`
-- WHEN считаются хеш конфигурации потоков и отпечаток запроса
-- THEN значения те же, что до появления настройки.
+- GIVEN a configuration without `maskEdge` or with `maskEdge: 2`
+- WHEN the stream configuration hash and the request fingerprint are computed
+- THEN the values are the same as before the setting existed.
