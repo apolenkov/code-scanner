@@ -33,6 +33,10 @@ updates:
       # supports the next major.
       - dependency-name: "puppeteer"
         update-types: ["version-update:semver-major"]
+    groups:
+      security-updates:
+        applies-to: security-updates
+        patterns: ["*"]
   - package-ecosystem: "github-actions"
     directory: "/"
     patterns: ["*"]
@@ -42,3 +46,7 @@ updates:
       cronjob: "0 9 1,15 * *"
     cooldown:
       default-days: 7
+    groups:
+      security-updates:
+        applies-to: security-updates
+        patterns: ["*"]

@@ -376,7 +376,7 @@ describe("check:push settings branch plan", { timeout: 30_000 }, () => {
 });
 
 describe("check:push test data branch plan", { timeout: 30_000 }, () => {
-  test("a snapshot document inside package src selects its package tests", async () => {
+  test("a snapshot document inside package src selects its package tests and the document checks", async () => {
     const { root, refs } = topicCommitFixture(
       "packages/report/src/__snapshots__/report.md",
       "# snapshot\n",
@@ -385,7 +385,10 @@ describe("check:push test data branch plan", { timeout: 30_000 }, () => {
     try {
       const run = captureRun();
       expect(await runPushChecks(root, ["--push-refs", refs], run.deps)).toBe(0);
-      expect(run.captured[0]?.map((step) => step.id)).toEqual(FAST_STEP_IDS);
+      const ids = run.captured[0]?.map((step) => step.id) ?? [];
+      expect(ids).toEqual(
+        expect.arrayContaining([...FAST_STEP_IDS, "docs:links", "test:documents"]),
+      );
       expect(log).toHaveBeenCalledWith(expect.stringContaining("fast branch checks"));
     } finally {
       log.mockRestore();

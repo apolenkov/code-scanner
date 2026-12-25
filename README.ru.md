@@ -100,7 +100,7 @@ pnpm cli ui                         # локальный дашборд на 127
 - Мутационное тестирование (Stryker) идёт в `pnpm check:full` и по ручному
   запуску (`gh workflow run mutation.yml`) в CI.
 - OpenSSF Scorecard и CodeQL работают в публичном репозитории по ручному запуску
-  (`gh workflow run scorecard.yml`) и раз в неделю сами.
+  (`gh workflow run codeql.yml` и `gh workflow run scorecard.yml`) и раз в неделю сами.
 - Требования лежат в [`openspec/specs`](openspec/specs), решения с замерами
   описаны в [24 ADR](docs/adr), модель угроз находится в [SECURITY.md](SECURITY.md).
 

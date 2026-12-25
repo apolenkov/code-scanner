@@ -200,8 +200,25 @@ const dependentTestSteps = (
 
 // A document, image or `openspec/` edit adds the light document checks: the same
 // steps the full set runs, taken from `steps.ts`, so their commands live once.
-const needsDocumentChecks = (changedFiles: readonly string[]): boolean =>
-  changedFiles.some((path) => isDocumentOrImage(path) || path.startsWith("openspec/"));
+// A document inside a package `src` counts too: it selects its package for the
+// tests and `docs:links` crawls it, so both the tests and the document checks run.
+const isDocumentInsidePackageSource = (
+  path: string,
+  packages: readonly WorkspacePackage[],
+): boolean =>
+  DOC_AND_IMAGE_SUFFIXES.some((suffix) => path.endsWith(suffix)) &&
+  isInsidePackageSource(path, packages);
+
+const needsDocumentChecks = (
+  changedFiles: readonly string[],
+  packages: readonly WorkspacePackage[],
+): boolean =>
+  changedFiles.some(
+    (path) =>
+      isDocumentOrImage(path) ||
+      path.startsWith("openspec/") ||
+      isDocumentInsidePackageSource(path, packages),
+  );
 
 export const selectPushPlan = (input: SelectionInput): PushPlan => {
   const reason = fullFallbackReason(input);
@@ -219,7 +236,7 @@ export const selectPushPlan = (input: SelectionInput): PushPlan => {
     dependentPackages,
     steps: [
       ...commitSteps(),
-      ...(needsDocumentChecks(input.changedFiles) ? documentCheckSteps() : []),
+      ...(needsDocumentChecks(input.changedFiles, input.packages) ? documentCheckSteps() : []),
       ...directTestSteps(changedOnly),
       ...dependentTestSteps(dependentPackages, input.packages),
     ],

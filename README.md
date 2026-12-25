@@ -103,7 +103,8 @@ report directory; keep reports where access suits their content.
 - Mutation testing (Stryker) runs in `pnpm check:full` and in CI on manual
   dispatch (`gh workflow run mutation.yml`).
 - OpenSSF Scorecard and CodeQL run in the public repository on manual dispatch
-  (`gh workflow run scorecard.yml`) and once a week on their own.
+  (`gh workflow run codeql.yml` and `gh workflow run scorecard.yml`) and once a
+  week on their own.
 - Requirements live in [`openspec/specs`](openspec/specs), decisions with
   their measurements in [24 ADRs](docs/adr), the threat model in
   [SECURITY.md](SECURITY.md).

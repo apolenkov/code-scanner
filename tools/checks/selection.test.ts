@@ -298,25 +298,29 @@ test("documents mixed with a source change still scope tests to that package", (
   ]);
 });
 
-test("a document a test reads selects its package instead of staying a document", () => {
-  const plan = fastPlan(
-    selectPushPlan(changedInput(["packages/detectors/src/pi/code-secret-scan.md"])),
-  );
+// A document inside `src` is a test input and a document at once: it selects
+// its package for the tests, and `docs:links` crawls it, so the document
+// checks run alongside.
+test.each([
+  "packages/detectors/src/pi/code-secret-scan.md",
+  "packages/detectors/src/pi/code-secret-scan-batch.md",
+])("a document a test reads runs the package tests and the document checks", (path) => {
+  const plan = fastPlan(selectPushPlan(changedInput([path])));
   expect(plan.directPackages).toEqual(["@codescan/detectors"]);
   expect(idsOf(plan)).toEqual([
-    ...COMMIT_CHECK_IDS,
+    ...COMMIT_AND_DOC_IDS,
     "test:changed:@codescan/detectors",
     "test:dependents:@codescan/cli",
   ]);
 });
 
-test("a document in a test data folder inside src selects its package", () => {
+test("a document in a test data folder inside src selects its package and adds document checks", () => {
   const plan = fastPlan(
     selectPushPlan(changedInput(["packages/report/src/__snapshots__/report.md"])),
   );
   expect(plan.directPackages).toEqual(["@codescan/report"]);
   expect(idsOf(plan)).toEqual([
-    ...COMMIT_CHECK_IDS,
+    ...COMMIT_AND_DOC_IDS,
     "test:changed:@codescan/report",
     "test:dependents:@codescan/cli",
   ]);
