@@ -100,7 +100,7 @@ Part of the [architecture](../architecture/architecture.md): a checklist for rev
   timers.
 - The UI warning about a skipped cache chmod is a fixed text in stderr and a boolean
   cachePermissionsWarning in the summary/API, without a path or the raw message. The
-  The write is fenced and non-fatal; on finish/resume only a verified marker is kept. The
+  write is fenced and non-fatal; on finish/resume only a verified marker is kept. The
   dashboard notification uses polite status.
 - The live progress snapshot `scans.progress_json` carries stream keys, numbers
   (`perStream`, `streamActivity`) and an optional `files`: paths, excerpts, prompts
