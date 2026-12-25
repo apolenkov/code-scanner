@@ -1,10 +1,11 @@
 // Live canary (tasks.md 5.4): opt-in connectivity + contract check against
 // the REAL production services — AGW anonymize cycle and the pi slim
-// profile. Skipped unless LIVE=1 and the stream's credentials are exported;
-// never runs in CI or the default `pnpm test` lane.
+// profile. Not collected by the default suite (vitest.live.config.ts) and
+// skipped unless LIVE=1 and the stream's credentials are exported; never runs
+// in CI or the default `pnpm test` lane.
 //
 //   LIVE=1 AGW_API_KEY=… AGW_USER_ID=… LIVE_PI_PROVIDER_ID=… LIVE_PI_API_KEY_ENV=… LIVE_PI_MODEL_ID=… \
-//     pnpm --filter @codescan/e2e exec vitest run src/live-canary.test.ts
+//     pnpm --filter @codescan/e2e test:live
 //
 // The canary text is synthetic (no real secrets, no real employee names —
 // "Ivanov Ivan Ivanovich" is the standard placeholder). Evidence from a

@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
@@ -24,15 +24,14 @@ vi.mock("node:fs/promises", async (importOriginal) =>
 );
 registerCleanup();
 
-const makeLockedOrphan = (tmp: string): string => {
+const makeOldOrphan = (tmp: string): string => {
   const orphan = join(tmp, "code-scanner-gitleaks-cccccc");
   const locked = join(orphan, "locked");
   mkdirSync(locked, { recursive: true });
   writeFileSync(join(locked, "f"), "x");
-  chmodSync(locked, 0o500);
   const longAgo = new Date(Date.now() - STALE_TEMP_AGE_MS - 60_000);
   utimesSync(orphan, longAgo, longAgo);
-  return locked;
+  return orphan;
 };
 
 const domainEntry = {
@@ -43,29 +42,30 @@ const domainEntry = {
 };
 
 describe("runGitleaksScan: orphan cleanup permission failure", () => {
-  it.skipIf(process.getuid?.() === 0 || process.platform === "win32")(
-    "an orphan that cannot be removed → ok:true plus an oss-gitleaks-cleanup diagnostic",
-    async () => {
-      const repo = makeTmp();
-      writeRepoFile(repo, "src/tracked.ts", "synthetic secret\n");
-      const tmp = makeTmp();
-      const locked = makeLockedOrphan(tmp);
-      try {
-        const result = await runGitleaksScan({
-          repoRoot: repo,
-          configToml: "",
-          trackedPaths: tracked,
-          exec: fakeExecWriting([]),
-          tmpDir: tmp,
-        });
-        expect(result.ok).toBe(true);
-        expect(result.diagnostics?.map((note) => note.code)).toEqual(["oss-gitleaks-cleanup"]);
-        expect(existsSync(locked)).toBe(true);
-      } finally {
-        chmodSync(locked, 0o700);
-      }
-    },
-  );
+  it("an orphan that cannot be removed → ok:true plus an oss-gitleaks-cleanup diagnostic", async () => {
+    const repo = makeTmp();
+    writeRepoFile(repo, "src/tracked.ts", "synthetic secret\n");
+    const tmp = makeTmp();
+    const orphan = makeOldOrphan(tmp);
+    // The seam makes the sweep's rmSync fail on this orphan instead of the
+    // chmod 0o500 that used to lock it: root and Windows ignore the mode,
+    // and the failure must surface on every host.
+    fsMock.setRmFailUnder(orphan);
+    try {
+      const result = await runGitleaksScan({
+        repoRoot: repo,
+        configToml: "",
+        trackedPaths: tracked,
+        exec: fakeExecWriting([]),
+        tmpDir: tmp,
+      });
+      expect(result.ok).toBe(true);
+      expect(result.diagnostics?.map((note) => note.code)).toEqual(["oss-gitleaks-cleanup"]);
+      expect(existsSync(orphan)).toBe(true);
+    } finally {
+      fsMock.setRmFailUnder("");
+    }
+  });
 });
 
 describe("runGitleaksScan: exec options and tmpDir validation", () => {
@@ -120,11 +120,13 @@ describe("runGitleaksScan: config write and staging copy failures", () => {
 });
 
 describe("runGitleaksScan: staging copy failure", () => {
-  it.skipIf(process.getuid?.() === 0)("staging copy failure → oss-gitleaks-staging", async () => {
+  it("staging copy failure → oss-gitleaks-staging", async () => {
     const repo = makeTmp();
     writeRepoFile(repo, "locked/f.txt", "x\n");
-    // Unreadable directory → lstat of the tracked file throws EACCES.
-    chmodSync(join(repo, "locked"), 0o000);
+    // The seam raises EACCES on the lstat of that tracked file instead of the
+    // chmod 0o000 that used to make its directory unreadable: root and
+    // Windows ignore the mode, and the staging error must surface on every host.
+    fsMock.setLstatFailUnder("locked/f.txt");
     try {
       const result = await runGitleaksScan({
         repoRoot: repo,
@@ -135,7 +137,7 @@ describe("runGitleaksScan: staging copy failure", () => {
       });
       expect(result).toEqual({ ok: false, code: "oss-gitleaks-staging" });
     } finally {
-      chmodSync(join(repo, "locked"), 0o700);
+      fsMock.setLstatFailUnder("");
     }
   });
 });

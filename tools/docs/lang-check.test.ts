@@ -1,6 +1,4 @@
 // Tests for the documentation language gate.
-import type * as nodeChildProcess from "node:child_process";
-
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ files: vi.fn<() => Record<string, string>>(() => ({})) }));
@@ -32,24 +30,34 @@ const runGate = async (files: Record<string, string>): Promise<string[]> => {
 };
 
 /**
- * Copies of the former Russian files as they stand on origin/main, read with the
- * real git (the mocked one serves the in-memory tree). A fresh clone without
- * origin/main skips this instead of inventing content.
+ * Saved copies of the former Russian files with their real origin/main bytes
+ * (`git show origin/main:<path>`, 25.12.2025). Kept here instead of read through
+ * git, so every run checks the gate against the real content: on a fresh clone
+ * without origin/main the old version could only skip, and a skip proves nothing.
  */
-const loadLegacyFiles = async (): Promise<Record<string, string> | undefined> => {
-  try {
-    const { execFileSync } = await vi.importActual<typeof nodeChildProcess>("node:child_process");
-    const show = (path: string): string =>
-      execFileSync("git", ["show", `origin/main:${path}`], { encoding: "utf8" });
-    return {
-      "CLAUDE.md": show("CLAUDE.md"),
-      ".github/ISSUE_TEMPLATE/bug_report.md": show(".github/ISSUE_TEMPLATE/bug_report.md"),
-    };
-  } catch {
-    return undefined;
-  }
+const legacyFiles: Record<string, string> = {
+  "CLAUDE.md": "# Правила для агентов\n\n@AGENTS.md\n",
+  ".github/ISSUE_TEMPLATE/bug_report.md": [
+    "---",
+    "name: Сообщить об ошибке",
+    "about: Опишите сбой и способ его повторить",
+    "labels: bug",
+    "---",
+    "",
+    "## Как повторить",
+    "",
+    "Укажите команду, флаги и минимальный пример на синтетических данных.",
+    "",
+    "## Ожидание и результат",
+    "",
+    "Что должно было произойти? Что произошло? Приложите код выхода и вывод без секретов, ФИО и внутренних адресов.",
+    "",
+    "## Среда",
+    "",
+    "Укажите коммит Code Scanner, версию Node.js и операционную систему.",
+    "",
+  ].join("\n"),
 };
-const legacyFiles = await loadLegacyFiles();
 
 it("accepts English docs, *.ru.md copies and source fixtures", async () => {
   state.files.mockReturnValue({
@@ -108,15 +116,12 @@ it("reports a Russian package readme as not English", async () => {
     ]),
   );
 });
-it.skipIf(legacyFiles === undefined)(
-  "reports the former Russian files copied from origin/main",
-  async () => {
-    const errors = await runGate(legacyFiles ?? {});
-    expect(errors).toEqual(
-      expect.arrayContaining([
-        expect.stringContaining("CLAUDE.md:"),
-        expect.stringContaining(".github/ISSUE_TEMPLATE/bug_report.md:"),
-      ]),
-    );
-  },
-);
+it("reports the former Russian files copied from origin/main", async () => {
+  const errors = await runGate(legacyFiles);
+  expect(errors).toEqual(
+    expect.arrayContaining([
+      expect.stringContaining("CLAUDE.md:"),
+      expect.stringContaining(".github/ISSUE_TEMPLATE/bug_report.md:"),
+    ]),
+  );
+});

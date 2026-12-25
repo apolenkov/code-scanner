@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
@@ -233,21 +233,22 @@ describe("stageTrackedGitleaksFiles directory modes", () => {
 });
 
 describe("stageTrackedGitleaksFiles per-file failures", () => {
-  it.skipIf(process.getuid?.() === 0)(
-    "a failure of one file under the pool rejects with that error, not an AbortError",
-    async () => {
-      const repo = makeRoot();
-      const workspace = makeRoot();
-      const scanRoot = join(workspace, "source");
-      mkdirSync(scanRoot);
-      const paths = Array.from(
-        { length: 40 },
-        (_, index) => `d${String(index % 4)}/f${String(index)}.txt`,
-      );
-      paths.forEach((path) => {
-        writeFile(repo, path, `synthetic ${path}\n`);
-      });
-      chmodSync(join(repo, "d1/f17.txt"), 0o000);
+  it("a failure of one file under the pool rejects with that error, not an AbortError", async () => {
+    const repo = makeRoot();
+    const workspace = makeRoot();
+    const scanRoot = join(workspace, "source");
+    mkdirSync(scanRoot);
+    const paths = Array.from(
+      { length: 40 },
+      (_, index) => `d${String(index % 4)}/f${String(index)}.txt`,
+    );
+    paths.forEach((path) => {
+      writeFile(repo, path, `synthetic ${path}\n`);
+    });
+    // The seam raises EACCES on that one source open instead of chmod 0o000:
+    // root and Windows ignore the mode, and the pool must reject on every host.
+    fsMock.setEaccesOpen("d1/f17.txt");
+    try {
       await expect(
         stage({
           repoRoot: repo,
@@ -258,8 +259,10 @@ describe("stageTrackedGitleaksFiles per-file failures", () => {
       ).rejects.toMatchObject({
         code: "EACCES",
       });
-    },
-  );
+    } finally {
+      fsMock.setEaccesOpen("");
+    }
+  });
 });
 
 describe("stageTrackedGitleaksFiles over-cap streaming", () => {
