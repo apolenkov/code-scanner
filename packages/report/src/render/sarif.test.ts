@@ -264,18 +264,15 @@ const assertPiProperties = (
   // code/id/span/provenance value — no model prose exists in SARIF.
   const reviews = run?.results[0]?.properties.piReviews;
   expect(reviews).toEqual([review]);
-  expect(Object.keys(reviews?.[0] ?? {}).toSorted()).toEqual(
-    [
-      "sourceId",
-      "findingId",
-      "sourceDetector",
-      "verdict",
-      "reason",
-      "span",
-      "provenance",
-    ].toSorted(),
+  expect(Object.keys(reviews?.[0] ?? {}).toSorted((a, b) => a.localeCompare(b))).toEqual(
+    ["sourceId", "findingId", "sourceDetector", "verdict", "reason", "span", "provenance"].toSorted(
+      (a, b) => a.localeCompare(b),
+    ),
   );
-  expect(Object.keys(run?.properties ?? {}).toSorted()).toEqual(["piCoverage", "piProvenance"]);
+  expect(Object.keys(run?.properties ?? {}).toSorted((a, b) => a.localeCompare(b))).toEqual([
+    "piCoverage",
+    "piProvenance",
+  ]);
 };
 
 const piPropertiesTest = (): void => {

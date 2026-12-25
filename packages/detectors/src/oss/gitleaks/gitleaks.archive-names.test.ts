@@ -75,7 +75,7 @@ const archiveNameTest5 = (): void => {
   });
 };
 
-describe.runIf(gitleaksBin !== undefined)("gitleaks over names that look like archives", () => {
+describe("gitleaks over names that look like archives", () => {
   archiveNameTest1();
   archiveNameTest2();
   archiveNameTest3();

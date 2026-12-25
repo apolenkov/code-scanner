@@ -59,7 +59,7 @@ const stoppedScanFor =
 export const stoppedScanDetectors =
   (tracking: StoppedScanTracking): ((input: DetectorsInput) => BuiltDetectors) =>
   (input) => {
-    tracking.detectorPathSets.push([...input.trackedPaths].sort());
+    tracking.detectorPathSets.push([...input.trackedPaths].sort((a, b) => a.localeCompare(b)));
     if (input.streams.includes("oss")) tracking.selectedOssTools.push(input.ossTools);
     return {
       detectors: input.streams.map((id) => ({

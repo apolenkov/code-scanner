@@ -100,7 +100,7 @@ const skipsRussianReadme = (): void => {
 const keepsDictionaryClean = (): void => {
   it("keeps the dictionary sorted, unique and limited", () => {
     const words = dictionaryWords();
-    expect(words).toEqual(words.toSorted());
+    expect(words).toEqual(words.toSorted((a, b) => a.localeCompare(b)));
     expect(new Set(words).size).toBe(words.length);
     expect(words.length).toBeGreaterThan(0);
     expect(words.length).toBeLessThanOrEqual(MAX_WORDS);

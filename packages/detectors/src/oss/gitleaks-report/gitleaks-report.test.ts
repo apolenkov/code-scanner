@@ -103,7 +103,10 @@ describe("parseReport — case-twin directories", () => {
 
     const byFile = parseReport(reportPath, root, new Set(["Dir/a.txt", "dir/b.txt"]));
 
-    expect([...byFile.keys()].toSorted()).toEqual(["Dir/a.txt", "dir/b.txt"]);
+    expect([...byFile.keys()].toSorted((a, b) => a.localeCompare(b))).toEqual([
+      "Dir/a.txt",
+      "dir/b.txt",
+    ]);
   });
 });
 

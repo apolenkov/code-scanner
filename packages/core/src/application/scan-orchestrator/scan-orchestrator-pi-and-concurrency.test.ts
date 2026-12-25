@@ -278,7 +278,7 @@ describe("runScan (part 8)", () => {
       { ...readDeps, detectors: [oss, agw, pi] },
     );
     // oss saw both paths (incl. the skipped one); agw/pi saw only plain.ts.
-    expect([...oss.calls].sort()).toEqual(["big.bin", "plain.ts"]);
+    expect([...oss.calls].sort((a, b) => a.localeCompare(b))).toEqual(["big.bin", "plain.ts"]);
     expect(agw.calls).toEqual(["plain.ts"]);
     expect(pi.calls).toEqual(["plain.ts"]);
     expect(out.files.find((f) => f.path === "big.bin")?.verdict).toBe("flagged");

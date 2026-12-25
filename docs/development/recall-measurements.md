@@ -23,8 +23,7 @@
 Расхождение с baseline печатается диффом. Baseline обновляется только
 вручную: `RECALL_UPDATE=1 pnpm --filter @codescan/e2e exec vitest run
 src/recall/recall-oss.test.ts`, после просмотра диффа. Без `gitleaks` в
-`PATH` набор пропускается; в CI `CODESCAN_REQUIRE_GITLEAKS=1` превращает
-отсутствие бинаря в падение.
+`PATH` прогон падает.
 
 Калибровка `expectedBy` (закрепляется записанной причиной, вслепую метки не
 правятся):

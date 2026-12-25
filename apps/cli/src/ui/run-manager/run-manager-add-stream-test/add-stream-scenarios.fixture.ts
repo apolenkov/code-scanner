@@ -33,7 +33,9 @@ export const createPathDriftRepo = async (): Promise<PathDriftRepo> => {
 };
 
 export const pathSetSignatures = (pathSets: MutableArray<string[]>): string[] =>
-  pathSets.map((paths) => paths.toSorted().join(",")).toSorted();
+  pathSets
+    .map((paths) => paths.toSorted((a, b) => a.localeCompare(b)).join(","))
+    .toSorted((a, b) => a.localeCompare(b));
 
 export const resumeOssScan = async (
   manager: UiRunManager,

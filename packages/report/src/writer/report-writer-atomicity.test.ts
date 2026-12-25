@@ -72,13 +72,15 @@ const snapshot = async (dir: string): Promise<Map<string, string>> =>
   new Map(
     await Promise.all(
       (await readdir(dir))
-        .toSorted()
+        .toSorted((a, b) => a.localeCompare(b))
         .map(async (name) => [name, await readFile(join(dir, name), "utf8")] as const),
     ),
   );
 
 const tmpNames = async (dir: string): Promise<string[]> =>
-  (await readdir(dir)).filter((name) => name.endsWith(".tmp")).toSorted();
+  (await readdir(dir))
+    .filter((name) => name.endsWith(".tmp"))
+    .toSorted((a, b) => a.localeCompare(b));
 
 const assertSnapshotUnchanged = async (dir: string, before: Map<string, string>): Promise<void> => {
   await forEachSequential(before, async ([name, content]) => {
@@ -253,7 +255,7 @@ const concurrentWritesTest = (): void => {
     // never a torn mix of the two writes, and no tmp file is stranded.
     const summary = await readFile(join(dir, "summary.json"), "utf8");
     expect([stableStringify(first.summary), stableStringify(second.summary)]).toContain(summary);
-    const published = (await readdir(dir)).toSorted();
+    const published = (await readdir(dir)).toSorted((a, b) => a.localeCompare(b));
     expect(published).toEqual(
       [
         "findings.json",
@@ -262,7 +264,7 @@ const concurrentWritesTest = (): void => {
         "index.html",
         "remediation-plan.md",
         "summary.json",
-      ].toSorted(),
+      ].toSorted((a, b) => a.localeCompare(b)),
     );
   });
 };

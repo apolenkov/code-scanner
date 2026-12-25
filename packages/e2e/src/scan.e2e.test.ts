@@ -205,7 +205,9 @@ describe("corpus fixture", () => {
 const trackedSetTest = (): void => {
   it("discovers exactly the tracked set — secret.env never enters", () => {
     const paths = maskedRun.outcome.files.map((file) => file.path);
-    expect([...paths].toSorted()).toEqual([...TRACKED_PATHS].toSorted());
+    expect([...paths].toSorted((a, b) => a.localeCompare(b))).toEqual(
+      [...TRACKED_PATHS].toSorted((a, b) => a.localeCompare(b)),
+    );
     expect(paths).not.toContain("secret.env");
   });
 };
@@ -286,10 +288,9 @@ const groupCompletedTest = (): void => {
     // oversized pseudo-groups end all-skipped: they still emit (their
     // skipped verdict rows must reach findings.db like any files[] row)
     // but carry no resumeKeys — a resume would retry their streams.
-    expect(pseudo.map((group) => group.paths[0]).toSorted()).toEqual([
-      "assets/logo.bin",
-      "logs/large.log",
-    ]);
+    expect(
+      pseudo.map((group) => group.paths[0]).toSorted((a, b) => String(a).localeCompare(String(b))),
+    ).toEqual(["assets/logo.bin", "logs/large.log"]);
     pseudo.forEach((group) => {
       expect(group.resumeKeys).toEqual([]);
       expect([...group.scan.perStream.values()]).toEqual(["skipped", "skipped"]);

@@ -268,7 +268,7 @@ const expectRecheckOutcome = (store: HistoryStore, key: string): void => {
     store
       .findings("scan-1")
       .map((f) => f.id)
-      .sort(),
+      .sort((a, b) => a.localeCompare(b)),
   ).toEqual(["other-stream-finding", "partial-finding"]);
   expect(store.consolidatedFiles("scan-1")[0]?.findingIds).toEqual(["other-stream-finding"]);
 };

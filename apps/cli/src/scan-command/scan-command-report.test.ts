@@ -124,7 +124,7 @@ describe("runScanCommand: report-dir sibling and alias", () => {
       const outDir = join(root, "repo2");
       const code = await runScanCommand(scanArgs(repo, outDir), ioOf());
       expect(code).toBe(0);
-      expect([...(await scannedPaths(outDir))].sort()).toEqual([
+      expect([...(await scannedPaths(outDir))].sort((a, b) => a.localeCompare(b))).toEqual([
         "report/old.html",
         "report2/keep.txt",
         "src/a.ts",
@@ -325,7 +325,9 @@ const assertReadPhaseReport = async (outDir: string): Promise<void> => {
     const rows = new Map(store.files(scan.id).map((row) => [row.path, row]));
     // Every verdict the report lists must have a matching files row —
     // read-phase rejects included (they never reached a group).
-    expect([...rows.keys()].sort()).toEqual(doc.files.map((file) => file.path).toSorted());
+    expect([...rows.keys()].sort((a, b) => a.localeCompare(b))).toEqual(
+      doc.files.map((file) => file.path).toSorted((a, b) => a.localeCompare(b)),
+    );
     assertRowsMatchVerdicts(rows, doc.files);
     expect(rows.get("link.ts")).toMatchObject({ verdict: "skipped", skipReason: "symlink" });
     expect(rows.get("gone.txt")).toMatchObject({ verdict: "skipped", skipReason: "missing" });

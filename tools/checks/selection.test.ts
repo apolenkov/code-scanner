@@ -201,12 +201,11 @@ test("empty changed files still run the commit checks", () => {
 });
 
 test("affected packages follow transitive dependencies", () => {
-  expect(affectedPackagesFor(["packages/core/src/index.ts"], packages).toSorted()).toEqual([
-    "@codescan/cli",
-    "@codescan/core",
-    "@codescan/detectors",
-    "@codescan/report",
-  ]);
+  expect(
+    affectedPackagesFor(["packages/core/src/index.ts"], packages).toSorted((a, b) =>
+      a.localeCompare(b),
+    ),
+  ).toEqual(["@codescan/cli", "@codescan/core", "@codescan/detectors", "@codescan/report"]);
 });
 
 test.each([
@@ -266,7 +265,9 @@ const outsidePush = new Set(["mutation", ...HOOK_SCRIPTS]);
 test("the push set is the full set without mutation and the hook scripts, in three phases", () => {
   const steps = pushCheckSteps(FULL_CHECK_STEPS);
   const expected = FULL_CHECK_STEPS.map((step) => step.id).filter((id) => !outsidePush.has(id));
-  expect(steps.map((step) => step.id).toSorted()).toEqual(expected.toSorted());
+  expect(steps.map((step) => step.id).toSorted((a, b) => a.localeCompare(b))).toEqual(
+    expected.toSorted((a, b) => a.localeCompare(b)),
+  );
   expect(steps.filter((step) => step.phase === 2).map((step) => step.id)).toEqual(["build"]);
   expect(steps.find((step) => step.phase === 3)?.id).toBe("test:ci");
 });
@@ -313,12 +314,9 @@ test("full steps retain every previous check, independent ones sharing a phase",
   ]);
 });
 
-test("the full test step keeps Gitleaks and optional private-list requirements", () => {
-  expect(FULL_CHECK_STEPS.find((step) => step.id === "test:ci")?.env).toEqual({
-    CODESCAN_REQUIRE_GITLEAKS: "1",
-  });
+test("the full test step keeps the optional private-list requirement", () => {
+  expect(FULL_CHECK_STEPS.find((step) => step.id === "test:ci")?.env).toBeUndefined();
   expect(fullCheckSteps(true).find((step) => step.id === "test:ci")?.env).toEqual({
-    CODESCAN_REQUIRE_GITLEAKS: "1",
     CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS: "1",
   });
   expect(fullCheckSteps(false)).toBe(FULL_CHECK_STEPS);
@@ -327,11 +325,9 @@ test("the full test step keeps Gitleaks and optional private-list requirements",
 test("the full test step forwards an explicit private-list path", () => {
   const path = "/lists/private names.json";
   expect(fullCheckSteps(false, true, path).find((step) => step.id === "test:ci")?.env).toEqual({
-    CODESCAN_REQUIRE_GITLEAKS: "1",
     CODESCAN_PRIVATE_IDENTIFIERS: path,
   });
   expect(fullCheckSteps(true, true, path).find((step) => step.id === "test:ci")?.env).toEqual({
-    CODESCAN_REQUIRE_GITLEAKS: "1",
     CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS: "1",
     CODESCAN_PRIVATE_IDENTIFIERS: path,
   });

@@ -9,8 +9,7 @@
 //   - false positives must stay a subset of the baseline.
 // Update the baseline only after reading the printed diff:
 // `RECALL_UPDATE=1 pnpm --filter @codescan/e2e exec vitest run src/recall/recall-oss.test.ts`.
-// CI sets CODESCAN_REQUIRE_GITLEAKS=1, so a missing binary fails instead of
-// skipping (same scheme as the detectors package).
+// The gitleaks binary is required: without it the gate fails.
 
 import { execFile } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
@@ -33,7 +32,6 @@ import { reportMarkdown } from "./recall-metrics/recall-report.js";
 const execFileAsync = promisify(execFile);
 
 const BASELINE_PATH = join(dirname(fileURLToPath(import.meta.url)), "oss-baseline.json");
-const REQUIRE_GITLEAKS = process.env.CODESCAN_REQUIRE_GITLEAKS === "1";
 const UPDATE_BASELINE = process.env.RECALL_UPDATE === "1";
 const JSON_INDENT = 2;
 
@@ -130,7 +128,7 @@ const currentGate = (): OssGate => {
   return gate;
 };
 
-it.runIf(REQUIRE_GITLEAKS)("gitleaks binary is installed when required", () => {
+it("gitleaks binary is installed", () => {
   expect(gitleaksBin).toBe(true);
 });
 
@@ -173,7 +171,7 @@ const driftTest = (): void => {
   });
 };
 
-describe.runIf(gitleaksBin)("recall corpus — oss offline gate", () => {
+describe("recall corpus — oss offline gate", () => {
   afterAll(async () => {
     if (gate !== undefined) await removeTempDir(gate.root);
   });

@@ -192,7 +192,7 @@ const testPublishesOnlySelected = async (): Promise<void> => {
 
 const testWritesExpectedArtifacts = async (): Promise<void> => {
   const { outDir } = await prepareSelectedExport();
-  expect((await readdir(outDir)).toSorted()).toEqual([
+  expect((await readdir(outDir)).toSorted((a, b) => a.localeCompare(b))).toEqual([
     "findings.db",
     "findings.json",
     "findings.sarif",

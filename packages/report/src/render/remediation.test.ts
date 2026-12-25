@@ -41,7 +41,9 @@ describe("mdInline", () => {
 
 const kindCoverageTests = (): void => {
   it("covers every finding kind in order, titles and steps", () => {
-    expect(KIND_ORDER.toSorted()).toEqual(FINDING_KINDS.toSorted());
+    expect(KIND_ORDER.toSorted((a, b) => a.localeCompare(b))).toEqual(
+      FINDING_KINDS.toSorted((a, b) => a.localeCompare(b)),
+    );
     FINDING_KINDS.forEach((kind) => {
       expect(KIND_TITLES[kind].length).toBeGreaterThan(0);
       expect(KIND_STEPS[kind].length).toBeGreaterThan(0);

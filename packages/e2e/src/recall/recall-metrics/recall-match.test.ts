@@ -51,7 +51,7 @@ const matchedIds = (
 ): string[] =>
   matchFindings(labels, findings, level)
     .pairs.map((pair) => pair.label.caseId)
-    .toSorted();
+    .toSorted((a, b) => a.localeCompare(b));
 
 const touchingRangesTest = (): void => {
   it("matches inclusive line ranges that touch at one line", () => {
@@ -135,10 +135,11 @@ const unmatchedFalsePositiveTest = (): void => {
       ],
       "kind",
     );
-    expect(result.falsePositives.map(({ observation }) => observation.path).toSorted()).toEqual([
-      "a.ts",
-      "z.ts",
-    ]);
+    expect(
+      result.falsePositives
+        .map(({ observation }) => observation.path)
+        .toSorted((a, b) => a.localeCompare(b)),
+    ).toEqual(["a.ts", "z.ts"]);
   });
 };
 

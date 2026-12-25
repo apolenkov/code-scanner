@@ -12,7 +12,7 @@ type Exhaustive<T extends readonly GroupStreamStatus[]> =
 const expectExhaustiveStatuses = <T extends readonly GroupStreamStatus[]>(
   statuses: Exhaustive<T> & T,
 ): void => {
-  expect([...statuses].sort()).toEqual(["checked", "error", "skipped"]);
+  expect([...statuses].sort((a, b) => a.localeCompare(b))).toEqual(["checked", "error", "skipped"]);
 };
 
 describe("GROUP_STREAM_STATUSES", () => {

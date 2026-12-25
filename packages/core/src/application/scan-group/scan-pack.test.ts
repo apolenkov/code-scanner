@@ -32,7 +32,9 @@ describe("runScan packing of small files", () => {
     const probe = batchDetector();
     const outcome = await runScan(CONFIG, depsFor(files, probe.detector));
     expect(probe.singles).toEqual([]);
-    expect(probe.batches.flat().toSorted()).toEqual([...files.keys()].toSorted());
+    expect(probe.batches.flat().toSorted((a, b) => a.localeCompare(b))).toEqual(
+      [...files.keys()].toSorted((a, b) => a.localeCompare(b)),
+    );
     expect(probe.batches.length).toBeLessThan(files.size / 3);
     expect(outcome.findings.map((f) => f.paths)).toEqual([["f007.txt"]]);
     expect(outcome.coverage.agw).toEqual({
@@ -57,7 +59,8 @@ describe("runScan packing of small files (part 2)", () => {
     };
     const first = await runOnce();
     const second = await runOnce();
-    const sorted = (p: BatchProbe) => p.batches.map((b) => [...b]).toSorted();
+    const sorted = (p: BatchProbe) =>
+      p.batches.map((b) => [...b]).toSorted((a, b) => String(a).localeCompare(String(b)));
     expect(sorted(second)).toEqual(sorted(first));
     expect(first.singles).toEqual(["big.txt"]);
     first.batches.forEach((batch) => {
@@ -131,7 +134,9 @@ describe("runScan packing of small files (part 5)", () => {
         },
       }),
     );
-    expect(seen.items().toSorted()).toEqual([...small(15).keys()].toSorted());
+    expect(seen.items().toSorted((a, b) => a.localeCompare(b))).toEqual(
+      [...small(15).keys()].toSorted((a, b) => a.localeCompare(b)),
+    );
   });
   it("a wrong result count marks every member detector-unhandled", async () => {
     const probe = batchDetector({ batch: () => Promise.resolve([]) });

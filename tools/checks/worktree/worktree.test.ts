@@ -458,6 +458,6 @@ describe("check:full default private identifiers path", { timeout: 30_000 }, () 
 
   test("forwards no path when the list directory is absent", async () => {
     const { env } = await testStepEnv(false);
-    expect(env).not.toHaveProperty(PRIVATE_IDENTIFIERS_ENV);
+    expect(env ?? {}).not.toHaveProperty(PRIVATE_IDENTIFIERS_ENV);
   });
 });

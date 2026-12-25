@@ -3,7 +3,6 @@
 // package-lock.json). The result must not depend on which name
 // comes first or which run filled the cache. Real runs, real binary only.
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -19,21 +18,6 @@ import { forEachSequential } from "../test-utils/scan/async-fixture.js";
 vi.mock("../viewer-template.js", () => ({
   loadHtmlTemplate: () => Promise.resolve("<!doctype html><script>__REPORT_JSON__</script>"),
 }));
-
-const gitleaksPath = (process.env.PATH ?? "")
-  .split(":")
-  .map((dir) => join(dir, "gitleaks"))
-  .find((candidate) => existsSync(candidate));
-
-const hasGitleaks = ((): boolean => {
-  if (gitleaksPath === undefined) return false;
-  try {
-    execFileSync(gitleaksPath, ["version"], { stdio: "ignore" });
-    return true;
-  } catch {
-    return false;
-  }
-})();
 
 /** One text per test: the suite shares one cache, next to the history. */
 const keyLine = (tail: string): string => `aws_access_key_id = "${["AKIA", tail].join("")}"\n`;
@@ -98,7 +82,7 @@ const scan = async (
   return scanRepo(repo, out);
 };
 
-describe.runIf(hasGitleaks)("same text under a name gitleaks skips", () => {
+describe("same text under a name gitleaks skips", () => {
   const skipped = "javascript.json";
   const read = "zeta.json";
 

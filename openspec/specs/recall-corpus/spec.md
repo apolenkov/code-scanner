@@ -206,14 +206,13 @@ SHALL иметь вид `путь:строка:вид`. Таблица markdown 
 
 ### Requirement: Gitleaks
 
-Без бинаря `gitleaks` в `PATH` набор SHALL пропускаться, а при `CODESCAN_REQUIRE_GITLEAKS=1`
-отсутствие бинаря SHALL валить прогон. Изменение `expectedBy` по итогам калибровки SHALL
+Бинарь `gitleaks` в `PATH` обязателен: без него прогон SHALL падать. Изменение `expectedBy` по итогам калибровки SHALL
 сопровождаться записанной причиной.
 
 #### Scenario: gitleaks нет в PATH
 
 - WHEN запускается набор recall для `oss` без `gitleaks`
-- THEN он пропускается, а при `CODESCAN_REQUIRE_GITLEAKS=1` прогон падает.
+- THEN прогон падает.
 
 ### Requirement: Живой замер полноты Pi
 

@@ -140,52 +140,46 @@ const scan = async (archiveFileLimitBlocks?: number) => {
   };
 };
 
-describe.runIf(gitleaksBin !== undefined)(
-  "gitleaks archive run file size limit — real binary",
-  () => {
-    it("over the limit the nested archive is skipped and flagged, the plain file is kept, no partial copy stays", async () => {
-      // 16 blocks are 8 or 16 KiB (dash / bash), the inner zip is 64 KiB.
-      const { result, leftovers } = await scan(16);
-      expect(result.ok).toBe(true);
-      if (!result.ok) return;
-      expect(result.byFile.get("src/plain.txt")?.length).toBeGreaterThan(0);
-      expect(result.byFile.has("data/nested.tar.gz")).toBe(false);
-      expect(result.diagnostics?.map((d) => d.code)).toEqual(["oss-gitleaks-incomplete"]);
-      expect(result.diagnostics?.[0]?.message).toContain("size limit");
-      expect(result.incompletePaths).toEqual(new Set(["data/nested.tar.gz"]));
-      expect(leftovers).toEqual([[]]);
-    });
+describe("gitleaks archive run file size limit — real binary", () => {
+  it("over the limit the nested archive is skipped and flagged, the plain file is kept, no partial copy stays", async () => {
+    // 16 blocks are 8 or 16 KiB (dash / bash), the inner zip is 64 KiB.
+    const { result, leftovers } = await scan(16);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.byFile.get("src/plain.txt")?.length).toBeGreaterThan(0);
+    expect(result.byFile.has("data/nested.tar.gz")).toBe(false);
+    expect(result.diagnostics?.map((d) => d.code)).toEqual(["oss-gitleaks-incomplete"]);
+    expect(result.diagnostics?.[0]?.message).toContain("size limit");
+    expect(result.incompletePaths).toEqual(new Set(["data/nested.tar.gz"]));
+    expect(leftovers).toEqual([[]]);
+  });
 
-    it("under the default limit the key inside the nested archive is found, with no note", async () => {
-      const { result } = await scan();
-      expect(result.ok).toBe(true);
-      if (!result.ok) return;
-      expect(result.byFile.get("data/nested.tar.gz")?.length).toBeGreaterThan(0);
-      expect(result.byFile.get("src/plain.txt")?.length).toBeGreaterThan(0);
-      expect(result.diagnostics).toBeUndefined();
-    });
-  },
-);
+  it("under the default limit the key inside the nested archive is found, with no note", async () => {
+    const { result } = await scan();
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.byFile.get("data/nested.tar.gz")?.length).toBeGreaterThan(0);
+    expect(result.byFile.get("src/plain.txt")?.length).toBeGreaterThan(0);
+    expect(result.diagnostics).toBeUndefined();
+  });
+});
 
-describe.runIf(gitleaksBin !== undefined)(
-  "archives under a name that only holds the extension — real binary",
-  () => {
-    it.each(["pack.zipx", "backup.zip.bak"])("finds the key inside %s", async (name) => {
-      const repo = mkdtempSync(join(tmpdir(), "oss-archive-name-"));
-      const tmp = mkdtempSync(join(tmpdir(), "oss-archive-name-tmp-"));
-      onTestFinished(() => {
-        rmSync(repo, { recursive: true, force: true });
-        rmSync(tmp, { recursive: true, force: true });
-      });
-      writeFileSync(join(repo, name), storedZip("s.txt", Buffer.from(KEY_LINE)));
-      const result = await runGitleaksScan({
-        repoRoot: repo,
-        configToml: buildGitleaksConfig(INTERNAL_DOMAIN_SEED, DEFAULT_MARKERS),
-        trackedPaths: new Set([name]),
-        tmpDir: tmp,
-        ...(gitleaksBin === undefined ? {} : { binaryPath: gitleaksBin.path }),
-      });
-      expect(result.ok && [...result.byFile.keys()]).toEqual([name]);
+describe("archives under a name that only holds the extension — real binary", () => {
+  it.each(["pack.zipx", "backup.zip.bak"])("finds the key inside %s", async (name) => {
+    const repo = mkdtempSync(join(tmpdir(), "oss-archive-name-"));
+    const tmp = mkdtempSync(join(tmpdir(), "oss-archive-name-tmp-"));
+    onTestFinished(() => {
+      rmSync(repo, { recursive: true, force: true });
+      rmSync(tmp, { recursive: true, force: true });
     });
-  },
-);
+    writeFileSync(join(repo, name), storedZip("s.txt", Buffer.from(KEY_LINE)));
+    const result = await runGitleaksScan({
+      repoRoot: repo,
+      configToml: buildGitleaksConfig(INTERNAL_DOMAIN_SEED, DEFAULT_MARKERS),
+      trackedPaths: new Set([name]),
+      tmpDir: tmp,
+      ...(gitleaksBin === undefined ? {} : { binaryPath: gitleaksBin.path }),
+    });
+    expect(result.ok && [...result.byFile.keys()]).toEqual([name]);
+  });
+});

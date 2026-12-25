@@ -13,6 +13,8 @@ import {
   tempDir,
 } from "./open-history.fixture.js";
 
+const byText = (a: string, b: string): number => a.localeCompare(b);
+
 registerCleanup();
 
 const SHA_A = "a".repeat(64);
@@ -31,8 +33,10 @@ interface ExpectedResultKeys {
 
 const expectResultKeys = (store: HistoryStore, input: ExpectedResultKeys): void => {
   expect(
-    [...store.storedResultsForStream("scan-1", input.streamKey, input.fp).keys()].sort(),
-  ).toEqual([...input.expected].sort());
+    [...store.storedResultsForStream("scan-1", input.streamKey, input.fp).keys()].sort((a, b) =>
+      a.localeCompare(b),
+    ),
+  ).toEqual([...input.expected].sort(byText));
 };
 
 const pathKey = (sha: string, paths: readonly string[]): string =>
@@ -261,7 +265,7 @@ const runShaEvidence = (): void => {
   const results = store.storedResultsForStream("scan-1", "oss", {
     inputFp: "cfg-1",
   });
-  expect([...results.keys()].sort()).toEqual([`${SHA_A}|oss`, `${SHA_B}|oss`]);
+  expect([...results.keys()].sort(byText)).toEqual([`${SHA_A}|oss`, `${SHA_B}|oss`]);
   // The stored findings come back rehydrated — the run reports them.
   expect(results.get(`${SHA_A}|oss`)?.findings).toEqual([finding({ engines: ["fio"] })]);
   // findings:[] is a checked-and-clean proof — present in the map.

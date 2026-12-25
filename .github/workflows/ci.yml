@@ -72,5 +72,3 @@ jobs:
       - run: pnpm build
       - run: node tools/release/cli-smoke.ts
       - run: pnpm test:ci
-        env:
-          CODESCAN_REQUIRE_GITLEAKS: "1"

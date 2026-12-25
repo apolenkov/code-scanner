@@ -119,7 +119,7 @@ it("requires drift confirmation when resuming a stopped scan", async () => {
 it("stops an interrupted scan after the committed group and reports both paths", async () => {
   const { store, id, agwPaths } = await startInterruptedScan();
   expect(store.completedKeys(id).size).toBe(1);
-  expect([...agwPaths].sort()).toEqual(["source.ts", "zz-last.ts"]);
+  expect([...agwPaths].sort((a, b) => a.localeCompare(b))).toEqual(["source.ts", "zz-last.ts"]);
 });
 
 it("resumes an interrupted run and reruns only unfinished groups", async () => {
