@@ -48,8 +48,10 @@ what cannot be derived from the code lives here.
 - Do not edit `dist/` or generated artifacts by hand; do not roll back someone
   else's changes in the working tree (check `git status` first).
 - Code, comments and documentation (`docs/`, `openspec/`, root `*.md`) are English
-  (`pnpm lang:check`). The only language exception is `README.ru.md`, the Russian copy
-  of the English front door `README.md`; `docs/en/` is a separate English layer checked
+  (`pnpm lang:check`): any Cyrillic outside code blocks and inline code fails with the file
+  and the line. The only language exception is any `*.ru.md` — the Russian copies next to
+  their English originals, `README.ru.md` being the copy of the English front door
+  `README.md`; `docs/en/` is a separate English layer checked
   by `tools/docs/docs-en.ts`.
 
 ## Order of work

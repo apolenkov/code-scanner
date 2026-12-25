@@ -37,7 +37,7 @@ blindly):
   are counted inside the file within the archive): gitleaks unpacks them with
   `--max-archive-depth 2`, the docx after renaming to `.docx.zip`;
 - cp1251 markers (`legacy/old-memo.txt`) — `oss` finds them, no divergence;
-- the Russian negation "не является коммерческой тайной" gives an expected false
+- the Russian negation `не является коммерческой тайной` gives an expected false
   positive `confidentiality-marker`: the marker regex does not understand negation,
   the case is recorded in the baseline;
 - six `person-name` false positives on hard negatives (toponyms, street names,

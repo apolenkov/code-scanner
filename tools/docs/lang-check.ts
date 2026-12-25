@@ -2,15 +2,18 @@
 // Language policy gate (repo rules): production code is English-only —
 // Cyrillic allowed only in detection-domain data files and test fixtures;
 // project documentation (*.md in docs/, openspec/, .github/, the root, plus
-// the apps/ and packages/ readmes) is English prose, except *.ru.md (the
-// Russian copies next to their English originals) and docs/en, the English
-// layer checked by tools/docs/docs-en.ts. The translation is complete: do
-// not add a waiting list back.
+// the apps/ and packages/ readmes) is English prose: any Cyrillic outside
+// fenced blocks and inline code fails with the file and the line, except
+// *.ru.md (the Russian copies next to their English originals) and docs/en,
+// the English layer checked by tools/docs/docs-en.ts. The translation is
+// complete: do not add a waiting list back.
 //
 // Run via `pnpm lang:check` (also part of `pnpm repo:lint`).
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+
+import { findCyrillic } from "./cyrillic.ts";
 
 const CYRILLIC = /[\u0410-\u044F\u0401\u0451]/;
 
@@ -40,15 +43,6 @@ const DOC_SCOPE = /^(docs\/|openspec\/|\.github\/|[^/]+\.md$|(apps|packages)\/[^
 // README.md is the English front door for international readers; its Russian
 // twin README.ru.md (and any other *.ru.md copy) stays Russian on purpose.
 const DOC_EXEMPT = [/\.ru\.md$/];
-
-/** Minimum prose letters before the language-share check applies —
- * tiny files (stubs, generated) are skipped. */
-const MIN_PROSE_LETTERS = 400;
-/** Cyrillic share of prose letters that counts as Russian prose.
- * Deliberately low: English docs dense with identifiers/paths sit at ~0–2%,
- * while genuinely Russian docs drop to ~20% at the lowest. */
-const MIN_CYRILLIC_SHARE = 0.1;
-const PERCENT = 100;
 const GIT_BUFFER = 67_108_864;
 
 /** A failed git or file read is a broken checkout, not a language
@@ -88,26 +82,14 @@ const sourceViolations = (path: string): readonly string[] => {
     );
 };
 
-const letterCounts = (prose: string): { latin: number; cyrillic: number } => ({
-  latin: (prose.match(/[A-Za-z]/g) ?? []).length,
-  cyrillic: (prose.match(/[\u0410-\u044F\u0401\u0451]/g) ?? []).length,
-});
-
-const proseOf = (path: string): string =>
-  readFileSync(path, "utf8")
-    .replaceAll(/```[\s\S]*?```/g, " ")
-    .replaceAll(/`[^`]*`/g, " ")
-    .replaceAll(/https?:\/\/\S+/g, " ");
-
+/** The same rule as the docs/en layer: any Cyrillic outside fenced blocks
+ * and inline code is a violation, named by file and line, no thresholds. */
 const docViolations = (path: string): readonly string[] => {
   if (DOC_EXEMPT.some((re) => re.test(path))) return [];
-  const { latin, cyrillic } = letterCounts(proseOf(path));
-  const total = latin + cyrillic;
-  if (total < MIN_PROSE_LETTERS || cyrillic / total < MIN_CYRILLIC_SHARE) return [];
-  const share = Math.round((cyrillic / total) * PERCENT);
-  return [
-    `${path}  doc is not English (cyrillic share ${String(share)}% ≥ ${String(MIN_CYRILLIC_SHARE * PERCENT)}% of prose)`,
-  ];
+  return findCyrillic({ [path]: readFileSync(path, "utf8") }).map(
+    (where) =>
+      `${where}  doc is not English (cyrillic outside code; a Russian document belongs in a *.ru.md copy)`,
+  );
 };
 
 const violationsFor = (path: string): readonly string[] => {

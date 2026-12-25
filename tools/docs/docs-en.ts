@@ -10,33 +10,13 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const CYRILLIC = /[\u0400-\u04FF]/;
+import { findCyrillic } from "./cyrillic.ts";
+
 const ADR_FILE = /^\d{4}-.+\.md$/;
 const LONG_FLAG = /(?<![\w-])--[a-z][a-z0-9-]*/g;
 
-const stripFencedCode = (text: string): string => {
-  const { kept } = text.split("\n").reduce(
-    (state, line) => {
-      if (/^\s*```/.test(line)) return { fenced: !state.fenced, kept: `${state.kept}\n` };
-      return {
-        fenced: state.fenced,
-        kept: `${state.kept}${state.fenced ? "" : line}\n`,
-      };
-    },
-    { fenced: false, kept: "" },
-  );
-  return kept;
-};
-
-/** "path:line" for each line with Cyrillic outside fenced and inline code. */
-export const findCyrillic = (files: Readonly<Record<string, string>>): string[] =>
-  Object.entries(files).flatMap(([path, text]) =>
-    stripFencedCode(text)
-      .split("\n")
-      .flatMap((line, index) =>
-        CYRILLIC.test(line.replaceAll(/`[^`]*`/g, "")) ? [`${path}:${String(index + 1)}`] : [],
-      ),
-  );
+// The Cyrillic rule is shared with tools/docs/lang-check.ts (tools/docs/cyrillic.ts).
+export { findCyrillic };
 
 /** ADR files that the English decisions page does not link. */
 export const findMissingAdrs = (adrFiles: readonly string[], decisions: string): string[] =>

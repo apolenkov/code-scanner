@@ -132,13 +132,27 @@ condenses.
 ### Requirement: Language of project documents
 
 `pnpm lang:check` MUST fail on Cyrillic in production code outside the whitelisted detection-domain
-data files and fixtures, on Russian prose in docs (`*.md` in `docs/`, `openspec/`, `.github/`,
-the root and the `apps/`/`packages/` readmes) except `*.ru.md` copies, and on Cyrillic in
-`docs/en/**/*.md` (including subdirectories) outside code blocks and inline code. `pnpm docs:stale` MUST scan `docs/en/`.
+data files and fixtures, on any Cyrillic outside code blocks and inline code in docs (`*.md` in
+`docs/`, `openspec/`, `.github/`, the root and the `apps/`/`packages/` readmes) except `*.ru.md`
+copies, naming the file and the line with no thresholds, and on Cyrillic in `docs/en/**/*.md`
+(including subdirectories) outside code blocks and inline code. `pnpm docs:stale` MUST scan
+`docs/en/`.
 
 #### Scenario: Cyrillic in an English document
 
 - GIVEN a Russian word appeared in `docs/en/usage.md` outside a code block
+- WHEN `pnpm lang:check` runs
+- THEN the check fails with the path and the line number.
+
+#### Scenario: A Russian paragraph in a long English document
+
+- GIVEN a long English document with one Russian paragraph outside code
+- WHEN `pnpm lang:check` runs
+- THEN the check fails naming the paragraph's file and line.
+
+#### Scenario: A short Russian file
+
+- GIVEN a two-line file of Russian prose in the doc scope
 - WHEN `pnpm lang:check` runs
 - THEN the check fails with the path and the line number.
 

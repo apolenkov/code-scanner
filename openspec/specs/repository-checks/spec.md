@@ -225,19 +225,21 @@ without the name or the content. Consumer: a project contributor.
 
 ### Requirement: A full-set variable for private names
 
-The full set (`pnpm check:full`, pre-push included) MUST pass the `CODESCAN_PRIVATE_IDENTIFIERS`
-path to the `test:ci` and `test:repository` steps, and, without the variable but with a
+The full set (`pnpm check:full`) MUST pass the `CODESCAN_PRIVATE_IDENTIFIERS`
+path to the `test:ci` step, and, without the variable but with a
 `~/.config/code-scanner` directory, the default path from the real HOME: tests run under a
 temporary HOME. `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1` is set only when that directory exists.
-Consumer: a project contributor.
+The fast plans that run before a push pass the same variables to their `test:repository` step,
+which the full set runs inside `test:ci`. Consumer: a project contributor.
 
 #### Scenario: The list directory exists
 
 - **WHEN** `pnpm check:full` runs and the directory exists
-- **THEN** `test:ci` and `test:repository` get `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1` and the
+- **THEN** `test:ci` gets `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1` and the
   path to the list
 
 #### Scenario: A path to the list is set
 
 - **WHEN** `pnpm check:full` or pre-push runs with `CODESCAN_PRIVATE_IDENTIFIERS`
-- **THEN** `test:ci` and `test:repository` get that path in the environment
+- **THEN** the test step of the plan gets that path in the environment: `test:ci` in the
+  full set, `test:repository` in a fast plan

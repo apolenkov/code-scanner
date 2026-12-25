@@ -13,7 +13,7 @@ data:
 | ------------------------------------------------- | ----------------------------------------------------- | ------------------------ |
 | `data/person-record.json`                         | a fictional record with a name and contacts           | `person-name`            |
 | `notes/long-mixed-notes.md`                       | scattered fragments with names and amounts            | `person-name`            |
-| `contracts/marked-contract.md`                    | the «Коммерческая тайна» ("Commercial Secret") marker | `confidentiality-marker` |
+| `contracts/marked-contract.md`                    | the `Коммерческая тайна` ("Commercial Secret") marker | `confidentiality-marker` |
 | `README.md`, `docs/company-guide.md`              | the domain `intranet.demo.invalid`                    | `internal-domain`        |
 | `config/auth-example.ts` (+ a byte-for-byte copy) | a fake PAT format, not valid                          | `credential-secret`      |
 
