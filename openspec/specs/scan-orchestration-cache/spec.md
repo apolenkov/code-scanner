@@ -41,7 +41,7 @@ longer runs, and they are never read.
 
 ### Requirement: chmod failure on an existing cache directory
 
-Flushing the cache MUST NOT fail when the permissions of an already existing cache directory
+Writing the cache to disk MUST NOT fail when the permissions of an already existing cache directory
 (`chmod 0700`) cannot be changed because of EPERM or EACCES (the directory is in someone
 else's or a shared place): entries stay `0600`, other errors MUST propagate. In a
 command-line run the system MUST tell the operator once per store per run about the skipped
@@ -56,13 +56,13 @@ command-line run the system MUST tell the operator once per store per run about 
 #### Scenario: The cache directory cannot be set to 0700
 
 - GIVEN `cacheDir` points at a directory whose permissions the process cannot change (EPERM)
-- WHEN the cache is flushed
+- WHEN the cache is written to disk
 - THEN the cache entries are created, `.gitignore` is in place, and the flush did not end with an error.
 
 #### Scenario: The operator sees a skipped chmod of the cache directory
 
 - GIVEN the cache directory is in someone else's place, and `chmod 0700` gives EPERM or EACCES
-- WHEN the cache is flushed
+- WHEN the cache is written to disk
 - THEN the flush completes successfully, and the operator gets one warning with the directory
   path and the error code.
 

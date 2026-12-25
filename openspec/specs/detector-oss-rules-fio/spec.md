@@ -61,7 +61,7 @@ unusable for later dispatches.
 
 ### Requirement: Hyphenated surnames and scalable FIO positions
 
-The person-name detector SHALL keep hyphenated surnames when matching the roster and SHALL compute finding positions without scanning again the full line list for each finding. The worker-thread worker SHALL honor the same contract.
+The person-name detector SHALL keep hyphenated surnames when matching the roster and SHALL compute finding positions without going through the full line list again for each finding. The worker thread SHALL honor the same contract.
 
 #### Scenario: Confirmation and dense text
 

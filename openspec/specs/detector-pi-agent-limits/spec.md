@@ -102,7 +102,7 @@ detector and model version MUST still change the key.
 
 ### Requirement: A preflight info line about Pi pins
 
-A run with the `pi` stream without both pins MUST say, in a preflight info line (like
+A run with the `pi` stream MUST, unless both pins are set, say in a preflight info line (like
 the other notes), that `pi` results are not reused between runs and how to pin them (the
 `pi` section of the trusted `--config`); the line MUST NOT contain pin values, keys or
 paths.

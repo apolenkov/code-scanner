@@ -40,7 +40,7 @@ All runs SHALL read the same corpus working directory without a `.git` directory
 
 ### Requirement: Measurement page
 
-The page `docs/evidence/scanner-comparison.md` SHALL name the tool versions, the command, the seed, the measurement date and the limitations: synthetic data, one corpus, the `oss` stream is built on `gitleaks`. The reported numbers SHALL also retain cases where the `oss` stream is no better than a standalone tool.
+The page `docs/evidence/scanner-comparison.md` SHALL name the tool versions, the command, the seed, the measurement date and the limitations: synthetic data, one corpus, the `oss` stream is built on `gitleaks`. The page SHALL keep all measured numbers, including cases where the `oss` stream is no better than a standalone tool.
 
 #### Scenario: Measurement page
 

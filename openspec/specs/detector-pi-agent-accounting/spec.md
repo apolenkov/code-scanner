@@ -75,8 +75,8 @@ aggregate, MUST NOT be added separately.
 ### Requirement: Invalid usage components count as zero
 
 A missing or invalid component MUST count as zero; the final total MUST pass the same
-non-negative safe-integer check and MUST count as zero on failure. Retries MUST be performed up to
-`PI_VERDICT_MAX_ATTEMPTS` for the codes `pi-verdict-invalid`, `pi-no-message`,
+non-negative safe-integer check and MUST count as zero on failure. Retries MUST stay within
+`PI_VERDICT_MAX_ATTEMPTS` attempts in total for the codes `pi-verdict-invalid`, `pi-no-message`,
 `pi-stop-error`, `pi-stop-aborted`, `pi-stop-other`; attempt tokens MUST be summed.
 
 #### Scenario: A broken counter counts as zero, retries are bounded

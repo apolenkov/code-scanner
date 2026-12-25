@@ -12,7 +12,7 @@ The `pnpm docs:diagrams` command MUST, before rendering, check that the browser 
 will pick is a file (a directory does not count). If the file is missing, the command MUST exit
 with code 1 and print the path it looked for, the variable name `PUPPETEER_EXECUTABLE_PATH` and the
 browser install command (`pnpm exec puppeteer browsers install chrome-headless-shell`) when this
-variable is not set or has been unset.
+variable is unset.
 
 #### Scenario: no browser
 
@@ -134,8 +134,7 @@ condenses.
 `pnpm lang:check` MUST fail on Cyrillic in production code outside the whitelisted detection-domain
 data files and fixtures, on Russian prose in docs (`*.md` in `docs/`, `openspec/`, `.github/`,
 the root and the `apps/`/`packages/` readmes) except `*.ru.md` copies, and on Cyrillic in
-`docs/en/**/*.md` (including subdirectories) outside code blocks and inline code; these files
-MUST NOT be required to contain Russian prose. `pnpm docs:stale` MUST scan `docs/en/`.
+`docs/en/**/*.md` (including subdirectories) outside code blocks and inline code. `pnpm docs:stale` MUST scan `docs/en/`.
 
 #### Scenario: Cyrillic in an English document
 
