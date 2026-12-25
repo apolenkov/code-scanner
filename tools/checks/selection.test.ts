@@ -217,42 +217,9 @@ test.each([
   expect(fullReason(input)).toMatch(pattern);
 });
 
-test.each([
-  "README.md",
-  "docs/guides/usage.md",
-  "openspec/specs/repository-checks/spec.md",
-  "docs/images/architecture.svg",
-  "docs/gif/overview.gif",
-  "examples/demo-repo/README.md",
-  "packages/report/README.md",
-])("a change to %s runs only the commit checks", (path) => {
-  const plan = fastPlan(selectPushPlan(changedInput([path])));
-  expect(idsOf(plan)).toEqual(["secrets:commits", "commitlint:commits"]);
-});
-
-test("a package manifest and config change runs that package and its dependents", () => {
-  const plan = fastPlan(selectPushPlan(changedInput(["packages/report/package.json"])));
-  expect(plan.directPackages).toEqual(["@codescan/report"]);
-  expect(plan.dependentPackages).toEqual(["@codescan/cli"]);
-  expect(plan.steps.map((step) => step.id)).toEqual([
-    "secrets:commits",
-    "commitlint:commits",
-    "test:changed:@codescan/report",
-    "test:dependents:@codescan/cli",
-  ]);
-});
-
-test("a single package change never selects tests of the other packages", () => {
-  const plan = fastPlan(
-    selectPushPlan(changedInput(["packages/report/src/json/report-writer.ts"])),
-  );
-  const tests = plan.steps.filter((step) => step.id.startsWith("test:"));
-  expect(tests.map((step) => step.id)).toEqual([
-    "test:changed:@codescan/report",
-    "test:dependents:@codescan/cli",
-  ]);
-  expect(idsOf(plan)).not.toContain("test:ci");
-});
+const COMMIT_CHECK_IDS = ["secrets:commits", "commitlint:commits"];
+const DOC_CHECK_IDS = ["docs:diagrams-preflight", "spec:check", "repo:lint", "docs:links"];
+const COMMIT_AND_DOC_IDS = [...COMMIT_CHECK_IDS, ...DOC_CHECK_IDS];
 
 test.each([
   "package.json",
@@ -261,12 +228,50 @@ test.each([
   "lefthook.yml",
   "tsconfig.base.json",
   "eslint.config.ts",
+  "tools/docs/docs-diagrams.ts",
+  "packages/report/package.json",
+  "packages/report/tsconfig.json",
+  "packages/report/vitest.config.ts",
+  "apps/cli/vitest.config.ts",
   ".github/workflows/ci.yml",
-  "tools/checks/check-push.ts",
-  "packages/unknown/src/a.ts",
-])("a change to %s runs only the commit checks", (path) => {
+])("%s forces full checks with a printed path", (path) => {
+  expect(fullReason(changedInput([path]))).toContain(path);
+});
+
+test("config and check fixtures with mixed src changes still force full", () => {
+  expect(
+    fullReason(changedInput(["apps/cli/src/main.ts", "tools/docs/docs-en.ts", "README.md"])),
+  ).toContain("tools/docs/docs-en.ts");
+});
+
+test("paths outside known package src are refused", () => {
+  expect(fullReason(changedInput(["packages/unknown/src/a.ts"]))).toContain(
+    "packages/unknown/src/a.ts",
+  );
+  expect(fullReason(changedInput(["packages/report/other/a.ts"]))).toContain(
+    "packages/report/other/a.ts",
+  );
+});
+
+test("a long refusal list is truncated to ten paths", () => {
+  const paths = Array.from({ length: 12 }, (_, index) => `tools/file-${String(index)}.ts`);
+  const reason = fullReason(changedInput(paths));
+  expect(reason).toContain("tools/file-9.ts");
+  expect(reason).not.toContain("tools/file-10.ts");
+});
+
+test.each([
+  "README.md",
+  "docs/guides/usage.md",
+  "docs/images/architecture.svg",
+  "docs/gif/overview.gif",
+  "examples/demo-repo/README.md",
+  "packages/report/readme.md",
+])("a change to %s runs only the commit and document checks and selects no package", (path) => {
   const plan = fastPlan(selectPushPlan(changedInput([path])));
-  expect(plan.steps.map((step) => step.id)).toEqual(["secrets:commits", "commitlint:commits"]);
+  expect(idsOf(plan)).toEqual(COMMIT_AND_DOC_IDS);
+  expect(plan.directPackages).toEqual([]);
+  expect(plan.dependentPackages).toEqual([]);
 });
 
 test("documents mixed with a source change still scope tests to that package", () => {
@@ -275,8 +280,55 @@ test("documents mixed with a source change still scope tests to that package", (
   );
   expect(plan.directPackages).toEqual(["@codescan/report"]);
   expect(plan.steps.map((step) => step.id)).toEqual([
-    "secrets:commits",
-    "commitlint:commits",
+    ...COMMIT_AND_DOC_IDS,
+    "test:changed:@codescan/report",
+    "test:dependents:@codescan/cli",
+  ]);
+});
+
+test("a document a test reads selects its package instead of staying a document", () => {
+  const plan = fastPlan(
+    selectPushPlan(changedInput(["packages/detectors/src/pi/code-secret-scan.md"])),
+  );
+  expect(plan.directPackages).toEqual(["@codescan/detectors"]);
+  expect(idsOf(plan)).toEqual([
+    ...COMMIT_CHECK_IDS,
+    "test:changed:@codescan/detectors",
+    "test:dependents:@codescan/cli",
+  ]);
+});
+
+test("a document in a test data folder inside src selects its package", () => {
+  const plan = fastPlan(
+    selectPushPlan(changedInput(["packages/report/src/__snapshots__/report.md"])),
+  );
+  expect(plan.directPackages).toEqual(["@codescan/report"]);
+  expect(idsOf(plan)).toEqual([
+    ...COMMIT_CHECK_IDS,
+    "test:changed:@codescan/report",
+    "test:dependents:@codescan/cli",
+  ]);
+});
+
+test.each(["docs/evidence/scanner-comparison.md", "packages/e2e/fixtures/corpus.md"])(
+  "a test input %s outside package src forces full checks",
+  (path) => {
+    expect(fullReason(changedInput([path]))).toContain(path);
+  },
+);
+
+test("a document change adds the document steps of the full set unchanged", () => {
+  const plan = fastPlan(selectPushPlan(changedInput(["openspec/specs/repository-checks/spec.md"])));
+  for (const id of DOC_CHECK_IDS) {
+    const full = FULL_CHECK_STEPS.find((step) => step.id === id);
+    expect(stepOf(plan, id)).toEqual(full);
+  }
+});
+
+test("a source-only change adds no document steps", () => {
+  const ids = idsOf(selectPushPlan(changedInput(["packages/report/src/index.ts"])));
+  expect(ids).toEqual([
+    ...COMMIT_CHECK_IDS,
     "test:changed:@codescan/report",
     "test:dependents:@codescan/cli",
   ]);

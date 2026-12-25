@@ -65,11 +65,14 @@ report directory; keep reports where access suits their content.
   ESLint passes and spell check on staged changes, file names, types of the affected
   packages, plus commitlint. Pre-push runs the static checks of the whole repository
   (formatting, both ESLint passes, types, layers, copies, unused code, spelling and
-  file names) and then `pnpm check:push`. Branch pushes, whatever files they
-  change, run the tests of the changed packages and their dependents, and look
+  file names) and then `pnpm check:push`. Branch pushes run the tests of the
+  changed packages and their dependents, and look
   for secrets in new commits since `origin/main`; documents and images never
-  select packages. Pushes to `main` and a missing `origin/main` fall back to the push set
-  with a printed reason: every
+  select packages, and a push that changes documents or images additionally runs
+  `spec:check`, `repo:lint`, the offline link check and the quick diagram check.
+  Pushes to `main`, a missing `origin/main`, and any changed path outside
+  package `src/**` that is neither a document nor an image (configuration,
+  lockfile, hooks, tools, CI) fall back to the push set with a printed reason: every
   full check except mutation testing, which stays in `pnpm check:full`, and the
   static checks that the hook has already run. Before any push the working tree and index must match `HEAD` for
   tracked files, and no untracked source files may remain in packages; the

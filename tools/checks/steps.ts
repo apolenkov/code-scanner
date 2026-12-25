@@ -18,6 +18,7 @@ export const MAX_PARALLEL_STEPS = 4;
 
 const BUILD_STEP = "build";
 const CI_TESTS_STEP = "test:ci";
+const DIAGRAMS_PREFLIGHT = "docs:diagrams-preflight";
 const COMMITS_STEP = "commitlint:commits";
 
 // Full-set phases. Independent steps share one phase so the runner pool starts them together.
@@ -57,7 +58,7 @@ const COMMITLINT_WITHOUT_ORIGIN_MAIN_ARGS = ["exec", "commitlint", "--last"] as 
 
 const FULL_STEPS: readonly CheckStep[] = [
   {
-    id: "docs:diagrams-preflight",
+    id: DIAGRAMS_PREFLIGHT,
     command: "node",
     args: ["tools/docs/docs-diagrams.ts", "--check"],
     phase: PHASE_PREFLIGHT,
@@ -115,6 +116,14 @@ const FULL_STEPS: readonly CheckStep[] = [
 
 export const FULL_CHECK_STEPS: readonly CheckStep[] = FULL_STEPS;
 
+// The light document checks a fast branch push adds when documents, images or
+// `openspec/` changed. `selection.ts` reuses the steps below, so the commands
+// exist only here.
+const DOCUMENT_CHECK_IDS = new Set([DIAGRAMS_PREFLIGHT, "spec:check", "repo:lint", "docs:links"]);
+
+export const documentCheckSteps = (): readonly CheckStep[] =>
+  FULL_CHECK_STEPS.filter((step) => DOCUMENT_CHECK_IDS.has(step.id));
+
 const withOriginMainRange = (
   steps: readonly CheckStep[],
   originMainAvailable: boolean,
@@ -145,7 +154,7 @@ const withPrivateIdentifiers = (
 const OUTSIDE_PUSH_STEPS = new Set(["mutation", ...HOOK_SCRIPTS]);
 // Later steps read the build output, so the build runs alone.
 const PUSH_EARLY_PHASES = new Map([
-  ["docs:diagrams-preflight", 1],
+  [DIAGRAMS_PREFLIGHT, 1],
   ["secrets:full", 1],
   [COMMITS_STEP, 1],
   [BUILD_STEP, 2],

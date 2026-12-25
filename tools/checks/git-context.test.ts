@@ -324,21 +324,62 @@ const topicCommitFixture = (
 };
 
 const COMMIT_CHECK_IDS = ["secrets:commits", "commitlint:commits"];
+const DOC_CHECK_IDS = ["docs:diagrams-preflight", "spec:check", "repo:lint", "docs:links"];
 
-describe("check:push documents and settings branch plan", { timeout: 30_000 }, () => {
-  test.each([
-    "docs/guide.md",
-    "docs/images/map.svg",
-    "README.md",
-    "pnpm-lock.yaml",
-    "lefthook.yml",
-  ])("a commit changing %s runs the commit checks without any package tests", async (path) => {
-    const { root, refs } = topicCommitFixture(path, "changed\n");
+describe("check:push documents branch plan", { timeout: 30_000 }, () => {
+  test.each(["docs/guide.md", "docs/images/map.svg", "README.md"])(
+    "a commit changing %s runs the commit and document checks without any package tests",
+    async (path) => {
+      const { root, refs } = topicCommitFixture(path, "changed\n");
+      const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+      try {
+        const run = captureRun();
+        expect(await runPushChecks(root, ["--push-refs", refs], run.deps)).toBe(0);
+        expect(run.captured[0]?.map((step) => step.id)).toEqual([
+          ...COMMIT_CHECK_IDS,
+          ...DOC_CHECK_IDS,
+        ]);
+        expect(log).toHaveBeenCalledWith(expect.stringContaining("fast branch checks"));
+      } finally {
+        log.mockRestore();
+        rmSync(root, { recursive: true, force: true });
+      }
+    },
+  );
+});
+
+describe("check:push settings branch plan", { timeout: 30_000 }, () => {
+  test.each(["pnpm-lock.yaml", "lefthook.yml"])(
+    "a commit changing %s runs the push set and prints the refused path",
+    async (path) => {
+      const { root, refs } = topicCommitFixture(path, "changed\n");
+      const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+      try {
+        const run = captureRun();
+        expect(await runPushChecks(root, ["--push-refs", refs], run.deps)).toBe(0);
+        expect(run.captured[0]?.map((step) => step.id)).toContain("test:ci");
+        expect(log).toHaveBeenCalledWith(
+          expect.stringContaining(`changed paths outside package src: ${path}`),
+        );
+      } finally {
+        log.mockRestore();
+        rmSync(root, { recursive: true, force: true });
+      }
+    },
+  );
+});
+
+describe("check:push test data branch plan", { timeout: 30_000 }, () => {
+  test("a snapshot document inside package src selects its package tests", async () => {
+    const { root, refs } = topicCommitFixture(
+      "packages/report/src/__snapshots__/report.md",
+      "# snapshot\n",
+    );
     const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
     try {
       const run = captureRun();
       expect(await runPushChecks(root, ["--push-refs", refs], run.deps)).toBe(0);
-      expect(run.captured[0]?.map((step) => step.id)).toEqual(COMMIT_CHECK_IDS);
+      expect(run.captured[0]?.map((step) => step.id)).toEqual(FAST_STEP_IDS);
       expect(log).toHaveBeenCalledWith(expect.stringContaining("fast branch checks"));
     } finally {
       log.mockRestore();
