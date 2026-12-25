@@ -76,6 +76,7 @@ hostnames
 hotspot
 iat
 initialised
+interquartile
 interruptible
 iqr
 jev
@@ -141,6 +142,7 @@ refactorlog
 refetches
 remask
 reparsed
+rerankers
 rescan
 rescanned
 rescans

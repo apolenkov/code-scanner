@@ -4,7 +4,7 @@
 
 - Platform: verified on macOS arm64 (manual and demo runs), Linux x86_64 on Ubuntu
   (the test suite in CI) and in Linux arm64 containers (alpine, bookworm-slim; see
-  the [check boundary](../architecture/file-handling.md#граница-проверки-бинарных-файлов-и-архивов)); Windows was not tested.
+  the [check boundary](../architecture/file-handling.md#the-binary-file-and-archive-check-boundary)); Windows was not tested.
 - Node `>=26 <27` (see `.nvmrc`), `pnpm@12.12.0` (through corepack/`packageManager`).
 - External binaries: `gitleaks` 8.27 or newer (`oss` stream), `pi` (`pi` stream).
   Versions 8.19.1 through 8.26 have the `gitleaks dir` command but no

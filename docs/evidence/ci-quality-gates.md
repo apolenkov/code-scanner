@@ -1,45 +1,51 @@
-# Покрытие и мутационный пилот (15.10.2026)
+# Coverage and the mutation pilot (15.10.2026)
 
-Сводка замеров: покрытие — на `f4892207`,
-мутационный пилот — на `e1ccad1e` (75,29) и `7f23c0cf` (89,41). Числа получены на
-синтетических данных репозитория; SHA — из приватной рабочей истории, журналы
-прогонов лежат вне репозитория.
+Measurement summary: coverage — on `f4892207`, the mutation pilot — on
+`e1ccad1e` (75.29) and `7f23c0cf` (89.41). The numbers come from the
+repository's synthetic data; the SHAs are from the private working history, the
+run logs live outside the repository.
 
-## Покрытие по пакетам
+## Coverage per package
 
-Команда `pnpm coverage` (все пакеты и `coverage:tools`), пороги 90/80/90/90 блокируют.
+The `pnpm coverage` command (all packages plus `coverage:tools`), thresholds
+90/80/90/90 blocking.
 
-| Пакет     | Statements | Branches | Functions |  Lines |
+| Package   | Statements | Branches | Functions |  Lines |
 | --------- | ---------: | -------: | --------: | -----: |
-| core      |      96,89 |    89,40 |     97,97 |  97,80 |
-| report    |      99,39 |    92,50 |     98,30 | 100,00 |
-| history   |      96,87 |    92,50 |     99,30 |  97,23 |
-| detectors |      95,14 |    89,02 |     94,58 |  95,73 |
-| viewer    |      96,20 |    88,79 |     95,49 |  96,92 |
-| dashboard |      95,95 |    88,55 |     95,78 |  96,04 |
-| cli       |      93,40 |    86,91 |     95,22 |  94,23 |
-| tools     |      97,27 |    88,53 |     99,28 |  97,98 |
+| core      |      96.89 |    89.40 |     97.97 |  97.80 |
+| report    |      99.39 |    92.50 |     98.30 | 100.00 |
+| history   |      96.87 |    92.50 |     99.30 |  97.23 |
+| detectors |      95.14 |    89.02 |     94.58 |  95.73 |
+| viewer    |      96.20 |    88.79 |     95.49 |  96.92 |
+| dashboard |      95.95 |    88.55 |     95.78 |  96.04 |
+| cli       |      93.40 |    86.91 |     95.22 |  94.23 |
+| tools     |      97.27 |    88.53 |     99.28 |  97.98 |
 
-До работы покрытие `tools` было 51/49/45/52, у `dashboard` и `viewer` порогов не было.
+Before the work, `tools` coverage was 51/49/45/52, and `dashboard` and
+`viewer` had no thresholds.
 
-## Мутационный пилот core (Stryker 10.0.0, Vitest 5.0.4)
+## Core mutation pilot (Stryker 10.0.0, Vitest 5.0.4)
 
-Итог: **PASS** через `command`-раннер. Первый прогон: **75,29** (255 мутантов: убито
-192, выжило 63, все выжившие в `fusion.service.ts`, 73,86). После тестов на граничные
-случаи `fusion` (проверка сырых находок, необязательные поля, порядок вывода,
-выбор выдержки, уверенность при одном детекторе): `fusion.service.ts` **88,80**
-(214 из 241, выжило 27), `masking.service.ts` 100 (14 из 14), итого **89,41** (228 из 255).
-Прогон по `fusion` занял 136 с, один процесс. Выжившие мутанты (27 в `fusion`) построчно не разобраны.
+Result: **PASS** through the `command` runner. First run: **75.29** (255
+mutants: 192 killed, 63 survived, all survivors in `fusion.service.ts`,
+73.86). After edge-case tests for `fusion` (raw-finding check, optional
+fields, output order, excerpt choice, confidence with one detector):
+`fusion.service.ts` **88.80** (214 of 241, 27 survived), `masking.service.ts`
+100 (14 of 14), total **89.41** (228 of 255). The `fusion` run took 136 s, one
+process. The surviving mutants (27 in `fusion`) are not analyzed line by line.
 
-Что было до обхода: штатный `vitest-runner` 10.0.0 дал NONPASS, 7,84 (убито 20,
-выжило 226, без покрытия 9). Причина не в тестах: у 223 из 255 мутантов выполнено
-0 тестов (`testsCompleted = 0`). Не помогли `coverageAnalysis` `perTest` и `all`,
-отключение `vitest.related`, отдельный vitest-конфиг и обновление Vitest до 5.0.4.
-Режим `--logLevel debug` роняет сам runner (циклическая структура при сериализации
-конфига). Ошибка в апстриме, issue не отправлен.
+Before the workaround: the standard `vitest-runner` 10.0.0 gave NONPASS, 7.84
+(20 killed, 226 survived, 9 no coverage). The reason is not the tests: 223 of
+255 mutants had 0 tests executed (`testsCompleted = 0`). `coverageAnalysis`
+`perTest` and `all`, disabling `vitest.related`, a separate vitest config and
+updating Vitest to 5.0.4 did not help. `--logLevel debug` crashes the runner
+itself (cyclic structure when serializing the config). The bug is upstream, no
+issue filed.
 
-Обход: `testRunner: "command"` с `vitest run --config vitest.mutation.config.ts`
-(только тесты двух мутируемых модулей), `coverageAnalysis: "off"`, `inPlace: true`.
-Оценка строится по коду выхода набора тестов, без выбора тестов на мутант.
-Порог `break` в CI — 85. Разбор выживших мутантов `fusion` и расширение списка `mutate` — отдельная работа.
-Оценка консервативна: тесты этих модулей в других файлах (оркестратор, кэш, возобновление) в набор мутаций не входят.
+Workaround: `testRunner: "command"` with
+`vitest run --config vitest.mutation.config.ts` (only the two mutated
+modules' tests), `coverageAnalysis: "off"`, `inPlace: true`. The score is
+built from the test suite's exit code, without per-mutant test selection. The
+`break` threshold in CI is 85. Analyzing the `fusion` survivors and extending
+the `mutate` list is separate work. The score is conservative: these modules'
+tests in other files (orchestrator, cache, resume) are not in the mutation set.

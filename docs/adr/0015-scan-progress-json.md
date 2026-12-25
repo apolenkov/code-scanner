@@ -1,94 +1,93 @@
-# 0015. Снимок живого прогресса в `scans.progress_json` (схема v9)
+# 0015. Live progress snapshot in `scans.progress_json` (schema v9)
 
-- Статус: принято
-- Дата: 2026-10-04
-- Заменено: 0028 (частично: доведение старых схем миграциями)
+- Status: accepted
+- Date: 2026-10-04
+- Superseded: 0028 (partially: bringing old schemas up by migrations)
 
-## Контекст
+## Context
 
-Скан, запущенный из CLI, виден в дашборде только парой `done`/`total`:
-история не хранила покрытие по потокам, поэтому `perStream` в прогрессе
-чужого прогона пуст, а времени последнего движения потока нет вовсе.
-Интерфейс не может ни показать покрытие по потокам (`agw`, `pi`, `oss` и
-пользовательские), ни отличить «поток работает» от «поток завис».
-Скан, запущенный из самого `ui`, получает счётчики из памяти менеджера
-прогонов — это поведение сохраняется и не должно деградировать.
+A scan started from the CLI shows in the dashboard only as a `done`/`total`
+pair: history stored no per-stream coverage, so `perStream` in a foreign
+run's progress is empty, and the time of a stream's last movement does not
+exist at all. The interface can neither show per-stream coverage (`agw`,
+`pi`, `oss` and user streams) nor tell "the stream is working" apart from
+"the stream hung". A scan started from `ui` itself gets counters from the run
+manager's memory — that behavior is kept and must not degrade.
 
-Требования к живым индикаторам (ETA по окну замеров, метка
-«нет движения», секции «Problem spots» и «Tree») зафиксировала дельта
-`2026-10-04-dashboard-run-visibility`, а реализовал их интерфейс в этой
-же ветке. Здесь решается только хранение и доставка снимка.
+The live-indicator requirements (ETA over a measurement window, a "no
+movement" label, the "Problem spots" and "Tree" sections) were fixed by the
+`2026-10-04-dashboard-run-visibility` delta and implemented by the UI in the
+same branch. Only storing and delivering the snapshot is decided here.
 
-## Решение
+## Decision
 
-- **Схема v9.** Новая nullable-колонка `scans.progress_json TEXT` с
-  миграцией V9 (`ALTER TABLE`, старые строки — `NULL`). Содержимое —
-  `{"perStream": {<поток>: {checked, skipped, errors}}, "streamActivity":
-{<поток>: <epoch ms>}}`. В снимке только ключи потоков и числа: пути,
-  выдержки и свободный текст там не хранятся (инвариант минимизации).
-  Строка с `NULL` читается как «снимка нет»; неизвестные ключи верхнего
-  уровня игнорируются (снимок мог записать более новый процесс), а
-  повреждённый JSON или неверный тип значений — ошибка чтения, как у
-  остальных JSON-колонок.
-- **Запись.** `updateProgress` пишет `progress_json` целиком в том же
-  `UPDATE` с проверкой владельца — без `json_patch`. Писатель держит в
-  замыкании сессии предыдущую тройку каждого потока и ставит
-  `streamActivity[поток] = Date.now()` только при изменении тройки
-  целиком: перебалансировка `skipped → checked` при неизменной сумме —
-  тоже движение. Первое наблюдение фиксирует базу без метки: поток без
-  движения записи не получает. Часов друг друга у писателей нет —
-  используется `Date.now()`, как у `finish`. Чистая функция
-  `nextStreamActivity` живёт в `apps/cli` (`stream-activity.ts`) и
-  используется и в `CentralRun.onProgress`, и в прогоне под `RunManager`
-  (`progressForwarder`/`progressDto`), поэтому метки в снимке истории и в DTO из
-  памяти ставятся разными часами (`Date.now()` в `CentralRun.onProgress`,
-  `input.now()` под `RunManager`) и могут расходиться в пределах
-  миллисекунд.
-  `reopenScan` обнуляет `progress_json`: возобновлённый
-  прогон стартует с чистого снимка. Отчётный `findings.db` пишется путём
-  без снимка (`progress_json = NULL`): локальный путь `openRunHistory`
-  обновляет только счётчики, снимок живёт только в центральной истории.
-- **Чтение чужого прогона.** Наблюдение без локального владельца
-  (`historyProgress`, подписка `subscribeToForeignRun`, SSE-опрос без
-  `runManager` через `countersEvent`) строит DTO из `ScanRecord.progress`
-  через общий разбор (`scanProgressDto`), а не второй парсер. Ключ
-  дедупликации (`progressChangeKey`) сравнивает `done`, `total`,
-  `perStream`, `streamActivity` и `phase`, игнорируя метку `at`. Нет
-  записи — поведение как раньше (пустое `perStream`). Прогон под
-  локальным менеджером отдаёт полный прогресс из памяти без ухудшения.
-- **Контракт.** Необязательное `ProgressDto.streamActivity` на сервере и
-  в клиенте дашборда плюс проверка «запись строка → число» в guard.
-  Порог «нет движения» (120 с), окно ETA (~60 с) и отрисовка секций —
-  решения клиента; сервер хранит только метки.
-- **Совместимость.** База v7 остаётся в окне апгрейда и доводится
-  миграциями до v9 без потери строк (v7 не выходила в релиз, данных
-  пользователей на ней нет — дешёвое сохранение поведения вместо
-  объявления её неподдерживаемой). Переносимый `findings.db` отчёта
-  несёт ту же схему v9 (копирование табличных схем из снимка).
+- **Schema v9.** A new nullable column `scans.progress_json TEXT` with the
+  V9 migration (`ALTER TABLE`, old rows — `NULL`). Content —
+  `{"perStream": {<stream>: {checked, skipped, errors}}, "streamActivity":
+{<stream>: <epoch ms>}}`. The snapshot holds only stream keys and numbers:
+  paths, excerpts and free text are never stored there (the minimization
+  invariant). A `NULL` row reads as "no snapshot"; unknown top-level keys are
+  ignored (a newer process may have written the snapshot), while damaged JSON
+  or a wrong value type is a read error, like for the other JSON columns.
+- **Writing.** `updateProgress` writes the whole `progress_json` in the same
+  owner-checked `UPDATE` — no `json_patch`. The writer keeps each stream's
+  previous triple in the session closure and stamps
+  `streamActivity[<stream>] = Date.now()` only when the triple changes as a
+  whole: a `skipped → checked` rebalance at an unchanged total is movement
+  too. The first observation records the base without a stamp: a stream with
+  no movement gets no record. The writers do not share clocks — `Date.now()`
+  is used, as in `finish`. The pure function `nextStreamActivity` lives in
+  `apps/cli` (`stream-activity.ts`) and is used both in `CentralRun.onProgress`
+  and in the run under `RunManager` (`progressForwarder`/`progressDto`), so
+  the stamps in the history snapshot and in the in-memory DTO are set by
+  different clocks (`Date.now()` in `CentralRun.onProgress`, `input.now()`
+  under `RunManager`) and may differ by milliseconds. `reopenScan` zeroes
+  `progress_json`: a resumed run starts from a clean snapshot. The report's
+  `findings.db` is written by the path without a snapshot
+  (`progress_json = NULL`): the local `openRunHistory` path updates counters
+  only, the snapshot lives only in the central history.
+- **Reading a foreign run.** Observation without a local owner
+  (`historyProgress`, the `subscribeToForeignRun` subscription, SSE polling
+  without `runManager` via `countersEvent`) builds the DTO from
+  `ScanRecord.progress` through the shared parse (`scanProgressDto`), not a
+  second parser. The dedup key (`progressChangeKey`) compares `done`, `total`,
+  `perStream`, `streamActivity` and `phase`, ignoring the `at` stamp. With no
+  record, behavior is as before (empty `perStream`). A run under the local
+  manager serves full progress from memory without degradation.
+- **Contract.** Optional `ProgressDto.streamActivity` on the server and in the
+  dashboard client, plus a "key string → number value" check in the guard.
+  The "no movement" threshold (120 s), the ETA window (~60 s) and section
+  rendering are client decisions; the server stores stamps only.
+- **Compatibility.** A v7 database stays in the upgrade window and is brought
+  to v9 by migrations without losing rows (v7 never shipped, no user data on
+  it — cheap behavior preservation instead of declaring it unsupported). The
+  report's portable `findings.db` carries the same v9 schema (table schemas
+  copied from the snapshot).
 
-## Альтернативы
+## Alternatives
 
-- **Отдельная таблица прогресса по потокам.** Отклонено: снимок один на
-  скан и пишется в том же `UPDATE`, что и счётчики, — без джойнов, без
-  рассинхрона строк и без новых индексов.
-- **Частичное обновление через `json_patch`.** Отклонено: снимок мал и
-  пишется целиком, патч усложнял бы владение и гонки между процессами.
-- **Порог «нет движения» на сервере.** Отклонено: порог — решение
-  клиента дашборда (другая ветка), сервер хранит только метки времени.
-- **Объявить v7 неподдерживаемой.** Отклонено: v7 нерелизная, окно
-  «новее v6» покрывает её бесплатно; разрыв совместимости ничего не даёт.
-- **Второй парсер снимка для SSE.** Отклонено: один разбор строки и один
-  ключ дедупликации на оба пути наблюдения.
+- **A separate per-stream progress table.** Rejected: the snapshot is one per
+  scan and is written in the same `UPDATE` as the counters — no joins, no
+  rows out of step, no new indexes.
+- **Partial update via `json_patch`.** Rejected: the snapshot is small and
+  written whole; a patch would complicate ownership and cross-process races.
+- **The "no movement" threshold on the server.** Rejected: the threshold is
+  the dashboard client's decision (another branch), the server keeps
+  timestamps only.
+- **Declare v7 unsupported.** Rejected: v7 is unreleased, the "newer than v6"
+  window covers it for free; a compatibility break buys nothing.
+- **A second snapshot parser for SSE.** Rejected: one string parse and one
+  dedup key for both observation paths.
 
-## Последствия
+## Consequences
 
-- Старые писатели оставляют `progress_json = NULL` — дашборд ведёт себя
-  как раньше (пустое `perStream`, без меток).
-- В историю не попадает никаких путей, выдержек и секретов — только
-  счётчики и метки; инвариант зафиксирован в `docs/architecture/architecture.md`.
-- Клиентские требования (ETA скрыта при нулевой скорости, нехватке
-  замеров и `done >= total`; «нет движения» только при `running` и метке
-  старше 120 с; «Problem spots» только при ошибках; «Tree» в нативном
-  `<details>`) реализовал интерфейс в этой же ветке; серверная часть их
-  не предвосхищает.
-- Возобновлённый прогон не наследует устаревшие метки движения.
+- Old writers leave `progress_json = NULL` — the dashboard behaves as before
+  (empty `perStream`, no stamps).
+- No paths, excerpts or secrets enter history — counters and stamps only; the
+  invariant is fixed in `docs/architecture/architecture.md`.
+- The client requirements (ETA hidden at zero rate, insufficient samples and
+  `done >= total`; "no movement" only while `running` with a stamp older than
+  120 s; "Problem spots" only on errors; "Tree" in a native `<details>`) were
+  implemented by the UI in the same branch; the server side does not get
+  ahead of them.
+- A resumed run does not inherit stale movement stamps.

@@ -1,93 +1,93 @@
-# Слои, контракт детектора и расширение
+# Layers, the detector contract and extension
 
-Часть [архитектуры](architecture.md).
+Part of the [architecture](architecture.md).
 
-## Слои (onion, enforced ESLint boundaries)
+## Layers (onion, enforced ESLint boundaries)
 
-| Слой                  | Содержит                                                                                            | Запрещено                                                                                           |
-| --------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `core/domain`         | Finding, FileItem, SkipReason, kindFromAgwType, severityFor, sha256                                 | любые импорты вне domain/                                                                           |
-| `core/application`    | порты (Detector, FileSource, Discovery, CacheStore), оркестрация, masking, fusion, scan-aggregation | node builtins (fs/http/crypto/worker_threads/os/process), `process`/`fetch` глобалы, sibling-пакеты |
-| `core/infrastructure` | git-discovery, file-source, encoding, env-domains, config-file, custom-specs, cache-adapter         | —                                                                                                   |
-| `packages/detectors`  | `agw/` `pi/` `oss/` — готовые проверки; `custom/` — дополнительное расширение                       | кросс-импорты между потоками                                                                        |
-| `apps/cli`            | composition root: flags, config, preflight, проводка; папки `ui/`, `central/`, `pi/`                | импорт `ui/` из `central/` и `pi/`                                                                  |
-| `packages/report`     | writer + templates                                                                                  | —                                                                                                   |
-| `packages/history`    | SQLite-история (`history.db`) и переносимый `findings.db`, схема истории                            | —                                                                                                   |
-| `apps/dashboard`      | React-дашборд истории и каталога находок                                                            | —                                                                                                   |
-| `apps/viewer`         | React SPA, компилируется в однофайловый `index.html` отчёта                                         | —                                                                                                   |
-| `packages/e2e`        | сквозные и живые (canary) тесты, замеры, офлайн-гейт `oss` и живой замер Pi на корпусе recall       | —                                                                                                   |
+| Layer                 | Contains                                                                                                                   | Forbidden                                                                                             |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `core/domain`         | Finding, FileItem, SkipReason, kindFromAgwType, severityFor, sha256                                                        | any imports outside domain/                                                                           |
+| `core/application`    | ports (Detector, FileSource, Discovery, CacheStore), orchestration, masking, fusion, scan-aggregation                      | node builtins (fs/http/crypto/worker_threads/os/process), `process`/`fetch` globals, sibling packages |
+| `core/infrastructure` | git-discovery, file-source, encoding, env-domains, config-file, custom-specs, cache-adapter                                | —                                                                                                     |
+| `packages/detectors`  | `agw/` `pi/` `oss/` — ready-made checks; `custom/` — further extension                                                     | cross-imports between streams                                                                         |
+| `apps/cli`            | composition root: flags, config, preflight, wiring; the `ui/`, `central/`, `pi/` folders                                   | importing `ui/` from `central/` and `pi/`                                                             |
+| `packages/report`     | writer + templates                                                                                                         | —                                                                                                     |
+| `packages/history`    | the SQLite history (`history.db`) and the portable `findings.db`, history schema                                           | —                                                                                                     |
+| `apps/dashboard`      | React dashboard for history and the findings catalog                                                                       | —                                                                                                     |
+| `apps/viewer`         | React SPA, compiled into the report's single-file `index.html`                                                             | —                                                                                                     |
+| `packages/e2e`        | end-to-end and live (canary) tests, measurements, the offline `oss` check and the live Pi measurement on the recall corpus | —                                                                                                     |
 
-## Контракт детектора (порт)
+## The detector contract (port)
 
 ```ts
 interface Detector {
   id: DetectorId;
-  version: string; // входит в cache key и detectorVersion
-  piReviewProvenance?: PiReviewProvenance; // доверенная личность маршрута и модели Pi
-  scansSkipped?: boolean; // видит path-only псевдо-группы
-  dependsOnPaths?: boolean; // получает все пути одинаковых файлов; пути входят в cache key
-  concurrency?: number; // свой лимит параллельности (custom-детекторы)
-  batching?: DetectorBatching; // опционально: упаковка мелких групп (agw всегда; pi — по умолчанию, отключается --no-pi-batch)
+  version: string; // part of the cache key and detectorVersion
+  piReviewProvenance?: PiReviewProvenance; // trusted identity of the Pi route and model
+  scansSkipped?: boolean; // sees path-only pseudo-groups
+  dependsOnPaths?: boolean; // receives all paths of identical files; paths are part of the cache key
+  concurrency?: number; // its own parallelism limit (custom detectors)
+  batching?: DetectorBatching; // optional: packing small groups (agw always; pi by default, turned off with --no-pi-batch)
   scan(input: DetectorInput): Promise<DetectorResult>;
 }
 ```
 
-Адаптер должен вернуть один из вариантов `DetectorResult`:
+An adapter must return one of the `DetectorResult` variants:
 
 - `{status:"ok", findings: RawFindingInput[], diagnostics?, usage?}`
-- `{status:"skipped", reason, diagnostics?}` — собственный лимит детектора
-  (напр. `pi-file-too-large`) — считается в coverage как skipped
-- `{status:"error", code, message?, findings?, usage?}` — типизированная ошибка.
-  `findings` несут то, что найдено рядом со сбоем (второй движок `oss`): они
-  маскируются и попадают в отчет, но файл не считается проверенным и в кэш не
-  пишется. Вердикт такого файла `error`: прогон без находок завершается с кодом
-  `3`, а пропуски код не меняют.
+- `{status:"skipped", reason, diagnostics?}` — the detector's own limit
+  (e.g. `pi-file-too-large`) — counted in coverage as skipped
+- `{status:"error", code, message?, findings?, usage?}` — a typed error.
+  `findings` carry what was found next to the failure (the second `oss`
+  engine): they are masked and go into the report, but the file is not
+  considered checked and is not written to the cache. Such a file's verdict is
+  `error`: a run with no findings exits with code `3`, and skips do not change
+  the code.
 
-Если адаптер всё же бросит исключение, `guardedScan` превратит его в
-`detector-unhandled`; остальные файлы продолжат проверяться.
+If an adapter does throw, `guardedScan` turns it into
+`detector-unhandled`; the remaining files keep being checked.
 
-`RawFindingInput` = `{kind, excerpt(немаскир.), span?, confidence,
-detectorVersion}` — **без** id/detectors/severity/paths: их ставит
-пайплайн. `normalizeAll` маскирует находки до записи в кэш и обычный
-отчёт. Режим `--reveal` намеренно оставляет открытые выдержки в каталоге
-отчёта; центральная история их не сохраняет.
+`RawFindingInput` = `{kind, excerpt (unmasked), span?, confidence,
+detectorVersion}` — **without** id/detectors/severity/paths: the pipeline
+fills those in. `normalizeAll` masks findings before they are written to the
+cache and the regular report. `--reveal` mode deliberately keeps open
+excerpts in the report catalog; the central history does not store them.
 
-## Как добавить проверку
+## How to add a check
 
-Основной путь — подключить готовый анализатор к порту `Detector`. Так уже
-работают AGW, `pi`, Gitleaks и локальные правила ФИО. Новый адаптер
-размещается в `packages/detectors/src/<name>/`. Для **custom**-потока и для
-`customDetectors` основной конвейер менять не нужно: он ограничивается
-общим лимитом чтения `concurrency.files`, а в каталоге считается
-пользовательским потоком.
+The main path is to plug a ready analyzer into the `Detector` port. That is
+how AGW, `pi`, Gitleaks and the local person-name rules already work. A new
+adapter lives in `packages/detectors/src/<name>/`. For the **custom** stream
+and for `customDetectors` the main pipeline needs no change: it is bounded by
+the shared `concurrency.files` read limit, and the catalog counts it as a
+user stream.
 
-Для нового **встроенного** потока одного адаптера недостаточно: `pi`
-встроен в этапы конвейера ядра, а список потоков
-закрыт. Чек-лист точек правки:
+For a new **built-in** stream an adapter alone is not enough: `pi` is wired
+into the core pipeline's stages, and the stream list is closed. The checklist
+of edit points:
 
 1. `packages/core/src/domain/finding/finding-kind.ts` — `DETECTOR_IDS`;
-2. `packages/core/src/application/scan-result/scan-types.ts` — поле в `ScanConcurrency`
-   и ветка в `streamLimit` (`scan-pipeline.ts`); без неё поток получит
-   лимит `concurrency.files`;
-3. `apps/cli/src/detectors/wire-detectors.ts` — сборка адаптера (`buildOne`),
-   `apps/cli/src/scan-command/scan-input.ts` — ввод и `apps/cli/src/preflight/preflight.ts` —
-   проверка потока; секция конфигурации потока, если она есть, — в
-   `packages/core/src/infrastructure/config-file/config-file-parse.ts`;
-4. `apps/cli/src/ui/contract/dto.ts` — подпись в каталоге потоков
-   (`defaultStreamOptions`); иначе поток подпишется как `pi agent`;
-5. `apps/viewer/src/findings/finding/finding-labels.ts` — `BUILTIN_STREAMS`; иначе поток
-   отобразится как пользовательский;
-6. ветки по `detector.id` в `packages/core/src/application/`
-   (`detector-outcome`, `scan-progress`, `scan-stream-resume` и др.) —
-   проверить `git grep '"pi"'`.
+2. `packages/core/src/application/scan-result/scan-types.ts` — a field in `ScanConcurrency`
+   and a branch in `streamLimit` (`scan-pipeline.ts`); without it the stream
+   gets the `concurrency.files` limit;
+3. `apps/cli/src/detectors/wire-detectors.ts` — assembling the adapter (`buildOne`),
+   `apps/cli/src/scan-command/scan-input.ts` — input, and `apps/cli/src/preflight/preflight.ts` —
+   the stream check; the stream's configuration section, if it has one, goes
+   in `packages/core/src/infrastructure/config-file/config-file-parse.ts`;
+4. `apps/cli/src/ui/contract/dto.ts` — the label in the stream catalog
+   (`defaultStreamOptions`); otherwise the stream will be labeled `pi agent`;
+5. `apps/viewer/src/findings/finding/finding-labels.ts` — `BUILTIN_STREAMS`; otherwise the
+   stream shows up as a user stream;
+6. the `detector.id` branches in `packages/core/src/application/`
+   (`detector-outcome`, `scan-progress`, `scan-stream-resume` and others) —
+   check `git grep '"pi"'`.
 
-Если добавить только адаптер, поток не выберется и не будет показан в
-отчёте.
+If you add only the adapter, the stream will not be selected and will not
+appear in the report.
 
-Для особого инструмента есть **необязательное расширение**
-`customDetectors`: команда получает текст файла через стандартный ввод,
-HTTP-детектор получает `{path, text}` по указанному адресу. Эти проверки
-включаются только явным выбором. Перед включением HTTP-детектора оператор
-должен проверить адрес и разрешение передавать ему содержимое файлов.
-Формат конфигурации описан в
-`openspec/specs/detector-custom/spec.md`.
+For special tools there is an **optional extension**, `customDetectors`: a
+command receives the file text on standard input, an HTTP detector receives
+`{path, text}` at the given address. These checks run only when chosen
+explicitly. Before enabling an HTTP detector, the operator must verify the
+address and the permission to send file contents there. The configuration
+format is described in `openspec/specs/detector-custom/spec.md`.

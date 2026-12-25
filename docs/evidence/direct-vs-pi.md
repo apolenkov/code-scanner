@@ -1,62 +1,64 @@
-# Прямой вызов модели против Pi: замер
+# Direct model call vs Pi: measurement
 
-Вопрос: даёт ли прямой HTTP-запрос к настроенной модели выигрыш в скорости,
-токенах или качестве против текущего пути через процесс `pi`
+Question: does a direct HTTP request to the configured model gain on speed,
+tokens or quality over the current path through the `pi` process
 (ADR [0019](../adr/0019-pi-as-model-provider.md)).
 
-## Метод
+## Method
 
-- Дата: 2026-10-05. Модель `model-a`, Pi `1.0.2`, Node v26.10.0.
-- Корпус: детерминированный синтетический корпус стенда замеров (стенд удалён
-  по ADR 0028, есть в истории Git; `generateCorpus`, seed 2301, 100 файлов:
-  40 sensitive, 40 clean, 20 borderline) с метками вне дерева. Размеченного корпуса на 200
-  случаев в репозитории нет: он пока только спроектирован.
-- Единица замера — пакетный режим продукта: 20 пакетов по 5 файлов, навык
-  `code-secret-scan-batch`, те же входные тексты и тот же разбор ответа
-  (`parsePiBatchVerdict`, `verifyBatchMember`) для обоих путей.
-- Путь Pi: `runPiMessage` продукта (`pi --mode json -p … --thinking low`,
-  эфемерный профиль, allowlist окружения).
-- Прямой путь: `POST /v1/chat/completions`, одно пользовательское сообщение
-  (тело навыка и тот же размеченный текст пакета), `reasoning_effort: low`,
-  `max_tokens: 32768`. Ключ из `LLM_API_KEY`.
-- 3 раунда по всем 20 пакетам, вызовы строго последовательные, порядок путей
-  внутри пары чередуется. Итого 60 вызовов на путь.
-- Качество: вердикт файла «помечен», если есть хотя бы одна находка, цитата
-  которой подтверждена в тексте файла. Совпадение находок по видам и строкам не
-  сравнивалось.
+- Date: 2026-10-05. Model `model-a`, Pi `1.0.2`, Node v26.10.0.
+- Corpus: the measurement stand's deterministic synthetic corpus (the stand was
+  removed per ADR 0028, it exists in Git history; `generateCorpus`, seed 2301,
+  100 files: 40 sensitive, 40 clean, 20 borderline) with labels outside the
+  tree. The labeled 200-case corpus is not in the repository: it is only
+  designed so far.
+- The unit of measurement — the product's batch mode: 20 packages of 5 files,
+  skill `code-secret-scan-batch`, the same input texts and the same response
+  parsing (`parsePiBatchVerdict`, `verifyBatchMember`) for both paths.
+- Pi path: the product's `runPiMessage` (`pi --mode json -p … --thinking low`,
+  ephemeral profile, environment allowlist).
+- Direct path: `POST /v1/chat/completions`, one user message (the skill body
+  and the same marked-up package text), `reasoning_effort: low`,
+  `max_tokens: 32768`. Key from `LLM_API_KEY`.
+- 3 rounds over all 20 packages, calls strictly sequential, the path order
+  inside a pair alternates. Total 60 calls per path.
+- Quality: a file verdict is "marked" when at least one finding's quote is
+  confirmed in the file text. Finding agreement by kinds and lines was not
+  compared.
 
-## Результаты
+## Results
 
-| Показатель                          |            Pi |       Прямой |
-| ----------------------------------- | ------------: | -----------: |
-| Вызовов / ошибок                    |          60/0 |         60/0 |
-| Среднее время вызова, с             |          4,77 |         3,85 |
-| Медиана, с                          |          4,27 |         3,84 |
-| p90, с                              |          7,54 |         7,02 |
-| Время трёх раундов по 20 пакетов, с | 113 / 95 / 78 | 84 / 75 / 72 |
-| Входные токены (всего)              |       126 696 |       95 616 |
-| Выходные токены (всего)             |        64 249 |       69 979 |
-| Recall по sensitive (40 файлов)     |          1,00 |         1,00 |
-| Доля помеченных clean (40 файлов)   |          0,00 |         0,00 |
-| Доля помеченных borderline (20)     |          0,55 |         0,55 |
-| Файлов с нестабильным вердиктом     |             2 |            2 |
-| Нераспознанных ответов              |             0 |            0 |
+| Metric                           |            Pi |       Direct |
+| -------------------------------- | ------------: | -----------: |
+| Calls / errors                   |          60/0 |         60/0 |
+| Mean call time, s                |          4.77 |         3.85 |
+| Median, s                        |          4.27 |         3.84 |
+| p90, s                           |          7.54 |         7.02 |
+| Three rounds of 20 packages, s   | 113 / 95 / 78 | 84 / 75 / 72 |
+| Input tokens (total)             |       126 696 |       95 616 |
+| Output tokens (total)            |        64 249 |       69 979 |
+| Recall on sensitive (40 files)   |          1.00 |         1.00 |
+| Share of clean marked (40 files) |          0.00 |         0.00 |
+| Share of borderline marked (20)  |          0.55 |         0.55 |
+| Files with an unstable verdict   |             2 |            2 |
+| Unrecognized responses           |             0 |            0 |
 
-Парное сравнение (один пакет, один раунд, 60 пар): прямой быстрее в 41 паре,
-медиана отношения времени Pi к прямому 1,16, средняя разница 0,92 с на вызов.
-Pi добавляет ровно 518 входных токенов на вызов (системный промпт Pi), это
-+33 % к входу; выходные токены различаются в пределах разброса рассуждений
-(прямой в среднем 1166 на вызов, Pi 1071).
+Paired comparison (one package, one round, 60 pairs): direct is faster in 41
+pairs, the median Pi-to-direct time ratio is 1.16, the mean difference is 0.92 s
+per call. Pi adds exactly 518 input tokens per call (Pi's system prompt), +33 %
+on input; output tokens differ within the reasoning spread (direct averages
+1166 per call, Pi 1071).
 
-## Оговорки
+## Caveats
 
-- Последовательные вызовы одного клиента; параллелизм, лимиты ключа и нагрузка
-  на сервер не измерялись.
-- Синтетический корпус, а не размеченный корпус из 200 случаев; качество оценено по вердикту
-  файла, не по точности находок. Совпадение по borderline (0,55) и составу
-  нестабильных файлов говорит о равном качестве на этом корпусе, не вообще.
-- Одна модель и один уровень `thinking`.
-- В пробном запуске на 10 файлах один прямой вызов завершился ошибкой
-  `fetch failed` (TypeError) через 10,5 с; в полном прогоне (60 вызовов) ошибок
-  не было. Pi в обоих запусках ошибок не дал (в продукте у Pi есть повторы и
-  запасной путь по файлам, у прямого вызова их пришлось бы писать).
+- Sequential calls from one client; concurrency, key limits and server load
+  were not measured.
+- A synthetic corpus, not the labeled 200-case corpus; quality is judged by the
+  file verdict, not finding precision. The borderline agreement (0.55) and the
+  composition of the unstable files indicate equal quality on this corpus, not
+  in general.
+- One model and one `thinking` level.
+- In a trial run on 10 files one direct call ended in a `fetch failed` error
+  (TypeError) after 10.5 s; the full run (60 calls) had no errors. Pi gave no
+  errors in either run (in the product Pi has retries and a per-file fallback,
+  the direct call would need them written).

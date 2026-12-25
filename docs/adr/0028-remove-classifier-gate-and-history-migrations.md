@@ -1,57 +1,64 @@
-# 0028. Вырезание гейта-классификатора и миграций истории
+# 0028. Cutting the classifier gate and history migrations
 
-- Статус: принято
-- Дата: 2026-12-07
-- Заменено: —
+- Status: accepted
+- Date: 2026-12-07
+- Superseded: —
 
-Заменяет в ADR 0001 только сброс базы v6, а в ADR 0015 и 0017 только доведение
-старых схем миграциями. Заменяет целиком и без отдельных файлов решения о
-гейте:
+Replaces, in ADR 0001, only the v6 database reset, and in ADR 0015 and 0017
+only bringing old schemas up by migrations. Replaces entirely, without
+separate files, the decisions on the gate:
 
-- 0012: замер каскада «дешевый классификатор, затем Pi»;
-- 0013: гейт перед Pi по явному адресу, ошибка классификатора отправляет файл в Pi;
-- 0014: гейт включен по умолчанию, когда адрес задан и сервис отвечает;
-- 0020: прямой запрос к модели вместо Pi с гейтом замерен и не принят, Pi остается.
+- 0012: measurement of the "cheap classifier, then Pi" cascade;
+- 0013: a gate before Pi at an explicit address, a classifier error sends the
+  file to Pi;
+- 0014: the gate on by default when the address is set and the service answers;
+- 0020: a direct model request with a gate instead of Pi is measured and not
+  accepted, Pi stays.
 
-Числа замеров — [`docs/evidence/classifier-gate.md`](../evidence/classifier-gate.md).
+The measurement numbers — [`docs/evidence/classifier-gate.md`](../evidence/classifier-gate.md).
 
-## Контекст
+## Context
 
-Версия 0.1.0 выходит впервые, прежних установок и баз истории у нее нет.
-Гейт-классификатор перед `pi` требовал отдельного сервиса модели Kev,
-которого у читателя репозитория нет. Лестница миграций истории и сброс базы
-v6 обслуживали только базы сборок из исходников до первого выпуска.
+Version 0.1.0 ships for the first time; it has no earlier installs or history
+databases. The classifier gate before `pi` required a separate Kev-model
+service that a reader of the repository does not have. The history migration
+ladder and the v6 database reset served only databases from source builds
+before the first release.
 
-## Решение
+## Decision
 
-- Гейт-классификатор удален целиком вместе со стендом замеров. Секция
-  `piGate` конфигурации отклоняется как неизвестный ключ, удаленные флаги —
-  как неизвестные аргументы, переменные окружения гейта не читаются.
-- `kev-latest` убран из списка плавающих тегов: это было имя модели гейта.
-- Переносимый `findings.db` получает `request_json`, собранный заново из
-  известных полей снимка запроса. Нечитаемый снимок экспортируется как
-  `NULL`.
-- История открывает только схему v12 и создает новую одним набором
-  определений. Другая версия и непустая база без отметки версии отклоняются
-  ошибкой, файл не меняется.
-- Номер схемы остается 12: нумерация с 1 совпала бы с отметкой старой базы.
+- The classifier gate is removed entirely, together with its measurement
+  stand. The `piGate` configuration section is rejected as an unknown key, the
+  removed flags as unknown arguments, and the gate's environment variables are
+  not read.
+- `kev-latest` is removed from the floating-tag list: it was the gate's model
+  name.
+- The portable `findings.db` gets a `request_json` rebuilt from the known
+  fields of the request snapshot. An unreadable snapshot exports as `NULL`.
+- History opens only schema v12 and creates a new one with a single set of
+  definitions. Another version and a non-empty database without a version mark
+  are rejected with an error; the file is not modified.
+- The schema number stays 12: numbering from 1 would collide with the old
+  database's mark.
 
-## Альтернативы
+## Alternatives
 
-- Оставить гейт выключенным по умолчанию. Отказ: код, настройки и стенд без
-  доступного сервиса никто не может проверить.
-- Пересобирать старую базу автоматически. Отказ: удалять данные без просьбы
-  нельзя, а пользователей с такой базой у 0.1.0 нет.
+- Keep the gate off by default. Refused: no one can verify code, settings and
+  a stand for a service that is not within reach.
+- Rebuild an old database automatically. Refused: deleting data without a
+  request is not allowed, and 0.1.0 has no users with such a database.
 
-## Последствия
+## Consequences
 
-- ADR 0019 и 0021 остаются в силе: поток `pi` не меняется. Стенд, на который
-  они ссылаются, удален, и их замеры воспроизводятся только из истории Git.
-- Остальное в ADR 0001 действует: результаты `pi` без пинов не
-  переиспользуются, отчеты пишутся в формате v2.
-- В ADR 0015 и 0017 отменена только часть про доведение старых схем миграциями.
-- Чтение прежних значений внутри схемы v12 (ADR 0009) не меняется.
-- Следующее изменение схемы должно добавить миграцию с v12: отказ другим
-  версиям не означает, что миграций больше не будет.
-- ADR 0027 остается в силе: ключ решения гейта был одним из потребителей
-  `sha256Hex`, остальные на месте.
+- ADR 0019 and 0021 stand: the `pi` stream does not change. The stand they
+  reference is gone, and their measurements are reproducible only from Git
+  history.
+- The rest of ADR 0001 applies: `pi` results without pins are not reused,
+  reports are written in the v2 format.
+- In ADR 0015 and 0017 only the part about bringing old schemas up by
+  migrations is revoked.
+- Reading previous values inside schema v12 (ADR 0009) is unchanged.
+- The next schema change must add a migration from v12: refusing other
+  versions does not mean migrations are gone forever.
+- ADR 0027 stands: the gate decision's key was one consumer of `sha256Hex`,
+  the others remain.

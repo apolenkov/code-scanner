@@ -1,35 +1,37 @@
-# 0002. Готовые OSS-решения вместо собственной инфраструктуры
+# 0002. Ready-made OSS solutions instead of custom infrastructure
 
-- Статус: принято
-- Дата: 2026-09-22
-- Заменено: —
+- Status: accepted
+- Date: 2026-09-22
+- Superseded: —
 
-## Контекст
+## Context
 
-Для регулярных выражений ФИО был написан собственный пул `worker_threads`
-(около 176 строк: очередь, список простаивающих воркеров, обработка гибели
-воркера). Поиск готовых решений для инфраструктуры не проводился, искались
-только детекторы. Кандидаты: tinypool (пул Vitest, без зависимостей, ESM),
-piscina (тяжелее, лишние возможности), workerpool (другая модель исполнения).
+A custom `worker_threads` pool (~176 lines: queue, idle-worker list,
+worker-death handling) was written for the person-name regexes. No survey of
+ready-made infrastructure was done; only detectors were searched for.
+Candidates: tinypool (Vitest's pool, dependency-free, ESM), piscina (heavier,
+extra features), workerpool (a different execution model).
 
-## Решение
+## Decision
 
-1. Для инфраструктуры берутся поддерживаемые OSS-библиотеки; собственный код —
-   только там, где готового нет или оно ломает контракт или безопасность.
-   Выбор фиксируется в коммите или ADR.
-2. Пул ФИО — тонкая обёртка над tinypool: очередь, диспетчеризация, перезапуск
-   упавших воркеров и остановка — у библиотеки; в модуле остаётся доменный
-   контракт `scan/close`. Данные передаются один раз через `workerData`.
-3. Флаг `closed` сохранён в обёртке: `destroy()` у tinypool убивает только
-   простаивающие воркеры, а `run()` после него перезапускает воркер.
+1. Infrastructure uses maintained OSS libraries; custom code only where
+   nothing ready exists or the ready option breaks the contract or security.
+   The choice is recorded in the commit or an ADR.
+2. The person-name pool is a thin wrapper over tinypool: queueing,
+   dispatching, restarting crashed workers and shutdown belong to the
+   library; the module keeps the domain `scan/close` contract. Data is passed
+   once through `workerData`.
+3. The `closed` flag stays in the wrapper: tinypool's `destroy()` kills only
+   idle workers, and `run()` after it restarts a worker.
 
-## Альтернативы
+## Alternatives
 
-Собственный пул (исходный вариант); piscina; workerpool.
+The custom pool (the original version); piscina; workerpool.
 
-## Последствия
+## Consequences
 
-- Одна зависимость `packages/detectors` (через каталог pnpm, соблюдает
+- One dependency for `packages/detectors` (via the pnpm catalog, honors
   `minimumReleaseAge`).
-- Погибший воркер больше не сводит пул к нулю, он перезапускается.
-- Контракт пула и тесты паритета (воркер и вызов в процессе) не изменились.
+- A dead worker no longer drops the pool to zero; it is restarted.
+- The pool contract and the parity tests (worker vs in-process call) did not
+  change.

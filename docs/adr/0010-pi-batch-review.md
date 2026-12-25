@@ -1,182 +1,177 @@
-# 0010. Пакетный режим Pi (opt-in)
+# 0010. Pi batch mode (opt-in)
 
-- Статус: принято
-- Дата: 2026-10-01
-- Заменено: 0011 (частично: пункт «режим по умолчанию выключен»)
+- Status: accepted
+- Date: 2026-10-01
+- Superseded: 0011 (partially: the "the mode is off by default" item)
 
-## Контекст
+## Context
 
-Pi проверяет каждую SHA-группу отдельным процессом `pi`: навык
-`code-secret-scan`, один файл в маркерах, один вердикт
-`{findings:[…]}`. Это даёт простую и проверенную схему, но постоянную
-часть запроса (инструкции навыка и служебная обвязка) модель читает
-заново для каждого файла.
+Pi checks each SHA group in a separate `pi` process: the `code-secret-scan`
+skill, one file in markers, one verdict `{findings:[…]}`. That gives a simple,
+proven scheme, but the model re-reads the request's fixed part (the skill
+instructions and the service framing) for every file.
 
-Замер (отчёт и прототип вне репозитория) проверил совместную проверку
-нескольких файлов одним вызовом на настроечной части корпуса C9 v2
-(100 файлов: 60 размеченных случаев, 40 чистых; pi `0.99.2`, модель
-`model-a`):
+A measurement (report and prototype outside the repo) tested checking several
+files together in one call on the tuning part of corpus C9 v2 (100 files: 60
+labeled cases, 40 clean; pi `0.99.2`, model `model-a`):
 
-- пилот B1: 60 из 60 файлов за 25 пакетных вызовов + 5 резервных
-  пофайловых (30 вызовов против 60); вход 133 005 токенов, выход 40 274;
-  взвешенная экономия при `w=4` — 40,6% (порог пилота 30% пройден);
-- по всем прогонам: экономия 38,2% к заявленной базовой линии full и
-  32,0% к измеренным прогонам full; все 12 пар «файл × прогон» сохранили
-  оценку качества 1,0000 — потерь полноты находок нет;
-- ограничение пакета в замере: до 5 файлов и до 6 000 оценочных токенов
-  на вход; починка ответа — дописать до двух закрывающих `}`/`]` для
-  незакрытых скобок вне строк; оставшиеся не-парсерные сбои —
-  `stop:error` и одна невалидная запись находки.
+- pilot B1: 60 of 60 files in 25 batched calls + 5 per-file fallbacks (30
+  calls vs 60); input 133 005 tokens, output 40 274; weighted savings at
+  `w=4` — 40.6 % (the pilot's 30 % threshold passed);
+- across all runs: savings 38.2 % against the stated full baseline and 32.0 %
+  against the measured full runs; all 12 "file × run" pairs kept a quality
+  score of 1.0000 — no loss of finding recall;
+- the package bound in the measurement: up to 5 files and up to 6 000
+  estimated input tokens; response repair — append up to two closing
+  `}`/`]` for brackets unclosed outside strings; the remaining non-parse
+  failures were `stop:error` and one invalid finding record.
 
-Сравнение в замере неравное: эталонные full-прогоны теряли 8/5/1 файлов
-на `pi-error` без повторов (в прототипе нет повторов продукта), а
-упаковка прототипа — first-fit-decreasing по `est` на всём корпусе; у
-продукта упаковка иная — жадно в порядке единицы внутри байтовой пачки,
-поэтому цифры экономии напрямую не переносятся. NOT VERIFIED: экономия
-к продуктовому full с повторами и при упаковке продукта (жадно
-в порядке единицы, не first-fit-decreasing прототипа) не измерена;
-тариф не получен. Подтверждающий замер продукта — финальный ручной шаг
-плана, условие закрытия задачи (не условие включения режима по
-умолчанию).
+The comparison in the measurement is uneven: the reference full runs lost
+8/5/1 files to `pi-error` without retries (the prototype has no product
+retries), and the prototype's packing was first-fit-decreasing by `est` over
+the whole corpus; the product packs differently — greedily in unit order
+inside a byte batch — so the savings figures do not carry over directly.
+NOT VERIFIED: savings against the product `full` with retries and under the
+product's packing (greedy in unit order, not the prototype's
+first-fit-decreasing) are unmeasured; the tariff was not obtained. The
+confirming product measurement is the plan's final manual step, the task's
+closing condition (not the condition for making the mode the default).
 
-Режим пакетов проектировался как **необязательный**: по умолчанию
-продукт обязан оставаться байт-в-байт прежним (`request/v3`,
-`streamConfigHash`, ключ кэша), а результат пакета не должен
-подмешиваться в кэш и resume пофайловых результатов. Документ фиксирует
-дизайн до реализации (этап 1 задачи): кода продукта в этой стадии
-нет.
+The batch mode was designed as **optional**: by default the product must stay
+byte-for-byte the same (`request/v3`, `streamConfigHash`, cache key), and a
+package result must not mix into the cache and resume of per-file results.
+This document records the design before implementation (stage 1 of the
+task): there is no product code at this stage.
 
-В репозитории уже есть машинерия упаковки для AGW (ADR 0005):
-необязательная возможность `Detector.batching { maxItemBytes,
-maxBatchBytes, scanBatch }`, детерминированный планировщик пачек
-`scan-pack-plan.ts` и исполнитель `scan-pack.ts`, где пачка — единица
-допуска и один слот семафора потока, а результат каждого члена проходит
-обычный пофайловый конвейер (нормализация, кэш, resume, история).
-Комментарии и спека `scan-orchestration` сейчас фиксируют: «только
-`agw`; Pi всегда проверяет группы по одной».
+The repository already holds packing machinery for AGW (ADR 0005): the
+optional `Detector.batching { maxItemBytes, maxBatchBytes, scanBatch }`
+capability, the deterministic batch planner `scan-pack-plan.ts` and the
+executor `scan-pack.ts`, where a batch is the admission unit and one stream
+semaphore slot, and each member's result goes through the regular per-file
+pipeline (normalization, cache, resume, history). Comments and the
+`scan-orchestration` spec currently state: "only `agw`; Pi always checks
+groups one at a time".
 
-## Решение
+## Decision
 
-### R1. Граница модулей: переиспользуем порт `Detector.batching`
+### R1. Module boundary: reuse the `Detector.batching` port
 
-Текст вынесен в [приложение](../architecture/pi-batch-implementation.md#r1-граница-модулей-переиспользуем-порт-detectorbatching).
+The text moved to [the appendix](../architecture/pi-batch-implementation.md#r1-module-boundary-reuse-the-detectorbatching-port).
 
-### R2. Идентичность: суффикс версии детектора
+### R2. Identity: a detector version suffix
 
-Включённый режим даёт детектору версию `pi@0.7.0:<modelId>+batch`
-(ключ детектора остаётся `pi` — `detectorIdVersion` лишь проверяет
-префикс `pi@`). Это единственная точка изменения; дальше суффикс
-распространяется существующими каналами:
+The enabled mode gives the detector the version `pi@0.7.0:<modelId>+batch`
+(the detector key stays `pi` — `detectorIdVersion` only checks the `pi@`
+prefix). This is the single change point; from there the suffix spreads
+through existing channels:
 
-- `cacheKey(sha256, detector.version, configHash)` — пакетные и
-  пофайловые записи кэша разделены без новых полей;
-- `piReviewProvenance.detectorVersion` → `streamConfigHash` →
-  `configHash` — включённый режим меняет хэш конфигурации прогона;
-- `request.detectors` (`id@version`) и `detectorFp` при resume —
-  прогон в другом режиме не переиспользует сохранённые результаты
-  (несовпадение отпечатка → `incompatibleResume` → пересчёт без
-  применения старых данных).
+- `cacheKey(sha256, detector.version, configHash)` — batched and per-file
+  cache entries are separated without new fields;
+- `piReviewProvenance.detectorVersion` → `streamConfigHash` → `configHash` —
+  the enabled mode changes the run's configuration hash;
+- `request.detectors` (`id@version`) and `detectorFp` on resume — a run in
+  the other mode does not reuse stored results (fingerprint mismatch →
+  `incompatibleResume` → recompute without applying old data).
 
-Альтернатива «новое поле в `streamConfigHash`/снимке запроса только при
-включении» отвергнута: не даёт ничего сверх суффикса версии, но требует
-править замороженные каналы хэширования. Альтернатива «оставить версию
-без суффикса» отвергнута: пакетный и пофайловый результат одного файла —
-это разные доказательства (ответ разных запросов), смешивать их в одном
-ключе нельзя; цена суффикса — при смене режима остывает кэш всех
-потоков (`configHash` общий), что корректно: конфигурация прогона
-изменилась.
+The alternative "a new field in `streamConfigHash`/the request snapshot only
+when enabled" was rejected: it adds nothing beyond the version suffix but
+requires editing frozen hashing channels. The alternative "keep the version
+without a suffix" was rejected: the batched and per-file result of one file
+are different evidence (answers of different requests), mixing them under one
+key is not allowed; the suffix's price — switching the mode cools the cache of
+all streams (`configHash` is shared), which is correct: the run configuration
+changed.
 
-Выключенный режим не трогает ничего: `request/v3`, `streamConfigHash`,
-`ScanRequestSnapshot`, золотые тесты `request-fingerprint.golden.test.ts`
-и `stream-config-hash.golden.test.ts` остаются неизменными.
+The disabled mode touches nothing: `request/v3`, `streamConfigHash`,
+`ScanRequestSnapshot`, the golden tests
+`request-fingerprint.golden.test.ts` and `stream-config-hash.golden.test.ts`
+stay unchanged.
 
-### R3. Включение: флаг и доверенный конфиг
+### R3. Enabling: a flag and the trusted config
 
-- CLI: `--pi-batch` (boolean, по образцу `--no-cache`/`--reveal`).
-- Конфиг (только `--config`, доверенный файл): `piBatch` (boolean) +
-  необязательные границы `piBatchMaxFiles` (целое 1..64, по умолчанию 5)
-  и `piBatchMaxInputTokens` (целое > 0, по умолчанию 6 000) —
-  только в файле, без CLI-флагов (по образцу `fioTaskTimeoutMs`).
-  Верхней границы у `piBatchMaxInputTokens` нет: потолок и так режет
-  `inputCeiling` от модели в `models.json` (R4), а привязка к текущей
-  модели устарела бы вместе с ней.
-- Авто-обнаруженный `code-scanner.config.json` в сканируемом репозитории
-  — недоверенный ввод: все три ключа добавляются в
-  `REPO_LOCAL_STRIPPED_KEYS` (репозиторий не должен включать режим,
-  влияющий на совместное представление его файлов модели, и растягивать
-  неизмеренные границы).
-- Удалённые `--pi-mode` и `--pi-triage-threshold` не возвращаются
+- CLI: `--pi-batch` (boolean, patterned on `--no-cache`/`--reveal`).
+- Config (only `--config`, the trusted file): `piBatch` (boolean) plus the
+  optional bounds `piBatchMaxFiles` (integer 1..64, default 5) and
+  `piBatchMaxInputTokens` (integer > 0, default 6 000) — file only, no CLI
+  flags (patterned on `fioTaskTimeoutMs`). `piBatchMaxInputTokens` has no
+  upper bound: the ceiling is already cut by `inputCeiling` from the model in
+  `models.json` (R4), and tying it to the current model would go stale with
+  it.
+- The auto-discovered `code-scanner.config.json` in the scanned repository is
+  untrusted input: all three keys are added to `REPO_LOCAL_STRIPPED_KEYS` (a
+  repository must not enable a mode that changes how its files are shown
+  jointly to the model, nor stretch unmeasured bounds).
+- The removed `--pi-mode` and `--pi-triage-threshold` do not come back
   (ADR 0009).
-- Режим — свойство конфигурации прогона, которую собирает
-  `detectorInput` (общая точка сборки детекторов для `scan` и для
-  UI-запусков). У `ui`/`serve` канала доверенного конфига нет, а
-  repo-local ключ отсекается — из дашборда режим не включается; в
-  дашборде включённый режим виден без новых полей:
-  `ApiScanRequest.detectors` показывает `pi@0.7.0:<model>+batch`,
-  находки несут тот же `detectorVersion`, диагностики `pi-batch-*`
-  видны в сводке. Поле-переключатель в `StartScanRequest`/форме нового
-  прогона — отдельная задача при подтверждённой пользе.
+- The mode is a property of the run configuration assembled by
+  `detectorInput` (the shared detector-assembly point for `scan` and for UI
+  launches). `ui`/`serve` have no trusted-config channel and the repo-local
+  key is stripped — the mode cannot be turned on from the dashboard; in the
+  dashboard an enabled mode is visible without new fields:
+  `ApiScanRequest.detectors` shows `pi@0.7.0:<model>+batch`, findings carry
+  the same `detectorVersion`, `pi-batch-*` diagnostics show in the summary. A
+  toggle field in `StartScanRequest`/the new-run form is a separate task once
+  its value is confirmed.
 
-### R4. Границы пакета: измеренные по умолчанию, потолок от модели
+### R4. Package bounds: measured defaults, model-derived ceiling
 
-Текст вынесен в [приложение](../architecture/pi-batch-implementation.md#r4-границы-пакета-измеренные-по-умолчанию-потолок-от-модели).
+The text moved to [the appendix](../architecture/pi-batch-implementation.md#r4-package-bounds-measured-defaults-model-derived-ceiling).
 
-### R5. Запрос и ответ пакета
+### R5. Package request and response
 
-Текст вынесен в [приложение](../architecture/pi-batch-implementation.md#r5-запрос-и-ответ-пакета).
+The text moved to [the appendix](../architecture/pi-batch-implementation.md#r5-package-request-and-response).
 
-### R6. Учёт токенов и диагностика
+### R6. Token accounting and diagnostics
 
-Текст вынесен в [приложение](../architecture/pi-batch-implementation.md#r6-учёт-токенов-и-диагностика).
+The text moved to [the appendix](../architecture/pi-batch-implementation.md#r6-token-accounting-and-diagnostics).
 
-## Альтернативы
+## Alternatives
 
-- **A. Упаковка в оркестраторе (токены знает ядро).** Плюс: один
-  планировщик. Минус: ядро читает тексты до планирования или получает
-  оценщик токенов/модель — нарушение границы; планировщик всё равно
-  обязан оставить детектору перепаковку по точному размеру.
-- **B. Новый отдельный порт для Pi.** Плюс: точный контракт под Pi.
-  Минус: дублирует `runUnit`/`prescanPack`/семафоры; два плана пачек —
-  двойной детерминизм и двойные гейты кэша/resume.
-- **C. Поле режима в `streamConfigHash` вместо суффикса версии.**
-  Плюс: явная форма. Минус: дублирует то, что уже даёт версия;
-  дополнительная правка замороженного канала; итог — тот же
-  `configHash`, тот же `detectorFp`.
-- **D. Резерв: частичный (только сбойные файлы).** Минус: ответ пакета
-  с нарушенной формой или пропуском номеров не заслуживает доверия
-  частично; целый пакет в резерв — простое, измеренное поведение.
-- **E. Повтор всего пакета перед резервом.** Минус: ошибки формы
-  воспроизводятся; `stop:length` не повторяем; прототип показал, что
-  резервного пути достаточно для прохождения порога экономии.
-- **F. Делить токены пакета весом по est.** Минус: выглядит точнее, чем
-  есть; поровну — проще, приближение помечено явно.
+- **A. Packing in the orchestrator (the core knows tokens).** Pro: one
+  planner. Con: the core reads texts before planning or receives a token
+  estimator/model — a boundary violation; the planner still must leave the
+  detector a re-pack by exact size.
+- **B. A new separate port for Pi.** Pro: an exact contract for Pi. Con:
+  duplicates `runUnit`/`prescanPack`/semaphores; two batch plans — double
+  determinism and double cache/resume gates.
+- **C. A mode field in `streamConfigHash` instead of the version suffix.**
+  Pro: explicit shape. Con: duplicates what the version already gives; one
+  more edit to a frozen channel; the outcome — same `configHash`, same
+  `detectorFp`.
+- **D. Fallback: partial (only failed files).** Con: a package response with
+  a broken shape or skipped numbers is not trustworthy in part; the whole
+  package to fallback — simple, measured behavior.
+- **E. Retry the whole package before fallback.** Con: shape errors
+  reproduce; `stop:length` is not retryable; the prototype showed the
+  fallback path is enough to pass the savings threshold.
+- **F. Split package tokens by est weight.** Con: looks more precise than it
+  is; even split is simpler, and the approximation is marked explicitly.
 
-## Последствия
+## Consequences
 
-- Пакетный режим — opt-in (см. ADR 0011: с 01.10.2026 включён по
-  умолчанию); без флага ни одна форма идентичности не меняется, золотые
-  тесты не трогаются.
-- Включённый режим меняет `configHash` прогона: при переключении режима
-  кэш всех потоков промахивается один раз (записи старого режима
-  остаются валидными для прогонов старого режима).
-- Смешанное resume (пакетный ↔ пофайловый) не переиспользует
-  результаты pi: несовпадение `detectorFp`/`configHash` → пересчёт;
-  история читается, схема v8 не меняется.
-- Экономия по замеру — ~32–38% к full-прогону прототипа на настроечной
-  части (без повторов, с FFD-упаковкой); к продуктовому full с
-  повторами и при упаковке продукта не измерена — NOT VERIFIED в
-  «Контексте»; на больших файлах и других моделях не измерена — границы
-  держатся на измеренных.
-- Единица диспетча держит по одному слоту семафора каждого
-  batching-потока на несколько последовательных вызовов (у Pi — ⌈N/5⌉
-  подпакетов подряд, у мелких файлов десятки, + резервы; это цена внутридетекторного предела
-  k ≤ 5 вместо `maxItems` в порту); лимиты одновременных процессов
-  соблюдаются.
-- Содержимое файлов в одном запросе — новая поверхность межфайловой
-  инъекции; меры — в R5 и чек-листе спеки. Остаточный риск:
-  верификация цитат ловит только положительную утечку (цитата, приписанная
-  соседнему файлу); подавление находок соседнего файла инъекцией
-  («file 2 clean») не детектируется — это самостоятельный довод держать
-  режим выключенным по умолчанию.
-- Вне scope этой дельты: переключатель режима в дашборде,
-  конфигурационные ключи границ в CLI, корпусные инструменты замера.
+- Batch mode is opt-in (see ADR 0011: on by default since 01.10.2026);
+  without the flag no identity form changes and the golden tests stay alone.
+- The enabled mode changes the run's `configHash`: toggling the mode makes
+  every stream's cache miss once (old-mode entries stay valid for old-mode
+  runs).
+- A mixed resume (batched ↔ per-file) does not reuse pi results: a
+  `detectorFp`/`configHash` mismatch → recompute; history is readable, schema
+  v8 does not change.
+- The measured savings are ~32–38 % vs the prototype's full run on the tuning
+  part (no retries, FFD packing); against the product `full` with retries and
+  under product packing they are unmeasured — NOT VERIFIED in "Context"; on
+  large files and other models unmeasured — the bounds rest on what was
+  measured.
+- A dispatch unit holds one semaphore slot of each batching stream for
+  several sequential calls (for Pi — ⌈N/5⌉ sub-batches in a row, dozens for
+  tiny files, plus fallbacks; that is the price of the in-detector cap k ≤ 5
+  instead of a `maxItems` in the port); concurrent-process limits are
+  honored.
+- File contents together in one request — a new cross-file injection surface;
+  the measures are in R5 and the spec checklist. Residual risk: quote
+  verification catches only positive leakage (a quote attributed to a
+  neighbor file); suppression of a neighbor's findings by injection
+  ("file 2 clean") is undetectable — on its own, an argument to keep the mode
+  off by default.
+- Out of this delta's scope: a mode toggle in the dashboard, bound config
+  keys in the CLI, corpus measurement tools.

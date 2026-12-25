@@ -1,37 +1,68 @@
-# Ложные `person-name` на синтетических hard-negative случаях
+# False `person-name` on synthetic hard-negative cases
 
-**Дата замера:** 2026-10-11. **Детектор:** `@codescan/detectors` 0.1.0, код FIO с SHA `cdfbf0a6e25f17275818cb85a68437b9d0c03729`. **Инструменты:** gitleaks 8.30.1, Vitest 5.0.3. **Модель:** нет — использован локальный offline OSS поток.
+**Measurement date:** 2026-10-11. **Detector:** `@codescan/detectors` 0.1.0, FIO code at SHA `cdfbf0a6e25f17275818cb85a68437b9d0c03729`. **Tools:** gitleaks 8.30.1, Vitest 5.0.3. **Model:** none — the local offline OSS stream was used.
 
-Проверка запускает настоящий OSS-сканер на синтетическом корпусе `recall-v1`; в него входят gitleaks и in-process FIO. Команда: `GOMAXPROCS=6 CODESCAN_REQUIRE_GITLEAKS=1 pnpm --filter @codescan/e2e exec vitest run src/recall/recall-oss.test.ts --maxWorkers=2`. Тест сверяет контрактный recall, найденные положительные случаи и false positives с baseline; `RECALL_UPDATE` не задавался. Сырые журналы хранятся вне репозитория.
+The check runs the real OSS scanner over the synthetic `recall-v1` corpus; it
+includes gitleaks and in-process FIO. Command:
+`GOMAXPROCS=6 CODESCAN_REQUIRE_GITLEAKS=1 pnpm --filter @codescan/e2e exec vitest run src/recall/recall-oss.test.ts --maxWorkers=2`. The test
+compares the contract recall, the found positives and false positives against
+the baseline; `RECALL_UPDATE` was not set. Raw logs are kept outside the
+repository.
 
-## Шесть `person-name` срабатываний
+## Six `person-name` hits
 
-Это ровно шесть синтетических hard-negative значений из корпуса, а не результаты сканирования рабочих файлов.
+These are exactly the six synthetic hard-negative values from the corpus, not
+results of scanning working files. Values are transliterated here; the corpus
+fixtures keep them in Cyrillic.
 
-| Тип объекта в разметке | Синтетическое значение | Правило        |
-| ---------------------- | ---------------------- | -------------- |
-| Место                  | `Красная Площадь`      | `NAME_SURNAME` |
-| Место                  | `Тверская Застава`     | `NAME_SURNAME` |
-| Компания/поставщик     | `Яндекс Маркет`        | `NAME_SURNAME` |
-| Компания/поставщик     | `Газпром Нефть`        | `NAME_SURNAME` |
-| Улица                  | `Новый Арбат`          | `NAME_SURNAME` |
-| Улица                  | `Садовая Кудринская`   | `NAME_SURNAME` |
+| Labeled object type | Synthetic value (transliterated) | Rule           |
+| ------------------- | -------------------------------- | -------------- |
+| Place               | `Krasnaya Ploshchad`             | `NAME_SURNAME` |
+| Place               | `Tverskaya Zastava`              | `NAME_SURNAME` |
+| Company/vendor      | `Yandex Market`                  | `NAME_SURNAME` |
+| Company/vendor      | `Gazprom Neft`                   | `NAME_SURNAME` |
+| Street              | `Novy Arbat`                     | `NAME_SURNAME` |
+| Street              | `Sadovaya Kudrinskaya`           | `NAME_SURNAME` |
 
-`NAME_SURNAME` ищет два подряд идущих слова с заглавной кириллической буквой и строчными буквами; результат также проходит имеющийся stoplist. В самом совпадении нет признака, отличающего ФИО от названия места, компании или улицы. Поэтому эти шесть пар имеют ту же поверхностную форму, что и допустимые двухсловные варианты ФИО в положительных синтетических случаях. Например, корпус включает положительные варианты «фамилия и имя», в том числе с `ё`.
+`NAME_SURNAME` looks for two consecutive words starting with an uppercase
+Cyrillic letter and containing lowercase letters; the result also passes the
+existing stoplist. The match itself carries nothing that tells a person name
+apart from a place, company or street name. So these six pairs have the same
+surface form as the acceptable two-word person-name variants in the synthetic
+positives. For instance, the corpus includes positive "surname and given name"
+variants, some spelled with the Cyrillic letter "yo".
 
-Седьмой false positive в агрегированном baseline — `confidentiality-marker`. Это другое правило и другой тип находки; к шести `person-name` случаям он не относится.
+The seventh false positive in the aggregated baseline is a
+`confidentiality-marker`. That is another rule and another finding kind; it
+does not belong to the six `person-name` cases.
 
-## Решение и границы
+## Decision and limits
 
-Сохраняем общее правило `NAME_SURNAME`. Оно намеренно имеет низкую уверенность без заданного roster: по двум словам нельзя надёжно установить, что перед нами именно человек. Отказ от всех пар такого вида удалил бы и положительные двухсловные ФИО из того же корпуса. Добавление слов из этих шести примеров в stoplist подогнало бы детектор под небольшой набор мест, компаний и улиц, при этом текущий корпус не доказывает, что такая блокировка не заденет имена. Без roster или дополнительных размеченных контрпримеров безопасного общего условия для исключения этих значений нет.
+We keep the general `NAME_SURNAME` rule. It deliberately has low confidence
+without a given roster: two words cannot reliably establish that a person is
+involved. Dropping all pairs of this shape would also delete the positive
+two-word person names from the same corpus. Adding the words from these six
+examples to the stoplist would tune the detector to a small set of places,
+companies and streets, while the current corpus does not prove such a block
+would not catch names. Without a roster or more labeled counterexamples there
+is no safe general condition to exclude these values.
 
-Замер не меняет код или baseline. До и после документирования выполнены свежие запуски одного OSS harness на одном исходном SHA. Показатели и наборы случаев совпали; новых FP и потерь найденных positive cases нет.
+The measurement changes no code and no baseline. Fresh runs of one OSS harness
+on one source SHA were done before and after documenting. Metrics and case
+sets matched; no new FPs and no lost positive cases.
 
-| Свежий OSS запуск | Positive labels корпуса | OSS TP / FN / FP | OSS recall | Contract recall | `person-name` TP / FN / FP | `person-name` recall / precision | Hard-negative hits | Clean-file FP |
-| ----------------- | ----------------------: | ---------------: | ---------: | --------------: | -------------------------: | -------------------------------: | -----------------: | ------------: |
-| До документа      |                    117¹ |      78 / 39 / 7 |     0.6667 |               1 |                 20 / 4 / 6 |                  0.8333 / 0.7692 |             7 / 30 |             0 |
-| После документа   |                    117¹ |      78 / 39 / 7 |     0.6667 |               1 |                 20 / 4 / 6 |                  0.8333 / 0.7692 |             7 / 30 |             0 |
+| Fresh OSS run      | Corpus positive labels | OSS TP / FN / FP | OSS recall | Contract recall | `person-name` TP / FN / FP | `person-name` recall / precision | Hard-negative hits | Clean-file FP |
+| ------------------ | ---------------------: | ---------------: | ---------: | --------------: | -------------------------: | -------------------------------: | -----------------: | ------------: |
+| Before documenting |                   117¹ |      78 / 39 / 7 |     0.6667 |               1 |                 20 / 4 / 6 |                  0.8333 / 0.7692 |             7 / 30 |             0 |
+| After documenting  |                   117¹ |      78 / 39 / 7 |     0.6667 |               1 |                 20 / 4 / 6 |                  0.8333 / 0.7692 |             7 / 30 |             0 |
 
-¹ 117 — положительные labels всего корпуса для всех потоков, а не число OSS true positives. Оба свежих запуска прошли с обязательным наличием gitleaks 8.30.1; в каждом отчёте OSS дал 78 TP, 39 FN и 7 FP. Контрактный recall равен 1. Каждый прогон: 1 файл тестов и 5 проверок прошли.
+¹ 117 is the whole corpus's positive labels for all streams, not the OSS true
+positive count. Both fresh runs passed with gitleaks 8.30.1 required; in each
+report OSS gave 78 TP, 39 FN and 7 FP. Contract recall is 1. Each run: 1 test
+file and 5 checks passed.
 
-Ограничения: корпус полностью синтетический и не оценивает точность на реальных документах. Для этих случаев результат показывает цену общего regex при выключенном roster; он не доказывает, что любое упоминание названия места или компании будет найдено. Положительные проверки относятся к контракту `recall-v1`, не к production recall.
+Limitations: the corpus is fully synthetic and does not rate accuracy on real
+documents. For these cases the result shows the price of a general regex with
+the roster off; it does not prove that any mention of a place or company name
+will be found. The positive checks concern the `recall-v1` contract, not
+production recall.

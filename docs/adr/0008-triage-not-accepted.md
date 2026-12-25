@@ -1,106 +1,110 @@
-# 0008. Выборочный режим Pi (`triage`) не принят
+# 0008. Selective Pi mode (`triage`) not accepted
 
-- Статус: принято
-- Дата: 2026-10-01
-- Заменено: 0009 (частично: последствие о сохранении кода triage и демо)
+- Status: accepted
+- Date: 2026-10-01
+- Superseded: 0009 (partially: the consequence about keeping the triage code and demo)
 
-## Контекст
+## Context
 
-Режим `--pi-mode triage` должен был сократить расход Pi: модель читает только
-группы, отобранные по находкам `agw`/`oss` и оценкам `laya`. Спека
-`triage-benchmark` оставляет режим непринятым, пока он не пройдёт все критерии
-C9, включая экономию вызовов или токенов и удержание подтверждённых случаев не
-ниже 95 % от `full`. Замер выполнен на настроечной части корпуса v2: 100 файлов,
-из них 60 размеченных случаев (по 20 на категорию) и 40 чистых файлов.
-Контрольная часть v2 не раскрывалась; решение по критерию 5 C9 остаётся
-открытым. Итоги ниже относятся только к настроечной части.
+The `--pi-mode triage` mode was meant to cut Pi spend: the model reads only
+groups selected by `agw`/`oss` findings and `laya` scores. The
+`triage-benchmark` spec keeps the mode unaccepted until it passes all C9
+criteria, including call or token savings and holding confirmed cases at 95 %
+of `full` or better. The measurement ran on the tuning part of corpus v2:
+100 files, of which 60 labeled cases (20 per category) and 40 clean files.
+The held-out part of v2 was not opened; the verdict on C9 criterion 5 stays
+open. The results below cover only the tuning part.
 
-Замерено повторно при независимой проверке:
+Re-measured during independent review:
 
-- Оценки `laya` не разделяют файлы. Площадь под кривой ошибок (AUC) для
-  максимального балла по файлу равна 0,389: размеченные файлы в среднем получают
-  баллы ниже, чем чистые. Это не лучше случайного выбора. Для
-  выборки 60 против 40 значение лишь примерно на две стандартные ошибки ниже
-  0,5, поэтому сильнее вывод не формулируется.
-- У 40 чистых файлов максимальный балл не ниже 0,737 (медиана 0,998), ниже 0,6
-  нет ни одного. У 60 размеченных медиана 0,990, пять файлов ниже 0,3. Любой
-  порог от 0,1 до 0,6 отсеивает не более 7 файлов, и все они размеченные.
-- Находки `agw` и `oss` покрывают 37 файлов: 33 размеченных и 4 чистых. Отбор
-  только по ним был бы заведомо недостаточен.
-- На коммите `950819e` удержание triage 49 из 58, то есть 0,845. Стоимость
-  вызова 2 987 токенов у `full` против 4 880 у triage, то есть в 1,63 раза
-  дороже: `full` — 100 вызовов, 200 501 токен входа и 98 235 выхода; triage — 98
-  вызовов, 304 495 входа и 173 746 выхода.
-- Путь `full` в Pi не менялся между перечисленными коммитами: разность между
-  `ab73eb0`, `430e535` и `950819e` по его файлам пуста. Позже `full` изменён:
-  с `e136c6b` он тоже нумерует строки файла, поэтому цифры стоимости выше
-  относятся к `full` без нумерации (`pi@0.5.0`).
+- `laya` scores do not separate files. The area under the error curve (AUC)
+  of the per-file maximum score is 0.389: labeled files score, on average,
+  lower than clean ones. That is no better than a random pick. For a 60-vs-40
+  sample the value is only about two standard errors below 0.5, so the
+  conclusion is not stated any stronger.
+- Of the 40 clean files, the maximum score is at least 0.737 (median 0.998),
+  none below 0.6. The 60 labeled ones have median 0.990, five files below
+  0.3. Any threshold from 0.1 to 0.6 drops at most 7 files, all of them
+  labeled.
+- `agw` and `oss` findings cover 37 files: 33 labeled and 4 clean. Selecting
+  on those alone was clearly insufficient.
+- On commit `950819e` triage recall is 49 of 58, i.e. 0.845. Cost per call:
+  2 987 tokens for `full` vs 4 880 for triage, i.e. 1.63× more expensive:
+  `full` — 100 calls, 200 501 input tokens and 98 235 output; triage — 98
+  calls, 304 495 input and 173 746 output.
+- The `full` path in Pi did not change between the listed commits: the diff
+  between `ab73eb0`, `430e535` and `950819e` over its files is empty. Later
+  `full` changed: from `e136c6b` it also numbers the file's lines, so the
+  cost figures above belong to `full` without numbering (`pi@0.5.0`).
 
-Не пересчитывалось, приведено по отчёту анализа triage (вне репозитория):
+Not recomputed; quoted from the triage analysis report (outside the repo):
 
-- На `430e535` стоимость в 1,41–1,48 раза выше, удержание до 0,932.
-- Около 55 % потерь удержания на `950819e` — Pi подтвердил находку первой фазы
-  без категории и не выдал собственную; на `430e535` эта доля 39 %. Фраза
-  «report only independently verifiable new findings» в промпте triage подавляет
-  собственные находки Pi на строках, уже покрытых первой фазой.
-- Потери triage относительно `full` на 70–75 % не объясняются разбросом: между
-  прогонами `full` он составляет 1,1–2,7 %.
-- Оценки мер P1–P3 и безубыточность.
+- On `430e535` the cost is 1.41–1.48× higher, recall up to 0.932.
+- About 55 % of the recall loss on `950819e` is Pi confirming a first-phase
+  finding without a category and emitting no finding of its own; on
+  `430e535` this share is 39 %. The phrase "report only independently
+  verifiable new findings" in the triage prompt suppresses Pi's own findings
+  on lines the first phase already covers.
+- 70–75 % of triage's losses vs `full` are not explained by spread: between
+  `full` runs the spread is 1.1–2.7 %.
+- Estimates of the P1–P3 measures and break-even.
 
-Критерий 1 (потери удержания — следствие промпта и отбора, а не шума) выполнен с
-отклонением от метода: пары `full` против `full` на одном SHA нет, единственная
-такая пара включает недействительный прогон. Остальные прогоны `full` сняты на
-разных SHA при равном коде пути `full`; влияние оркестрации CLI на `full` не
-проверено. Вывод устойчив: потери 7,5 против 1,6 случая.
+Criterion 1 (recall loss is a consequence of prompt and selection, not noise)
+is met with a deviation from the method: there is no `full`-vs-`full` pair on
+one SHA, the single such pair includes an invalid run. The other `full` runs
+were taken on different SHAs with equal `full`-path code; the CLI
+orchestration's effect on `full` is unverified. The conclusion holds: losses
+of 7.5 vs 1.6 cases.
 
-## Решение
+## Decision
 
-Triage не принимается и не переделывается. Режим остаётся опытным и выключенным
-по умолчанию (`--pi-mode full`); поведение продукта не меняется. Критерий
-экономии не выполнен: на `950819e` он недостижим по построению, потому что запрос
-triage содержит тот же файл плюс находки первой фазы и оценки Laya (нумерация
-строк с `e136c6b` есть и у `full`), а ответ — рецензии `piReviews`; чтобы
-сравняться по стоимости с `full`, пришлось бы
-не вызывать Pi для 29–39 % вызовов (оценка отчёта анализа), а отбор по Laya
-такого отсева не даёт.
+Triage is not accepted and not reworked. The mode stays experimental and off
+by default (`--pi-mode full`); product behavior does not change. The savings
+criterion failed: on `950819e` it is unreachable by construction, because the
+triage request carries the same file plus first-phase findings and Laya
+scores (line numbering from `e136c6b` is in `full` too), and the answer is
+`piReviews` assessments; to match `full` on cost one would have to skip Pi on
+29–39 % of calls (the analysis report's estimate), and selection by Laya does
+not yield that much filtering.
 
-Возврат к triage допустим только после отдельной задачи по Laya: калибровка
-оценок или вопросов на настроечной части. Предварительные условия для такого
-возврата, до любых правок промпта triage:
+Returning to triage is allowed only after a separate Laya task: calibrating
+scores or questions on the tuning part. Preconditions for such a return,
+before any triage prompt edits:
 
-- из 100 файлов не менее 35 не выбраны при одном пороге из сетки 0,1–0,6 (потолок
-  36 чистых: 4 чистых покрыты `agw`/`oss`);
-- отбор теряет не более 1 из 58 случаев, подтверждённых `full`;
-- AUC максимального балла не ниже 0,9.
+- of the 100 files, at least 35 are not selected at one threshold from the
+  0.1–0.6 grid (the ceiling is 36 clean: 4 clean files are covered by
+  `agw`/`oss`);
+- selection loses at most 1 of the 58 cases `full` confirmed;
+- the maximum score's AUC is at least 0.9.
 
-Проверка выполняется прогоном только потока `laya` без токенов Pi. Лишь затем
-повторяются три прогона triage и три `full` на одном SHA.
+The check runs the `laya` stream alone, without Pi tokens. Only then three
+triage runs and three `full` runs repeat on one SHA.
 
-## Альтернативы
+## Alternatives
 
-- **P1/P2: убрать оценки Laya из запроса, рецензии без цитаты.** По оценке
-  сокращают разницу на 20–47 %, паритета с `full` не дают, а спека
-  `detector-pi-agent` требует оценок Laya в запросе triage: пришлось бы менять
-  спеку ради режима, который не принят.
-- **P3: убрать слово `new` в промпте, порог 0.** Оценочное удержание около 0,98,
-  но стоимость растёт, поэтому критерий экономии остаётся невыполненным. Эффект
-  на живом прогоне не проверен.
-- **«Triage = навык `full` на отобранных файлах».** Оценка экономии −2 % не
-  измерена, а `piReviews` при этом теряются: рецензии первой фазы делал бы код, а
-  не Pi.
-- **Удалить код triage (около 4,6 тыс. строк в `packages/detectors/src/pi` и
-  оркестрации).** Решение владельца продукта, отдельное от этого ADR.
+- **P1/P2: drop Laya scores from the request, assessments without a quote.**
+  Estimated to cut the gap by 20–47 %, still no parity with `full`, and the
+  `detector-pi-agent` spec requires Laya scores in the triage request: one
+  would change a spec for a mode nobody accepted.
+- **P3: drop the word `new` in the prompt, threshold 0.** Estimated recall
+  about 0.98, but cost grows, so the savings criterion stays unmet. The
+  effect is unverified on a live run.
+- **"Triage = the `full` skill on selected files."** The −2 % savings
+  estimate is unmeasured, and `piReviews` are lost that way: first-phase
+  assessments would be done by code, not Pi.
+- **Delete the triage code (~4.6 thousand lines in `packages/detectors/src/pi`
+  and orchestration).** A product-owner decision, separate from this ADR.
 
-## Последствия
+## Consequences
 
-- Документация и справка называют triage опытным и непринятым по C9; утверждений
-  об экономии нет.
-- Цифры 2 987 и 4 880 токенов сняты на `pi@0.5.0`. При возврате к triage
-  базовую стоимость `full` надо переснять на `pi@0.6.0` (нумерация строк в
-  запросе `full` меняет её), до любых выводов об экономии.
-- Код triage и демо `pnpm demo:triage` остаются как инструмент замера.
-- Корпус v2 состоит из документов; на реальном коде Laya может вести себя
-  иначе. Это не проверено; недорогая разведка — прогон только `laya` по
-  реальному репозиторию и гистограмма баллов (не приёмка C9).
-- Задача бэклога о triage закрывается с критерием экономии FAIL; следующий
-  шаг — задача по калибровке Laya.
+- Documentation and help call triage experimental and not accepted per C9;
+  there are no savings claims.
+- The 2 987 and 4 880 token figures were taken on `pi@0.5.0`. If triage ever
+  returns, re-measure `full`'s baseline cost on `pi@0.6.0` (line numbering in
+  the `full` request changes it) before any savings conclusion.
+- The triage code and the `pnpm demo:triage` demo stay as a measurement tool.
+- Corpus v2 is made of documents; on real code Laya may behave differently.
+  Unverified; cheap reconnaissance is a `laya`-only run over a real
+  repository plus a score histogram (not C9 acceptance).
+- The triage backlog task closes with the savings criterion FAIL; the next
+  step is a Laya calibration task.

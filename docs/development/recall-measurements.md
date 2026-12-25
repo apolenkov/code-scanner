@@ -85,5 +85,5 @@ configuration.
 
 You need one synthetic corpus and one model configuration; repeat the measurement at
 each concurrency value, with a separate data directory, no cache and no
-the first file selection. Record time, call count, token spend and batch-processing errors.
+first file selection. Record time, call count, token spend and batch-processing errors.
 Concurrency depends on the gateway's throughput and the operator's limits.

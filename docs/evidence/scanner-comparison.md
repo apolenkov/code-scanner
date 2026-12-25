@@ -1,24 +1,44 @@
-# Сравнение потока `oss` с gitleaks и trufflehog по отдельности
+# The `oss` stream compared with gitleaks and trufflehog standing alone
 
-Замер от 2026-12-06 на корпусе `recall-v1`. Он отвечает на вопрос, что поток `oss` добавляет к gitleaks, на котором построен, и как он выглядит рядом с trufflehog. Любой читатель получает те же числа одной командой.
+Measurement of 2026-12-06 on the `recall-v1` corpus. It answers what the `oss`
+stream adds to gitleaks, which it is built on, and how it looks next to
+trufflehog. Any reader gets the same numbers with one command.
 
-## Как повторить
+## How to repeat
 
 ```text
 pnpm --filter @codescan/e2e recall:compare
 ```
 
-Нужны `gitleaks` и `trufflehog` в `PATH`. В CI замер не входит (как `recall:live`). Команда собирает корпус с seed `recall-v1`, читает его четыре раза, печатает таблицы ниже и проверяет две вещи: числа второго прогона равны числам первого, а строки таблицы по `credential-secret` совпадают с этой страницей. Время работы в проверку не входит. Измерено на macOS (Apple Silicon) с gitleaks 8.30.1 и trufflehog 3.100.1.
+`gitleaks` and `trufflehog` must be in `PATH`. The measurement is not part of
+CI (like `recall:live`). The command builds the corpus with seed `recall-v1`,
+reads it four times, prints the tables below and checks two things: the second
+run's numbers equal the first run's, and the table rows for `credential-secret`
+match this page. Runtime is not part of the check. Measured on macOS (Apple
+Silicon) with gitleaks 8.30.1 and trufflehog 3.100.1.
 
-## Условия замера
+## Measurement conditions
 
-- Все четыре запуска читают один и тот же рабочий каталог корпуса. У trufflehog каталог `.git` исключен: без исключения он читает и его. gitleaks 8.30.1 в режиме `dir` пропускает `.git` сам, секрет, лежащий только там, он не находит.
-- Оба инструмента запущены с настройками по умолчанию, без файла конфигурации. trufflehog работает с `--no-verification`: проверок токенов по сети нет.
-- Второй запуск gitleaks идет с `--max-archive-depth 3`, чтобы разница на архивах не объяснялась одним забытым флагом.
-- Метки и правило сопоставления те же, что в остальных замерах корпуса (путь метки, вид, пересечение строк). Инструменты не знают видов, их находки считаются находками `credential-secret`. Файл внутри архива, который gitleaks называет `архив.zip!файл`, засчитывается за сам архив: метка стоит на нем.
-- Поток `oss` запущен так же, как в офлайн-гейте `recall-oss.test.ts`: gitleaks с правилами по умолчанию и двумя правилами проекта (внутренние домены и маркеры конфиденциальности) на подготовленной копии файлов, плюс пул разбора ФИО. Поток запускает только `gitleaks dir`, историю коммитов он не читает.
+- All four runs read the same corpus working directory. For trufflehog the
+  `.git` directory is excluded: without the exclusion it reads that too.
+  gitleaks 8.30.1 in `dir` mode skips `.git` on its own; a secret stored only
+  there it does not find.
+- Both tools run with default settings, no configuration file. trufflehog runs
+  with `--no-verification`: no token checks over the network.
+- The second gitleaks run goes with `--max-archive-depth 3`, so the archive
+  difference is not explained by one forgotten flag.
+- The labels and the matching rule are the same as in the corpus's other
+  measurements (label path, kind, line intersection). The tools do not know
+  kinds; their hits count as `credential-secret` findings. A file inside an
+  archive, which gitleaks names `archive.zip!file`, is credited to the archive
+  itself: the label sits on it.
+- The `oss` stream runs exactly as in the offline gate `recall-oss.test.ts`:
+  gitleaks with default rules plus two project rules (internal domains and
+  confidentiality markers) over a prepared copy of the files, plus the
+  person-name parsing pool. The stream runs only `gitleaks dir`; it does not
+  read commit history.
 
-## Вывод команды
+## Command output
 
 ```text
 corpus recall-v1: 119 positive labels, 30 hard-negatives, 25 clean files
@@ -50,40 +70,89 @@ versions: gitleaks 8.30.1, trufflehog 3.100.1
 - trufflehog 3.100.1, no verification: found only by oss: axis-archive-docx.0, axis-archive-zip.0, axis-binary-neutral.0, axis-binary.0, axis-large-log.0, axis-long-config.0, axis-tail-secret.0, axis-windowed.1, cred-app-json.1, cred-app-properties.1, cred-auth-ts.0, cred-auth-ts.1, cred-billing-py.1, cred-bootstrap-sh.0, cred-deploy-env.0, cred-keys-md.0, cred-main-tf.0, cred-service-yaml.0, cred-session-env.0, cred-signing-ts.0, cred-tls-yaml.0; found only by this run: cred-connect-py.0, cred-connect-py.1, cred-db-properties.0, cred-fetch-sh.0, cred-runbook-md.1
 ```
 
-Колонка `hard-neg hits` первой таблицы считает, на скольких из 30 трудных отрицательных меток запуск дал срабатывание (метки всех видов, не только секретов). Колонка `found / expected from oss` во второй таблице показывает, сколько находок корпус требует именно от потока `oss`. Прочерк значит, что вид ожидается не от него.
+The `hard-neg hits` column of the first table counts how many of the 30 hard
+negative labels a run fired on (labels of all kinds, not only secrets). The
+`found / expected from oss` column of the second table shows how many findings
+the corpus demands from the `oss` stream specifically. A dash means the kind is
+not expected from it.
 
-## Что из этого следует
+## What follows
 
-- **Секреты.** Поток `oss` нашел 34 из 43 секретов (полнота 0,79), gitleaks по умолчанию 31 (0,72), gitleaks с распаковкой архивов 32 (0,74), trufflehog 18 (0,42). Ложных срабатываний по секретам нет ни у одного запуска.
-- **Откуда три дополнительных случая у `oss`.** Это `axis-archive-zip.0`, `axis-archive-docx.0` и `axis-binary.0`: архивы и двоичный файл. gitleaks выбирает распаковщик по имени файла и пропускает часть расширений. Поток запускает его на копии, где `.docx`, `.xlsx` и `.jar` названы `.zip`, а `.bin` и похожие файлы названы как текст (`packages/detectors/src/oss/gitleaks-stage/gitleaks-stage-names.ts`). Флаг `--max-archive-depth 3` закрывает только zip: docx и двоичный файл остаются пропущенными. Секрета, который нашел бы gitleaks, а `oss` пропустил, на этом корпусе нет.
-- **Где trufflehog лучше.** По полноте trufflehog слабее, но находит пять случаев, которых нет у `oss`: `cred-connect-py.0`, `cred-connect-py.1`, `cred-db-properties.0`, `cred-fetch-sh.0` и `cred-runbook-md.1`. В `packages/e2e/src/recall/oss-baseline.json` все пять записаны как ненайденные: это известные пропуски потока, а не новая находка. Почему trufflehog пропустил остальные секреты, объясняет раздел ниже.
-- **Остальные виды.** gitleaks и trufflehog их не ищут. Поток `oss` находит все внутренние домены (12 из 12), все маркеры конфиденциальности (14 из 14) и 20 из 20 ФИО, которые корпус от него требует. Виды `personal-data` и `corporate-sensitive` ожидаются от потока Pi, у `oss` по ним ноль находок по замыслу (замер Pi: [recall-pi.md](recall-pi.md)).
-- **Цена остальных видов.** Шесть ложных срабатываний по ФИО (точность 0,77) и одно по маркеру. Вместе это 7 из 30 трудных отрицательных меток. У gitleaks и trufflehog 0 из 30, потому что эти виды они не ищут.
-- **Время.** Один прогон на 128 файлах и около 2 МБ занял 0,2 с у gitleaks, 0,5 с у trufflehog и 0,7 с у потока `oss`. Это не вывод о масштабе, а справка: один прогон на одной машине.
+- **Secrets.** The `oss` stream found 34 of 43 secrets (recall 0.79), default
+  gitleaks 31 (0.72), gitleaks with archive unpacking 32 (0.74), trufflehog 18
+  (0.42). No run has false positives on secrets.
+- **Where `oss`'s three extra cases come from.** They are `axis-archive-zip.0`,
+  `axis-archive-docx.0` and `axis-binary.0`: archives and a binary file.
+  gitleaks picks the unpacker by file name and skips some extensions. The
+  stream runs it over a copy where `.docx`, `.xlsx` and `.jar` are named `.zip`
+  and `.bin` and similar files are named as text
+  (`packages/detectors/src/oss/gitleaks-stage/gitleaks-stage-names.ts`). The
+  `--max-archive-depth 3` flag covers only zip: the docx and the binary file
+  stay missed. There is no secret on this corpus that gitleaks finds and `oss`
+  misses.
+- **Where trufflehog is better.** On recall trufflehog is weaker, but it finds
+  five cases `oss` does not have: `cred-connect-py.0`, `cred-connect-py.1`,
+  `cred-db-properties.0`, `cred-fetch-sh.0` and `cred-runbook-md.1`. In
+  `packages/e2e/src/recall/oss-baseline.json` all five are recorded as
+  not found: these are known stream misses, not a new discovery. Why trufflehog
+  missed the other secrets is explained in the section below.
+- **The other kinds.** gitleaks and trufflehog do not look for them. The `oss`
+  stream finds all internal domains (12 of 12), all confidentiality markers
+  (14 of 14) and 20 of the 20 person names the corpus demands from it. The
+  `personal-data` and `corporate-sensitive` kinds are expected from the Pi
+  stream; `oss` has zero findings there by design (Pi measurement:
+  [recall-pi.md](recall-pi.md)).
+- **The price of the other kinds.** Six false positives on person names
+  (precision 0.77) and one on a marker. Together that is 7 of the 30 hard
+  negative labels. gitleaks and trufflehog have 0 of 30 because they do not
+  look for these kinds.
+- **Time.** One run over 128 files and about 2 MB took 0.2 s for gitleaks, 0.5 s
+  for trufflehog and 0.7 s for the `oss` stream. That is not a scaling
+  conclusion, just a reference: one run on one machine.
 
-## Почему trufflehog находит меньше
+## Why trufflehog finds less
 
-trufflehog пропустил 25 секретов из 43. Из них 21 нашел поток `oss` (список в разделе различий выше). Причины проверены на отдельных небольших файлах с теми же значениями из корпуса:
+trufflehog missed 25 of 43 secrets. The `oss` stream found 21 of those (the
+list is in the differences section above). The causes were verified on separate
+small files with the same corpus values:
 
-| Форма секрета в корпусе                                       | Случаев | Что показала проверка                                                                                                                                                                                                                                                                                                                            |
-| ------------------------------------------------------------- | ------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| идентификатор ключа AWS (`AKIA…`), секретного ключа рядом нет |      11 | trufflehog сообщает AWS только для пары: идентификатор и секретный ключ рядом. Один идентификатор он пропускает, пара находится. gitleaks сообщает и один идентификатор правилом `aws-access-token`.                                                                                                                                             |
-| закрытый ключ между строками `BEGIN` и `END`                  |       4 | trufflehog разбирает ключ. Корпус кладет туда синтетический текст, который не читается как ключ, и trufflehog его пропускает. Настоящие ключи RSA, EC и PKCS8 он находит. gitleaks находит по строкам-маркерам правилом `private-key`.                                                                                                           |
-| строка из 40 символов в поле настроек                         |       3 | Общего правила для секрета в поле у trufflehog нет. В одном из трех случаев (`cred-billing-py.1`) он строку видит, но не там. Она стоит в его находке AWS как секретная половина пары, а находка привязана к строке с идентификатором (6 вместо 9). Сопоставление по строкам считает это пропуском. gitleaks находит правилом `generic-api-key`. |
-| токен JWT с подписью HMAC (HS256)                             |       2 | trufflehog не сообщает JWT с подписью HMAC: проверено на токенах HS256, HS384 и HS512, собранных отдельно. JWT с подписью RSA он сообщает и без проверок по сети. gitleaks находит правилом `jwt`.                                                                                                                                               |
-| токен Slack                                                   |       1 | trufflehog токен находит, но относит к отфильтрованным непроверенным находкам и по умолчанию не показывает. С `--results=verified,unverified,unknown,filtered_unverified` он виден.                                                                                                                                                              |
+| Secret shape in the corpus                    | Cases | What the check showed                                                                                                                                                                                                                                                                                                                       |
+| --------------------------------------------- | ----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AWS key id (`AKIA…`), no secret key nearby    |    11 | trufflehog reports AWS only for a pair: id and secret key adjacent. It skips the lone id; a pair is found. gitleaks reports the lone id with the `aws-access-token` rule.                                                                                                                                                                   |
+| a private key between `BEGIN` and `END` lines |     4 | trufflehog parses the key. The corpus puts synthetic text there that does not parse as a key, and trufflehog skips it. It finds real RSA, EC and PKCS8 keys. gitleaks finds it by marker lines with the `private-key` rule.                                                                                                                 |
+| a 40-character string in a settings field     |     3 | trufflehog has no general rule for a secret in a field. In one of the three cases (`cred-billing-py.1`) it sees the string, but elsewhere: it sits in its AWS finding as the secret half of a pair, and the finding binds to the id's line (6 instead of 9). Line matching counts this as a miss. gitleaks finds it with `generic-api-key`. |
+| a JWT with an HMAC signature (HS256)          |     2 | trufflehog does not report HMAC-signed JWTs: checked on separately built HS256, HS384 and HS512 tokens. It reports RSA-signed JWTs even without network checks. gitleaks finds it with the `jwt` rule.                                                                                                                                      |
+| a Slack token                                 |     1 | trufflehog finds the token but files it under filtered unverified findings and hides it by default. With `--results=verified,unverified,unknown,filtered_unverified` it is visible.                                                                                                                                                         |
 
-Причина про идентификатор AWS проверена на текстовом файле. В четырех из одиннадцати случаев секрет лежит в архиве или двоичном файле, и на пропуск могло влиять еще и то, как trufflehog их читает. Отдельно это не проверялось.
+The AWS-id cause was verified on a text file. In four of the eleven cases the
+secret sits in an archive or a binary file, and how trufflehog reads those could
+also have affected the miss. Not checked separately.
 
-Выбор детекторов trufflehog эту разницу не закроет: по умолчанию включены все. Структурным проверкам trufflehog (пара ключей AWS, разбор закрытого ключа) корпус почти не оставляет материала. Рядом с идентификатором AWS нет секретного ключа (пара собралась только в `services/billing/settings.py`). Закрытые ключи синтетические и не разбираются. На настоящих секретах эти проверки могли бы сработать.
+trufflehog's detector selection would not close this gap: all are on by
+default. The corpus leaves trufflehog's structural checks (the AWS key pair,
+private-key parsing) almost nothing to work with. No secret key sits next to the
+AWS id (a pair formed only in `services/billing/settings.py`). The private keys
+are synthetic and do not parse. On real secrets these checks could work.
 
-От формы синтетических секретов не зависят два случая JWT с подписью HMAC и два случая строки в поле без общего правила: их trufflehog пропустит и на реальных репозиториях. Полнота 0,42 относится к этому корпусу и не оценивает trufflehog на реальных репозиториях: корпус написан под регулярные выражения, как у gitleaks и у потока `oss`.
+Two JWT-with-HMAC cases and two in-field-string cases do not depend on the
+synthetic secrets' shape: trufflehog would miss them in real repositories too.
+The 0.42 recall belongs to this corpus and does not rate trufflehog on real
+repositories: the corpus was written for regexes, as gitleaks and the `oss`
+stream use.
 
-## Ограничения
+## Limitations
 
-- Корпус синтетический и написан под регулярные выражения, секретов в нем 43. Разница в три случая не статистика, а перечень причин, по которым результаты различаются.
-- Корпус и поток `oss` написал один автор. Оси корпуса (архивы, кодировки, двоичные файлы) выбраны под то, что поток умеет проверять. Независимого корпуса нет, на реальных репозиториях замер не проводился.
-- Оба инструмента запущены с настройками по умолчанию. Свои правила gitleaks могли бы закрыть часть разницы. У trufflehog по умолчанию включены все детекторы: причины его пропусков описаны в разделе "Почему trufflehog находит меньше".
-- Версии зафиксированы. Другие версии инструментов дадут другие числа, поэтому команда печатает версии и сверяет строки с этой страницей.
-- Поток `oss` построен на `gitleaks`, поэтому часть совпадений с ним ожидаема. `trufflehog` в потоке не используется.
-- Поток Pi (языковая модель) в замер не входит.
+- The corpus is synthetic and written for regexes; it holds 43 secrets. The
+  three-case difference is not statistics, it is a list of the reasons the
+  results differ.
+- The corpus and the `oss` stream have one author. The corpus axes (archives,
+  encodings, binary files) were chosen around what the stream can check. There
+  is no independent corpus, and no measurement on real repositories.
+- Both tools ran with default settings. Custom gitleaks rules could close part
+  of the gap. trufflehog's detectors are all on by default: the causes of its
+  misses are in the section "Why trufflehog finds less".
+- Versions are pinned. Other tool versions give other numbers, which is why the
+  command prints versions and checks rows against this page.
+- The `oss` stream is built on `gitleaks`, so part of the overlap with it is
+  expected. `trufflehog` is not used in the stream.
+- The Pi stream (a language model) is not part of the measurement.

@@ -1,30 +1,31 @@
-# 0004. Кусок AGW ограничивает лимит поля, а не токены
+# 0004. The AGW chunk is bounded by the field limit, not tokens
 
-- Статус: принято
-- Дата: 2026-09-29
-- Заменено: —
+- Status: accepted
+- Date: 2026-09-29
+- Superseded: —
 
-## Контекст
+## Context
 
-У поля `text` сервиса AGW лимит 10 000 символов. Возникло опасение, что есть
-скрытый лимит в токенах (порядка 10 000), из-за которого хвост плотного текста
-(кириллица, base64, иероглифы) молча не проверяется. Замер: тексты длиной 9 990
-символов в восьми наполнениях (до 29 186 байт UTF-8) с вымышленными ФИО в
-начале, середине и конце; найдены все.
+The AGW service's `text` field has a 10 000-character limit. There was
+concern about a hidden token limit (around 10 000) that would silently leave
+the tail of dense text (Cyrillic, base64, ideographs) unchecked. Measurement:
+texts 9 990 characters long in eight fillings (up to 29 186 UTF-8 bytes) with
+fictional person names at the start, middle and end; all were found.
 
-## Решение
+## Decision
 
-Размер куска задаёт лимит поля в символах (`AGW_CHUNK_CHARS`); токенный бюджет
-для AGW не вводится. Laya считает токены точно: сверяет `usage.input_tokens` и
-делит диапазон, упёршийся в лимит контекста.
+Chunk size is set by the field's character limit (`AGW_CHUNK_CHARS`); no
+token budget is introduced for AGW. Laya counts tokens exactly: it compares
+`usage.input_tokens` and splits the range that hit the context limit.
 
-## Альтернативы
+## Alternatives
 
-Оценивать токены заранее и делить кусок по бюджету: отвергнуто, замер не
-показал скрытого лимита, а оценка добавила бы неточность и лишние запросы.
+Estimate tokens up front and split the chunk by a budget: rejected — the
+measurement showed no hidden limit, and estimation would add inaccuracy and
+extra requests.
 
-## Последствия
+## Consequences
 
-- Живая проверка плотного текста входит в канарейку
+- The live dense-text check is part of the canary
   (`packages/e2e/src/live-canary.test.ts`).
-- Упаковка мелких файлов (ADR 0005) планирует пачки по тому же лимиту.
+- Small-file packing (ADR 0005) plans batches by the same limit.

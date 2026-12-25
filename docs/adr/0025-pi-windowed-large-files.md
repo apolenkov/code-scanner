@@ -1,100 +1,99 @@
-# 0025. Окна Pi для файлов сверх контекста модели
+# 0025. Pi windows for files beyond the model's context
 
-- Статус: принято
-- Дата: 2026-10-12
-- Заменено: —
+- Status: accepted
+- Date: 2026-10-12
+- Superseded: —
 
-## Контекст
+## Context
 
-Поток `pi` отправлял файл в модель целиком, с префиксом `N<TAB>` на каждой
-строке. Qwen кодирует каждую цифру отдельным токеном, поэтому нумерация
-стоит около 40 % токенов: файл в 462 КБ и 10 679 строк занимает 155 846
-токенов при окне модели 131 072. Провайдер отвечал HTTP 400
-`ContextWindowExceededError`, `pi` отдавал `stopReason: "error"`, детектор
-трижды повторял тот же запрос и записывал `pi-stop-error` — во всех девяти
-прогонах с 01.10.2026. Файл в 324 КБ (112 933 токена) помещался, но на таком
-контексте модель перефразировала выдержки: в воспроизведении 12.10 проверку
-дословности не прошли 9 из 15 находок, половина прогонов заканчивалась
-`pi-verdict-invalid` после трёх полных попыток. Самый важный файл
-аудируемого репозитория оставался без проверки `pi`.
+The `pi` stream sent the whole file to the model, with an `N<TAB>` prefix on
+every line. Qwen encodes each digit as its own token, so the numbering costs
+about 40 % of the tokens: a 462 KB, 10 679-line file takes 155 846 tokens
+against a model window of 131 072. The provider answered HTTP 400
+`ContextWindowExceededError`, `pi` returned `stopReason: "error"`, the detector
+retried the same request three times and recorded `pi-stop-error` — in all
+nine runs since 01.10.2026. A 324 KB file (112 933 tokens) fit, but at such a
+context the model paraphrased excerpts: in the 12.10 reproduction, 9 of 15
+findings failed the verbatim check, and half of the runs ended in
+`pi-verdict-invalid` after three full attempts. The most important file of the
+audited repository stayed unchecked by `pi`.
 
-Первая версия окон оценивала токены как `round(len/3.5 + lines·1.5)` и не
-учитывала цифры. На коде оценка точна в пределах ~10 %, но выгрузка CSV
-(~630 КБ, 82 % цифр) делилась на 5 окон по оценке ~48 000 токенов, а
-фактически каждое окно с нумерацией занимало 160–173 тыс. токенов —
-больше контекста модели; файл получал `pi-context-exceeded` в каждом
-прогоне.
+The first window version estimated tokens as `round(len/3.5 + lines·1.5)` and
+ignored digits. On code the estimate is accurate within ~10 %, but a CSV
+export (~630 KB, 82 % digits) split into 5 windows at an estimate of ~48 000
+tokens while each window with numbering actually took 160–173 thousand tokens —
+more than the model's context; the file got `pi-context-exceeded` in every
+run.
 
-## Решение
+## Decision
 
-1. **Окна внутри `scanPiFile`, по строкам, без перекрытия.** Файл, чья
-   оценка `round((len − digits)/3.5 + digits + lines·1.5)` превышает
-   `piWindowTokens`
-   (по умолчанию 48 000), делится жадно по строкам; строка длиннее окна
-   образует окно сама. Разбиение — чистая функция текста и цели, поэтому
-   два прогона дают одинаковые окна. Файл в пределах цели идёт прежним
-   одиночным запросом.
-   - Цифра (`0–9`) считается отдельным токеном: так их кодирует
-     токенизатор Qwen. Та же оценка упаковывает мелкие файлы в пакеты.
-     Замер токенизатором Qwen: выгрузка из цифр — 13 окон, максимум ~69 тыс.
-     реальных токенов; файлы кода — прежнее число окон, максимум ~52 тыс.
-   - Альтернатива: настоящий токенизатор модели. Отклонено: зависимость и
-     словарь конкретной модели ради точности, которую при цели 48 000
-     покрывает запас до контекста.
-   - Альтернатива: окна на уровне оркестратора как псевдогруппы. Отклонено:
-     группа — единица кэша, резюме и покрытия; дробить её значит менять
-     историю и дашборд ради одного детектора.
-   - Альтернатива: перекрытие окон. Отклонено: дубли находок на стыке и
-     дедупликация; многострочный секрет на стыке всё равно заметен по
-     заголовочной строке.
-2. **Абсолютная нумерация и проверка по полному тексту.** Окно нумеруется с
-   номера своей первой строки в файле; вердикт сверяется с полным текстом,
-   поэтому `line` в находке абсолютный без пересчёта. Навык объясняет
-   модели, что блок может быть окном.
-   - Альтернатива: нумерация с единицы и сдвиг после проверки. Отклонено:
-     два места для ошибки на единицу и расхождение с тем, что видит модель.
-3. **Fail-closed и последовательные окна.** Первое окно с `error` завершает
-   файл этим кодом, остальные не вызываются; `usage` — сумма выполненных
-   обращений, `piCalls` — один файл, `piAttempts` — все обращения окон.
-   Все окна `ok` → находки объединяются, добавляется диагностика
-   `pi-windowed` с числом окон.
-   Уточнение 2026-12-08: находки уже проверенных окон возвращаются вместе с
-   ошибкой файла; файл по-прежнему не считается проверенным.
-   - Альтернатива: параллельные окна. Отклонено: обход семафора
-     `--pi-concurrency` — один файл поднял бы несколько процессов `pi`
-     сверх лимита.
-   - Альтернатива: `ok` с находками удачных окон и пометкой об упавшем.
-     Отклонено: `checked` перестал бы значить «весь файл проверен».
-4. **`pi-context-exceeded` без повторов.** Текст ошибки провайдера
-   сопоставляется с фиксированным шаблоном
-   (`ContextWindowExceededError`, `maximum context length`); совпадение даёт
-   однократный код, как `pi-stop-length`. Сам текст никуда не копируется.
-   - Альтернатива: адаптивно делить окно пополам при переполнении.
-     Отклонено: при цели 48 000 и оценке с цифрами (на коде занижение до
-     ~10 %, на выгрузке из цифр запас до контекста почти двукратный)
-     переполнение окна практически исключено.
-   - Альтернатива: не читать текст провайдера. Отклонено: переполнение
-     неотличимо от сетевой ошибки и трижды повторяется.
-5. **`piWindowTokens` — доверенный ключ, в хеше только при явном значении.**
-   Репозиторный конфиг его игнорирует (шире окно — выше риск
-   перефразирования). Умолчание задаёт не окно контекста, а замеренная
-   деградация цитирования: на 48 000 модель цитирует дословно, на 113 000 —
-   нет.
-   - Альтернатива: доля `contextWindow` профиля. Отклонено: предел задаёт
-     поведение модели, а не её контекст.
-6. **Версия `pi@0.9.0`.** Меняется контракт свидетельства (файл может быть
-   проверен несколькими обращениями) и текст навыка; результаты прежней
-   версии из кэша не переиспользуются — один разовый промах.
+1. **Windows inside `scanPiFile`, by lines, no overlap.** A file whose
+   estimate `round((len − digits)/3.5 + digits + lines·1.5)` exceeds
+   `piWindowTokens` (default 48 000) is split greedily by lines; a line longer
+   than the window forms a window on its own. The split is a pure function of
+   the text and the target, so two runs produce identical windows. A file
+   within the target goes as the old single request.
+   - A digit (`0–9`) counts as its own token: that is how the Qwen tokenizer
+     encodes them. The same estimate packs small files into packages. Measured
+     with the Qwen tokenizer: a digits export — 13 windows, max ~69k real
+     tokens; code files — the old window count, max ~52k.
+   - Alternative: the model's real tokenizer. Rejected: a dependency on and a
+     dictionary of one specific model for accuracy that the headroom to the
+     context already covers at a 48 000 target.
+   - Alternative: windows at the orchestrator level as pseudo-groups.
+     Rejected: a group is the unit of cache, resume and coverage; splitting it
+     means changing history and the dashboard for one detector.
+   - Alternative: overlapping windows. Rejected: duplicate findings at the
+     seams and deduplication; a multi-line secret at a seam is still visible by
+     its header line.
+2. **Absolute numbering and verification over the full text.** A window is
+   numbered from its first line's number in the file; the verdict is verified
+   against the full text, so a finding's `line` is absolute without shifting.
+   The skill explains to the model that a block may be a window.
+   - Alternative: numbering from one and shifting after verification. Rejected:
+     two spots for an off-by-one and a mismatch with what the model sees.
+3. **Fail-closed and sequential windows.** The first window with `error` ends
+   the file with that code, the rest are not called; `usage` is the sum of the
+   completed calls, `piCalls` counts one file, `piAttempts` counts all window
+   calls. All windows `ok` → findings are merged and a `pi-windowed`
+   diagnostic with the window count is added. Clarification 2026-12-08:
+   findings of already-verified windows come back together with the file
+   error; the file still does not count as checked.
+   - Alternative: parallel windows. Rejected: bypassing the `--pi-concurrency`
+     semaphore — one file would raise several `pi` processes over the limit.
+   - Alternative: `ok` with the successful windows' findings and a note about
+     the failed one. Rejected: `checked` would stop meaning "the whole file was
+     checked".
+4. **`pi-context-exceeded` without retries.** The provider's error text is
+   matched against a fixed pattern (`ContextWindowExceededError`, `maximum
+context length`); a match gives a one-shot code, like `pi-stop-length`. The
+   text itself is copied nowhere.
+   - Alternative: adaptively halve the window on overflow. Rejected: at a
+     48 000 target and the digits-aware estimate (on code it is too low by at
+     most ~10 %, on a digits export the headroom to the context is nearly 2×)
+     window overflow is practically excluded.
+   - Alternative: never read the provider's text. Rejected: overflow would be
+     indistinguishable from a network error and would be retried three times.
+5. **`piWindowTokens` is a trusted key, hashed only when set explicitly.** The
+   repository config ignores it (a wider window — a higher paraphrasing risk).
+   The default is set not by the context window but by the measured quoting
+   degradation: at 48 000 the model quotes verbatim, at 113 000 it does not.
+   - Alternative: a share of the profile's `contextWindow`. Rejected: the bound
+     is set by the model's behavior, not its context.
+6. **Version `pi@0.9.0`.** The evidence contract changes (a file may be checked
+   by several calls) and the skill text changes; the old version's results are
+   not reused from the cache — one one-time miss.
 
-## Последствия
+## Consequences
 
-- Файл кода в 462 КБ идёт четырьмя окнами, в 324 КБ — тремя; выгрузка из
-  цифр в 630 КБ — тринадцатью (~840 тыс. токенов на прогон вместо ошибки);
-  остальные файлы того же репозитория не меняются.
-- Повтор файла с упавшим окном платит за все окна: кэш по окнам —
-  отдельное улучшение.
-- Перелом качества цитирования между 48 и 113 тысячами токенов не замерен;
-  умолчание можно сдвинуть ключом без смены контракта.
-- Контракт — `openspec/specs/detector-pi-agent-windows/spec.md` («Группа с оценкой токенов выше лимита»,
-  «Файл проверен только по всем окнам», «Переполнение контекста модели не повторяется») и
+- A 462 KB code file goes in four windows, a 324 KB one in three; a 630 KB
+  digits export in thirteen (~840k tokens per run instead of an error); the
+  other files of the same repository are unchanged.
+- Retrying a file with a failed window pays for all windows: a per-window
+  cache is a separate improvement.
+- The quoting-quality knee between 48 and 113 thousand tokens is unmeasured;
+  the default can be moved by a key without changing the contract.
+- The contract — `openspec/specs/detector-pi-agent-windows/spec.md` ("Group
+  whose token estimate exceeds the limit", "A file is checked only by all its
+  windows", "Model context overflow is not retried") and
   `openspec/specs/cli-contract-config/spec.md` (`piWindowTokens`).

@@ -1,46 +1,46 @@
-# 0001. Сброс истории v6 при добавлении статуса выбора Pi
+# 0001. Resetting history v6 when adding the Pi selection status
 
-- Статус: принято
-- Дата: 2026-09-28
-- Заменено: 0028 (частично: сброс базы v6)
+- Status: accepted
+- Date: 2026-09-28
+- Superseded: 0028 (partially: the v6 database reset)
 
-Область: только история и кэш CodeScanner. В ранних записях этап назывался C8. Исходный текст — в дельте
-`code-scanner-completion` (история Git, коммит `3d284bf`).
+Scope: CodeScanner history and cache only. In early records the stage was
+called C8. The original text is in the `code-scanner-completion` delta
+(Git history, commit `3d284bf`).
 
-## Контекст
+## Context
 
-Этап добавляет в сохраняемый результат статус и причину выбора Pi для каждого
-пути, оценки Laya для каждой SHA-группы и привязанные к источнику ревью Pi.
-Перенос существующей истории v6 потребовал бы миграции и работы по
-совместимости, выходящей за рамки этого MVP. Владелец явно разрешил контролируемый
-сброс состояния v6, принадлежащего CodeScanner, и удаление совместимости с
-отчётами v1.
+The stage adds to the stored result a per-path Pi selection status and
+reason, Laya assessments per SHA group, and source-bound Pi reviews.
+Carrying the existing v6 history over would need migration and compatibility
+work beyond this MVP. The owner explicitly allowed a controlled reset of the
+v6 state owned by CodeScanner and dropping compatibility with v1 reports.
 
-## Решение
+## Decision
 
-Новые базы истории создаются сразу со схемой следующей версии (тогда v7, сейчас
-v8), строки v6 не мигрируются. Сбрасывается только точный путь по умолчанию
-`~/.code-scanner/history.db` после проверки: владелец — текущий пользователь,
-каталог реальный и защищённый, файл регулярный с единственной ссылкой,
-`user_version=6`, точные имена таблиц, колонок, типов и индексов CodeScanner v6,
-нет пользовательских представлений и триггеров. Проверенные таблицы удаляются, а
-новая схема создаётся в одной транзакции SQLite. Любой другой путь, версия,
-символическая ссылка, чужой владелец или лишний объект схемы отклоняются без
-изменения базы.
+New history databases are created straight away with the next schema version
+(v7 then, v8 now); v6 rows are not migrated. Only the exact default path
+`~/.code-scanner/history.db` is reset, and only after checks: the owner is
+the current user, the directory is real and protected, the file is a regular
+file with a single link, `user_version=6`, exact CodeScanner v6 table,
+column, type and index names, no user views or triggers. The verified tables
+are dropped and the new schema is created in one SQLite transaction. Any
+other path, version, symbolic link, foreign owner or extra schema object is
+rejected with the database untouched.
 
-Каталог кэша сохраняется: старые записи считаются промахами. Результаты Pi без
-подтверждённой неизменяемой ревизии модели и отпечатка маршрута не читаются из
-кэша и истории и не пишутся в них.
+The cache directory is kept: old entries count as misses. Pi results without
+a confirmed immutable model revision and route fingerprint are neither read
+from the cache and history nor written to them.
 
-## Альтернативы
+## Alternatives
 
-- Миграция v6 → v7: отвергнута как работа по совместимости вне объёма этого MVP.
-- Сброс любой базы v6 по любому пути: отвергнут, риск удалить чужие данные.
+- Migrate v6 → v7: rejected as compatibility work outside this MVP's scope.
+- Reset any v6 database at any path: rejected, risk of deleting someone
+  else's data.
 
-## Последствия
+## Consequences
 
-- Существующая проверенная история v6 по умолчанию отбрасывается при первом
-  открытии; неподдерживаемые базы остаются нетронутыми.
-- Чтение JSON-отчётов v1 удалено; новые отчёты используют v2.
-- Пока нет доверенных пинов ревизии и маршрута Pi, каждый прогон Pi
-  выполняется заново.
+- The existing verified default v6 history is dropped on first open;
+  unsupported databases are left alone.
+- Reading v1 JSON reports was removed; new reports use v2.
+- Until trusted Pi revision and route pins exist, every Pi run re-runs.

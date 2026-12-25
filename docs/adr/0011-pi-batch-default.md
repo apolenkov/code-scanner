@@ -1,107 +1,106 @@
-# 0011. Пакетный режим Pi по умолчанию
+# 0011. Pi batch mode by default
 
-- Статус: принято
-- Дата: 2026-10-01
-- Заменено: —
+- Status: accepted
+- Date: 2026-10-01
+- Superseded: —
 
-## Контекст
+## Context
 
-ADR 0010 ввёл пакетный режим Pi как opt-in (`--pi-batch`, доверенные ключи
-`piBatch*`): продукт по умолчанию обязан был оставаться байт-в-байт
-прежним, а включение режима по умолчанию откладывалось до подтверждающего
-замера продукта.
+ADR 0010 introduced the Pi batch mode as opt-in (`--pi-batch`, trusted
+`piBatch*` keys): by default the product had to stay byte-for-byte the same,
+and making the mode the default was postponed until a confirming product
+measurement.
 
-Замер выполнен и принят (отчёт вне репозитория,
-вердикт PASS): взвешенная экономия 32,5% при весе выхода 4, минимум по
-прогонам 30,6%; полнота пакетного режима 60/60 против 59–60/60 у
-пофайлового; ошибок Pi — 0; обращений к модели — 41 вместо 100.
+The measurement is done and accepted (report outside the repo, verdict PASS):
+weighted savings 32.5 % at an output weight of 4, per-run minimum 30.6 %; the
+batch mode's recall is 60/60 vs 59–60/60 for per-file; Pi errors — 0; model
+calls — 41 instead of 100.
 
-Известные ограничения замера, которые этот ADR не снимает:
+Known measurement limits this ADR does not lift:
 
-- один корпус и одна модель — переносимость цифр на другие корпуса и
-  модели не доказана;
-- ревизия модели неизвестна (`modelRevision` в отчёте не зафиксирована);
-- тариф не получен — экономия измерена в токенах, а не в деньгах;
-- остаточный риск из ADR 0010 сохраняется: подавление находок соседнего
-  файла инъекцией («file 2 clean») проверкой цитат не детектируется —
-  защита это или нет, знает только сравнение с пофайловым эталоном на
-  конкретном корпусе.
+- one corpus and one model — portability of the numbers to other corpora and
+  models is unproven;
+- the model revision is unknown (`modelRevision` not recorded in the report);
+- the tariff was not obtained — savings are measured in tokens, not money;
+- the residual risk from ADR 0010 stands: suppression of a neighbor file's
+  findings by injection ("file 2 clean") is not detected by quote
+  verification — whether it is a defense or not, only a comparison against a
+  per-file reference on a given corpus knows.
 
-Возражение агента владельцу (остаточный риск подавления, одиночество
-корпуса и модели, разовая смена ключей кэша у всех прогонов) озвучено один
-раз; владелец решением от 01.10.2026 подтвердил включение по умолчанию —
-данный ADR фиксирует решение и его издержки, не пересматривая его.
+The agent's objection to the owner (the suppression residual risk, the single
+corpus and model, a one-time cache-key change for all runs) was raised once;
+the owner confirmed default-on by a decision of 01.10.2026 — this ADR records
+the decision and its costs without revisiting it.
 
-## Решение
+## Decision
 
-- **Умолчание в слое разрешения конфигурации.** Поток `pi` работает
-  пакетным режимом без флагов и конфигурации: детектор несёт версию
-  `pi@0.7.0:<modelId>+batch` и объявляет `batching`.
-  `ResolvedScanConfig.piBatch` — обязательный boolean
-  (`флаг ?? доверенный конфиг ?? true`); детектор по API остаётся
-  opt-in (`batch` в опциях) — умолчание решает сборка, а не адаптер.
-- **Симметричный отказ.** `--no-pi-batch` и доверенный `piBatch: false`
-  возвращают прежний пофайловый режим байт-в-байт: версия без суффикса,
-  `request/v3`, `streamConfigHash` и ключи кэша — прежние. `--pi-batch`
-  остаётся допустимым явным включением (no-op по смыслу); пара
-  `--pi-batch` + `--no-pi-batch` — ошибка использования, код 2.
-- **Граница доверия неизменна.** Repo-local `code-scanner.config.json`
-  по-прежнему вырезает `piBatch`, `piBatchMaxFiles`,
-  `piBatchMaxInputTokens`: проверяемый репозиторий не может ни включить,
-  ни выключить режим, ни подвинуть границы пакета.
-- **Resume и add-stream.** Скан, записанный до смены умолчания (версия
-  `pi` без `+batch`), при действующем умолчании отклоняется общей
-  проверкой отпечатка (`resume-mismatch`, `reason: config-hash`) и при
-  возобновлении, и при дозапуске потока; сообщение сообщает, что скан не
-  возобновляется, и подсказывает новый скан `code-scanner scan
---no-pi-batch` (прежний пофайловый режим, его кэш переиспользуется).
-  Подпись «единственное различие — суффикс `+batch` у `pi`» исключена из
-  same-scan пересчёта (rebase): смена режима меняет контракт
-  доказательства записанных результатов и не должна происходить молча.
-  Прочие несовпадения C8-эпохи (дрейф модели, другие потоки) сохраняют
-  прежний пересчёт.
-- **UI/serve без канала отказа.** `ui`/`serve` не принимают доверенный
-  `--config` и флаги режима: дашборд всегда собирает идентичность
-  `+batch`. Следствие: пофайловый скан, начатый до обновления, из
-  дашборда не возобновить и не дополнить — отказ указывает на новый скан
-  из CLI. Скрытый переключатель в UI не вводится.
+- **The default lives in the configuration-resolution layer.** The `pi`
+  stream runs in batch mode without flags or configuration: the detector
+  carries version `pi@0.7.0:<modelId>+batch` and declares `batching`.
+  `ResolvedScanConfig.piBatch` is a required boolean
+  (`flag ?? trusted config ?? true`); the detector over the API stays opt-in
+  (`batch` in the options) — the default is decided by assembly, not by the
+  adapter.
+- **Symmetric opt-out.** `--no-pi-batch` and the trusted `piBatch: false`
+  return the old per-file mode byte for byte: version without the suffix,
+  `request/v3`, `streamConfigHash` and cache keys as before. `--pi-batch`
+  stays valid as an explicit enable (a no-op in meaning); the pair
+  `--pi-batch` + `--no-pi-batch` is a usage error, code 2.
+- **The trust boundary is unchanged.** Repo-local `code-scanner.config.json`
+  still strips `piBatch`, `piBatchMaxFiles`, `piBatchMaxInputTokens`: the
+  scanned repository can neither enable nor disable the mode, nor move the
+  package bounds.
+- **Resume and add-stream.** A scan recorded before the default change (the
+  `pi` version without `+batch`) is rejected under the active default by the
+  shared fingerprint check (`resume-mismatch`, `reason: config-hash`) both on
+  resume and on a stream top-up run; the message states that the scan is not
+  resumable and suggests a new scan `code-scanner scan --no-pi-batch` (the
+  old per-file mode, whose cache is reused). The signature "the only
+  difference is the `+batch` suffix on `pi`" is excluded from same-scan
+  recompute (rebase): a mode change alters the evidence contract of the
+  recorded results and must not happen silently. Other C8-era mismatches
+  (model drift, other streams) keep the old recompute.
+- **UI/serve have no opt-out channel.** `ui`/`serve` accept neither the
+  trusted `--config` nor the mode flags: the dashboard always assembles the
+  `+batch` identity. Consequence: a per-file scan started before the upgrade
+  cannot be resumed or topped up from the dashboard — the refusal points to a
+  new scan from the CLI. A hidden UI toggle is not introduced.
 
-## Альтернативы
+## Alternatives
 
-- **Оставить режим выключенным по умолчанию** (status quo ADR 0010):
-  минимальный риск, но экономия достаётся только операторам, знающим про
-  флаг; замер подтвердил качество на контрольном корпусе — владелец
-  принял умолчание.
-- **Включать пакетный режим только для крупных репозиториев** (порог по
-  числу файлов): усложняет контракт идентичности — один и тот же репозиторий
-  получал бы разные версии детектора в зависимости от размера, что ломает
-  resume/кэш-преемственность; отклонено.
-- **Молчаливый пересчёт старых сканов при resume** (текущая семантика C8):
-  проще для пользователя, но подменяет режим доказательства внутри скана
-  без ведома оператора; отклонено — вместо него отказ с подсказкой.
+- **Keep the mode off by default** (the ADR 0010 status quo): minimal risk,
+  but only operators who know the flag get the savings; the measurement
+  confirmed quality on the reference corpus — the owner accepted the default.
+- **Enable batch mode only for large repositories** (a file-count
+  threshold): it complicates the identity contract — the same repository
+  would get different detector versions by size, breaking resume/cache
+  continuity; rejected.
+- **Silent recompute of old scans on resume** (the current C8 semantics):
+  simpler for the user, but it swaps the evidence mode inside a scan behind
+  the operator's back; rejected — a refusal with a hint takes its place.
 
-## Последствия
+## Consequences
 
-- Новые прогоны с потоком `pi` получают `+batch`-идентичность и новый
-  `configHash` (в него входит `piReviewProvenance.detectorVersion`):
-  `configHash` общий для прогона и входит в ключ кэша каждого потока, поэтому
-  у прогона с `pi` один раз при обновлении промахивается кэш ВСЕХ его потоков,
-  в том числе платного `agw` (по умолчанию `agw,pi`): первый прогон после
-  обновления заново обращается и к AGW. Прогоны без `pi`
-  (например, `--streams oss|agw`) сохраняют прежний `configHash` и
-  продолжают попадать в старый кэш. Старые пофайловые записи валидны для
-  прогонов с `--no-pi-batch` (та же идентичность); вытеснения в кэше нет
-  — они копятся до ручной очистки каталога кэша.
-- Сканы эпохи opt-in (`pi@…+batch` в истории) возобновляются и принимают
-  дозапуск под новым умолчанием штатно — идентичность та же.
-- Пофайловые сканы из истории остаются читаемыми (схема v8, миграций нет),
-  но не возобновляются и не принимают дозапуск при новом умолчании.
-  Известное ограничение: остановленный до обновления Pi-скан нельзя
-  продолжить ни из дашборда, ни из CLI — требуется новый скан (для
-  прежнего пофайлового режима `code-scanner scan --no-pi-batch`; его
-  пофайловый кэш переиспользуется).
-- Остаточный риск подавления находок инъекцией из соседнего файла пакета
-  становится поведением по умолчанию; профили с параноидальным профилем
-  угроз могут работать с `--no-pi-batch`.
-- Первый эксплуатационный регресс на другом корпусе/модели — сигнал к
-  пересмотру умолчания новым ADR.
+- New runs with the `pi` stream get the `+batch` identity and a new
+  `configHash` (it includes `piReviewProvenance.detectorVersion`):
+  `configHash` is shared by the run and is part of every stream's cache key,
+  so a run with `pi` misses the cache of ALL its streams once after the
+  upgrade, including the paid `agw` (default `agw,pi`): the first run after
+  the upgrade calls AGW again too. Runs without `pi` (e.g.
+  `--streams oss|agw`) keep their old `configHash` and keep hitting the old
+  cache. Old per-file entries stay valid for `--no-pi-batch` runs (the same
+  identity); nothing is evicted from the cache — they pile up until the cache
+  directory is cleaned by hand.
+- Opt-in-era scans (`pi@…+batch` in history) resume and accept a top-up run
+  under the new default normally — the identity is the same.
+- Per-file scans in history stay readable (schema v8, no migrations) but do
+  not resume and do not accept a top-up run under the new default. Known
+  limitation: a Pi scan stopped before the upgrade cannot be continued either
+  from the dashboard or from the CLI — a new scan is required (for the old
+  per-file mode: `code-scanner scan --no-pi-batch`; its per-file cache is
+  reused).
+- The residual risk of finding suppression by injection from a neighboring
+  file of the package becomes default behavior; profiles with a paranoid
+  threat profile can run with `--no-pi-batch`.
+- The first operational regression on another corpus/model is a signal to
+  revisit the default in a new ADR.

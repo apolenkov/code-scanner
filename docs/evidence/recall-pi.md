@@ -1,118 +1,137 @@
-# Живой замер полноты Pi на корпусе recall
+# Live Pi recall measurement on the recall corpus
 
-Результат двух живых прогонов от 11.10.2026 на синтетическом корпусе. Запуск:
-`LLM_API_KEY=… pnpm --filter @codescan/e2e recall:live` (скрипт собирает проект
-и выставляет `LIVE=1`). Тест `packages/e2e/src/recall/recall-live.test.ts` не
-проверяет пороги, он печатает метрики в stdout; требования описаны в
-`openspec/specs/recall-corpus/spec.md`, требования «Живой замер полноты Pi», «Живой замер», «Метрики потоков» и «Фиксация».
+The result of two live runs on 11.10.2026 over the synthetic corpus. Launch:
+`LLM_API_KEY=… pnpm --filter @codescan/e2e recall:live` (the script builds the
+project and sets `LIVE=1`). The test `packages/e2e/src/recall/recall-live.test.ts`
+does not gate thresholds, it prints metrics to stdout; the requirements are in
+`openspec/specs/recall-corpus/spec.md`, the requirements "Live Pi recall
+measurement", "Live measurement", "Stream metrics" and "Fixation".
 
-## Условия замера
+## Measurement conditions
 
-| Параметр                          | Значение                                                                         |
-| --------------------------------- | -------------------------------------------------------------------------------- |
-| Дата                              | 11.10.2026                                                                       |
-| SHA репозитория                   | `89521dee` поверх main `f6d9f3c8` (приватная рабочая история, в открытой нет)    |
-| Зерно корпуса и версия генератора | `recall-v1`; 122 файла для проверки, 114 позитивов, 30 хард-негативов, 25 чистых |
-| Версия gitleaks                   | 8.30.1                                                                           |
-| Модель Pi (`modelId`)             | `model-a`                                                                        |
-| Ревизия модели (`modelRevision`)  | `unknown` (сервис её не сообщает)                                                |
-| Версия детектора Pi               | `pi@0.7.0`                                                                       |
-| Версия промпта                    | не фиксируется отчётом CLI; промпт из `packages/detectors` на указанном SHA      |
-| Число прогонов                    | 2 (каждый прогон = `--streams pi` и `--streams oss,pi`, по 167 с на связку)      |
-| Классификатор (гейт)              | выключен (`no-address`)                                                          |
+| Parameter                         | Value                                                                                  |
+| --------------------------------- | -------------------------------------------------------------------------------------- |
+| Date                              | 11.10.2026                                                                             |
+| Repository SHA                    | `89521dee` on top of main `f6d9f3c8` (private working history, absent in the open one) |
+| Corpus seed and generator version | `recall-v1`; 122 files to check, 114 positives, 30 hard negatives, 25 clean            |
+| gitleaks version                  | 8.30.1                                                                                 |
+| Pi model (`modelId`)              | `model-a`                                                                              |
+| Model revision (`modelRevision`)  | `unknown` (the service does not report it)                                             |
+| Pi detector version               | `pi@0.7.0`                                                                             |
+| Prompt version                    | not recorded by the CLI report; the prompt from `packages/detectors` at the given SHA  |
+| Number of runs                    | 2 (each run = `--streams pi` and `--streams oss,pi`, 167 s per pair)                   |
+| Classifier (gate)                 | off (`no-address`)                                                                     |
 
-Оба прогона: `eligible=122 checked=122 errors=0`, то есть Pi проверил все файлы без ошибок.
+Both runs: `eligible=122 checked=122 errors=0`, i.e. Pi checked every file
+without errors.
 
-## Метрики Pi (`--streams pi`)
+## Pi metrics (`--streams pi`)
 
-Первый прогон.
+First run.
 
-| Вид                    | TP  | FN  | FP  | recall | precision | контрактный recall |
-| ---------------------- | --- | --- | --- | ------ | --------- | ------------------ |
-| confidentiality-marker | 13  | 0   | 0   | 1      | 1         | 1                  |
-| corporate-sensitive    | 12  | 0   | 3   | 1      | 0,8       | 1                  |
-| credential-secret      | 37  | 2   | 5   | 0,9487 | 0,881     | 1                  |
-| internal-domain        | 5   | 7   | 0   | 0,4167 | 1         | 0,4167             |
-| person-name            | 24  | 0   | 0   | 1      | 1         | 1                  |
-| personal-data          | 14  | 0   | 3   | 1      | 0,8235    | 1                  |
-| всего                  | 105 | 9   | 11  | 0,9211 | 0,9052    | 0,9375             |
+| Kind                   | TP  | FN  | FP  | recall | precision | contract recall |
+| ---------------------- | --- | --- | --- | ------ | --------- | --------------- |
+| confidentiality-marker | 13  | 0   | 0   | 1      | 1         | 1               |
+| corporate-sensitive    | 12  | 0   | 3   | 1      | 0.8       | 1               |
+| credential-secret      | 37  | 2   | 5   | 0.9487 | 0.881     | 1               |
+| internal-domain        | 5   | 7   | 0   | 0.4167 | 1         | 0.4167          |
+| person-name            | 24  | 0   | 0   | 1      | 1         | 1               |
+| personal-data          | 14  | 0   | 3   | 1      | 0.8235    | 1               |
+| total                  | 105 | 9   | 11  | 0.9211 | 0.9052    | 0.9375          |
 
-Хард-негативы с срабатыванием: `10/30`. Ложные срабатывания в чистых файлах: `0`.
+Hard negatives with a hit: `10/30`. False positives in clean files: `0`.
 
-## Метрики по потокам (`--streams oss,pi`)
+## Per-stream metrics (`--streams oss,pi`)
 
-Первый прогон.
+First run.
 
-| Поток   | TP  | FN  | FP  | recall | precision | контрактный recall |
-| ------- | --- | --- | --- | ------ | --------- | ------------------ |
-| `oss`   | 74  | 40  | 7   | 0,6491 | 0,9136    | 1                  |
-| `pi`    | 104 | 10  | 7   | 0,9123 | 0,9369    | 0,9286             |
-| слияние | 113 | 1   | 14  | 0,9912 | 0,8898    | 1                  |
+| Stream | TP  | FN  | FP  | recall | precision | contract recall |
+| ------ | --- | --- | --- | ------ | --------- | --------------- |
+| `oss`  | 74  | 40  | 7   | 0.6491 | 0.9136    | 1               |
+| `pi`   | 104 | 10  | 7   | 0.9123 | 0.9369    | 0.9286          |
+| merged | 113 | 1   | 14  | 0.9912 | 0.8898    | 1               |
 
-Слияние `oss+pi` закрывает почти всё: единственный пропуск — один `credential-secret`.
-Второй прогон: слияние 113/1/17, recall 0,9912, precision 0,8692.
+The `oss+pi` merge closes almost everything: the single miss is one
+`credential-secret`. Second run: merged 113/1/17, recall 0.9912, precision
+0.8692.
 
-## Стохастика
+## Randomness
 
-Pi недетерминирован, поэтому замер повторён: два прогона одного корпуса с одним зерном и одной моделью (`--streams pi`).
+Pi is nondeterministic, so the measurement repeats: two runs of one corpus with
+one seed and one model (`--streams pi`).
 
-| Показатель                 | Прогон 1 | Прогон 2 | Разница |
-| -------------------------- | -------- | -------- | ------- |
-| recall Pi, всего           | 0,9211   | 0,8860   | 0,035   |
-| precision Pi, всего        | 0,9052   | 0,9182   | 0,013   |
-| recall `credential-secret` | 0,9487   | 0,9231   | 0,026   |
-| recall `internal-domain`   | 0,4167   | 0,2500   | 0,167   |
-| ложные в чистых файлах     | 0        | 0        | 0       |
+| Metric                     | Run 1  | Run 2  | Difference |
+| -------------------------- | ------ | ------ | ---------- |
+| Pi recall, total           | 0.9211 | 0.8860 | 0.035      |
+| Pi precision, total        | 0.9052 | 0.9182 | 0.013      |
+| `credential-secret` recall | 0.9487 | 0.9231 | 0.026      |
+| `internal-domain` recall   | 0.4167 | 0.2500 | 0.167      |
+| false hits in clean files  | 0      | 0      | 0          |
 
-Разброс заметный: в связке `oss,pi` тот же Pi дал recall 0,9123 и 0,9298. Один прогон Pi по `internal-domain` нельзя считать точным; различия в 1–3 процентных пункта общего recall — шум.
+The spread is real: in the `oss,pi` pair the same Pi gave recall 0.9123 and
+0.9298. One Pi run of `internal-domain` cannot be called accurate; 1–3
+percentage-point differences in overall recall are noise.
 
-## Сравнение с предложенными порогами
+## Comparison with the proposed thresholds
 
-Пороги из проекта корпуса не гейтятся (в CI живой тест не запускается) и служат ориентиром.
+The corpus project's thresholds gate nothing (the live test does not run in CI)
+and serve as a target.
 
-| Ориентир                          | Достигнут | Комментарий                                              |
-| --------------------------------- | --------- | -------------------------------------------------------- |
-| recall `credential-secret` ≥ 0,95 | нет       | 0,9487 и 0,9231; слияние с `oss` — 0,9744                |
-| recall по остальным видам ≥ 0,85  | нет       | `internal-domain` 0,42 и 0,25; остальные виды 0,93–1     |
-| precision ≥ 0,8                   | да        | всего 0,91; по видам минимум 0,8 (`corporate-sensitive`) |
-| ноль ложных в чистых файлах       | да        | 0 в обоих потоках и обоих прогонах                       |
+| Target                            | Met | Comment                                                         |
+| --------------------------------- | --- | --------------------------------------------------------------- |
+| `credential-secret` recall ≥ 0.95 | no  | 0.9487 and 0.9231; merged with `oss` — 0.9744                   |
+| recall on other kinds ≥ 0.85      | no  | `internal-domain` 0.42 and 0.25; other kinds 0.93–1             |
+| precision ≥ 0.8                   | yes | total 0.91; per kind the minimum is 0.8 (`corporate-sensitive`) |
+| zero false hits in clean files    | yes | 0 in both streams and both runs                                 |
 
-## Выводы и ограничения
+## Conclusions and limitations
 
-- Pi слабее всего на `internal-domain` (recall 0,25–0,42): внутренние домены надёжно находит `oss` (recall 1), в слиянии пробела нет.
-- `oss` пропускает `corporate-sensitive` и `personal-data` целиком (0 из 26), Pi находит их почти полностью. Потоки дополняют друг друга.
-- Хард-негативы срабатывают у обоих потоков (Pi 6–10 из 30), в чистых файлах ложных нет.
-- Корпус синтетический и даёт верхнюю оценку, а не полноту на реальном коде. Ревизия модели и версия промпта в отчёт CLI не попадают. Гейт классификатора не измерялся (позже удалён, ADR 0028).
-- Бинарный файл с ключом AWS `oss` не находит (gitleaks пропускает бинарные файлы); для него контракт пустой.
+- Pi is weakest on `internal-domain` (recall 0.25–0.42): internal domains are
+  found reliably by `oss` (recall 1), and the merge has no gap.
+- `oss` misses `corporate-sensitive` and `personal-data` entirely (0 of 26),
+  Pi finds nearly all of them. The streams complement each other.
+- Hard negatives fire for both streams (Pi 6–10 of 30); clean files have no
+  false hits.
+- The corpus is synthetic and gives an upper estimate, not recall on real code.
+  The model revision and prompt version do not reach the CLI report. The
+  classifier gate was not measured (later removed, ADR 0028).
+- `oss` does not find a binary file holding an AWS key (gitleaks skips binary
+  files); for it the contract is empty.
 
-## Подсказка доменов (`pi@0.8.0`)
+## The domain hint (`pi@0.8.0`)
 
-Причина низкого recall на `internal-domain`: Pi не получал настроенные домены, а в
-промпте названы только `northwind.example` и `contoso.example`; домены корпуса синтетические.
-В `pi@0.8.0` настроенные домены передаются подсказкой в запросе (см. `SECURITY.md`).
-Замер 11.10.2026 на том же корпусе `recall-v1`, той же модели, два прогона
+The reason for the low recall on `internal-domain`: Pi did not receive the
+configured domains, and the prompt names only `northwind.example` and
+`contoso.example`; the corpus domains are synthetic. In `pi@0.8.0` the
+configured domains are passed as a hint in the request (see `SECURITY.md`).
+Measurement of 11.10.2026 on the same `recall-v1` corpus, same model, two runs
 `--streams pi`:
 
-| Показатель                  | `pi@0.7.0` (прогоны 1 и 2) | `pi@0.8.0`, прогон 1 | `pi@0.8.0`, прогон 2 |
-| --------------------------- | -------------------------- | -------------------- | -------------------- |
-| recall `internal-domain`    | 0,4167 и 0,25              | 1                    | 1                    |
-| precision `internal-domain` | 1 и 0,75                   | 1                    | 1                    |
-| recall всего                | 0,9211 и 0,886             | 0,9825               | 0,9825               |
-| precision всего             | 0,9052 и 0,9182            | 0,9412               | 0,9256               |
-| recall `credential-secret`  | 0,9487 и 0,9231            | 0,9487               | 0,9487               |
-| ложные в чистых файлах      | 0                          | 0                    | 0                    |
+| Metric                      | `pi@0.7.0` (runs 1 and 2) | `pi@0.8.0`, run 1 | `pi@0.8.0`, run 2 |
+| --------------------------- | ------------------------- | ----------------- | ----------------- |
+| `internal-domain` recall    | 0.4167 and 0.25           | 1                 | 1                 |
+| `internal-domain` precision | 1 and 0.75                | 1                 | 1                 |
+| total recall                | 0.9211 and 0.886          | 0.9825            | 0.9825            |
+| total precision             | 0.9052 and 0.9182         | 0.9412            | 0.9256            |
+| `credential-secret` recall  | 0.9487 and 0.9231         | 0.9487            | 0.9487            |
+| false hits in clean files   | 0                         | 0                 | 0                 |
 
-Связка `oss,pi` дала для Pi те же значения; слияние потоков: recall 0,9912, precision 0,8828 и 0,8898 в двух прогонах. Цель (recall по
-`internal-domain` не ниже 0,8 при общем precision не ниже 0,9) достигнута для потока `pi`;
-у слияния `oss,pi` общий precision 0,88–0,89 из-за ложных срабатываний `oss`.
+The `oss,pi` pair gave Pi the same values; the stream merge: recall 0.9912,
+precision 0.8828 and 0.8898 in two runs. The goal (`internal-domain` recall not
+below 0.8 at overall precision not below 0.9) is reached for the `pi` stream;
+the `oss,pi` merge has overall precision 0.88–0.89 because of `oss` false
+positives.
 
-Ограничения:
+Limitations:
 
-- Подсказка работает только для доменов, заданных в конфигурации (seed, `--domains-file`,
-  `NO_PROXY`). Внутренний домен вне списка Pi по-прежнему не распознает.
-- Список в подсказке ограничен 50 доменами и усекается по алфавиту, а не по приоритету:
-  при длинном `NO_PROXY` часть доменов может выпасть (предупреждение в stderr называет число).
-- Бюджет токенов пакета (`PI_BATCH_SKILL_OVERHEAD_TOKENS`) измерен до подсказки и не учитывает её.
-- Корпус синтетический, домены корпуса входят в подсказку; на реальном коде оценка верхняя.
-- Остаются прежние слабые места: `credential-secret` (recall 0,9487, ниже ориентира 0,95)
-  и ложные срабатывания на хард-негативах (7–9 из 30).
+- The hint works only for domains set in configuration (seed, `--domains-file`,
+  `NO_PROXY`). An internal domain outside the list Pi still will not recognize.
+- The hint's list is capped at 50 domains and truncated alphabetically, not by
+  priority: with a long `NO_PROXY` some domains may drop out (a stderr warning
+  names the count).
+- The package token budget (`PI_BATCH_SKILL_OVERHEAD_TOKENS`) was measured
+  before the hint and does not account for it.
+- The corpus is synthetic and the corpus domains are in the hint; on real code
+  the estimate is upper-bound.
+- The old weak spots remain: `credential-secret` (recall 0.9487, below the
+  0.95 target) and false positives on hard negatives (7–9 of 30).

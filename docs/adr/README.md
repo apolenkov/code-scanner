@@ -1,49 +1,50 @@
-# Архитектурные решения (ADR)
+# Architecture decisions (ADR)
 
-Решения, на которые ссылаются код, спеки и документация. Один файл — одно
-решение; нумерация сквозная, номер не переиспользуется. Изменить решение —
-добавить новый ADR. Решение, замененное целиком, удаляется: числа его замеров
-переносятся в `docs/evidence/`, суть одной строкой — в заменивший ADR. При
-частичной замене старый ADR остается с пометкой «Заменено: NNNN (частично: …)».
+Decisions that code, specs and documentation reference. One file — one
+decision; numbering is continuous and a number is never reused. Changing a
+decision — add a new ADR. A decision replaced entirely is deleted: its
+measurement numbers move to `docs/evidence/`, its essence in one line goes to
+the replacing ADR. On a partial replacement the old ADR stays marked
+"Superseded: NNNN (partially: …)".
 
-Шаблон:
+Template:
 
 ```
-# NNNN. Название
+# NNNN. Title
 
-- Статус: принято | отклонено
-- Дата: ГГГГ-ММ-ДД
-- Заменено: — | NNNN (частично: что именно)
+- Status: accepted | rejected
+- Date: YYYY-MM-DD
+- Superseded: — | NNNN (partially: what exactly)
 
-## Контекст
-## Решение
-## Альтернативы
-## Последствия
+## Context
+## Decision
+## Alternatives
+## Consequences
 ```
 
-| №    | Решение                                               | Статус  |
-| ---- | ----------------------------------------------------- | ------- |
-| 0001 | Сброс истории v6 при добавлении выбора Pi             | принято |
-| 0002 | Готовые OSS-решения вместо собственной инфраструктуры | принято |
-| 0003 | Защита от гонки realpath→open сверкой inode           | принято |
-| 0004 | Кусок AGW ограничивает лимит поля, а не токены        | принято |
-| 0005 | Упаковка мелких файлов в запросы AGW                  | принято |
-| 0006 | Неизменяемый манифест исходного набора файлов         | принято |
-| 0007 | Независимая проверка подавлений линтера               | принято |
-| 0008 | Выборочный режим Pi (`triage`) не принят              | принято |
-| 0009 | Удаление потока Laya и режима Pi `triage`             | принято |
-| 0010 | Пакетный режим Pi (opt-in; умолчание — ADR 0011)      | принято |
-| 0011 | Пакетный режим Pi по умолчанию                        | принято |
-| 0015 | Снимок живого прогресса в `progress_json` (схема v9)  | принято |
-| 0016 | Браузер каталогов и очередь новых сканов дашборда     | принято |
-| 0017 | Управление гейтами: пропуск, добивка, автоповтор      | принято |
-| 0018 | Показ строки находки из блоба коммита скана           | принято |
-| 0019 | Pi как провайдер настроенной модели                   | принято |
-| 0021 | Прямой вызов настроенной модели вместо процесса Pi    | принято |
-| 0022 | Дешёвый фильтр перед моделью: замерено, не внедряем   | принято |
-| 0023 | Закрепление pi по данным эндпоинта вместо паспорта    | принято |
-| 0024 | Два контекста пинов для восстановления хвостов        | принято |
-| 0025 | Окна Pi для файлов сверх контекста модели             | принято |
-| 0026 | Проверки в GitHub Actions                             | принято |
-| 0027 | Свой SHA-256 в домене                                 | принято |
-| 0028 | Вырезание гейта-классификатора и миграций истории     | принято |
+| №    | Decision                                                  | Status   |
+| ---- | --------------------------------------------------------- | -------- |
+| 0001 | Resetting history v6 when adding the Pi selection status  | accepted |
+| 0002 | Ready-made OSS solutions instead of custom infrastructure | accepted |
+| 0003 | Closing the realpath→open race with an inode check        | accepted |
+| 0004 | The AGW chunk is bounded by the field limit, not tokens   | accepted |
+| 0005 | Packing small files into AGW requests                     | accepted |
+| 0006 | Immutable manifest of the original file set               | accepted |
+| 0007 | Independent verification of linter suppressions           | accepted |
+| 0008 | Selective Pi mode (`triage`) not accepted                 | accepted |
+| 0009 | Removing the Laya stream and the Pi `triage` mode         | accepted |
+| 0010 | Pi batch mode (opt-in; default — ADR 0011)                | accepted |
+| 0011 | Pi batch mode by default                                  | accepted |
+| 0015 | Live progress snapshot in `progress_json` (schema v9)     | accepted |
+| 0016 | Dashboard directory browser and new-scan queue            | accepted |
+| 0017 | Check control: skip, catch-up, auto-retry                 | accepted |
+| 0018 | Showing the finding's line from the scan commit's blob    | accepted |
+| 0019 | Pi as the configured model's provider                     | accepted |
+| 0021 | Direct call of the configured model vs the Pi process     | accepted |
+| 0022 | Cheap filter before the model: measured, not adopting     | accepted |
+| 0023 | Pinning pi from endpoint data vs a passport               | accepted |
+| 0024 | Two pin contexts for tail recovery                        | accepted |
+| 0025 | Pi windows for files beyond the model's context           | accepted |
+| 0026 | Checks in GitHub Actions                                  | accepted |
+| 0027 | Own SHA-256 in the domain                                 | accepted |
+| 0028 | Cutting the classifier gate and history migrations        | accepted |

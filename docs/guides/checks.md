@@ -91,4 +91,4 @@ separate optional extension.
 
 What the `oss` stream checks inside binary files and archives, and what it does not,
 is described in
-[docs/architecture/file-handling.md](../architecture/file-handling.md#граница-проверки-бинарных-файлов-и-архивов).
+[docs/architecture/file-handling.md](../architecture/file-handling.md#the-binary-file-and-archive-check-boundary).

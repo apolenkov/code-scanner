@@ -1,111 +1,112 @@
-# 0007. Независимая проверка подавлений линтера
+# 0007. Independent verification of linter suppressions
 
-- Статус: принято
-- Дата: 2026-09-30
-- Заменено: —
+- Status: accepted
+- Date: 2026-09-30
+- Superseded: —
 
-## Контекст
+## Context
 
-На исходном `main` (`4f7e8ca`) общий блок правил фасадов перезаписывал
-ограничения импортов доменного и прикладного слоёв. ESLint принимал
-`node:fs` в домене. Кроме того, комментарий мог отключить правило,
-запрещающее отключения. Проверка циклов действовала только для `.ts`.
-В интерфейсе два правила доступности были выключены целиком.
+On the original `main` (`4f7e8ca`) a shared block of facade rules overrode
+the import limits of the domain and application layers. ESLint accepted
+`node:fs` in the domain. Also, a comment could switch off the rule that
+forbids disabling. The cycle check only applied to `.ts`. In the interface,
+two accessibility rules were switched off entirely.
 
-## Решение
+## Decision
 
-Общий запрет глубоких импортов располагается перед более строгими
-ограничениями ядра. Границы относительных импортов сохраняются отдельно.
-Проверка циклов охватывает `.ts` и `.tsx`. В нетестовом коде доменного
-и прикладного слоёв проверяются обращения к `process`, `fetch`, `require`,
-`module`, `crypto` и `global`, включая поддерживаемые правилом формы через
-`globalThis`. Это синтаксическая проверка перечисленных форм доступа.
-Прикладной слой не импортирует встроенные модули Node.js: запрет охватывает
-весь класс `node:*` и список имён из штатного `builtinModules`.
-Монотонное время поступает через обязательный `ScanDeps.monotonicNow`:
-платформенные часы предоставляет корень CLI, тесты передают свои часы.
-Прямой запасной вызов `node:perf_hooks` из прикладного слоя удалён.
+The shared ban on deep imports sits before the stricter core limits.
+Relative-import boundaries stay separate. The cycle check covers `.ts` and
+`.tsx`. In non-test code of the domain and application layers, accesses to
+`process`, `fetch`, `require`, `module`, `crypto` and `global` are checked,
+including the rule-supported forms through `globalThis`. This is a
+syntactic check of the listed access forms. The application layer imports no
+Node.js built-in modules: the ban covers the whole `node:*` class and the
+name list from the standard `builtinModules`. Monotonic time arrives through
+the required `ScanDeps.monotonicNow`: the platform clock is provided by the
+CLI root, tests pass their own clock. The direct fallback call to
+`node:perf_hooks` from the application layer was removed.
 
-Доменный и прикладной слои, включая их тесты, используют статические
-объявления импортов, включая `import type`; выражения `import()` и типы
-вида `import("…").Type` или `typeof import("…")` запрещены.
-То же ограничение действует в нетестовом коде детекторов,
-чтобы зависимость от соседнего потока проходила проверку границ. Тесты
-детекторов сохраняют динамические импорты, необходимые для подмены модулей.
+The domain and application layers, including their tests, use static import
+declarations, including `import type`; `import()` expressions and types of
+the form `import("…").Type` or `typeof import("…")` are forbidden. The same
+limit applies in non-test detector code, so a dependency on a neighboring
+stream must pass the boundary check. Detector tests keep the dynamic imports
+needed to mock modules.
 
-`pnpm lint` выполняет два прохода существующего ESLint. Первый применяет
-правила к коду и учитывает разрешённые точечные исключения. Второй использует
-ту же политику директив, разбирает комментарии с `--no-inline-config` и отклоняет попытки отключить защитные правила или саму проверку.
-Собственный анализатор комментариев не вводится.
+`pnpm lint` runs two passes of the existing ESLint. The first applies the
+rules to the code and honors the allowed pinpoint exceptions. The second uses
+the same directive policy, parses comments with `--no-inline-config` and
+rejects attempts to disable a guard rule or the guard itself. No custom
+comment analyzer is introduced.
 
-В исходниках запрещены встроенные настройки `/* eslint … */`, безымянные
-отключения и подавления правил из защищённого перечня
-`eslint-config/suppressions.ts`. Для остальных локальных исключений обязательны правило
-и объяснение после `--`. Неиспользуемое отключение остаётся ошибкой.
+In sources, inline `/* eslint … */` settings, unnamed disables and
+suppressions of rules from the protected list
+`eslint-config/suppressions.ts` are forbidden. All other local exceptions
+require the rule and an explanation after `--`. An unused disable stays an
+error.
 
-Директивы `@ts-ignore` и `@ts-nocheck` запрещены в обоих проходах ESLint.
-`@ts-expect-error` разрешена только в тестах и их вспомогательных файлах,
-с объяснением не короче 10 символов для отрицательной проверки
-типов. В производственном коде эта директива тоже запрещена.
-Независимый проход также проверяет выражения `import()` и типовые обращения
-через `import()`:
-разрешённое исключение для счётчика не может скрыть нарушение импортов.
+`@ts-ignore` and `@ts-nocheck` are forbidden in both ESLint passes.
+`@ts-expect-error` is allowed only in tests and their helper files, with an
+explanation at least 10 characters long for a negative type check. In
+production code the directive is also forbidden. The independent pass also
+checks `import()` expressions and type references through `import()`: an
+allowed exception for a counter cannot hide an import violation.
 
-Оба правила доступности интерфейса восстановлены из стандартной
-конфигурации `jsx-a11y`. Клавиатурный обработчик каталога принадлежит
-кнопке, которая получает фокус. Для `aside` в единственном
-`file-drawer.tsx` разрешён только `onKeyDown`: панель делегирует события
-своих дочерних элементов. Правило остаётся включённым; остальные элементы
-и обработчики проверяются как прежде.
+Both interface accessibility rules are restored from the standard `jsx-a11y`
+configuration. The catalog's keyboard handler belongs to the button that
+receives focus. For the `aside` in the single `file-drawer.tsx` only
+`onKeyDown` is allowed: the panel delegates its children's events. The rule
+stays on; the other elements and handlers are checked as before.
 
-## Обоснованные исключения
+## Justified exceptions
 
-- Генерируемые сборки, зависимости, локальные рабочие копии и намеренно
-  повреждённые демонстрационные образцы исключены из проверки исходников.
-- Ограничения длины, сложности и числовых литералов не управляют тестами
-  и их вспомогательными файлами. Проверки типов и ошибок тестов действуют.
-- Повторяющиеся строки и числовые настройки конфигурации не требуют
-  дополнительных констант. Форматирование выполняет Prettier.
-- Правила JSDoc не дублируют типы TypeScript. Метка Knip `@testOnly`
-  допустима только в `packages/detectors/src/oss/fio/fio-rules.ts` и
-  `packages/detectors/src/oss/gitleaks-report/gitleaks-report.ts`. Отдельный блок конфигурации
-  перечисляет эти два пути; остальные файлы пакетов отклоняют `@testOnly`.
-  Проверка неизвестных меток сохраняет уровень ошибки.
-- `@codescan/dashboard` и `@codescan/viewer` нужны CLI для порядка сборки.
-  Их точечное исключение Knip сохраняется: строки путей к собранным
-  ресурсам не являются импортами пакетов. Скрипты копирования теперь
-  объявлены точками входа Knip; общий шаблон `apps/*/scripts/**` удалён
-  из `ignore`.
-- Метки `@testOnly` и каталог `apps/dashboard/src/test-utils/` отделяют
-  тестовые экспорты и вспомогательные файлы от производственных. Полный Knip дополнительно
-  проверяет использование в тестах.
-- `skipLibCheck` остаётся в общей конфигурации: при его отключении
-  установленный `tinypool@2.2.0` обращается в своих декларациях к отсутствующему
-  экспорту `TransferListItem` и необъявленному `Worker` с `@types/node@26.4.0`.
-  Это воспроизведённая несовместимость деклараций зависимости. Проверки
-  собственного кода остаются строгими. Конфигурацию инструментов и собственную
-  декларацию `tools/types/` проверяет корневой `tsconfig.json`; в нём
-  `skipLibCheck: true`, потому что `eslint-plugin-project-structure` ссылается на
-  неэкспортируемую декларацию `typescript-eslint`. Исправление сторонних деклараций не подменяется
-  локальными заглушками типов.
-- Локальные отключения для счётчиков, жизненного цикла, эталонного
-  SHA-256, управляющих символов терминала, безопасного поиска Git в `PATH`
-  и синхронных заглушек асинхронных портов сохраняют узкую область действия
-  и пояснение. Эти директивы не отключают ограничения импортов ядра
-  и правила из защищённого перечня `eslint-config/suppressions.ts`.
+- Generated builds, dependencies, local working copies and deliberately
+  broken demo fixtures are excluded from the source check.
+- Length, complexity and numeric-literal limits do not govern tests and their
+  helper files. Type checks and test-error checks apply.
+- Repeated string and numeric configuration values need no extra constants.
+  Prettier does the formatting.
+- JSDoc rules do not duplicate TypeScript types. The Knip tag `@testOnly` is
+  allowed only in `packages/detectors/src/oss/fio/fio-rules.ts` and
+  `packages/detectors/src/oss/gitleaks-report/gitleaks-report.ts`. A separate
+  configuration block lists these two paths; the other files of the packages
+  reject `@testOnly`. The unknown-tag check keeps its error level.
+- `@codescan/dashboard` and `@codescan/viewer` are needed by the CLI for
+  build order. Their pinpoint Knip exception stays: path strings to built
+  assets are not package imports. The copy scripts are now declared as Knip
+  entry points; the broad `apps/*/scripts/**` pattern was removed from
+  `ignore`.
+- The `@testOnly` tags and the `apps/dashboard/src/test-utils/` directory
+  separate test exports and helpers from production. Full Knip additionally
+  checks usage in tests.
+- `skipLibCheck` stays in the shared configuration: with it off, the
+  installed `tinypool@2.2.0` references a missing `TransferListItem` export
+  and an undeclared `Worker` in its own declarations under
+  `@types/node@26.4.0`. This is a reproduced declaration incompatibility of
+  the dependency. Checks of our own code stay strict. The root
+  `tsconfig.json` checks tool configuration and the own declaration in
+  `tools/types/`; there `skipLibCheck: true` because
+  `eslint-plugin-project-structure` references a non-exportable
+  `typescript-eslint` declaration. Third-party declarations are not patched
+  over with local type stubs.
+- Local suppressions for counters, lifecycle, the golden SHA-256, terminal
+  control characters, safe Git lookup in `PATH` and synchronous stubs of
+  async ports keep narrow scope and an explanation. These directives do not
+  disable the core import limits or the rules from the protected list
+  `eslint-config/suppressions.ts`.
 
-## Альтернативы
+## Alternatives
 
-Полный запрет всех комментариев отключения потребовал бы переписывать
-счётчики и жизненные циклы ради формы либо переносить каждое исключение
-в конфигурацию. Это не исправляет наблюдаемое поведение. Одна обычная
-проверка директив остаётся отключаемой собственным комментарием.
+A full ban on all disable comments would force rewriting counters and
+life cycles for form's sake, or move every exception into configuration. That
+fixes no observable behavior. One ordinary directive check can still be turned
+off by its own comment.
 
-## Последствия
+## Consequences
 
-Редактор показывает нарушения той же политики, а обязательная команда
-проверяет её независимым проходом. Правила и исключения конфигурации
-подлежат ревью как код. Регрессионные пробы выполняют настоящий ESLint
-на заведомо недопустимых и допустимых входах; они не сравнивают текст
-конфигурации с ожидаемой строкой. Эти пробы подтверждают перечисленные
-сценарии обхода, а не безопасность произвольного исполняемого кода.
+The editor shows violations of the same policy, and the mandatory command
+verifies it with an independent pass. Rules and configuration exceptions are
+reviewed like code. Regression probes run real ESLint on known-invalid and
+valid inputs; they do not compare configuration text with an expected
+string. These probes confirm the listed bypass scenarios, not the safety of
+arbitrary executable code.

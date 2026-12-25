@@ -1,155 +1,166 @@
-# code-scanner — архитектура
+# code-scanner — architecture
 
-Документ для ревьюеров: слои, контракты, потоки данных и точки
-расширения. Термины и инварианты совпадают со спеками в
-`openspec/specs/`.
+A document for reviewers: layers, contracts, data flows and extension
+points. Terms and invariants match the specs in `openspec/specs/`.
 
-## Назначение
+## Purpose
 
-Сканер **git-tracked кодовой базы** на коммерческую тайну и чувствительную
-корпоративную информацию: ФИО, внутренние домены (включая домены из
-`NO_PROXY`), секреты/токены, маркеры конфиденциальности, сущности AGW.
-Граница: проверяется только текущее отслеживаемое состояние (`git ls-files`),
-история коммитов не сканируется — её проверяют отдельно (`gitleaks git` вне
-инструмента). Результат — каталог находок (`findings.json`, `summary.json`,
-`remediation-plan.md`, `fix-request.md`, однофайловый `index.html`,
-`findings.sarif`, sqlite-снимок `findings.db`) с маскированными excerpt'ами
-по умолчанию (`--reveal` — opt-in).
+The scanner checks a **git-tracked codebase** for trade secrets and sensitive
+corporate information: person names, internal domains (including domains from
+`NO_PROXY`), secrets/tokens, confidentiality markers, AGW entities.
+Boundary: only the current tracked state is checked (`git ls-files`); commit
+history is not scanned — it is covered separately (`gitleaks git` outside the
+tool). The result is a findings catalog (`findings.json`, `summary.json`,
+`remediation-plan.md`, `fix-request.md`, single-file `index.html`,
+`findings.sarif`, sqlite snapshot `findings.db`) with masked excerpts by
+default (`--reveal` is opt-in).
 
-Пакет `packages/detectors` обращается к ядру через `core/src/index.ts`.
-ESLint запрещает обход фасада относительными импортами во всём пакете,
-включая общие помощники, тесты и скрипты. Импорты из `apps` запрещены;
-ограничения между потоками продолжают действовать независимо.
+The `packages/detectors` package reaches the core through `core/src/index.ts`.
+ESLint forbids bypassing the facade with relative imports across the whole
+package, including shared helpers, tests and scripts. Imports from `apps` are
+forbidden; the boundaries between streams keep applying independently.
 
-## Термины
+## Terms
 
-| Термин     | Что это                                                                                                                                                                                                                                                  |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `oss`      | Локальный поток по умолчанию: Gitleaks по отслеживаемым файлам и правила ФИО в `worker_threads`. Текст файлов не покидает машину.                                                                                                                        |
-| `agw`, AGW | Внешний поток: HTTP API шлюза анонимизации. Адрес задает `AGW_BASE_URL`, ключи `AGW_API_KEY` и `AGW_USER_ID`. Включается только явно.                                                                                                                    |
-| `pi`       | Внешний поток: локальный процесс `pi` (пакет `@earendil-works/pi-coding-agent`) с изолированным профилем `packages/detectors/pi-profile` отправляет текст группы модели. Провайдер, переменную ключа и модель задает раздел `pi` доверенного `--config`. |
-| Laya       | Удаленный поток (ADR 0009). Старые отчеты и история с его данными читаются.                                                                                                                                                                              |
+| Term       | What it is                                                                                                                                                                                                                                                                   |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `oss`      | The default local stream: Gitleaks over tracked files plus person-name rules in `worker_threads`. File text never leaves the machine.                                                                                                                                        |
+| `agw`, AGW | External stream: the anonymization gateway HTTP API. The address is set by `AGW_BASE_URL`, the keys are `AGW_API_KEY` and `AGW_USER_ID`. Enabled only explicitly.                                                                                                            |
+| `pi`       | External stream: a local `pi` process (the `@earendil-works/pi-coding-agent` package) with an isolated profile `packages/detectors/pi-profile` sends a group's text to the model. The provider, key variable and model come from the `pi` section of the trusted `--config`. |
+| Laya       | Removed stream (ADR 0009). Old reports and history holding its data still load.                                                                                                                                                                                              |
 
-## Поток данных
+## Data flow
 
 ```
-git ls-files -s -z            ← список отслеживаемых Git путей
-      │                         (symlink/submodule/merge-stages обработаны)
+git ls-files -s -z            ← the list of Git-tracked paths
+      │                         (symlink/submodule/merge-stages handled)
       ▼
 readEntries ── files-sem ──►  FileItem | skipped(reason) | error
-      │  decode utf8/cp1251, sha256(decoded), дедуп по хэшу
-      │  size/binary/encoding → path-only псевдо-группы
+      │  decode utf8/cp1251, sha256(decoded), dedup by hash
+      │  size/binary/encoding → path-only pseudo-groups
       ▼
-scanGroup на каждую дедуп-группу (все группы в одной pull-очереди)
+scanGroup per dedup group (all groups share one pull queue)
       │
       ├──► agw sem ─► AGW API (chunking, retry, mapping→positions);
-      │     мелкие группы без кэша и resume упаковываются планом
-      │     (scan-pack-plan) в пачку: один scanBatch — один запрос, затем
-      │     каждый член идёт обычным путём группы (кэш, история — по файлу)
-      ├──► oss wrk ─► gitleaks по tracked-файлам (1×) + ФИО в worker_threads
-      └──► pi  sem ─► pi CLI на пачку мелких групп (по умолчанию,
-            пакетный режим; отказ — --no-pi-batch) или на файл
-            (изолированный профиль, stdin→JSONL);
-            этап 2, на всех подходящих группах
-            каждая группа → DetectorResult за поток; flush кэша каждые 100
-            завершённых — цепочкой, без барьеров (очереди всегда полные)
-            FIO-задача под AbortSignal.any(прогон ∪ fioTaskTimeoutMs):
-            зависший воркер терминируется → oss-fio-timeout, пул живёт
+      │     small groups without cache and resume are packed by the plan
+      │     (scan-pack-plan) into a batch: one scanBatch — one request, then
+      │     each member goes the regular group path (cache, history — per file)
+      ├──► oss wrk ─► gitleaks over tracked files (1×) + person names in worker_threads
+      └──► pi  sem ─► pi CLI per batch of small groups (the default,
+            batch mode; fall back with --no-pi-batch) or per file
+            (isolated profile, stdin→JSONL);
+            stage 2, over all eligible groups
+            each group → one DetectorResult per stream; cache flush every 100
+            completed groups — chained, no barriers (queues stay full)
+            FIO task under AbortSignal.any(run ∪ fioTaskTimeoutMs):
+            a hung worker is terminated → oss-fio-timeout, the pool survives
       ▼
-normalizeFinding (ЕДИНСТВЕННАЯ точка маскирования и атрибуции)
+normalizeFinding (the ONLY masking and attribution point)
       ▼
-fuseFindings (merge по kind+перекрытию спанов, union detectors/paths)
+fuseFindings (merge by kind+span overlap, union detectors/paths)
       ▼
 buildVerdicts + coverage + usage + diagnostics ─► report-writer
 ```
 
-Нормализованная находка отдельно хранит потоки `detectors` и известные
-движки `engines` (`gitleaks`/`fio` внутри `oss`). Оба списка объединяются при
-слиянии совпадений. Происхождение не содержит исходного текста; у старых
-находок без `engines` движок остаётся неизвестным. Кэш, переносимый отчёт,
-SARIF и SQLite-история сохраняют эту атрибуцию; повторный дозапуск `oss`
-объединяет движки даже при совпадении стабильного ID находки.
+A normalized finding keeps `detectors` (streams) and known `engines`
+(`gitleaks`/`fio` inside `oss`) as separate lists. When matching findings merge, both
+lists are joined. The provenance never contains the source text; old
+findings without `engines` keep the engine unknown. The cache, the portable
+report, SARIF and the SQLite history all preserve this attribution; re-running
+`oss` merges engines even when the stable finding ID matches.
 
-По умолчанию работает локальный поток `oss` (Gitleaks и ФИО). Внешняя проверка
-подключается адаптером: `agw` и `pi` включаются через `--streams` или доверенный файл `--config`, свой API
-подключается HTTP-детектором из `customDetectors`. Ядро (`@codescan/core`) видит
-адаптеры только через порт `Detector` и не импортирует пакет с их кодом;
-корень приложения (`apps/cli`) собирает выбранные адаптеры. Без внешнего
-потока сканер пишет «external check disabled» и не обращается к сети.
+The local `oss` stream runs by default (Gitleaks and person names). An
+external check plugs in through an adapter: `agw` and `pi` are enabled via
+`--streams` or the trusted `--config` file, and your own API through an
+HTTP detector in `customDetectors`. The core (`@codescan/core`) sees adapters
+only through the `Detector` port and never imports the package that holds
+their code; the application root (`apps/cli`) assembles the chosen adapters.
+Without an external stream the scanner writes "external check disabled" and
+makes no network calls.
 
-## Остальные разделы архитектуры
+## Other architecture sections
 
-- [Архитектурные схемы code-scanner](architecture-diagrams.md)
-- [Дашборд и управление сканами](dashboard-scan-management.md)
-- [Пропуски, архивы и кэш](file-handling.md)
-- [Слои, контракт детектора и расширение](layers-and-extension.md)
-- [Замеры полноты на корпусе recall](../development/recall-measurements.md)
-- [Инварианты безопасности](../security/security-invariants.md)
+- [code-scanner architecture diagrams](architecture-diagrams.md)
+- [Dashboard and scan management](dashboard-scan-management.md)
+- [Skips, archives and cache](file-handling.md)
+- [Layers, the detector contract and extension](layers-and-extension.md)
+- [Recall measurements on the recall corpus](../development/recall-measurements.md)
+- [Security invariants](../security/security-invariants.md)
 
-## Наружу: отчёт и история
+## Going out: report and history
 
 ```mermaid
 erDiagram
-    scans ||--o{ files : "содержит"
-    scans ||--o{ findings : "содержит"
-    scans ||--o{ groups_done : "содержит"
-    scans ||--o{ scan_runs : "содержит"
-    scans ||--o{ scan_manifest : "снимок цели, строка на путь"
+    scans ||--o{ files : "contains"
+    scans ||--o{ findings : "contains"
+    scans ||--o{ groups_done : "contains"
+    scans ||--o{ scan_runs : "contains"
+    scans ||--o{ scan_manifest : "target snapshot, one row per path"
     scans ||--o{ laya_assessments : "legacy"
     scans ||--o| judgments : "legacy"
-    scans |o--o| run_lock : "аренда владельца"
-    queued_scans |o--o| scans : "билет очереди запускает скан"
+    scans |o--o| run_lock : "owner lease"
+    queued_scans |o--o| scans : "queue ticket starts the scan"
 ```
 
-`run_lock` — одна строка (`id = 1`): владелец живого прогона и пульс
-`heartbeat_at`. Текущая версия схемы — `HISTORY_SCHEMA_VERSION = 12`; базу
-другой версии история не открывает (ADR 0028). Новая база создаётся одним
-набором DDL. В схеме есть `stream_key`/`superseded` у находок (происхождение и
-вытеснение), `progress_json` у сканов (живой снимок: ключи потоков, числа и
-необязательное `files` — число файлов; строки без `files` читаются),
-`stream_state_json` у сканов (реестр пропущенных потоков: только ключи потоков;
-переживает `reopenScan`), таблица `queued_scans` (очередь билетов дашборда),
-причины отбора Pi и вид находки шлюза `agw-entity`. `laya_assessments` и
-`judgments` — только чтение прежних значений (ADR 0009).
+`run_lock` is a single row (`id = 1`): the owner of the live run and its
+`heartbeat_at` pulse. The current schema version is `HISTORY_SCHEMA_VERSION =
+12`; history refuses to open a database of another version (ADR 0028). A new
+database is created by one DDL set. The schema carries `stream_key`/`superseded`
+on findings (provenance and supersession), `progress_json` on scans (a live
+snapshot: stream keys, counters and an optional `files` — the file count;
+rows without `files` still read), `stream_state_json` on scans (the registry
+of skipped streams: stream keys only; survives `reopenScan`), the `queued_scans`
+table (the dashboard's ticket queue), Pi selection reasons and the gateway
+finding kind `agw-entity`. `laya_assessments` and `judgments` are read-only
+for previous values (ADR 0009).
 
-- `findings.json` — стабильный порядок ключей, без timestamp.
+- `findings.json` — stable key order, no timestamp.
 - `summary.json` — target, ts, exitReason, reveal, configHash, counts,
-  per-stream coverage {checked,skipped,errors}, usage, diagnostics; для `pi` в
-  счётчики eligible/selected/checked/not-selected/error/
-  technical-skipped и число вызовов по SHA-группам. Счётчики считаются
-  только по подходящим путям; запись отчёта CLI и выгрузка из истории
-  сверяют их с состояниями путей одной функцией ядра.
-- `remediation-plan.md` — группировка по kind, чекбоксы, id — без
-  plaintext даже под --reveal.
-- `fix-request.md` — самодостаточный промпт для агента-исправителя:
-  контекст, маскированный список находок, шаги по kind, обязательный
-  workflow (diff + проверки + перепроверка). Без plaintext даже под
-  --reveal.
-- `index.html` — однофайловый каталог; JSON embed через function-replacer
+  per-stream coverage {checked,skipped,errors}, usage, diagnostics; for `pi`,
+  the eligible/selected/checked/not-selected/error/
+  technical-skipped counters and the number of calls per SHA group. Counters
+  count only eligible paths; the CLI report writer and the history export
+  reconcile them against path states with one core function.
+- `remediation-plan.md` — grouped by kind, checkboxes, ids — no plaintext even
+  under --reveal.
+- `fix-request.md` — a self-sufficient prompt for a fixing agent: context, a
+  masked finding list, steps per kind, a mandatory workflow (diff + checks +
+  re-verification). No plaintext even under --reveal.
+- `index.html` — the single-file catalog; JSON embedded via function-replacer
   - inline-script escaping.
-- `findings.sarif` — SARIF 2.1.0 экспорт (rules по FindingKind, masked
-  excerpts всегда).
-- `findings.db` — SQLite-снимок прогона внутри report-dir через
-  `@codescan/history` (инкрементально по onGroupCompleted; прерванный прогон
-  остаётся читаемым).
-- Центральная SQLite-история `~/.code-scanner/history.db` хранит сканы между
-  запусками (схема v12: состояние отбора по путям, `piReviews`, таблица
-  `laya_assessments` только для чтения старых баз (ADR 0009), происхождение `stream_key`/`superseded` у находок, снимок
-  живого прогресса `progress_json` — ключи потоков, числа и необязательное
-  `files` (число файлов), без путей и выдержек, плюс реестр пропущенных
-  потоков `stream_state_json` — только ключи потоков, переживает resume)
-  и служит источником
-  `code-scanner ui`. Скан `--reveal` сохраняется
-  только с метаданными находок; центральная БД не получает сырые выдержки.
-  Чистая перепроверка отдельного OSS-инструмента замещает только его находки.
-  Строки исходного скана без ключа потока сопоставляются по однозначному
-  движку; смешанная или неизвестная атрибуция сохраняется до полной OSS-проверки.
-  Повторная запись находки того же SHA сохраняет текущие пути группы: копия,
-  присоединившаяся при возобновлении, получает ту же привязку находки в сводке.
-- Дашборд собран в `apps/dashboard`, обслуживается `cli ui` с loopback
-  origin; API и сервер находятся в `apps/cli/src/ui/`.
-- Очередь UI хранится через порт `HistoryStore.scanQueue` в центральной SQLite. `ui/queue/scan-queue.ts` читает общие билеты, `run_lock` захватывает только голову FIFO; переход started и создание скана коммитятся вместе. Рестарт сохраняет ожидающие ID и порядок; терминальные параметры очищаются. Безопасный маркер прав кэша записывается в summary и отображается в деталях скана.
-- Браузер каталогов `GET /api/fs` ограничен домашним каталогом. Список
-  `GET /api/scans/:id/planned` читается из замороженного `scan_manifest`,
-  а проекты группируются клиентом по каноническому `target_dir` истории.
-- Очередь новых сканов сохраняется в центральной SQLite: до 20 ожидающих на все UI-процессы, FIFO по sequence, короткие терминальные результаты ограничены 100 записями без параметров. Захват через общую run_lock и создание скана атомарны с переходами билета; интерфейсы и контроль доступа сохраняются. Контракты — [ADR 0016](../adr/0016-dashboard-fs-browser-and-scan-queue.md).
+- `findings.sarif` — SARIF 2.1.0 export (rules per FindingKind, masked
+  excerpts always).
+- `findings.db` — a SQLite snapshot of the run inside the report-dir via
+  `@codescan/history` (incremental on onGroupCompleted; an interrupted run
+  stays readable).
+- The central SQLite history `~/.code-scanner/history.db` keeps scans across
+  runs (schema v12: per-path selection state, `piReviews`, a read-only
+  `laya_assessments` table for old databases (ADR 0009), the
+  `stream_key`/`superseded` finding provenance, the live progress snapshot
+  `progress_json` — stream keys, counters and an optional `files` (the file
+  count), no paths and no excerpts, plus the skipped-stream registry
+  `stream_state_json` — stream keys only, survives resume) and serves as the
+  source for `code-scanner ui`. A `--reveal` scan is stored with finding
+  metadata only; the central DB never receives raw excerpts. A clean
+  re-verification by a single OSS tool replaces only that tool's findings.
+  Rows of the original scan without a stream key are matched by an unambiguous
+  engine; mixed or unknown attribution is kept until a full OSS check.
+  Rewriting a finding of the same SHA keeps the group's current paths: a copy
+  that joined on resume gets the same finding binding in the summary.
+- The dashboard lives in `apps/dashboard`, served by `cli ui` with a loopback
+  origin; the API and server are in `apps/cli/src/ui/`.
+- The UI queue persists through the `HistoryStore.scanQueue` port in the
+  central SQLite. `ui/queue/scan-queue.ts` reads shared tickets; `run_lock`
+  claims only the FIFO head; the started transition and scan creation commit
+  together. A restart keeps pending IDs and their order; terminal parameters
+  are cleared. The cache-write safety marker is recorded in the summary and
+  shown in the scan details.
+- The directory browser `GET /api/fs` is limited to the home directory. The
+  `GET /api/scans/:id/planned` listing is read from the frozen
+  `scan_manifest`, and projects are grouped client-side by the canonical
+  history `target_dir`.
+- The new-scan queue persists in the central SQLite: up to 20 pending entries
+  across all UI processes, FIFO by sequence, short terminal results capped at
+  100 records without parameters. Claiming through the shared run_lock and
+  creating the scan are atomic with the ticket transitions; interfaces and
+  access control are preserved. Contracts — [ADR 0016](../adr/0016-dashboard-fs-browser-and-scan-queue.md).
