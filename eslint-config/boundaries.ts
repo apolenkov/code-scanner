@@ -7,8 +7,11 @@ import { createTypeScriptImportResolver } from "eslint-import-resolver-typescrip
 import importX from "eslint-plugin-import-x";
 
 import {
+  applicationIntegrationZones,
   applicationZones,
   cliZones,
+  coreApplicationDir,
+  coreDomainDir,
   detectorPackageZones,
   detectorSharedZones,
   detectorStreamZones,
@@ -19,8 +22,33 @@ const builtinModulePattern = builtinModules
   .map((name) => name.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`))
   .join("|");
 
-const domainFiles = "packages/core/src/domain/**/*.ts";
-const applicationFiles = "packages/core/src/application/**/*.ts";
+const domainFiles = `${coreDomainDir}/**/*.ts`;
+const applicationFiles = `${coreApplicationDir}/**/*.ts`;
+
+// Integration contour: files that wire their layer to real adapters. They
+// stay inside the boundary under a dedicated zone (see zones.ts); the lists
+// here keep the exemption to exactly these files, so a new test must be
+// named here on purpose.
+// This one CLI test drives a dashboard-backed flow, so the ui/ boundary is off
+// for it; it is the only boundary of central/ and pi/, hence no narrower zone.
+const cliIntegrationFiles = ["apps/cli/src/central/history.test.ts"];
+const applicationIntegrationFiles = [
+  "packages/core/src/application/detector-outcome/detector-error-findings.test.ts",
+  "packages/core/src/application/scan-result/scan-coverage-errors.test.ts",
+  "packages/core/src/application/scan-result/scan-diagnostics.test.ts",
+  "packages/core/src/application/scan-orchestrator/scan-orchestrator-cache-and-read-phase.test.ts",
+  "packages/core/src/application/scan-orchestrator/scan-orchestrator-pi-and-concurrency.test.ts",
+  "packages/core/src/application/scan-orchestrator/scan-orchestrator-resume.test.ts",
+  "packages/core/src/application/scan-orchestrator/scan-orchestrator-stop-and-failures.test.ts",
+  "packages/core/src/application/scan-orchestrator/scan-orchestrator.fixture.ts",
+  "packages/core/src/application/scan-orchestrator/scan-orchestrator.test.ts",
+  "packages/core/src/application/scan-group/scan-pack-batching-streams.test.ts",
+  "packages/core/src/application/scan-group/scan-pack-plan.test.ts",
+  "packages/core/src/application/scan-group/scan-pack.fixture.ts",
+  "packages/core/src/application/scan-group/scan-pack.test.ts",
+  "packages/core/src/application/scan-dispatch/scan-timings.test.ts",
+  "packages/core/src/application/scan-dispatch/scan-two-phase.test.ts",
+];
 
 export const boundaryConfig: Linter.Config[] = [
   // Flat config replaces rule options rather than merging them. The generic
@@ -89,13 +117,7 @@ export const boundaryConfig: Linter.Config[] = [
   },
   {
     files: ["apps/cli/src/{central,pi}/**/*.ts"],
-    // These integration tests wire the layer to its real adapters.
-    ignores: [
-      "apps/cli/src/central/history-request-safety.test.ts",
-      "apps/cli/src/central/history.test.ts",
-      "apps/cli/src/central/run-progress.test.ts",
-      "apps/cli/src/pi/endpoint-resolve.test.ts",
-    ],
+    ignores: cliIntegrationFiles,
     plugins: { "import-x": importX },
     rules: {
       "import-x/no-restricted-paths": ["error", { zones: cliZones }],
@@ -123,7 +145,7 @@ export const boundaryConfig: Linter.Config[] = [
   // specifiers and deps stay banned — with a single carve-out for the test
   // runner itself: without `vitest` a test file inside domain/ cannot exist.
   {
-    files: ["packages/core/src/domain/**/*.test.ts"],
+    files: [`${coreDomainDir}/**/*.test.ts`],
     rules: {
       "@typescript-eslint/no-restricted-imports": [
         "error",
@@ -144,27 +166,20 @@ export const boundaryConfig: Linter.Config[] = [
   // that needs one is really an adapter and belongs in infrastructure/.
   {
     files: [applicationFiles],
-    // These integration tests wire the layer to its real adapters.
-    ignores: [
-      "packages/core/src/application/detector-outcome/detector-error-findings.test.ts",
-      "packages/core/src/application/scan-result/scan-coverage-errors.test.ts",
-      "packages/core/src/application/scan-result/scan-diagnostics.test.ts",
-      "packages/core/src/application/scan-orchestrator/scan-orchestrator-cache-and-read-phase.test.ts",
-      "packages/core/src/application/scan-orchestrator/scan-orchestrator-pi-and-concurrency.test.ts",
-      "packages/core/src/application/scan-orchestrator/scan-orchestrator-resume.test.ts",
-      "packages/core/src/application/scan-orchestrator/scan-orchestrator-stop-and-failures.test.ts",
-      "packages/core/src/application/scan-orchestrator/scan-orchestrator.fixture.ts",
-      "packages/core/src/application/scan-orchestrator/scan-orchestrator.test.ts",
-      "packages/core/src/application/scan-group/scan-pack-batching-streams.test.ts",
-      "packages/core/src/application/scan-group/scan-pack-plan.test.ts",
-      "packages/core/src/application/scan-group/scan-pack.fixture.ts",
-      "packages/core/src/application/scan-group/scan-pack.test.ts",
-      "packages/core/src/application/scan-dispatch/scan-timings.test.ts",
-      "packages/core/src/application/scan-dispatch/scan-two-phase.test.ts",
-    ],
+    ignores: applicationIntegrationFiles,
     plugins: { "import-x": importX },
     rules: {
       "import-x/no-restricted-paths": ["error", { zones: applicationZones }],
+    },
+  },
+  // Integration contour: the files above stay checked — only the package
+  // facade edge of the zone opens for them (see applicationIntegrationZones
+  // in zones.ts); infrastructure/, sibling packages and apps/ stay banned.
+  {
+    files: applicationIntegrationFiles,
+    plugins: { "import-x": importX },
+    rules: {
+      "import-x/no-restricted-paths": ["error", { zones: applicationIntegrationZones }],
     },
   },
   {
