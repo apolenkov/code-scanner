@@ -15,7 +15,7 @@ import {
 import { decidePushRefs, parsePushRefs, type PushRef, type PushRefDecision } from "./push-refs.ts";
 import { runSteps, type RunSummary } from "./runner.ts";
 import { type PushPlan, selectPushPlan } from "./selection.ts";
-import { type CheckStep, fullCheckSteps, pushCheckSteps } from "./steps.ts";
+import { type CheckStep, fullCheckSteps, pushCheckSteps, withPrivateIdentifiers } from "./steps.ts";
 import { listPackages, type WorkspacePackage } from "./workspace.ts";
 
 interface RepoContext {
@@ -189,12 +189,10 @@ const stepsForPlan = (
   plan: PushPlan,
   fullRequested: boolean,
 ): readonly CheckStep[] => {
-  if (plan.kind !== "full") return plan.steps;
-  const full = fullCheckSteps(
-    shouldRequirePrivateIdentifiers(),
-    hasOriginMain(root),
-    privateIdentifiersPath(),
-  );
+  const required = shouldRequirePrivateIdentifiers();
+  const path = privateIdentifiersPath();
+  if (plan.kind !== "full") return withPrivateIdentifiers(plan.steps, required, path);
+  const full = fullCheckSteps(required, hasOriginMain(root), path);
   return fullRequested ? full : pushCheckSteps(full);
 };
 

@@ -324,7 +324,13 @@ const topicCommitFixture = (
 };
 
 const COMMIT_CHECK_IDS = ["secrets:commits", "commitlint:commits"];
-const DOC_CHECK_IDS = ["docs:diagrams-preflight", "spec:check", "repo:lint", "docs:links"];
+const DOC_CHECK_IDS = [
+  "docs:diagrams-preflight",
+  "spec:check",
+  "repo:lint",
+  "docs:links",
+  "test:documents",
+];
 
 describe("check:push documents branch plan", { timeout: 30_000 }, () => {
   test.each(["docs/guide.md", "docs/images/map.svg", "README.md"])(

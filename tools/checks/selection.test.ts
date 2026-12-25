@@ -9,7 +9,14 @@ import {
   type SelectionInput,
   selectPushPlan,
 } from "./selection.ts";
-import { FULL_CHECK_STEPS, fullCheckSteps, HOOK_SCRIPTS, pushCheckSteps } from "./steps.ts";
+import {
+  documentCheckSteps,
+  FULL_CHECK_STEPS,
+  fullCheckSteps,
+  HOOK_SCRIPTS,
+  pushCheckSteps,
+  withPrivateIdentifiers,
+} from "./steps.ts";
 import type { WorkspacePackage } from "./workspace.ts";
 
 const packages: readonly WorkspacePackage[] = [
@@ -218,7 +225,13 @@ test.each([
 });
 
 const COMMIT_CHECK_IDS = ["secrets:commits", "commitlint:commits"];
-const DOC_CHECK_IDS = ["docs:diagrams-preflight", "spec:check", "repo:lint", "docs:links"];
+const DOC_CHECK_IDS = [
+  "docs:diagrams-preflight",
+  "spec:check",
+  "repo:lint",
+  "docs:links",
+  "test:documents",
+];
 const COMMIT_AND_DOC_IDS = [...COMMIT_CHECK_IDS, ...DOC_CHECK_IDS];
 
 test.each([
@@ -265,7 +278,6 @@ test.each([
   "docs/guides/usage.md",
   "docs/images/architecture.svg",
   "docs/gif/overview.gif",
-  "examples/demo-repo/README.md",
   "packages/report/readme.md",
 ])("a change to %s runs only the commit and document checks and selects no package", (path) => {
   const plan = fastPlan(selectPushPlan(changedInput([path])));
@@ -310,19 +322,46 @@ test("a document in a test data folder inside src selects its package", () => {
   ]);
 });
 
-test.each(["docs/evidence/scanner-comparison.md", "packages/e2e/fixtures/corpus.md"])(
-  "a test input %s outside package src forces full checks",
-  (path) => {
-    expect(fullReason(changedInput([path]))).toContain(path);
-  },
-);
+// The demo corpus is test data: the agw chunking and batch tests and the
+// demo-fixture tests read these files, so editing one is a test input change.
+test.each([
+  "docs/evidence/scanner-comparison.md",
+  "packages/e2e/fixtures/corpus.md",
+  "examples/demo-repo/README.md",
+  "examples/demo-repo/notes/long-mixed-notes.md",
+  "examples/demo-fixes/notes/decision-notes.md",
+])("a test input %s outside package src forces full checks", (path) => {
+  expect(fullReason(changedInput([path]))).toContain(path);
+});
 
 test("a document change adds the document steps of the full set unchanged", () => {
   const plan = fastPlan(selectPushPlan(changedInput(["openspec/specs/repository-checks/spec.md"])));
-  for (const id of DOC_CHECK_IDS) {
+  expect(plan.steps.slice(COMMIT_CHECK_IDS.length)).toEqual([...documentCheckSteps()]);
+  for (const id of ["docs:diagrams-preflight", "spec:check", "repo:lint", "docs:links"]) {
     const full = FULL_CHECK_STEPS.find((step) => step.id === id);
     expect(stepOf(plan, id)).toEqual(full);
   }
+});
+
+test("the document checks run the tests that read documents, folder-wide", () => {
+  const step = documentCheckSteps().find((item) => item.id === "test:documents");
+  // Whole folders instead of a file list: a new test that reads a document
+  // cannot be forgotten in a hand-kept list.
+  expect(step).toMatchObject({
+    command: "pnpm",
+    args: [
+      "exec",
+      "vitest",
+      "run",
+      "--config",
+      "tools/vitest.config.ts",
+      "tools/docs",
+      "tools/release",
+      "tools/repository",
+      "tools/lint/spell.test.ts",
+      "--testTimeout=30000",
+    ],
+  });
 });
 
 test("a source-only change adds no document steps", () => {
@@ -392,6 +431,18 @@ test("the full test step keeps the optional private-list requirement", () => {
     CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS: "1",
   });
   expect(fullCheckSteps(false)).toBe(FULL_CHECK_STEPS);
+});
+
+test("the document tests get the private list, because they hold the stop-list test", () => {
+  const path = "/lists/private names.json";
+  const steps = withPrivateIdentifiers(documentCheckSteps(), true, path);
+  expect(steps.filter((step) => step.env !== undefined).map((step) => step.id)).toEqual([
+    "test:documents",
+  ]);
+  expect(steps.find((step) => step.id === "test:documents")?.env).toEqual({
+    CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS: "1",
+    CODESCAN_PRIVATE_IDENTIFIERS: path,
+  });
 });
 
 test("the full test step forwards an explicit private-list path", () => {

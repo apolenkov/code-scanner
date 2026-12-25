@@ -49,12 +49,16 @@ const TEST_READ_DOCUMENTS: ReadonlySet<string> = new Set([
 ]);
 
 // Folders that hold test data: a document there belongs to a test, not to readers.
+// The demo corpora are inputs of the agw chunking and batch tests and of the
+// demo-fixture tests, so a document inside one is a test input, never a document.
 const TEST_DATA_FOLDERS: ReadonlySet<string> = new Set([
   "fixtures",
   "__fixtures__",
   "testdata",
   "snapshots",
   "__snapshots__",
+  "demo-repo",
+  "demo-fixes",
 ]);
 
 const isDocumentOrImage = (path: string): boolean =>

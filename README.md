@@ -84,10 +84,11 @@ report directory; keep reports where access suits their content.
   changed packages and their dependents, and look
   for secrets in new commits since `origin/main`; documents and images never
   select packages, and a push that changes documents or images additionally runs
-  `spec:check`, `repo:lint`, the offline link check and the quick diagram check.
-  Pushes to `main`, a missing `origin/main`, and any changed path outside
-  package `src/**` that is neither a document nor an image (configuration,
-  lockfile, hooks, tools, CI) fall back to the push set with a printed reason: every
+  `spec:check`, `repo:lint`, the offline link check, the quick diagram check and
+  the tests that read documents. Pushes to `main`, a missing `origin/main`, and
+  any changed path outside package `src/**` that is neither a document nor an
+  image (configuration, lockfile, hooks, tools, CI) or is test data (the
+  `examples/` corpora) fall back to the push set with a printed reason: every
   full check except mutation testing, which stays in `pnpm check:full`, and the
   static checks that the hook has already run. Before any push the working tree and index must match `HEAD` for
   tracked files, and no untracked source files may remain in packages; the
