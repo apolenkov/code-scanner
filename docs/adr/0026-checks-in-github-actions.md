@@ -16,6 +16,10 @@ Workflow GitHub Actions запускаются только вручную (`wor
 pull request, push и по расписанию проверки не идут. Действия закреплены по
 полному SHA; это и ручной запуск проверяет тест `tools/repository/workflows.test.ts`.
 
+Уточнение от 25.12.2026: владелец разрешил недельный запуск `codeql.yml` и
+`scorecard.yml` — раз в неделю сам запускается только поиск ошибок и
+уязвимостей. Остальные workflow идут только вручную.
+
 `.github/workflows/ci.yml` на `ubuntu-latest` проверяет Gitleaks дерево коммита и
 всю историю (полный checkout), выполняет `pnpm audit --audit-level high`,
 `format`, `lint`, `ls-lint`, `spell`, `typecheck`, `layers`, `copies`, `spec:check`,

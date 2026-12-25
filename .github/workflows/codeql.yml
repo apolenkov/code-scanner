@@ -1,12 +1,14 @@
-# Manual dispatch only. The job runs in a public repository; a private one skips it.
+# Runs in a public repository; a private copy skips it.
 name: CodeQL
 on:
+  schedule:
+    - cron: "37 3 * * 1"
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   analyze:
-    if: ${{ toJSON(github.event.repository.private) == 'false' }}
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

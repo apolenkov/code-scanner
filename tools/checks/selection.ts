@@ -1,4 +1,4 @@
-import type { CheckStep } from "./steps.ts";
+import { type CheckStep, documentCheckSteps, REPOSITORY_TESTS_STEP } from "./steps.ts";
 import type { WorkspacePackage } from "./workspace.ts";
 
 export interface SelectionInput {
@@ -25,26 +25,74 @@ export type PushPlan = FullPlan | FastPlan;
 
 const MAX_REPORTED_PATHS = 10;
 
+// Outside a package `src`, documents and images cannot change what a package
+// does: they never select a package or its dependents, and their edit adds
+// only the light document checks. Inside a package `src` every path selects
+// its package, see `packagesTouchedBy`.
+const DOC_AND_IMAGE_SUFFIXES = [
+  ".md",
+  ".markdown",
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".svg",
+  ".webp",
+  ".ico",
+] as const;
+
+// Documents outside package `src` that a test reads as data, found by searching
+// the code: the recall comparison parses the evidence table. Such a file is a
+// test input, not a document, so outside `src` it forces the full set. A file
+// inside `src` needs no listing: every path there selects its package already.
+const TEST_READ_DOCUMENTS: ReadonlySet<string> = new Set([
+  "docs/evidence/scanner-comparison.md", // packages/e2e/src/recall/recall-compare-doc.test.ts
+]);
+
+// Folders that hold test data: a document there belongs to a test, not to readers.
+// The demo corpora are inputs of the agw chunking and batch tests and of the
+// demo-fixture tests, so a document inside one is a test input, never a document.
+const TEST_DATA_FOLDERS: ReadonlySet<string> = new Set([
+  "fixtures",
+  "__fixtures__",
+  "testdata",
+  "snapshots",
+  "__snapshots__",
+  "demo-repo",
+  "demo-fixes",
+]);
+
+const isDocumentOrImage = (path: string): boolean =>
+  DOC_AND_IMAGE_SUFFIXES.some((suffix) => path.endsWith(suffix)) &&
+  !TEST_READ_DOCUMENTS.has(path) &&
+  !path.split("/").some((segment) => TEST_DATA_FOLDERS.has(segment));
+
 const isInsidePackageSource = (path: string, packages: readonly WorkspacePackage[]): boolean =>
   packages.some((pkg) => path.startsWith(`${pkg.dir}/src/`));
 
+// Everything that is not a document and lives outside package `src` can change
+// any check: settings, the lockfile, `tools/`, hooks, `.github` and scripts
+// widen the run to the full set, and the printed reason lists the paths.
 const fallbackReasonForFiles = (
   changedFiles: readonly string[],
   packages: readonly WorkspacePackage[],
 ): string | undefined => {
-  const refused = changedFiles.filter((path) => !isInsidePackageSource(path, packages));
+  const refused = changedFiles.filter(
+    (path) => !isDocumentOrImage(path) && !isInsidePackageSource(path, packages),
+  );
   if (refused.length === 0) return undefined;
   const listed = refused.slice(0, MAX_REPORTED_PATHS).join(", ");
   return `changed paths outside package src: ${listed}`;
 };
 
+// Every path inside a package `src` selects the package, documents and images
+// included: a test may read such a file as data, so a new one cannot slip
+// through a fast push without its package tests.
 const packagesTouchedBy = (
   changedFiles: readonly string[],
   packages: readonly WorkspacePackage[],
 ): readonly WorkspacePackage[] =>
-  packages.filter((pkg) =>
-    changedFiles.some((path) => path === pkg.dir || path.startsWith(`${pkg.dir}/`)),
-  );
+  packages.filter((pkg) => changedFiles.some((path) => path.startsWith(`${pkg.dir}/src/`)));
 
 export const directPackagesFor = (
   changedFiles: readonly string[],
@@ -72,6 +120,10 @@ export const affectedPackagesFor = (
   return packages.filter((pkg) => affected.has(pkg.name)).map((pkg) => pkg.name);
 };
 
+// A branch push stays fast while it changes package sources, documents and images
+// only. Main, a missing comparison base, a failed Git read or any other path
+// widen it to the full set; long checks keep their homes in `pnpm check`, `pnpm
+// check:full`, the `main` push set and CI.
 export const fullFallbackReason = (input: SelectionInput): string | undefined => {
   if (input.targetIsMain) return "push targets main";
   if (!input.originMainAvailable) return "origin/main is not available";
@@ -148,6 +200,28 @@ const dependentTestSteps = (
     ];
   });
 
+// A document, image or `openspec/` edit adds the light document checks: the same
+// steps the full set runs, taken from `steps.ts`, so their commands live once.
+// A document inside a package `src` counts too: it selects its package for the
+// tests and `docs:links` crawls it, so both the tests and the document checks run.
+const isDocumentInsidePackageSource = (
+  path: string,
+  packages: readonly WorkspacePackage[],
+): boolean =>
+  DOC_AND_IMAGE_SUFFIXES.some((suffix) => path.endsWith(suffix)) &&
+  isInsidePackageSource(path, packages);
+
+const needsDocumentChecks = (
+  changedFiles: readonly string[],
+  packages: readonly WorkspacePackage[],
+): boolean =>
+  changedFiles.some(
+    (path) =>
+      isDocumentOrImage(path) ||
+      path.startsWith("openspec/") ||
+      isDocumentInsidePackageSource(path, packages),
+  );
+
 export const selectPushPlan = (input: SelectionInput): PushPlan => {
   const reason = fullFallbackReason(input);
   if (reason !== undefined) return { kind: "full", reason };
@@ -164,6 +238,9 @@ export const selectPushPlan = (input: SelectionInput): PushPlan => {
     dependentPackages,
     steps: [
       ...commitSteps(),
+      ...(needsDocumentChecks(input.changedFiles, input.packages) ? documentCheckSteps() : []),
+      // The `tools/repository` gates read the tracked code, so every fast push runs them.
+      REPOSITORY_TESTS_STEP,
       ...directTestSteps(changedOnly),
       ...dependentTestSteps(dependentPackages, input.packages),
     ],
