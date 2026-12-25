@@ -14,7 +14,7 @@ personal data before you publish — over the files of a synthetic repository of
 26 Git-tracked files, looking for secrets, personal names, internal domains
 and confidentiality markers. Then the scan reports 22 masked findings in 13 of
 26 files, among them a credential; after one round of fixes 8 findings remain
-in 5 files and no secret. The last frame says “8 left, no secrets — safe to
+in 5 files and no secret. The last frame says “8 left, no secrets — ready for
 review” and lists the report of every run: index.html, findings.json,
 findings.sarif, findings.db and remediation-plan.md.](docs/gif/overview.gif)
 
