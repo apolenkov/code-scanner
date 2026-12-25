@@ -69,10 +69,10 @@ Pre-push MUST сначала запускать по именам скрипто
 `standards:verify`, `ls-lint`, `format`, `spell`, `copies`, `layers`, `unused`, `typecheck` и
 `lint`. Затем MUST идти `pnpm check:push`: для обычной ветки — секреты и commitlint новых
 коммитов `origin/main..HEAD` и тесты изменённых пакетов через `--changed origin/main`
-с полными тестами зависимых. Документы и картинки пакеты не выбирают; правка
-документов, картинок или `openspec/` добавляет лёгкие проверки документов из
-полного набора (`spec:check`, `repo:lint`, `docs:links`, `docs:diagrams --check`)
-и их тесты: `tools/docs`, `tools/release`, `tools/repository` и
+с полными тестами зависимых. Любой файл в `src` пакета его выбирает. Тесты
+`tools/repository` MUST идти всегда. Правка документов, картинок или
+`openspec/` добавляет проверки (`spec:check`, `repo:lint`, `docs:links`,
+`docs:diagrams --check`) и тесты `tools/docs`, `tools/release`,
 `tools/lint/spell.test.ts`.
 
 #### Scenario: Обычная ветка
