@@ -154,7 +154,7 @@ Keyboard over the finding list (handler on the container, not `document`): `j`/`
 
 After the context loads, the "Found" line MUST show the value itself when the mask window (start +
 end + length N in code points) sits in the finding's line unambiguously: exactly one match across
-the finding's span lines, with line boundaries of a multi-line span accounted for (the search runs
+the finding's span lines. Line boundaries of a multi-line span MUST be respected (the search runs
 line by line, and a match across a newline MUST NOT count). With no match or more than one, the
 mask stays and "exact value not isolated — see the highlighted line" is added.
 
@@ -169,7 +169,7 @@ mask stays and "exact value not isolated — see the highlighted line" is added.
 
 After the context loads, the "Found" line MUST show the value itself when the mask window (start +
 end + length N in code points) sits in the finding's line unambiguously: exactly one match across
-the finding's span lines, with line boundaries of a multi-line span accounted for (the search runs
+the finding's span lines. Line boundaries of a multi-line span MUST be respected (the search runs
 line by line, and a match across a newline MUST NOT count). Short values (mask length ≤ 8 or no
 length) MUST stay fully hidden ("short value, fully hidden").
 

@@ -224,7 +224,7 @@ The check SHALL require: contract recall over labels with `oss` in `expectedBy` 
 no positive found in `oss-baseline.json` is lost; the false-positive set of the form
 `path:line:kind` is a subset of the baseline. The baseline SHALL store, for each positive
 label, a found flag and a false-positive list without excerpts, and SHALL be updated only by
-a run with `RECALL_UPDATE=1`, printing the diff.
+a run with `RECALL_UPDATE=1`, and that run SHALL print the diff.
 
 #### Scenario: C19
 

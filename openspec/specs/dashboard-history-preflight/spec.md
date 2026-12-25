@@ -159,7 +159,7 @@ and a slow stream MUST NOT block the others.
 
 ### Requirement: Cache and timeouts of the stream check
 
-At most one check may be in flight; the result MUST be cached for 5 minutes in process memory;
+There MUST be at most one check in flight; the result MUST be cached for 5 minutes in process memory;
 `check=1&fresh=1` MUST bypass the cache. Timeouts MUST be everywhere: AGW and Pi — hard ones.
 
 #### Scenario: Re-check skips the cache

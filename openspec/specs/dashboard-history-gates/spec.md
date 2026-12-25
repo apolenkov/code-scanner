@@ -239,7 +239,7 @@ below). The initial snapshot and later events MUST use the shared computation.
 
 ### Requirement: Coalescing progress events of the active job
 
-`progress` events of the active job MAY be coalesced: the first event of a window goes out at once, later ones MUST give way to the latest snapshot, and window-driven events MUST stay at least a second apart; the last snapshot MUST arrive before `done`. Three sends skip the interval rule: the initial snapshot on connect, the deferred flush right before `done`, and the newest snapshot after the socket buffer frees.
+`progress` events of the active job MAY be coalesced: the first event of a window MUST go out at once, later ones MUST give way to the latest snapshot, and window-driven events MUST stay at least a second apart; the last snapshot MUST arrive before `done`. Three sends skip the interval rule: the initial snapshot on connect, the deferred flush right before `done`, and the newest snapshot after the socket buffer frees.
 
 #### Scenario: Frequent progress events coalesce, and the last one arrives before done
 
