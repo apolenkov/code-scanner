@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { affectedPackagesFor, directPackagesFor, selectPushPlan } from "./selection.ts";
+import { affectedPackagesFor, directPackagesFor, selectPushPlan } from "../selection.ts";
 import {
   baseInput,
   changedInput,

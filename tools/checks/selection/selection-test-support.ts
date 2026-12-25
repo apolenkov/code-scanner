@@ -1,5 +1,5 @@
-import { type FastPlan, type PushPlan, type SelectionInput, selectPushPlan } from "./selection.ts";
-import type { WorkspacePackage } from "./workspace.ts";
+import { type FastPlan, type PushPlan, type SelectionInput, selectPushPlan } from "../selection.ts";
+import type { WorkspacePackage } from "../workspace.ts";
 
 const CORE = "@codescan/core";
 

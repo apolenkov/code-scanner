@@ -2,15 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { expect, test } from "vitest";
 
-import { selectPushPlan } from "./selection.ts";
-import {
-  changedInput,
-  fastPlan,
-  fullReason,
-  idsOf,
-  REPOSITORY_ID,
-  stepOf,
-} from "./selection-test-support.ts";
+import { selectPushPlan } from "../selection.ts";
 import {
   documentCheckSteps,
   FULL_CHECK_STEPS,
@@ -19,7 +11,15 @@ import {
   REPOSITORY_TESTS_STEP,
   STATIC_CHECK_SCRIPTS,
   withPrivateIdentifiers,
-} from "./steps.ts";
+} from "../steps.ts";
+import {
+  changedInput,
+  fastPlan,
+  fullReason,
+  idsOf,
+  REPOSITORY_ID,
+  stepOf,
+} from "./selection-test-support.ts";
 
 const COMMIT_CHECK_IDS = ["secrets:commits", "commitlint:commits"];
 const DOC_CHECK_IDS = [
@@ -314,7 +314,7 @@ test("without origin/main the full commitlint step checks the last commit", () =
 });
 
 const readRepoText = (name: string): string =>
-  readFileSync(new URL(`../../${name}`, import.meta.url), "utf8");
+  readFileSync(new URL(`../../../${name}`, import.meta.url), "utf8");
 
 test("the lint script runs both ESLint passes and the folder size check", () => {
   const manifest = JSON.parse(readRepoText("package.json")) as {

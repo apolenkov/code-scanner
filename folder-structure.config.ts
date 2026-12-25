@@ -197,6 +197,7 @@ const FOLDERS: string[] = [
   "packages/report/src/writer",
   "tools",
   "tools/checks",
+  "tools/checks/selection",
   "tools/checks/worktree",
   "tools/demo",
   "tools/demo/fixture",
