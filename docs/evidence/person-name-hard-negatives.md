@@ -2,7 +2,7 @@
 
 **Дата замера:** 2026-10-11. **Детектор:** `@codescan/detectors` 0.1.0, код FIO с SHA `cdfbf0a6e25f17275818cb85a68437b9d0c03729`. **Инструменты:** gitleaks 8.30.1, Vitest 5.0.3. **Модель:** нет — использован локальный offline OSS поток.
 
-Проверка запускает настоящий OSS-сканер на синтетическом корпусе `recall-v1`; в него входят gitleaks и in-process FIO. Команда: `GOMAXPROCS=6 CODESCAN_REQUIRE_GITLEAKS=1 pnpm --filter @codescan/e2e exec vitest run src/recall/recall-oss.test.ts --maxWorkers=2`. Тест сверяет контрактный recall, найденные положительные случаи и false positives с baseline; `RECALL_UPDATE` не задавался. Сырые журналы хранятся вне репозитория.
+Проверка запускает настоящий OSS-сканер на синтетическом корпусе `recall-v1`; в него входят gitleaks и in-process FIO. Команда: `GOMAXPROCS=6 pnpm --filter @codescan/e2e exec vitest run src/recall/recall-oss.test.ts --maxWorkers=2`. Тест сверяет контрактный recall, найденные положительные случаи и false positives с baseline; `RECALL_UPDATE` не задавался. Сырые журналы хранятся вне репозитория.
 
 ## Шесть `person-name` срабатываний
 
