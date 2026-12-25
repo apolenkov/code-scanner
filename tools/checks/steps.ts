@@ -31,8 +31,11 @@ const PHASE_BUILD = 3;
 const PHASE_BUILD_CONSUMERS = 4;
 const PHASE_MUTATION = 5;
 
-/** The scripts that lefthook.yml runs by name before `check:push`; that set does not repeat them. */
-export const HOOK_SCRIPTS: readonly string[] = [
+/**
+ * The whole-repository static scripts. They are no part of a fast push, which checks only
+ * the touched parts; the push fallback and `pnpm check:full` run them, and so does CI.
+ */
+export const STATIC_CHECK_SCRIPTS: readonly string[] = [
   "standards:verify",
   "ls-lint",
   "format",
@@ -81,7 +84,7 @@ const FULL_STEPS: readonly CheckStep[] = [
     args: ["audit", "--audit-level", "high"],
     phase: PHASE_INDEPENDENT,
   },
-  ...HOOK_SCRIPTS.map((id) => scriptStep(id)),
+  ...STATIC_CHECK_SCRIPTS.map((id) => scriptStep(id)),
   scriptStep("spec:check"),
   scriptStep("repo:lint"),
   scriptStep(BUILD_STEP, PHASE_BUILD),
@@ -159,6 +162,50 @@ const REPOSITORY_TESTS_ID = "test:repository";
 // Fast plans run their tests in phase 3, after the quick checks of phase 2.
 const FAST_TEST_PHASE = 3;
 
+// Files the ESLint passes understand: the same set as the `lint-guard` glob in
+// `lefthook.yml`. Anything else (documents, images) is never a linter input.
+const CODE_EXTENSION = /\.(?:jsx?|[cm]?[jt]sx?)$/u;
+
+const TYPECHECK_CHANGED_ID = "typecheck:changed";
+
+// A fast push lints only the files the branch changed, through the staged variants of
+// the scripts. The linter writes no repository files, so the steps share phase 3 with
+// the tests. The whole-repository `format`, `spell`, `copies`, `layers` and `unused`
+// belong to `pnpm check:full` and CI, like the other whole-repository static checks.
+export const lintChangedSteps = (existingChangedFiles: readonly string[]): readonly CheckStep[] => {
+  const codeFiles = existingChangedFiles.filter((path) => CODE_EXTENSION.test(path));
+  if (codeFiles.length === 0) return [];
+  return [
+    {
+      id: "lint:changed",
+      command: "pnpm",
+      args: ["lint:staged", ...codeFiles],
+      phase: FAST_TEST_PHASE,
+    },
+    {
+      id: "lint-guard:changed",
+      command: "pnpm",
+      args: ["lint:guard:staged", ...codeFiles],
+      phase: FAST_TEST_PHASE,
+    },
+  ];
+};
+
+// The types of the packages the branch touched and of their dependents, the same
+// `origin/main` scope the tests use; the whole-repository `typecheck` belongs to
+// `pnpm check:full`. With no package selected the branch changed no code, so the
+// step is left out and no filter ever matches nothing.
+export const typecheckChangedSteps = (affectedCount: number): readonly CheckStep[] =>
+  affectedCount === 0
+    ? []
+    : [
+        {
+          id: TYPECHECK_CHANGED_ID,
+          command: "pnpm",
+          args: ["typecheck:changed"],
+          phase: FAST_TEST_PHASE,
+        },
+      ];
 // The gates in `tools/repository` (the stop-list, the internal ids and the
 // core boundary) read the tracked code, so any code edit can break them and
 // every fast plan runs this folder. The full set runs the same tests inside
@@ -207,16 +254,25 @@ export const withPrivateIdentifiers = (
   );
 };
 
-// Mutation testing takes minutes, so it runs only in `check:full`, which every merge requires.
-const OUTSIDE_PUSH_STEPS = new Set(["mutation", ...HOOK_SCRIPTS]);
-// Later steps read the build output, so the build runs alone.
+// Mutation testing takes minutes, so it runs only in `check:full`, which every merge
+// requires. The whole-repository static scripts used to run in the pre-push hook before
+// `check:push`; now they belong to this set, so the fallback push keeps the full cover.
+const OUTSIDE_PUSH_STEPS = new Set(["mutation"]);
+// Later steps read the build output, so the build runs alone; the static checks, which
+// read the sources and the documents, wait for it in the last read-only phase and share
+// the pool with the tests. `docs:diagrams` is the only step that writes repository
+// documents, so it runs alone after everything that reads them.
+const PUSH_MAIN_PHASE = 3;
+// `docs:diagrams` rewrites the documents that the phase-3 readers scan, so it waits for
+// them in its own last phase.
+const PUSH_DOCS_PHASE = 4;
 const PUSH_EARLY_PHASES = new Map([
   [DIAGRAMS_PREFLIGHT, 1],
   ["secrets:full", 1],
   [COMMITS_STEP, 1],
   [BUILD_STEP, 2],
+  ["docs:diagrams", PUSH_DOCS_PHASE],
 ]);
-const PUSH_MAIN_PHASE = 3;
 
 const forPush = (step: CheckStep): CheckStep => ({
   ...step,

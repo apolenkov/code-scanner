@@ -18,9 +18,16 @@ pre-commit:
       run: pnpm run lint:guard:staged {staged_files}
     - name: ls-lint
       run: pnpm run ls-lint
-    # Only the packages with changes and the packages that depend on them.
+    # Only the packages with changes and the packages that depend on them; `--parallel`
+    # starts their tscs together, and every package writes its own build info file.
     - name: typecheck
       run: pnpm run typecheck:staged
+    # The root and the tools build infos are two other files, so both type checks run in
+    # the same parallel group instead of waiting behind the package types.
+    - name: typecheck-root
+      run: pnpm run typecheck:root
+    - name: typecheck-tools
+      run: pnpm run typecheck:tools
     - name: spell
       glob: "*.{ts,tsx,cts,mts,js,mjs,cjs,md}"
       # Exception (spell): README.ru.md is Russian prose; cspell checks English words
@@ -33,48 +40,17 @@ commit-msg:
     - name: commitlint
       run: pnpm exec commitlint --edit {1}
 pre-push:
-  # The static checks run as one parallel group, then the check job runs after the group is
-  # done: the build of the check job never rewrites folders that these checks read, and the
-  # first failing job stops the push.
-  piped: true
+  # One job runs the whole push: `pnpm check:push` checks a normal branch over the touched
+  # parts (secrets and commitlint of the new commits, the types of the touched packages and
+  # their dependents, the linter over the changed files, the tests) and runs every
+  # `check:full` step but mutation with a fallback reason. The whole-repository static
+  # checks (standards, ls-lint, format, spell, copies, layers, unused, full typecheck and
+  # lint) live in that fallback set and in `pnpm check:full`, not in this hook: the first
+  # failing step stops the push either way.
   jobs:
-    - name: static
-      group:
-        parallel: true
-        jobs:
-          # The mandatory scripts of standards/checks.json by name; tools/checks/steps.ts has
-          # the same list.
-          # A constant file keeps each job enabled when lefthook sees no push files (an empty
-          # commit, a branch that is not checked out); the command ignores it.
-          - name: standards
-            files: echo lefthook.yml
-            run: ": {files} && node --run standards:verify"
-          - name: ls-lint
-            files: echo lefthook.yml
-            run: ": {files} && node --run ls-lint"
-          - name: format
-            files: echo lefthook.yml
-            run: ": {files} && node --run format"
-          - name: spell
-            files: echo lefthook.yml
-            run: ": {files} && node --run spell"
-          - name: copies
-            files: echo lefthook.yml
-            run: ": {files} && node --run copies"
-          - name: layers
-            files: echo lefthook.yml
-            run: ": {files} && node --run layers"
-          - name: unused
-            files: echo lefthook.yml
-            run: ": {files} && node --run unused"
-          - name: typecheck
-            files: echo lefthook.yml
-            run: ": {files} && node --run typecheck"
-          - name: lint
-            files: echo lefthook.yml
-            run: ": {files} && node --run lint"
-    # Secrets, commit messages, the build and the tests.
     - name: check
+      # A constant file keeps the job enabled when lefthook sees no push files (an empty
+      # commit, a branch that is not checked out); the command ignores it.
       files: "echo lefthook.yml"
       use_stdin: true
       run: |

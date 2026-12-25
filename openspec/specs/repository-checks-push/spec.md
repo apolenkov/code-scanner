@@ -9,22 +9,32 @@ cases that run the full set instead.
 
 ### Requirement: Fast set on a branch push
 
-Pre-push MUST first start the repository-wide static checks by script name: `standards:verify`,
-`ls-lint`, `format`, `spell`, `copies`, `layers`, `unused`, `typecheck` and `lint`. Then
-`pnpm check:push` MUST run: for a normal branch — secrets and commitlint of the new commits
-`origin/main..HEAD`, and the tests of the changed packages through `--changed origin/main` with
-the full tests of the dependents. Any file inside a package `src` selects that package.
+Pre-push MUST run `pnpm check:push` and nothing else before it. For a normal branch
+`check:push` MUST run: secrets and commitlint of the new commits, the types of the
+changed packages and their dependents, the linter for the changed files, and the tests
+of the changed packages through `--changed origin/main` with the full tests of the
+dependents. Any file inside a package `src` selects that package; the repository-wide
+static checks belong to the push fallback and `pnpm check:full`.
 
 #### Scenario: A normal branch
 
 - **WHEN** a branch changes `packages/report/src/report.ts` and is pushed to `refs/heads/topic`
-- **THEN** the repository static checks, the tests of `@codescan/report` and of the packages
-  depending on it, the secret search and commitlint of the new commits run
+- **THEN** the types, the linter over that file with both ESLint passes, the tests of
+  `@codescan/report` and of the
+  packages depending on it, the secret search and commitlint of the new commits run, and
+  the repository-wide `standards:verify`, `ls-lint`, `format`, `spell`, `copies`,
+  `layers`, `unused`, the whole `typecheck` and the whole `lint` do not run
+
+#### Scenario: A branch deletes a file
+
+- **WHEN** a branch deletes a file inside a package `src` and is pushed to a normal branch
+- **THEN** the linter takes only the changed files that still exist, and the types and the
+  tests of that package still run
 
 #### Scenario: A type error in a dependent package
 
 - **WHEN** a core edit breaks the types of a dependent package
-- **THEN** the push stops at the `typecheck` step
+- **THEN** the push stops at the `typecheck:changed` step
 
 ### Requirement: Repository and document checks on a branch push
 
@@ -35,7 +45,7 @@ and the tests of `tools/docs`, `tools/release` and `tools/lint/spell.test.ts`.
 #### Scenario: Documents only
 
 - **WHEN** a branch changes only Markdown, images and README and is pushed to a normal branch
-- **THEN** after the static checks, the secrets and commitlint of the new commits,
+- **THEN** the secrets and commitlint of the new commits,
   `spec:check`, `repo:lint`, `docs:links`, `docs:diagrams --check` and the document tests run, and
   the package tests do not run
 

@@ -102,7 +102,8 @@ choice explained by a comment in the code; a clean clone without `origin/main` M
 
 The pushed commit MUST match the checked `HEAD`; annotated tags MUST be dereferenced to a commit,
 otherwise pre-push MUST stop the push. On a push of only branch deletions `check:push` MUST finish
-successfully without its checks. The hook runs the static checks before `check:push` on any push.
+successfully without its checks. On any push the hook runs `check:push` and nothing else
+before it.
 An empty file list and an empty stdin MUST NOT disable the hook, and stdin MUST be read without
 waiting.
 
@@ -134,14 +135,13 @@ build, the CLI smoke, tests with coverage, mutation, links, diagrams and scale-s
 ### Requirement: Full set on a pre-push fallback
 
 For `main`, a missing `origin/main` and other fallback reasons, pre-push MUST run every
-`pnpm check:full` check except mutation. The static checks MUST run once: the hook itself starts
-them, and `check:push` does not repeat them.
+`pnpm check:full` check except mutation. The static checks run once, inside `check:push`
+itself, in the same parallel pool as the other steps.
 
 #### Scenario: Fallback to the full set
 
 - **WHEN** pre-push received a fallback reason from `tools/checks/selection.ts`
-- **THEN** after the static checks the remaining steps of `pnpm check:full` run in three phases,
-  except mutation
+- **THEN** all steps of `pnpm check:full` except mutation run in parallel, each in its phase
 
 ### Requirement: License and GitHub files
 

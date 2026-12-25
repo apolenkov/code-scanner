@@ -73,11 +73,12 @@ earlier are not signed; installation is in `ONBOARDING.md`.
 - commit-msg — commitlint (`commitlint.config.ts`): Conventional Commits (plus
   `merge:` and `Merge branch …`), a scope from the list, a title up to 100
   characters;
-- pre-push — the repository's static checks by script name (`standards:verify`,
-  `ls-lint`, `format`, `spell`, `copies`, `layers`, `unused`, `typecheck`, `lint`),
-  then `pnpm check:push`. A normal branch checks secrets and commitlint for the new
-  commits `origin/main..HEAD`, the tests of the touched packages and their dependents,
-  and the whole `tools/repository` folder (`stop-list`, `internal-ids`,
+- pre-push — `pnpm check:push`, and nothing else. A normal branch checks secrets and
+  commitlint for the new commits `origin/main..HEAD`, the types of the touched packages
+  and of the packages that depend on them (`typecheck:changed`), the linter over the
+  files
+  the branch changed (both ESLint passes), the tests of the touched packages and their
+  dependents, and the whole `tools/repository` folder (`stop-list`, `internal-ids`,
   `core-boundary`): its tests read the tracked code and so run on every fast push.
   Tests of changed packages run through `--changed
 origin/main`; tests and helpers that open files directly run whenever the package
@@ -96,13 +97,15 @@ path outside the packages' `src/**` that is neither a document nor an image
 image that a test reads, or that lies in a test data folder (`fixtures`, `testdata`,
 snapshots, the `examples/demo-repo` and `examples/demo-fixes` corpora), is not a
 document: outside the packages' `src/**` it gives the full set, inside it selects its
-package. The push set is the full set's steps in parallel, without mutation and without the
-static checks the hook has already run. Mutation is checked by `pnpm check:full`
-(`--full`), which is required before a merge. Before a push, the tree and the index
+package. The push set is the full set's steps in parallel, without mutation: the
+whole-repository static checks (`standards:verify`, `ls-lint`, `format`, `spell`,
+`copies`, `layers`, `unused`, the whole `typecheck` and `lint`) are steps of this set
+and not of the hook itself. The full set of checks stays one separate command,
+`pnpm check:full`, and it stays required before a merge. Before a push, the tree and the index
 must match `HEAD` for tracked files, and packages must have no untracked sources;
 otherwise the hook stops with a list. Without `origin/main`, commitlint checks the
 last commit. The commit being pushed must match `HEAD` (tags are dereferenced); a
-deletion-only push runs only the static checks. There are no skips via `CI` or agent
+deletion-only push runs no checks. There are no skips via `CI` or agent
 variables.
 
 The hooks install into the shared git directory and work in every working tree
