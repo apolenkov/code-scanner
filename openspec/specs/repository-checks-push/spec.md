@@ -23,7 +23,7 @@ static checks belong to the push fallback and `pnpm check:full`.
   `@codescan/report` and of the
   packages depending on it, the secret search and commitlint of the new commits run, and
   the repository-wide `standards:verify`, `ls-lint`, `format`, `spell`, `copies`,
-  `layers`, `unused`, the whole `typecheck` and the whole `lint` do not run
+  `unused`, the whole `typecheck` and the whole `lint` do not run
 
 #### Scenario: A branch deletes a file
 
@@ -35,6 +35,24 @@ static checks belong to the push fallback and `pnpm check:full`.
 
 - **WHEN** a core edit breaks the types of a dependent package
 - **THEN** the push stops at the `typecheck:changed` step
+
+### Requirement: Whole-tree checks for a touched package
+
+A fast branch push that touches a package MUST also run `typecheck:tools` and `layers`.
+`tools` has no package of its own and imports the package sources, and the dependency
+rules span the tree, so a type check scoped to the packages misses both; a commit made
+outside the pre-commit hook (a rebase, a merge) must not break them unnoticed.
+
+#### Scenario: A package edit breaks `tools` or a layer boundary
+
+- **WHEN** a package edit breaks the types of `tools` or a package dependency rule, and the
+  commit was created outside the pre-commit hook
+- **THEN** the push stops at the `typecheck:tools` or the `layers` step
+
+#### Scenario: A documents-only branch
+
+- **WHEN** a branch changes only documents and images
+- **THEN** neither `typecheck:tools` nor `layers` runs, because no package was touched
 
 ### Requirement: Repository and document checks on a branch push
 

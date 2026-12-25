@@ -132,6 +132,18 @@ build, the CLI smoke, tests with coverage, mutation, links, diagrams and scale-s
   links, diagrams, online lychee and scale-smoke run; without the diagrams browser the run stops
   at the first step
 
+### Requirement: A quiet phase for the measured scale-smoke
+
+The measured scale-smoke MUST run in a phase that holds no other step, after the build
+consumers, so its throughput budget measures the scanner and not the load of the shared
+runner pool.
+
+#### Scenario: Scale-smoke shares no phase
+
+- **WHEN** the full set or the push set runs
+- **THEN** scale-smoke starts only after the earlier phases finish, and no other step runs
+  beside it
+
 ### Requirement: Full set on a pre-push fallback
 
 For `main`, a missing `origin/main` and other fallback reasons, pre-push MUST run every

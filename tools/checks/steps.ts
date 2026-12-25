@@ -20,20 +20,25 @@ const BUILD_STEP = "build";
 const CI_TESTS_STEP = "test:ci";
 const DIAGRAMS_PREFLIGHT = "docs:diagrams-preflight";
 const COMMITS_STEP = "commitlint:commits";
+const LAYERS_STEP = "layers";
+const SCALE_SMOKE_STEP = "e2e:scale-smoke";
 
 // Full-set phases. Independent steps share one phase so the runner pool starts them together.
 // The build runs alone after the checks that read the sources and before the steps that consume
-// `dist/`; diagram regeneration waits for the checks that read the documents; mutation of the
-// package sources runs alone last, so no test or type check can observe a mutated file.
+// `dist/`; the measured scale-smoke runs alone after the build consumers, because its budget is
+// a throughput measurement and must not share the pool with the tests; mutation of the package
+// sources runs alone last, so no test or type check can observe a mutated file.
 const PHASE_PREFLIGHT = 1;
 const PHASE_INDEPENDENT = 2;
 const PHASE_BUILD = 3;
 const PHASE_BUILD_CONSUMERS = 4;
-const PHASE_MUTATION = 5;
+const PHASE_SCALE_SMOKE = 5;
+const PHASE_MUTATION = 6;
 
 /**
- * The whole-repository static scripts. They are no part of a fast push, which checks only
- * the touched parts; the push fallback and `pnpm check:full` run them, and so does CI.
+ * The whole-repository static scripts. The push fallback and `pnpm check:full` run all of
+ * them; a fast push runs only `layers` from this list, and only with a touched package,
+ * see `typeAndLayerSteps`.
  */
 export const STATIC_CHECK_SCRIPTS: readonly string[] = [
   "standards:verify",
@@ -41,7 +46,7 @@ export const STATIC_CHECK_SCRIPTS: readonly string[] = [
   "format",
   "spell",
   "copies",
-  "layers",
+  LAYERS_STEP,
   "unused",
   "typecheck",
   "lint",
@@ -110,10 +115,10 @@ const FULL_STEPS: readonly CheckStep[] = [
     phase: PHASE_INDEPENDENT,
   },
   {
-    id: "e2e:scale-smoke",
+    id: SCALE_SMOKE_STEP,
     command: "pnpm",
     args: ["--filter", "@codescan/e2e", "scale-smoke"],
-    phase: PHASE_BUILD_CONSUMERS,
+    phase: PHASE_SCALE_SMOKE,
   },
 ];
 
@@ -166,12 +171,26 @@ const FAST_TEST_PHASE = 3;
 // `lefthook.yml`. Anything else (documents, images) is never a linter input.
 const CODE_EXTENSION = /\.(?:jsx?|[cm]?[jt]sx?)$/u;
 
+// The types of the packages the branch touched and of their dependents, the same
+// `origin/main` scope the tests use; the whole-repository `typecheck` belongs to
+// `pnpm check:full`. A touched package also runs the two whole-tree steps whose net a
+// scoped type check cannot see: `typecheck:tools`, because `tools` has no package of its
+// own and the demo runtime imports the package sources directly, and `layers`, because
+// the dependency rules span the tree. Without them a commit made outside the pre-commit
+// hook (a rebase, a merge) could break `tools` or a package boundary unnoticed until the
+// full set. With no package selected the branch changed no code, so the steps are left
+// out and no filter ever matches nothing.
 const TYPECHECK_CHANGED_ID = "typecheck:changed";
+const PACKAGE_EDIT_STEPS = [TYPECHECK_CHANGED_ID, "typecheck:tools", LAYERS_STEP] as const;
+
+export const typeAndLayerSteps = (affectedCount: number): readonly CheckStep[] =>
+  affectedCount === 0 ? [] : PACKAGE_EDIT_STEPS.map((id) => scriptStep(id, FAST_TEST_PHASE));
 
 // A fast push lints only the files the branch changed, through the staged variants of
 // the scripts. The linter writes no repository files, so the steps share phase 3 with
-// the tests. The whole-repository `format`, `spell`, `copies`, `layers` and `unused`
-// belong to `pnpm check:full` and CI, like the other whole-repository static checks.
+// the tests. The whole-repository `format`, `spell`, `copies` and `unused` belong to
+// the push fallback and `pnpm check:full`, like the other whole-repository static
+// checks; `layers` is the one exception, see `typeAndLayerSteps`.
 export const lintChangedSteps = (existingChangedFiles: readonly string[]): readonly CheckStep[] => {
   const codeFiles = existingChangedFiles.filter((path) => CODE_EXTENSION.test(path));
   if (codeFiles.length === 0) return [];
@@ -191,21 +210,6 @@ export const lintChangedSteps = (existingChangedFiles: readonly string[]): reado
   ];
 };
 
-// The types of the packages the branch touched and of their dependents, the same
-// `origin/main` scope the tests use; the whole-repository `typecheck` belongs to
-// `pnpm check:full`. With no package selected the branch changed no code, so the
-// step is left out and no filter ever matches nothing.
-export const typecheckChangedSteps = (affectedCount: number): readonly CheckStep[] =>
-  affectedCount === 0
-    ? []
-    : [
-        {
-          id: TYPECHECK_CHANGED_ID,
-          command: "pnpm",
-          args: ["typecheck:changed"],
-          phase: FAST_TEST_PHASE,
-        },
-      ];
 // The gates in `tools/repository` (the stop-list, the internal ids and the
 // core boundary) read the tracked code, so any code edit can break them and
 // every fast plan runs this folder. The full set runs the same tests inside
@@ -260,17 +264,19 @@ export const withPrivateIdentifiers = (
 const OUTSIDE_PUSH_STEPS = new Set(["mutation"]);
 // Later steps read the build output, so the build runs alone; the static checks, which
 // read the sources and the documents, wait for it in the last read-only phase and share
-// the pool with the tests. `docs:diagrams` is the only step that writes repository
-// documents, so it runs alone after everything that reads them.
+// the pool with the tests. The two steps that must not share that pool take phases of
+// their own: the measured scale-smoke, so the budget measures the scanner and not the
+// load of the tests, and `docs:diagrams`, which rewrites the documents that the earlier
+// readers scan and so waits for all of them.
 const PUSH_MAIN_PHASE = 3;
-// `docs:diagrams` rewrites the documents that the phase-3 readers scan, so it waits for
-// them in its own last phase.
-const PUSH_DOCS_PHASE = 4;
+const PUSH_SCALE_PHASE = 4;
+const PUSH_DOCS_PHASE = 5;
 const PUSH_EARLY_PHASES = new Map([
   [DIAGRAMS_PREFLIGHT, 1],
   ["secrets:full", 1],
   [COMMITS_STEP, 1],
   [BUILD_STEP, 2],
+  [SCALE_SMOKE_STEP, PUSH_SCALE_PHASE],
   ["docs:diagrams", PUSH_DOCS_PHASE],
 ]);
 

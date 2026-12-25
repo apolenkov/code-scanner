@@ -20,6 +20,8 @@ test("a leaf package change runs the commit checks, the repository gates and the
     "commitlint:commits",
     REPOSITORY_ID,
     "typecheck:changed",
+    "typecheck:tools",
+    "layers",
     "lint:changed",
     "lint-guard:changed",
     "test:changed:@codescan/report",
@@ -51,6 +53,30 @@ test("a fast push typechecks the touched packages and lints only the changed fil
     args: ["lint:guard:staged", "packages/report/src/json/report-writer.ts"],
     phase: 3,
   });
+});
+
+// `tools` imports the package sources and the layer rules span the tree, so a
+// touched package runs both whole-tree steps in the fast plan too.
+test("a fast push with a touched package also checks the tools types and the layers", () => {
+  const plan = fastPlan(selectPushPlan(changedInput(["packages/core/src/index.ts"])));
+  expect(stepOf(plan, "typecheck:tools")).toEqual({
+    id: "typecheck:tools",
+    command: "pnpm",
+    args: ["typecheck:tools"],
+    phase: 3,
+  });
+  expect(stepOf(plan, "layers")).toEqual({
+    id: "layers",
+    command: "pnpm",
+    args: ["layers"],
+    phase: 3,
+  });
+});
+
+test("a documents-only fast push runs neither the tools types nor the layers", () => {
+  const plan = fastPlan(selectPushPlan(changedInput(["docs/guide.md"])));
+  expect(stepOf(plan, "typecheck:tools")).toBeUndefined();
+  expect(stepOf(plan, "layers")).toBeUndefined();
 });
 
 test("deleted and non-code changed files stay out of the linter steps", () => {

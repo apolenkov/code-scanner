@@ -95,6 +95,8 @@ test("documents mixed with a source change still scope tests to that package", (
     ...COMMIT_AND_DOC_IDS,
     REPOSITORY_ID,
     "typecheck:changed",
+    "typecheck:tools",
+    "layers",
     "lint:changed",
     "lint-guard:changed",
     "test:changed:@codescan/report",
@@ -117,6 +119,8 @@ test.each([
     ...COMMIT_AND_DOC_IDS,
     REPOSITORY_ID,
     "typecheck:changed",
+    "typecheck:tools",
+    "layers",
     "test:changed:@codescan/detectors",
     "test:dependents:@codescan/cli",
   ]);
@@ -131,6 +135,8 @@ test("a document in a test data folder inside src selects its package and adds d
     ...COMMIT_AND_DOC_IDS,
     REPOSITORY_ID,
     "typecheck:changed",
+    "typecheck:tools",
+    "layers",
     "test:changed:@codescan/report",
     "test:dependents:@codescan/cli",
   ]);
@@ -208,6 +214,8 @@ test("a source-only change adds no document steps and still runs the repository 
     ...COMMIT_CHECK_IDS,
     REPOSITORY_ID,
     "typecheck:changed",
+    "typecheck:tools",
+    "layers",
     "lint:changed",
     "lint-guard:changed",
     "test:changed:@codescan/report",
@@ -263,9 +271,10 @@ test("full steps retain every previous check, independent ones sharing a phase",
     "e2e:scale-smoke",
   ]);
   // Phases in the id order above: preflight alone, read-only steps share phase 2, the build runs
-  // alone in phase 3, `dist/` and document consumers share phase 4, mutation runs alone last.
+  // alone in phase 3, `dist/` and document consumers share phase 4, the measured scale-smoke
+  // runs alone in phase 5 on a quiet pool, mutation runs alone last in phase 6.
   expect(FULL_CHECK_STEPS.map((step) => step.phase)).toEqual([
-    1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 4, 4, 5, 2, 4, 2, 4,
+    1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 4, 4, 6, 2, 4, 2, 5,
   ]);
 });
 

@@ -286,6 +286,8 @@ const FAST_STEP_IDS = [
   "commitlint:commits",
   "test:repository",
   "typecheck:changed",
+  "typecheck:tools",
+  "layers",
   "test:changed:@codescan/report",
   "test:files:@codescan/report",
   "test:dependents:@codescan/cli",
@@ -308,10 +310,10 @@ describe("check:push fast branch plan", { timeout: 30_000 }, () => {
       const ids = run.captured[0]?.map((step) => step.id);
       // The edited file is TypeScript, so the two linter steps join the plan after the types.
       expect(ids).toEqual([
-        ...FAST_STEP_IDS.slice(0, 4),
+        ...FAST_STEP_IDS.slice(0, 6),
         "lint:changed",
         "lint-guard:changed",
-        ...FAST_STEP_IDS.slice(4),
+        ...FAST_STEP_IDS.slice(6),
       ]);
       expect(log).toHaveBeenCalledWith(expect.stringContaining("fast branch checks"));
     } finally {

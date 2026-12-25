@@ -31,7 +31,7 @@ const runGate = async (files: Record<string, string>): Promise<string[]> => {
 
 /**
  * Saved copies of the former Russian files with their real origin/main bytes
- * (`git show origin/main:<path>`, 25.12.2025). Kept here instead of read through
+ * (`git show origin/main:<path>`, 25.12.2026). Kept here instead of read through
  * git, so every run checks the gate against the real content: on a fresh clone
  * without origin/main the old version could only skip, and a skip proves nothing.
  */

@@ -62,6 +62,11 @@ const config: KnipConfig = {
     "packages/history": {
       project: PACKAGE_PROJECT,
     },
+    // The opt-in suites config is passed as `--config` inside the package scripts, and
+    // the scripts are no input to the production graph, so it is a declared entry.
+    "packages/e2e": {
+      entry: [PACKAGE_ENTRY, "vitest.live.config.ts!"],
+    },
     "packages/report": {
       project: PACKAGE_PROJECT,
     },
