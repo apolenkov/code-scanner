@@ -83,8 +83,9 @@ report directory; keep reports where access suits their content.
   (formatting, both ESLint passes, types, layers, copies, unused code, spelling and
   file names) and then `pnpm check:push`. Branch pushes run the tests of the
   changed packages and their dependents, and look
-  for secrets in new commits since `origin/main`; documents and images never
-  select packages, and a push that changes documents or images additionally runs
+  for secrets in new commits since `origin/main`; a document or an image
+  selects a package only inside its `src`. The `tools/repository` tests run on every
+  push, and a push that changes documents or images additionally runs
   `spec:check`, `repo:lint`, the offline link check, the quick diagram check and
   the tests that read documents. Pushes to `main`, a missing `origin/main`, and
   any changed path outside package `src/**` that is neither a document nor an
