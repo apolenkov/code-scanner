@@ -44,6 +44,10 @@ export const detectorSharedZones = [
   },
 ];
 
+/** Core layer folders: the single source for the layer paths used here and in boundaries.ts. */
+export const coreDomainDir = "packages/core/src/domain";
+export const coreApplicationDir = "packages/core/src/application";
+
 // Onion boundary for packages/core: domain is innermost (no I/O, no node
 // builtins, no other layers or packages), application orchestrates through
 // ports (no fs/child_process/http — I/O lives in infrastructure/), and
@@ -53,14 +57,14 @@ export const detectorSharedZones = [
 // cannot see.
 export const domainZones = [
   {
-    target: "packages/core/src/domain",
+    target: coreDomainDir,
     from: "packages",
     except: ["core/src/domain"],
     message:
       "domain/ is innermost: it may import only within domain/ — never application/, infrastructure/, or another package (module-import-boundaries).",
   },
   {
-    target: "packages/core/src/domain",
+    target: coreDomainDir,
     from: "apps",
     message: "domain/ must not import application code from apps/ (module-import-boundaries).",
   },
@@ -68,27 +72,42 @@ export const domainZones = [
 
 // CLI layout: the dashboard server in apps/cli/src/ui sits on top of the scan
 // and history code, so central/ and pi/ never reach back into it.
-export const cliZones = [
-  {
-    target: ["apps/cli/src/central", "apps/cli/src/pi"],
-    from: "apps/cli/src/ui",
-    message:
-      "central/ and pi/ must not import the dashboard server in ui/ (module-import-boundaries).",
-  },
-];
+const cliUiZone = {
+  target: ["apps/cli/src/central", "apps/cli/src/pi"],
+  from: "apps/cli/src/ui",
+  message:
+    "central/ and pi/ must not import the dashboard server in ui/ (module-import-boundaries).",
+};
+export const cliZones = [cliUiZone];
 
-export const applicationZones = [
+// Integration contour: the named CLI tests drive dashboard-backed flows, so
+// they may import ui/ — production files of central/ and pi/ still may not.
+// `except` resolves against `from`, so "../ui" denotes the ui/ folder itself.
+export const cliIntegrationZones = [{ ...cliUiZone, except: ["../ui"] }];
+
+const applicationPackagesZone = {
+  target: coreApplicationDir,
+  from: "packages",
+  except: ["core/src/domain", "core/src/application"],
+  message:
+    "application/ consumes domain/ and its own files only — infrastructure/ adapters and sibling packages depend on this layer, not vice versa (module-import-boundaries).",
+};
+const applicationAppsZone = {
+  target: coreApplicationDir,
+  from: "apps",
+  message:
+    "application/ must not import composition-root code from apps/ (module-import-boundaries).",
+};
+export const applicationZones = [applicationPackagesZone, applicationAppsZone];
+
+// Integration contour: the named test/fixture files wire the layer to its
+// real adapters and stay under the same onion — the only added allowance is
+// the package facade src/index.ts. infrastructure/, sibling packages and
+// apps/ remain forbidden for them.
+export const applicationIntegrationZones = [
   {
-    target: "packages/core/src/application",
-    from: "packages",
-    except: ["core/src/domain", "core/src/application"],
-    message:
-      "application/ consumes domain/ and its own files only — infrastructure/ adapters and sibling packages depend on this layer, not vice versa (module-import-boundaries).",
+    ...applicationPackagesZone,
+    except: [...applicationPackagesZone.except, "core/src/index.ts"],
   },
-  {
-    target: "packages/core/src/application",
-    from: "apps",
-    message:
-      "application/ must not import composition-root code from apps/ (module-import-boundaries).",
-  },
+  applicationAppsZone,
 ];
