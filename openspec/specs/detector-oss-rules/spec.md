@@ -26,16 +26,16 @@ the private copy as text decoded to UTF-8 — the same text the other streams ge
 
 #### Scenario: A cp1251 file with a secrecy marking
 
-- GIVEN the tracked file `sql/pkg.pkb` in cp1251, whose third line is a Russian
-  comment meaning "for official use only"
+- GIVEN the tracked file `sql/pkg.pkb` in cp1251, whose third line is the Russian
+  comment `Для служебного пользования` ("for official use only")
 - WHEN a scan with the `oss` stream
 - THEN the result has a `confidentiality-marker` finding with the rule
   `corp-confidentiality-marker`, the path `sql/pkg.pkb` and `startLine: 3`.
 
 #### Scenario: A UTF-8 file is checked as before
 
-- GIVEN a tracked file in UTF-8 with BOM and CRLF line breaks, carrying a Russian word
-  meaning "confidential" on line 2 and a key on line 4
+- GIVEN a tracked file in UTF-8 with BOM and CRLF line breaks, carrying the Russian
+  marker `конфиденциально` ("confidential") on line 2 and a key on line 4
 - WHEN a scan with the `oss` stream
 - THEN the `confidentiality-marker` (`startLine: 2`) and
   `credential-secret` (`startLine: 4`) findings are present, as before the change.
@@ -63,15 +63,16 @@ original bytes: gitleaks stays the only stream that checks such files.
 ### Requirement: Generating Corp-TOML from the config
 
 Corp-TOML MUST be generated from the run config: `extend.useDefault` plus `[[rules]]` for
-internal-domain (domains from `--domains-file`, seed: northwind.example, contoso.example,
-fabrikam.example) and confidentiality-marker (the Russian words for "trade secret" and
-"confidential", "internal use only", "do not distribute", …). In the private copy only the
-file name MAY change (content, modes and file-system checks stay as before): gitleaks picks
-the unpacker and applies the allowlist by name.
+internal-domain (seed domains plus those from `--domains-file`) and confidentiality-marker
+(`коммерческая тайна` ("trade secret"), `конфиденциально` ("confidential"), "internal use
+only", "do not distribute", …). In the private copy only the file name MAY change
+(content, modes and file-system checks stay as before): gitleaks picks the unpacker and
+applies the allowlist by name.
 
 #### Scenario: Corp-TOML rules come from the run config
 
-- GIVEN internal domains (`--domains-file`) and confidentiality markers are set
+- GIVEN internal domains (`--domains-file`) over the seed (northwind.example,
+  contoso.example, fabrikam.example) and confidentiality markers are set
 - WHEN the `oss` stream builds the gitleaks config
 - THEN it has `useDefault = true` and one rule for the domains and one for the markers; an
   empty list creates no rule for it.

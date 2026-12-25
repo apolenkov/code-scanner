@@ -148,7 +148,7 @@ MUST NOT be allowed.
 
 #### Scenario: A repeated name
 
-- GIVEN `Ivanov` appears 5 times; AGW replaced 2 occurrences
+- GIVEN `Иванов` ("Ivanov") appears 5 times; AGW replaced 2 occurrences
 - WHEN positioning runs
 - THEN the findings get the line ranges of the correct occurrences, or they are attributed
   to the whole file with low confidence.

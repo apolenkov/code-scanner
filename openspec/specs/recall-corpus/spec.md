@@ -246,9 +246,9 @@ a run with `RECALL_UPDATE=1`, and the diff SHALL be printed.
 #### Scenario: C22
 
 - **WHEN** the check passes on the current corpus
-- **THEN** the baseline records the `confidentiality-marker` hit on the corpus phrase that
-  states, in Russian, that something is not a trade secret, and six `person-name` hits on
-  place names, street names and company names
+- **THEN** the baseline records the `confidentiality-marker` hit on the corpus phrase
+  `не является коммерческой тайной` ("it is not a trade secret"), and six `person-name`
+  hits on place names, street names and company names
 
 ### Requirement: Gitleaks
 

@@ -40,7 +40,8 @@ own rules, and person names (FIO) are checked by a separate regex task.
 
 #### Scenario: A cp1251 file with a person name
 
-- GIVEN a tracked file in cp1251 containing a Cyrillic person name (e.g., "Ivanov I. I." in Cyrillic)
+- GIVEN a tracked file in cp1251 containing the Cyrillic person name `Иванов И. И.`
+  ("Ivanov I. I.")
 - WHEN scan
 - THEN the file is decoded to UTF-8, and a `person-name` finding appears in the
   result.
@@ -60,8 +61,8 @@ first: every stream, gitleaks included, gets the same content for all paths of t
 
 #### Scenario: A duplicate in cp1251 and UTF-8
 
-- GIVEN `a/notes.sql` in cp1251 and `b/notes.sql` in UTF-8 share one text carrying a
-  Russian trade-secret marking
+- GIVEN `a/notes.sql` in cp1251 and `b/notes.sql` in UTF-8 share one text carrying the
+  trade-secret marking `Коммерческая тайна` ("trade secret")
 - WHEN a scan with the `oss` stream
 - THEN one `confidentiality-marker` finding with
   `paths:["a/notes.sql","b/notes.sql"]`, regardless of path order in the

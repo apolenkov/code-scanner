@@ -175,7 +175,7 @@ length) MUST stay fully hidden ("short value, fully hidden").
 
 #### Scenario: An unambiguous value appears in the Found line
 
-- GIVEN a low finding with the mask `Ba…V. [13]` and a loaded window where the
+- GIVEN a low finding with the mask `Ба…В. [13]` and a loaded window where the
   finding's line contains the mask window exactly once in code points
 - WHEN the window is loaded
 - THEN the "Found" line shows the value itself in `<code>` instead of the mask,

@@ -60,10 +60,11 @@ or entering foreign trees. Outside TMPDIR it MUST NOT read, count, or delete any
 ### Requirement: Commit checks on staged files
 
 Pre-commit MUST run `gitleaks git --pre-commit --staged`, `prettier --check`, both ESLint passes
-and `cspell` only over the staged changes, and `ls-lint` over all file names. Types MUST be
-checked only in the packages the edit touches, in the packages depending on them and in the
-repository tools. The full `typecheck` MUST NOT run in pre-commit: it runs on a branch push.
-`commit-msg` MUST run commitlint on the commit message.
+and `cspell` over staged changes only, and `ls-lint` over all file names. Types MUST be checked
+only in the touched packages, their dependents and `tools`. The full `typecheck` MUST NOT run in
+pre-commit: a package edit runs `typecheck:changed` and `typecheck:tools`, the full `typecheck`
+belongs to the full set (spec repository-checks-push). `commit-msg` MUST run commitlint on the
+message.
 
 #### Scenario: Committing changed files
 

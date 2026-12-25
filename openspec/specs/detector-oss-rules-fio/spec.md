@@ -11,9 +11,9 @@ It is split out of `detector-oss-rules`; the shared domain requirements live the
 ### Requirement: Person-name checking by regular expressions
 
 In the `oss` stream the `person-name` check MUST run by regular expressions in a
-`worker_threads` pool. The patterns look for "Surname F. P." (surname with first-name and
-patronymic initials), "F. P. Surname" and
-"Name Surname" in the Cyrillic nominative case. A match on a pattern alone gets
+`worker_threads` pool. The patterns look for `Фамилия И. О.` ("Surname F. P.": surname
+with first-name and patronymic initials), `И. О. Фамилия` ("F. P. Surname") and
+`Имя Фамилия` ("Name Surname") in the Cyrillic nominative case. A match on a pattern alone gets
 `confidence:"low"`; a match with the list from `--names-file` gets `confidence:"high"`. A
 list of frequent words that are not names MUST be applied.
 

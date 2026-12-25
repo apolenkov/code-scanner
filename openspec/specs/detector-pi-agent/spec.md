@@ -151,8 +151,8 @@ key `piBatch: false` (spec cli-contract-config).
 ### Requirement: One Pi call per SHA group
 
 Per SHA group of identical content, exactly one Pi call MUST run (a per-file call or one
-share of one batch call) or, for an over-window group (the requirement "Group whose token
-estimate exceeds the limit"), exactly one call per window, and the result applies to all
+share of one batch call) or, for an over-window group (the requirement "Windows for files
+exceeding context"), exactly one call per window, and the result applies to all
 paths of the group. Old `triage` mode requests (`--pi-mode`, `piMode` in configuration, a
 dashboard setting) MUST be rejected with an explicit "removed" error (spec cli-contract).
 

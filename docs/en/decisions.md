@@ -1,9 +1,9 @@
 # Architecture decisions
 
-Source: the Russian decision records in [docs/adr](../adr/README.md). Each record
-states the context, the decision, the alternatives and the consequences, and many
-carry the measurements behind them. This page gives one entry per record. The
-Russian text is normative.
+Source: the decision records in [docs/adr](../adr/README.md). Each record states
+the context, the decision, the alternatives and the consequences, and many carry
+the measurements behind them. This page gives one entry per record. The records
+themselves are normative.
 
 The records fall into four groups:
 

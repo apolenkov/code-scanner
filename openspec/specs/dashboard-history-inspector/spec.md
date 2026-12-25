@@ -131,7 +131,7 @@ live area.
 
 #### Scenario: The card never reveals the value
 
-- GIVEN a finding with the mask `ma…er [12]` on line 12
+- GIVEN a finding with the mask `Во…рь [12]` on line 12
 - WHEN the file inspector is open
 - THEN the mask, "12 characters", Why, and Do are visible; the raw secret
   is absent from the DOM and from the `/findings` answer for the synthetic secret.

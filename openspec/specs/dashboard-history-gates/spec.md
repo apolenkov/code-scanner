@@ -44,8 +44,8 @@ deduplicated by the `stream:state` key); the progress bar MUST have an `aria-val
 ### Requirement: The Stop scan button in the feed
 
 There MUST be only one `Stop scan` button — in the feed, two-step ("Stop scan? [Stop] [Keep running]")
-with focus on "Keep running". Stream rows MUST be rendered by the Tools panel (the "Tools panel"
-requirement below). The overall bar — NightScale with a "settled" fill: the settled number large,
+with focus on "Keep running". Stream rows MUST be rendered by the Tools panel (the requirement
+"The Tools panel" in spec dashboard-history-preflight). The overall bar — NightScale with a "settled" fill: the settled number large,
 "checked by all" small; the label "settled S of T · checked by all C (unique files)"; ETA hidden
 when a stream has stalled or failed.
 
