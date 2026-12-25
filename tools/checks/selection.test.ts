@@ -15,6 +15,7 @@ import {
   fullCheckSteps,
   HOOK_SCRIPTS,
   pushCheckSteps,
+  REPOSITORY_TESTS_STEP,
   withPrivateIdentifiers,
 } from "./steps.ts";
 import type { WorkspacePackage } from "./workspace.ts";
@@ -92,12 +93,15 @@ const idsOf = (pushPlan: PushPlan): readonly string[] =>
 const stepOf = (pushPlan: PushPlan, id: string) =>
   fastPlan(pushPlan).steps.find((step) => step.id === id);
 
-test("a leaf package change runs the commit checks and the related tests", () => {
+const REPOSITORY_ID = "test:repository";
+
+test("a leaf package change runs the commit checks, the repository gates and the related tests", () => {
   const changedFiles = ["packages/report/src/json/report-writer.ts"];
   const plan = fastPlan(selectPushPlan(changedInput(changedFiles)));
   expect(idsOf(plan)).toEqual([
     "secrets:commits",
     "commitlint:commits",
+    REPOSITORY_ID,
     "test:changed:@codescan/report",
     "test:dependents:@codescan/cli",
   ]);
@@ -279,12 +283,15 @@ test.each([
   "docs/images/architecture.svg",
   "docs/gif/overview.gif",
   "packages/report/readme.md",
-])("a change to %s runs only the commit and document checks and selects no package", (path) => {
-  const plan = fastPlan(selectPushPlan(changedInput([path])));
-  expect(idsOf(plan)).toEqual(COMMIT_AND_DOC_IDS);
-  expect(plan.directPackages).toEqual([]);
-  expect(plan.dependentPackages).toEqual([]);
-});
+])(
+  "a change to %s runs the commit, document and repository checks and selects no package",
+  (path) => {
+    const plan = fastPlan(selectPushPlan(changedInput([path])));
+    expect(idsOf(plan)).toEqual([...COMMIT_AND_DOC_IDS, REPOSITORY_ID]);
+    expect(plan.directPackages).toEqual([]);
+    expect(plan.dependentPackages).toEqual([]);
+  },
+);
 
 test("documents mixed with a source change still scope tests to that package", () => {
   const plan = fastPlan(
@@ -293,22 +300,26 @@ test("documents mixed with a source change still scope tests to that package", (
   expect(plan.directPackages).toEqual(["@codescan/report"]);
   expect(plan.steps.map((step) => step.id)).toEqual([
     ...COMMIT_AND_DOC_IDS,
+    REPOSITORY_ID,
     "test:changed:@codescan/report",
     "test:dependents:@codescan/cli",
   ]);
 });
 
-// A document inside `src` is a test input and a document at once: it selects
-// its package for the tests, and `docs:links` crawls it, so the document
-// checks run alongside.
+// Any path inside package `src` selects its package, documents and images
+// included: a test may read such a file as data, like the Pi adapter loading
+// its bundled skill files, and `docs:links` crawls documents anyway, so the
+// tests and the document checks run together.
 test.each([
+  "packages/detectors/src/pi/notes.md",
+  "packages/detectors/src/pi/diagram.svg",
   "packages/detectors/src/pi/code-secret-scan.md",
-  "packages/detectors/src/pi/code-secret-scan-batch.md",
-])("a document a test reads runs the package tests and the document checks", (path) => {
+])("a new document %s inside package src selects its package tests", (path) => {
   const plan = fastPlan(selectPushPlan(changedInput([path])));
   expect(plan.directPackages).toEqual(["@codescan/detectors"]);
   expect(idsOf(plan)).toEqual([
     ...COMMIT_AND_DOC_IDS,
+    REPOSITORY_ID,
     "test:changed:@codescan/detectors",
     "test:dependents:@codescan/cli",
   ]);
@@ -321,6 +332,7 @@ test("a document in a test data folder inside src selects its package and adds d
   expect(plan.directPackages).toEqual(["@codescan/report"]);
   expect(idsOf(plan)).toEqual([
     ...COMMIT_AND_DOC_IDS,
+    REPOSITORY_ID,
     "test:changed:@codescan/report",
     "test:dependents:@codescan/cli",
   ]);
@@ -340,7 +352,9 @@ test.each([
 
 test("a document change adds the document steps of the full set unchanged", () => {
   const plan = fastPlan(selectPushPlan(changedInput(["openspec/specs/repository-checks/spec.md"])));
-  expect(plan.steps.slice(COMMIT_CHECK_IDS.length)).toEqual([...documentCheckSteps()]);
+  const documentSteps = documentCheckSteps();
+  const afterCommits = plan.steps.slice(COMMIT_CHECK_IDS.length);
+  expect(afterCommits.slice(0, documentSteps.length)).toEqual([...documentSteps]);
   for (const id of ["docs:diagrams-preflight", "spec:check", "repo:lint", "docs:links"]) {
     const full = FULL_CHECK_STEPS.find((step) => step.id === id);
     expect(stepOf(plan, id)).toEqual(full);
@@ -361,17 +375,40 @@ test("the document checks run the tests that read documents, folder-wide", () =>
       "tools/vitest.config.ts",
       "tools/docs",
       "tools/release",
-      "tools/repository",
       "tools/lint/spell.test.ts",
       "--testTimeout=30000",
     ],
   });
 });
 
-test("a source-only change adds no document steps", () => {
+test("every fast push runs the repository gates, which read the tracked code", () => {
+  expect(REPOSITORY_TESTS_STEP).toMatchObject({
+    id: REPOSITORY_ID,
+    command: "pnpm",
+    args: [
+      "exec",
+      "vitest",
+      "run",
+      "--config",
+      "tools/vitest.config.ts",
+      "tools/repository",
+      "--testTimeout=30000",
+    ],
+  });
+  for (const files of [
+    ["packages/report/src/index.ts"],
+    ["README.md"],
+    ["packages/report/src/assets/new.md", "packages/report/src/assets/new.svg"],
+  ]) {
+    expect(idsOf(selectPushPlan(changedInput(files)))).toContain(REPOSITORY_ID);
+  }
+});
+
+test("a source-only change adds no document steps and still runs the repository gates", () => {
   const ids = idsOf(selectPushPlan(changedInput(["packages/report/src/index.ts"])));
   expect(ids).toEqual([
     ...COMMIT_CHECK_IDS,
+    REPOSITORY_ID,
     "test:changed:@codescan/report",
     "test:dependents:@codescan/cli",
   ]);
@@ -437,13 +474,17 @@ test("the full test step keeps the optional private-list requirement", () => {
   expect(fullCheckSteps(false)).toBe(FULL_CHECK_STEPS);
 });
 
-test("the document tests get the private list, because they hold the stop-list test", () => {
+test("the repository tests get the private list, because they hold the stop-list test", () => {
   const path = "/lists/private names.json";
-  const steps = withPrivateIdentifiers(documentCheckSteps(), true, path);
+  const steps = withPrivateIdentifiers(
+    [REPOSITORY_TESTS_STEP, ...documentCheckSteps()],
+    true,
+    path,
+  );
   expect(steps.filter((step) => step.env !== undefined).map((step) => step.id)).toEqual([
-    "test:documents",
+    REPOSITORY_ID,
   ]);
-  expect(steps.find((step) => step.id === "test:documents")?.env).toEqual({
+  expect(steps.find((step) => step.id === REPOSITORY_ID)?.env).toEqual({
     CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS: "1",
     CODESCAN_PRIVATE_IDENTIFIERS: path,
   });

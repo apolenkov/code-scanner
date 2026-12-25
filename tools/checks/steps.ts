@@ -122,19 +122,15 @@ export const FULL_CHECK_STEPS: readonly CheckStep[] = FULL_STEPS;
 const DOCUMENT_CHECK_IDS = new Set([DIAGRAMS_PREFLIGHT, "spec:check", "repo:lint", "docs:links"]);
 
 // Tests that read the repository documents (spec repository-checks): README
-// images, the Mermaid diagram list, the release docs and the gates scanning the
-// tracked tree. A document edit must always run them, so the step takes whole
-// folders holding such tests instead of a file list: a new test inside one is
-// covered without touching this file. Tests of the demo corpus stay out: that
+// images, the Mermaid diagram list and the release docs. A document edit must
+// always run them, so the step takes whole folders holding such tests instead
+// of a file list: a new test inside one is covered without touching this file.
+// The tracked-tree gates live in `tools/repository` and run in every fast
+// plan, see `REPOSITORY_TESTS_STEP`. Tests of the demo corpus stay out: that
 // corpus already forces the full set. In `tools/lint` only `spell` scans
 // tracked prose, the rest tests lint rules on fixtures. The full set runs the
 // same tests inside `test:ci`, so this step belongs to the fast plans only.
-const DOCUMENT_TEST_PATHS = [
-  "tools/docs",
-  "tools/release",
-  "tools/repository",
-  "tools/lint/spell.test.ts",
-];
+const DOCUMENT_TEST_PATHS = ["tools/docs", "tools/release", "tools/lint/spell.test.ts"];
 
 const DOCUMENT_TESTS_ID = "test:documents";
 
@@ -158,6 +154,30 @@ export const documentCheckSteps = (): readonly CheckStep[] => [
   DOCUMENT_TESTS_STEP,
 ];
 
+const REPOSITORY_TESTS_ID = "test:repository";
+
+// Fast plans run their tests in phase 3, after the quick checks of phase 2.
+const FAST_TEST_PHASE = 3;
+
+// The gates in `tools/repository` (the stop-list, the internal ids and the
+// core boundary) read the tracked code, so any code edit can break them and
+// every fast plan runs this folder. The full set runs the same tests inside
+// `test:ci`, so this step belongs to the fast plans only.
+export const REPOSITORY_TESTS_STEP: CheckStep = {
+  id: REPOSITORY_TESTS_ID,
+  command: "pnpm",
+  args: [
+    "exec",
+    "vitest",
+    "run",
+    "--config",
+    "tools/vitest.config.ts",
+    "tools/repository",
+    "--testTimeout=30000",
+  ],
+  phase: FAST_TEST_PHASE,
+};
+
 const withOriginMainRange = (
   steps: readonly CheckStep[],
   originMainAvailable: boolean,
@@ -168,8 +188,8 @@ const withOriginMainRange = (
         step.id === COMMITS_STEP ? { ...step, args: COMMITLINT_WITHOUT_ORIGIN_MAIN_ARGS } : step,
       );
 
-// Both steps run the stop-list test, which compares the tree with the private names.
-const PRIVATE_IDENTIFIER_STEPS = new Set([CI_TESTS_STEP, DOCUMENT_TESTS_ID]);
+// These steps run the stop-list test, which compares the tree with the private names.
+const PRIVATE_IDENTIFIER_STEPS = new Set([CI_TESTS_STEP, REPOSITORY_TESTS_ID]);
 
 export const withPrivateIdentifiers = (
   steps: readonly CheckStep[],

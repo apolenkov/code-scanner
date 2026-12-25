@@ -1,4 +1,4 @@
-import { type CheckStep, documentCheckSteps } from "./steps.ts";
+import { type CheckStep, documentCheckSteps, REPOSITORY_TESTS_STEP } from "./steps.ts";
 import type { WorkspacePackage } from "./workspace.ts";
 
 export interface SelectionInput {
@@ -25,8 +25,10 @@ export type PushPlan = FullPlan | FastPlan;
 
 const MAX_REPORTED_PATHS = 10;
 
-// Documents and images cannot change what a package does: they never select a
-// package or its dependents, and their edit adds only the light document checks.
+// Outside a package `src`, documents and images cannot change what a package
+// does: they never select a package or its dependents, and their edit adds
+// only the light document checks. Inside a package `src` every path selects
+// its package, see `packagesTouchedBy`.
 const DOC_AND_IMAGE_SUFFIXES = [
   ".md",
   ".markdown",
@@ -39,13 +41,12 @@ const DOC_AND_IMAGE_SUFFIXES = [
   ".ico",
 ] as const;
 
-// Documents a test reads as data, found by searching the code: the recall
-// comparison parses the evidence table, and the Pi detector loads its bundled
-// skill files and asserts their frontmatter. Such a file is a test input.
+// Documents outside package `src` that a test reads as data, found by searching
+// the code: the recall comparison parses the evidence table. Such a file is a
+// test input, not a document, so outside `src` it forces the full set. A file
+// inside `src` needs no listing: every path there selects its package already.
 const TEST_READ_DOCUMENTS: ReadonlySet<string> = new Set([
   "docs/evidence/scanner-comparison.md", // packages/e2e/src/recall/recall-compare-doc.test.ts
-  "packages/detectors/src/pi/code-secret-scan.md", // packages/detectors/src/pi/pi.adapter.test.ts
-  "packages/detectors/src/pi/code-secret-scan-batch.md",
 ]);
 
 // Folders that hold test data: a document there belongs to a test, not to readers.
@@ -84,13 +85,14 @@ const fallbackReasonForFiles = (
   return `changed paths outside package src: ${listed}`;
 };
 
+// Every path inside a package `src` selects the package, documents and images
+// included: a test may read such a file as data, so a new one cannot slip
+// through a fast push without its package tests.
 const packagesTouchedBy = (
   changedFiles: readonly string[],
   packages: readonly WorkspacePackage[],
-): readonly WorkspacePackage[] => {
-  const files = changedFiles.filter((path) => !isDocumentOrImage(path));
-  return packages.filter((pkg) => files.some((path) => path.startsWith(`${pkg.dir}/src/`)));
-};
+): readonly WorkspacePackage[] =>
+  packages.filter((pkg) => changedFiles.some((path) => path.startsWith(`${pkg.dir}/src/`)));
 
 export const directPackagesFor = (
   changedFiles: readonly string[],
@@ -237,6 +239,8 @@ export const selectPushPlan = (input: SelectionInput): PushPlan => {
     steps: [
       ...commitSteps(),
       ...(needsDocumentChecks(input.changedFiles, input.packages) ? documentCheckSteps() : []),
+      // The `tools/repository` gates read the tracked code, so every fast push runs them.
+      REPOSITORY_TESTS_STEP,
       ...directTestSteps(changedOnly),
       ...dependentTestSteps(dependentPackages, input.packages),
     ],

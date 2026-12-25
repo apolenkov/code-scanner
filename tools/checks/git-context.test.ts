@@ -284,6 +284,7 @@ describe("check:push malformed and deletion refs", { timeout: 30_000 }, () => {
 const FAST_STEP_IDS = [
   "secrets:commits",
   "commitlint:commits",
+  "test:repository",
   "test:changed:@codescan/report",
   "test:files:@codescan/report",
   "test:dependents:@codescan/cli",
@@ -344,6 +345,7 @@ describe("check:push documents branch plan", { timeout: 30_000 }, () => {
         expect(run.captured[0]?.map((step) => step.id)).toEqual([
           ...COMMIT_CHECK_IDS,
           ...DOC_CHECK_IDS,
+          "test:repository",
         ]);
         expect(log).toHaveBeenCalledWith(expect.stringContaining("fast branch checks"));
       } finally {
