@@ -150,8 +150,7 @@ describe("every repository workflow supply chain", () => {
   });
 });
 
-// `github.event.repository` is absent on a schedule event, so `toJSON` of it
-// compared to 'false' skips the weekly run: the gate must stay a plain negation.
+// Both scans share one visibility gate; the exact form keeps the two files the same.
 describe("the visibility gate of the scheduled scans", () => {
   it.each([...scanFiles])("%s gates visibility without toJSON", (name) => {
     const text = linesOf(name).join("\n");

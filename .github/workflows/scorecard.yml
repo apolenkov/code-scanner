@@ -1,5 +1,4 @@
-# Runs in a public repository; a private copy skips manual runs only,
-# because a schedule event carries no repository.
+# Runs in a public repository; a private copy skips it.
 name: Scorecard
 on:
   schedule:
