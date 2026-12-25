@@ -8,13 +8,17 @@
 
 ### Requirement: Ручной запуск и закрепление workflow
 
-Каждый workflow в `.github/workflows` SHALL запускаться только по `workflow_dispatch`. Каждое внешнее действие
+Каждый workflow в `.github/workflows` SHALL запускаться только по `workflow_dispatch`; исключение —
+ровно одно недельное расписание в `codeql.yml` и `scorecard.yml`: раз в неделю сам запускается только
+поиск ошибок и уязвимостей. Каждое внешнее действие
 MUST быть закреплено по полному SHA с комментарием версии, checkout MUST NOT сохранять токен в репозитории,
 зависимости MUST ставиться по lock-файлу.
 
 #### Scenario: Правка workflow
 
-- **WHEN** в workflow появляется триггер кроме ручного запуска или действие без полного SHA
+- **WHEN** в workflow появляется триггер кроме ручного запуска, расписание появляется вне `codeql.yml`
+  и `scorecard.yml` или в этих файлах становится не ровно одно недельное расписание, либо действие
+  оказывается без полного SHA
 - **THEN** тест `tools/repository/workflows.test.ts` завершается ошибкой
 
 ### Requirement: Проверки GitHub CI
@@ -47,7 +51,7 @@ CI по ручному запуску (`workflow_dispatch`) SHALL проверя
 
 ### Requirement: CodeQL и Scorecard
 
-CodeQL для JavaScript и TypeScript с набором `security-and-quality` и Scorecard SHALL запускаться по ручному запуску (`workflow_dispatch`) только в публичном репозитории. Действия GitHub SHALL использовать полные SHA.
+CodeQL для JavaScript и TypeScript с набором `security-and-quality` и Scorecard SHALL запускаться по ручному запуску (`workflow_dispatch`) и раз в неделю по расписанию, только в публичном репозитории. Действия GitHub SHALL использовать полные SHA.
 
 #### Scenario: Закрытый репозиторий
 

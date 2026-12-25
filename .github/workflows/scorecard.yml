@@ -1,6 +1,8 @@
-# Manual dispatch only. The job runs in a public repository; a private one skips it.
+# Runs in a public repository; a private one skips it.
 name: Scorecard
 on:
+  schedule:
+    - cron: "47 3 * * 1"
   workflow_dispatch:
 permissions: read-all
 jobs:

@@ -1,6 +1,8 @@
-# Manual dispatch only. The job runs in a public repository; a private one skips it.
+# Runs in a public repository; a private one skips it.
 name: CodeQL
 on:
+  schedule:
+    - cron: "37 3 * * 1"
   workflow_dispatch:
 permissions:
   contents: read

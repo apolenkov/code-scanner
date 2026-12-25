@@ -67,8 +67,8 @@ pnpm cli ui                         # локальный дашборд на 127
 
 ## Как проверяется проект
 
-- Ни один workflow GitHub не запускается сам: запросы на слияние не получают
-  автоматических проверок.
+- Раз в неделю сам запускается только поиск ошибок и уязвимостей; запросы на
+  слияние автоматических проверок не получают.
 - CI по ручному запуску (`gh workflow run ci.yml`) проверяет Gitleaks по
   дереву и всей истории, `pnpm audit`, формат, ESLint с защитой от
   подавлений, имена файлов, орфографию, типы, OpenSpec и гигиену репозитория. Затем идут автономная
@@ -99,10 +99,8 @@ pnpm cli ui                         # локальный дашборд на 127
   локальные и внешние ссылки, диаграммы архитектуры и scale-smoke.
 - Мутационное тестирование (Stryker) идёт в `pnpm check:full` и по ручному
   запуску (`gh workflow run mutation.yml`) в CI.
-- OpenSSF Scorecard (`gh workflow run scorecard.yml`) работает по ручному запуску
-  в публичном репозитории. Workflow CodeQL отключён на GitHub и запускается только
-  после включения (`gh workflow enable codeql.yml`, затем
-  `gh workflow run codeql.yml`).
+- OpenSSF Scorecard и CodeQL работают в публичном репозитории по ручному запуску
+  (`gh workflow run scorecard.yml`) и раз в неделю сами.
 - Требования лежат в [`openspec/specs`](openspec/specs), решения с замерами
   описаны в [24 ADR](docs/adr), модель угроз находится в [SECURITY.md](SECURITY.md).
 

@@ -22,7 +22,8 @@
 
 Изменения направляйте в ветку `main` через запрос на слияние
 (pull request, PR) в `github.com/apolenkov/code-scanner`. CI — GitHub Actions
-(ADR 0026), все workflow запускаются только вручную. `ci.yml`
+(ADR 0026): раз в неделю сам запускается только поиск ошибок и уязвимостей,
+остальные workflow — вручную. `ci.yml`
 (`gh workflow run ci.yml`) проверяет Gitleaks по дереву и всей истории,
 `pnpm audit`, форматирование, линтер, `ls-lint`, `spell`, типы, `layers`, `copies`, `spec:check`,
 `repo:lint`, `docs:links`, сборку, smoke собранного CLI и `test:ci`.

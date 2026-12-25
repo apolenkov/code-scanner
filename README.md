@@ -69,7 +69,8 @@ report directory; keep reports where access suits their content.
 
 ## How the project is checked
 
-- No GitHub workflow starts by itself: pull requests get no automatic checks.
+- Only the bug and vulnerability scan starts by itself once a week; pull
+  requests get no automatic checks.
   The CI runs on manual dispatch (`gh workflow run ci.yml`): Gitleaks over the
   tree and the full history, `pnpm audit`, formatting, ESLint with a guard
   against suppressions, file names, spelling, types, OpenSpec validation, repository lint, offline
@@ -101,10 +102,8 @@ report directory; keep reports where access suits their content.
   the scale smoke test.
 - Mutation testing (Stryker) runs in `pnpm check:full` and in CI on manual
   dispatch (`gh workflow run mutation.yml`).
-- OpenSSF Scorecard (`gh workflow run scorecard.yml`) runs on manual dispatch in
-  the public repository. The CodeQL workflow is disabled on GitHub and runs only
-  after it is enabled (`gh workflow enable codeql.yml`, then
-  `gh workflow run codeql.yml`).
+- OpenSSF Scorecard and CodeQL run in the public repository on manual dispatch
+  (`gh workflow run scorecard.yml`) and once a week on their own.
 - Requirements live in [`openspec/specs`](openspec/specs), decisions with
   their measurements in [24 ADRs](docs/adr), the threat model in
   [SECURITY.md](SECURITY.md).
