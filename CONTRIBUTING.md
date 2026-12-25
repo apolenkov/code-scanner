@@ -92,7 +92,7 @@ origin/main`; tests and helpers that open files directly run whenever the packag
 The push set with a printed reason (a list of up to 10 paths) runs when pushing to
 `main`, when `origin/main` is missing, when the selection fails, and for a changed
 path outside the packages' `src/**` that is neither a document nor an image
-(settings, the lockfile, `tools/`, hooks, root files, CI schemas). A document or
+(settings, the lockfile, `tools/`, hooks, root files, CI workflows). A document or
 image that a test reads, or that lies in a test data folder (`fixtures`, `testdata`,
 snapshots, the `examples/demo-repo` and `examples/demo-fixes` corpora), is not a
 document: outside the packages' `src/**` it gives the full set, inside it selects its
@@ -102,7 +102,7 @@ static checks the hook has already run. Mutation is checked by `pnpm check:full`
 must match `HEAD` for tracked files, and packages must have no untracked sources;
 otherwise the hook stops with a list. Without `origin/main`, commitlint checks the
 last commit. The commit being pushed must match `HEAD` (tags are dereferenced); a
-push of deletions only runs the static checks. There are no skips via `CI` or agent
+deletion-only push runs only the static checks. There are no skips via `CI` or agent
 variables.
 
 The hooks install into the shared git directory and work in every working tree
@@ -154,11 +154,11 @@ types also use static declarations so the package-boundary rule can check them.
   The single local check is `pnpm check`.
 
 - **Code is English only**: identifiers, comments, error messages, tests.
-  Documentation (`docs/`, `openspec/`, root `*.md`) is English too, except
-  `README.md` — the English front door with its Russian copy `README.ru.md` —
-  and the English layer `docs/en/` (checked by `tools/docs/docs-en.ts`). The
-  check is `pnpm lang:check`; domain data (FIO fixtures, marker lists) lives in
-  whitelisted files.
+  Documentation (`docs/`, `openspec/`, root `*.md`) is English too; the only language
+  exception is `README.ru.md`, the Russian copy of the English front door `README.md`
+  (`docs/en/` is a separate English layer checked by `tools/docs/docs-en.ts`). The
+  check is `pnpm lang:check`; domain data (person-name (FIO) fixtures, marker lists)
+  lives in whitelisted files.
 - **Onion architecture** enforced by ESLint boundaries: `core/domain` imports
   nothing outward; `core/application` uses no node builtins — only ports;
   adapters live in `infrastructure`/`detectors`. The layer map is in
@@ -208,7 +208,7 @@ packages/detectors/src`. The command erases all uncommitted edits in that folder
 - By default excerpts are masked in artifacts and history at a single point
   (`normalizeAll`). `--reveal` is opt-in: the report directory may contain open
   text, while the central history keeps metadata without excerpts. New runs do not
-  re-verify model-found items (old `piReviews` feedback is still read); a separate
+  re-verify findings with a model (old `piReviews` feedback is still read); a separate
   "judge" is not part of the contract.
 - `DetectorResult` is a discriminated union (`ok`/`skipped`/`error`); a detector
   never throws outward.

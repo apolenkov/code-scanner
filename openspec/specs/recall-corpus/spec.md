@@ -196,7 +196,7 @@ each stream.
 
 The test `packages/e2e/src/recall/recall-oss.test.ts` SHALL be part of the regular
 `pnpm test` and, without network, run the real `oss` stream (gitleaks `dir` and `git`, the
-FIO pool, synthetic `CORPUS_DOMAINS`) in one process over a corpus written to a temporary
+person-name (FIO) pool, synthetic `CORPUS_DOMAINS`) in one process over a corpus written to a temporary
 directory with `git init` and a commit inside `repo/`. Findings SHALL be matched to labels by
 the rule above.
 

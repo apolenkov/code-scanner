@@ -1,8 +1,9 @@
 # Checks
 
 The scanner gets the file list from Git and passes it to the selected independent
-checks. By default only the local `oss` stream runs (Gitleaks and the FIO rules). The
-external streams `agw`, `pi` and HTTP detectors are attached explicitly through
+checks. By default only the local `oss` stream runs (Gitleaks and the person-name
+(FIO) rules). The external streams `agw`, `pi` and HTTP detectors are attached
+explicitly through
 `--streams` or a trusted `--config` file; without them the scanner prints that the
 external check is off. `--streams` takes the stream identifiers from the first column
 of the table. Gitleaks checks the selected files in one run and attributes findings to
@@ -13,15 +14,15 @@ the matching paths.
 the history will not be found. Check history separately, outside the tool, for
 example `gitleaks git . --redact`; in this repository `pnpm check:push` checks the new
 commits of the branch, and the full set `pnpm check:full` (plus pre-push when pushing
-to `main` and when falling back) scans the `HEAD` tree and the whole history (see
-`lefthook.yml`). A secret found in history: revoke and replace it first, clean the
+to `main` and on fallback to the full set) scans the `HEAD` tree and the whole history
+(see `lefthook.yml`). A secret found in history: revoke and replace it first, clean the
 history after.
 
-| Stream (id) | What it looks for                                       | Text transmission                                               |
-| ----------- | ------------------------------------------------------- | --------------------------------------------------------------- |
-| `agw`       | Entities through the remote AGW API                     | Text chunks go to the address in `AGW_BASE_URL`                 |
-| `pi`        | Secrets through `pi` and the `code-secret-scan` profile | The file text goes to an LLM at the address in the `pi` profile |
-| `oss`       | Gitleaks: keys, domains, markers; local rules: FIO      | Everything stays on the computer                                |
+| Stream (id) | What it looks for                                           | Text transmission                                               |
+| ----------- | ----------------------------------------------------------- | --------------------------------------------------------------- |
+| `agw`       | Entities through the remote AGW API                         | Text chunks go to the address in `AGW_BASE_URL`                 |
+| `pi`        | Secrets through `pi` and the `code-secret-scan` profile     | The file text goes to an LLM at the address in the `pi` profile |
+| `oss`       | Gitleaks: keys, domains, markers; local rules: person names | Everything stays on the computer                                |
 
 The `pi` stream works only in `full` mode: the model reads every eligible file. By
 default small files go in one batched call (several files in a single model call — it

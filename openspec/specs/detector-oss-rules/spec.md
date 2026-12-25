@@ -216,7 +216,7 @@ If in the `oss` stream one engine finished and the other ended with an error, th
 
 #### Scenario: A secret and an FIO deadline in one file
 
-- **GIVEN** Gitleaks found a secret in the file, and the file's FIO task passed its deadline or the worker died
+- **GIVEN** Gitleaks found a secret in the file, and the file's person-name (FIO) task passed its deadline or the worker died
 - **WHEN** scan
 - **THEN** the secret finding is in the report, the file is `error` with the code `oss-fio-timeout` or `oss-fio-worker`, exit code `1`.
 

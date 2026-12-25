@@ -153,7 +153,7 @@ for previous values (ADR 0009).
   central SQLite. `ui/queue/scan-queue.ts` reads shared tickets; `run_lock`
   claims only the FIFO head; the started transition and scan creation commit
   together. A restart keeps pending IDs and their order; terminal parameters
-  are cleared. The cache-write safety marker is recorded in the summary and
+  are cleared. The safe cache-permissions marker is recorded in the summary and
   shown in the scan details.
 - The directory browser `GET /api/fs` is limited to the home directory. The
   `GET /api/scans/:id/planned` listing is read from the frozen

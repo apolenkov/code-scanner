@@ -154,8 +154,8 @@ pnpm cli scan /path/to/repo --streams oss,agw
   binaries and keys of the selected streams only, and prints all problems at once
   (exit 2).
 - By default the report is created next to the repository:
-  `code-scanner-report-<timestamp>/`. It is a sensitive artifact — it is in the
-  `.gitignore` template, never commit it or put it in shared spaces (see
+  `code-scanner-report-<timestamp>/`. It is a sensitive artifact — its pattern is in
+  `.gitignore`; never commit it or put it in shared spaces (see
   `SECURITY.md`). `index.html` opens as a local file; `serve <report-dir>` is an
   optional loopback viewer.
 - `fix-request.md` in the report directory is a ready task for an external fixer
@@ -166,7 +166,7 @@ pnpm cli scan /path/to/repo --streams oss,agw
 
 ## Where the data goes
 
-- `oss` — nowhere: Gitleaks and the FIO rules run locally.
+- `oss` — nowhere: Gitleaks and the person-name (FIO) rules run locally.
 - `agw` — the text goes out in chunks to the external AGW endpoint.
 - `pi` — the file text goes to the configured model through the `pi` CLI; by
   default small files are combined into one batched call (refuse with

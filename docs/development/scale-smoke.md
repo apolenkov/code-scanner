@@ -1,7 +1,7 @@
 # Scale-smoke
 
-A speed measurement of the local checks: Gitleaks and FIO search on a synthetic Git
-repository of 5,000 files. AGW and `pi` do not run; no data goes to external
+A speed measurement of the local checks: Gitleaks and person-name (FIO) search on a
+synthetic Git repository of 5,000 files. AGW and `pi` do not run; no data goes to external
 services. The test files' content is identical on every run.
 
 ## Run
@@ -48,7 +48,7 @@ margin at least ×2. There is no override through environment variables.
 | Scan time (`runScan`, oss) | 7.0 s                      |
 | Speed                      | 717 files/s                |
 | Sampled max process RSS    | 404 MB                     |
-| FIO pool workers           | 4 (`defaultWorkerCount()`) |
+| person-name pool workers   | 4 (`defaultWorkerCount()`) |
 | Environment                | Node v26.9.0, macOS arm64  |
 
 The corpus: 5,000 TypeScript modules of roughly 40 lines in 50 packages. Some files
@@ -75,7 +75,7 @@ keeping only metadata between passes. One run's result:
 | Scan time (`runScan`, oss) | 4.125 s                           |
 | Speed                      | 1,212 files/s                     |
 | Sampled max process RSS    | 296 MB                            |
-| FIO pool workers           | 4 (`defaultWorkerCount()`)        |
+| person-name pool workers   | 4 (`defaultWorkerCount()`)        |
 | Environment                | Node v26.10.0, macOS 26.6.2 arm64 |
 | Gitleaks                   | 8.30.1                            |
 

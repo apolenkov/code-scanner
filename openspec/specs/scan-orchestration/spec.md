@@ -36,7 +36,7 @@ A file MUST first be decoded as UTF-8; if that fails, a cp1251 decode attempt MU
 If both attempts fail, the file gets the outcome `skipped` with reason `encoding`. Binary
 files (a zero byte in the first 8 KiB) get `skipped(binary)`. Files above
 `--max-file-bytes` are skipped by the `agw` and `pi` streams; Gitleaks handles them by its
-own rules, and FIO is checked by a separate regex task.
+own rules, and person names (FIO) are checked by a separate regex task.
 
 #### Scenario: A cp1251 file with a person name
 

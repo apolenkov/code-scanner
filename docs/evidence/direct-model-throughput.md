@@ -35,7 +35,7 @@ setting; here we measure what actually decides scan time: concurrency and
 | Direct model B, off         |         8.4 (8.4–8.6) |       31 312 |         7 734 |       5/100 |             0.97 |     0.00 |              0.70 |
 
 Errors here: an answer without a valid verdict (`direct-verdict-invalid`). In
-the measurement they did not repeat, so for the `off` arms part of the recall
+the measurement they were not retried, so for the `off` arms part of the recall
 drop is explained by them. The "Direct model A, low" arm gave 0/100 errors and
 still recall 0.95 in the warm-up and 0.975 in the fourth run (Pi low: 1.00 in
 all): the verdicts came back, the model just did not mark a sensitive file.
@@ -61,7 +61,7 @@ Pi low, sequential          95.9 s           how earlier measurements ran
 
 Transport (Pi vs direct) at equal `thinking`: −7 % at low, −17 % at off. The
 gains come from concurrency and `thinking`; replacing Pi saves one process per
-call and 518 system-prompt tokens per call and adds almost no time.
+call and 518 system-prompt tokens per call and brings little extra speedup.
 
 ## Gate, re-measured
 

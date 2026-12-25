@@ -1,9 +1,9 @@
 # False `person-name` on synthetic hard-negative cases
 
-**Measurement date:** 2026-10-11. **Detector:** `@codescan/detectors` 0.1.0, FIO code at SHA `cdfbf0a6e25f17275818cb85a68437b9d0c03729`. **Tools:** gitleaks 8.30.1, Vitest 5.0.3. **Model:** none — the local offline OSS stream was used.
+**Measurement date:** 2026-10-11. **Detector:** `@codescan/detectors` 0.1.0, person-name (FIO) code at SHA `cdfbf0a6e25f17275818cb85a68437b9d0c03729`. **Tools:** gitleaks 8.30.1, Vitest 5.0.3. **Model:** none — the local offline OSS stream was used.
 
 The check runs the real OSS scanner over the synthetic `recall-v1` corpus; it
-includes gitleaks and in-process FIO. Command:
+includes gitleaks and in-process person-name checks. Command:
 `GOMAXPROCS=6 CODESCAN_REQUIRE_GITLEAKS=1 pnpm --filter @codescan/e2e exec vitest run src/recall/recall-oss.test.ts --maxWorkers=2`. The test
 compares the contract recall, the found positives and false positives against
 the baseline; `RECALL_UPDATE` was not set. Raw logs are kept outside the

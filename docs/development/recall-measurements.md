@@ -8,7 +8,7 @@ The test `packages/e2e/src/recall/recall-oss.test.ts` is part of the regular
 `pnpm test` and never touches the network. It writes the synthetic labeled corpus
 (the generator `recall-corpus.ts`, seed `recall-v1`) to a temporary directory, runs
 `git init` and a commit in `repo/`, then runs the real `oss` stream (gitleaks `dir`
-and `git`, the FIO pool) in one process through `runScan` with synthetic
+and `git`, the person-name (FIO) pool) in one process through `runScan` with synthetic
 `CORPUS_DOMAINS`. Findings are matched against the labels by `recall-match.ts`, and
 `recall-metrics.ts` computes the metrics. The run takes seconds.
 
@@ -41,7 +41,7 @@ blindly):
   positive `confidentiality-marker`: the marker regex does not understand negation,
   the case is recorded in the baseline;
 - six `person-name` false positives on hard negatives (toponyms, street names,
-  company names): the regex FIO parser cannot tell them from names, this is the
+  company names): the regex person-name parser cannot tell them from names, this is the
   expected boundary of the `oss` stream, and they are recorded in the baseline.
 
 ## Live Pi recall measurement

@@ -108,11 +108,11 @@ report header is a copy of the run's repository in a temporary directory. The sh
 were taken before the summary changed: the current report does not print the lines
 `not selected` and `Gate: off`.
 
-## Report, dashboard and stream reruns
+## Report, dashboard and adding a stream
 
 `scan` writes the full report and adds the scan to the central history. `ui` shows the
-history and the catalog; through it you can start and stop a scan, resume it, rerun a
-stream and export the report. Export from the dashboard by default creates
+history and the catalog; through it you can start and stop a scan, resume it, run an
+additional stream and export the report. Export from the dashboard by default creates
 `code-scanner-report-<id>` next to the target repository and shows the exact path in
 the interface.
 
@@ -127,10 +127,10 @@ resume it — saved groups are not rescanned, but unfinished work may repeat. Be
 lease expires, a dead run is indistinguishable from a live one, so after a crash you
 may need to wait about a minute before resuming becomes available.
 
-A rerun must use the original saved list of tracked files and Git modes. If the working
+An additional run must use the original saved list of tracked files and Git modes. If the working
 tree changed, the dashboard shows the divergence and asks for explicit confirmation;
 new files are not added to the old scan. For old history without a saved list, a safe
-rerun is unavailable. `oss` can run in parts (`fio`, `gitleaks`).
+additional run is unavailable. `oss` can run in parts (`fio`, `gitleaks`).
 
 The dashboard does not replace the report: the central DB serves as the shared history
 between runs, while `findings.db` inside each directory is a portable snapshot of that
@@ -152,13 +152,13 @@ never gives code `0`. For background work you need `setsid` or `tmux`: `nohup` d
 protect (Node resets SIG_IGN for SIGHUP).
 
 A check error: a file could not be read (no permission, I/O error) or a detector
-returned no answer. It also covers an archive nested deeper than two levels inside
-another archive, and a file named by an ERR line in the Gitleaks log: such a file gets
-the `oss-gitleaks-incomplete` error, and if the path cannot be attributed, every
-archive of the run gets it. Such a file goes into the coverage `errors`, and `scan`
-writes their count and error codes to stderr without paths. `--no-fail` does not affect
-code `3`. The old behavior, where check errors do not change the code, is enabled only
-by the `--allow-check-errors` flag. When there are both findings and errors:
+returned no answer. It also covers an archive containing archives nested deeper
+than two levels, and a file named by an ERR line in the Gitleaks log: such a
+file gets the `oss-gitleaks-incomplete` error, and if the path cannot be attributed,
+every archive of the run gets it. Such a file goes into the coverage `errors`, and
+`scan` writes their count and error codes to stderr without paths. `--no-fail` does
+not affect code `3`. The old behavior, where check errors do not change the code, is
+enabled only by the `--allow-check-errors` flag. When there are both findings and errors:
 
 | Flags                                  | Code |
 | -------------------------------------- | ---- |

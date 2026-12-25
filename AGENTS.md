@@ -13,7 +13,7 @@ what cannot be derived from the code lives here.
   check, `ls-lint`, `spell`, `format`, `layers`, `unused`, `copies`, `test`).
   Before "done" also run `spec:check`, `repo:lint` and `build`.
   Before a merge the full set `pnpm check:full` is required (Gitleaks, mutation,
-  coverage, build, schemas, links and scale-smoke); pushing a normal branch runs the
+  coverage, build, diagrams, links and scale-smoke); pushing a normal branch runs the
   static checks and `pnpm check:push`: secrets and commitlint of the new commits and
   the tests of the touched packages with their dependents. Documents and images select
   a package only inside its `src`; the `tools/repository` tests always run, and a
@@ -48,9 +48,9 @@ what cannot be derived from the code lives here.
 - Do not edit `dist/` or generated artifacts by hand; do not roll back someone
   else's changes in the working tree (check `git status` first).
 - Code, comments and documentation (`docs/`, `openspec/`, root `*.md`) are English
-  (`pnpm lang:check`). Exceptions: `README.md` is the English front door and
-  `README.ru.md` its Russian copy; `docs/en/` is the English layer checked by
-  `tools/docs/docs-en.ts`.
+  (`pnpm lang:check`). The only language exception is `README.ru.md`, the Russian copy
+  of the English front door `README.md`; `docs/en/` is a separate English layer checked
+  by `tools/docs/docs-en.ts`.
 
 ## Order of work
 

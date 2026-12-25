@@ -5,8 +5,8 @@ data, so the security requirements for the tool itself are higher than usual.
 
 ## What counts as a vulnerability
 
-- Live secrets or full names leaking into logs, the cache, the central history or
-  a report without `--reveal`. This flag controls report content, not permission to
+- Unmasked secrets or full names leaking into logs, the cache, the central history
+  or a report without `--reveal`. This flag controls report content, not permission to
   send data out.
 - Sending text to a service that was not selected, or to an address other than the
   configured one. The selected AGW and `pi` receive file contents; an additional
@@ -23,7 +23,7 @@ data, so the security requirements for the tool itself are higher than usual.
 ## Boundaries and protections
 
 - [File, archive and history-database read boundaries](docs/security/security-file-boundaries.md)
-- [Dashboard security: catalogs, queue, checks](docs/security/security-dashboard.md)
+- [Dashboard security: directories, queue, checks](docs/security/security-dashboard.md)
 - [Access to findings: suppression, serve, line context](docs/security/security-finding-access.md)
 
 ## Where to report

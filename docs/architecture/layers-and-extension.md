@@ -51,7 +51,7 @@ If an adapter does throw, `guardedScan` turns it into
 detectorVersion}` — **without** id/detectors/severity/paths: the pipeline
 fills those in. `normalizeAll` masks findings before they are written to the
 cache and the regular report. `--reveal` mode deliberately keeps open
-excerpts in the report catalog; the central history does not store them.
+excerpts in the report directory; the central history does not store them.
 
 ## How to add a check
 

@@ -1,9 +1,9 @@
-# Dashboard security: catalogs, queue, checks
+# Dashboard security: directories, queue, checks
 
 The details behind the [SECURITY.md](../../SECURITY.md) policy for managing scans from
 `ui`.
 
-## The catalog browser and the queue in `ui`
+## The directory browser and the queue in `ui`
 
 `GET /api/fs` is limited to the user's canonical home directory and, like finding
 context reads, answers 403 `auth-required` when the server runs without a token

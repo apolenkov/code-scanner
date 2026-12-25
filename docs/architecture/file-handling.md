@@ -35,7 +35,7 @@ runs it with `--max-archive-depth 2`.
   not tested it); archives deeper than 2; non-archive files over 1 MiB with a
   gitleaks-allowlist extension; other zip containers without renaming
   (`.apk`, `.ear`, `.ods`, `.odp` and the like); a damaged or encrypted
-  docx/jar (not a zip) is silently skipped; contents with an unresolved
+  docx/jar (not a zip) is silently skipped; contents with a disallowed
   extension inside an archive.
 - Limit and residual risk: the unpacking run goes under `ulimit -f` — in
   `sh` on Linux (busybox ash, dash) that is 96 MiB per written file (measured

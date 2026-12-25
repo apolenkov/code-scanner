@@ -15,15 +15,15 @@ central history. Readable: the scan list, details, files, findings and SSE
 progress; catalog selection, grouping and filters are reflected in the URL.
 The line-context flow: dashboard → `GET /api/scans/:id/context` →
 `git cat-file blob` of the scan's commit; lines are not stored and live only
-in the `Cache-Control: no-store` response. Both catalogs show a clear signal
-view, provenance, excerpt hidden state and expandable details; sorting is
+in the `Cache-Control: no-store` response. Both catalogs show clear signal
+kinds, provenance, excerpt hidden state and expandable details; sorting is
 stable by severity, path and source. `serve <report-dir>` still only opens a
 static report and does not manage scans.
 
 The directory browser tells a pending listing apart from a full failure: an
 error keeps cancel available and forbids selecting an unconfirmed path. After
-navigating out of a focused list, focus returns to the new listing, to an
-empty list via Backspace-up, or to Cancel on failure; arriving data does not
+navigating from a focused list, focus returns to the new listing, to the empty
+list (with Backspace to go up), or to Cancel on failure; arriving data does not
 interrupt work in a retained control.
 
 The dashboard's desired working loop:
@@ -51,7 +51,7 @@ The dashboard's desired working loop:
    aborts a hung stream on the fly, Retry finishes its tails, Finish skipped
    collects everything skipped; a scan with a skipped stream is not called
    "Completed".
-5. **Export** — assemble a portable report catalog from one scan's history,
+5. **Export** — assemble a portable report directory from one scan's history,
    including `findings.db` and the viewer. Verified `usage.piAttempts` are
    kept in both summaries; arbitrary fields from the source JSON are dropped.
 

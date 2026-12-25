@@ -6,8 +6,8 @@
 
 ## Context
 
-Dashboard stage P3 (design-FINAL, section 5) needs Retry/Skip/Finish buttons
-on the stream checks. The server could not do them: a failed stream demanded a
+Dashboard stage P3 (design-FINAL, section 5) needs Retry/Skip/Finish skipped
+buttons on the stream checks. The server could not do them: a failed stream demanded a
 new scan, a hung one — only the global stop. A parallel implementer writes the
 UI against a fixed contract; this record is the server only.
 
@@ -69,7 +69,7 @@ shared guard.
 `ProgressDto.gates?` and `ApiScanDetail.gates?` are computed by one function
 from `files`/`scan_runs`/`stream_state_json`/the live tracker; `skipped` —
 skipped and the scan is running, `awaiting-finish` — skipped and the scan
-finished, `retrying` — a catch-up is running or its tails are still awaited.
+finished, `retrying` — a catch-up is running or tails are waiting for it.
 The client type is written by the other implementer; `contract-sync.test.ts`
 will reconcile at merge.
 

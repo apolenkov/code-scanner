@@ -112,7 +112,7 @@ and `scan-pipeline` takes the finished result without re-masking; for the
 other streams `scan-pipeline` uses per-stream semaphores. Normalization
 assigns the finding's ID, severity and provenance. By default it masks the
 excerpt before writing to the cache and history and before merging.
-`--reveal` keeps open excerpts in the report catalog and disables the cache;
+`--reveal` keeps open excerpts in the report directory and disables the cache;
 the central history receives metadata only.
 
 ### Level 4 — where processes run

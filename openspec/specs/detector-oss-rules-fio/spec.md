@@ -2,7 +2,8 @@
 
 ## Purpose
 
-This spec describes person-name checking by regular expressions and the FIO task deadline.
+This spec describes person-name (FIO) checking by regular expressions and the
+person-name task deadline.
 It is split out of `detector-oss-rules`; the shared domain requirements live there.
 
 ## Requirements
@@ -37,7 +38,7 @@ does not block the Node.js main event loop.
 
 ### Requirement: FIO task deadline and worker abort
 
-Every FIO task in the pool MUST run under a composite signal: the external run abort ∪ the
+Every person-name task in the pool MUST run under a composite signal: the external run abort ∪ the
 per-task deadline `fioTaskTimeoutMs` (default 30_000 ms). An expired deadline MUST interrupt
 the task — the pool terminates and recreates the worker — and the file MUST get
 `oss-fio-timeout`; the run continues. An external abort during a task MUST give `skipped`
@@ -46,7 +47,7 @@ unusable for later dispatches.
 
 #### Scenario: A stuck FIO task does not hang the run
 
-- GIVEN an FIO task over a file does not finish within `fioTaskTimeoutMs`
+- GIVEN a person-name task over a file does not finish within `fioTaskTimeoutMs`
 - WHEN the deadline expires
 - THEN the file gets an `error` with the code `oss-fio-timeout`, the worker is terminated,
   and later files are processed.
@@ -59,9 +60,9 @@ unusable for later dispatches.
 
 ### Requirement: Hyphenated surnames and scalable FIO positions
 
-The FIO detector SHALL keep hyphenated surnames when matching the roster and SHALL compute finding positions without a full second pass over the line list for each finding. The streaming worker SHALL honor the same contract.
+The person-name detector SHALL keep hyphenated surnames when matching the roster and SHALL compute finding positions without a full second pass over the line list for each finding. The streaming worker SHALL honor the same contract.
 
 #### Scenario: Confirmation and dense text
 
-- **WHEN** the roster holds a hyphenated surname, or the file holds 60 thousand FIO lines within the size limit
+- **WHEN** the roster holds a hyphenated surname, or the file holds 60 thousand person-name lines within the size limit
 - **THEN** the surname is confirmed with high confidence, and the detector finishes within the normal deadline with exact positions

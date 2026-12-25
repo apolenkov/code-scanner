@@ -77,14 +77,14 @@ Part of the [architecture](../architecture/architecture.md): a checklist for rev
   allowlist, and custom detectors' `headersEnv` cannot reference `CODESCAN_*` or
   `CODE_SCANNER_*`). The key and the baseline file are checked before the central
   history opens. A baseline with another key suppresses nothing.
-- The catalog and queue APIs pass the shared Host/Origin/token control; `ui` listens
+- The directory and queue APIs pass the shared Host/Origin/token control; `ui` listens
   on `127.0.0.1` only.
-- The catalog's browser trust root is the canonical `$HOME` from the injected
+- The directory browser's trust root is the canonical `$HOME` from the injected
   `os.homedir()`: the `realpath` of the path and of every component stays inside the
   root at component boundaries; traversal and external links give
   `403 outside-home`. `.ssh`, `.gnupg`, `.aws`, `.code-scanner` are forbidden, also
   through links; `hidden=1` does not lift the ban.
-- The catalog browser returns only names, paths and the `.git` flag — no file content
+- The directory browser returns only names, paths and the `.git` flag — no file content
   or metadata; Git is not run. The limit is 2,000 entries. `planned` reads only the
   manifest, at most 50,000 paths.
 - The queue of new scans is the `queued_scans` table of the central SQLite history
@@ -96,7 +96,7 @@ Part of the [architecture](../architecture/architecture.md): a checklist for rev
 - Queue recovery first weighs the scans row, then a live lease, then parameter
   errors/expired deadlineAt/vanished targets. A stale claim without a scan repeats the
   preparation under the same ID; an existing scan is not restarted automatically.
-  Resume and stream reruns are not queued. Shutdown keeps pending and stops local
+  Resume and adding a stream are not queued. Shutdown keeps pending and stops local
   timers.
 - The UI warning about a skipped cache chmod is a fixed text in stderr and a boolean
   cachePermissionsWarning in the summary/API, without a path or the raw message. The
