@@ -1,15 +1,18 @@
 <!doctype html>
 <!--
-  Source scene for overview.gif (README top animation). Story: what the scan
-  checks -> what it finds -> what fixes change -> which report files you get.
-  All numbers, paths, lines and masked excerpts are the real output of the
-  `pnpm demo:local` scan of the synthetic fixture examples/demo-repo (26
-  files, masked by default); see docs/guides/demo.md.
+  Source scene for overview.gif (README top animation). Story in four beats:
+  why the tool exists (what it catches, in which files) -> what the scan found
+  -> what one round of fixes changes -> the human summary and the report files.
+  Wide 960x540 layout: each beat fills the canvas with two full-height panels,
+  so no frame leaves the bottom half empty. All numbers, paths, lines and
+  masked excerpts are the real output of the `pnpm demo:local` scan of the
+  synthetic fixture examples/demo-repo (26 files, masked by default); see
+  docs/guides/demo.md.
 
   Deterministic: window.seek(k) renders frame k with no animation. Capture
   frames with one browser, one reload per frame (no eval is needed):
     agent-browser open "file://$PWD/docs/gif/scene.html?k=K"   # each K in
-    agent-browser screenshot frame-K.png                       # 0..25
+    agent-browser screenshot frame-K.png                       # 0..20
   Then stitch with ffmpeg (palettegen/paletteuse). Open with ?auto auto-plays,
   for humans reading the file. Layout note: every line of text is its own
   block element, so reformatting this file cannot change the render.
@@ -37,8 +40,8 @@
       }
       html,
       body {
-        width: 360px;
-        height: 600px;
+        width: 960px;
+        height: 540px;
         overflow: hidden;
       }
       body {
@@ -58,11 +61,11 @@
         display: flex;
         align-items: baseline;
         justify-content: space-between;
-        padding: 12px 16px 9px;
+        padding: 12px 28px 9px;
         border-bottom: 2px solid var(--line);
       }
       header .name {
-        font-size: 19px;
+        font-size: 21px;
         font-weight: 800;
       }
       header .name em {
@@ -75,100 +78,144 @@
       }
       main {
         position: relative;
-        height: 535px;
+        height: 478px;
       }
       section {
         position: absolute;
         inset: 0;
-        padding: 16px 16px;
+        padding: 20px 28px 40px;
         display: none;
         flex-direction: column;
-        gap: 10px;
+        gap: 16px;
       }
       section.live {
         display: flex;
       }
       h2 {
-        font-size: 22px;
-        line-height: 1.2;
+        font-size: 40px;
+        line-height: 1.15;
         font-weight: 800;
       }
       h2 .hl {
         color: var(--accent);
       }
-      .show {
-        opacity: 0;
+      .cols {
+        display: flex;
+        gap: 16px;
+        flex: 1;
+        min-height: 0;
       }
-      .show.on {
-        opacity: 1;
-      }
-      .tree {
+      .panel {
         background: var(--panel);
         border: 1px solid var(--line);
-        border-radius: 10px;
-        padding: 12px 14px;
+        border-radius: 12px;
+        padding: 16px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
       }
-      .tree .ln {
-        font-size: 17px;
-        line-height: 1.55;
-        white-space: nowrap;
+      .panel.wide {
+        flex: 1.15;
       }
-      .tree .dir {
-        color: var(--accent);
+      .panel.tall {
+        flex: 1;
       }
-      .tree .note {
+      .panel h3 {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
         color: var(--dim);
       }
-      .tree .small {
+      .ln {
+        font-size: 18px;
+        line-height: 1.65;
+        white-space: nowrap;
+      }
+      .ln .dir {
+        color: var(--accent);
+      }
+      .ln .note {
+        color: var(--dim);
+      }
+      .ln.small {
         font-size: 14px;
       }
       .chips {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 10px;
       }
       .chip {
         border: 1.5px solid var(--accent);
         border-radius: 999px;
-        padding: 5px 12px;
-        font-size: 15px;
+        padding: 7px 16px;
+        font-size: 17px;
         font-weight: 600;
       }
+      .stats {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 12px;
+        flex: 1;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 20px 28px;
+      }
+      .kicker {
+        font-size: 22px;
+        color: var(--dim);
+        font-weight: 700;
+      }
       .bignum {
-        font-size: 44px;
+        font-size: 88px;
         font-weight: 800;
-        line-height: 1.05;
+        line-height: 1;
       }
       .bignum.red {
         color: var(--red);
       }
+      .bignum small {
+        font-size: 34px;
+        font-weight: 800;
+      }
       .sub {
-        font-size: 20px;
+        font-size: 26px;
         color: var(--dim);
-        font-weight: 600;
+        font-weight: 700;
+      }
+      .rowlist {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 12px;
       }
       .row {
-        background: var(--panel);
+        background: #16223a;
         border: 1px solid var(--line);
         border-left: 4px solid var(--red);
         border-radius: 8px;
-        padding: 8px 12px;
+        padding: 10px 14px;
       }
       .row .kind {
-        font-size: 15px;
+        font-size: 16px;
         font-weight: 700;
       }
       .row .loc {
-        font-size: 14px;
+        font-size: 13px;
         color: var(--dim);
         margin-top: 1px;
       }
       .row .mask {
         display: inline-block;
-        margin-top: 4px;
+        margin-top: 5px;
         background: #1d2a42;
         border-radius: 6px;
-        padding: 2px 8px;
+        padding: 2px 9px;
         font-size: 14px;
         color: var(--amber);
       }
@@ -181,19 +228,23 @@
         align-items: center;
         gap: 8px;
         color: var(--green);
-        font-size: 19px;
-        font-weight: 700;
+        font-size: 26px;
+        font-weight: 800;
       }
       .ok::before {
         content: "✓";
-        font-size: 20px;
+        font-size: 26px;
       }
       .files {
         list-style: none;
-        font-size: 17px;
+        font-size: 23px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
       }
       .files li {
-        padding: 6px 12px;
+        padding: 11px 6px;
         border-bottom: 1px solid var(--line);
         white-space: nowrap;
       }
@@ -203,18 +254,23 @@
       }
       .files li span {
         color: var(--dim);
-        font-size: 14px;
+      }
+      .show {
+        opacity: 0;
+      }
+      .show.on {
+        opacity: 1;
       }
       footer {
         position: absolute;
         left: 0;
         right: 0;
         bottom: 0;
-        height: 44px;
+        height: 34px;
         display: flex;
         align-items: center;
         gap: 6px;
-        padding: 0 16px;
+        padding: 0 28px;
       }
       footer i {
         flex: 1;
@@ -234,80 +290,115 @@
     </header>
     <main>
       <section id="b0" data-beat="0">
-        <h2>Checks every file <span class="hl">Git tracks</span></h2>
-        <div class="tree mono show">
-          <div class="ln">
-            <span class="dir">demo-repo/</span> <span class="note">26 files</span>
+        <h2>
+          Finds <span class="hl">secrets</span> and <span class="hl">personal data</span> before you
+          publish
+        </h2>
+        <div class="cols">
+          <div class="panel wide">
+            <h3>Every file Git tracks</h3>
+            <div class="ln mono show now">
+              <span class="dir">demo-repo/</span> <span class="note">26 files</span>
+            </div>
+            <div class="ln mono show now"><span class="dir">src/ config/ data/</span></div>
+            <div class="ln mono show now"><span class="dir">docs/ contracts/</span></div>
+            <div class="ln mono show now"><span class="dir">notes/ public/</span></div>
+            <div class="ln mono note small show now">synthetic fixture, examples/</div>
           </div>
-          <div class="ln"><span class="dir">src/ config/ data/</span></div>
-          <div class="ln"><span class="dir">docs/ contracts/</span></div>
-          <div class="ln"><span class="dir">notes/ public/</span></div>
-          <div class="ln note small">synthetic fixture, examples/</div>
-        </div>
-        <div class="chips">
-          <span class="chip show">secrets</span>
-          <span class="chip show">personal names</span>
-          <span class="chip show">internal domains</span>
-          <span class="chip show">confidentiality markers</span>
+          <div class="panel tall">
+            <h3>Looks for</h3>
+            <div class="chips">
+              <span class="chip show now">secrets</span>
+              <span class="chip show now">personal names</span>
+              <span class="chip show now">internal domains</span>
+              <span class="chip show now">confidentiality markers</span>
+            </div>
+            <div class="fine show now">matched text stays masked by default</div>
+          </div>
         </div>
       </section>
       <section id="b1" data-beat="1">
-        <h2>The scan found</h2>
-        <div class="bignum red show">22 findings</div>
-        <div class="sub show">in 13 of 26 files</div>
-        <div class="row show">
-          <div class="kind">Credential or secret</div>
-          <div class="loc mono">config/auth-example.ts:6</div>
-          <span class="mask mono">gh…r8 [40]</span>
+        <div class="cols">
+          <div class="stats">
+            <div class="kicker show now">The scan found</div>
+            <div class="bignum red show now">22 <small>findings</small></div>
+            <div class="sub show now">in 13 of 26 files</div>
+          </div>
+          <div class="panel tall">
+            <h3>Findings stay masked</h3>
+            <div class="rowlist">
+              <div class="row show now">
+                <div class="kind">Credential or secret</div>
+                <div class="loc mono">config/auth-example.ts:6</div>
+                <span class="mask mono">gh…r8 [40]</span>
+              </div>
+              <div class="row show">
+                <div class="kind">Confidentiality marker</div>
+                <div class="loc mono">contracts/marked-contract.md:3</div>
+                <span class="mask mono">ко…на [18]</span>
+              </div>
+              <div class="row show">
+                <div class="kind">Internal domain</div>
+                <div class="loc mono">README.md:16 · docs/company-guide.md:9</div>
+                <span class="mask mono">in…id [21]</span>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="row show">
-          <div class="kind">Confidentiality marker</div>
-          <div class="loc mono">contracts/marked-contract.md:3</div>
-          <span class="mask mono">Ко…па [18]</span>
-        </div>
-        <div class="row show">
-          <div class="kind">Internal domain</div>
-          <div class="loc mono">README.md:16 · docs/company-guide.md:9</div>
-          <span class="mask mono">in…id [21]</span>
-        </div>
-        <div class="fine show">masking on by default · HTML · JSON · SARIF · SQLite</div>
       </section>
       <section id="b2" data-beat="2">
-        <h2>After one round of fixes</h2>
-        <div class="bignum red show">8 findings</div>
-        <div class="sub show">in 5 of 26 files</div>
-        <div class="ok show">no secret left</div>
-        <div class="row show">
-          <div class="kind">Internal domain</div>
-          <div class="loc mono">docs/company-guide.md:9</div>
-          <span class="mask mono">in…id [21]</span>
+        <div class="cols">
+          <div class="stats">
+            <div class="kicker show now">After one round of fixes</div>
+            <div class="bignum red show now">8 <small>findings</small></div>
+            <div class="sub show">in 5 of 26 files</div>
+            <div class="ok show">no secret left</div>
+          </div>
+          <div class="panel tall">
+            <h3>What stays open</h3>
+            <div class="rowlist">
+              <div class="row show now">
+                <div class="kind">Internal domain</div>
+                <div class="loc mono">docs/company-guide.md:9</div>
+                <span class="mask mono">in…id [21]</span>
+              </div>
+              <div class="fine show">the rest waits in the remediation plan</div>
+            </div>
+            <div class="fine mono show now">before: 22 findings in 13 files · now: 8 in 5</div>
+          </div>
         </div>
-        <div class="fine show">the rest waits in the remediation plan</div>
       </section>
       <section id="b3" data-beat="3">
-        <h2>Every run leaves <span class="hl">one report</span></h2>
-        <ul class="files mono">
-          <li class="show"><b>index.html</b> <span>masked findings</span></li>
-          <li class="show"><b>findings.json</b> <span>+ summary.json</span></li>
-          <li class="show"><b>findings.sarif</b> <span>for CI</span></li>
-          <li class="show"><b>findings.db</b> <span>scan history</span></li>
-          <li class="show"><b>remediation-plan.md</b></li>
-        </ul>
+        <h2><span class="hl">8 left, no secrets</span> — safe to review</h2>
+        <div class="cols">
+          <div class="panel wide">
+            <h3>One report every run</h3>
+            <ul class="files mono">
+              <li class="show now"><b>index.html</b> <span>· masked findings</span></li>
+              <li class="show"><b>findings.json</b> <span>· + summary.json</span></li>
+              <li class="show"><b>findings.sarif</b> <span>· for CI</span></li>
+              <li class="show"><b>findings.db</b> <span>· run snapshot</span></li>
+              <li class="show"><b>remediation-plan.md</b> <span>· the rest, in order</span></li>
+            </ul>
+          </div>
+        </div>
         <div class="fine show">re-run: unchanged files are skipped</div>
       </section>
     </main>
     <footer id="dots"><i></i><i></i><i></i><i></i></footer>
     <script>
-      // Frame schedule: frame index ranges per beat, one new element per
-      // frame after the beat heading appears. Frames 5, 12, 18 and 25 are the
-      // beat-hold frames; ffmpeg gives them the long durations.
+      // Frame schedule: frame index ranges per beat. ".now" elements show on
+      // the beat's first frame; the remaining ".show" elements appear one per
+      // frame after it. The last frame of each beat is the hold frame; ffmpeg
+      // gives it the long duration. Beat 0 shows fully at its first frame: it
+      // answers "why" at once.
       const BEATS = [
-        [0, 5],
-        [6, 12],
-        [13, 18],
-        [19, 25],
+        [0, 2],
+        [3, 8],
+        [9, 13],
+        [14, 20],
       ];
-      const FRAME_COUNT = 26;
+      const FRAME_COUNT = 21;
       const els = (sel) => [...document.querySelectorAll(sel)];
       const marks = els("section").map((s) => ({
         s,
@@ -321,7 +412,15 @@
           const live = k >= b.first && k <= b.last;
           b.s.classList.toggle("live", live);
           const local = k - b.first;
-          b.kids.forEach((el, i) => el.classList.toggle("on", live && local >= i + 1));
+          let step = 0;
+          for (const el of b.kids) {
+            if (el.classList.contains("now")) {
+              el.classList.toggle("on", live);
+              continue;
+            }
+            step += 1;
+            el.classList.toggle("on", live && local >= step);
+          }
         }
         const beat = BEATS.findIndex(([a, z]) => k >= a && k <= z);
         document.getElementById("beatno").textContent = beat + 1 + " / 4";
