@@ -38,7 +38,8 @@ command only as an action to take after the variable is unset.
 ### Requirement: The --check run without rendering and in pre-push
 
 The `--check` flag MUST run only this check without rendering. Pre-push MUST call the check with
-the `--check` flag before the long checks.
+the `--check` flag before the long checks: in the fast path on document edits and in the push
+set.
 
 #### Scenario: check only
 
@@ -133,8 +134,7 @@ condenses.
 `pnpm lang:check` MUST fail on Cyrillic in production code outside the whitelisted detection-domain
 data files and fixtures, and on Russian prose in docs (`*.md` in `docs/`, `openspec/`, `.github/`,
 the root and the `apps/`/`packages/` readmes) except `*.ru.md` copies and `docs/en/` (checked by
-tools/docs/docs-en.ts). The `NOT_TRANSLATED` list in tools/docs/lang-check.ts only shrinks: a
-listed path already English fails the check until removed. `pnpm docs:stale` MUST scan `docs/en/`.
+tools/docs/docs-en.ts). `pnpm docs:stale` MUST scan `docs/en/`.
 
 #### Scenario: Cyrillic in an English document
 

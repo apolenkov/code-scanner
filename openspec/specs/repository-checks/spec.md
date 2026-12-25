@@ -2,214 +2,242 @@
 
 ## Purpose
 
-Спецификация описывает локальные проверки репозитория: безопасный сбор тестов и точные исключения синтетических данных при поиске секретов.
+The specification describes the local repository checks: safe collection of tests, exact
+synthetic-data exclusions in the secret search, hook checks, push selection, private names and
+the front-page documents.
 
 ## Requirements
 
-### Requirement: Исключения при сборе тестов
+### Requirement: Exclusions when collecting tests
 
-Общая конфигурация Vitest MUST сохранять стандартные исключения установленного тестового раннера и дополнительно исключать `dist`.
+The shared Vitest configuration MUST keep the default exclusions of the installed test runner and
+additionally exclude `dist`.
 
-#### Scenario: проверка регрессии
+#### Scenario: regression check
 
-- GIVEN одинаково названные тесты в `src`, `.git`, `node_modules` и `dist`
-- WHEN Vitest собирает набор тестов
-- THEN выполняются только тесты исходников.
+- GIVEN tests with the same names in `src`, `.git`, `node_modules` and `dist`
+- WHEN Vitest collects the test set
+- THEN only the tests of the sources run.
 
-### Requirement: Исключения только для синтетических значений
+### Requirement: Exclusions only for synthetic values
 
-Самопроверка репозитория Gitleaks MUST подавлять только точные синтетические значения в разрешённых фикстурах. Исключения по одному пути, правилу и номеру строки без привязки к значению MUST NOT использоваться. Исторические исключения с SHA коммита допускаются.
+The repository's Gitleaks self-check MUST suppress only exact synthetic values in approved
+fixtures. Exclusions by a single path, rule and line number without a binding to a value MUST NOT
+be used. Historical exclusions with a commit SHA are allowed.
 
-#### Scenario: проверка регрессии
+#### Scenario: regression check
 
-- GIVEN синтетическое значение заменено на другой распознаваемый токен в той же строке
-- WHEN выполняется самопроверка Gitleaks
-- THEN новый токен обнаружен, исходная фикстура не создаёт находку.
+- GIVEN a synthetic value is replaced with another recognizable token in the same line
+- WHEN the Gitleaks self-check runs
+- THEN the new token is detected and the original fixture creates no finding.
 
-### Requirement: Свидетель остатков тестовой песочницы
+### Requirement: Evidence of test sandbox leftovers
 
-E2E MUST дать Vitest TMPDIR (mkdtemp, cs-e2e-run-* в системном tmpdir). Затем искать остатки E2E лишь в TMPDIR и TMPDIR/codescan-test-root-*/tmp. Не идти по ссылкам и чужим деревьям. Вне TMPDIR ничего не читать, не считать и не удалять.
+E2E MUST give Vitest a TMPDIR (mkdtemp, `cs-e2e-run-*` in the system tmpdir). It MUST then look
+for E2E leftovers only in TMPDIR and `TMPDIR/codescan-test-root-*/tmp`, without following links
+or foreign trees. Outside TMPDIR it MUST read, count and delete nothing.
 
-#### Scenario: Остатки
+#### Scenario: Leftovers
 
-- **WHEN** есть остатки E2E
-- **THEN** оставить TMPDIR, вывести его путь и пути остатков, вернуть 1 при успехе Vitest
+- **WHEN** E2E leftovers exist
+- **THEN** keep TMPDIR, print its path and the leftover paths, and return 1 when Vitest succeeded
 
-#### Scenario: Чужой прогон
+#### Scenario: A foreign run
 
-- **WHEN** остатки снаружи
-- **THEN** игнорировать их
+- **WHEN** the leftovers are outside
+- **THEN** ignore them
 
-#### Scenario: Чисто
+#### Scenario: Clean
 
-- **WHEN** остатков нет
-- **THEN** удалить TMPDIR, вернуть код Vitest
+- **WHEN** there are no leftovers
+- **THEN** remove TMPDIR and return the Vitest code
 
-#### Scenario: Сбой
+#### Scenario: Failure
 
-- **WHEN** Vitest вернул не 0
-- **THEN** вернуть тот же код, об остатках сообщить
+- **WHEN** Vitest returned a code other than 0
+- **THEN** return the same code and report the leftovers
 
-### Requirement: Проверки коммита по проиндексированным файлам
+### Requirement: Commit checks on staged files
 
-Pre-commit MUST запускать `gitleaks git --pre-commit --staged`, `prettier --check`, оба прохода ESLint и `cspell`
-только по проиндексированным изменениям, `ls-lint` — по именам всех файлов. Типы MUST проверяться
-только в пакетах, которых касается правка, в зависимых от них и в инструментах репозитория. Полный
-`typecheck` MUST NOT выполняться в pre-commit: он идёт в отправке ветки. `commit-msg` MUST запускать commitlint сообщения коммита.
+Pre-commit MUST run `gitleaks git --pre-commit --staged`, `prettier --check`, both ESLint passes
+and `cspell` only over the staged changes, and `ls-lint` over all file names. Types MUST be
+checked only in the packages the edit touches, in the packages depending on them and in the
+repository tools. The full `typecheck` MUST NOT run in pre-commit: it runs on a branch push.
+`commit-msg` MUST run commitlint on the commit message.
 
-#### Scenario: Коммит изменённых файлов
+#### Scenario: Committing changed files
 
-- **WHEN** в индекс добавлены изменённый TypeScript-файл и Markdown-файл
-- **THEN** pre-commit проверяет только проиндексированные файлы форматом, линтером и
-  орфографией, а типы — в затронутых пакетах, не запускает полный `typecheck`, а `commit-msg` проверяет сообщение commitlint
+- **WHEN** an edited TypeScript file and a Markdown file are added to the index
+- **THEN** pre-commit checks format, lint and spelling on the staged files only, checks types in
+  the affected packages, does not run the full `typecheck`, and `commit-msg` checks the message
+  with commitlint
 
-### Requirement: Чистое дерево перед отправкой
+### Requirement: A clean tree before pushing
 
-`check:push` при отправке MUST до выбора пакетов сверять дерево и индекс с `HEAD` по
-отслеживаемым файлам. Staged/unstaged отличия, ошибка Git и неотслеживаемые исходники в
-пакетах MUST останавливать отправку со списком и советом закоммитить или убрать в stash;
-это правило действует и для полного набора.
+`check:push` MUST, before selecting packages, compare the tree and the index with `HEAD` for
+tracked files. Staged or unstaged differences, a Git error and untracked sources in packages MUST
+stop the push with a list and the advice to commit or stash; the rule also holds for the full set.
 
-#### Scenario: Исправление вне коммита
+#### Scenario: A fix outside a commit
 
-- **WHEN** HEAD падает тестом, а исправление только на диске или в индексе
-- **THEN** pre-push останавливается до проверок и называет файл
+- **WHEN** HEAD fails a test while the fix is only on disk or in the index
+- **THEN** pre-push stops before the checks and names the file
 
-#### Scenario: Неотслеживаемый исходник
+#### Scenario: An untracked source
 
-- **WHEN** в пакете есть неотслеживаемый исходник
-- **THEN** pre-push останавливается и перечисляет его
+- **WHEN** a package has an untracked source
+- **THEN** pre-push stops and lists it
 
-### Requirement: Commitlint без origin/main
+### Requirement: Commitlint without origin/main
 
-Без `origin/main` полный набор MUST запускать commitlint последнего коммита (`--last`) с
-пояснением выбора комментарием в коде; чистый клон без `origin/main` MUST проходить.
+Without `origin/main` the full set MUST run commitlint of the last commit (`--last`), with the
+choice explained by a comment in the code; a clean clone without `origin/main` MUST pass.
 
-#### Scenario: Клон без origin/main
+#### Scenario: A clone without origin/main
 
-- **WHEN** `pnpm check:full` идёт в чистом клоне без `origin/main`
-- **THEN** commitlint проверяет последний коммит и проходит на корректном сообщении
+- **WHEN** `pnpm check:full` runs in a clean clone without `origin/main`
+- **THEN** commitlint checks the last commit and passes on a correct message
 
-### Requirement: Сверка HEAD, удаления и пустой ввод
+### Requirement: HEAD match, deletions and empty input
 
-Отправляемый коммит MUST совпадать с проверенным `HEAD`; аннотированные теги MUST
-разыменовываться до коммита, иначе pre-push MUST остановить отправку. При push только удалений
-веток `check:push` MUST завершаться успешно без своих проверок. Статические проверки хук
-выполняет раньше `check:push` при любой отправке. Пустой список файлов и пустой stdin MUST NOT отключать
-хук, а stdin MUST читаться без ожидания.
+The pushed commit MUST match the checked `HEAD`; annotated tags MUST be dereferenced to a commit,
+otherwise pre-push MUST stop the push. On a push of only branch deletions `check:push` MUST finish
+successfully without its checks. The hook runs the static checks before `check:push` on any push.
+An empty file list and an empty stdin MUST NOT disable the hook, and stdin MUST be read without
+waiting.
 
-#### Scenario: Несовпадение коммита
+#### Scenario: Commit mismatch
 
-- **WHEN** отправляемый коммит отличается от проверенного `HEAD`
-- **THEN** `check:push` завершается ошибкой и не запускает своих проверок
+- **WHEN** the pushed commit differs from the checked `HEAD`
+- **THEN** `check:push` fails and starts none of its checks
 
-#### Scenario: Удаление ветки
+#### Scenario: Branch deletion
 
-- **WHEN** push содержит только удаление ветки
-- **THEN** `check:push` не запускает проверок и завершается успешно
+- **WHEN** a push contains only a branch deletion
+- **THEN** `check:push` starts no checks and finishes successfully
 
-### Requirement: Полный локальный набор перед слиянием
+### Requirement: Full local set before merge
 
-`pnpm check:full` MUST запускать полный локальный набор и быть обязательным перед слиянием.
-Набор MUST сохранять все прежние проверки: браузер диаграмм первым шагом, Gitleaks по дереву
-и истории, commitlint, audit, формат, линтер, типы, `layers`, `copies`, OpenSpec,
-`repo:lint`, сборку, smoke CLI, тесты с покрытием, mutation, ссылки, диаграммы и scale-smoke.
+`pnpm check:full` MUST run the full local set and be required before a merge. The set MUST keep
+all previous checks: the diagrams browser as the first step, Gitleaks over the tree and the
+history, commitlint, audit, format, lint, types, `layers`, `copies`, OpenSpec, `repo:lint`, the
+build, the CLI smoke, tests with coverage, mutation, links, diagrams and scale-smoke.
 
-#### Scenario: Полный набор содержит тяжёлые проверки
+#### Scenario: The full set contains the heavy checks
 
-- **WHEN** выполняется `pnpm check:full`
-- **THEN** запускаются `docs:diagrams --check`, Gitleaks, commitlint, audit, формат,
-  линтер, типы, `layers`, `copies`, OpenSpec, `repo:lint`, сборка, smoke CLI, `test:ci`
-  с Gitleaks, mutation, ссылки, диаграммы, онлайн-lychee и scale-smoke; без браузера
-  диаграмм прогон останавливается первым шагом
+- **WHEN** `pnpm check:full` runs
+- **THEN** `docs:diagrams --check`, Gitleaks, commitlint, audit, format, lint, types, `layers`,
+  `copies`, OpenSpec, `repo:lint`, the build, the CLI smoke, `test:ci` with Gitleaks, mutation,
+  links, diagrams, online lychee and scale-smoke run; without the diagrams browser the run stops
+  at the first step
 
-### Requirement: Полный набор при откате pre-push
+### Requirement: Full set on a pre-push fallback
 
-Pre-push MUST запускать для `main`, отсутствия `origin/main` и других причин отката все
-проверки `pnpm check:full`, кроме mutation. Статические проверки MUST выполняться один раз:
-их запускает сам хук, и `check:push` их не повторяет.
+For `main`, a missing `origin/main` and other fallback reasons, pre-push MUST run every
+`pnpm check:full` check except mutation. The static checks MUST run once: the hook itself starts
+them, and `check:push` does not repeat them.
 
-#### Scenario: Откат на полный набор
+#### Scenario: Fallback to the full set
 
-- **WHEN** pre-push получил причину отката из `tools/checks/selection.ts`
-- **THEN** после статических проверок выполняются остальные шаги `pnpm check:full`, кроме
-  mutation, в трёх фазах
+- **WHEN** pre-push received a fallback reason from `tools/checks/selection.ts`
+- **THEN** after the static checks the remaining steps of `pnpm check:full` run in three phases,
+  except mutation
 
-### Requirement: Лицензия и файлы GitHub
+### Requirement: License and GitHub files
 
-Поля `license` всех пакетов и корневой файл LICENSE SHALL указывать MIT; отдельных файлов LICENSE в пакетах нет, а релизный архив SHALL содержать копию корневого. Репозиторий SHALL содержать CODEOWNERS для владельца, русские шаблоны PR и задач и ссылку на закрытый канал сообщений об уязвимостях.
+The `license` field of every package and the root LICENSE file SHALL name MIT; packages have no
+separate LICENSE files, and the release archive SHALL contain a copy of the root one. The
+repository SHALL contain a CODEOWNERS for the owner, PR and issue templates and a link to a
+private vulnerability reporting channel.
 
-#### Scenario: Сообщение об уязвимости
+#### Scenario: Reporting a vulnerability
 
-- **WHEN** участник читает политику безопасности или открывает форму выбора задачи
-- **THEN** он видит ссылку на создание закрытого отчета в GitHub
+- **WHEN** a contributor reads the security policy or opens the issue chooser
+- **THEN** they see a link to create a private report on GitHub
 
-### Requirement: Содержание README
+### Requirement: README content
 
-README SHALL объяснять назначение сканера, показывать быстрый старт с локальной проверкой и давать ссылки на документацию, правила участия, политику безопасности и лицензию MIT.
+README SHALL explain what the scanner is for, show a quick start with a local check and link to
+the documentation, the contribution rules, the security policy and the MIT license.
 
-#### Scenario: Читатель запускает демо
+#### Scenario: A reader runs the demo
 
-- **WHEN** читатель берет команды из быстрого старта
-- **THEN** он может собрать проект и запустить локальное синтетическое демо с потоком oss
+- **WHEN** a reader takes the commands from the quick start
+- **THEN** they can build the project and run the local synthetic demo with the oss stream
 
-#### Scenario: Иностранный читатель
+#### Scenario: A reader without Russian
 
-- **WHEN** читатель без русского языка открывает репозиторий
-- **THEN** `README.md` написан по-английски и ссылается на русскую копию `README.ru.md`, а остальная документация остается русской
+- **WHEN** a reader without Russian opens the repository
+- **THEN** `README.md` is written in English and links to its Russian copy `README.ru.md`, and the
+  rest of the documentation is English
 
-### Requirement: Изображения демо и архитектуры
+### Requirement: Demo and architecture images
 
-Если README использует изображения, каждое SHALL иметь альтернативное описание и занимать меньше 400 КБ. Схема архитектуры SHALL быть доступна из документации.
+If README uses images, each SHALL have an alternate description and take less than 400 KB. The
+architecture diagram SHALL be reachable from the documentation.
 
-#### Scenario: Получение снимков
+#### Scenario: Capturing the shots
 
-- **WHEN** автор запускает локальное демо и открывает его HTML-отчеты через `file://`
-- **THEN** можно сделать снимки 1280 × 720 с синтетическими данными без запуска сервера
+- **WHEN** an author runs the local demo and opens its HTML reports over `file://`
+- **THEN** 1280 × 720 shots with synthetic data can be taken without starting a server
 
-#### Scenario: Гость видит отчет без установки
+#### Scenario: A visitor sees the report without installing
 
-- **WHEN** гость открывает README на GitHub
-- **THEN** до быстрого старта он видит GIF синтетического отчета в двух состояниях: до правок и после
+- **WHEN** a visitor opens the README on GitHub
+- **THEN** before the quick start they see a GIF of the synthetic report in two states: before
+  the fixes and after them
 
-### Requirement: Проверка закрытых имён ищет список вне репозитория
+### Requirement: The private-name check reads a list outside the repository
 
-Тест `tools/repository/stop-list.test.ts` MUST брать список имён из `CODESCAN_PRIVATE_IDENTIFIERS`, иначе из `~/.config/code-scanner/private-identifiers.json`. Формат — JSON-массив непустых строк без лишних полей; путь в репозитории MUST NOT поддерживаться, пробелы и символическая ссылка MUST поддерживаться. Потребитель: участник проекта.
+The test `tools/repository/stop-list.test.ts` MUST take the name list from
+`CODESCAN_PRIVATE_IDENTIFIERS`, otherwise from `~/.config/code-scanner/private-identifiers.json`.
+The format is a JSON array of non-empty strings with no extra fields; a path inside the repository
+MUST NOT be supported, spaces and a symbolic link MUST be supported. Consumer: a project
+contributor.
 
-#### Scenario: неверный файл
+#### Scenario: invalid file
 
-- **WHEN** файл отсутствует при явном пути, не читается, пуст, не JSON, не массив, пустая строка, пустой массив или лишние поля
-- **THEN** тест падает без содержимого файла в сообщении
+- **WHEN** the file is missing at an explicit path, unreadable, empty, not JSON, not an array,
+  contains an empty string, is an empty array or has extra fields
+- **THEN** the test fails without the file content in the message
 
-### Requirement: Пропуск проверки без списка идентификаторов
+### Requirement: Skipping the check without an identifier list
 
-Без переменной и файла по умолчанию тест SHALL одной строкой сообщить о пропуске и не падать, в том числе при `CI=true`. При `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1` или явном пути без файла тест MUST падать. При совпадении тест печатает номер записи и `путь:строка` без имени и содержимого. Потребитель: участник проекта.
+Without the variable and the default file the test SHALL report a skip in one line and not fail,
+including under `CI=true`. With `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1`, or an explicit path
+without the file, the test MUST fail. On a match the test prints the entry number and `path:line`
+without the name or the content. Consumer: a project contributor.
 
-#### Scenario: файла нет
+#### Scenario: no file
 
-- **WHEN** переменная не задана, файла по умолчанию нет, требование не равно 1
-- **THEN** тест пропущен одной строкой с причиной, без пути
+- **WHEN** the variable is unset, the default file is absent and the requirement is not 1
+- **THEN** the test is skipped with one line giving the reason, without the path
 
-#### Scenario: файла нет, но нужен
+#### Scenario: no file but required
 
-- **WHEN** файла нет и требование равно 1, либо задан путь к несуществующему файлу
-- **THEN** тест падает с переменной, без пути
+- **WHEN** the file is absent and the requirement is 1, or a path was set to a missing file
+- **THEN** the test fails naming the variable, without the path
 
-#### Scenario: совпадение
+#### Scenario: a match
 
-- **WHEN** файл содержит имя из списка
-- **THEN** тест падает, печатает номер записи и `путь:строка` без имени
+- **WHEN** the file contains a listed name
+- **THEN** the test fails, printing the entry number and `path:line` without the name
 
-### Requirement: Переменная полного набора для закрытых имён
+### Requirement: A full-set variable for private names
 
-Полный набор (`pnpm check:full`, включая pre-push) MUST передавать шагу `test:ci` путь из `CODESCAN_PRIVATE_IDENTIFIERS`, а без переменной при каталоге `~/.config/code-scanner` — путь по умолчанию из настоящего HOME: тесты идут с временным HOME. `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1` выставляется, только если этот каталог есть. Потребитель: участник проекта.
+The full set (`pnpm check:full`, pre-push included) MUST pass the `CODESCAN_PRIVATE_IDENTIFIERS`
+path to the `test:ci` and `test:repository` steps, and, without the variable but with a
+`~/.config/code-scanner` directory, the default path from the real HOME: tests run under a
+temporary HOME. `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1` is set only when that directory exists.
+Consumer: a project contributor.
 
-#### Scenario: Каталог списка есть
+#### Scenario: The list directory exists
 
-- **WHEN** выполняется `pnpm check:full` и каталог существует
-- **THEN** `test:ci` получает `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1` и путь к списку
+- **WHEN** `pnpm check:full` runs and the directory exists
+- **THEN** `test:ci` and `test:repository` get `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1` and the
+  path to the list
 
-#### Scenario: Задан путь к списку
+#### Scenario: A path to the list is set
 
-- **WHEN** выполняется `pnpm check:full` или pre-push с `CODESCAN_PRIVATE_IDENTIFIERS`
-- **THEN** `test:ci` получает этот путь в окружении
+- **WHEN** `pnpm check:full` or pre-push runs with `CODESCAN_PRIVATE_IDENTIFIERS`
+- **THEN** `test:ci` and `test:repository` get that path in the environment

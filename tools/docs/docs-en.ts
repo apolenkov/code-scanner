@@ -3,8 +3,7 @@
 // - docs/en/decisions.md links every file of docs/adr;
 // - docs/en/usage.md names every long flag of the CLI help text.
 // The main docs layer (*.md in docs/, openspec/, .github/, the root, package
-// readmes) is English too — tools/docs/lang-check.ts checks it and keeps a
-// shrinking NOT_TRANSLATED list while the translation lands. This gate stays
+// readmes) is English too — tools/docs/lang-check.ts checks it. This gate stays
 // scoped to docs/en: it must not hold back files added to the main layer.
 // Run via `pnpm repo:lint` and `pnpm lang:check`.
 import { existsSync, readdirSync, readFileSync } from "node:fs";

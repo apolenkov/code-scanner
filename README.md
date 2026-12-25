@@ -7,7 +7,7 @@ boundary — to clients, contractors or the public — and for the reviewers of
 such handovers. The report shows the file, line and kind of every finding and
 masks the matched text by default.
 
-[Русская версия](README.ru.md)
+[Russian version](README.ru.md)
 
 ![Animation in four beats. The first states the purpose: finds secrets and
 personal data before you publish — over the files of a synthetic repository of

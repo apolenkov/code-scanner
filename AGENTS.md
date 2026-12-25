@@ -13,9 +13,15 @@ what cannot be derived from the code lives here.
   check, `ls-lint`, `spell`, `format`, `layers`, `unused`, `copies`, `test`).
   Before "done" also run `spec:check`, `repo:lint` and `build`.
   Before a merge the full set `pnpm check:full` is required (Gitleaks, mutation,
-  coverage, build, schemas, links and scale-smoke); pushing a branch runs the
-  static checks and `pnpm check:push`. `pnpm exec knip` without `--production` is
-  an extra dead-code search.
+  coverage, build, schemas, links and scale-smoke); pushing a normal branch runs the
+  static checks and `pnpm check:push`: secrets and commitlint of the new commits and
+  the tests of the touched packages with their dependents. Documents and images select
+  a package only inside its `src`; the `tools/repository` tests always run, and a
+  document edit adds `spec:check`, `repo:lint`, the link check, the quick diagram check
+  and the tests that read documents. A changed path outside package `src/**` that is
+  neither a document nor an image (the lockfile, settings, `tools/`, hooks), or test
+  data (the `examples/` corpora), starts the full set with a printed reason.
+  `pnpm exec knip` without `--production` is an extra dead-code search.
 - Targeted run: `pnpm --filter <package> exec vitest run <path>`. From the root,
   vitest picks up the stale `dist/`.
 - A local run without external stream keys: `--streams oss`.

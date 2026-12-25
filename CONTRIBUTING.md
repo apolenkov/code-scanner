@@ -21,8 +21,9 @@ is outdated, update it through OpenSpec first.
 ## Local checks and pull requests
 
 Send changes into the `main` branch through a pull request (PR) to
-`github.com/apolenkov/code-scanner`. CI is GitHub Actions (ADR 0026), and every
-workflow runs only by hand. `ci.yml` (`gh workflow run ci.yml`) checks Gitleaks
+`github.com/apolenkov/code-scanner`. CI is GitHub Actions (ADR 0026): once a week only
+the bug and vulnerability scan starts on its own, the other workflows run by hand.
+`ci.yml` (`gh workflow run ci.yml`) checks Gitleaks
 over the tree and the whole history, `pnpm audit`, formatting, the linter,
 `ls-lint`, `spell`, types, `layers`, `copies`, `spec:check`, `repo:lint`,
 `docs:links`, the build, a smoke test of the built CLI and `test:ci`. Mutation
@@ -74,16 +75,28 @@ earlier are not signed; installation is in `ONBOARDING.md`.
   characters;
 - pre-push — the repository's static checks by script name (`standards:verify`,
   `ls-lint`, `format`, `spell`, `copies`, `layers`, `unused`, `typecheck`, `lint`),
-  then `pnpm check:push`. A normal branch checks the tests of the touched packages
-  and their dependents, secrets and commitlint for the new commits
-  `origin/main..HEAD`. Tests of changed packages run through `--changed
+  then `pnpm check:push`. A normal branch checks secrets and commitlint for the new
+  commits `origin/main..HEAD`, the tests of the touched packages and their dependents,
+  and the whole `tools/repository` folder (`stop-list`, `internal-ids`,
+  `core-boundary`): its tests read the tracked code and so run on every fast push.
+  Tests of changed packages run through `--changed
 origin/main`; tests and helpers that open files directly run whenever the package
-  changes; dependent packages run their tests in full.
+  changes; dependent packages run their tests in full. Any file inside a package `src`
+  selects it, documents and images included: a test may read such a file as data.
+  Outside a package `src` documents and images do not select packages, and an edit to
+  documents, images or OpenSpec adds `spec:check`, `repo:lint`, `docs:links`, the
+  quick diagram check (`docs:diagrams --check`) and the tests that read these
+  documents (the whole `tools/docs` and `tools/release` folders and
+  `tools/lint/spell.test.ts`).
 
-The push set with a printed reason runs when pushing to `main`, when `origin/main`
-is missing, when the selection fails, and for paths outside the packages' `src/**`
-(settings, the lockfile, `tools/`, hooks, root files, documentation, OpenSpec). The
-push set is the full set's steps in parallel, without mutation and without the
+The push set with a printed reason (a list of up to 10 paths) runs when pushing to
+`main`, when `origin/main` is missing, when the selection fails, and for a changed
+path outside the packages' `src/**` that is neither a document nor an image
+(settings, the lockfile, `tools/`, hooks, root files, CI schemas). A document or
+image that a test reads, or that lies in a test data folder (`fixtures`, `testdata`,
+snapshots, the `examples/demo-repo` and `examples/demo-fixes` corpora), is not a
+document: outside the packages' `src/**` it gives the full set, inside it selects its
+package. The push set is the full set's steps in parallel, without mutation and without the
 static checks the hook has already run. Mutation is checked by `pnpm check:full`
 (`--full`), which is required before a merge. Before a push, the tree and the index
 must match `HEAD` for tracked files, and packages must have no untracked sources;
@@ -105,7 +118,8 @@ with no extra fields. A broken list, an empty or unreadable file fails the test;
 with an explicit path, a missing file also fails it without printing content in the
 message. Without the variable and the file, the test reports a skip in one line;
 `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1` requires the file. The hooks pass the path
-to the `test:ci` step. A finding prints the entry number and `path:line` without the
+to the `test:ci` and `test:repository` steps. A finding prints the entry number and
+`path:line` without the
 name.
 
 ## Code rules

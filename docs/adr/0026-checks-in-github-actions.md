@@ -17,6 +17,10 @@ No checks run on pull request, push or a schedule. Actions are pinned by full
 SHA; the test `tools/repository/workflows.test.ts` verifies both this and the
 manual launches.
 
+A clarification of 2026-12-25: the owner allowed a weekly run of `codeql.yml` and
+`scorecard.yml` — once a week only the bug and vulnerability scan starts on its
+own. The other workflows still run only manually.
+
 `.github/workflows/ci.yml` on `ubuntu-latest` scans the commit tree and the
 whole history (full checkout) with Gitleaks, runs `pnpm audit --audit-level
 high`, `format`, `lint`, `ls-lint`, `spell`, `typecheck`, `layers`, `copies`,
