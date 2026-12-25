@@ -1,7 +1,6 @@
 import { spawnSync } from "node:child_process";
 import type * as nodeFs from "node:fs";
 import {
-  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -24,7 +23,7 @@ import {
   unmarkLiveTempDir,
 } from "./gitleaks-tmp-sweep.js";
 
-const fsSpy = vi.hoisted(() => ({ rmOptions: vi.fn() }));
+const fsSpy = vi.hoisted(() => ({ rmOptions: vi.fn(), rmFailPath: "" }));
 
 vi.mock("node:fs", async (importOriginal) => {
   const actual = await importOriginal<typeof nodeFs>();
@@ -32,6 +31,12 @@ vi.mock("node:fs", async (importOriginal) => {
     ...actual,
     rmSync: ((path: string, options?: unknown) => {
       fsSpy.rmOptions(options);
+      // The seam raises EACCES for its exact target path — the removal
+      // failure that used to come from chmod 0o500, which root and Windows
+      // ignore; a failed removal must be counted on every host.
+      if (fsSpy.rmFailPath !== "" && path === fsSpy.rmFailPath) {
+        throw Object.assign(new TypeError("EACCES: permission denied, rm"), { code: "EACCES" });
+      }
       actual.rmSync(path, options as never);
     }) as typeof actual.rmSync,
   };
@@ -76,8 +81,8 @@ const deadPid = (): number => {
 // A different, live process that is not us: our parent.
 const LIVE_OTHER_PID = process.ppid;
 
-// Permissions are not enforced for root or on Windows.
-const enforced = process.getuid?.() !== 0 && process.platform !== "win32";
+// Permissions are not enforced for root or on Windows, so the removal
+// failure below comes from the fs seam, not from a file mode.
 
 describe("sweepStaleTempDirs: dead process directories", () => {
   it("removes the dir of a dead process at once, whatever its age", () => {
@@ -233,18 +238,19 @@ describe("sweepStaleTempDirs: ownership, failures and missing base", () => {
     expect(existsSync(old)).toBe(true);
   });
 
-  it.skipIf(!enforced)("counts a removal failure instead of throwing", () => {
+  it("counts a removal failure instead of throwing", () => {
     const base = makeBase();
     const old = makeLeftover(base, deadPid(), OLD);
     const locked = join(old, "locked");
     mkdirSync(locked);
     writeFileSync(join(locked, "f"), "x");
-    chmodSync(locked, 0o500);
     age(old, OLD); // mkdir above refreshed mtime
+    fsSpy.rmFailPath = old;
     try {
       expect(sweepStaleTempDirs(base)).toBe(1);
+      expect(existsSync(join(locked, "f"))).toBe(true);
     } finally {
-      chmodSync(locked, 0o700);
+      fsSpy.rmFailPath = "";
     }
   });
 

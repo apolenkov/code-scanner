@@ -2,62 +2,62 @@
 
 ## Purpose
 
-Спека описывает `remediation-plan.md` — шаблонную генерацию плана устранения находок, согласованного с маскированием отчёта.
+This spec describes `remediation-plan.md` — template-based generation of a finding remediation plan that agrees with report masking.
 
 ## Requirements
 
-### Requirement: Шаблонная генерация плана фиксации
+### Requirement: Template generation of the remediation plan
 
-`remediation-plan.md` MUST строиться автоматически по находкам.
+`remediation-plan.md` MUST be built automatically from the findings.
 
 ```text
-Для каждого вида находки в отчёте создаётся раздел с подходящими шагами: `credential-secret` — отозвать и заменить секрет, убрать его в хранилище секретов и проверить историю Git; `internal-domain` — заменить домен параметром конфигурации; `person-name` — удалить ФИО или заменить ролью; `confidentiality-marker` — проверить маркировку и перенести материал при необходимости; `agw-entity` — вручную проверить сущность, которой не назначен основной вид находки; `classifier-sensitive` — вручную проверить отмеченный моделью диапазон; `personal-data` — удалить персональные данные или заменить безопасной формулировкой; `corporate-sensitive` — проверить содержимое на коммерческую тайну и перенести материал при необходимости.
+For each finding kind in the report a section is created with the fitting steps: `credential-secret` — revoke and replace the secret, move it to a secret store and check the Git history; `internal-domain` — replace the domain with a configuration parameter; `person-name` — delete the full name or replace it with a role; `confidentiality-marker` — review the marking and move the material if needed; `agw-entity` — review by hand the entity that has no main finding kind; `classifier-sensitive` — review by hand the range flagged by the model; `personal-data` — delete the personal data or replace it with a safe wording; `corporate-sensitive` — review the content for trade secrets and move the material if needed.
 ```
 
-#### Scenario: план строится по видам из отчёта
+#### Scenario: the plan is built from the kinds in the report
 
-- GIVEN в отчёте есть находки нескольких видов
-- WHEN пишутся файлы отчёта
-- THEN `remediation-plan.md` содержит по разделу на каждый найденный вид со своими шагами,
-  без открытых значений даже при `--reveal`.
+- GIVEN the report has findings of several kinds
+- WHEN the report files are written
+- THEN `remediation-plan.md` contains one section per kind found, with its steps,
+  without plaintext values even under `--reveal`.
 
-### Requirement: Группировка находок и подписи видов
+### Requirement: Finding grouping and kind labels
 
-Находки группируются по файлам и сортируются по уровню важности; каждая задача получает чекбокс.
-Подписи видов MUST обновляться вместе со списком видов находок — в каталоге отчёта, SARIF и
-шаблонах плана.
+Findings are grouped by file and sorted by severity level; each task gets a checkbox.
+Kind labels MUST be updated together with the finding-kind list — in the report catalog, SARIF and
+plan templates.
 
-#### Scenario: план покрывает все находки
+#### Scenario: the plan covers all findings
 
-- GIVEN findings.json с находками всех видов
-- WHEN генерация плана
-- THEN каждая находка отражена чекбоксом в разделе своего вида; внутри
-  раздела находки отсортированы от `high` к `low`.
+- GIVEN findings.json with findings of every kind
+- WHEN plan generation
+- THEN every finding is reflected by a checkbox in its kind's section; inside
+  the section findings are sorted from `high` to `low`.
 
-### Requirement: План согласован с маскированием
+### Requirement: The plan agrees with masking
 
-План MUST NOT содержать исходных значений находок независимо от `--reveal`
-(план может передаваться вместе с репозиторием). Ссылки указывают путь,
-строку, вид находки и её `id`. Управляющие символы форматирования Unicode
-(в частности bidi-контролы), а также разделители строк и абзацев
-U+2028/U+2029 в тексте находки и путей MUST экранироваться
-последовательностью `\uXXXX` и MUST NOT попадать в план литерально: иначе
-отрендеренный план переупорядочивает или скрывает собственный текст.
+The plan MUST NOT contain the findings' original values regardless of `--reveal`
+(the plan may travel with the repository). Links point to the path,
+the line, the finding kind and its `id`. Unicode formatting control
+characters (in particular bidi controls), and the U+2028/U+2029 line and
+paragraph separators in finding text and paths, MUST be escaped
+as `\uXXXX` sequences and MUST NOT appear in the plan literally: otherwise
+the rendered plan reorders or hides its own text.
 
-#### Scenario: --reveal не ломает безопасность плана
+#### Scenario: --reveal does not break the plan's safety
 
-- GIVEN прогон с --reveal
-- WHEN генерируется `remediation-plan.md`
-- THEN plaintext-значения в файле отсутствуют, ссылки по id присутствуют.
+- GIVEN a run with --reveal
+- WHEN `remediation-plan.md` is generated
+- THEN plaintext values are absent from the file, id links are present.
 
-#### Scenario: имена путей не меняют направление текста
+#### Scenario: path names do not change text direction
 
-- GIVEN имя файла содержит bidi-контролы, в том числе вместе с обратной кавычкой
-- WHEN генерируются remediation-plan.md и fix-request.md
-- THEN управляющие символы экранированы как \uXXXX и не появляются литерально.
+- GIVEN a file name contains bidi controls, including together with a backtick
+- WHEN remediation-plan.md and fix-request.md are generated
+- THEN the control characters are escaped as \uXXXX and do not appear literally.
 
-#### Scenario: Unicode-разделитель абзацев не остаётся в литерале
+#### Scenario: a Unicode paragraph separator does not stay a literal
 
-- GIVEN имя файла содержит U+2029, в том числе вместе с обратной кавычкой
-- WHEN генерируются remediation-plan.md и fix-request.md
-- THEN U+2029 экранирован как \u2029; имя восстанавливается из JSON-литерала.
+- GIVEN a file name contains U+2029, including together with a backtick
+- WHEN remediation-plan.md and fix-request.md are generated
+- THEN U+2029 is escaped as \u2029; the name is restored from the JSON literal.

@@ -2,231 +2,24 @@ import { readFileSync } from "node:fs";
 
 import { expect, test } from "vitest";
 
-import {
-  affectedPackagesFor,
-  directPackagesFor,
-  type PushPlan,
-  type SelectionInput,
-  selectPushPlan,
-} from "./selection.ts";
+import { selectPushPlan } from "../selection.ts";
 import {
   documentCheckSteps,
   FULL_CHECK_STEPS,
   fullCheckSteps,
-  HOOK_SCRIPTS,
   pushCheckSteps,
   REPOSITORY_TESTS_STEP,
+  STATIC_CHECK_SCRIPTS,
   withPrivateIdentifiers,
-} from "./steps.ts";
-import type { WorkspacePackage } from "./workspace.ts";
-
-const packages: readonly WorkspacePackage[] = [
-  {
-    name: "@codescan/cli",
-    dir: "apps/cli",
-    dependencies: [
-      "@codescan/core",
-      "@codescan/detectors",
-      "@codescan/history",
-      "@codescan/report",
-    ],
-    hasTestScript: true,
-    fileReadingTests: [],
-  },
-  {
-    name: "@codescan/detectors",
-    dir: "packages/detectors",
-    dependencies: ["@codescan/core"],
-    hasTestScript: true,
-    fileReadingTests: [],
-  },
-  {
-    name: "@codescan/report",
-    dir: "packages/report",
-    dependencies: ["@codescan/core"],
-    hasTestScript: true,
-    fileReadingTests: [],
-  },
-  {
-    name: "@codescan/core",
-    dir: "packages/core",
-    dependencies: [],
-    hasTestScript: true,
-    fileReadingTests: [],
-  },
-  {
-    name: "@codescan/ui",
-    dir: "packages/ui",
-    dependencies: ["react"],
-    hasTestScript: false,
-    fileReadingTests: [],
-  },
-];
-
-const baseInput = (overrides: Partial<SelectionInput> = {}): SelectionInput => ({
-  changedFiles: [],
-  targetIsMain: false,
-  originMainAvailable: true,
-  packages,
-  ...overrides,
-});
-
-const fastPlan = (pushPlan: PushPlan) => {
-  if (pushPlan.kind !== "fast") {
-    throw new Error(`expected fast plan, got full: ${pushPlan.reason}`);
-  }
-  return pushPlan;
-};
-
-const fullReason = (input: SelectionInput): string => {
-  const plan = selectPushPlan(input);
-  if (plan.kind !== "full") throw new Error("expected full plan");
-  return plan.reason;
-};
-
-const changedInput = (changedFiles: readonly string[]): SelectionInput =>
-  baseInput({ changedFiles });
-
-const idsOf = (pushPlan: PushPlan): readonly string[] =>
-  fastPlan(pushPlan).steps.map((step) => step.id);
-
-const stepOf = (pushPlan: PushPlan, id: string) =>
-  fastPlan(pushPlan).steps.find((step) => step.id === id);
-
-const REPOSITORY_ID = "test:repository";
-
-test("a leaf package change runs the commit checks, the repository gates and the related tests", () => {
-  const changedFiles = ["packages/report/src/json/report-writer.ts"];
-  const plan = fastPlan(selectPushPlan(changedInput(changedFiles)));
-  expect(idsOf(plan)).toEqual([
-    "secrets:commits",
-    "commitlint:commits",
-    REPOSITORY_ID,
-    "test:changed:@codescan/report",
-    "test:dependents:@codescan/cli",
-  ]);
-  expect(plan.directPackages).toEqual(["@codescan/report"]);
-  expect(plan.dependentPackages).toEqual(["@codescan/cli"]);
-});
-
-test("the fast plan checks the new commits of the branch only", () => {
-  const plan = fastPlan(
-    selectPushPlan(changedInput(["packages/report/src/json/report-writer.ts"])),
-  );
-  expect(stepOf(plan, "secrets:commits")?.args).toEqual(
-    expect.arrayContaining(["git", ".", "--log-opts=origin/main..HEAD"]),
-  );
-  expect(stepOf(plan, "commitlint:commits")?.args).toEqual([
-    "exec",
-    "commitlint",
-    "--from",
-    "origin/main",
-    "--to",
-    "HEAD",
-  ]);
-});
-
-test("a changed dependent still runs its entire suite once", () => {
-  const files = ["packages/core/src/index.ts", "packages/report/src/index.ts"];
-  const plan = fastPlan(selectPushPlan(changedInput(files)));
-  expect(stepOf(plan, "test:changed:@codescan/core")).toBeDefined();
-  expect(stepOf(plan, "test:changed:@codescan/report")).toBeUndefined();
-  expect(stepOf(plan, "test:dependents:@codescan/report")?.args).toEqual([
-    "--dir",
-    "packages/report",
-    "run",
-    "test",
-  ]);
-});
-
-test("tests of the changed package and its dependents use the right scopes", () => {
-  const plan = fastPlan(
-    selectPushPlan(changedInput(["packages/core/src/domain/finding/finding.ts"])),
-  );
-  expect(plan.directPackages).toEqual(["@codescan/core"]);
-  expect(plan.dependentPackages).toEqual([
-    "@codescan/cli",
-    "@codescan/detectors",
-    "@codescan/report",
-  ]);
-  expect(stepOf(plan, "test:changed:@codescan/report")).toBeUndefined();
-  expect(stepOf(plan, "test:dependents:@codescan/cli")?.args).toEqual([
-    "--dir",
-    "apps/cli",
-    "run",
-    "test",
-  ]);
-  const dependents = plan.steps.filter((step) => step.id.startsWith("test:dependents:"));
-  expect(dependents.flatMap((step) => step.args)).not.toContain("--changed");
-});
-
-test.each(["packages/report/src/assets/schema.json", "packages/report/src/x.ts"])(
-  "tests that open files run when %s changes",
-  (path) => {
-    const withReaders = packages.map((pkg) =>
-      pkg.name === "@codescan/report"
-        ? { ...pkg, fileReadingTests: ["src/json/report-writer.test.ts"] }
-        : pkg,
-    );
-    const plan = fastPlan(selectPushPlan({ ...changedInput([path]), packages: withReaders }));
-    expect(stepOf(plan, "test:files:@codescan/report")).toEqual({
-      id: "test:files:@codescan/report",
-      command: "pnpm",
-      args: [
-        "--dir",
-        "packages/report",
-        "exec",
-        "vitest",
-        "related",
-        "src/json/report-writer.test.ts",
-        "--run",
-      ],
-      phase: 3,
-    });
-  },
-);
-
-test("a package without tests reports skipped test steps", () => {
-  const plan = fastPlan(selectPushPlan(changedInput(["packages/ui/src/lib.ts"])));
-  expect(stepOf(plan, "test:changed:@codescan/ui")?.skipReason).toBe("package has no test script");
-  const withUiDependent = packages.map((pkg) =>
-    pkg.name === "@codescan/ui" ? { ...pkg, dependencies: ["@codescan/report"] } : pkg,
-  );
-  const dependentPlan = fastPlan(
-    selectPushPlan({ ...changedInput(["packages/report/src/x.ts"]), packages: withUiDependent }),
-  );
-  expect(stepOf(dependentPlan, "test:dependents:@codescan/ui")?.skipReason).toBe(
-    "package has no test script",
-  );
-});
-
-test("deleted source paths still mark their package as affected", () => {
-  expect(directPackagesFor(["packages/core/src/old.ts"], packages)).toEqual(["@codescan/core"]);
-});
-
-test("empty changed files still run the commit checks", () => {
-  const plan = selectPushPlan(baseInput());
-  expect(idsOf(plan)).toContain("secrets:commits");
-  expect(idsOf(plan)).toContain("commitlint:commits");
-  expect(stepOf(plan, "secrets:commits")?.skipReason).toBeUndefined();
-});
-
-test("affected packages follow transitive dependencies", () => {
-  expect(affectedPackagesFor(["packages/core/src/index.ts"], packages).toSorted()).toEqual([
-    "@codescan/cli",
-    "@codescan/core",
-    "@codescan/detectors",
-    "@codescan/report",
-  ]);
-});
-
-test.each([
-  ["push to main", baseInput({ targetIsMain: true }), /push targets main/u],
-  ["missing origin/main", baseInput({ originMainAvailable: false }), /origin\/main/u],
-  ["git error", baseInput({ gitError: "no merge base" }), /git comparison failed: no merge base/u],
-])("%s forces full checks", (_label, input, pattern) => {
-  expect(fullReason(input)).toMatch(pattern);
-});
+} from "../steps.ts";
+import {
+  changedInput,
+  fastPlan,
+  fullReason,
+  idsOf,
+  REPOSITORY_ID,
+  stepOf,
+} from "./selection-test-support.ts";
 
 const COMMIT_CHECK_IDS = ["secrets:commits", "commitlint:commits"];
 const DOC_CHECK_IDS = [
@@ -301,6 +94,11 @@ test("documents mixed with a source change still scope tests to that package", (
   expect(plan.steps.map((step) => step.id)).toEqual([
     ...COMMIT_AND_DOC_IDS,
     REPOSITORY_ID,
+    "typecheck:changed",
+    "typecheck:tools",
+    "layers",
+    "lint:changed",
+    "lint-guard:changed",
     "test:changed:@codescan/report",
     "test:dependents:@codescan/cli",
   ]);
@@ -320,6 +118,9 @@ test.each([
   expect(idsOf(plan)).toEqual([
     ...COMMIT_AND_DOC_IDS,
     REPOSITORY_ID,
+    "typecheck:changed",
+    "typecheck:tools",
+    "layers",
     "test:changed:@codescan/detectors",
     "test:dependents:@codescan/cli",
   ]);
@@ -333,6 +134,9 @@ test("a document in a test data folder inside src selects its package and adds d
   expect(idsOf(plan)).toEqual([
     ...COMMIT_AND_DOC_IDS,
     REPOSITORY_ID,
+    "typecheck:changed",
+    "typecheck:tools",
+    "layers",
     "test:changed:@codescan/report",
     "test:dependents:@codescan/cli",
   ]);
@@ -409,17 +213,24 @@ test("a source-only change adds no document steps and still runs the repository 
   expect(ids).toEqual([
     ...COMMIT_CHECK_IDS,
     REPOSITORY_ID,
+    "typecheck:changed",
+    "typecheck:tools",
+    "layers",
+    "lint:changed",
+    "lint-guard:changed",
     "test:changed:@codescan/report",
     "test:dependents:@codescan/cli",
   ]);
 });
 
-const outsidePush = new Set(["mutation", ...HOOK_SCRIPTS]);
+const outsidePush = new Set(["mutation"]);
 
-test("the push set is the full set without mutation and the hook scripts, in three phases", () => {
+test("the push set is the full set without mutation, the build alone before the rest", () => {
   const steps = pushCheckSteps(FULL_CHECK_STEPS);
   const expected = FULL_CHECK_STEPS.map((step) => step.id).filter((id) => !outsidePush.has(id));
   expect(steps.map((step) => step.id).toSorted()).toEqual(expected.toSorted());
+  // The static checks live in this set, not in the hook: the push keeps their cover.
+  for (const id of STATIC_CHECK_SCRIPTS) expect(steps.map((step) => step.id)).toContain(id);
   expect(steps.filter((step) => step.phase === 2).map((step) => step.id)).toEqual(["build"]);
   expect(steps.find((step) => step.phase === 3)?.id).toBe("test:ci");
 });
@@ -460,9 +271,10 @@ test("full steps retain every previous check, independent ones sharing a phase",
     "e2e:scale-smoke",
   ]);
   // Phases in the id order above: preflight alone, read-only steps share phase 2, the build runs
-  // alone in phase 3, `dist/` and document consumers share phase 4, mutation runs alone last.
+  // alone in phase 3, `dist/` and document consumers share phase 4, the measured scale-smoke
+  // runs alone in phase 5 on a quiet pool, mutation runs alone last in phase 6.
   expect(FULL_CHECK_STEPS.map((step) => step.phase)).toEqual([
-    1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 4, 4, 5, 2, 4, 2, 4,
+    1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 4, 4, 6, 2, 4, 2, 5,
   ]);
 });
 
@@ -511,7 +323,7 @@ test("without origin/main the full commitlint step checks the last commit", () =
 });
 
 const readRepoText = (name: string): string =>
-  readFileSync(new URL(`../../${name}`, import.meta.url), "utf8");
+  readFileSync(new URL(`../../../${name}`, import.meta.url), "utf8");
 
 test("the lint script runs both ESLint passes and the folder size check", () => {
   const manifest = JSON.parse(readRepoText("package.json")) as {
@@ -538,13 +350,13 @@ test("package scripts share the runner and lefthook routes pushes through it", (
   expect(hook).toContain('files: "echo lefthook.yml"');
 });
 
-test("the pre-push hook runs exactly the scripts that check:push leaves out, before it", () => {
+test("the pre-push hook runs only `check:push`; the static checks live in its fallback set", () => {
   const push = readRepoText("lefthook.yml").split("pre-push:")[1] ?? "";
-  // The static jobs sit inside a parallel group, so any space indentation matches here.
-  const scripts = Array.from(
-    push.matchAll(/^ +files: echo lefthook\.yml\n +run: ": \{files\} && node --run (\S+)"$/gmu),
-    ([, name]) => name,
-  );
-  expect(scripts).toEqual(HOOK_SCRIPTS);
-  expect(push.lastIndexOf("node --run ")).toBeLessThan(push.indexOf("name: check"));
+  // The hook is one job: `check:push` itself, no script-name static group before it.
+  expect(push).not.toContain("node --run");
+  expect(push).not.toMatch(/^ +- name: (?!check)/mu);
+  expect(push).toContain("pnpm check:push --push-refs");
+  // The fallback set keeps every static script, so no check was lost with the group.
+  const steps = pushCheckSteps(FULL_CHECK_STEPS);
+  for (const id of STATIC_CHECK_SCRIPTS) expect(steps.map((step) => step.id)).toContain(id);
 });

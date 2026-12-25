@@ -1,34 +1,35 @@
-# 0003. Защита от гонки realpath→open сверкой inode
+# 0003. Closing the realpath→open race with an inode check
 
-- Статус: принято
-- Дата: 2026-09-25
-- Заменено: —
+- Status: accepted
+- Date: 2026-09-25
+- Superseded: —
 
-## Контекст
+## Context
 
-`serve` и чтение файлов сканера канонизируют путь через `realpath`, проверяют
-вложенность в корень и лишь затем открывают файл. Между проверкой и `open`
-конкурентное переименование каталога может подменить объект: читается файл,
-который проверка не принимала. В Node нет `openat`/`RESOLVE_BENEATH`.
+`serve` and the scanner's file reads canonicalize the path with `realpath`,
+check that it is inside the root, and only then open the file. A concurrent
+directory rename between the check and `open` can swap the object: a file the
+check never accepted gets read. Node has no `openat`/`RESOLVE_BENEATH`.
 
-## Решение
+## Decision
 
-После `realpath` и `stat` файл открывается, а `fstat` дескриптора сверяется с
-проверенным `stat` по паре dev+inode. Несовпадение в `serve` даёт 404; при
-чтении сканером файл классифицируется как `missing` (проверенный объект
-исчез), а не как ошибка. Отдаётся ровно тот inode, который принят проверкой.
-Зависимости не добавляются.
+After `realpath` and `stat`, the file is opened and the descriptor's `fstat`
+is compared against the checked `stat` by the dev+inode pair. A mismatch in
+`serve` returns 404; on a scanner read the file is classified as `missing`
+(the checked object disappeared), not as an error. Exactly the inode accepted
+by the check is served. No new dependencies.
 
-## Альтернативы
+## Alternatives
 
-- Принять документированное ограничение без усиления: остаётся доступным,
-  откат — один коммит.
-- Чтение относительно дескриптора каталога: недоступно в Node без
-  нативных модулей.
+- Accept the documented limitation without hardening: still available, the
+  rollback is one commit.
+- Reading relative to a directory descriptor: not available in Node without
+  native modules.
 
-## Последствия
+## Consequences
 
-- Окно гонки закрыто без изменения контракта ответов.
-- Остаточный риск — повторное использование inode на той же файловой системе
-  между `stat` и `open`; без контроля над ФС недостижим для атакующего.
-- Ограничение описано в `SECURITY.md`.
+- The race window is closed without changing the response contract.
+- Residual risk — inode reuse on the same filesystem between `stat` and
+  `open`; without control over the filesystem it is unreachable for an
+  attacker.
+- The limitation is described in `SECURITY.md`.

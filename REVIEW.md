@@ -1,19 +1,29 @@
 <!-- review-core:start -->
 
-# Правила ревью
+# Review rules
 
-Правила для ревью бери из основной ветки. Прежние проблемы помечай `Pre-existing`. Эта метка означает, что проблема уже была на базе до изменения.
+Take the review rules from the main branch. Mark earlier problems `Pre-existing`.
+The label means the problem was already on the base, before the change.
 
-Изменение проверяет независимый ревьюер, который видит требования, diff и результаты проверок.
-Ревьюер только перечисляет замечания, правит автор. Повторное ревью — по diff с последней проверенной версией.
-Не больше трех кругов ревью. После третьей неудачной попытки исправить замечание остановись и спроси владельца.
+An independent reviewer checks the change: they see the requirements, the diff and
+the check results. The reviewer only lists remarks; the author fixes them. A re-review
+covers the diff since the last checked version.
+No more than three review rounds. After the third failed attempt to fix a remark,
+stop and ask the owner.
 
-Для `blocker` и `major` указывай только то, что случится при обычной работе или обычной правке. Намеренный обход собственных тестов (`if (false)` вокруг строки, нарочно испорченный код) не считай замечанием. Можно упомянуть его одной строкой к сведению.
+For `blocker` and `major`, report only what happens in normal use or a normal edit.
+Deliberately defeating your own tests (`if (false)` around a line, code broken on
+purpose) is not a remark. You may mention it in one line for information.
 
-В каждом замечании укажи уровень (`blocker`, `major`, `minor` или `nit`), `файл:строка`, что не так и чем грозит. Приведи доказательство с пометкой "запуск" или "рассуждение". В конце дай вердикт.
+In each remark state the level (`blocker`, `major`, `minor` or `nit`), the `file:line`,
+what is wrong and what it leads to. Give proof marked "run" or "reasoning". End with a verdict.
 
 <!-- project-checks -->
 
-## Проверки проекта
+## Project checks
 
-Из корня выполни `pnpm install --frozen-lockfile`. Для измененного пакета запусти его тесты. При приемке проверь `pnpm format`, `pnpm lint`, `pnpm ls-lint`, `pnpm spell`, `pnpm typecheck`, `pnpm spec:check`, `pnpm repo:lint`, `pnpm build` и `pnpm test`. Полный набор проверок перед слиянием — `pnpm check:full`; набор при отправке ветки задан в lefthook.yml и tools/checks/check-push.ts.
+From the root run `pnpm install --frozen-lockfile`. For a changed package run its
+tests. At acceptance check `pnpm format`, `pnpm lint`, `pnpm ls-lint`, `pnpm spell`,
+`pnpm typecheck`, `pnpm spec:check`, `pnpm repo:lint`, `pnpm build` and `pnpm test`.
+The full set before merging is `pnpm check:full`; the push set when a branch is
+uploaded is defined in lefthook.yml and tools/checks/check-push.ts.

@@ -1,126 +1,135 @@
-# 0019. Pi как провайдер настроенной модели
+# 0019. Pi as the configured model's provider
 
-- Статус: принято
-- Дата: 2026-10-05
-- Заменено: —
+- Status: accepted
+- Date: 2026-10-05
+- Superseded: —
 
-Стенда замера в репозитории нет: замеры на его корпусе воспроизводятся только из
-истории Git.
+The measurement stand is not in the repository: runs on its corpus are
+reproducible only from Git history.
 
-## Контекст
+## Context
 
-Поток `pi` запускает процесс `pi` CLI на файл или пачку мелких групп и читает
-JSONL-события (`--mode json`). ADR 0010 описывает пакетный режим, но не
-отвечает на вопрос, который владелец задал 2026-10-05: зачем Pi, если можно
-слать прямой запрос в модель. Навык `code-secret-scan` в репозиторий
-«перенесён из прототипа», решения «Pi или прямой API» не принималось.
+The `pi` stream launches a `pi` CLI process per file or per batch of small
+groups and reads JSONL events (`--mode json`). ADR 0010 describes the batch
+mode but does not answer the question the owner asked on 2026-10-05: why Pi,
+when you could send a direct request to the model. The `code-secret-scan`
+skill was "ported from the prototype" into the repository; no "Pi or direct
+API" decision was ever made.
 
-Проверено по коду (`packages/detectors/src/pi`, `packages/detectors/pi-profile`):
+Verified against the code (`packages/detectors/src/pi`,
+`packages/detectors/pi-profile`):
 
-- Pi используется как транспорт без инструментов: `--no-tools --no-extensions
---no-skills --no-context-files --no-session`, явный `--skill` на файл
-  репозитория, `--thinking low`.
-- Профиль в `pi-profile/models.json` уже описывает настроенную модель как
-  OpenAI-совместимый провайдер: `api: openai-completions`, `baseUrl`
-  `https://llm.example.com/v1`, ключ `$LLM_API_KEY`, модель
-  `model-a`, окно 131 072, `maxTokens` 32 768. Ключ уже есть и
-  берётся из окружения; Pi получает его через allowlist (`LLM_API_KEY`,
+- Pi is used as tool-less transport: `--no-tools --no-extensions
+--no-skills --no-context-files --no-session`, an explicit `--skill` from the
+  repository, `--thinking low`.
+- The profile in `pi-profile/models.json` already describes the configured
+  model as an OpenAI-compatible provider: `api: openai-completions`, baseUrl
+  `https://llm.example.com/v1`, key `$LLM_API_KEY`, model `model-a`, window
+  131 072, `maxTokens` 32 768. The key already exists and comes from the
+  environment; Pi receives it through an allowlist (`LLM_API_KEY`,
   `PI_CODING_AGENT_DIR`, `PI_OFFLINE=1`, `PATH`, `HOME`).
-- Поток `pi` — около 20 файлов: запуск процесса, разбор JSONL, повторы,
-  упаковка пачек, починка ответа.
+- The `pi` stream is about 20 files: process launch, JSONL parsing, retries,
+  batch packing, response repair.
 
-Замер 2026-10-05 ([`docs/evidence/direct-vs-pi.md`](../evidence/direct-vs-pi.md))
-снял прежнюю пометку NOT VERIFIED: прямой запрос к `baseUrl` с `LLM_API_KEY`
-работает (HTTP 200, vLLM). Что именно стоит у владельцев модели (какие клиенты
-допущены, есть ли лимиты на ключ) по-прежнему неизвестно.
+A measurement on 2026-10-05
+([`docs/evidence/direct-vs-pi.md`](../evidence/direct-vs-pi.md)) removed the
+old NOT VERIFIED mark: a direct request to `baseUrl` with `LLM_API_KEY` works
+(HTTP 200, vLLM). What exactly the model's owners have in front of it (which
+clients are allowed, whether the key has limits) remains unknown.
 
-## Решение
+## Decision
 
-Оставить Pi единственным провайдером модели для потока `pi`. Прямой запрос не
-реализуется и ключ у владельцев модели не запрашивается (решение владельца
-2026-10-05: всё и так в корпоративном контуре, выгода не стоит переписки).
+Keep Pi the single model provider for the `pi` stream. A direct request is not
+implemented and no key is requested from the model's owners (the owner's
+decision of 2026-10-05: everything is already inside the corporate perimeter,
+the gain is not worth the correspondence).
 
-Причины, подтверждённые кодом и замерами в репозитории:
+Reasons, backed by code and measurements in the repository:
 
-1. Работает и замерено: ADR 0010 и 0011 опираются на замеры на
-   Pi (`0.99.2`, `model-a`); замена стороны вызова обнулила бы
-   сравнимость этих цифр.
-2. Контракт запуска уже безопасен и проверен: spawn без shell, allowlist
-   окружения, эфемерный профиль на процесс, отсутствие инструментов и
-   пользовательского профиля (`detector-pi-agent`).
-3. Pi берёт на себя разворачивание навыка, `thinking`-уровни и учёт токенов
-   (`usage` в JSONL), на которые опираются пакетный планировщик и повторы.
-4. Порт `Detector` не привязан к Pi: замена остаётся локальной (см. ниже), а
-   цена ожидания нулевая — поток работает.
+1. It works and is measured: ADR 0010 and 0011 rest on measurements over Pi
+   (`0.99.2`, `model-a`); replacing the calling side would void the
+   comparability of those numbers.
+2. The launch contract is already safe and verified: spawn without a shell, an
+   environment allowlist, an ephemeral profile per process, no tools and no
+   user profile (`detector-pi-agent`).
+3. Pi takes on skill expansion, `thinking` levels and token accounting (the
+   `usage` in JSONL), which the batch planner and retries rely on.
+4. The `Detector` port is not tied to Pi: the replacement stays local (see
+   below), and the price of waiting is zero — the stream works.
 
-Слабая сторона решения, а не довод «за»: Pi — лишний процесс на вызов и
-зависимость от версии CLI. Принято, пока это не измерено как узкое место.
+The weak side of the decision, not an argument "for": Pi is an extra process
+per call and a dependency on a CLI version. Accepted unless and until this is
+measured as the bottleneck.
 
-## Замер: прямой запрос против Pi
+## Measurement: direct request vs Pi
 
-Пакетный режим продукта, 100 синтетических файлов (corpus `pi-gate-benchmark`,
-не размеченный корпус на 200 случаев: он пока только спроектирован), 20 пакетов по
-5 файлов, 3 раунда, 60 вызовов на путь, один и тот же промпт и разбор ответа.
+Product batch mode, 100 synthetic files (corpus `pi-gate-benchmark`, not the
+labeled 200-case corpus: that one is only designed so far), 20 packages of 5
+files, 3 rounds, 60 calls per path, the same prompt and response parsing.
 
-| Показатель                  |          Pi |      Прямой |
+| Metric                      |          Pi |      Direct |
 | --------------------------- | ----------: | ----------: |
-| Среднее время вызова, с     |        4,77 |        3,85 |
-| Медиана, с                  |        4,27 |        3,84 |
-| Входные токены, всего       |     126 696 |      95 616 |
-| Выходные токены, всего      |      64 249 |      69 979 |
-| Recall sensitive / FP clean | 1,00 / 0,00 | 1,00 / 0,00 |
-| Помечено borderline         |        0,55 |        0,55 |
-| Ошибок вызова               |           0 |           0 |
+| Mean call time, s           |        4.77 |        3.85 |
+| Median, s                   |        4.27 |        3.84 |
+| Input tokens, total         |     126 696 |      95 616 |
+| Output tokens, total        |      64 249 |      69 979 |
+| Recall sensitive / FP clean | 1.00 / 0.00 | 1.00 / 0.00 |
+| Marked borderline           |        0.55 |        0.55 |
+| Call errors                 |           0 |           0 |
 
-Прямой вызов быстрее на 10–20 % (медиана отношения 1,16, быстрее в 41 паре из
-60; около 0,9 с на вызов, то есть около 0,18 с на файл) и на 518 входных
-токенов на вызов дешевле по входу (Pi добавляет свой системный промпт, +33 %).
-Качество на этом корпусе одинаково. Оговорки: вызовы последовательные,
-параллелизм и лимиты ключа не измерялись; корпус синтетический, качество
-оценено по вердикту файла, не по точности находок; одна модель и один уровень
-`thinking`; в пробном запуске один прямой вызов упал с `fetch failed`.
+The direct call is 10–20 % faster (median ratio 1.16, faster in 41 of 60
+pairs; about 0.9 s per call, i.e. about 0.18 s per file) and cheaper on input
+by 518 input tokens per call (Pi adds its own system prompt, +33 %). Quality
+on this corpus is equal. Caveats: calls were sequential, concurrency and key
+limits were not measured; the corpus is synthetic, quality is judged by file
+verdict, not finding precision; one model and one `thinking` level; in a trial
+run one direct call failed with `fetch failed`.
 
-**Вывод: переходить не стоит.** Выигрыш 10–20 % времени и трети входных токенов
-не оправдывает переноса навыка, повторов, запасного пути по файлам, учёта токенов
-и проверок безопасности запуска, а качество не лучше. Решение «оставить Pi»
-остаётся в силе.
+**Conclusion: do not switch.** A 10–20 % time gain and a third of the input
+tokens do not justify re-porting the skill, retries, the per-file fallback,
+token accounting and the launch safety checks, and quality is no better. The
+"keep Pi" decision stands.
 
-## Условия, при которых прямой запрос имел бы смысл
+## Conditions under which a direct request would make sense
 
-Пересмотреть решение (новым ADR, «Заменено: 0019»), если выполняется любое:
+Revisit the decision (a new ADR, "Superseded: 0019") if any of these holds:
 
-- Накладные расходы процесса Pi существенны относительно времени вызова модели
-  на целевом корпусе. Замер 2026-10-05 дал 10–20 % времени и +518 входных токенов
-  на вызов: несущественно для текущих объёмов. Повторить замер на размеченном корпусе из 200 случаев,
-  когда он появится, и при заметно больших объёмах сканирования (при последовательной
-  работе разница около 0,18 с на файл).
-- Качество вердиктов прямого запроса не хуже Pi на размеченном корпусе из 200 случаев при тех же
-  `thinking` и лимитах — иначе замена не оправдана ничем.
-- Pi перестал поддерживаться, сменил лицензию или контракт `--mode json`,
-  либо корпоративная политика запретила сторонний CLI на сканирующих машинах.
-- Нужна возможность, которой у Pi нет: потоковая обработка с отменой на
-  стороне запроса, пакетная или асинхронная выдача, управление
-  `reasoning`/`max_tokens` вне уровней Pi.
-- Владельцы модели сменили способ доступа (ключ перестал быть общим
-  `LLM_API_KEY`, нужна иная аутентификация) — тогда дешевле одно место
-  конфигурации.
+- Pi's process overhead is material relative to model call time on the target
+  corpus. The 2026-10-05 measurement gave 10–20 % of time and +518 input
+  tokens per call: immaterial at current volumes. Repeat the measurement on
+  the labeled 200-case corpus once it exists, and at clearly larger scanning
+  volumes (at sequential work the difference is about 0.18 s per file).
+- The direct request's verdict quality is no worse than Pi's on the labeled
+  200-case corpus at the same `thinking` and limits — otherwise the replacement
+  is justified by nothing.
+- Pi stopped being maintained, changed its license or the `--mode json`
+  contract, or corporate policy banned a third-party CLI on scanning machines.
+- A capability Pi lacks is needed: streaming with cancellation on the request
+  side, batched or async delivery, `reasoning`/`max_tokens` control outside
+  Pi's levels.
+- The model's owners change the access method (the key stops being the shared
+  `LLM_API_KEY`, different authentication is needed) — then a single
+  configuration point is cheaper.
 
-## Альтернативы
+## Alternatives
 
-- **Прямой HTTP к `/v1/chat/completions`** (OpenAI-совместимый). Плюсы: без
-  процесса, проще повторы и таймауты. Минусы: самим нести
-  навык, `thinking`, учёт токенов, разбор ответа и всю безопасность запуска
-  заново; замеры ADR 0010 и 0011 пришлось бы переснять. Не отвергнуто навсегда:
-  см. условия выше.
-- **Оставить оба** (Pi и прямой). Усложняет `streamConfigHash`, кэш и resume;
-  оправдано только после замера, показавшего разницу.
+- **Direct HTTP to `/v1/chat/completions`** (OpenAI-compatible). Pros: no
+  process, simpler retries and timeouts. Cons: carry the skill, `thinking`,
+  token accounting, response parsing and all launch safety ourselves; the ADR
+  0010 and 0011 measurements would have to be re-shot. Not rejected forever:
+  see the conditions above.
+- **Keep both** (Pi and direct). Complicates `streamConfigHash`, cache and
+  resume; justified only after a measurement shows a difference.
 
-## Последствия
+## Consequences
 
-- Код и конфигурация не меняются. Замер зафиксирован в
-  `docs/evidence/direct-vs-pi.md`, воспроизводим на корпусе `pi-gate-benchmark`.
-- Если замена станет актуальной, порт `Detector` сохраняется, безопасность
-  (spawn не нужен, маскирование, ключ только из окружения) проходит по
-  чек-листу `docs/architecture/architecture.md`, замер на размеченном корпусе из 200 случаев делается до решения.
-- Критерий 1 задачи снят решением владельца, критерий 2 выполнен замером 2026-10-05 (см. выше), критерий 4 снят
-  решением «оставить Pi».
+- Code and configuration do not change. The measurement is recorded in
+  `docs/evidence/direct-vs-pi.md`, reproducible on the `pi-gate-benchmark`
+  corpus.
+- If a replacement becomes live, the `Detector` port is kept, security (no
+  spawn needed, masking, key from the environment only) goes through the
+  checklist in `docs/architecture/architecture.md`, and a measurement on the
+  labeled 200-case corpus happens before the decision.
+- Task criterion 1 is dropped by the owner's decision, criterion 2 is met by
+  the 2026-10-05 measurement (see above), criterion 4 is dropped by the "keep
+  Pi" decision.

@@ -1,128 +1,132 @@
-# 0009. Удаление потока Laya и режима Pi `triage`
+# 0009. Removing the Laya stream and the Pi `triage` mode
 
-- Статус: принято
-- Дата: 2026-10-01
-- Заменено: —
+- Status: accepted
+- Date: 2026-10-01
+- Superseded: —
 
-## Контекст
+## Context
 
-ADR 0008 не принял режим `--pi-mode triage`: оценки потока `laya` не отличают
-размеченные файлы от чистых (AUC 0,389), а triage дороже `full`. Следствие
-0008 оставляло код triage и демо `pnpm demo:triage` инструментом замера и
-допускало задачу по калибровке Laya. Владелец продукта
-поставил условие: если Laya не помогает, её удаляют, а вместе с ней и
-triage, который держится только на её оценках.
+ADR 0008 did not accept the `--pi-mode triage` mode: the `laya` stream's
+scores do not tell labeled files apart from clean ones (AUC 0.389), and
+triage costs more than `full`. A consequence of ADR 0008 kept the triage code and the
+`pnpm demo:triage` demo as a measurement tool and allowed a Laya calibration
+task. The product owner set the condition: if Laya does not help, it goes,
+and triage goes with it, since it rests only on Laya's scores.
 
-Замер вклада Laya (отчёт вне репозитория;
-пересчёт независимым проверяющим подтверждён) выполнен по 16 полным
-прогонам на настроечной части корпуса C9 v2: 100 файлов, из них 60
-размеченных случаев (по 20 на категорию) и 40 чистых файлов; 8 прогонов на
-`950819e` (`pi@0.5.0`) и 8 на `498626b` (`pi@0.6.0`). Контрольная часть не
-использовалась.
+The Laya-contribution measurement (report outside the repo; recomputation by
+an independent reviewer confirmed) covers 16 full runs on the tuning part of
+corpus C9 v2: 100 files, of which 60 labeled cases (20 per category) and 40
+clean files; 8 runs on `950819e` (`pi@0.5.0`) and 8 on `498626b`
+(`pi@0.6.0`). The held-out part was not used.
 
-Измеренные числа:
+Measured numbers:
 
-- С Pi, {agw,oss,pi} против {agw,oss,pi,laya}: без Laya покрыто в среднем
-  59,1 случая из 60 (58–60), с Laya 60. Добавка Laya без учёта категории
-  0,88 случая (0–2), с учётом категории 0 во всех 16 прогонах. В 6 из 16
-  прогонов добавка нулевая; это не устойчивые случаи, а промахи Pi в
-  конкретном прогоне, задетые широким диапазоном Laya (в среднем 22,9
-  строки).
-- Без Pi, {agw,oss} против {agw,oss,laya}: 22 против 52 случаев из 60,
-  одинаково во всех 16 прогонах. Но Laya помечает 93 файла из 100, включая
-  все 40 чистых, и не даёт категории (находки `classifier-sensitive`
-  в бенчмарке попадают в `unscored`), поэтому метрика по категориям даёт 0.
-  Правило «пометить каждый файл целиком» дало бы 60 из 60 при том же отсутствии
-  различения.
-- Шум на 40 чистых файлах: Laya помечает 40 из 40, `agw` и `oss` по 3.
-- Стоимость: 32,8–39,5 с на 100 файлов (среднее 35,2 с) при общем времени
-  прогона `full` 136–174 с, отдельный сервис `laya-serve`; около 7100 строк
-  кода и тестов в файлах с `laya` в имени.
-- В режиме `full` запрос к Pi строится только из текста файла
-  (`buildPiSkillInvocation(fileText)`), оценки Laya в него не попадают:
-  удаление Laya не меняет находки Pi в `full`.
+- With Pi, {agw,oss,pi} vs {agw,oss,pi,laya}: without Laya an average of
+  59.1 of 60 cases are covered (58–60), with Laya 60. Laya's add-on ignoring
+  category is 0.88 cases (0–2); counting category, it is 0 in all 16 runs. In
+  6 of 16 runs the add-on is zero; those are not persistent cases but Pi
+  misses in that run, picked up by Laya's wide span (22.9 lines on average).
+- Without Pi, {agw,oss} vs {agw,oss,laya}: 22 vs 52 cases of 60, the same in
+  all 16 runs. But Laya flags 93 of 100 files, including all 40 clean ones,
+  and gives no category (`classifier-sensitive` findings land in `unscored`
+  in the benchmark), so the category metric scores 0. A "flag every file in
+  full" rule would give 60 of 60 with the same failure to discriminate.
+- Noise on the 40 clean files: Laya flags 40 of 40, `agw` and `oss` 3 each.
+- Cost: 32.8–39.5 s per 100 files (mean 35.2 s) against a total `full` run
+  time of 136–174 s, a separate `laya-serve` service; about 7100 lines of
+  code and tests in files with `laya` in the name.
+- In `full` mode the Pi request is built from the file text alone
+  (`buildPiSkillInvocation(fileText)`); Laya scores never enter it: removing
+  Laya does not change Pi's findings in `full`.
 
-Пределы замера: только настроечная часть; корпус v2 почти без исходного кода
-(документы), на реальном коде Laya может вести себя иначе; число строк
-удаления оценено поиском слова, а не построенным diff. Эти пределы не
-меняют вывода: единственный довод «оставить» (офлайн-покрытие без VPN)
-опирается на метрику, которая не различает файлы.
+Measurement limits: only the tuning part; corpus v2 is almost source-code
+free (documents), on real code Laya may behave differently; the removal's line
+count is estimated by word search, not a built diff. These limits do not
+change the verdict: the single argument to "keep" (offline coverage without
+VPN) rests on a metric that does not discriminate files.
 
-## Решение
+## Decision
 
-Поток `laya` и режим Pi `triage` удаляются целиком вместе с их требованиями,
-бенчмарком C9 и демо `triage`. Единственный режим Pi — `full`.
+The `laya` stream and the Pi `triage` mode are removed entirely, together
+with their requirements, the C9 benchmark and the `triage` demo. Pi's only
+mode is `full`.
 
-Совместимость, без которой удаление запрещено:
+Compatibility, without which removal is forbidden:
 
-- **История.** Схема остаётся v8, новой миграции нет, V7 и V8 не
-  редактируются. Таблица `laya_assessments` остаётся в схеме и в
-  существующих базах, новые прогоны в неё не пишут. Читатели принимают
-  прежние значения (`classifier-sensitive`, детектор `laya`, причины
-  `laya-threshold`, `agw-oss-finding`, `first-phase-uncertain`,
-  `pi-not-selected`, `piReviews`, режим `triage` и `layaAssessments` в
-  `summary_json`): новые прогоны эти значения не пишут, но при чтении
-  не отвергают. Удаление таблицы уничтожило бы данные пользователя ради нулевой
-  выгоды.
-- **Отпечатки.** Хэш конфигурации потоков и снимок запроса сохраняют
-  прежние литералы (`piMode: "full"`, порог по умолчанию, `laya: null`) —
-  по образцу поля `judge: "off"`: иначе у всех существующих баз
-  обнулились бы кэш и возобновление прерванных прогонов `full`.
-- **Формат отчёта.** `findings.json` остаётся `schemaVersion: 2`: читатели в
-  репозитории (просмотрщик встроен в каждый отчёт, дашборд) принимают его без
-  `layaAssessments` и без порога, а старые отчёты продолжают открываться
-  своим встроенным просмотрщиком. Новые отчёты не пишут `layaAssessments`
-  и порог, а режим пишут константой `full`. Повышать версию нечем: нет
-  читателя, которому нужно отличать старые документы от новых.
-- **CLI и конфигурация.** `--pi-mode`, `--pi-triage-threshold` и
-  `--streams laya` завершаются кодом 2 с явным сообщением «удалено» и ссылкой
-  на этот ADR, а не справкой о неизвестном флаге и не молчаливым
-  игнорированием: запуск, просивший классификатор или выборочный режим, не
-  должен выглядеть обычным полным прогоном. Ключи `laya`, `piMode`,
-  `piTriageThreshold` в файле `--config` дают код 2 с именем ключа; в
-  авто-обнаруженном конфиге репозитория они игнорируются с предупреждением
-  (как и прочие привилегированные ключи), чтобы чужой репозиторий с
-  устаревшим конфигом остался сканируемым. Переменные `CODE_SCANNER_LAYA_*`
-  больше ничего не читают и молча игнорируются.
-- **Возобновление.** Прогоны `triage` и с потоком `laya` читаются, но не
-  возобновляются (явная ошибка). Дашборд не предлагает `laya` и режим.
-- **Бенчмарки и демо.** Стенды замера и отбора, скрипты `corpus:c9` и
-  `demo:triage`, демо-код Laya удаляются. Доказательства остаются в этом ADR,
-  ADR 0008 и в закрытой истории git (последний коммит с кодом Laya).
-- **Спеки.** Спеки `detector-laya` и `triage-benchmark` снимаются целиком,
-  остальные изменяются дельтой OpenSpec `remove-laya-triage`.
-- **Зависимости.** Laya-специфичных зависимостей нет (HTTP-клиент на
-  `fetch`), `pnpm-lock.yaml` не меняется.
+- **History.** The schema stays v8, no new migration, V7 and V8 are not
+  edited. The `laya_assessments` table stays in the schema and in existing
+  databases; new runs do not write to it. Readers accept the old values
+  (`classifier-sensitive`, detector `laya`, reasons `laya-threshold`,
+  `agw-oss-finding`, `first-phase-uncertain`, `pi-not-selected`, `piReviews`,
+  the `triage` mode and `layaAssessments` in `summary_json`): new runs do not
+  write these values, but reading them is not rejected. Dropping the table
+  would destroy user data for zero gain.
+- **Fingerprints.** The stream configuration hash and the request snapshot
+  keep the old literals (`piMode: "full"`, the default threshold,
+  `laya: null`) — following the `judge: "off"` field: otherwise every
+  existing database would lose its cache and its interrupted `full` run
+  resume.
+- **Report format.** `findings.json` stays `schemaVersion: 2`: readers in the
+  repository (the viewer is embedded in every report, the dashboard) accept
+  it without `layaAssessments` and without the threshold, and old reports
+  keep opening with their own embedded viewer. New reports do not write
+  `layaAssessments` or the threshold, and write the mode as the constant
+  `full`. Bumping the version serves nothing: no reader needs to tell old
+  documents from new ones.
+- **CLI and configuration.** `--pi-mode`, `--pi-triage-threshold` and
+  `--streams laya` exit with code 2 and an explicit "removed" message with a
+  link to this ADR, not an unknown-flag help message and not silent ignoring: a
+  launch that asked for the classifier or the selective mode must not look
+  like an ordinary full run. The `laya`, `piMode`, `piTriageThreshold` keys in
+  a `--config` file exit with code 2 naming the key; in an auto-discovered
+  repository config they are ignored with a warning (like the other
+  privileged keys), so a foreign repository with a stale config stays
+  scannable. The `CODE_SCANNER_LAYA_*` variables are no longer read and are
+  silently ignored.
+- **Resume.** `triage` runs and runs with the `laya` stream are readable but
+  not resumable (an explicit error). The dashboard does not offer `laya` or
+  the mode.
+- **Benchmarks and demos.** The measurement and selection harnesses, the
+  `corpus:c9` and `demo:triage` scripts, and the Laya demo code are removed.
+  The evidence lives in this ADR, ADR 0008 and the closed git history (the
+  last commit holding Laya code).
+- **Specs.** The `detector-laya` and `triage-benchmark` specs are withdrawn
+  in full; the rest change through the `remove-laya-triage` OpenSpec delta.
+- **Dependencies.** There are no Laya-specific dependencies (an HTTP client
+  over `fetch`), `pnpm-lock.yaml` does not change.
 
-## Альтернативы
+## Alternatives
 
-- **Оставить Laya опциональной.** Отклонено: вклад над Pi 0 с учётом
-  категории, без Pi — покрытие уровня файла при 40 ложных файлах из 40; цена —
-  сервис, около 7100 строк и поверхность в панели, истории и демо. Офлайн-режим
-  честнее даёт `agw`+`oss` (22 из 60, 3 шумных файла из 40).
-- **Калибровать Laya (условия возврата ADR 0008).** Отклонено владельцем: нет
-  оснований вкладывать работу в компонент, не дающий вклада над Pi.
-- **Удалить Laya, оставить triage на `agw`/`oss`.** Отклонено: отбор по
-  `agw`/`oss` покрывает 37 файлов из 100 (33 размеченных и 4 чистых) и
-  заведомо недостаточен (ADR 0008).
-- **Миграция V9 с удалением `laya_assessments` и перекодированием старых
-  значений.** Отклонено: разрушает данные и ломает откат на прежнюю версию
-  программы; толерантное чтение дешевле и безопаснее.
-- **Молчаливо игнорировать удалённые флаги.** Отклонено: подмена режима без
-  сообщения.
+- **Keep Laya optional.** Rejected: contribution over Pi is 0 counting
+  category; without Pi it is file-level coverage with 40 false files out of
+  40; the price — a service, about 7100 lines and surface in the panel,
+  history and demo. `agw`+`oss` gives the offline mode more honestly (22 of
+  60, 3 noisy files out of 40).
+- **Calibrate Laya (ADR 0008's return conditions).** Rejected by the owner:
+  no reason to invest work in a component that adds nothing over Pi.
+- **Remove Laya, keep triage on `agw`/`oss`.** Rejected: selection by
+  `agw`/`oss` covers 37 of 100 files (33 labeled, 4 clean) and is clearly
+  insufficient (ADR 0008).
+- **A V9 migration dropping `laya_assessments` and re-encoding old
+  values.** Rejected: destroys data and breaks rollback to the previous
+  program version; tolerant reading is cheaper and safer.
+- **Silently ignore the removed flags.** Rejected: switching the mode behind
+  the user's back.
 
-## Последствия
+## Consequences
 
-- ADR 0008 заменён частично: его вывод «triage не принят» остаётся в силе,
-  а последствие «код triage и демо остаются как инструмент замера» отменено.
-- Задача калибровки Laya закрывается решением «убрать»; следующий шаг —
-  выполнение плана удаления (OpenSpec-изменение `remove-laya-triage`).
-- Старые данные остаются читаемыми; в схеме, перечислениях видов и причин
-  остаются устаревшие значения только для чтения (помечены в коде и спеках).
-- Вместе с C9 уходит единственный размеченный корпус (фикстуры стенда отбора)
-  и его матчер, которыми измеряли и Pi (59,1 из 60). Повторный замер Pi (новая
-  версия) возможен только восстановлением корпуса из закрытой истории.
-- Откат: последний коммит с кодом Laya в закрытой истории и ADR 0008
-  сохраняют точку возврата.
-- Риск: оценка вклада сделана на корпусе без исходного кода; на реальном коде
-  вклад Laya не измерен. Возврат к идее требует нового замера.
+- ADR 0008 is partially superseded: its "triage not accepted" verdict stands,
+  the "triage code and demo stay as a measurement tool" consequence is
+  revoked.
+- The Laya calibration task closes by the "remove" decision; the next step is
+  executing the removal plan (the `remove-laya-triage` OpenSpec change).
+- Old data stays readable; the schema and the kind and reason enums keep
+  deprecated read-only values (marked in code and specs).
+- With C9 goes the only labeled corpus (the selection harness fixtures) and
+  its matcher, which also measured Pi (59.1 of 60). Re-measuring Pi (a new
+  version) is possible only by restoring the corpus from closed history.
+- Rollback: the last commit with Laya code in closed history and ADR 0008
+  keep the return point.
+- Risk: the contribution estimate is on a source-code-free corpus; on real
+  code Laya's contribution is unmeasured. Returning to the idea needs a new
+  measurement.

@@ -2,63 +2,67 @@
 
 ## Purpose
 
-Спецификация описывает workflow GitHub Actions: запуск, закрепление действий, состав CI, мутационных тестов и проверок публичного репозитория.
+The specification describes the GitHub Actions workflows: how they start, how actions are pinned,
+and the makeup of CI, mutation tests and public-repository checks.
 
 ## Requirements
 
-### Requirement: Ручной запуск и закрепление workflow
+### Requirement: Manual start and pinned workflows
 
-Каждый workflow в `.github/workflows` SHALL запускаться только по `workflow_dispatch`; исключение —
-ровно одно недельное расписание в `codeql.yml` и `scorecard.yml`: раз в неделю сам запускается только
-поиск ошибок и уязвимостей. Каждое внешнее действие
-MUST быть закреплено по полному SHA с комментарием версии, checkout MUST NOT сохранять токен в репозитории,
-зависимости MUST ставиться по lock-файлу.
+Every workflow in `.github/workflows` SHALL start only on `workflow_dispatch`; the exception is
+exactly one weekly schedule in `codeql.yml` and `scorecard.yml`: once a week only the bug and
+vulnerability scan starts on its own. Every external action MUST be pinned to a full SHA with a
+version comment, checkout MUST NOT save the token in the repository, and dependencies MUST install
+from the lockfile.
 
-#### Scenario: Правка workflow
+#### Scenario: Editing a workflow
 
-- **WHEN** в workflow появляется триггер кроме ручного запуска, расписание появляется вне `codeql.yml`
-  и `scorecard.yml` или в этих файлах становится не ровно одно недельное расписание, либо действие
-  оказывается без полного SHA
-- **THEN** тест `tools/repository/workflows.test.ts` завершается ошибкой
+- **WHEN** a workflow gains a trigger other than manual dispatch, a schedule appears outside
+  `codeql.yml` and `scorecard.yml`, or those files hold anything but exactly one weekly schedule,
+  or an action ends up without a full SHA
+- **THEN** the test `tools/repository/workflows.test.ts` fails
 
-### Requirement: Проверки GitHub CI
+### Requirement: GitHub CI checks
 
-CI по ручному запуску (`workflow_dispatch`) SHALL проверять формат, ESLint с защитой от подавлений, типы, сборку, тесты с
-действующими порогами покрытия, OpenSpec и гигиену репозитория. CI SHALL проверять локальные
-ссылки в автономном режиме, если проверка проходит в чистом checkout. CI SHALL проверять Gitleaks
-дерево коммита и всю историю, выполнять `pnpm audit` уровня high, smoke собранного CLI и `test:ci`
-с обязательным Gitleaks.
+CI on manual dispatch (`workflow_dispatch`) SHALL check format, ESLint with a guard against
+suppressions, types, build, tests with active coverage thresholds, OpenSpec and repository
+hygiene. CI SHALL check local links offline when the check runs in a clean checkout. CI SHALL run
+Gitleaks over the commit tree and the whole history, `pnpm audit` at the high level, a smoke test
+of the built CLI and `test:ci` with Gitleaks required.
 
-#### Scenario: Секрет в истории
+#### Scenario: Secret in the history
 
-- **WHEN** проверяемый коммит содержит секрет, который следующий коммит удалил
-- **THEN** шаг Gitleaks по истории завершается ошибкой
+- **WHEN** a checked commit contains a secret that the next commit removed
+- **THEN** the Gitleaks step over the history fails
 
-#### Scenario: Ошибка в спецификации или структуре
+#### Scenario: An error in a specification or the structure
 
-- **WHEN** ручной запуск CI выполняется на коммите с ошибкой в OpenSpec или с нарушением правил `repo:lint`
-- **THEN** соответствующий шаг CI завершается ошибкой
+- **WHEN** the manual CI run executes on a commit with an OpenSpec error or a `repo:lint` rule
+  violation
+- **THEN** the matching CI step fails
 
-### Requirement: Ручной запуск мутационных тестов
+### Requirement: Manual start of mutation tests
 
-Мутационные тесты ядра SHALL запускаться отдельным процессом по ручному запуску
-(`workflow_dispatch`) и в полном локальном наборе `pnpm check:full`.
+Core mutation tests SHALL start as a separate process on manual dispatch (`workflow_dispatch`)
+and in the full local set `pnpm check:full`.
 
-#### Scenario: Ручной запуск и полный набор
+#### Scenario: Manual start and the full set
 
-- **WHEN** запущен workflow `mutation.yml` или `pnpm check:full`
-- **THEN** мутационные тесты ядра выполняются; обычная отправка ветки их не запускает
+- **WHEN** the workflow `mutation.yml` or `pnpm check:full` runs
+- **THEN** the core mutation tests run; a normal branch push does not start them
 
-### Requirement: CodeQL и Scorecard
+### Requirement: CodeQL and Scorecard
 
-CodeQL для JavaScript и TypeScript с набором `security-and-quality` и Scorecard SHALL запускаться по ручному запуску (`workflow_dispatch`) и раз в неделю по расписанию, только в публичном репозитории. Действия GitHub SHALL использовать полные SHA.
+CodeQL for JavaScript and TypeScript with the `security-and-quality` suite, and Scorecard, SHALL
+run on manual dispatch (`workflow_dispatch`) and once a week on a schedule, only in the public
+repository. GitHub actions SHALL use full SHAs.
 
-#### Scenario: Закрытый репозиторий
+#### Scenario: Private repository
 
-- **WHEN** GitHub запускает один из процессов в закрытом репозитории
-- **THEN** GitHub пропускает задание без ошибки и без публикации SARIF
+- **WHEN** GitHub starts either process in a private repository
+- **THEN** GitHub skips the job without an error and without publishing SARIF
 
-#### Scenario: Публичный репозиторий
+#### Scenario: Public repository
 
-- **WHEN** GitHub запускает один из процессов в публичном репозитории
-- **THEN** условие разрешает старт задания
+- **WHEN** GitHub starts either process in a public repository
+- **THEN** the condition allows the job to start

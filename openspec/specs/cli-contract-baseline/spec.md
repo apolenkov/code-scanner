@@ -2,210 +2,219 @@
 
 ## Purpose
 
-Спека описывает базовую линию находок: запись, чтение и влияние на код выхода. Выделена из `cli-contract`; общие требования области — там.
+This spec describes the findings baseline: writing, reading and its effect on the exit code. It was split out of `cli-contract`; the shared requirements for the area live there.
 
 ## Requirements
 
-### Requirement: Базовая линия находок
+### Requirement: Findings baseline
 
-`code-scanner scan` MUST принимать `--write-baseline <file>` и `--baseline <file>`. Ключ находки
-MUST быть `HMAC-SHA256` (hex) от вида находки, пути и замаскированного фрагмента, соединённых
-нулевым байтом, для каждого пути группы дубликатов, без номера строки. Секрет MUST браться только
-из переменной окружения `CODESCAN_BASELINE_KEY` (снимок окружения процесса) и только когда задан
-`--baseline` или `--write-baseline`; без этих флагов ключ не требуется, а поведение `scan` не
-меняется.
+`code-scanner scan` MUST accept `--write-baseline <file>` and `--baseline <file>`. The finding key
+MUST be `HMAC-SHA256` (hex) of the finding kind, path and masked excerpt joined by a null byte,
+per duplicate-group path, no line number. The secret MUST come only from the
+`CODESCAN_BASELINE_KEY` environment variable (the process environment snapshot) and only when
+`--baseline` or `--write-baseline` is given; without these flags no key is required and
+`scan` behaves as before.
 
-#### Scenario: запись и применение
+#### Scenario: write and apply
 
-- GIVEN репозиторий с двумя находками
-- WHEN `scan --write-baseline base.json`, затем `scan --baseline base.json`
-- THEN второй прогон завершается кодом 0, итоговая строка сообщает о двух подавленных находках, отчёт содержит обе находки.
+- GIVEN a repository with two findings
+- WHEN `scan --write-baseline base.json`, then `scan --baseline base.json`
+- THEN the second run finishes with code 0, the summary line reports two suppressed findings, the report contains both findings.
 
-#### Scenario: без флагов базовой линии
+#### Scenario: without baseline flags
 
-- GIVEN `CODESCAN_BASELINE_KEY` не задан
-- WHEN `scan` без `--baseline` и `--write-baseline`
-- THEN поведение прежнее, ключ не требуется и не читается.
+- GIVEN `CODESCAN_BASELINE_KEY` is not set
+- WHEN `scan` runs without `--baseline` and `--write-baseline`
+- THEN behavior is unchanged, the key is not required and not read.
 
-#### Scenario: headersEnv с переменной инструмента
+#### Scenario: headersEnv names a tool variable
 
-- GIVEN в `customDetectors[].headersEnv` указана `CODESCAN_BASELINE_KEY`
-- WHEN `scan` читает конфигурацию
-- THEN код выхода 2, сообщение «headersEnv must not reference CODESCAN_BASELINE_KEY».
+- GIVEN `customDetectors[].headersEnv` names `CODESCAN_BASELINE_KEY`
+- WHEN `scan` reads the configuration
+- THEN exit code 2, the message is "headersEnv must not reference CODESCAN_BASELINE_KEY".
 
-### Requirement: Проверка ключа и файла базовой линии
+### Requirement: Baseline key and file validation
 
-Ключ и файл базы MUST проверяться до открытия истории и до начала скана: не заданный, пустой,
-состоящий из одних пробелов (пробелы по краям не входят в ключ) или короче 16 символов ключ MUST
-давать код 2 и сообщение в stderr с именем переменной, минимальной длиной и способом генерации
-(`openssl rand -hex 32`); откат к неключевому `sha256` MUST NOT выполняться.
+The key and the baseline file MUST be validated before the history is opened and before the scan
+starts: a key that is unset, empty, whitespace-only (surrounding spaces are not part of the key)
+or shorter than 16 characters MUST give code 2 and a stderr message with the variable name, the
+minimum length and the generation method (`openssl rand -hex 32`); falling back to unkeyed
+`sha256` MUST NOT happen.
 
-#### Scenario: значения до 8 символов
+#### Scenario: values up to 8 characters
 
-- GIVEN база содержит одну находку со значением из 3 символов (маска «…») и в том же файле и виде найдены два таких значения
+- GIVEN the baseline holds one finding whose value is 3 characters long (mask "…") and the same file and kind contain two such values
 - WHEN `scan --baseline base.json`
-- THEN подавлена одна, код выхода 1.
+- THEN one finding is suppressed, exit code 1.
 
-#### Scenario: ключ не задан
+#### Scenario: key not set
 
-- GIVEN в окружении нет `CODESCAN_BASELINE_KEY`, пустое значение или одни пробелы
-- WHEN `scan --baseline base.json` или `scan --write-baseline base.json`
-- THEN код выхода 2 до запуска детекторов, в stderr имя переменной, минимум 16 символов и `openssl rand -hex 32`, файл не записан, откат к `sha256` не выполняется.
+- GIVEN the environment has no `CODESCAN_BASELINE_KEY`, an empty value or only spaces
+- WHEN `scan --baseline base.json` or `scan --write-baseline base.json`
+- THEN exit code 2 before detectors start, stderr has the variable name, the 16-character minimum and `openssl rand -hex 32`, the file is not written, no fallback to `sha256` happens.
 
-#### Scenario: ключ короче 16 символов
+#### Scenario: key shorter than 16 characters
 
-- GIVEN `CODESCAN_BASELINE_KEY` из 15 символов (после отбрасывания пробелов по краям)
-- WHEN `scan --baseline base.json` или `scan --write-baseline base.json`
-- THEN код выхода 2 до запуска детекторов, сообщение не содержит значения ключа.
+- GIVEN `CODESCAN_BASELINE_KEY` of 15 characters (after trimming surrounding spaces)
+- WHEN `scan --baseline base.json` or `scan --write-baseline base.json`
+- THEN exit code 2 before detectors start, the message does not contain the key value.
 
-#### Scenario: ошибка ключа до истории
+#### Scenario: key error before the history
 
-- GIVEN нет ключа, короткий ключ или файл версии 1
+- GIVEN no key, a short key or a version 1 file
 - WHEN `scan --baseline base.json`
-- THEN код выхода 2, центральная история не открыта и её аренда не взята.
+- THEN exit code 2, the central history is not opened and its lease is not taken.
 
-### Requirement: Запрет утечки ключа базовой линии
+### Requirement: No baseline key leakage
 
-Значение ключа MUST NOT попадать в конфигурацию скана, хеш конфигурации, отпечаток запроса,
-историю, отчёт, `summary.json`, stdout, stderr и тексты ошибок, включая ошибки чтения и записи
-файла. Файл MUST быть мультимножеством: ключ повторяется по числу принятых находок с этим ключом.
+The key value MUST NOT end up in the scan configuration, the configuration hash, the request
+fingerprint, the history, the report, `summary.json`, stdout, stderr or error texts, including
+read and write errors of the file. The file MUST be a multiset: a key repeats as many times as
+there are accepted findings with that key.
 
-#### Scenario: новое значение с той же маской
+#### Scenario: new value with the same mask
 
-- GIVEN база содержит одну находку вида X в файле F с маской M
-- WHEN в F появляется ещё одно значение с той же маской M и `scan --baseline base.json`
-- THEN подавлена одна находка из двух, код выхода 1.
+- GIVEN the baseline holds one finding of kind X in file F with mask M
+- WHEN another value with the same mask M appears in F and `scan --baseline base.json` runs
+- THEN one of the two findings is suppressed, exit code 1.
 
-#### Scenario: ключ не утекает
+#### Scenario: the key does not leak
 
-- GIVEN прогон с ключом, включая сбой чтения и записи файла базы
-- WHEN `scan --baseline` или `scan --write-baseline`
-- THEN значения ключа нет ни в stdout, ни в stderr, ни в отчёте, истории и файле базы.
+- GIVEN a run with a key, including a failing read and write of the baseline file
+- WHEN `scan --baseline` or `scan --write-baseline`
+- THEN the key value appears in neither stdout, stderr, the report, the history nor the baseline file.
 
-### Requirement: Расход ключей при подавлении находок
+### Requirement: Key consumption when suppressing findings
 
-Подавление MUST решаться один раз на весь набор находок прогона: каждое совпадение MUST
-расходовать одно вхождение ключа, а находка MUST считаться подавленной, только если остаток есть у
-ключа каждого её пути (вхождения расходуются лишь у полностью подавленной группы). Одна и та же
-решённая картина MUST использоваться и для итоговой строки, и для кода выхода. Подавленные находки
-MUST NOT влиять на код выхода `1`, а итоговая строка MUST указывать число подавленных.
+Suppression MUST be decided once for the whole set of run findings: each match MUST consume one
+key occurrence, and a finding MUST count as suppressed only if a remainder exists for the key of
+each of its paths (occurrences are consumed only for a fully suppressed group). The same
+suppression result MUST be used both for the summary line and for the exit code. Suppressed findings
+MUST NOT affect exit code `1`, and the summary line MUST state the number of suppressed findings.
 
-#### Scenario: новая находка не подавлена
+#### Scenario: a new finding is not suppressed
 
-- GIVEN база содержит ключи двух находок и в репозиторий добавлена третья
+- GIVEN the baseline holds the keys of two findings and a third one was added to the repository
 - WHEN `scan --baseline base.json`
-- THEN код выхода 1, подавлены две находки.
+- THEN exit code 1, two findings are suppressed.
 
-### Requirement: Неизменность отчёта при базовой линии
+### Requirement: Report immutability under a baseline
 
-Отчёт, `summary.json` и история MUST NOT меняться из-за базовой линии. `--write-baseline` MUST
-записывать только отсортированные ключи (с повторами, полным набором ключей прогона) в файле с
-правами 0600 и MUST NOT содержать текст находок или замаскированный фрагмент. Формат MUST быть
-`{"version":2,"keys":[…]}`; файл без повторов остаётся валидным.
+The report, `summary.json` and the history MUST NOT change because of a baseline. `--write-baseline`
+MUST write only sorted keys (with repeats, the full set of run keys) in a file with mode 0600 and
+MUST NOT contain finding texts or the masked excerpt. The format MUST be
+`{"version":2,"keys":[…]}`; a file without repeats stays valid.
 
-#### Scenario: ротация на месте
+#### Scenario: in-place rotation
 
-- GIVEN подавленная находка и замена значения другим с теми же краями и длиной в том же файле
+- GIVEN a suppressed finding and a value replaced by another with the same edges and length in the same file
 - WHEN `scan --baseline base.json`
-- THEN находка остаётся подавленной (известное ограничение маски).
+- THEN the finding stays suppressed (a known mask limitation).
 
-#### Scenario: сдвиг строк
+#### Scenario: line shift
 
-- GIVEN подавленная находка и вставка строк над ней
+- GIVEN a suppressed finding and lines inserted above it
 - WHEN `scan --baseline base.json`
-- THEN находка остаётся подавленной.
+- THEN the finding stays suppressed.
 
-### Requirement: Отклонение файла базовой линии версии 1
+### Requirement: Rejection of version 1 baseline files
 
-Файл версии 1 (неключевой `sha256`) MUST отклоняться с кодом 2 и сообщением «baseline file X is
+A version 1 file (unkeyed `sha256`) MUST be rejected with code 2 and the message "baseline file X is
 version 1 (unkeyed sha256); rebuild it: run once with --write-baseline only (without --baseline);
-needs CODESCAN_BASELINE_KEY»; неизвестная версия MUST отклоняться с кодом 2, как невалидный файл.
+needs CODESCAN_BASELINE_KEY"; an unknown version MUST be rejected with code 2 as an invalid file.
 
-#### Scenario: файл версии 1
+#### Scenario: version 1 file
 
-- GIVEN `--baseline` указывает на файл `{"version":1,"keys":[…]}`
+- GIVEN `--baseline` points at a `{"version":1,"keys":[…]}` file
 - WHEN `scan`
-- THEN код выхода 2 до запуска детекторов, сообщение велит пересобрать файл через `--write-baseline` (нужен `CODESCAN_BASELINE_KEY`) и не содержит содержимого файла.
+- THEN exit code 2 before detectors start, the message tells to rebuild the file via `--write-baseline` (`CODESCAN_BASELINE_KEY` is needed) and does not contain file contents.
 
-### Requirement: Файл базы с другим ключом
+### Requirement: Baseline file built with another key
 
-Файл, собранный другим ключом, MUST NOT отличаться от базы с пустым пересечением: находки не
-подавлены, код выхода определяется ими (1), ошибки нет; если в базе есть ключи, находки есть, а
-подавлено ноль, CLI MUST один раз написать в stderr «warning: 0 of N baseline keys matched; was
-the baseline built with another CODESCAN_BASELINE_KEY?», не меняя код выхода. Файл `.env` MUST NOT
-быть источником `CODESCAN_BASELINE_KEY` (`CODESCAN_*` из него игнорируются).
+A file built with another key MUST NOT differ from a baseline with an empty intersection: findings
+are not suppressed, the exit code is determined by them (1), no error; if the baseline has keys,
+findings exist and zero were suppressed, the CLI MUST write once to stderr "warning: 0 of N
+baseline keys matched; was the baseline built with another CODESCAN_BASELINE_KEY?" and not change
+the exit code. `.env` MUST NOT be a source of `CODESCAN_BASELINE_KEY` (its `CODESCAN_*` are
+ignored).
 
-#### Scenario: другой ключ
+#### Scenario: another key
 
-- GIVEN база записана с ключом A, а `scan --baseline base.json` запущен с ключом B
-- WHEN есть находки, которые база принимала
-- THEN ни одна не подавлена («0 findings suppressed by baseline»), код выхода 1, в stderr одно предупреждение «0 of N baseline keys matched…».
+- GIVEN the baseline was written with key A and `scan --baseline base.json` runs with key B
+- WHEN there are findings that the baseline used to accept
+- THEN none is suppressed ("0 findings suppressed by baseline"), exit code 1, stderr has one warning "0 of N baseline keys matched…".
 
-### Requirement: Ограничения headersEnv и файлов базовой линии
+### Requirement: headersEnv and baseline file restrictions
 
-Поле `headersEnv` кастомного детектора MUST NOT ссылаться на переменные с префиксами `CODESCAN_` и
-`CODE_SCANNER_` (ошибка конфигурации, код 2). Если файл `--baseline` или `--write-baseline` (по
-`realpath`) лежит внутри сканируемого каталога, CLI MUST выдать предупреждение в stderr (автор
-файла может скрыть находки; пересобирать только в доверенном пайплайне) и MUST NOT завершаться
-ошибкой.
+The `headersEnv` field of a custom detector MUST NOT reference variables prefixed with `CODESCAN_`
+or `CODE_SCANNER_` (a configuration error, code 2). If the `--baseline` or `--write-baseline` file
+(by `realpath`) lies inside the scanned directory, the CLI MUST print a warning to stderr (the file
+author can hide findings; rebuild only in a trusted pipeline) and MUST NOT fail.
 
-#### Scenario: база внутри сканируемого дерева
+#### Scenario: baseline inside the scanned tree
 
-- GIVEN `--baseline` (или `--write-baseline`) указывает на файл внутри сканируемого каталога
+- GIVEN `--baseline` (or `--write-baseline`) points at a file inside the scanned directory
 - WHEN `scan`
-- THEN в stderr есть предупреждение, скан не прерывается.
+- THEN stderr has a warning, the scan is not interrupted.
 
-### Requirement: Ограниченное чтение файла базовой линии
+### Requirement: Bounded reading of the baseline file
 
-Файл `--baseline` MUST читаться только как обычный файл, не символическая ссылка, размером не
-больше 4 МиБ; иначе, как и при невалидном содержимом, CLI MUST завершаться с кодом 2, а сообщение
-MUST NOT содержать содержимое файла.
+The `--baseline` file MUST be read only as a regular file, not a symbolic link, no larger than
+4 MiB; otherwise, as with invalid content, the CLI MUST exit with code 2 and the message
+MUST NOT contain the file content.
 
-#### Scenario: файл не обычный
+#### Scenario: the file is not regular
 
-- GIVEN `--baseline` указывает на символическую ссылку, FIFO или файл больше 4 МиБ
+- GIVEN `--baseline` points at a symbolic link, a FIFO or a file larger than 4 MiB
 - WHEN `scan`
-- THEN код выхода 2, сообщение не содержит содержимого файла.
+- THEN exit code 2, the message does not contain file content.
 
-### Requirement: Ключ базовой линии в ширине маски прогона
+### Requirement: Baseline key at the run mask width
 
-Ключ базовой линии MUST считаться от выдержки в ширине маски прогона. Под `--reveal` сырое значение маскируется той же шириной до расчета ключа, поэтому ключи совпадают с обычным прогоном той же ширины.
+The baseline key MUST be computed from the excerpt at the run mask width. Under `--reveal` the raw
+value is masked to the same width before the key is computed, so keys match those of a normal run
+of the same width.
 
-#### Scenario: одна ширина
+#### Scenario: one width
 
-- GIVEN база записана при `--mask-edge 0`
-- WHEN `scan --baseline base.json --mask-edge 0`, в том числе с `--reveal`
-- THEN принятые находки подавлены.
+- GIVEN the baseline was written at `--mask-edge 0`
+- WHEN `scan --baseline base.json --mask-edge 0`, including with `--reveal`
+- THEN the accepted findings are suppressed.
 
-### Requirement: Независимость ключа от ширины маски
+### Requirement: Key independent of the mask width
 
-Ключ находки со значением длиннее 8 символов, записанный при одной ширине, MUST NOT совпадать с ключом при другой ширине. Значение до 8 символов маскируется в `…` при любой ширине, поэтому его ключ от ширины не зависит.
+For a value longer than 8 characters, a key written at one width MUST NOT match the key at another
+width. A value of up to 8 characters masks to `…` at any width, so its key does not depend on the
+width.
 
-#### Scenario: короткое значение не зависит от ширины
+#### Scenario: a short value does not depend on the width
 
-- GIVEN база записана при ширине 2 с двумя находками: значение из 5 символов
-  в файле A и значение из 24 символов в файле B
+- GIVEN the baseline was written at width 2 with two findings: a 5-character value
+  in file A and a 24-character value in file B
 - WHEN `scan --baseline base.json --mask-edge 0`
-- THEN находка в A подавлена, находка в B нет, код выхода 1, предупреждения
-  "0 of N baseline keys matched" нет, потому что совпал один ключ.
+- THEN the finding in A is suppressed, the finding in B is not, exit code 1, and there is
+  no "0 of N baseline keys matched" warning because one key matched.
 
-### Requirement: Предупреждение о несопоставленных ключах при своей ширине
+### Requirement: Warning about unmatched keys at a custom width
 
-Если не совпал ни один ключ базы, при этом находки есть, действует прежнее предупреждение "0 of N baseline keys matched"; при ширине прогона не 2 CLI MUST добавить к нему строку с названием `--mask-edge`. Предупреждение при ширине 2 MUST остаться прежним.
+If no baseline key matched while findings exist, the old warning "0 of N baseline keys matched"
+still applies; when the run width is not 2 the CLI MUST add a line naming `--mask-edge`. At width 2
+the warning MUST stay as before.
 
-#### Scenario: другая ширина
+#### Scenario: another width
 
-- GIVEN база записана при ширине 2, значения находок длиннее 8 символов
-- WHEN `scan --baseline base.json --mask-edge 0` при тех же находках
-- THEN ни одна не подавлена, код выхода 1, в stderr предупреждение "0 of N
-  baseline keys matched" и строка про `--mask-edge`.
+- GIVEN the baseline was written at width 2, finding values are longer than 8 characters
+- WHEN `scan --baseline base.json --mask-edge 0` with the same findings
+- THEN none is suppressed, exit code 1, stderr has the warning "0 of N
+  baseline keys matched" and a line about `--mask-edge`.
 
-### Requirement: Ключ при нулевой ширине маски
+### Requirement: Key at zero mask width
 
-При ширине 0 ключ MUST отличать вид находки, путь и длину значения (для значений длиннее 8 символов).
+At width 0 the key MUST distinguish the finding kind, the path and the value length (for values
+longer than 8 characters).
 
-#### Scenario: значения разной длины при ширине 0
+#### Scenario: values of different length at width 0
 
-- GIVEN база принимает одну находку вида X в файле F с токеном из 24 символов
-- WHEN в F находка заменена токеном из 30 символов и `scan --baseline` при ширине 0
-- THEN находка не подавлена: ключ различает длину.
+- GIVEN the baseline accepts one finding of kind X in file F with a 24-character token
+- WHEN the finding in F is replaced by a 30-character token and `scan --baseline` runs at width 0
+- THEN the finding is not suppressed: the key distinguishes the length.

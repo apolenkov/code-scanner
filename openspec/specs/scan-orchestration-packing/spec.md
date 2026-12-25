@@ -2,135 +2,138 @@
 
 ## Purpose
 
-Спека описывает упаковку мелких групп в общие запросы потока и остановку во время такого вызова. Выделена из `scan-orchestration`; общие требования области — там.
+This spec describes packing small groups into shared stream requests and stopping during
+such a call. It is split out of `scan-orchestration`; the shared domain requirements live
+there.
 
 ## Requirements
 
-### Requirement: Упаковка мелких групп в общие запросы потока
+### Requirement: Packing small groups into shared stream requests
 
-Детектор с необязательной возможностью `batching` (`agw` объявляет её всегда, `pi` — по умолчанию,
-пока пакетный режим не выключен явным отказом `--no-pi-batch`/`piBatch:false`, спека
-detector-pi-agent «Пакетный режим Pi») MUST получать мелкие группы пачками. Потребитель — владелец
-репозитория с очень большим числом мелких файлов: число запросов должно расти с суммарным объёмом,
-а не с числом файлов.
+A detector with the optional `batching` capability (`agw` always declares it, `pi` by
+default unless batch mode is turned off by the explicit opt-out
+`--no-pi-batch`/`piBatch:false`, spec detector-pi-agent "Pi batch mode") MUST receive small
+groups in batches. The consumer is the owner of a repository with a very large number of
+small files: the request count must grow with the total volume, not with the file count.
 
-#### Scenario: мелкие файлы идут пачками
+#### Scenario: Small files go in batches
 
-- GIVEN 32 мелких файла и детектор с `batching`
-- WHEN скан
-- THEN число вызовов `scanBatch` много меньше числа файлов, `scan` не
-  вызывается, покрытие потока — 32 проверено, находка отнесена к своему
-  файлу.
+- GIVEN 32 small files and a detector with `batching`
+- WHEN a scan
+- THEN the number of `scanBatch` calls is far below the file count, `scan` is
+  not called, the stream coverage — 32 checked, and a finding is attributed to its
+  own file.
 
-### Requirement: Параллельные batching-потоки оркестратора
+### Requirement: Parallel batching streams in the orchestrator
 
-Оркестратор MUST поддерживать несколько потоков с `batching` одновременно и MUST соблюдать все
-правила:
-
-```text
-- пачки (единицы) планируются до запуска, детерминированно: группы идут в порядке списка, единица закрывается по объединённым ограничениям всех batching-потоков — min по `maxBatchBytes` (сумма `sizeBytes`, верхняя оценка длины в единицах UTF-16) и min по `maxItemBytes` — и по встроенному пределу членов оркестратора; в единицу попадают только группы, чей `sizeBytes` не меньше 1 и не больше min `maxItemBytes` и свежая проверка которых нужна хотя бы одному batching-потоку;
-```
-
-#### Scenario: общая пачка ограничена самым строгим потоком
-
-- GIVEN два потока с пакетным режимом и разными лимитами байт
-- WHEN оркестратор планирует пачки
-- THEN пачки идут в порядке списка и закрываются по меньшему `maxBatchBytes` (или по пределу
-  1000 членов), группы больше меньшего `maxItemBytes` идут поодиночке и открытую пачку не
-  закрывают; повторный запуск даёт те же пачки.
-
-### Requirement: Условия свежей проверки группы
-
-- группа нуждается в свежей проверке потоком, если для неё нет результата этого потока в кэше или в resume и она не пропущена для этого потока технически; кэш и resume консультируются только для потока с переиспользуемым результатом (для `pi` — при обоих пинах провенанса `modelRevision`/`routeFingerprint`): результат непереиспользуемого потока MUST NOT писаться в кэш и MUST NOT читаться из него.
-
-#### Scenario: результат pi без пинов провенанса не кэшируется
-
-- GIVEN пакетный режим и `pi` без пинов `modelRevision`/
-  `routeFingerprint`
-- WHEN выполнены первый и второй сканы
-- THEN результаты `pi` в кэш не пишутся и из кэша не читаются; на
-  втором скане группы `pi` снова планируются в единицы и `scanBatch`
-  вызывается снова.
-
-### Requirement: Запросы только по изменённому файлу
-
-- изменение одного файла, для которого нет результата этого потока в кэше или в resume, даёт запросы только по нему, а результаты остальных остаются в силе;
-- в подмножество пачки потока MUST NOT попадать группа, которую этот поток не стал бы проверять вовсе: технический пропуск этого потока (`streamSkipped` — например, группа за пределом `piMaxFiles` или `skippedReason` у потока без `scansSkipped`).
-
-#### Scenario: технически пропущенная группа не попадает в пачку
-
-- GIVEN поток `pi` с пакетным режимом и `--pi-max-files 10`, а список
-  подходящих групп длиннее
-- WHEN планируются единицы
-- THEN группы за пределом `piMaxFiles` в подмножества пачки `pi` не
-  включаются и получают технический пропуск как обычно.
-
-### Requirement: Чтение пачки и слоты семафоров
+The orchestrator MUST support several `batching` streams at once and MUST keep all rules:
 
 ```text
-- единицей допуска является пачка: файлы единицы читаются заново через общий семафор чтения, затем каждый batching-поток вызывает `scanBatch` по своему подмножеству членов, и каждый такой вызов занимает один слот семафора этого потока; число одновременных вызовов потока не превышает его лимит, память ограничена размером пачки и окном допуска;
+- batches (units) are planned before the start, deterministically: groups go in list order, a unit closes on the combined limits of all batching streams — the min over `maxBatchBytes` (the sum of `sizeBytes`, the upper estimate of length in UTF-16 units) and the min over `maxItemBytes` — and the orchestrator's built-in member cap; a unit takes only groups whose `sizeBytes` is at least 1 and at most the min `maxItemBytes` and whose fresh check at least one batching stream needs;
+```
+
+#### Scenario: The shared batch is bounded by the strictest stream
+
+- GIVEN two batch-mode streams with different byte limits
+- WHEN the orchestrator plans batches
+- THEN batches go in list order and close on the smaller `maxBatchBytes` (or on the
+  1000-member cap), groups bigger than the smaller `maxItemBytes` go alone and do not
+  close an open batch; a repeat run gives the same batches.
+
+### Requirement: When a group needs a fresh check
+
+- a group needs a fresh check by a stream when it has no result of that stream in cache or
+  resume, and is not technically skipped for that stream; cache and resume are consulted
+  only for a stream with a reusable result (for `pi` — with both provenance pins
+  `modelRevision`/`routeFingerprint`): the result of a non-reusable stream MUST NOT be
+  written to cache and MUST NOT be read from it.
+
+#### Scenario: A pi result without provenance pins is not cached
+
+- GIVEN batch mode and `pi` without the `modelRevision`/`routeFingerprint` pins
+- WHEN the first and second scans run
+- THEN the `pi` results are not written to cache and not read from it; on the
+  second scan the `pi` groups are planned into units again and `scanBatch`
+  is called again.
+
+### Requirement: Requests only for the changed file
+
+- changing one file that has no result of this stream in cache or resume gives requests
+  only for it, while the other results stay in force;
+- a stream's batch subset MUST NOT include a group that this stream would not check at
+  all: this stream's technical skip (`streamSkipped` — for example, a group beyond
+  `piMaxFiles`, or a `skippedReason` for a stream without `scansSkipped`).
+
+#### Scenario: A technically skipped group does not enter the batch
+
+- GIVEN the `pi` stream in batch mode with `--pi-max-files 10`, and the eligible group
+  list is longer
+- WHEN units are planned
+- THEN groups beyond `piMaxFiles` are not included in the `pi` batch subsets and get a
+  technical skip as usual.
+
+### Requirement: Batch reading and semaphore slots
+
+```text
+- the batch is the admission unit: the unit's files are re-read through the shared read semaphore, then each batching stream calls `scanBatch` over its member subset, and each such call takes one slot of that stream's semaphore; a stream's concurrent call count stays within its limit, and memory is bounded by the batch size and the admission window;
 ```
 
 ```text
-- результат каждой группы каждого потока проходит ту же нормализацию, запись в кэш (только для переиспользуемого потока), учёт покрытия, `onGroupCompleted` и resume-ключи, что и результат `scan` для одной группы; потоки группы, не получившие её через пачку, выполняются как обычно;
+- each group's result in each stream goes through the same normalization, cache write (a reusable stream only), coverage accounting, `onGroupCompleted` and resume keys as a single-group `scan` result; a group's streams that did not get it through the batch run as usual;
 ```
 
 ```text
-- единица из одной группы идёт обычным путём `scan`; подмножество потока из одного члена внутри большей единицы всё же идёт через `scanBatch` этого потока (его контракт обязан обрабатывать вход из одного файла);
+- a single-group unit takes the regular `scan` path; a stream's one-member subset inside a larger unit still goes through that stream's `scanBatch` (its contract must handle a one-file input);
 ```
 
-- неверное число результатов и исключение из `scanBatch` потока MUST давать `detector-unhandled` каждой группе, которую проверял этот вызов, не останавливая прогон и не затрагивая исходы других потоков; смена файла на диске даёт ошибку только этому файлу;
-- отмена по сигналу или дедлайну MUST предотвращать вызов `scanBatch` для не начатой пачки каждого потока; недозавершённый результат отменённой пачки считается пропуском, как у обычного `scan`.
+- a wrong result count and an exception from a stream's `scanBatch` MUST give `detector-unhandled` to every group that call checked, without stopping the run and without touching other streams' outcomes; a file changed on disk errors only that file;
+- a signal or deadline cancellation MUST prevent the `scanBatch` call for a not-yet-started batch of every stream; an unfinished result of a cancelled batch counts as a skip, as with a regular `scan`.
 
-#### Scenario: изменение одного файла не затрагивает кэш других
+#### Scenario: One changed file leaves other caches alone
 
-- GIVEN 20 файлов проверены и лежат в кэше; один файл изменён
-- WHEN повторный скан
-- THEN запрос уходит только по изменённому файлу (обычным `scan`),
-  `scanBatch` не вызывается.
+- GIVEN 20 files are checked and sit in the cache; one file changed
+- WHEN a repeat scan
+- THEN the request goes only for the changed file (a regular `scan`),
+  `scanBatch` is not called.
 
-#### Scenario: пачка без потери resume и истории
+#### Scenario: A batch without losing resume and history
 
-- GIVEN файлы проверены пачками, `onGroupCompleted` собрал resume-ключи
-- WHEN повторный скан с этим resume
-- THEN ни `scan`, ни `scanBatch` не вызываются
-- AND `onGroupCompleted` при первом скане вызван по разу на файл.
+- GIVEN files were checked in batches, and `onGroupCompleted` collected the resume keys
+- WHEN a repeat scan with that resume
+- THEN neither `scan` nor `scanBatch` is called
+- AND `onGroupCompleted` was called once per file in the first scan.
 
-#### Scenario: сбой пачки не гасит прогон
+#### Scenario: A batch failure does not kill the run
 
-- GIVEN `scanBatch` потока возвращает неверное число результатов или
-  бросает
-- WHEN скан
-- THEN каждый файл, проверяемый этим вызовом, — ошибка
-  `detector-unhandled`, исходы других потоков не затронуты, прогон
-  завершён.
+- GIVEN a stream's `scanBatch` returns a wrong result count or throws
+- WHEN the scan
+- THEN every file that call checked is a `detector-unhandled` error, other streams'
+  outcomes are untouched, and the run finished.
 
-#### Scenario: оба batching-потока получают свои пачки
+#### Scenario: Both batching streams get their batches
 
-- GIVEN `agw` и `pi` оба объявляют `batching` (пакетный режим включён —
-  по умолчанию)
-- WHEN скан
-- THEN каждый поток получает `scanBatch` по своему подмножеству членов
-  единицы в слоте своего семафора; член, нужный только одному потоку,
-  получает исход другого потока обычным `scan`.
+- GIVEN `agw` and `pi` both declare `batching` (batch mode is on — by default)
+- WHEN the scan
+- THEN each stream gets a `scanBatch` over its member subset of the unit, in a slot of its
+  own semaphore; a member only one stream needs gets the other stream's outcome by a
+  regular `scan`.
 
-### Requirement: Остановка во время общего вызова пачки
+### Requirement: Stopping during a shared batch call
 
-Остановка (сигнал или дедлайн) во время вызова `scanBatch` MUST NOT
-отбрасывать уже полученный результат: члены пачки проходят обычный
-путь группы с готовым результатом потока, завершённый результат
-учитывается, незавершённый (отменённый) считается пропуском, как у
-обычного `scan`. После наступления остановки или дедлайна оркестратор
-MUST NOT начинать `scanBatch` для новой пачки.
+A stop (signal or deadline) during a `scanBatch` call MUST NOT drop an already received
+result: the batch members go through the regular group path with the stream's ready
+result, a completed result is counted, and an unfinished (cancelled) one counts as a skip,
+as with a regular `scan`. After a stop or deadline arrives, the orchestrator MUST NOT start
+`scanBatch` for a new batch.
 
-#### Scenario: ручная остановка во время вызова
+#### Scenario: A manual stop during the call
 
-- GIVEN пачка из четырёх мелких файлов, `scanBatch` отдаёт отменённые результаты
-- WHEN сигнал отмены приходит во время вызова
-- THEN покрытие потока — `checked: 0, skipped: 4, errors: 0`
+- GIVEN a four-small-file batch where `scanBatch` returns cancelled results
+- WHEN the cancel signal arrives during the call
+- THEN the stream coverage is `checked: 0, skipped: 4, errors: 0`
 
-#### Scenario: дедлайн наступил во время вызова
+#### Scenario: The deadline arrives during the call
 
-- GIVEN дедлайн с отсрочкой, наступивший во время `scanBatch`, и завершённые результаты
-- WHEN вызов возвращается
-- THEN все четыре члена учтены как проверенные и получили `onGroupCompleted`
+- GIVEN a deadline with a grace period that arrives during `scanBatch`, and completed results
+- WHEN the call returns
+- THEN all four members are counted as checked and got `onGroupCompleted`

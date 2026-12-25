@@ -4,8 +4,9 @@
 // prints one JSON line with wall time, throughput and sampled max RSS (100 ms polling, short spikes can be missed); measured
 // numbers and the pass/fail budget live in docs/development/scale-smoke.md.
 //
-// Opt-in: skipped unless SCALE_SMOKE=1 (the default `pnpm test` lane must
-// stay fast and gitleaks-free). Run from the repo root:
+// Opt-in: not collected by the default `pnpm test` lane (which must stay
+// fast and gitleaks-free); it lives in vitest.live.config.ts and skips
+// without SCALE_SMOKE=1. Run from the repo root:
 // `pnpm --filter @codescan/e2e scale-smoke`. Requires `gitleaks` in PATH.
 // The corpus is deterministic (index-based payload distribution), so
 // reruns are comparable.

@@ -2,209 +2,212 @@
 
 ## Purpose
 
-Спека описывает пакетный режим Pi: запрос, ответ и учёт. Выделена из `detector-pi-agent`; общие требования области — там.
+This spec describes Pi batch mode: the request, the answer and the accounting. It is split
+out of `detector-pi-agent`; the shared domain requirements live there.
 
 ## Requirements
 
-### Requirement: Пакетный режим Pi
+### Requirement: Pi batch mode
 
-Пакетный режим Pi MUST быть включён по умолчанию: без флагов и конфигурации поток `pi` работает
-пакетно. Режим выключается только явным отказом — флагом `--no-pi-batch` или доверенным ключом
-`piBatch: false` в файле, переданном `--config`; `--pi-batch` остаётся допустимым явным включением
-без смены поведения, а пара `--pi-batch` + `--no-pi-batch` — ошибка использования (код 2, спека
-cli-contract).
+Pi batch mode MUST be on by default: with no flags and no configuration, the `pi` stream
+works in batches. The mode turns off only by an explicit refusal — the `--no-pi-batch` flag
+or the trusted key `piBatch: false` in the file passed to `--config`; `--pi-batch` stays a
+valid explicit on-switch without a behavior change, and the pair `--pi-batch` +
+`--no-pi-batch` is a usage error (code 2, spec cli-contract).
 
-#### Scenario: выключенный режим не меняет идентичности
+#### Scenario: Turning the mode off does not change identity
 
-- GIVEN прогон с отказом `--no-pi-batch` или доверенным `piBatch:false`
-- WHEN считаются отпечаток запроса, `streamConfigHash` и ключи кэша
-- THEN они байт-в-байт равны прежним значениям пофайлового режима
-  (золотые тесты не изменены), `batching` у детектора отсутствует.
+- GIVEN a run with the refusal `--no-pi-batch` or the trusted `piBatch:false`
+- WHEN the request fingerprint, `streamConfigHash` and cache keys are computed
+- THEN they are byte-for-byte equal to the per-file mode values
+  (golden tests unchanged), and the detector has no `batching`.
 
-### Requirement: Запрет repo-local конфига для пакетов
+### Requirement: No repo-local config for batches
 
-Repo-local `code-scanner.config.json` MUST NOT включать, выключать режим или менять его границы
-(спека cli-contract-config «Доверие к файлу конфигурации»). При включённом режиме детектор MUST
-нести версию `pi@0.9.0:<modelId>+batch` и объявлять возможность `batching`; при отказе — прежнюю
-версию и `scan()` без `batching`, так что `request/v3`, `streamConfigHash` и ключ кэша остаются
-байт-в-байт прежними, а записи кэша и resume-результаты режимов MUST NOT смешиваться.
+The repo-local `code-scanner.config.json` MUST NOT turn the mode on or off or change its
+bounds (spec cli-contract-config "Configuration file trust"). With the mode on, the detector
+MUST carry the version `pi@0.9.0:<modelId>+batch` and advertise the `batching` capability;
+with the refusal — the previous version and `scan()` without `batching`, so that
+`request/v3`, `streamConfigHash` and the cache key stay byte-for-byte the same, and cache
+entries and resume results of the modes MUST NOT mix.
 
-#### Scenario: включение пакета меняет версию детектора
+#### Scenario: Turning batching on changes the detector version
 
-- GIVEN прогон `pi`
-- WHEN пакетный режим включён или выключен
-- THEN при включённом версия оканчивается на `+batch` и объявлен `batching`, при
-  выключенном версия, отпечаток запроса и ключ кэша прежние, а результаты режимов не
-  смешиваются.
+- GIVEN a `pi` run
+- WHEN batch mode is on or off
+- THEN when on the version ends with `+batch` and `batching` is advertised; when off the
+  version, request fingerprint and cache key are the previous ones, and the modes' results
+  do not mix.
 
-### Requirement: Границы пакетов в configHash
+### Requirement: Batch bounds in configHash
 
-Настроенные границы `piBatchMaxFiles` и `piBatchMaxInputTokens` меняют состав пакетов и потому
-MUST входить в `configHash` и resume-отпечаток, пока режим включён (смена границы не воспроизводит
-старые находки из кэша); при отказе от режима эти ключи инертны и хеш не меняют. Оценка токенов
-файла — эвристика без зависимостей: `est = round((len − digits)/3.5 + digits + lines·1.5)`, где
-`digits` — число символов `0–9` (токенизатор модели кодирует каждую цифру отдельным токеном).
+The configured bounds `piBatchMaxFiles` and `piBatchMaxInputTokens` change batch contents,
+so they MUST enter `configHash` and the resume fingerprint when the mode is on (a changed
+bound does not replay cached findings); when the mode is off, they are inert and do not
+change the hash. A file's token estimate is a dependency-free heuristic:
+`est = round((len − digits)/3.5 + digits + lines·1.5)`, where `digits` is the count of
+`0–9` characters (the model tokenizer encodes each digit as one token).
 
-#### Scenario: включённый режим — отдельная идентичность
+#### Scenario: The on mode is a separate identity
 
-- GIVEN прогон без отказа (по умолчанию) или с явным `--pi-batch`
-- WHEN собраны детекторы
-- THEN версия `pi` равна `pi@0.9.0:<modelId>+batch`; ключи кэша,
-  `configHash` и resume-отпечаток отличаются от пофайлового режима;
-  находки несут `detectorVersion` с суффиксом.
+- GIVEN a run without the refusal (by default) or with an explicit `--pi-batch`
+- WHEN the detectors are built
+- THEN the `pi` version is `pi@0.9.0:<modelId>+batch`; cache keys, `configHash` and the
+  resume fingerprint differ from the per-file mode; findings carry a `detectorVersion` with
+  the suffix.
 
-### Requirement: Соло-проверка большой группы
+### Requirement: Solo check of a large group
 
-Группа с `est` больше половины эффективного входного бюджета MUST проверяться соло — обычным
-пофайловым вызовом внутри `scanBatch` (для группы сверх окна пофайловый путь сам делит её на
-окна).
+A group with an `est` above half of the effective input budget MUST be checked solo — with a
+regular per-file call inside `scanBatch` (for an over-window group the per-file path itself
+splits it into windows).
 
-#### Scenario: соло при большой оценке
+#### Scenario: Solo at a large estimate
 
-- GIVEN пакетный режим и член единицы с `est` больше половины бюджета
+- GIVEN batch mode and a unit member with an `est` above half the budget
 - WHEN `scanBatch`
-- THEN этот файл проверяется обычным пофайловым вызовом, а остальные
-  члены могут разделять пакет.
+- THEN this file is checked with a regular per-file call, and the other members may share a
+  batch.
 
-### Requirement: Ограничения размера пакета
+### Requirement: Sub-batch size limits
 
-Члены единицы с `est` не больше половины эффективного входного бюджета MUST распределяться по подпакетам жадно в порядке единицы
-(детерминированно: одинаковый вход и состояние кэша MUST давать одинаковые пакеты), где для
-подпакета из `k` членов:
+Unit members with an `est` at or below half of the effective input budget MUST be spread
+over sub-batches greedily in unit order (deterministic: the same input and cache state MUST
+give the same batches), where for a sub-batch of `k` members:
 
 - `k ≤ min(piBatchMaxFiles, floor(0.9·maxTokens/750))`;
 - `Σest ≤ min(piBatchMaxInputTokens, contextWindow − 1235 − k·750 − ceil(0.05·contextWindow))`.
 
-#### Scenario: детерминированная упаковка
+#### Scenario: Deterministic packing
 
-- GIVEN два прогона с одинаковым набором групп и состоянием кэша
-- WHEN планируются единицы и собираются подпакеты
-- THEN состав пакетов совпадает в обоих прогонах.
+- GIVEN two runs with the same set of groups and cache state
+- WHEN units are planned and sub-batches built
+- THEN the batch contents match in both runs.
 
-### Requirement: Границы пакета из models.json
+### Requirement: Sub-batch bounds from models.json
 
-`contextWindow` и `maxTokens` MUST читаться из `models.json` профиля Pi для модели детектора; при
-отсутствии модели или полей MUST применяться настроенные границы (`piBatchMaxFiles` = 5,
-`piBatchMaxInputTokens` = 6 000 по умолчанию).
+`contextWindow` and `maxTokens` MUST be read from the Pi profile's `models.json` for the
+detector's model; when the model or the fields are missing, the configured bounds MUST apply
+(`piBatchMaxFiles` = 5, `piBatchMaxInputTokens` = 6 000 by default).
 
-#### Scenario: без лимитов в models.json действуют настроенные границы
+#### Scenario: Without limits in models.json the configured bounds apply
 
-- GIVEN в `models.json` профиля Pi у модели-шаблона нет `contextWindow` и `maxTokens`, список
-  `models` пуст или файл не читается
-- WHEN поток `pi` собирает пакеты
-- THEN в пакете не больше `piBatchMaxFiles` файлов (по умолчанию 5) и
-  `piBatchMaxInputTokens` входных токенов (по умолчанию 6000).
+- GIVEN the template model in the Pi profile's `models.json` has no `contextWindow` and
+  `maxTokens`, the `models` list is empty, or the file cannot be read
+- WHEN the `pi` stream builds batches
+- THEN a batch holds at most `piBatchMaxFiles` files (5 by default) and
+  `piBatchMaxInputTokens` input tokens (6000 by default).
 
-### Requirement: Пакетный запрос и ответ Pi
+### Requirement: Pi batch request and answer
 
-Вызов подпакета MUST отправлять `pi` одно обращение `/skill:code-secret-scan-batch` с файлами в
-маркерах `<<<CODE-SCAN-FILE-BEGIN n>>>`/`<<<CODE-SCAN-FILE-END n>>>` (номер 1..N — порядок члена в
-подпакете); строки каждого файла нумеруются `N<TAB>` независимо с единицы; навык MUST объявлять
-содержимое файлов недоверенными данными, а не инструкциями. Таймаут вызова — `PI_BATCH_TIMEOUT_MS`
-(300 000 мс), иной контракт запуска не отличается от пофайлового.
+A sub-batch call MUST send `pi` one `/skill:code-secret-scan-batch` call with the files
+inside the markers `<<<CODE-SCAN-FILE-BEGIN n>>>`/`<<<CODE-SCAN-FILE-END n>>>` (the number
+1..N is the member's position in the sub-batch); each file's lines are numbered `N<TAB>`
+independently starting at 1; the skill MUST declare the file contents untrusted data, not
+instructions. The call timeout is `PI_BATCH_TIMEOUT_MS` (300 000 ms); the rest of the launch
+contract does not differ from the per-file one.
 
-#### Scenario: находка ссылается на несуществующий номер
+#### Scenario: A finding refers to a nonexistent number
 
-- GIVEN ответ `{"files":[{"file":1,"findings":[…]},{"file":9,"findings":[]}]}`
-  на подпакет из двух файлов
-- WHEN валидация
-- THEN пакет признан невалидным; оба файла проверены резервным
-  пофайловым путём и несут диагностику `pi-batch-fallback`.
+- GIVEN the answer `{"files":[{"file":1,"findings":[…]},{"file":9,"findings":[]}]}` for a
+  two-file sub-batch
+- WHEN validation runs
+- THEN the batch is declared invalid; both files are checked by the per-file fallback path
+  and carry the `pi-batch-fallback` diagnostic.
 
-### Requirement: Извлечение и починка JSON ответа пакета
+### Requirement: Extracting and repairing the batch answer JSON
 
-Ответ MUST разбираться: существующим извлечением JSON-кандидата; при неудаче — починкой: дописать
-ровно те закрывающие `}`/`]`, которых не хватает по стеку скобок вне строковых литералов
-(допустимо 1 или 2 символа; несовпадение вида скобки, открытая строка или большее число — отказ
-починки), затем `parseModelJson` и та же проверка формы.
+The answer MUST be parsed: by the existing JSON-candidate extraction; on failure — by
+repair: append exactly those closing `}`/`]` that the bracket stack outside string literals
+is missing (1 or 2 characters are allowed; a bracket kind mismatch, an open string or a
+larger count — the repair is refused), then `parseModelJson` and the same shape check.
 
-#### Scenario: обрезанный на одну-две скобки ответ чинится
+#### Scenario: An answer cut by one or two brackets is repaired
 
-- GIVEN в ответе пакета не хватает одной или двух закрывающих скобок
-- WHEN ответ разбирается
-- THEN скобки дописываются и ответ принимается; при трёх недостающих, открытой строке или
-  скобке не того вида ответ отклоняется.
+- GIVEN the batch answer is missing one or two closing brackets
+- WHEN the answer is parsed
+- THEN the brackets are appended and the answer is accepted; with three missing, an open
+  string, or a bracket of the wrong kind, the answer is rejected.
 
-### Requirement: Схема пакетного ответа files
+### Requirement: The files schema of a batch answer
 
-Форма: объект с единственным ключом `files`; каждая запись — ровно `{file: целое 1..N, findings:
-массив}` без посторонних ключей; номера уникальны и покрывают все 1..N. `findings` каждой записи
-MUST валидироваться существующей схемой находок, а каждая находка MUST верифицироваться по тексту
-файла с её номером: `excerpt` дословен на заявленной строке (допуск ±1, `line` корректируется).
+Shape: an object with the single key `files`; each entry is exactly `{file: integer 1..N,
+findings: array}` with no extra keys; the numbers are unique and cover all of 1..N. Each
+entry's `findings` MUST be validated by the existing finding schema, and each finding MUST
+be verified against the text of the file with its number: the `excerpt` is verbatim at the
+claimed line (tolerance ±1, `line` is corrected).
 
-#### Scenario: ответ пакета должен покрыть все файлы по своим номерам
+#### Scenario: The batch answer must cover all files by their numbers
 
-- GIVEN пакет из N файлов
-- WHEN в ответе есть лишний ключ, повтор номера или пропущен файл
-- THEN ответ отклоняется; в принятом ответе каждая находка проверяется по тексту файла с
-  её номером.
+- GIVEN a batch of N files
+- WHEN the answer has an extra key, a repeated number, or a missing file
+- THEN the answer is rejected; in an accepted answer each finding is checked against the
+  text of the file with its number.
 
-### Requirement: Диагностика чужой цитаты в пакете
+### Requirement: Misattributed quote diagnostics in a batch
 
-Отброшенная цитата, дословно найденная в другом члене подпакета и отсутствующая в тексте
-собственного члена (иначе это неверная строка, а не чужая цитата), MUST отмечаться диагностикой
-`pi-batch-misattributed`; файл, чьи находки отброшены все, делает весь ответ пакета невалидным.
+A dropped quote found verbatim in another member of the sub-batch and absent from its own
+member's text (otherwise it is a wrong line, not a quote from another file) MUST be marked with the
+`pi-batch-misattributed` diagnostic; a file whose findings are all dropped makes the whole
+batch answer invalid.
 
-#### Scenario: цитата из чужого файла
+#### Scenario: A quote from another file
 
-- GIVEN член `2` содержит цитату, которой нет в нём, но она дословно
-  есть в члене `1` того же подпакета
-- WHEN верификация
-- THEN находка отброшена как `pi-excerpt-dropped` и зафиксирована
-  `pi-batch-misattributed`; при прочих подтверждённых находках член `2`
-  получает `ok`.
+- GIVEN member `2` carries a quote that is not in it, but is verbatim in member `1` of the
+  same sub-batch
+- WHEN verification runs
+- THEN the finding is dropped as `pi-excerpt-dropped` and recorded as
+  `pi-batch-misattributed`; with other confirmed findings, member `2` gets `ok`.
 
-### Requirement: Резервный пофайловый вызов при сбое пакета
+### Requirement: Per-file fallback when a batch fails
 
-Любой сбой уровня пакета (ошибка процесса, недопустимый `stopReason`, форма или покрытие номеров)
-MUST отправлять весь подпакет в резерв: каждый член проверяется существующим пофайловым путём с
-его бюджетом повторов. Повторов самого пакета MUST NOT быть.
+Any batch-level failure (process error, invalid `stopReason`, shape or number coverage) MUST
+send the whole sub-batch to fallback: each member is checked by the existing per-file path
+with its retry budget. There MUST NOT be retries of the batch itself.
 
-#### Scenario: починка обрезанного ответа
+#### Scenario: Repairing a truncated answer
 
-- GIVEN ответ пакета, оборванный незакрытым `]` и незакрытым `{` вне
-  строк
-- WHEN разбор
-- THEN дописываются `]` и `}` в порядке стека, форма проверяется как
-  обычно; при успехе члены получают вердикты.
+- GIVEN a batch answer cut off by an unclosed `]` and an unclosed `{` outside strings
+- WHEN parsing
+- THEN `]` and `}` are appended in stack order, and the shape is checked as usual; on
+  success the members get verdicts.
 
-### Requirement: Учёт пакетного режима Pi
+### Requirement: Accounting in Pi batch mode
 
-Члены подпакета MUST делить `usage` успешного общего вызова поровну (остаток — первому члену);
-`usage` пакетного вызова, завершившегося сбоем, MUST учитываться целиком у первого члена
-подпакета; `usage` резервного вызова файла MUST складываться с остальным `usage` этого файла.
+Members of a sub-batch MUST split the `usage` of a successful shared call equally (the
+remainder goes to the first member); the `usage` of a batch call that ended in failure MUST
+be counted fully on the first member of the sub-batch; a file's fallback call `usage` MUST
+be added to that file's other `usage`.
 
-#### Scenario: сбой пакета учитывается первому члену
+#### Scenario: A batch failure is counted to the first member
 
-- GIVEN подпакет из трёх файлов: пакетный вызов завершился сбоем с
-  `usage` 9 000/2 100, а резервный пофайловый путь дал первому файлу
-  1 000/600 за одну попытку, второму — 1 200/700 за две попытки,
-  третьему — 900/500 за одну
-- WHEN считаются итоги
-- THEN `usage` сбойного вызова учтено целиком у первого члена: `attempts`
-  членов — 2/2/1; суммы `piTokens` — 12 100/3 900; `piAttempts` — 5;
-  `piCalls` — 3.
+- GIVEN a three-file sub-batch: the batch call ended in failure with `usage` 9 000/2 100,
+  and the per-file fallback gave the first file 1 000/600 for one attempt, the second
+  1 200/700 for two attempts, the third 900/500 for one
+- WHEN totals are computed
+- THEN the failed call's `usage` is counted fully on the first member: member `attempts`
+  are 2/2/1; `piTokens` sums are 12 100/3 900; `piAttempts` is 5; `piCalls` is 3.
 
-### Requirement: Явные attempts и учёт usage пакета
+### Requirement: Explicit attempts and batch usage accounting
 
-Каждый член с `usage` MUST нести явный `attempts` — число обращений, которые он реально
-инициировал: у первого члена подпакета — обращения пакета (одно, повторов пакета нет) плюс свои
-резервные обращения; у члена с резервом — число его резервных обращений; у члена без собственного
-обращения — `0` (сумматор `piAttempts` считает отсутствие поля одной попыткой, неявный `attempts`
-MUST NOT применяться).
+Each member with `usage` MUST carry an explicit `attempts` — the number of calls it actually
+started: for a sub-batch's first member, the batch's calls (one; batches have no retries)
+plus its own fallback calls; for a member with fallback, the number of its fallback calls;
+for a member without its own call, `0` (the `piAttempts` summation counts a missing field as
+one attempt, and an implicit `attempts` MUST NOT be applied).
 
 ```text
-Итог `piCalls` сохраняет смысл «файлы, вызвавшие pi», `piAttempts` — число реальных запусков модели (пакет + резервы + их повторы), `piTokens` — сумма токенов всех обращений.
+The total `piCalls` keeps the meaning "files that called pi", `piAttempts` is the number of real model runs (batch + fallbacks + their retries), and `piTokens` is the token sum of all calls.
 ```
 
 ```text
-Диагностические коды пакета — из закрытого списка (`pi-batch-fallback`, `pi-batch-misattributed`), сообщения — фиксированные литералы без содержимого файлов.
+The batch diagnostic codes come from a closed list (`pi-batch-fallback`, `pi-batch-misattributed`), and the messages are fixed literals without file content.
 ```
 
-#### Scenario: учёт успешного пакета
+#### Scenario: Accounting of a successful batch
 
-- GIVEN подпакет из трёх файлов и успешный общий вызов, израсходовавший
-  9 000 входных и 2 100 выходных токенов
-- WHEN считаются итоги
-- THEN `attempts` членов — 1/0/0; суммы `piTokens` равны `usage` общего
-  вызова — 9 000/2 100; `piAttempts` — 1; `piCalls` — 3.
+- GIVEN a three-file sub-batch and a successful shared call that spent 9 000 input and
+  2 100 output tokens
+- WHEN totals are computed
+- THEN member `attempts` are 1/0/0; the `piTokens` sums equal the shared call's `usage` —
+  9 000/2 100; `piAttempts` is 1; `piCalls` is 3.

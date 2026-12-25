@@ -1,31 +1,33 @@
-# Использование
+# Usage
 
-## Требования
+## Requirements
 
-- Платформа: проверено на macOS arm64 (ручные и демо-прогоны), Linux x86_64
-  на Ubuntu (набор тестов в CI) и в контейнерах Linux arm64 (alpine, bookworm-slim;
-  см. [границу проверки](../architecture/file-handling.md#граница-проверки-бинарных-файлов-и-архивов)); Windows не проверялась.
-- Node `>=26 <27` (см. `.nvmrc`), `pnpm@12.12.0` (через corepack/`packageManager`).
-- Внешние бинари: `gitleaks` 8.27 или новее (поток `oss`), `pi` (поток `pi`).
-  На версиях от 8.19.1 до 8.26 есть команда `gitleaks dir`, но нет
-  `--max-archive-depth`: скан идёт, архивы не открываются, и если среди файлов есть
-  похожие на архив, отчет помечает файлы кодом `oss-gitleaks-incomplete`. На 8.19.0 команда есть, но скан
-  завершается ошибкой. До 8.19 команды `gitleaks dir` нет и поток не стартует.
-- Env: `AGW_BASE_URL`, `AGW_API_KEY`, `AGW_USER_ID` (поток `agw`), а для потока `pi` — раздел `pi`
-  доверенного `--config` и переменная ключа, имя которой в `pi.apiKeyEnv` (см. ниже).
-  Адреса AGW в коде нет: его задает `AGW_BASE_URL` (https; http допустим только на
-  loopback). Адрес модели `pi` лежит в `packages/detectors/pi-profile/models.json`
-  и в копии остается заглушкой; провайдер, модель и переменную ключа профиль-шаблон
-  получает из конфигурации при каждом запуске.
-- Набор потоков по умолчанию — `oss`: он работает без сети и ключей. Внешние
-  потоки включаются явно; без их настройки preflight завершает запуск ошибкой
-  и называет недостающую переменную.
+- Platform: verified on macOS arm64 (manual and demo runs), Linux x86_64 on Ubuntu
+  (the test suite in CI) and in Linux arm64 containers (alpine, bookworm-slim; see
+  the [check boundary](../architecture/file-handling.md#the-binary-file-and-archive-check-boundary)); Windows was not tested.
+- Node `>=26 <27` (see `.nvmrc`), `pnpm@12.12.0` (through corepack/`packageManager`).
+- External binaries: `gitleaks` 8.27 or newer (`oss` stream), `pi` (`pi` stream).
+  Versions 8.19.1 through 8.26 have the `gitleaks dir` command but no
+  `--max-archive-depth`: the scan runs, archives are not opened, and if the files
+  include archive-like ones the report flags the files with `oss-gitleaks-incomplete`.
+  On 8.19.0 the command exists but the scan ends in error. Before 8.19 there is no
+  `gitleaks dir` command and the stream does not start.
+- Env: `AGW_BASE_URL`, `AGW_API_KEY`, `AGW_USER_ID` (`agw` stream), and for the `pi`
+  stream the `pi` section of a trusted `--config` plus the key variable named by
+  `pi.apiKeyEnv` (see below). There is no AGW address in the code: `AGW_BASE_URL`
+  sets it (https; http is allowed only on loopback). The `pi` model address lives in
+  `packages/detectors/pi-profile/models.json` and stays a placeholder in the copy;
+  the provider, model and key variable come from the configuration into the profile
+  template on every run.
+- The default stream set is `oss`: it works without network and keys. External
+  streams are enabled explicitly; without their configuration the preflight ends the
+  run with an error and names the missing variable.
 
-### Раздел `pi` и переменные инструментов
+### The `pi` section and tool variables
 
-Поток `pi` стартует только с полным разделом `pi` в доверенном `--config`;
-значений по умолчанию нет, preflight называет недостающие поля. Имена ниже —
-пример, а не обязательные:
+The `pi` stream starts only with a full `pi` section in the trusted `--config`; there
+are no defaults, and the preflight names the missing fields. The names below are an
+example, not a requirement:
 
 ```json
 {
@@ -37,24 +39,28 @@
 }
 ```
 
-`apiKeyEnv` — имя переменной окружения с ключом: `[A-Z][A-Z0-9_]*`, не
-операторская (`PATH`, `HOME`, `NODE_*` и подобные) и не ключ другого потока
-(`AGW_*`, `CODE_SCANNER_*`, `headersEnv` своих детекторов). Провайдер и
-модель входят в происхождение вердикта и отпечаток запроса. Чтобы выбрать Pi в дашборде, запустите `code-scanner ui --config <путь>`.
-При возобновлении или добавлении потока передайте при запуске дашборда ту же конфигурацию, с которой создали скан. Путь выбирает оператор в командной строке. Дашборд сохраняет пакетный режим Pi даже при `piBatch: false` в файле. Команда `serve` открывает готовый отчёт.
+`apiKeyEnv` is the name of the environment variable holding the key:
+`[A-Z][A-Z0-9_]*`, not an operator variable (`PATH`, `HOME`, `NODE_*` and the like)
+and not another stream's key (`AGW_*`, `CODE_SCANNER_*`, your detectors'
+`headersEnv`). The provider and model are part of the verdict's provenance and the
+request fingerprint. To choose Pi in the dashboard, run
+`code-scanner ui --config <path>`. When resuming or adding a stream, pass the dashboard
+the same configuration the scan was created with. The operator picks the path on the
+command line. The dashboard keeps Pi's batch mode even when the file says
+`piBatch: false`. The `serve` command opens a finished report.
 
-Инструменты разработчика берут тот же набор из своего окружения; везде только
-синтетические данные:
+Developer tools take the same set from their own environment; everything in them is
+synthetic data:
 
-| Переменные                                                                    | Где задаются         | Для чего                                                                                      |
-| ----------------------------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------- |
-| `DEMO_CONFIG_PATH`                                                            | окружение или `.env` | `pnpm demo`: путь к доверенному конфигу с разделом `pi`; ключ — переменная из его `apiKeyEnv` |
-| `LIVE_PI_PROVIDER_ID`, `LIVE_PI_API_KEY_ENV`, `LIVE_PI_MODEL_ID` (и `LIVE=1`) | окружение            | живой замер Pi (`recall:live`, `live-canary`): платный по токенам, не в CI                    |
+| Variables                                                                       | Where set             | For                                                                                                   |
+| ------------------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------- |
+| `DEMO_CONFIG_PATH`                                                              | environment or `.env` | `pnpm demo`: path to a trusted config with a `pi` section; the key is the variable in its `apiKeyEnv` |
+| `LIVE_PI_PROVIDER_ID`, `LIVE_PI_API_KEY_ENV`, `LIVE_PI_MODEL_ID` (and `LIVE=1`) | environment           | live Pi measurement (`recall:live`, `live-canary`): paid per token, not in CI                         |
 
-## Запуск из клона
+## Running from a clone
 
-Готовый CLI без сборки — [Установка из релиза](../../ONBOARDING.md#установка-из-релиза).
-Ниже запуск из клона репозитория.
+A ready CLI without a build — [Installing from a release](../../ONBOARDING.md#installing-from-a-release).
+Below is running from a clone of the repository.
 
 ```bash
 pnpm install
@@ -65,163 +71,158 @@ pnpm cli ui                             # local dashboard, 127.0.0.1:7070
 pnpm cli serve <report-dir>             # loopback viewer (:8080)
 ```
 
-## Демо
+## Demo
 
 ```bash
-pnpm demo                    # AGW + OSS + Pi, Pi проверяет все допустимые файлы
-pnpm demo:local              # только OSS, без внешних сервисов
+pnpm demo                    # AGW + OSS + Pi, Pi checks every eligible file
+pnpm demo:local              # OSS only, no external services
 ```
 
-Обычный запуск выполняет два сканирования 26 синтетических файлов: до и
-после заранее заданных исправлений. Он использует AGW, OSS и Pi, при этом Pi проверяет каждый
-допустимый файл. `demo:local` явно запускает только OSS. Отсутствующие
-зависимости или ключи завершают запуск с внешними потоками ошибкой — автоматического
-перехода в локальный режим нет.
+A regular run performs two scans of 26 synthetic files: before and after a preset set
+of fixes. It uses AGW, OSS and Pi, with Pi checking every eligible file. `demo:local`
+explicitly runs OSS only. Missing dependencies or keys end a run with external streams
+in error — there is no automatic fallback to local mode.
 
-Перед созданием каталога прогона демо проверяет `git`, Gitleaks с поддержкой
-`dir`, Pi и AGW. Корневой `.env` загружается с
-приоритетом уже экспортированных значений. Для запусков с внешними потоками нужны
-непустые `AGW_API_KEY`, `AGW_USER_ID`, переменная ключа pi (имя задаёт `apiKeyEnv`) и `DEMO_CONFIG_PATH` — доверенный конфиг с разделом `pi`. Как сверить
-результат, описано в [проверке демо-отчета](demo.md). Текст синтетической фикстуры будет отправлен в
-настроенные внешние сервисы.
+Before creating the run directory, the demo checks `git`, Gitleaks with `dir` support,
+Pi and AGW. The root `.env` loads with already-exported values taking priority. Runs
+with external streams need non-empty `AGW_API_KEY`, `AGW_USER_ID`, the pi key variable
+(the name is set by `apiKeyEnv`) and `DEMO_CONFIG_PATH` — a trusted config with a `pi`
+section. How to verify the result is in [reviewing the demo report](demo.md). The
+synthetic fixture's text will be sent to the configured external services.
 
-Каждый запуск сохраняется в новом каталоге
-`examples/.demo-work/run-<timestamp>-<id>/`: там находятся Git-репозиторий,
-отчеты `before/` и `after/`, общая `history.db` и `comparison.json`.
-Предыдущие результаты сохраняются; каталог исключен из Git. Откройте
-`before/index.html` и `after/index.html`, а в `comparison.json` проверьте
-решения и покрытие Pi, источники находок,
-дедупликацию и расход токенов. Если шлюз не раскрывает закрепленную ревизию
-модели, сравнение сохраняет `modelRevision: "unknown"`; демо не подменяет ее
-идентификатором модели или маршрута.
+Each run is saved in a new directory `examples/.demo-work/run-<timestamp>-<id>/`: it
+holds the Git repository, the `before/` and `after/` reports, a shared `history.db` and
+`comparison.json`. Earlier results are kept; the directory is excluded from Git. Open
+`before/index.html` and `after/index.html`, and in `comparison.json` check the verdicts
+and Pi coverage, the finding sources, deduplication and token spend. If the
+gateway does not reveal the pinned model revision, the comparison keeps
+`modelRevision: "unknown"`; the demo does not substitute a model or route identifier
+for it.
 
-Снимки отчетов из `pnpm demo:local` [до правок](../images/demo-before.png)
-и [после](../images/demo-after.png). README показывает оба состояния в
-[GIF](../images/demo-report.gif) (подписи на английском) и в
-[русской версии GIF](../images/demo-report.ru.gif): кадры 1280 × 720 сняты через
-`file://`, подпись сверху добавлена при сборке, путь в заголовке отчета — копия репозитория
-прогона во временном каталоге. Снимки сделаны до изменения сводки: строк
-`not selected` и `Gate: off` в нынешнем отчете нет.
+Report screenshots from `pnpm demo:local`: [before the fixes](../images/demo-before.png)
+and [after](../images/demo-after.png). The README shows both states in a
+[GIF](../images/demo-report.gif) (English captions) and in the
+[Russian version of the GIF](../images/demo-report.ru.gif): the 1280 × 720 frames were
+shot over `file://`, the top caption was added during assembly, and the path in the
+report header is a copy of the run's repository in a temporary directory. The shots
+were taken before the summary changed: the current report does not print the lines
+`not selected` and `Gate: off`.
 
-## Отчет, дашборд и дозапуск
+## Report, dashboard and adding a stream
 
-`scan` пишет полный отчет и добавляет скан в центральную историю. `ui`
-показывает историю и каталог; через него можно запустить и остановить скан,
-возобновить его, дозапустить поток и экспортировать отчет.
-Экспорт из дашборда по умолчанию создает `code-scanner-report-<id>` рядом с
-целевым репозиторием и показывает точный путь в интерфейсе.
+`scan` writes the full report and adds the scan to the central history. `ui` shows the
+history and the catalog; through it you can start and stop a scan, resume it, run an
+additional stream and export the report. Export from the dashboard by default creates
+`code-scanner-report-<id>` next to the target repository and shows the exact path in
+the interface.
 
-База с другой версией схемы (центральная `~/.code-scanner/history.db` или
-`findings.db` из каталога `--out`) отклоняется и не меняется. Переносите ее
-вместе с файлами `-wal` и `-shm`, если они есть.
+A database with another schema version (the central `~/.code-scanner/history.db` or
+`findings.db` from the `--out` directory) is rejected and left unchanged. Move it
+together with the `-wal` and `-shm` files if they exist.
 
-Если процесс сканера был убит (SIGKILL, перезагрузка), скан остается в
-истории со статусом «running», пока не устареет его аренда (~45 с). После
-этого дашборд помечает прогон как «interrupted» и предлагает Resume:
-откройте `ui`, выберите прерванный скан и возобновите его — сохраненные
-группы не пересканируются, а незавершенная работа может повториться. До
-истечения аренды погибший прогон неотличим от живого, поэтому после сбоя
-может потребоваться подождать около минуты, прежде чем возобновление
-станет доступным.
+If the scanner process was killed (SIGKILL, a reboot), the scan stays in the history
+with status "running" until its lease expires (~45 s). After that the dashboard marks
+the run "interrupted" and offers Resume: open `ui`, pick the interrupted scan and
+resume it — saved groups are not rescanned, but unfinished work may repeat. Before the
+lease expires, a dead run is indistinguishable from a live one, so after a crash you
+may need to wait about a minute before resuming becomes available.
 
-Дозапуск должен использовать исходный сохраненный список tracked-файлов и
-режимов Git. Если рабочее дерево изменилось, дашборд показывает расхождение и
-просит явное подтверждение; новые файлы не включаются в старый скан. Для старой
-истории без сохраненного списка безопасный дозапуск недоступен. `oss` можно
-запускать частями (`fio`, `gitleaks`).
+An additional run must use the original saved list of tracked files and Git modes. If the working
+tree changed, the dashboard shows the divergence and asks for explicit confirmation;
+new files are not added to the old scan. For old history without a saved list, a safe
+additional run is unavailable. `oss` can run in parts (`fio`, `gitleaks`).
 
-Дашборд не заменяет отчет: центральная БД служит общей историей между
-запусками, а `findings.db` внутри каждого каталога — переносимый снимок
-конкретного отчета. Чтобы открыть дашборд после сборки, достаточно команды
-`pnpm cli ui`; глобальная установка не нужна.
+The dashboard does not replace the report: the central DB serves as the shared history
+between runs, while `findings.db` inside each directory is a portable snapshot of that
+specific report. To open the dashboard after the build, `pnpm cli ui` is enough; no
+global install is needed.
 
-## Коды выхода
+## Exit codes
 
-Коды выхода: `0`: прогон дошел до конца без находок и без ошибок проверки;
-`1`: есть находки (`--no-fail` его отключает; находки из базовой линии не
-считаются); `3`: находок, влияющих на код, нет, но хотя бы один файл не удалось
-проверить (или при `--fail-on-skip` пропущен); `2`: ошибка
-запуска, конфигурации или окружения (включая неверный
-аргумент, отсутствующий файл из `--config` и неуспешный preflight); `130` — Ctrl+C (SIGINT), остановивший `scan`, либо повторный сигнал
-в `scan` или `ui`, пока они останавливаются (перед выходом оба удаляют свои
-временные каталоги); `143` — SIGTERM (`kill`, `timeout`, отмена job), остановивший
-`scan`; `129` — SIGHUP (закрыт терминал или сеанс ssh), остановивший `scan`:
-недосканированный репозиторий никогда не дает код `0`.
-Для фоновой работы нужен `setsid` или `tmux`: `nohup` не защищает (Node сбрасывает SIG_IGN для SIGHUP).
+Exit codes: `0`: the run reached the end with no findings and no check errors; `1`:
+there are findings (`--no-fail` turns this off; baseline findings do not count); `3`:
+no findings affect the code, but at least one file could not be checked (or was skipped
+with `--fail-on-skip`); `2`: a startup, configuration or environment error (including
+a bad argument, a missing `--config` file and a failed preflight); `130` — Ctrl+C
+(SIGINT) that stopped `scan`, or a repeated signal to `scan` or `ui` while they are
+shutting down (both delete their temporary directories before exiting); `143` — SIGTERM
+(`kill`, `timeout`, job cancellation) that stopped `scan`; `129` — SIGHUP (closed
+terminal or ssh session) that stopped `scan`: a repository that was not fully scanned
+never gives code `0`. For background work you need `setsid` or `tmux`: `nohup` does not
+protect (Node resets SIG_IGN for SIGHUP).
 
-Ошибка проверки: файл не прочитался (нет прав, ошибка ввода-вывода) или
-детектор не вернул ответ. Сюда же относится архив, внутри которого архивы
-вложены глубже двух уровней, и файл, который называет строка ERR в логе
-Gitleaks: такой файл получает ошибку `oss-gitleaks-incomplete`, а если путь
-не сопоставить — её получают все архивы прогона. Такой файл попадает в `errors` покрытия, а `scan`
-пишет в stderr их число и коды ошибок без путей. `--no-fail` на код `3` не
-влияет. Прежнее поведение, когда ошибки проверки не меняют код, включает только
-флаг `--allow-check-errors`. Если есть и находки, и ошибки:
+A check error: a file could not be read (no permission, I/O error) or a detector
+returned no answer. It also covers an archive containing archives nested deeper
+than two levels, and a file named by an ERR line in the Gitleaks log: such a
+file gets the `oss-gitleaks-incomplete` error, and if the path cannot be attributed,
+every archive of the run gets it. Such a file goes into the coverage `errors`, and
+`scan` writes their count and error codes to stderr without paths. `--no-fail` does
+not affect code `3`. The old behavior, where check errors do not change the code, is
+enabled only by the `--allow-check-errors` flag. When there are both findings and errors:
 
-| Флаги                                | Код |
-| ------------------------------------ | --- |
-| нет                                  | `1` |
-| `--allow-check-errors`               | `1` |
-| `--no-fail`                          | `3` |
-| `--no-fail` и `--allow-check-errors` | `0` |
+| Flags                                  | Code |
+| -------------------------------------- | ---- |
+| none                                   | `1`  |
+| `--allow-check-errors`                 | `1`  |
+| `--no-fail`                            | `3`  |
+| `--no-fail` and `--allow-check-errors` | `0`  |
 
-Прогон, остановленный без сигнала (кнопка «Стоп» в дашборде, дедлайн), не
-дает код `0`: без находок, влияющих на код, это `3`, и
-`--allow-check-errors` его не отключает.
+A run stopped without a signal (the "Stop" button in the dashboard, a deadline) does not
+give code `0`: with no findings that affect the code it is `3`, and
+`--allow-check-errors` does not turn it off.
 
-Код `0` не значит, что проверен каждый файл. Непрочитанный файл (двоичный,
-сверх предела размера, неподдерживаемая кодировка) учитывается в покрытии
-каждого потока как `skipped`, даже если детектор по репозиторию (Gitleaks)
-его просмотрел; находки такого детектора остаются в отчете. Пропуски по
-правилам код не меняют, пока не задан `--fail-on-skip`: с ним любой пропуск
-(включая символические ссылки, подмодули, удаленные из рабочей копии файлы,
-собственные лимиты детекторов и отбор файлов для `pi`) дает `3`, если код не
-выставлен находками или ошибками проверки. Число и причины пропусков
-смотрите в отчете и `summary.json`.
+Code `0` does not mean every file was checked. An unread file (binary, over the
+size limit, unsupported encoding) counts in every stream's coverage as `skipped`, even
+if a per-repository detector (Gitleaks) saw it; that detector's findings stay in the
+report. Rule-based skips do not change the code until `--fail-on-skip` is set: with it,
+any skip (including symbolic links, submodules, files deleted from the working copy,
+detectors' own limits and the file selection for `pi`) gives `3`, unless findings or
+check errors already set the code. See the count and reasons for skips in the report and
+`summary.json`.
 
-## Флаги
+## Flags
 
-Флаги `scan`:
+Flags of `scan`:
 
-- `--out <dir>` — каталог отчета;
-- `--streams <список>` — потоки через запятую: `agw`, `pi`, `oss` или
-  идентификаторы `customDetectors`;
-- `--domains-file <path>` — дополнительные внутренние домены (их получает и
-  поток `pi`, до 50 штук; значения не в форме домена отбрасываются, о чем
-  `scan` предупреждает числом);
-- `--names-file <path>` — реестр ФИО;
-- `--max-file-bytes <n>` — предел размера файла;
-- `--concurrency <n>` — общая параллельность (1–128);
-- `--pi-concurrency <n>` и `--agw-concurrency <n>` — параллельность потоков
-  `pi` и `agw` (1–128);
-- `--pi-max-files <n>` — предел числа файлов для `pi`;
-- `--pi-batch` / `--no-pi-batch` — пакетный режим `pi` (включен по умолчанию);
-- `--no-cache` — не использовать инкрементальный кэш;
-- `--reveal` — не маскировать выдержки (отчет становится чувствительным);
-- `--mask-edge <n>`: сколько символов с каждого края остается видно в
-  замаскированной выдержке. По умолчанию `2`, допустимы `1` и `0`. При `0`
-  остается только `… [длина]`, значение скрыто полностью. Значение до 8
-  символов всегда сводится к `…`. В доверенном `--config` тот же параметр
-  называется `maskEdge`, флаг сильнее файла, а конфигурация сканируемого
-  репозитория его не задает. Другая ширина дает другой кэш и другие ключи
-  базовой линии для значений длиннее 8 символов;
-- `--no-fail` — находки не дают код выхода 1 (ошибки проверки по-прежнему
-  дают 3);
-- `--allow-check-errors` — ошибки проверки не меняют код выхода. Задается
-  только флагом, не файлом конфигурации;
-- `--fail-on-skip` — любой пропуск дает код выхода `3`, если находки или
-  ошибки проверки не выставили свой код. В stderr пишется одна строка с
-  числом пропущенных файлов по потокам, без путей. Задается только флагом; `--no-fail` и
-  `--allow-check-errors` его не отключают;
-- `--write-baseline <file>` — записать ключи находок этого прогона в файл;
-- `--baseline <file>` — не считать находки с ключами из файла при выборе кода
-  выхода;
-- `--config <path>` — доверенный файл конфигурации.
+- `--out <dir>` — the report directory;
+- `--streams <list>` — comma-separated streams: `agw`, `pi`, `oss` or the
+  `customDetectors` identifiers;
+- `--domains-file <path>` — extra internal domains (the `pi` stream receives them
+  too, up to 50; values that are not domain-shaped are dropped, and `scan` warns with
+  the count);
+- `--names-file <path>` — the person-name list (surname, given name,
+  patronymic);
+- `--max-file-bytes <n>` — the file size limit;
+- `--concurrency <n>` — overall concurrency (1–128);
+- `--pi-concurrency <n>` and `--agw-concurrency <n>` — the concurrency of the `pi`
+  and `agw` streams (1–128);
+- `--pi-max-files <n>` — the limit on the number of files for `pi`;
+- `--pi-batch` / `--no-pi-batch` — the `pi` batch mode (on by default);
+- `--no-cache` — do not use the incremental cache;
+- `--reveal` — do not mask excerpts (the report becomes sensitive);
+- `--mask-edge <n>`: how many characters on each edge stay visible in a masked
+  excerpt. The default is `2`; `1` and `0` are allowed. With `0` only `… [length]`
+  remains, the value is fully hidden. A value up to 8 characters always collapses to
+  `…`. In the trusted `--config` the same setting is called `maskEdge`, the flag
+  outweighs the file, and the scanned repository's configuration cannot set it. Another
+  width gives a different cache and different baseline keys for values longer than 8
+  characters;
+- `--no-fail` — findings do not give exit code 1 (check errors still give 3);
+- `--allow-check-errors` — check errors do not change the exit code. Set only by the
+  flag, never by the configuration file;
+- `--fail-on-skip` — any skip gives exit code `3` unless findings or check errors set
+  their code. One stderr line gives the number of skipped files per stream, without
+  paths. Set only by the flag; `--no-fail` and `--allow-check-errors` do not turn it
+  off;
+- `--write-baseline <file>` — write this run's finding keys to a file;
+- `--baseline <file>` — do not count findings with keys from the file when choosing
+  the exit code;
+- `--config <path>` — a trusted configuration file.
 
-Флаги `serve` и `ui`: `--port <n>` (1–65535; по умолчанию 8080 и 7070) и
-`--no-auth`. `--help` есть у каждой команды (`scan`, `serve`, `ui`),
-`code-scanner --version` печатает версию. Центральная история — файл
-`~/.code-scanner/history.db`; `CODESCAN_HISTORY_PATH` в другом каталоге
-дает отдельную историю и отдельный кэш (`<каталог>/cache`): `pi` снова
-оплачивает файлы, а `ui` не показывает сканы из другой истории. Полный
-контракт — `openspec/specs/`.
+Flags of `serve` and `ui`: `--port <n>` (1–65535; defaults 8080 and 7070) and
+`--no-auth`. Every command (`scan`, `serve`, `ui`) has `--help`, and
+`code-scanner --version` prints the version. The central history is the file
+`~/.code-scanner/history.db`; a `CODESCAN_HISTORY_PATH` in another directory gives a
+separate history and a separate cache (`<directory>/cache`): `pi` pays for the files
+again, and `ui` does not show scans from the other history. The full contract is in
+`openspec/specs/`.

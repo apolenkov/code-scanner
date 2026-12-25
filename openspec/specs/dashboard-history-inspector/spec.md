@@ -2,265 +2,266 @@
 
 ## Purpose
 
-Спека описывает детали скана: проблемные места, дерево файлов и инспектор находки. Выделена из `dashboard-history`; общие требования области — там.
+This spec covers the scan details: Problem spots, the file tree, and the finding
+inspector. Split out of `dashboard-history`; the shared rules for this area live
+there.
 
 ## Requirements
 
-### Requirement: Секции «Problem spots» и «Tree» в деталях скана
+### Requirement: The Problem spots and Tree sections in the scan details
 
-Детали скана MUST включать секцию «Problem spots» со списком файлов с ошибками; при отсутствии
-ошибок секция MUST NOT рендериться. Файлы MUST группироваться по паре (поток, код): одна группа
-вместо N строк — заголовок вида «AGW rejected the credentials — 26 of 26 files», причина и
-исправление словами из словаря, чип кода моноширинным, `<details>` со списком файлов.
+The scan details MUST include a Problem spots section listing files with errors; with no
+errors the section MUST NOT render. Files MUST group by the pair (stream, code): one group
+instead of N rows — a heading like "AGW rejected the credentials — 26 of 26 files", the reason and
+the fix in plain dictionary words, the code chip in a monospace font, and a `<details>` with the
+file list.
 
-#### Scenario: без ошибок секция «Problem spots» не показывается
+#### Scenario: With no errors, no Problem spots section
 
-- GIVEN завершённый скан без файлов с ошибками
-- WHEN открываются детали скана
-- THEN секции «Problem spots» нет.
+- GIVEN a finished scan with no files in error
+- WHEN the scan details open
+- THEN there is no Problem spots section.
 
-#### Scenario: одна группа вместо двадцати шести строк
+#### Scenario: One group instead of twenty-six rows
 
-- GIVEN завершённый скан, поток `agw` упал с `agw-auth` на всех 26 файлах
-- WHEN открываются детали скана
-- THEN в «Problem spots» ровно одна группа с заголовком про 26 файлов
-  и словами про отозванный доступ, файлы — в раскрывающемся списке.
+- GIVEN a finished scan where stream `agw` failed with `agw-auth` on all 26 files
+- WHEN the scan details open
+- THEN Problem spots holds exactly one group headed about 26 files
+  with words about revoked access, and the files sit in a collapsible list.
 
-### Requirement: errorCode и чипы при двух упавших потоках
+### Requirement: errorCode and chips when two streams fail
 
-Файл несёт один `errorCode`: при двух упавших потоках слова читаются только на чипе своего потока
-(`<поток>-…`, семейства `file-*`/`detector-*` — на любом), остальные чипы — общее «couldn't
-check»; группа Problem spots и пояснение «What it means» приписываются потоку по префиксу кода.
-Дерево каталога MUST стоять на первом экране под лентой скана:
+A file carries one `errorCode`: with two failed streams the words read only on that stream's own
+chip (`<stream>-…`; the `file-*`/`detector-*` families — on any chip), other chips show a generic
+"couldn't check"; the Problem spots group and the "What it means" note are credited to a stream by
+the code prefix. The directory tree MUST sit on the first screen under the scan feed:
 
 ```text
-плоский `role=tree` с roving tabindex (↑↓←→, Home, End, `*`, Enter), тулбар Collapse/Expand/problems, фильтры All/Problems/Errors/Skipped/ Failed tool (у Failed tool — пикер инструмента: Any tool, AGW, Pi, gitleaks, FIO; gitleaks и FIO читают состояние oss, невыбранный в `request.ossTools` подинструмент фильтр не считает), сворачиваемая легенда (`▲◆○` находка, `✓` чисто, `!` не смог проверить, `⊘` пропуск, `◐` сканируется, чипы AGW Pi GL FIO), поиск `?tq=` с подсветкой `<mark>` и счётчик открытых папок.
+a flat `role=tree` with roving tabindex (↑↓←→, Home, End, `*`, Enter), a Collapse/Expand/problems toolbar, filters All/Problems/Errors/Skipped/ Failed tool (Failed tool carries a tool picker: Any tool, AGW, Pi, gitleaks, FIO; gitleaks and FIO read the oss state, and a sub-tool absent from `request.ossTools` is not counted by the filter), a collapsible legend (`▲◆○` finding, `✓` clean, `!` couldn't check, `⊘` skipped, `◐` scanning, chips AGW Pi GL FIO), a `?tq=` search with `<mark>` highlight, and an open-folders counter.
 ```
 
-#### Scenario: файл с ошибкой и находкой считается в счётчике находок
+#### Scenario: A file with both an error and a finding counts in the finding counter
 
-- GIVEN файл с вердиктом `error`, на пути которого каталог находок
-  содержит находку
-- WHEN строится дерево каталогов
-- THEN счётчик находок файла и всех его родительских узлов включает эту
-  находку.
+- GIVEN a file with verdict `error` whose path carries a finding in the catalog
+- WHEN the directory tree is built
+- THEN the finding counter of the file and of all its parent nodes includes that
+  finding.
 
-#### Scenario: дерево на первом экране с клавиатурой
+#### Scenario: The tree is on the first screen and works by keyboard
 
-- GIVEN скан с находками и ошибками
-- WHEN открываются детали скана
-- THEN под лентой видно плоское дерево с `treeitem`, ровно один
-  `tabindex=0` и счётчик открытых папок; стрелки и Home/End двигают фокус,
-  Enter/Space на файле и на папке выбирает узел и открывает инспектор
-  справа (у папки — сводка); раскрытием управляют шеврон и стрелки ←/→.
+- GIVEN a scan with findings and errors
+- WHEN the scan details open
+- THEN under the feed sits a flat tree with `treeitem`s, exactly one
+  `tabindex=0`, and an open-folders counter; arrows and Home/End move focus,
+  Enter/Space on a file or a folder selects the node and opens the inspector
+  on the right (a folder — its summary); the chevron and the ←/→ arrows control expansion.
 
-#### Scenario: фильтр Failed tool с пикером
+#### Scenario: The Failed tool filter with its picker
 
-- GIVEN скан, где `agw` упал, а `pi` отработал
-- WHEN в дереве выбран фильтр Failed tool и инструмент AGW
-- THEN видны только файлы с ошибкой `agw`; переключение на Pi скрывает их.
+- GIVEN a scan where `agw` failed and `pi` worked
+- WHEN the tree filter Failed tool is set with tool AGW
+- THEN only files with an `agw` error show; switching to Pi hides them.
 
-### Requirement: Чипы инструментов в строке файла
+### Requirement: Tool chips in the file row
 
-Строка каждого файла MUST нести чипы инструментов в фиксированном порядке AGW · Pi · gitleaks ·
-FIO (состояния: проверен `✓`, ошибка `!` с причиной по наведению, ждёт `…`, пропущен `⊘`, не
-выбран — приглушённо; у gitleaks и FIO состояние потока oss с честной пометкой «via oss»,
-невыбранный в `request.ossTools` подинструмент — `unselected`; на ширине < 480 px блок чипов
-переносится под имя файла, ни один чип не скрывается).
+Every file row MUST carry tool chips in the fixed order AGW · Pi · gitleaks ·
+FIO (states: checked `✓`, error `!` with a hover reason, waiting `…`, skipped `⊘`, not
+chosen — dimmed; gitleaks and FIO carry the oss stream state with an honest "via oss" tag, a
+sub-tool absent from `request.ossTools` — `unselected`; below 480 px width the chip block wraps
+under the file name and no chip is hidden).
 
-#### Scenario: четыре чипа в строке файла идут в одном порядке
+#### Scenario: The four chips in a file row keep one order
 
-- WHEN пользователь смотрит строку файла в дереве, в том числе на ширине меньше 480 px
-- THEN видны все чипы в порядке AGW, Pi, gitleaks, FIO; невыбранный инструмент приглушён,
-  а на узком экране блок чипов переносится под имя файла.
+- WHEN the user looks at a file row in the tree, including at a width under 480 px
+- THEN all chips show in the order AGW, Pi, gitleaks, FIO; an unchosen tool is dimmed,
+  and on a narrow screen the chip block wraps under the file name.
 
-### Requirement: Выбор файла в дереве и инспекторе
+### Requirement: Picking a file in the tree and the inspector
 
-Выбор файла MUST писаться в `?file=` и открывать инспектор рядом с деревом (master–detail); на
-экране < 1024 px MUST открываться существующий `ModalFrame` с кнопкой «← Files» и возвратом фокуса
-на строку. Ссылка «show errors in the file tree» в «Problem spots» MUST вести в фильтр дерева
-Errors.
+Choosing a file MUST write `?file=` and open the inspector next to the tree (master–detail); on
+screens under 1024 px the existing `ModalFrame` MUST open with a "← Files" button and focus return
+to the row. The "show errors in the file tree" link in Problem spots MUST lead to the tree's
+Errors filter.
 
-#### Scenario: узкий экран открывает инспектор диалогом
+#### Scenario: On a narrow screen the inspector opens as a dialog
 
-- GIVEN выбранный файл и ширина < 1024 px
-- WHEN рендерится инспектор
-- THEN открыт `ModalFrame` с кнопкой «← Files»; закрытие возвращает фокус
-  на строку дерева.
+- GIVEN a chosen file and a width under 1024 px
+- WHEN the inspector renders
+- THEN a `ModalFrame` with a "← Files" button is open; closing returns focus
+  to the tree row.
 
-### Requirement: Прогресс папок из planned-scope
+### Requirement: Folder progress from the planned-scope
 
-Во время живого скана папка MUST показывать сегмент `◐ 63%` и мини-полосу из `planned`-scope,
-завершённая — полную; без usable-плана (нет, `truncated`, 404) MUST оставаться «N checked» без
-ошибок в UI. При `truncated` дерево MUST показывать «tree limited to 20 000 files». Живой каталог
-MUST перечитываться раз в 5 с, не более одного запроса в полёте; `planned` MUST читаться один раз
-на скан.
+During a live scan a folder MUST show a `◐ 63%` segment and a mini bar from the `planned` scope; a
+finished folder — a full mini bar; without a usable plan (absent, `truncated`, 404) it MUST stay
+"N checked" with no errors in the UI. When `truncated`, the tree MUST show "tree limited to
+20 000 files". The live catalog MUST re-read every 5 s with at most one request in flight;
+`planned` MUST be read once per scan.
 
-#### Scenario: дерево каталогов сворачиваемое
+#### Scenario: The directory tree collapses
 
-- GIVEN скан с находками и ошибками
-- WHEN открываются детали скана
-- THEN дерево показывает сворачиваемые узлы каталогов со счётчиками
-  находок и ошибок.
+- GIVEN a scan with findings and errors
+- WHEN the scan details open
+- THEN the tree shows collapsible directory nodes with finding and
+  error counters.
 
-#### Scenario: процент папки из planned-scope
+#### Scenario: A folder's percent from the planned-scope
 
-- GIVEN живой скан и `GET /api/scans/:id/planned` со списком файлов
-- WHEN рендерится папка с частью файлов с вердиктом
-- THEN у папки сегмент `◐ N%` и мини-полоса; при 404 `planned` — только
-  «N checked» без ошибок в UI.
+- GIVEN a live scan and `GET /api/scans/:id/planned` with the file list
+- WHEN a folder whose files partly carry verdicts renders
+- THEN the folder has a `◐ N%` segment and a mini bar; on a 404 `planned` — only
+  "N checked" with no errors in the UI.
 
-### Requirement: Инспектор находки без раскрытия значения
-
-```text
-Карточка находки — нативный `<details>` (первая открыта; при числе находок больше трёх остальные свёрнуты), порядок секций: фраза Why → Found (маска как есть + «N characters», N из `[N]`; ≤ 8 символов — «short value, fully hidden») → In context → Do → Technical details (Seen by · Rule · Pi · detector version · другие пути).
-```
+### Requirement: The finding inspector never reveals the value
 
 ```text
-Шапка: бейдж severity (глиф и слово), подпись вида, строка (`L12`), чип «{confidence} confidence» словами.
+The finding card is a native `<details>` (the first one open; with more than three findings the rest are closed), section order: the Why sentence → Found (the mask as-is + "N characters", N from `[N]`; 8 characters or fewer — "short value, fully hidden") → In context → Do → Technical details (Seen by · Rule · Pi · detector version · other paths).
 ```
 
 ```text
-Что можно показывать о значении, определяет требование «Единый UI поверх центральной истории»; строка файла показывается только эндпоинтом контекста по явному действию (см. «Карточка контекста строки на клиенте»).
+Header: severity badge (glyph and word), kind label, line (`L12`), a "{confidence} confidence" chip in words.
 ```
 
-Кнопка «Copy path:line» MUST копировать `path:line` и подтверждать «Copied» через общую живую
-область.
+```text
+What may be shown about the value is set by the "One UI over the central history" requirement; the file line is served only by the context endpoint on an explicit action (see "The line-context card on the client").
+```
 
-#### Scenario: карточка не раскрывает значение
+The "Copy path:line" button MUST copy `path:line` and confirm with "Copied" through the shared
+live area.
 
-- GIVEN находка с маской `Во…рь [12]` на строке 12
-- WHEN открыт инспектор файла
-- THEN видны маска, «12 characters», Why и Do; сырой секрет
-  отсутствует в DOM и в ответе `/findings` по синтетическому секрету.
+#### Scenario: The card never reveals the value
 
-#### Scenario: короткое значение полностью скрыто
+- GIVEN a finding with the mask `Во…рь [12]` on line 12
+- WHEN the file inspector is open
+- THEN the mask, "12 characters", Why, and Do are visible; the raw secret
+  is absent from the DOM and from the `/findings` answer for the synthetic secret.
 
-- GIVEN находка с excerpt без длины (`…`)
-- WHEN открыт инспектор файла
-- THEN показано «short value, fully hidden».
+#### Scenario: A short value stays fully hidden
 
-### Requirement: Шапка файла и сводка папки
+- GIVEN a finding whose excerpt has no length (`…`)
+- WHEN the file inspector is open
+- THEN it shows "short value, fully hidden".
 
-Шапка файла MUST показывать путь, статусы потоков, `errorCode`, `skipReason`, `piStatus/piReason`;
-список карточек MUST идти по строкам; папка MUST показывать сводку (`bySeverity`, топ-5 файлов,
-«Expand problems here»). Строка списка находок: вид с глифом severity → тусклый каталог + жирный
-`файл:строка` → маска чипом → тег потока; на 360 px — две строки.
+### Requirement: The file header and the folder summary
 
-#### Scenario: сводка папки показывает серьёзность и раскрывает проблемы
+The file header MUST show the path, stream statuses, `errorCode`, `skipReason`, and
+`piStatus/piReason`; the card list MUST be ordered by line number; a folder MUST show a summary
+(`bySeverity`, top-5 files, "Expand problems here"). A finding-list row: kind with severity glyph →
+dim folder + bold `file:line` → the mask as a chip → a stream tag; at 360 px — two lines.
 
-- WHEN пользователь выбирает в дереве папку
-- THEN он видит число находок по серьёзности, самые проблемные файлы и кнопку
-  «Expand problems here».
+#### Scenario: The folder summary shows severity and opens problems
 
-### Requirement: Действия находки идут по выбранному файлу
+- WHEN the user picks a folder in the tree
+- THEN they see finding counts by severity, the worst files, and an
+  "Expand problems here" button.
 
-У дедуплицированной находки с несколькими путями запрос контекста
-и «Copy path:line» MUST использовать путь, выбранный в инспекторе,
-а не первый путь находки.
+### Requirement: Finding actions follow the chosen file
 
-#### Scenario: контекст и копия для второго пути
+For a deduplicated finding with several paths, the context request and "Copy path:line"
+MUST use the path chosen in the inspector, not the finding's first path.
 
-- GIVEN находка с путями `src/a.ts`, `src/b.ts`, выбран `src/b.ts`
-- WHEN запрошен контекст и нажата копия пути
-- THEN запрос уходит за `src/b.ts`, копируется `src/b.ts:line`.
+#### Scenario: Context and copy for the second path
 
-### Requirement: Смена файла сбрасывает контекст
+- GIVEN a finding with paths `src/a.ts` and `src/b.ts`, with `src/b.ts` chosen
+- WHEN context is requested and the copy button is pressed
+- THEN the request goes for `src/b.ts` and `src/b.ts:line` is copied.
 
-Переключение выбора между путями одной находки MUST удалять показанный
-контекст из DOM, возвращать кнопку «Show in context» и требовать
-подтверждение high заново.
+### Requirement: Switching files resets the context
 
-#### Scenario: контекст не переживает смену файла
+Switching the choice between paths of one finding MUST remove the shown context
+from the DOM, restore the "Show in context" button, and require the high
+confirmation again.
 
-- GIVEN показан контекст для `src/a.ts`, выбран `src/b.ts`
-- THEN контекста нет, кнопка снова «Show in context», подтверждение
-  для high требуется снова.
+#### Scenario: Context does not outlive a file switch
 
-### Requirement: Папки дерева выбираются для инспектора
+- GIVEN context is shown for `src/a.ts` and `src/b.ts` is chosen
+- THEN there is no context, the button reads "Show in context" again, and the
+  confirmation for high is required again.
 
-Клик по строке папки и Enter/Space на папке MUST выбирать папку
-(`onSelect`, инспектор показывает сводку с «Expand problems here»);
-раскрытием/сворачиванием управляют шеврон и стрелки ←/→. Сценарий
-«дерево на первом экране с клавиатурой» читается с этим уточнением.
+### Requirement: Tree folders are selectable for the inspector
 
-#### Scenario: выбор папки открывает сводку
+A click on a folder row and Enter/Space on a folder MUST select the folder
+(`onSelect`, the inspector shows the summary with "Expand problems here");
+the chevron and the ←/→ arrows control expand/collapse. The scenario "the
+tree is on the first screen and works by keyboard" reads with this clarification.
 
-- GIVEN дерево с папкой
-- WHEN папка выбрана кликом, Enter или Space
-- THEN инспектор показывает сводку папки; шеврон toggles раскрытие
-  без выбора.
+#### Scenario: Picking a folder opens its summary
 
-### Requirement: Дерево раскрывает предков выбранного файла
+- GIVEN a tree with a folder
+- WHEN the folder is picked by click, Enter, or Space
+- THEN the inspector shows the folder summary; the chevron toggles expansion
+  without selecting.
 
-При открытии по `?file=<путь>` (и при выборе файла из таблицы находок) дерево MUST один раз
-раскрыть всех предков выбранного файла, не затирая выбор пользователя (существующий набор открытых
-папок MUST сохраняться, добавляются только недостающие предки). Выбранная строка MUST
-прокручиваться в видимую область (`scrollIntoView`, ближайший край) и MUST помечаться выбранной:
-`aria-selected="true"`, видимая рамка/фон (outline или фон, не только цвет).
+### Requirement: The tree opens the ancestors of the chosen file
 
-#### Scenario: файл в закрытой папке становится видимым по ссылке
+When opened through `?file=<path>` (and when a file is picked from the findings table) the tree
+MUST once expand all ancestors of the chosen file without wiping the user's choice (the existing
+set of open folders MUST stay; only missing ancestors are added). The chosen row MUST scroll into
+the visible area (`scrollIntoView`, nearest) and MUST be marked as chosen: `aria-selected="true"`,
+a visible outline or background (not color alone).
 
-- GIVEN скан с файлом `data/nested/report.ts`, папка `data` закрыта
-- WHEN открывается ссылка с `?file=data/nested/report.ts`
-- THEN предки файла раскрыты, строка файла видима в области просмотра
-  и имеет `aria-selected="true"` с видимой рамкой/фоном.
+#### Scenario: A file in a closed folder becomes visible through a link
 
-### Requirement: Сохранение ручного сворачивания дерева
+- GIVEN a scan with file `data/nested/report.ts` while folder `data` is closed
+- WHEN a link with `?file=data/nested/report.ts` opens
+- THEN the file's ancestors are expanded, the file row is visible in the viewport
+  and carries `aria-selected="true"` with a visible outline or background.
 
-Повторный рендер без смены выбранного файла MUST NOT перезаписывать ручное сворачивание
-пользователя.
+### Requirement: Manual tree collapses stick
 
-#### Scenario: свёрнутое вручную дерево остаётся свёрнутым
+A re-render without a change of the chosen file MUST NOT overwrite the user's manual
+collapses.
 
-- GIVEN пользователь свернул дерево файлов
-- WHEN страница перерисовывается, а выбранный файл не менялся
-- THEN дерево остаётся свёрнутым.
+#### Scenario: A tree collapsed by hand stays collapsed
 
-### Requirement: Контекст находки: ручное скрытие и однозначное значение
+- GIVEN the user collapsed the file tree
+- WHEN the page re-renders and the chosen file did not change
+- THEN the tree stays collapsed.
 
-Автозагрузка контекста MUST срабатывать один раз на раскрытие карточки (переход «закрыта →
-открыта») и только для находок низкой и средней серьёзности; высокая серьёзность и
-`credential-secret` — только вручную с подтверждением.
+### Requirement: Finding context: a manual hide and a lone value
 
-#### Scenario: сам загружается только контекст невысокой серьёзности
+Context auto-load MUST fire once per card opening (the closed → open
+transition) and only for low and medium severity findings; high severity and
+`credential-secret` — only by hand, with confirmation.
 
-- GIVEN контекст доступен (дашборд без `--no-auth`)
-- WHEN пользователь раскрывает карточку находки
-- THEN у находки низкой или средней серьёзности контекст загружается сам один раз за
-  раскрытие, а у высокой и у `credential-secret` — только после подтверждения.
+#### Scenario: Only non-high severity context loads itself
 
-### Requirement: Кнопка Hide context и клавиша Escape
+- GIVEN context is available (a dashboard without `--no-auth`)
+- WHEN the user opens a finding card
+- THEN a low or medium severity finding loads its context on its own once per
+  opening, while a high one and a `credential-secret` do so only after confirmation.
 
-Кнопка «Hide context» и клавиша Escape MUST переводить контекст в `idle` без повторной загрузки:
-скрытое окно MUST NOT возвращаться само — только по кнопке «Show in context» либо после
-сворачивания и повторного раскрытия карточки (повтор читается из сессионного кэша без нового
-запроса). Закрытая до конца чужого запроса карточка MUST NOT отправлять свой запрос из очереди.
+### Requirement: The Hide context button and the Escape key
 
-#### Scenario: Hide после автозагрузки не возвращает контекст
+The "Hide context" button and the Escape key MUST move the context to `idle` without a reload: a
+hidden window MUST NOT come back on its own — only via the "Show in context" button or after
+closing and reopening the card (the reopen reads the session cache without a new
+request). A card closed before another request finishes MUST NOT send its own queued request.
 
-- GIVEN раскрытая карточка низкой серьёзности с загруженным контекстом
-- WHEN нажат «Hide context»
-- THEN контекст скрыт, новых запросов нет, и после перерисовок значение
-  не появляется, пока не нажат «Show in context».
+#### Scenario: Hide after an auto-load does not bring context back
 
-#### Scenario: Escape скрывает контекст без перезагрузки
+- GIVEN an open low-severity card with loaded context
+- WHEN "Hide context" is pressed
+- THEN the context is hidden, no new requests go out, and across re-renders the
+  value does not reappear until "Show in context" is pressed.
 
-- GIVEN раскрытая карточка с загруженным контекстом
-- WHEN нажат Escape
-- THEN контекст скрыт и не перезагружается, фокус остаётся на кнопке
-  «Show in context».
+#### Scenario: Escape hides the context without a reload
 
-### Requirement: Показ Found при единственном кандидате
+- GIVEN an open card with loaded context
+- WHEN Escape is pressed
+- THEN the context is hidden and not reloaded, and focus stays on the
+  "Show in context" button.
 
-Строка Found MUST показывать значение только при ровно одном кандидате на маску по всем строкам
-спана: ноль, два и больше кандидатов MUST оставлять маску с пояснением «exact value not isolated».
-Короткие значения (8 и меньше символов) MUST оставаться полностью скрытыми.
+### Requirement: Found shows its value only for one lone candidate
 
-#### Scenario: три кандидата на двух строках не показывают значение
+The Found line MUST show the value only when there is exactly one candidate for the mask across
+all span lines: zero, two, or more candidates MUST keep the mask with the note "exact value not
+isolated". Short values (8 characters or fewer) MUST stay fully hidden.
 
-- GIVEN маска `ab…yz [10]`, строки спана `ab123456yz` и
-  `ab876543yz abABCDEFyz` (три кандидата)
-- WHEN отрендерена строка Found после загрузки окна
-- THEN значение не показывается: видна маска с пояснением
-  «exact value not isolated».
+#### Scenario: Three candidates on two lines show no value
+
+- GIVEN the mask `ab…yz [10]`, span lines `ab123456yz` and
+  `ab876543yz abABCDEFyz` (three candidates)
+- WHEN the Found line renders after the window loads
+- THEN the value is not shown: the mask appears with the note
+  "exact value not isolated".

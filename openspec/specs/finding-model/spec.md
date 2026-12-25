@@ -2,305 +2,307 @@
 
 ## Purpose
 
-Спека описывает нормализованную модель находки и файлового вердикта: схему полей, группы видов, дедупликацию и правила маскирования.
+This spec describes the normalized finding and file-verdict model: the field schema, kind groups, deduplication and masking rules.
 
 ## Requirements
 
-### Requirement: Нормализованная схема находки
+### Requirement: Normalized finding schema
 
-Все детекторы MUST возвращать находки, нормализуемые к `Finding`: `{id, paths[], kind,
+All detectors MUST return findings that normalize to `Finding`: `{id, paths[], kind,
 detectors[], severity, span?, excerpt, confidence, detectorVersion, engines?: ("gitleaks" |
 "fio")[], ruleId?: "corp-internal-domain" | "corp-confidentiality-marker", piReviews?[]}`.
-`detectors` содержит потоки-подтверждения; необязательное `engines` содержит безопасные
-идентификаторы движков. Для OSS допустимы `gitleaks` и `fio`.
+`detectors` holds the confirming streams; the optional `engines` holds safe engine identifiers.
+For OSS, `gitleaks` and `fio` are allowed.
 
-#### Scenario: схема сериализации
+#### Scenario: serialization schema
 
-- GIVEN находка от любого детектора
-- WHEN нормализация
-- THEN объект соответствует схеме и round-trip через JSON идентичен.
+- GIVEN a finding from any detector
+- WHEN normalization
+- THEN the object matches the schema and the JSON round-trip is identical.
 
-#### Scenario: движок OSS
+#### Scenario: OSS engine
 
-- GIVEN находка создана Gitleaks или ФИО-движком
-- WHEN нормализация
-- THEN `engines` содержит соответственно `gitleaks` или `fio`, а ID находки
-  не меняется из-за идентификатора движка.
+- GIVEN a finding created by Gitleaks or the full-name engine
+- WHEN normalization
+- THEN `engines` contains `gitleaks` or `fio` respectively, and the finding id
+  does not change because of the engine identifier.
 
-### Requirement: Неизвестный движок старой находки
+### Requirement: Unknown engine of an old finding
 
-Отсутствующее поле у старой записи означает неизвестный движок и MUST NOT выводиться эвристически.
-Необязательный `ruleId` содержит безопасный идентификатор встроенного корпоративного правила;
-допустимы только перечисленные значения allowlist, любой другой RuleID источника MUST
-отбрасываться при нормализации. Отсутствующий `ruleId` у старой или сторонней записи MUST NOT
-восстанавливаться эвристически. `engines` и `ruleId` MUST NOT влиять на `id`.
+A missing field in an old record means an unknown engine and MUST NOT be inferred heuristically.
+The optional `ruleId` holds a safe identifier of a built-in corporate rule; only the listed
+allowlist values are allowed, and any other source RuleID MUST be dropped during normalization. A
+missing `ruleId` in an old or third-party record MUST NOT be restored heuristically. `engines` and
+`ruleId` MUST NOT affect `id`.
 
-#### Scenario: безопасный идентификатор правила
+#### Scenario: a safe rule identifier
 
-- GIVEN находка OSS от встроенного правила `corp-internal-domain` и находка
-  от стороннего RuleID Gitleaks
-- WHEN нормализация
-- THEN первая сохраняет `ruleId:"corp-internal-domain"`, у второй поле
-  отсутствует, а ID находок не меняется из-за идентификатора правила.
+- GIVEN an OSS finding from the built-in rule `corp-internal-domain` and a finding
+  from a third-party Gitleaks RuleID
+- WHEN normalization
+- THEN the first keeps `ruleId:"corp-internal-domain"`, the second has the field
+  absent, and the finding ids do not change because of the rule identifier.
 
-### Requirement: Стабильный id и диапазон строк находки
+### Requirement: Stable finding id and line range
 
-`id` MUST быть стабильным хэшем (file+kind+line+detector). `span` задаёт строки
-(`startLine`/`endLine`) и отсутствует у находок, относящихся ко всему файлу. Необязательный
-`piReviews` содержит записи отзывов Pi (спека detector-pi-agent) и MUST NOT влиять на `id`.
+`id` MUST be a stable hash (file+kind+line+detector). `span` sets the lines
+(`startLine`/`endLine`) and is absent for findings that cover the whole file. The optional
+`piReviews` holds Pi review entries (spec detector-pi-agent) and MUST NOT affect `id`.
 
-#### Scenario: id находки повторяется, а у файловой нет span
+#### Scenario: a finding id repeats, and a file-level one has no span
 
-- GIVEN две одинаковые сырые находки и находка без диапазона строк
-- WHEN они нормализуются
-- THEN одинаковые получают один `id`, у находки на весь файл нет `span`.
+- GIVEN two identical raw findings and a finding without a line range
+- WHEN they normalize
+- THEN the identical ones get one `id`, and the whole-file finding has no `span`.
 
-#### Scenario: отзывы Pi не меняют id
+#### Scenario: Pi reviews do not change the id
 
-- GIVEN находка первого этапа
-- WHEN к ней присоединяются записи `piReviews`
-- THEN её `id` остаётся прежним.
+- GIVEN a first-stage finding
+- WHEN `piReviews` entries are attached to it
+- THEN its `id` stays the same.
 
-### Requirement: Группы видов находок
+### Requirement: Finding kind groups
 
-`kind` MUST быть одним из: `person-name`, `internal-domain`, `credential-secret`,
-`confidentiality-marker`, `personal-data`, `corporate-sensitive`, либо `agw-entity` для сущностей,
-которым не назначен один из основных видов. Группировка каталога по `kind` для новых прогонов MUST
-давать семь категорий. Вид `classifier-sensitive` устарел: поток `laya`, назначавший его, удалён
-(ADR 0009), новые прогоны его не создают, но читатели истории, отчётов и кэша MUST принимать его в
-старых данных.
+`kind` MUST be one of: `person-name`, `internal-domain`, `credential-secret`,
+`confidentiality-marker`, `personal-data`, `corporate-sensitive`, or `agw-entity` for entities
+not assigned one of the main kinds. Catalog grouping by `kind` for new runs MUST
+produce seven categories. The `classifier-sensitive` kind is retired: the `laya` stream that
+assigned it was removed (ADR 0009), new runs do not create it, but readers of history, reports and
+cache MUST accept it in old data.
 
-#### Scenario: маппинг AGW-типа
+#### Scenario: AGW type mapping
 
-- GIVEN AGW-замена с `type:"PERSON"`
-- WHEN нормализация
-- THEN `kind:"person-name"`; неизвестный type → `agw-entity`.
+- GIVEN an AGW replacement with `type:"PERSON"`
+- WHEN normalization
+- THEN `kind:"person-name"`; an unknown type → `agw-entity`.
 
-#### Scenario: новые виды полны
+#### Scenario: the new kinds are complete
 
-- GIVEN находки всех видов
-- WHEN группировка каталога по `kind`
-- THEN видны семь категорий: четыре основные, `agw-entity`,
+- GIVEN findings of every kind
+- WHEN the catalog groups by `kind`
+- THEN seven categories are visible: the four main ones, `agw-entity`,
   `personal-data`, `corporate-sensitive`.
 
-#### Scenario: устаревший вид читается
+#### Scenario: a retired kind is readable
 
-- GIVEN история или отчёт старого прогона с находкой `classifier-sensitive`
-  потока `laya`
-- WHEN чтение истории, открытие отчёта или выгрузка
-- THEN находка читается без ошибки с прежним видом и уровнем `medium`.
+- GIVEN the history or report of an old run with a `classifier-sensitive` finding from
+  the `laya` stream
+- WHEN the history is read, the report opened or exported
+- THEN the finding reads without error, keeping its kind and the `medium` level.
 
-### Requirement: Классификация видов находок AGW
+### Requirement: Classification of AGW finding kinds
 
-AGW относит к `agw-entity` ответы с типами, не покрытыми основной классификацией; другие потоки
-могут назначить этот вид явно в конфигурации. `personal-data` — персональные данные помимо ФИО;
-`corporate-sensitive` — непубличная корпоративная информация без обязательного грифа; оба вида
-назначаются находками потока `pi` (и другими потоками по их контрактам); публично доступный
-контакт MUST относиться к `personal-data` независимо от контекста.
+AGW assigns answers with types not covered by the main classification to `agw-entity`; other
+streams may assign this kind explicitly in configuration. `personal-data` is personal data beyond
+the full name; `corporate-sensitive` is non-public corporate information without a mandatory
+confidentiality marker; both kinds are assigned by `pi` stream findings (and by other streams per
+their contracts); a publicly available contact MUST be classified as `personal-data` regardless of
+context.
 
-#### Scenario: тип AGW вне основной классификации становится agw-entity
+#### Scenario: an AGW type outside the main classification becomes agw-entity
 
-- GIVEN AGW вернул сущность типа, отличного от `PERSON`
-- WHEN детектор строит находку
-- THEN её вид `agw-entity`.
+- GIVEN AGW returned an entity of a type other than `PERSON`
+- WHEN the detector builds the finding
+- THEN its kind is `agw-entity`.
 
-### Requirement: Важность находки и уровень уверенности
+### Requirement: Finding severity and confidence level
 
-`severity` MUST вычисляться детерминированно как наибольший уровень между базовой важностью вида
-находки и её `confidence`: `credential-secret` и `confidentiality-marker` имеют базовый уровень
-`high`; `internal-domain` и `corporate-sensitive` — `medium` (устаревший `classifier-sensitive` в
-старых данных — тоже `medium`); `person-name`, `agw-entity` и `personal-data` — `low`.
+`severity` MUST be computed deterministically as the greater level between the base severity of
+the finding's kind and its `confidence`: `credential-secret` and `confidentiality-marker` have the
+base level `high`; `internal-domain` and `corporate-sensitive` — `medium` (the retired
+`classifier-sensitive` in old data — also `medium`); `person-name`, `agw-entity` and
+`personal-data` — `low`.
 
-#### Scenario: два потока подтверждают
+#### Scenario: two streams confirm
 
-- GIVEN один span помечен oss-regex и pi как person-name
+- GIVEN one span marked by oss-regex and by pi as person-name
 - WHEN fusion
-- THEN одна находка, `detectors:["oss","pi"]`, confidence повышен.
+- THEN one finding, `detectors:["oss","pi"]`, confidence raised.
 
-### Requirement: Повышение confidence при совпадении
+### Requirement: Confidence bump on agreement
 
-Совпадение со списком имён или подтверждение находки другим потоком повышает `confidence`; после
-слияния находок эта уверенность не может быть ниже `medium`. Новые собственные находки `pi` MUST
-создаваться с `confidence:"medium"` — общая политика важности применяется без исключений.
+A match against the name list or confirmation of a finding by another stream raises `confidence`;
+after merging findings this confidence cannot be below `medium`. New own `pi` findings MUST be
+created with `confidence:"medium"` — the shared severity policy applies without exceptions.
 
-#### Scenario: новая находка pi — medium
+#### Scenario: a new pi finding is medium
 
-- GIVEN ответ `pi` с новой находкой `corporate-sensitive`
-- WHEN нормализация
-- THEN находка имеет `confidence:"medium"` и `severity:"medium"`.
+- GIVEN a `pi` answer with a new `corporate-sensitive` finding
+- WHEN normalization
+- THEN the finding has `confidence:"medium"` and `severity:"medium"`.
 
 ### Requirement: Fusion/dedupe
 
-Находки одного файла и вида с пересекающимися диапазонами `span` MUST объединяться. В объединённой
-находке MUST сохраняться полный список `detectors`, объединение известных `engines`, наибольшая
-`severity` и общий диапазон строк. `ruleId` MUST сохраняться только при единственном различимом
-значении у сливаемых находок; при нескольких разных `ruleId` поле MUST отсутствовать — конфликт
-MUST NOT разрешаться выбором одного значения. Неизвестные источники не подменяются известными.
+Findings of one file and kind with overlapping `span` ranges MUST be merged. The merged finding
+MUST keep the full `detectors` list, the union of known `engines`, the greatest `severity` and the
+combined line range. `ruleId` MUST be kept only when the merged findings have a single distinguishable
+value; with several different `ruleId`s the field MUST be absent — a conflict MUST NOT be resolved
+by picking one value. Unknown sources are not replaced with known ones.
 
-#### Scenario: разные виды не сливаются
+#### Scenario: different kinds do not merge
 
 - GIVEN span X = person-name, span X = confidentiality-marker
 - WHEN fusion
-- THEN остаются две находки.
+- THEN two findings stay.
 
-#### Scenario: слияние известных движков
+#### Scenario: merging known engines
 
-- GIVEN одинаковую находку подтвердили OSS-движки Gitleaks и ФИО
+- GIVEN the same finding was confirmed by the OSS engines Gitleaks and full-name
 - WHEN fusion
-- THEN `engines` содержит оба безопасных идентификатора в стабильном порядке.
+- THEN `engines` contains both safe identifiers in a stable order.
 
-#### Scenario: конфликт идентификаторов правил
+#### Scenario: conflicting rule identifiers
 
-- GIVEN сливаемые находки несут разные допустимые `ruleId`
+- GIVEN the findings being merged carry different valid `ruleId`s
 - WHEN fusion
-- THEN объединённая находка не содержит `ruleId`; ни один идентификатор
-  не выбирается произвольно.
+- THEN the merged finding contains no `ruleId`; no identifier
+  is picked arbitrarily.
 
-### Requirement: Слияние piReviews с сохранением отзывов
+### Requirement: Merging piReviews while keeping reviews
 
-`piReviews` сливаемых находок MUST объединяться с сохранением всех исходных ID — отзыв MUST NOT
-теряться при слиянии. Если у сливаемых находок несколько отзывов с одним исходным ID и разными
-решениями, остаётся самый осторожный (`confirm` важнее `uncertain`, `uncertain` важнее `dispute`);
-при равенстве — полный детерминированный порядок по полям отзыва. Результат MUST NOT зависеть от
-порядка входа. Находки разных видов на одном диапазоне MUST NOT объединяться.
+The `piReviews` of merged findings MUST be merged into one list while keeping all source IDs — a
+review MUST NOT be lost during a merge. If the merged findings hold several reviews with one source
+ID and different decisions, the most cautious one stays (`confirm` outweighs `uncertain`,
+`uncertain` outweighs `dispute`); on a tie — a full deterministic order by review fields. The result
+MUST NOT depend on input order. Findings of different kinds on one range MUST NOT be merged.
 
-#### Scenario: отзывы переживают слияние
+#### Scenario: reviews survive the merge
 
-- GIVEN две сливаемые находки, у каждой `piReviews` со своими исходными ID
+- GIVEN two findings being merged, each with `piReviews` carrying its own source IDs
 - WHEN fusion
-- THEN объединённая находка содержит отзывы по всем исходным ID обеих
-  находок.
+- THEN the merged finding contains reviews for every source ID of both
+  findings.
 
-#### Scenario: конфликт решений по одному исходному ID
+#### Scenario: conflicting decisions for one source ID
 
-- GIVEN две сливаемые находки несут отзыв с одним `sourceId`: в одной
-  `confirm`, в другой `dispute`
-- WHEN fusion в любом порядке входа
-- THEN объединённая находка содержит один отзыв по этому ID с решением
-  `confirm`; результат одинаков при обоих порядках.
+- GIVEN two findings being merged each carry a review with the same `sourceId`: one
+  `confirm`, the other `dispute`
+- WHEN fusion in any input order
+- THEN the merged finding contains one review for that ID with decision
+  `confirm`; the result is the same in both orders.
 
-### Requirement: Маскирование excerpt
+### Requirement: Excerpt masking
 
-По умолчанию `excerpt` MUST маскировать значение: `k` первых символов, `…`, `k` последних
-символов и ` [N]`, где `k` — ширина маски (по умолчанию 2), `N` — длина в символах (кодовых
-точках). Значение длиной до 8 символов MUST маскироваться целиком до `…` при любой ширине.
-`--reveal` сохраняет исходное значение и фиксируется в `summary.json` как `"reveal": true`.
-Тест MUST доказывать отсутствие посаженного секрета в report-директории в дефолтном режиме.
+By default `excerpt` MUST mask the value: the first `k` characters, `…`, the last `k` characters
+and ` [N]`, where `k` is the mask width (default 2) and `N` is the length in characters (code
+points). A value of up to 8 characters MUST be masked entirely to `…` at any width.
+`--reveal` keeps the original value and is recorded in `summary.json` as `"reveal": true`.
+A test MUST prove the planted secret is absent from the report directory in the default mode.
 
-#### Scenario: маскирование по умолчанию
+#### Scenario: masking by default
 
-- GIVEN находка со значением `super-secret-token-value`
-- WHEN запись отчета без --reveal
-- THEN excerpt = `su…ue [24]` (первые и последние 2 символа, `…`, длина),
-  значение нигде в report-dir не встречается. Значения длиной не более 8
-  маскируются целиком до `…`, потому что два крайних символа раскрывали бы их
-  почти полностью.
+- GIVEN a finding with the value `super-secret-token-value`
+- WHEN writing the report without --reveal
+- THEN excerpt = `su…ue [24]` (first and last 2 characters, `…`, length),
+  the value occurs nowhere in the report-dir. Values of at most 8 characters
+  are masked entirely to `…`, because two edge characters would reveal them
+  almost completely.
 
-### Requirement: Ширина маски excerpt
+### Requirement: Excerpt mask width
 
-Число видимых символов с каждого края (ширина маски) MUST быть целым 0, 1 или 2, по умолчанию 2.
-При ширине 0 результат MUST быть `… [N]`: ни один символ значения не виден. Ширина 2 MUST давать
-прежний результат байт в байт.
+The number of visible characters per edge (the mask width) MUST be the integer 0, 1 or 2, default 2. At width 0 the result MUST be `… [N]`: no character of the value is visible. Width 2 MUST give
+the previous result byte for byte.
 
-#### Scenario: ширина 1
+#### Scenario: width 1
 
-- GIVEN значение `super-secret-token-value` и ширина маски 1
-- WHEN запись отчета без --reveal
-- THEN excerpt = `s…e [24]`; значение `abcdefgh` из 8 символов дает `…`.
+- GIVEN the value `super-secret-token-value` and mask width 1
+- WHEN writing the report without --reveal
+- THEN excerpt = `s…e [24]`; the 8-character value `abcdefgh` gives `…`.
 
-#### Scenario: ширина 0
+#### Scenario: width 0
 
-- GIVEN значение `super-secret-token-value` и ширина маски 0
-- WHEN запись отчета без --reveal
-- THEN excerpt = `… [24]`: ни одного символа значения; значение `abcdefgh`
-  из 8 символов дает `…`.
+- GIVEN the value `super-secret-token-value` and mask width 0
+- WHEN writing the report without --reveal
+- THEN excerpt = `… [24]`: not a single character of the value; the 8-character
+  value `abcdefgh` gives `…`.
 
-#### Scenario: граница порога
+#### Scenario: the threshold boundary
 
-- GIVEN значения `abcdefgh` (8 символов) и `abcdefghi` (9 символов)
-- WHEN маскирование при ширине 2, 1 и 0
-- THEN 8 символов дают `…` при любой ширине; 9 символов дают `ab…hi [9]`,
-  `a…i [9]` и `… [9]`; эмодзи на краю считается одним символом.
+- GIVEN the values `abcdefgh` (8 characters) and `abcdefghi` (9 characters)
+- WHEN masking at width 2, 1 and 0
+- THEN 8 characters give `…` at any width; 9 characters give `ab…hi [9]`,
+  `a…i [9]` and `… [9]`; an emoji at the edge counts as one character.
 
-### Requirement: Вердикт файла
+### Requirement: File verdict
 
-`flagged | clean | error | skipped(reason)`; verdict `clean` при выключенном или упавшем потоке
-MUST НЕ выставляться как «доказанная чистота» — `summary.json` MUST содержать per-stream coverage
-(сколько файлов реально проверил каждый детектор). Причина вердикта `pi-not-selected` и состояние
-`pi` `not-selected` остаются в формате: текущая версия их не пишет, а читатели MUST принимать их
-из сохранённых данных.
+`flagged | clean | error | skipped(reason)`; verdict `clean` with a stream off or crashed MUST
+NOT be presented as "proven cleanliness" — `summary.json` MUST contain per-stream coverage (how
+many files each detector actually checked). The `pi-not-selected` verdict reason and the `pi`
+state `not-selected` stay in the format: the current version does not write them, and readers MUST
+accept them from stored data.
 
-#### Scenario: упавший поток виден в coverage
+#### Scenario: a crashed stream is visible in coverage
 
-- GIVEN pi-поток упал на половине файлов
-- WHEN формирование summary
-- THEN coverage.pi.checked < total; такие файлы не учитываются как clean.
+- GIVEN the pi stream crashed on half of the files
+- WHEN the summary is built
+- THEN coverage.pi.checked < total; such files are not counted as clean.
 
-#### Scenario: сохранённое решение отбора читается
+#### Scenario: a stored selection decision is readable
 
-- GIVEN сохранённые данные, где у файла состояние `pi` `not-selected` с
-  причиной `pi-not-selected`
-- WHEN они читаются
-- THEN чтение завершается без ошибки, состояние и причина совпадают с
-  записанными.
+- GIVEN stored data where a file has the `pi` state `not-selected` with
+  reason `pi-not-selected`
+- WHEN it is read
+- THEN the read finishes without error, and the state and reason match what was
+  written.
 
-### Requirement: Причина pi-not-selected для исключённых файлов
+### Requirement: pi-not-selected reason for excluded files
 
-Файл, исключённый на этапе чтения (`size`, `binary`, `encoding`, `missing`, `symlink`,
-`submodule`, `untracked` или ошибка чтения), MUST NOT получать причину `pi-not-selected`: его
-вердикт определяют этап чтения и другие потоки (например, `skipped` с причиной `binary` или
-`flagged` с находкой `oss`), а состояние `pi` — технический пропуск с причиной `file-excluded`
-(спека scan-orchestration-pi). Потребители — `findings.json`, просмотрщик и дашборд.
+A file excluded at the read stage (`size`, `binary`, `encoding`, `missing`, `symlink`,
+`submodule`, `untracked` or a read error) MUST NOT get the `pi-not-selected` reason: its verdict
+is determined by the read stage and the other streams (for example, `skipped` with reason `binary`
+or `flagged` with an `oss` finding), and its `pi` state is a technical skip with reason
+`file-excluded` (spec scan-orchestration-pi). Consumers — `findings.json`, the viewer and the
+dashboard.
 
-#### Scenario: исключённый файл сохраняет причину этапа чтения
+#### Scenario: an excluded file keeps the read-stage reason
 
-- GIVEN бинарный файл, в котором `oss` не нашёл находок
-- WHEN формирование verdict
-- THEN файл имеет вердикт `skipped` с причиной `binary`, состояние `pi` —
-  `technical-skip` с причиной `file-excluded`, причина `pi-not-selected`
-  отсутствует.
+- GIVEN a binary file where `oss` found no findings
+- WHEN the verdict is built
+- THEN the file has verdict `skipped` with reason `binary`, the `pi` state is
+  `technical-skip` with reason `file-excluded`, and the `pi-not-selected` reason
+  is absent.
 
-### Requirement: Ошибка чтения в покрытии потоков
+### Requirement: Read errors in stream coverage
 
-Потребитель `summary.json` от CLI `scan` MUST видеть файл, который не удалось
-прочитать (нет прав, ошибка ввода-вывода), в `coverage.<поток>.errors` каждого
-включённого потока, а не в `skipped`. Пропуски по правилам (`size`,
-`binary`, `encoding`, `missing`, `symlink`, `submodule`, `untracked`) и счётчики
-путей `pi` (`piCoverage`) не меняются.
+A consumer of `summary.json` from CLI `scan` MUST see a file that could not be
+read (missing permission, I/O error) in `coverage.<stream>.errors` of every
+enabled stream, not in `skipped`. Rule-based skips (`size`,
+`binary`, `encoding`, `missing`, `symlink`, `submodule`, `untracked`) and the
+`pi` path counters (`piCoverage`) do not change.
 
-#### Scenario: нечитаемый файл
+#### Scenario: an unreadable file
 
-- GIVEN один отслеживаемый файл нельзя прочитать из-за прав, второй пропущен
-  как символическая ссылка
-- WHEN формируется `summary.json`
-- THEN у потока `errors` равно 1 и `skipped` равно 1.
+- GIVEN one tracked file cannot be read because of permissions, and a second is skipped
+  as a symbolic link
+- WHEN `summary.json` is built
+- THEN the stream has `errors` equal to 1 and `skipped` equal to 1.
 
-### Requirement: Покрытие непрочитанного файла
+### Requirement: Coverage of an unread file
 
-Файл, содержимое которого сканер не прочитал (`size`, `binary`, `encoding`), MUST считаться для пользователя
-отчета в покрытии каждого потока как `skipped`, даже если детектор по репозиторию (Gitleaks) его
-посмотрел. Находки такого детектора MUST оставаться в отчете. Ошибка детектора на таком файле MUST
-оставаться ошибкой.
+A file whose content the scanner did not read (`size`, `binary`, `encoding`) MUST count, for the
+report's user, in every stream's coverage as `skipped`, even if a repository-wide detector
+(Gitleaks) looked at it. Such a detector's findings MUST stay in the report. A detector error on
+such a file MUST stay an error.
 
-#### Scenario: двоичный файл
+#### Scenario: a binary file
 
-- **GIVEN** репозиторий из текстового и двоичного файла, поток `oss`
-- **WHEN** прогон завершен без находок
-- **THEN** покрытие `oss`: `checked: 1, skipped: 1, errors: 0`.
+- **GIVEN** a repository of a text file and a binary file, the `oss` stream
+- **WHEN** the run finished without findings
+- **THEN** the `oss` coverage: `checked: 1, skipped: 1, errors: 0`.
 
-#### Scenario: секрет в непрочитанном файле
+#### Scenario: a secret in an unread file
 
-- **GIVEN** файл больше предела размера с секретом
-- **WHEN** прогон завершен
-- **THEN** находка есть в отчете, а файл в покрытии `oss` числится `skipped`.
+- **GIVEN** a file larger than the size limit, containing a secret
+- **WHEN** the run finished
+- **THEN** the finding is in the report, and the file is listed as `skipped` in the `oss` coverage.
 
-### Requirement: Время объединения находок
+### Requirement: Finding merge time
 
-Время объединения находок MUST расти примерно линейно по их числу, в том числе когда все находки
-одного вида в одном файле.
+Finding merge time MUST grow roughly linearly with their number, including when all findings are
+of one kind in one file.
 
-#### Scenario: очень длинный список одной группы
+#### Scenario: a very long single-group list
 
-- **GIVEN** 150 000 находок одного вида в одном файле с пересекающимися диапазонами
-- **WHEN** они объединяются
-- **THEN** получается одна находка с общим диапазоном за секунды, а не за десятки секунд.
+- **GIVEN** 150,000 findings of one kind in one file with overlapping ranges
+- **WHEN** they are merged
+- **THEN** the result is one finding with the combined range in seconds, not tens of seconds.

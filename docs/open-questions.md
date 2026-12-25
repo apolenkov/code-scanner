@@ -1,35 +1,35 @@
-# Открытые вопросы
+# Open questions
 
-Что остаётся неизвестным или нерешённым. Закрытый вопрос переносится в ADR и
-удаляется отсюда. Дата — когда вопрос записан.
+What remains unknown or unresolved. A closed question moves to an ADR and is deleted
+here. The date is when the question was recorded.
 
-## Не измерено
+## Not measured
 
-- **Срок жизни записи кэша `pi`** (2026-10-07). Версию закрепляют операторские
-  пины или `pi.pinFromEndpoint` (ADR 0023). Сканер предупреждает о полном скане
-  старше 35 суток. Открыто: срок жизни записи кэша, чтобы тихая замена
-  весов лечилась сама, без ручного полного скана.
+- **The lifetime of a `pi` cache entry** (2026-10-07). The version is pinned by
+  operator pins or `pi.pinFromEndpoint` (ADR 0023). The scanner warns about a full
+  scan older than 35 days. Open: the lifetime of a cache entry, so a silent weight
+  swap heals itself without a manual full scan.
 
-- **Пакетные откаты на конкуренции 8** (2026-10-06): 24 против 4 на конкуренции 4
-  (3,3 % вызовов, +2,7 % входных токенов), ошибок не прибавилось. Причина не
-  установлена: нагрузка общего эндпоинта или эффект конкуренции. Наблюдать на
-  следующих прогонах; ТЗ на разбор не заводим, пока доля не вырастет.
-- **Уровень `minimal` и другая модель** (2026-10-06): `piThinking` настраивается,
-  но проверен только `off` против `low` на одной модели
-  (порядок сравнения — `docs/development/recall-measurements.md`).
-- **Малые машины и CI** (2026-10-06): 8 процессов `pi` измерены на 14 ядрах
-  (около 0,6 ядра и 1 ГБ памяти); на 2–4 ядрах и в CI не проверялись.
-- **Полнота на реальных данных** (2026-10-06, уточнено 2026-12-06): с
-  2026-10-11 полноту измеряет синтетический размеченный корпус `recall-v1`
-  (`docs/evidence/recall-pi.md`). Разметки на реальных репозиториях нет.
-- **Искусственный ответ 429** (2026-10-06): обработка 429 лежит на процессе
-  `pi`; отдельной обработки в сканере нет, воспроизведения не было.
+- **Batch rollbacks at concurrency 8** (2026-10-06): 24 versus 4 at concurrency 4
+  (3.3% of calls, +2.7% input tokens), with no extra errors. The cause is unclear:
+  load on the shared endpoint or a concurrency effect. Watch the next runs; no
+  analysis spec until the share grows.
+- **The `minimal` level and another model** (2026-10-06): `piThinking` is
+  configurable, but only `off` against `low` was checked, on one model (the
+  comparison procedure is in `docs/development/recall-measurements.md`).
+- **Small machines and CI** (2026-10-06): 8 `pi` processes were measured on 14 cores
+  (about 0.6 core and 1 GB of memory); 2–4 cores and CI were not tested.
+- **Recall on real data** (2026-10-06, refined 2026-12-06): since 2026-10-11 recall
+  is measured by the synthetic labeled `recall-v1` corpus
+  (`docs/evidence/recall-pi.md`). There is no labeling of real repositories.
+- **A synthetic 429 response** (2026-10-06): 429 handling is on the `pi` process;
+  the scanner has no separate handling, and there was no reproduction.
 
-## Не сделано
+## Not done
 
-- **Снимки отчета локального демо** (2026-12-22). На
-  `docs/images/demo-before.png`, `demo-after.png`, `demo-report.gif` и
-  `demo-report.ru.gif` есть строки `not selected` и `Gate: off`, которых
-  нынешний отчет не выводит. Открыто: переснять все четыре файла из отчетов
-  `pnpm demo:local` (нужны сборка и браузер) и убрать оговорку о снимках в
-  `README.md`, `README.ru.md`, `docs/guides/usage.md` и `docs/en/usage.md`.
+- **Local demo report screenshots** (2026-12-22).
+  `docs/images/demo-before.png`, `demo-after.png`, `demo-report.gif` and
+  `demo-report.ru.gif` show the lines `not selected` and `Gate: off`, which the
+  current report does not print. Open: take all four files again from the `pnpm
+demo:local` reports (needs a build and a browser) and remove the screenshot caveat
+  from `README.md`, `README.ru.md`, `docs/guides/usage.md` and `docs/en/usage.md`.

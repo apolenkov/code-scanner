@@ -14,6 +14,7 @@ const typescriptFiles = ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"];
 export const defaultExportFiles: readonly string[] = [
   "apps/*/{vite,vitest}.config.ts",
   "packages/e2e/vitest.config.ts",
+  "packages/e2e/vitest.live.config.ts",
   "packages/core/vitest.mutation.config.ts",
   "packages/detectors/vitest.mutation.config.ts",
   "tools/vitest.config.ts",

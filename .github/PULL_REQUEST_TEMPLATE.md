@@ -1,7 +1,7 @@
-## Изменения
+## Changes
 
-<!-- Что поменялось и зачем? Укажите связанную задачу, если она есть. -->
+<!-- What changed and why? Name the related task, if there is one. -->
 
-## Проверка
+## Verification
 
-<!-- Укажите команды и их результаты. Для изменений интерфейса приложите снимок с синтетическими данными. -->
+<!-- Give the commands and their results. For interface changes, attach a screenshot with synthetic data. -->

@@ -2,245 +2,251 @@
 
 ## Purpose
 
-Спека описывает ход прогона из командной строки: наблюдаемость, остановка по сигналу, граница каталога отчёта, предупреждения и подсказки. Выделена из `cli-contract`; общие требования области — там.
+This spec describes how a run behaves on the command line: observability, stopping by signal, the report directory boundary, warnings and hints. It was split out of `cli-contract`; the shared requirements for the area live there.
 
 ## Requirements
 
-### Requirement: Безопасная наблюдаемость
+### Requirement: Safe observability
 
-Stdout — ход сканирования и итоговая сводка; stderr — предупреждения, в том
-числе о записи открытых фрагментов при `--reveal`. Логи MUST NOT содержать
-текст файлов, значения секретов, ключи или mapping. Сообщение о неудачной
-предварительной проверке MUST называть только origin проверяемого endpoint'а:
-настроенный URL — недоверенный вход, и посаженный в него query или fragment
-MUST NOT попадать в diagnostics.
+Stdout — scan progress and the final summary; stderr — warnings, including
+about writing revealed fragments under `--reveal`. Logs MUST NOT contain
+file text, secret values, keys or a mapping. A failed preflight message
+MUST name only the origin of the checked endpoint: the configured URL is untrusted input, and a
+query or fragment planted in it MUST NOT end up in diagnostics.
 
-#### Scenario: логи чисты
+#### Scenario: logs are clean
 
-- GIVEN прогон над fixture с посаженным секретом
-- WHEN анализ stdout/stderr
-- THEN значение секрета и значения env-ключей отсутствуют.
+- GIVEN a run over a fixture with a planted secret
+- WHEN stdout/stderr are analyzed
+- THEN the secret value and env-key values are absent.
 
-#### Scenario: деталь провала проверки не переносит query
+#### Scenario: check failure detail does not carry the query
 
-- GIVEN проверка AGW или пользовательского endpoint'а настроена на URL с
-  посаженным query и завершилась неудачей
-- WHEN читается сообщение предварительной проверки
-- THEN в нём есть origin, но нет query и fragment.
+- GIVEN an AGW or custom endpoint check is configured with a URL that has a
+  planted query and the check failed
+- WHEN the preflight message is read
+- THEN it contains the origin but no query or fragment.
 
-### Requirement: Остановка `ui` по сигналу
+### Requirement: Stopping `ui` by signal
 
-Команда `ui` MUST по SIGINT, SIGTERM или SIGHUP (закрытый терминал или сеанс ssh) прервать все
-запущенные ею задания, дождаться (ограниченное время) финального сброса кэша, завершения записи
-истории и освобождения аренды, затем закрыть сервер и хранилище истории. Повторный сигнал MUST
-завершать процесс немедленно, но сначала синхронно удалять временные каталоги gitleaks, созданные
-этим процессом (в них лежит несокрытый отчёт).
+The `ui` command MUST, on SIGINT, SIGTERM or SIGHUP (a closed terminal or ssh session), interrupt
+all jobs it started, wait (bounded) for the final cache flush, the end of history writing and the
+release of the lease, then close the server and the history store. A repeated signal MUST
+end the process immediately, but MUST first synchronously delete the gitleaks temporary
+directories created by this process (they hold an unredacted report).
 
-#### Scenario: сигнал во время скана из дашборда
+#### Scenario: signal during a dashboard scan
 
-- GIVEN `ui` запущен и выполняет скан
-- WHEN процесс получает SIGINT
-- THEN задание остановлено, аренда освобождена, сервер закрыт
+- GIVEN `ui` is running and performing a scan
+- WHEN the process receives SIGINT
+- THEN the job is stopped, the lease is released, the server is closed
 
-#### Scenario: повторный сигнал удаляет временные каталоги
+#### Scenario: a repeated signal deletes temporary directories
 
-- GIVEN `ui` останавливается по первому сигналу, скан ещё держит временный каталог gitleaks
-- WHEN процесс получает второй сигнал
-- THEN каталог удалён синхронно, затем процесс завершён с кодом 130
+- GIVEN `ui` is stopping after the first signal and the scan still holds a gitleaks temporary directory
+- WHEN the process receives a second signal
+- THEN the directory is deleted synchronously, then the process ends with code 130
 
-### Requirement: Ошибки шагов остановки по сигналу
+### Requirement: Errors of stop-by-signal steps
 
-Ошибка одного шага остановки MUST NOT отменять остальные: исключение обработчика сброса кэша или
-закрытия соединений не подменяет проверку штатного завершения и не мешает освобождению аренды.
-Ошибки записи в stdout и stderr (EPIPE, EIO) после первого сигнала MUST игнорироваться.
+An error in one stop step MUST NOT cancel the others: an exception from the cache-flush handler or
+connection close does not replace the normal-exit check and does not block releasing the lease.
+Write errors to stdout and stderr (EPIPE, EIO) after the first signal MUST be ignored.
 
-#### Scenario: сбой остановки заданий не мешает закрыть сервер и историю
+#### Scenario: a job-stop failure does not block closing the server and history
 
-- GIVEN запущен `code-scanner ui`, и остановка его заданий завершается ошибкой
-- WHEN процесс получает первый SIGINT, SIGTERM или SIGHUP
-- THEN в stderr есть строка `ui shutdown error: …`, а сервер и хранилище истории всё
-  равно закрываются.
+- GIVEN `code-scanner ui` is running and stopping its jobs fails
+- WHEN the process receives the first SIGINT, SIGTERM or SIGHUP
+- THEN stderr has a line `ui shutdown error: …`, and the server and the history store still
+  close.
 
-### Requirement: Граница каталога отчёта
+### Requirement: Report directory boundary
 
-Каталог отчёта (`--out` или каталог по умолчанию) MUST находиться вне цели сканирования в обоих
-направлениях: он MUST NOT совпадать с целью, MUST NOT лежать внутри неё и MUST NOT быть её
-предком. Пересечение MUST проверяться по каноническим путям (realpath) дважды — до создания
-каталога и повторно после `mkdir`, чтобы подмена предка между проверками не снимала границу.
+The report directory (`--out` or the default directory) MUST be outside the scan target in both
+directions: it MUST NOT equal the target, MUST NOT lie inside it and MUST NOT be its ancestor. The
+intersection MUST be checked on canonical paths (realpath) twice — before creating the directory
+and again after `mkdir`, so that swapping an ancestor between the checks does not bypass the
+boundary.
 
-#### Scenario: каталог-предок отклонён
+#### Scenario: an ancestor directory is rejected
 
-- GIVEN цель сканирования `<root>/repo` и `--out <root>` (предок цели)
-- WHEN запуск скана
-- THEN ошибка «report directory must be outside the scan target», exit 2,
-  каталог отчёта не создаётся, прогон не рапортует «0 findings in 0 files»
+- GIVEN the scan target `<root>/repo` and `--out <root>` (an ancestor of the target)
+- WHEN the scan starts
+- THEN the error "report directory must be outside the scan target", exit 2,
+  the report directory is not created, the run does not report "0 findings in 0 files"
 
-#### Scenario: вложенный каталог и сама цель отклонены
+#### Scenario: a nested directory and the target itself are rejected
 
-- GIVEN `--out` совпадает с целью или лежит внутри неё
-- WHEN запуск скана
-- THEN ошибка границы, exit 2 (поведение сохранено)
+- GIVEN `--out` equals the target or lies inside it
+- WHEN the scan starts
+- THEN the boundary error, exit 2 (behavior kept)
 
-#### Scenario: UI-экспорт в предка цели отклонён
+#### Scenario: a UI export into an ancestor of the target is rejected
 
-- GIVEN запрос экспорта отчёта с `outDir`, канонизирующимся в предка цели
-- WHEN выполнение запроса
-- THEN `invalid-request`, файлы отчёта не создаются
+- GIVEN a report export request with an `outDir` that canonicalizes into an ancestor of the target
+- WHEN the request is executed
+- THEN `invalid-request`, no report files are created
 
-### Requirement: Пересечение каталога отчёта с целью
+### Requirement: Report directory overlapping the target
 
-Нарушение границы каталога отчёта MUST завершать прогон инфраструктурной ошибкой (exit 2) до
-создания каталога отчёта и MUST NOT приводить к прогону с пустым набором файлов. Граница каталога
-отчёта MUST применяться к UI-экспорту отчёта.
+Breaking the report directory boundary MUST end the run with an infrastructure error (exit 2)
+before the report directory is created and MUST NOT lead to a run with an empty file set. The
+report directory boundary MUST apply to the UI report export.
 
-#### Scenario: --out внутри цели завершает прогон до создания каталога
+#### Scenario: --out inside the target ends the run before creating the directory
 
-- WHEN запускается `scan` с `--out` внутри сканируемого репозитория или в его предке
-- THEN код выхода 2, в stderr «report directory must be outside the scan target»,
-  каталог отчёта не создаётся и файлы не сканируются.
+- WHEN `scan` starts with `--out` inside the scanned repository or in its ancestor
+- THEN exit code 2, "report directory must be outside the scan target" in stderr,
+  the report directory is not created and no files are scanned.
 
-### Requirement: Предупреждение о давнем полном скане pi
+### Requirement: Warning about a stale full pi scan
 
-При `pi.pinFromEndpoint` (закрепление принято из данных эндпоинта) сканер MUST запоминать дату
-последнего успешного прогона с `--no-cache` в каталоге данных (рядом с историей, файл с правами
-0600; в кэш не пишет). Preflight MUST печатать ровно одну строку-предупреждение, если отметки нет,
-она нечитаема или с неё прошло больше 35 суток; строка MUST NOT содержать значений пинов, ключей и
-адресов.
+With `pi.pinFromEndpoint` (the pin accepted from endpoint data) the scanner MUST store the date of
+the last successful `--no-cache` run in the data directory (next to the history, a file with mode
+0600; it does not write to the cache). Preflight MUST print exactly one warning line if the mark is
+missing, unreadable, or more than 35 days old; the line MUST NOT contain pin values, keys or
+addresses.
 
-#### Scenario: отметки нет или она старше 35 суток
+#### Scenario: the mark is missing or older than 35 days
 
-- GIVEN `pi.pinFromEndpoint: true`, закрепление принято, отметки нет или
-  ей 36 суток
+- GIVEN `pi.pinFromEndpoint: true`, the pin is accepted, the mark is missing or
+  36 days old
 - WHEN `code-scanner scan .`
-- THEN preflight печатает одну строку `pi pins: no full scan with --no-cache
-in the last 35 days ...`; скан идёт как обычно.
+- THEN preflight prints one line `pi pins: no full scan with --no-cache
+in the last 35 days ...`; the scan proceeds as usual.
 
-#### Scenario: успешный прогон без кэша ставит отметку
+#### Scenario: a successful no-cache run sets the mark
 
-- GIVEN `pi.pinFromEndpoint: true`, закрепление принято, `--no-cache`
-- WHEN прогон завершён без ошибки
-- THEN дата прогона записана; повреждённый файл отметки читается как «отметки нет».
+- GIVEN `pi.pinFromEndpoint: true`, the pin is accepted, `--no-cache`
+- WHEN the run finishes without an error
+- THEN the run date is written; a corrupted mark file reads as "no mark".
 
-### Requirement: Предупреждение о давнем скане Pi
+### Requirement: Warning about a stale Pi scan
 
-Предупреждение MUST NOT менять код возврата, блокировать или запускать скан. Без закрепления из
-эндпоинта отметка не пишется и строка не печатается.
+The warning MUST NOT change the exit code, block the scan or start it. Without a pin from the
+endpoint no mark is written and no line is printed.
 
-#### Scenario: отметка свежая
+#### Scenario: the mark is fresh
 
-- GIVEN отметка не старше 35 суток
+- GIVEN the mark is no older than 35 days
 - WHEN `code-scanner scan .`
-- THEN строки нет.
+- THEN there is no line.
 
-### Requirement: Метка только успешного полного запуска
+### Requirement: Mark only for a successful full run
 
-CLI MUST обновлять дату полного endpoint-pinned Pi-скана без кэша только при terminal status `completed`. Любой остановленный запуск MUST сохранять прежнюю дату, даже если частичный отчёт записан успешно.
+The CLI MUST update the date of the full endpoint-pinned Pi scan without the cache only at terminal
+status `completed`. Any stopped run MUST keep the previous date, even if a partial report was
+written successfully.
 
-#### Scenario: Ручная остановка полного запуска
+#### Scenario: Manual stop of a full run
 
-- GIVEN endpoint-пины и отключённый кэш
-- WHEN SIGINT останавливает запуск до завершения всех групп
-- THEN дата последнего успешного полного запуска не меняется.
+- GIVEN endpoint pins and the cache off
+- WHEN SIGINT stops the run before all groups finish
+- THEN the last-successful-full-run date does not change.
 
-#### Scenario: Полный запуск завершён
+#### Scenario: Full run completed
 
-- GIVEN endpoint-пины и отключённый кэш
-- WHEN все группы завершены и status равен `completed`
-- THEN дата полного запуска обновляется.
+- GIVEN endpoint pins and the cache off
+- WHEN all groups are finished and status is `completed`
+- THEN the full-run date updates.
 
-### Requirement: Подсказка локального запуска при сбое корпоративных потоков
+### Requirement: Local-run hint when enterprise streams fail
 
-Когда preflight находит проблему во внешнем потоке `agw` или `pi` (нет адреса, нет ключа, нет
-`pi`, недоступен адрес), CLI SHALL после ошибок вывести в stderr одну строку-подсказку `hint:`,
-что запуск без внешних сервисов возможен через `--streams oss`. Подсказка SHALL передаваться
-отдельно от списка ошибок preflight и SHALL NOT попадать в причины потоков дашборда.
+When preflight finds a problem in the external stream `agw` or `pi` (no address, no key, no
+`pi`, the address unreachable), the CLI SHALL print one `hint:` line to stderr after the errors
+that a run without external services is possible via `--streams oss`. The hint SHALL be passed
+separately from the preflight error list and SHALL NOT enter dashboard stream reasons.
 
-#### Scenario: Нет корпоративных ключей
+#### Scenario: No enterprise keys
 
-- **WHEN** запущены потоки `agw,pi` без `AGW_API_KEY`, `AGW_USER_ID` и переменной ключа pi
-- **THEN** exit 2, каждая переменная названа, а подсказка `--streams oss` выведена ровно один раз последней строкой
+- **WHEN** the `agw,pi` streams run without `AGW_API_KEY`, `AGW_USER_ID` and the pi key variable
+- **THEN** exit 2, each variable is named, and the `--streams oss` hint is printed exactly once as the last line
 
-#### Scenario: Нет pi
+#### Scenario: No pi
 
-- **WHEN** поток `pi` включён, а `pi` отсутствует в PATH
-- **THEN** сообщение называет пакет и `ONBOARDING.md`, а также предлагает `--streams oss`
+- **WHEN** the `pi` stream is on and `pi` is missing from PATH
+- **THEN** the message names the package and `ONBOARDING.md`, and also suggests `--streams oss`
 
-#### Scenario: Внешний поток без адреса
+#### Scenario: External stream without an address
 
-- **WHEN** запущены потоки `agw,oss` без `AGW_BASE_URL`
-- **THEN** CLI выходит с кодом 2 и после ошибок выводит строку `hint:` про `--streams oss`
+- **WHEN** the `agw,oss` streams run without `AGW_BASE_URL`
+- **THEN** the CLI exits with code 2 and prints the `hint:` line about `--streams oss` after the errors
 
-### Requirement: Сообщение об отсутствующем Pi
+### Requirement: Message about a missing Pi
 
-Сообщение об отсутствующем `pi` SHALL называть пакет `@earendil-works/pi-coding-agent` и отсылать
-к `ONBOARDING.md` за подробностями. Для запуска только с `oss` подсказка SHALL NOT выводиться.
+The message about a missing `pi` SHALL name the package `@earendil-works/pi-coding-agent` and
+point to `ONBOARDING.md` for details. For an `oss`-only run the hint SHALL NOT be printed.
 
-#### Scenario: подсказка об установке pi называет пакет
+#### Scenario: the pi install hint names the package
 
-- GIVEN в доверенном `--config` есть полный раздел `pi` (`providerId`, `apiKeyEnv`,
-  `modelId`), а команда `pi` не установлена
-- WHEN выбран поток `pi`
-- THEN предварительная проверка называет пакет `@earendil-works/pi-coding-agent` и
-  `ONBOARDING.md`; при `--streams oss` этого сообщения нет.
+- GIVEN a trusted `--config` has a full `pi` section (`providerId`, `apiKeyEnv`,
+  `modelId`) and the `pi` command is not installed
+- WHEN the `pi` stream is selected
+- THEN preflight names the package `@earendil-works/pi-coding-agent` and
+  `ONBOARDING.md`; with `--streams oss` this message is absent.
 
-### Requirement: Диагностика центральной истории и блокировки
+### Requirement: Central history and lock diagnostics
 
-Когда `scan` не может открыть центральную историю или занять блокировку прогона, CLI SHALL выводить в stderr путь к базе истории (она же хранит блокировку), причину и действие; код выхода остаётся 2. Причина SHALL быть первой строкой исходной ошибки, ограниченной по длине, без содержимого сканируемых файлов. Для занятой блокировки SHALL называться срок истечения аренды после аварийного завершения, для недоступной истории — переменная `CODESCAN_HISTORY_PATH`.
+When `scan` cannot open the central history or take the run lock, the CLI SHALL print to stderr the
+path to the history database (it also stores the lock), the reason and the action; the exit code
+stays 2. The reason SHALL be the first line of the original error, length-bounded, without the
+content of scanned files. For a busy lock the lease expiry after a crash SHALL be named; for an
+unavailable history — the `CODESCAN_HISTORY_PATH` variable.
 
-#### Scenario: История недоступна
+#### Scenario: History unavailable
 
-- **WHEN** родитель файла истории не является каталогом
-- **THEN** exit 2, сообщение содержит путь к базе, строку `reason:` с исходной причиной и подсказку про `CODESCAN_HISTORY_PATH`
+- **WHEN** the parent of the history file is not a directory
+- **THEN** exit 2, the message contains the database path, a `reason:` line with the original reason and the hint about `CODESCAN_HISTORY_PATH`
 
-#### Scenario: Блокировку держит другой скан
+#### Scenario: Another scan holds the lock
 
-- **WHEN** другой процесс держит блокировку прогона
-- **THEN** exit 2, сообщение содержит путь к базе, срок истечения аренды (45 s) и подсказку про `CODESCAN_HISTORY_PATH`
+- **WHEN** another process holds the run lock
+- **THEN** exit 2, the message contains the database path, the lease expiry (45 s) and the hint about `CODESCAN_HISTORY_PATH`
 
-### Requirement: Остановка `scan` по сигналу
+### Requirement: Stopping `scan` by signal
 
-Команда `scan` SHALL обрабатывать SIGINT, SIGTERM и SIGHUP (закрытый терминал или сеанс ssh)
-одинаково.
+The `scan` command SHALL handle SIGINT, SIGTERM and SIGHUP (a closed terminal or ssh session)
+identically.
 
-#### Scenario: любой из трёх сигналов прерывает скан одинаково
+#### Scenario: any of the three signals interrupts the scan identically
 
-- GIVEN идёт `scan`, который пишет историю
-- WHEN процесс получает первый SIGINT, SIGTERM или SIGHUP
-- THEN скан прерывается, в истории у него статус `stopped-manual`, а код выхода равен
-  128 плюс номер сигнала.
+- GIVEN a `scan` is running and writing history
+- WHEN the process receives the first SIGINT, SIGTERM or SIGHUP
+- THEN the scan is interrupted, its status in the history is `stopped-manual`, and the exit code is
+  128 plus the signal number.
 
-### Requirement: Штатная остановка скана по сигналу
+### Requirement: Normal scan stop by signal
 
-Первый сигнал SHALL прерывать скан штатно: временные каталоги детекторов удаляются обычной
-очисткой, а статус остановки совпадает с прерыванием по Ctrl+C. Остановленный сигналом скан SHALL
-завершаться ненулевым кодом по конвенции 128+N: 129 для SIGHUP, 130 для SIGINT и 143 для SIGTERM
-(ошибка запуска с кодом 2 сохраняется), чтобы гейт CI не принял недосканированный репозиторий за
-чистый.
+The first signal SHALL interrupt the scan normally: detector temporary directories are deleted by
+the regular cleanup, and the stop status matches an interrupt by Ctrl+C. A scan stopped by a signal
+SHALL end with a non-zero code following the 128+N convention: 129 for SIGHUP, 130 for SIGINT and
+143 for SIGTERM (a start error with code 2 is kept), so a CI check does not take a half-scanned
+repository for a clean one.
 
-#### Scenario: SIGTERM останавливает скан
+#### Scenario: SIGTERM stops the scan
 
-- **WHEN** запущенный `scan` получает SIGTERM
-- **THEN** скан остановлен так же, как по SIGINT, временные каталоги удалены штатно, обработчики сняты, код выхода 143 (по SIGINT — 130)
+- **WHEN** a running `scan` receives SIGTERM
+- **THEN** the scan stops the same way as by SIGINT, temporary directories are deleted normally, handlers are removed, exit code 143 (by SIGINT — 130)
 
-#### Scenario: SIGHUP останавливает скан
+#### Scenario: SIGHUP stops the scan
 
-- **WHEN** запущенный `scan` получает SIGHUP (закрыт терминал)
-- **THEN** скан остановлен так же, как по SIGINT, временные каталоги удалены штатно, обработчики сняты, код выхода 129
+- **WHEN** a running `scan` receives SIGHUP (the terminal was closed)
+- **THEN** the scan stops the same way as by SIGINT, temporary directories are deleted normally, handlers are removed, exit code 129
 
-### Requirement: Повторный сигнал во время остановки
+### Requirement: A repeated signal during stopping
 
-Повторный сигнал, пришедший до конца остановки, SHALL завершать процесс с кодом 130 немедленно, но
-сначала синхронно удалять временные каталоги с несокрытыми находками, созданные этим процессом.
-Обработчики сигналов SHALL сниматься по завершении `scan`. Ошибки записи в stdout и stderr (EPIPE,
-EIO) после первого сигнала SHALL игнорироваться: закрытый терминал или труба не заменяют код
-остановки нулём или аварийным завершением.
+A repeated signal that arrives before stopping finishes SHALL end the process with code 130
+immediately, but SHALL first synchronously delete the temporary directories with unredacted
+findings created by this process. Signal handlers SHALL be removed when `scan` finishes. Write errors to
+stdout and stderr (EPIPE, EIO) after the first signal SHALL be ignored: a closed terminal or pipe
+does not replace the stop code with zero or a crash.
 
-#### Scenario: Повторный сигнал при остановке
+#### Scenario: Repeated signal while stopping
 
-- **WHEN** `scan` уже останавливается по первому сигналу и получает ещё SIGINT, SIGTERM или SIGHUP
-- **THEN** временные каталоги gitleaks этого процесса удалены синхронно, процесс завершён с кодом 130
+- **WHEN** `scan` is already stopping after the first signal and receives another SIGINT, SIGTERM or SIGHUP
+- **THEN** this process's gitleaks temporary directories are deleted synchronously, the process ends with code 130
 
-#### Scenario: закрытая труба после сигнала
+#### Scenario: closed pipe after a signal
 
-- **WHEN** после первого сигнала остановки запись в stdout или stderr завершается EPIPE или EIO
-- **THEN** вывод отбрасывается, остановка доходит до кода 128+N
+- **WHEN** after the first stop signal a write to stdout or stderr fails with EPIPE or EIO
+- **THEN** the output is dropped, and the stop runs through to the 128+N code

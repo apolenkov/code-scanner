@@ -2,231 +2,230 @@
 
 ## Purpose
 
-Спека описывает выбор потоков, неизменяемый набор файлов, пакетную идентичность Pi, дозапуск, пропуск и автоповтор потоков. Выделена из `dashboard-history`; общие требования области — там.
+This spec covers stream choice, the immutable file set, the batch Pi identity, stream
+follow-up runs, skips, and stream auto-retry. Split out of `dashboard-history`;
+the shared rules for this area live there.
 
 ## Requirements
 
-### Requirement: Неизменяемый исходный набор tracked-файлов
+### Requirement: The immutable original set of tracked files
 
-При создании скана система MUST сохранить полный набор tracked-файлов, полученный при исходном
-перечислении репозитория, отдельно от результатов сканирования в `files`. Для каждого пути MUST
-сохраняться путь и Git mode; SHA-256 исходного содержимого MAY сохраняться после чтения. Полный
-набор, доступные SHA-256 и явный признак полноты MUST записываться атомарно до запуска детекторов.
-Признак полноты MUST отличать корректный пустой набор от старой записи, в которой набора нет.
+When a scan is created, the system MUST save the full tracked-file set from the first repository listing, separate from the scan results in `files`. Each path MUST keep its path and Git mode; the SHA-256 of the original content MAY be saved after reading. The set, the available SHA-256 values, and an explicit completeness flag MUST be written atomically before any detector starts. The flag MUST tell a correctly empty set apart from an old record with no set at all.
 
-#### Scenario: корректный пустой набор
+#### Scenario: A correctly empty set
 
-- GIVEN при создании скана Git вернул полный пустой tracked-набор
-- WHEN скан остановлен и пользователь запускает отсутствующий поток
-- THEN дозапуск допустим, завершается без файлов, а пустой набор не
-  трактуется как отсутствующая история.
+- GIVEN Git returned a complete, empty tracked set when the scan was created
+- WHEN the scan is stopped and the user starts a missing stream
+- THEN the follow-up is allowed and finishes with no files, and the empty set is
+  not read as missing history.
 
-### Requirement: Исходный набор путей при дозапуске
+### Requirement: The original path set during a follow-up run
 
-Возобновление и дозапуск MUST выбирать пути только из сохранённого исходного набора, включая пути,
-для которых детектор ещё не запускался. Новые tracked-файлы, появившиеся после создания скана,
-MUST NOT добавляться в этот скан. Если список отслеживаемых Git файлов изменился, продолжение MUST
-показать это и запросить явное подтверждение; после подтверждения оно всё равно обрабатывает
-только пути исходного набора.
+Resume and a follow-up run MUST pick paths only from the saved original set, including paths
+whose detector has not run yet. New tracked files that appeared after the scan was created MUST
+NOT be added to this scan. If the tracked Git file list changed, the continuation MUST
+say so and ask for explicit confirmation; after confirmation it still processes
+only the paths of the original set.
 
-#### Scenario: дозапуск после остановки до завершения перечисленных файлов
+#### Scenario: Follow-up after a stop that left files unchecked
 
-- GIVEN скан сохранён с полным исходным набором tracked-файлов и остановлен
-  до обработки части файлов, а в рабочей копии появился новый tracked-файл
-- WHEN пользователь подтверждает изменение набора и запускает отсутствующий
-  поток
-- THEN поток рассматривает все пути исходного набора, включая ещё не
-  обработанные, и не включает новые пути из текущего checkout.
+- GIVEN a scan saved with a full original tracked-file set, stopped
+  before some files were processed, and a new tracked file appeared in the working copy
+- WHEN the user confirms the set change and starts a missing stream
+- THEN the stream considers every path of the original set, including the ones
+  never processed, and excludes new paths from the current checkout.
 
-### Requirement: Отсутствующий путь в исходном наборе
+### Requirement: A missing path in the original set
 
-Отсутствующий на диске путь обрабатывается существующими правилами read-phase и не подменяется
-новым путём. Старые записи без полного исходного набора MUST NOT восстанавливать его по строкам
-`files`: это неполные результаты, особенно у остановленных сканов. Возобновление и дозапуск таких
-записей MUST завершаться HTTP `422` с ошибкой о недоступности исходного набора до запуска
-детектора. Полный пустой набор является допустимым исходным набором и не считается недоступным.
+A path missing from disk is handled by the existing read-phase rules and is not replaced with a
+new path. Old records without a full original set MUST NOT have it rebuilt from the
+`files` rows: those are incomplete results, especially stopped scans. Resuming or starting a
+follow-up on such records MUST end with HTTP `422` and an error that the original set is
+unavailable, before any detector starts. A complete empty set is a valid original set and is
+not considered unavailable.
 
-#### Scenario: старая запись без набора
+#### Scenario: An old record without the set
 
-- GIVEN старая запись содержит результаты в `files`, но не имеет признака
-  полного исходного набора
-- WHEN запрошено возобновление или дозапуск потока
-- THEN API возвращает `422`, не выводит набор из таблицы результатов и не
-  запускает детекторы.
+- GIVEN an old record holds results in `files` but has no completeness flag for a
+  full original set
+- WHEN a resume or a stream follow-up is requested
+- THEN the API returns `422`, does not derive the set from the results table, and does
+  not start detectors.
 
-### Requirement: Дашборд всегда строит пакетную идентичность Pi
+### Requirement: The dashboard always builds the batch Pi identity
 
-По решению D1 (`pi-configurable-provider`) источником полей провайдера Pi служит доверенный файл.
-Команда `ui` SHALL принимать его путь только из аргумента процесса `--config <путь>`, с тем же
-разбором флага и файла, что у `scan`. Запрос из браузера, тело или параметры HTTP API и переменные
-окружения MUST NOT задавать или менять этот путь. Команда `serve` MUST отклонять `--config`.
+Per decision D1 (`pi-configurable-provider`), a trusted file is the source of the Pi provider
+fields. The `ui` command SHALL take its path only from the process argument `--config <path>`, with
+the same flag and file parsing as `scan`. Browser requests, bodies, HTTP API parameters, and
+environment variables MUST NOT set or change this path. The `serve` command MUST reject `--config`.
 
-#### Scenario: новый скан из дашборда несёт +batch
+#### Scenario: A new dashboard scan carries +batch
 
-- **WHEN** оператор запускает `ui --config` с полным разделом `pi` и выбирает Pi в форме
-- **THEN** дашборд берёт провайдера из этого файла и строит пакетный детектор
+- **WHEN** the operator launches `ui --config` with a full `pi` section and picks Pi in the form
+- **THEN** the dashboard takes the provider from that file and builds the batch detector
 
-#### Scenario: попытка выбрать конфигурацию через HTTP
+#### Scenario: Trying to pick the config over HTTP
 
-- **WHEN** клиент передаёт путь в запросе на запуск скана
-- **THEN** доверенный путь задаётся только аргументом процесса; без него раздел `pi` из репозитория игнорируется
+- **WHEN** a client sends a path in a scan-start request
+- **THEN** the trusted path comes only from the process argument; without it the `pi` section from the repository is ignored
 
-#### Scenario: дозапуск к скану с Pi
+#### Scenario: A follow-up to a scan with Pi
 
-- **WHEN** оператор открывает историю в новом процессе `ui` с той же конфигурацией и добавляет поток к скану с Pi
-- **THEN** сервер проверяет исходный отпечаток по этой конфигурации и запускает добавленный поток
+- **WHEN** the operator opens history in a new `ui` process with the same config and adds a stream to a scan with Pi
+- **THEN** the server checks the original fingerprint against this config and starts the added stream
 
-### Requirement: Конфигурация потоков для истории
+### Requirement: Stream configuration for history
 
-При запуске, возобновлении, проверке отпечатка исходного скана и дозапуске потока дашборд SHALL
-использовать эту конфигурацию и выбранные оператором потоки. Для Pi предварительная проверка SHALL
-называть недостающие поля раздела `pi`. Без флага сохраняются прежние правила доверия к файлу
-целевого репозитория. Дашборд MUST всегда строить версию детектора `pi@…+batch`, в том числе при
-`piBatch: false` в файле. API MUST NOT принимать переключатель режима.
+On start, resume, original-scan fingerprint checks, and a stream follow-up, the dashboard SHALL
+use this config and the streams the operator chose. For Pi, the preflight check SHALL name the
+missing fields of the `pi` section. Without the flag, the old rules about trusting the target
+repository's file stand. The dashboard MUST always build the `pi@…+batch` detector version,
+including when the file says `piBatch: false`. The API MUST NOT accept a mode switch.
 
-#### Scenario: дашборд проверяет Pi по конфигу оператора
+#### Scenario: The dashboard checks Pi against the operator's config
 
-- GIVEN дашборд запущен с `--config`, где раздел `pi` неполный, а в репозитории есть свой
-  раздел `pi`
-- WHEN скан с `pi` стартует, возобновляется или получает поток `pi`
-- THEN проверка идёт по конфигу оператора, недостающие поля названы по именам, раздел из
-  репозитория не действует.
+- GIVEN the dashboard runs with `--config` whose `pi` section is incomplete, while the
+  repository has its own `pi` section
+- WHEN a scan with `pi` starts, resumes, or gets a `pi` stream
+- THEN the check uses the operator's config, names the missing fields by name, and the
+  repository section has no effect.
 
-### Requirement: Выбор потоков и дозапуск потока на истории
+### Requirement: Stream choice and a stream follow-up on history
 
-Интерфейс запуска MUST давать переключатели потоков: `agw`, `pi` (агент) и `oss` (открытые
-инструменты; у него можно отдельно выбрать каждый инструмент). Переключателя `laya`, выбора режима
-`pi` и порога отбора нет; запрос с `piMode:"triage"` или потоком `laya` MUST отклоняться явной
-ошибкой «удалено».
+The launch interface MUST offer stream switches: `agw`, `pi` (agent), and `oss` (open-source
+tools, where each tool can also be picked on its own). There is no `laya` switch, no `pi`
+mode choice, and no selection threshold; a request with `piMode:"triage"` or a `laya` stream
+MUST be rejected with an explicit "removed" error.
 
-#### Scenario: удалённый поток и режим не предлагаются
+#### Scenario: Removed streams and modes are not offered
 
-- GIVEN дашборд, запуск скана или дозапуск потока на истории
-- WHEN пользователь открывает выбор потоков
-- THEN переключателей `laya` и режима `pi` нет; прямой запрос API с
-  `piMode:"triage"` или потоком `laya` отклонён.
+- GIVEN a dashboard, a scan start, or a stream follow-up on history
+- WHEN the user opens the stream choice
+- THEN there is no `laya` switch or `pi` mode switch; a direct API request with
+  `piMode:"triage"` or a `laya` stream is rejected.
 
-### Requirement: Дозапуск отсутствующего потока из истории
+### Requirement: Adding a missing stream from history
 
-Для скана из истории MUST быть доступен **дозапуск потока**: можно выбрать поток, которого не было
-в прогоне (например, `agw`), запустить его для неизменяемого исходного набора tracked-файлов и
-объединить результат с прежним. Находки объединяются по общим правилам, атрибуция детекторов
-сохраняется, объединённые находки пересчитываются. Для OSS точный ключ поднабора (`oss:fio` или
-`oss:gitleaks`) MUST сохраняться отдельно от базового маркера покрытия `oss` в сводке скана.
+For a scan from history, a **stream follow-up** MUST be available: one can pick a stream the run
+did not have (for example `agw`), run it over the immutable original set of tracked files, and
+merge the result with the old one. Findings merge by the shared rules, detector attribution is
+kept, and merged findings are recomputed. For OSS, the exact subset key (`oss:fio` or
+`oss:gitleaks`) MUST be stored separately from the `oss` base coverage marker in the scan summary.
 
-#### Scenario: дозапуск Omni на старом скане
+#### Scenario: Adding Omni to an old scan
 
-- GIVEN скан без agw в истории
-- WHEN выбран дозапуск `agw`
-- THEN по тем же tracked-файлам прогоняется только agw; результат
-  консолидируется: находки скана обновляются (union + merge), coverage.agw
-  заполняется, в истории скана фиксируется добавленный поток.
+- GIVEN a scan without agw in history
+- WHEN a follow-up `agw` is chosen
+- THEN only agw runs over the same tracked files; the result is
+  consolidated: the scan's findings update (union + merge), coverage.agw
+  fills in, and history records the added stream.
 
-### Requirement: Фактическое покрытие OSS-инструментов
+### Requirement: The real coverage of OSS tools
 
-Базовый маркер `oss` сам по себе MUST NOT означать, что каждый OSS- инструмент запускался. UI MUST
-восстанавливать фактическое покрытие по исходному запросу и завершённым точным ключам прогонов.
-Объединённый поднабор `oss:fio+gitleaks` канонизируется в `oss`; отдельные `oss:fio` и
-`oss:gitleaks` остаются отдельными ключами. Предварительная проверка MUST проверять доступность
-`fio` и `gitleaks` раздельно: отказ одного инструмента MUST NOT блокировать выбор и запуск
-другого.
+The base `oss` marker alone MUST NOT mean every OSS tool ran. The UI MUST rebuild the real
+coverage from the original request and the finished exact run keys. The combined subset
+`oss:fio+gitleaks` canonicalizes to `oss`; separate `oss:fio` and
+`oss:gitleaks` stay separate keys. The preflight check MUST test `fio` and `gitleaks`
+availability separately: one tool failing MUST NOT block choosing or running
+the other.
 
-#### Scenario: частичное OSS-покрытие
+#### Scenario: Partial OSS coverage
 
-- GIVEN в истории завершён только `oss:fio`
-- WHEN UI показывает покрытие и пользователь дозапускает `oss:gitleaks`
-- THEN UI не считает `gitleaks` уже выполненным по базовому маркеру `oss`,
-  сохраняет оба точных результата, а сводка показывает базовое покрытие
-  `oss`.
+- GIVEN history holds only a finished `oss:fio`
+- WHEN the UI shows coverage and the user starts a follow-up `oss:gitleaks`
+- THEN the UI does not count `gitleaks` as done from the base `oss` marker,
+  keeps both exact results, and the summary shows the base
+  `oss` coverage.
 
-### Requirement: Пропуск потока на лету
+### Requirement: Skipping a stream on the fly
 
-`POST /api/scans/:id/streams/:stream/skip` MUST прерывать только этот поток работающего скана;
-остальные потоки MUST доходить до конца. Непройденные группы пропущенного потока MUST оставаться
-без done-ключа (`groups_done` пишется только при `checked`), а поток MUST освобождать слоты окна
-допуска, иначе группы виснут.
+`POST /api/scans/:id/streams/:stream/skip` MUST interrupt only that stream of a running scan;
+the other streams MUST run to the end. The skipped stream's unfinished groups MUST stay
+without a done-key (`groups_done` is written only for `checked`), and the stream MUST release its
+admission-window slots, or the groups hang.
 
-#### Scenario: один поток пропущен, остальные завершились
+#### Scenario: One stream skipped, the rest finish
 
-- GIVEN работающий скан потоков `agw` и `oss`, поток `agw` висит
+- GIVEN a running scan with the `agw` and `oss` streams where `agw` is stuck
 - WHEN `POST /api/scans/:id/streams/agw/skip`
-- THEN ответ `200 {skipped: "agw"}`, скан завершается `completed`,
-  у групп `agw` нет done-ключей, группы `oss` проверены.
+- THEN the answer is `200 {skipped: "agw"}`, the scan completes as `completed`,
+  the `agw` groups have no done-keys, and the `oss` groups are checked.
 
-### Requirement: Ошибки пропуска потока по статусу
+### Requirement: Stream skip errors by status
 
-Пропуск несуществующего скана MUST давать `404 scan-not-found`, пропуск на незапущенном скане —
-`409 not-running`, повторный пропуск и пропуск завершённого потока — `409 stream-not-skippable`,
-неизвестный поток — `422 invalid-request`.
+Skipping a scan that does not exist MUST return `404 scan-not-found`, skipping on a scan that is
+not running `409 not-running`, a repeated skip and a skip of a finished stream
+`409 stream-not-skippable`, and an unknown stream `422 invalid-request`.
 
-#### Scenario: повторный пропуск отклоняется
+#### Scenario: A repeated skip is rejected
 
-- GIVEN поток уже пропущен
-- WHEN повторный `POST .../skip`
-- THEN `409 stream-not-skippable`, прогон не меняется.
+- GIVEN a stream is already skipped
+- WHEN `POST .../skip` arrives again
+- THEN `409 stream-not-skippable`, and the run does not change.
 
-### Requirement: Добивка хвостов потока
+### Requirement: Clearing a stream's leftovers
 
-`POST /api/scans/:id/streams/:stream/retry` (один поток) и `POST /api/scans/:id/finish-skipped`
-(все пропущенные) MUST прогонять только группы без done-ключа этого потока и отвечать `{jobId}`.
-Retry MUST снимать флаг skipped (он же Undo у Skip). Режимы MUST работать для `completed` и
-`failed` сканов и MUST отвечать `409` для `running` (там доступен только skip). Занятый слот MUST
-давать `409 scan-already-running`.
+`POST /api/scans/:id/streams/:stream/retry` (one stream) and `POST /api/scans/:id/finish-skipped`
+(all skipped ones) MUST rerun only the groups without a done-key for that stream and answer
+`{jobId}`. Retry MUST clear the skipped flag (it is also the Skip's Undo). Both modes MUST work for
+`completed` and `failed` scans and MUST answer `409` for `running` (only skip is available there).
+A busy slot MUST return `409 scan-already-running`.
 
-#### Scenario: retry добивает только хвосты упавшего потока
+#### Scenario: A retry finishes only the failed stream's leftovers
 
-- GIVEN завершённый скан: у групп файла `b.ts` поток `agw` дал `error`,
-  остальные группы проверены
+- GIVEN a finished scan where stream `agw` returned `error` on the groups of file `b.ts`
+  and every other group is checked
 - WHEN `POST /api/scans/:id/streams/agw/retry`
-- THEN ответ `202 {jobId}`, после завершения `groups_done` выросли
-  только ключами `*|agw`, файлы `b.ts` проверены потоком `agw`.
+- THEN the answer is `202 {jobId}`, and after it finishes `groups_done` grew
+  only by `*|agw` keys and file `b.ts` is checked by stream `agw`.
 
-#### Scenario: finish-skipped добивает все пропущенные потоки
+#### Scenario: finish-skipped finishes every skipped stream
 
-- GIVEN завершённый скан с пропущенными `agw` и `oss`
+- GIVEN a finished scan with skipped `agw` and `oss`
 - WHEN `POST /api/scans/:id/finish-skipped`
-- THEN потоки прогоняются по одному, флаги снимаются, файлы обоих
-  потоков проверены.
+- THEN the streams run one by one, the flags clear, and the files of both
+  streams get checked.
 
-### Requirement: Сохранение отпечатков и счётчиков прогресса
+### Requirement: Preserving fingerprints and progress counters
 
-Проверка отпечатков и `configHash` MUST оставаться; `request_json` MUST NOT меняться. Счётчики
-`progress_json` остальных потоков при добивке одного MUST NOT обнуляться. Поток без хвостов и без
-флага MUST давать `422 invalid-request`; неизвестный поток — `422 invalid-request`.
+Fingerprint checks and `configHash` MUST stay; `request_json` MUST NOT change. During a catch-up
+of one stream, the `progress_json` counters of the other streams MUST NOT be zeroed. A stream
+with no leftovers and no flag MUST return `422 invalid-request`; an unknown stream likewise
+`422 invalid-request`.
 
-#### Scenario: добивать нечего — отказ invalid-request
+#### Scenario: Nothing to finish — an invalid-request refusal
 
-- GIVEN у потока скана нет незавершённых групп и он не пропущен
-- WHEN клиент просит добить этот поток
-- THEN ответ `422 invalid-request`, сохранённый `request_json` не меняется.
+- GIVEN a stream of the scan has no unfinished groups and is not skipped
+- WHEN the client asks to finish this stream
+- THEN the answer is `422 invalid-request`, and the saved `request_json` does not change.
 
-### Requirement: Автоповтор ошибочных потоков
+### Requirement: Automatic retry of erroring streams
 
-После основного прохода группы, где непропущенный поток дал `error`, MUST повторяться только по
-этому потоку — до N попыток с паузой `2 с × номер попытки` (часы внедряются). N MUST читаться из
-`CODE_SCANNER_RETRY_ATTEMPTS` в composition root (`apps/cli`), не в application-слое: умолчание 2,
-`0` выключает, максимум 5, мусор даёт умолчание и одно предупреждение. Внутрипроцессные повторы
-`pi` и `agw` MUST оставаться как есть.
+After the main pass, groups where a non-skipped stream returned `error` MUST be retried for that
+stream alone — up to N attempts with a pause of `2 s × attempt number` (clocks are injected). N MUST
+be read from `CODE_SCANNER_RETRY_ATTEMPTS` in the composition root (`apps/cli`), not in the
+application layer: default 2, `0` disables, maximum 5, garbage yields the default and one warning.
+In-process retries of `pi` and `agw` MUST stay as they are.
 
-#### Scenario: падающий детектор восстанавливается в пределах бюджета
+#### Scenario: A flaky detector recovers within the budget
 
-- GIVEN детектор, падающий K раз при N попытках, K<N
-- WHEN прогон
-- THEN итог `checked`, пауз было K, с задержками `2с, 4с, …`.
+- GIVEN a detector that fails K times with a budget of N attempts, K<N
+- WHEN the run executes
+- THEN the outcome is `checked`, K pauses happened, with delays `2s, 4s, …`.
 
-#### Scenario: бюджет исчерпан — честная ошибка
+#### Scenario: Budget spent — an honest error
 
-- GIVEN детектор, падающий K раз при N попытках, K≥N
-- WHEN прогон
-- THEN итог `errors`, пауз было N, гейт сообщает `attempt = N`.
+- GIVEN a detector that fails K times with a budget of N attempts, K≥N
+- WHEN the run executes
+- THEN the outcome is `errors`, N pauses happened, and the gate reports `attempt = N`.
 
-### Requirement: Отсутствие автоповтора без RunManager
+### Requirement: No automatic retry without RunManager
 
-Голый `code-scanner scan` (без RunManager) автоповтор MUST NOT получать. Пропущенный поток MUST
-NOT повторяться.
+A bare `code-scanner scan` (no RunManager) MUST NOT get auto-retry. A skipped stream MUST
+NOT be retried.
 
-#### Scenario: пропущенный поток и CLI-скан не повторяются автоматически
+#### Scenario: A skipped stream and a CLI scan never retry on their own
 
-- GIVEN поток пропущен оператором или скан запущен командой `code-scanner scan`
-- WHEN основной проход закончился с ошибками
-- THEN пропущенный поток не перезапускается, а в CLI-скане повторных проходов нет.
+- GIVEN a stream was skipped by the operator, or the scan ran as `code-scanner scan`
+- WHEN the main pass ended with errors
+- THEN the skipped stream is not restarted, and the CLI scan has no repeat passes.

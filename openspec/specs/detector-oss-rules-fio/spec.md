@@ -2,66 +2,68 @@
 
 ## Purpose
 
-Спека описывает проверку ФИО регулярными выражениями и дедлайн FIO-задачи. Выделена из `detector-oss-rules`; общие требования области — там.
+This spec describes person-name (FIO, Russian full-name) checking by regular expressions and the
+person-name task deadline.
+It is split out of `detector-oss-rules`; the shared domain requirements live there.
 
 ## Requirements
 
-### Requirement: Проверка ФИО регулярными выражениями
+### Requirement: Person-name checking by regular expressions
 
-В потоке `oss` проверка `person-name` MUST выполняться регулярными выражениями в пуле
-`worker_threads`. Шаблоны ищут «Фамилия И. О.», «И. О. Фамилия» и «Имя Фамилия» кириллицей в
-именительном падеже. Совпадение только по шаблону получает `confidence:"low"`; совпадение со
-списком из `--names-file` — `confidence:"high"`. MUST применяться список частых слов, которые не
-являются именами.
+In the `oss` stream the `person-name` check MUST run by regular expressions in a
+`worker_threads` pool. The patterns look for `Фамилия И. О.` ("Surname F. P.": surname
+with first-name and patronymic initials), `И. О. Фамилия` ("F. P. Surname") and
+`Имя Фамилия` ("Name Surname") in the Cyrillic nominative case. A match on a pattern alone gets
+`confidence:"low"`; a match with the list from `--names-file` gets `confidence:"high"`. A
+list of frequent words that are not names MUST be applied.
 
-#### Scenario: roster повышает confidence
+#### Scenario: The roster raises confidence
 
-- GIVEN `--names-file` содержит «Петров Пётр Петрович»; файл содержит
-  «Петров П. П.»
-- WHEN scan
-- THEN находка `person-name` имеет `confidence:"high"`.
+- GIVEN `--names-file` contains `Петров Пётр Петрович` (Petrov Pyotr Petrovich) and the file
+  contains `Петров П. П.` (Petrov P. P.)
+- WHEN a scan runs
+- THEN the `person-name` finding has `confidence:"high"`.
 
-### Requirement: Сложность шаблонов ФИО и worker_threads
+### Requirement: Name pattern complexity and worker_threads
 
-Шаблоны MUST иметь ограниченную сложность и не вызывать чрезмерного возврата при поиске; это
-проверяется на специальной фикстуре. Обработка MUST идти в пуле `worker_threads`, чтобы не
-блокировать основной цикл событий Node.js.
+The patterns MUST have bounded complexity and must not cause excessive backtracking during
+search; a special fixture checks this. Processing MUST run in a `worker_threads` pool so it
+does not block the Node.js main event loop.
 
-#### Scenario: сложный вход не подвешивает поиск ФИО
+#### Scenario: A hard input does not hang name search
 
-- GIVEN файл с длинными повторяющимися фрагментами
-- WHEN поток `oss` ищет в нём ФИО
-- THEN поиск завершается за ограниченное время и идёт в `worker_threads`, не занимая
-  основной цикл событий.
+- GIVEN a file with long repeated fragments
+- WHEN the `oss` stream searches it for person names
+- THEN the search finishes in bounded time and runs in `worker_threads`, not occupying
+  the main event loop.
 
-### Requirement: Дедлайн FIO-задачи и отмена воркера
+### Requirement: FIO task deadline and worker abort
 
-Каждая FIO-задача в пуле MUST исполняться под составным сигналом: внешний
-abort прогона ∪ per-task дедлайн `fioTaskTimeoutMs` (default 30_000 мс).
-Истёкший дедлайн MUST прерывать задачу — пул завершает и пересоздаёт
-воркер — а файл MUST получать диагностику `oss-fio-timeout`; прогон
-продолжается. Abort внешнего сигнала во время задачи MUST давать результат
-`skipped` (группа перепроверяется при resume), а не `error`. Отменённая
-задача MUST NOT делать пул непригодным для последующих dispatch'ей.
+Every person-name task in the pool MUST run under a composite signal: the external run abort ∪ the
+per-task deadline `fioTaskTimeoutMs` (default 30_000 ms). An expired deadline MUST interrupt
+the task — the pool terminates and recreates the worker — and the file MUST get
+`oss-fio-timeout`; the run continues. An external abort during a task MUST give `skipped`
+(the group is re-checked on resume), not `error`. An aborted task MUST NOT make the pool
+unusable for later dispatches.
 
-#### Scenario: зависшая FIO-задача не вешает прогон
+#### Scenario: A stuck FIO task does not hang the run
 
-- GIVEN FIO-задача над файлом не завершается за `fioTaskTimeoutMs`
-- WHEN дедлайн истекает
-- THEN файл — `error` с кодом `oss-fio-timeout`, воркер терминирован,
-  последующие файлы обработаны.
+- GIVEN a person-name task over a file does not finish within `fioTaskTimeoutMs`
+- WHEN the deadline expires
+- THEN the file gets an `error` with the code `oss-fio-timeout`, the worker is terminated,
+  and later files are processed.
 
-#### Scenario: внешний abort во время задачи
+#### Scenario: An external abort during a task
 
-- GIVEN задача исполняется в пуле при срабатывании внешнего stop-сигнала
-- WHEN задача прерывается
-- THEN результат файла — `skipped`, а не `error`.
+- GIVEN a task is running in the pool when an external stop signal fires
+- WHEN the task is interrupted
+- THEN the file result is `skipped`, not `error`.
 
-### Requirement: Составные фамилии и масштабируемые позиции FIO
+### Requirement: Hyphenated surnames and scalable FIO positions
 
-FIO-детектор SHALL сохранять составные фамилии с дефисом при сопоставлении roster и SHALL вычислять позиции находок без полного повторного обхода списка строк для каждой находки. Поточный worker SHALL соблюдать тот же контракт.
+The person-name detector SHALL keep hyphenated surnames when matching the roster and SHALL compute finding positions without going through the full line list again for each finding. The worker thread SHALL honor the same contract.
 
-#### Scenario: Подтверждение и плотный текст
+#### Scenario: Confirmation and dense text
 
-- **WHEN** roster содержит фамилию с дефисом или файл содержит 60 тысяч FIO-строк в пределах лимита размера
-- **THEN** фамилия подтверждается с высокой уверенностью, а детектор завершается в штатном дедлайне с точными позициями
+- **WHEN** the roster holds a hyphenated surname, or the file holds 60 thousand person-name lines within the size limit
+- **THEN** the surname is confirmed with high confidence, and the detector finishes within the normal deadline with exact positions

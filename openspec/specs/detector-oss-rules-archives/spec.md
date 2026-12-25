@@ -2,155 +2,181 @@
 
 ## Purpose
 
-Спека описывает проверку архивов gitleaks, защиту от распаковки-бомбы и нераскрытые архивы. Выделена из `detector-oss-rules`; общие требования области — там.
+This spec describes gitleaks archive checking, unpack-bomb protection and unopened archives.
+It is split out of `detector-oss-rules`; the shared domain requirements live there.
 
 ## Requirements
 
-### Requirement: Архивы в gitleaks и защита от распаковки-бомбы
+### Requirement: Archives in gitleaks and unpack-bomb protection
 
-Детектор `oss` MUST запускать gitleaks с `--max-archive-depth 2`, если хотя бы одно имя файла в приватной копии похоже на архив: проверяются содержимое zip, tar, tar.gz, tar.bz2, tar.xz, 7z, одиночных gz/bz2/xz и вложенность до двух уровней. У gitleaks нет предела на распакованный объём, а собственный `--timeout` останавливает его тихо с кодом 0.
+The `oss` detector MUST run gitleaks with `--max-archive-depth 2` if at least one file name
+in the private copy looks like an archive: gitleaks checks the contents of zip, tar, tar.gz,
+tar.bz2, tar.xz, 7z, single gz/bz2/xz, and nesting up to two levels deep. gitleaks has no
+limit on the unpacked volume, and its own `--timeout` stops it silently with exit code 0.
 
-#### Scenario: распаковка включается только при архивных именах
+#### Scenario: Unpacking starts only on archive names
 
-- WHEN поток `oss` запускает gitleaks
-- THEN если имя хотя бы одного файла похоже на архив, передаётся `--max-archive-depth 2` с
-  пределом 60 с, иначе идёт один обычный запуск без пометки о неполноте.
+- WHEN the `oss` stream runs gitleaks
+- THEN if at least one file name looks like an archive, `--max-archive-depth 2` is passed
+  with a 60 s limit, otherwise one plain run happens with no incompleteness mark.
 
-### Requirement: Сопоставление вложенных путей архива
+### Requirement: Matching nested archive paths
 
-Путь находки вида `a.zip!inner/p` или `a.zip!mid.zip!deep/p` MUST сопоставляться с tracked-путём
-по первому слева направо префиксу до `!`, который есть среди файлов приватной копии; кусок после
-`!` MUST сохраняться как условное примечание «внутри архива» (ограниченной длины, не доверенный
-текст) и MUST NOT менять путь находки. Сегмент `..` в пути находки MUST NOT давать совпадение.
+A finding path of the form `a.zip!inner/p` or `a.zip!mid.zip!deep/p` MUST be matched to a
+tracked path by the first prefix before a `!`, taken left to right, that exists among the
+private copy files; the piece after the `!` MUST be kept as an "inside archive" note
+(limited length, untrusted text) and MUST NOT change the finding path. A `..` segment in a
+finding path MUST NOT produce a match.
 
-#### Scenario: находка в zip внутри zip
+#### Scenario: A finding in a zip inside a zip
 
-- GIVEN gitleaks вернул находку по пути `a.zip!mid.zip!deep/p`, а `a.zip` — tracked-файл
-- WHEN разбор отчёта
-- THEN находка отнесена к `a.zip`, а примечание «внутри архива» равно `mid.zip!deep/p`
+- GIVEN gitleaks returned a finding for the path `a.zip!mid.zip!deep/p`, and `a.zip` is a
+  tracked file
+- WHEN the report is parsed
+- THEN the finding is attributed to `a.zip`, and the "inside archive" note equals
+  `mid.zip!deep/p`
 
-### Requirement: Таймаут и повтор проверки архива
+### Requirement: Archive scan timeout and retry
 
-Если имя файла в приватной копии похоже на архив, первый запуск MUST быть ограничен жёстким таймаутом сканера 60 с. Если он убит по таймауту или упал (кроме отсутствия бинаря и отмены), поток MUST быть повторён над той же копией без распаковки архивов, с прежним таймаутом 120 с, и результат MUST содержать диагностику `oss-gitleaks-incomplete` с причиной; прежние выводы по обычным файлам MUST сохраняться. Недописанный отчёт и распакованные остатки убитого запуска MUST удаляться перед повтором.
+If a private-copy file name looks like an archive, the first run MUST face the scanner's
+hard 60 s timeout. If it is killed on timeout or fails (except a missing binary or
+cancellation), the stream MUST retry over the same copy without opening archives, with the
+usual 120 s timeout, and the result MUST carry `oss-gitleaks-incomplete` with a reason; existing
+plain-file results MUST be preserved. A partial report and unpacked leftovers of the
+killed run MUST be deleted before the retry.
 
-#### Scenario: зависшая распаковка не отменяет проверку обычных файлов
+#### Scenario: A stuck unpack does not cancel the plain-file check
 
-- GIVEN в репозитории есть архив-«бомба» и обычный файл с секретом
-- WHEN запуск gitleaks с распаковкой убит по таймауту
-- THEN поток повторяет проверку без распаковки, секрет в обычном файле найден, результат
-  несёт `oss-gitleaks-incomplete`, а недописанный отчёт первого запуска не используется.
+- GIVEN the repository has a "bomb" archive and a plain file with a secret
+- WHEN the gitleaks run with unpacking is killed on timeout
+- THEN the stream retries the check without unpacking, the secret in the plain file is
+  found, the result carries `oss-gitleaks-incomplete`, and the partial report of the first
+  run is not used.
 
-### Requirement: Диагностика глубины вложенности архива
+### Requirement: Archive nesting depth diagnostics
 
-Если gitleaks сообщил `skipping archive: exceeds max archive depth`, результат MUST сохраняться, а
-диагностика `oss-gitleaks-incomplete` MUST указывать, что архив глубже 2 не проверен. Запуск с
-распаковкой MUST идти под ограничением размера любого записываемого файла (`ulimit -f` через
-фиксированный `sh -c` с `&&`, значение — целое положительное, не меньше предела отчёта): gitleaks
-копирует вложенный архив целиком в `TMPDIR`, а запись сверх предела падает без сигнала и с кодом 0.
+If gitleaks printed `skipping archive: exceeds max archive depth`, the result MUST be kept,
+and the `oss-gitleaks-incomplete` diagnostic MUST say that archives deeper than 2 were not
+checked. A run with unpacking MUST run under a size limit for any written file
+(`ulimit -f` through a fixed `sh -c` with `&&`, the value is an integer above 0, not below
+the report limit): gitleaks copies a nested archive whole into `TMPDIR`, and writing over
+the limit fails without a signal and with exit code 0.
 
-#### Scenario: архив под именем pack.zipx
+#### Scenario: An archive under the name pack.zipx
 
-- GIVEN единственный архив репозитория — zip с секретом под именем `pack.zipx` или `backup.zip.bak`
-- WHEN scan с потоком `oss`
-- THEN секрет найден и отнесен к этому файлу
+- GIVEN the repository's only archive is a zip with a secret named `pack.zipx` or
+  `backup.zip.bak`
+- WHEN a scan with the `oss` stream
+- THEN the secret is found and attributed to that file
 
-#### Scenario: архив-бомба не обнуляет проверку
+#### Scenario: A bomb archive does not zero the check
 
-- GIVEN первый запуск gitleaks с `--max-archive-depth 2` не завершился за 60 с
-- WHEN поток повторяется без распаковки архивов
-- THEN находки обычных файлов присутствуют, а в результате есть диагностика `oss-gitleaks-incomplete` с причиной «archive scan exceeded 60 s; archives were not opened»
+- GIVEN the first gitleaks run with `--max-archive-depth 2` did not finish within 60 s
+- WHEN the stream retries without opening archives
+- THEN the plain-file findings are present, and the result has the `oss-gitleaks-incomplete`
+  diagnostic with the reason "archive scan exceeded 60 s; archives were not opened"
 
-#### Scenario: архив глубже допустимого
+#### Scenario: An archive deeper than allowed
 
-- GIVEN вывод gitleaks содержит `skipping archive: exceeds max archive depth`
-- WHEN запуск завершился успешно
-- THEN находки сохранены и добавлена диагностика `oss-gitleaks-incomplete` «archive deeper than 2 not scanned»
+- GIVEN gitleaks output contains `skipping archive: exceeds max archive depth`
+- WHEN the run finished successfully
+- THEN the findings are kept and the `oss-gitleaks-incomplete` diagnostic
+  "archive deeper than 2 not scanned" is added
 
-#### Scenario: вложенный архив крупнее предела размера файла
+#### Scenario: A nested archive larger than the file size limit
 
-- GIVEN вывод gitleaks содержит строку уровня ERR (в том числе `could not copy archive file`)
-- WHEN запуск завершился с кодом 0
-- THEN находки сохранены, повтор не выполняется, добавлена диагностика `oss-gitleaks-incomplete` без имени архива; строка WRN не даёт такой диагностики
+- GIVEN gitleaks output contains an ERR-level line (including `could not copy archive file`)
+- WHEN the run exited with code 0
+- THEN the findings are kept, no retry runs, and an `oss-gitleaks-incomplete` diagnostic
+  without the archive name is added; a WRN line does not produce this diagnostic
 
-### Requirement: Диагностика ERR в логе gitleaks
+### Requirement: ERR diagnostics in the gitleaks log
 
-Любая строка уровня ERR в логе gitleaks MUST давать диагностику `oss-gitleaks-incomplete` при
-сохранении результата (нейтральная причина «a nested archive could not be unpacked (size limit or
-read error)»; для строки `could not copy archive file` причина про превышение предела размера);
-строка WRN про глубину даёт свою отдельную диагностику и ошибку внешнего архива. Пик диска не
-ограничен одной копией: gitleaks обрабатывает до 40 файлов одновременно.
+Any ERR-level line in the gitleaks log MUST produce the `oss-gitleaks-incomplete`
+diagnostic while keeping the result (a neutral reason, "a nested archive could not be
+unpacked (size limit or read error)"; for the `could not copy archive file` line the reason
+is about the size limit); a WRN line about depth gives its own separate diagnostic and the
+outer archive error. The disk peak is not limited to one copy: gitleaks processes up to 40
+files at once.
 
-#### Scenario: ошибка в логе gitleaks помечает проверку неполной
+#### Scenario: A gitleaks log error marks the check incomplete
 
-- GIVEN gitleaks вернул результат и написал строку уровня `ERR`
-- WHEN поток `oss` разбирает лог
-- THEN находки сохраняются, а названный в строке файл получает `oss-gitleaks-incomplete`
-  с причиной без текста из лога.
+- GIVEN gitleaks returned a result and wrote an `ERR`-level line
+- WHEN the `oss` stream parses the log
+- THEN the findings are kept, and the file named in the line gets `oss-gitleaks-incomplete`
+  with a reason that contains no log text.
 
-### Requirement: Определение имени архива
+### Requirement: Detecting archive names
 
-Имя файла похоже на архив, если в нем где угодно, без учета регистра, есть `.zip`, `.tar`, `.rar`,
-`.7z`, `.gz`, `.bz2`, `.xz`, `.zst`, `.br`, `.lz4`, `.s2`, `.sz` или `.zz`, либо оно оканчивается
-на `.tgz`, `.tbz`, `.tbz2`, `.txz`, `.tzst` или `.lz`: gitleaks читает такой файл только как
-архив. Если ни одно имя файла в приватной копии не похоже на архив, MUST выполняться один обычный
-запуск без распаковки и без диагностики. Отмена прогона MUST завершать запуск без повтора.
+A file name looks like an archive if it contains, anywhere and ignoring case, `.zip`,
+`.tar`, `.rar`, `.7z`, `.gz`, `.bz2`, `.xz`, `.zst`, `.br`, `.lz4`, `.s2`, `.sz` or `.zz`,
+or it ends with `.tgz`, `.tbz`, `.tbz2`, `.txz`, `.tzst` or `.lz`: gitleaks reads such a
+file only as an archive. If no file name in the private copy looks like an archive, one
+plain run MUST happen without unpacking and without diagnostics. Cancelling the run MUST end
+the launch without a retry.
 
-#### Scenario: нет архивов в приватной копии
+#### Scenario: No archives in the private copy
 
-- GIVEN ни одно имя файла в приватной копии не похоже на архив
-- WHEN scan с потоком `oss`
-- THEN выполняется один запуск без `--max-archive-depth` с таймаутом 120 с и без диагностики `oss-gitleaks-incomplete`
+- GIVEN no file name in the private copy looks like an archive
+- WHEN a scan with the `oss` stream
+- THEN one run happens without `--max-archive-depth`, with a 120 s timeout and no
+  `oss-gitleaks-incomplete` diagnostic
 
-#### Scenario: отмена во время распаковки
+#### Scenario: Cancellation during unpacking
 
-- GIVEN прогон отменён во время первого запуска gitleaks
-- WHEN запуск завершается с ошибкой
-- THEN повторный запуск не выполняется
+- GIVEN the run is cancelled during the first gitleaks launch
+- WHEN the launch ends with an error
+- THEN no retry launch runs
 
-### Requirement: Нераскрытый архив не считается проверенным
+### Requirement: An unopened archive does not count as checked
 
-Когда gitleaks повторен без распаковки архивов, пользователь CLI и CI MUST получать по каждому архивному файлу
-ошибку `oss-gitleaks-incomplete` вместе с уже найденным. Такой результат MUST NOT кэшироваться. Остальные
-файлы MUST оставаться проверенными.
+When gitleaks is retried without opening archives, the CLI user and CI MUST get an
+`oss-gitleaks-incomplete` error for each archive file, together with what was already found.
+Such a result MUST NOT be cached. The other files MUST stay checked.
 
-#### Scenario: распаковка не удалась
+#### Scenario: Unpacking failed
 
-- **GIVEN** репозиторий с архивом и обычным файлом, первый запуск gitleaks убит по таймауту, повтор успешен
+- **GIVEN** a repository with an archive and a plain file, the first gitleaks run killed on
+  timeout, the retry successful
 - **WHEN** scan
-- **THEN** архив `error` с кодом `oss-gitleaks-incomplete`, обычный файл проверен, код выхода `3` без находок.
+- **THEN** the archive is `error` with the code `oss-gitleaks-incomplete`, the plain file is
+  checked, exit code `3` with no findings.
 
-### Requirement: Архив глубже предела не считается проверенным
+### Requirement: An archive deeper than the limit does not count as checked
 
-Пользователь CLI и CI MUST получать ошибку `oss-gitleaks-incomplete` по архивному файлу, внутри
-которого gitleaks пропустил вложенный архив из-за предела глубины, вместе с уже найденным. Такой
-результат MUST NOT кэшироваться. Остальные файлы MUST оставаться как без пропуска. Если пропуск
-нельзя сопоставить с файлом, ошибку MUST получать каждый архивный файл.
+The CLI user and CI MUST get an `oss-gitleaks-incomplete` error for an archive file in which
+gitleaks skipped a nested archive because of the depth limit, together with what was already
+found. Such a result MUST NOT be cached. The other files MUST stay as if nothing was
+skipped. If a skip cannot be matched to a file, every archive file MUST get the error.
 
-#### Scenario: три уровня вложенности
+#### Scenario: Three nesting levels
 
-- **GIVEN** репозиторий с архивом из трех вложенных уровней, архивом из одного уровня и обычным файлом
-- **WHEN** scan без находок
-- **THEN** первый архив `error` с кодом `oss-gitleaks-incomplete`, остальные файлы без ошибки, код выхода `3`.
+- **GIVEN** a repository with an archive of three nested levels, an archive of one level and
+  a plain file
+- **WHEN** a scan with no findings
+- **THEN** the first archive is `error` with the code `oss-gitleaks-incomplete`, the other
+  files have no error, exit code `3`.
 
-### Requirement: Неоднозначность знака ! в имени
+### Requirement: The ambiguous ! in a name
 
-Если из-за знака `!` в имени строка о пропуске подходит нескольким файлам, ошибку MUST получать
-каждый из них, чье имя похоже на архив; остальные архивы MUST оставаться без ошибки.
+If, because of a `!` in a name, a skip line fits several files, each of them whose name
+looks like an archive MUST get the error; the other archives MUST stay without an error.
 
-#### Scenario: знак ! в имени архива
+#### Scenario: A ! in an archive name
 
-- **GIVEN** репозиторий с архивом `release.zip` из одного уровня и архивом `release.zip!backup.zip` из трех
-- **WHEN** scan без находок
-- **THEN** оба архива `error` с кодом `oss-gitleaks-incomplete`, код выхода `3`.
+- **GIVEN** a repository with the one-level archive `release.zip` and the three-level
+  archive `release.zip!backup.zip`
+- **WHEN** a scan with no findings
+- **THEN** both archives are `error` with the code `oss-gitleaks-incomplete`, exit code `3`.
 
-### Requirement: Записи кэша прежнего набора читаемого не используются
+### Requirement: Cache entries from the old readable set are not used
 
-Когда меняется то, что `oss` передает gitleaks, версия детектора `oss` MUST меняться: пользователь,
-обновивший сканер, не получает из кэша или при resume вывод `clean`, сделанный прежней версией по
-непрочитанному файлу.
+When what `oss` hands to gitleaks changes, the `oss` detector version MUST change: a user
+who updated the scanner must not get, from the cache or on resume, a `clean` conclusion that
+an older version made about a file it never read.
 
-#### Scenario: тот же текст после обновления
+#### Scenario: The same text after the update
 
-- GIVEN прежняя версия записала в кэш `clean` для `app.browser.js` с секретом
-- WHEN тот же репозиторий проверяет новая версия с тем же каталогом данных
-- THEN секрет найден
+- GIVEN an older version wrote `clean` to the cache for `app.browser.js` with a secret
+- WHEN the new version checks the same repository with the same data directory
+- THEN the secret is found

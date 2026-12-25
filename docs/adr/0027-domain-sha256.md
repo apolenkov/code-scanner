@@ -1,38 +1,37 @@
-# 0027. Свой SHA-256 в домене
+# 0027. Own SHA-256 in the domain
 
-- Статус: принято
-- Дата: 2026-12-06
-- Заменено: —
+- Status: accepted
+- Date: 2026-12-06
+- Superseded: —
 
-## Контекст
+## Context
 
-Слой `packages/core/src/domain` не импортирует встроенные модули Node:
-правило в `eslint-config/boundaries.ts` запрещает их, чтобы домен
-собирался без адаптеров. Домену и слою приложения нужен SHA-256 от коротких
-строк: стабильный id находки (`stableFindingId`: путь, вид, строка,
-детектор), хеш конфигурации потоков, ключи кэша. Вызов синхронный и идет
-внутри чистых функций.
+The `packages/core/src/domain` layer imports no Node built-in modules: a rule
+in `eslint-config/boundaries.ts` forbids them so the domain builds without
+adapters. The domain and the application layer need SHA-256 of short strings:
+the stable finding id (`stableFindingId`: path, kind, line, detector), the
+stream configuration hash, cache keys. The call is synchronous and happens
+inside pure functions.
 
-## Решение
+## Decision
 
-`packages/core/src/domain/sha256.ts` реализует SHA-256 по FIPS 180-4 на
-TypeScript, 220 строк. На вход идут только короткие строки.
-Содержимое файлов хешируется в инфраструктуре через `node:crypto`
-(`file-source.adapter.ts`).
+`packages/core/src/domain/sha256.ts` implements SHA-256 per FIPS 180-4 in
+TypeScript, 220 lines. Only short strings go in. File contents are hashed in
+the infrastructure layer via `node:crypto` (`file-source.adapter.ts`).
 
-## Альтернативы
+## Alternatives
 
-- Разрешить `node:crypto` в домене. Отказ: домен перестает собираться без
-  Node, правило границы получает исключение.
-- Порт хеширования, который передают в функции домена. Не сделано: хеш
-  стал бы параметром `stableFindingId` и еще шести вызывающих модулей в
-  `core/application`, `detectors` и CLI. Решение можно пересмотреть, когда
-  вызовов станет больше.
+- Allow `node:crypto` in the domain. Refused: the domain stops building
+  without Node, and the boundary rule gains an exception.
+- A hashing port passed into domain functions. Not done: hashing would become
+  a parameter of `stableFindingId` and six more calling modules in
+  `core/application`, `detectors` and the CLI. The decision can be revisited
+  once the call sites grow.
 
-## Последствия
+## Consequences
 
-- Совпадение с `node:crypto` проверяют тесты: фиксированные векторы в
-  `domain/sha256.test.ts` и сверка на 160 сгенерированных строках в
+- Matching `node:crypto` is tested: fixed vectors in `domain/sha256.test.ts`
+  and a comparison over 160 generated strings in
   `infrastructure/sha256-parity.test.ts`.
-- Для больших данных реализация не годится: каждый шаг расписания и каждый
-  раунд строят новые массивы.
+- The implementation is unfit for large data: every schedule step and every
+  round allocate new arrays.

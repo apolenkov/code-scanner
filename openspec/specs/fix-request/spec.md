@@ -2,93 +2,91 @@
 
 ## Purpose
 
-Спека описывает `fix-request.md` — переносимый промпт для агента-исправителя: структуру и содержимое, достаточное для автономной починки.
+This spec describes `fix-request.md` — a portable prompt for a fixing agent: its structure and content, enough for an autonomous repair.
 
 ## Requirements
 
-### Requirement: Переносимый промпт для агента-исправителя
+### Requirement: A portable prompt for a fixing agent
 
-Каталог отчёта MUST содержать `fix-request.md` — самодостаточное задание
-для произвольной настроенной модели или агента, исправляющего находки в
-репозитории. Файл пишется при каждом скане вместе с остальными документами
-отчёта и не привязан к конкретному агенту, модели или инструменту
-исполнения.
+The report directory MUST contain `fix-request.md` — a self-contained task
+for any configured model or agent that fixes findings in the repository. The file is written on
+every scan together with the other report documents and is not tied to a particular agent, model
+or execution tool.
 
-#### Scenario: файл присутствует в каталоге отчёта
+#### Scenario: the file is present in the report directory
 
-- GIVEN завершённый прогон скана
-- WHEN записывается каталог отчёта
-- THEN в нём присутствует `fix-request.md` наряду с `findings.json`,
+- GIVEN a finished scan run
+- WHEN the report directory is written
+- THEN it contains `fix-request.md` alongside `findings.json`,
   `summary.json`, `remediation-plan.md`, `findings.sarif`, `index.html`.
 
-#### Scenario: ноль находок
+#### Scenario: zero findings
 
-- GIVEN прогон без находок
-- WHEN генерируется `fix-request.md`
-- THEN файл явно сообщает, что исправлять нечего, и не содержит списка
-  находок.
+- GIVEN a run without findings
+- WHEN `fix-request.md` is generated
+- THEN the file explicitly states there is nothing to fix and contains no finding
+  list.
 
-### Requirement: Содержимое промпта
+### Requirement: Prompt contents
 
-Промпт MUST включать:
+The prompt MUST include:
 
 ```text
-контекст (что репозиторий прошёл DLP-скан и количество находок), перечень находок с локациями `path:line`, видом находки, `id`, severity/confidence, замаскированной выдержкой и списком детекторов; шаги исправления по каждому присутствующему виду находки; явные обязанности агента — исправить перечисленные находки, показать diff затронутых файлов, запустить применимые проверки (lint, typecheck, test) и повторно проверить обработанные файлы повторным сканом при наличии code-scanner в окружении агента.
+the context (the repository underwent a DLP scan and the number of findings), the finding list with `path:line` locations, the finding kind, `id`, severity/confidence, the masked excerpt and the detector list; fix steps for each finding kind present; the agent's explicit duties — fix the listed findings, show the diff of the touched files, run the applicable checks (lint, typecheck, test) and re-check the handled files with a follow-up scan when code-scanner is available in the agent's environment.
 ```
 
-Шаги исправления MUST браться из общей таблицы соответствия вида и шагов, общей с
-`remediation-plan.md` (спека remediation-plan), включая `personal-data` и `corporate-sensitive` —
-промпт MUST NOT выдавать вид находки без шагов.
+The fix steps MUST come from the shared kind-to-steps table, shared with
+`remediation-plan.md` (spec remediation-plan), including `personal-data` and `corporate-sensitive` —
+the prompt MUST NOT emit a finding kind without steps.
 
-#### Scenario: все находки отражены
+#### Scenario: all findings are represented
 
-- GIVEN findings.json с находками нескольких видов и файлов
-- WHEN генерируется `fix-request.md`
-- THEN каждая находка представлена ссылкой `path:line` (или `path` для
-  находок уровня файла), видом и `id`; находка с несколькими путями
-  перечисляет все пути группы.
+- GIVEN findings.json with findings of several kinds and files
+- WHEN `fix-request.md` is generated
+- THEN each finding is represented by a `path:line` link (or `path` for
+  file-level findings), a kind and an `id`; a finding with several paths lists
+  all paths of the group.
 
-#### Scenario: шаги новых видов из общей таблицы
+#### Scenario: steps for the new kinds come from the shared table
 
-- GIVEN findings.json с находками `personal-data` и `corporate-sensitive`
-- WHEN генерируется `fix-request.md`
-- THEN промпт содержит шаги обоих видов из той же таблицы соответствия,
-  что используется в `remediation-plan.md`.
+- GIVEN findings.json with `personal-data` and `corporate-sensitive` findings
+- WHEN `fix-request.md` is generated
+- THEN the prompt contains steps for both kinds from the same mapping table
+  used in `remediation-plan.md`.
 
-#### Scenario: ожидаемый результат задан явно
+#### Scenario: the expected result is explicit
 
 - GIVEN `fix-request.md`
-- THEN текст требует от агента: список исправленных `id`, diff, вывод
-  проверок и перечень нерешённых находок с причинами.
+- THEN the text requires from the agent: the list of fixed `id`s, a diff, the check
+  output and the list of unresolved findings with reasons.
 
-### Requirement: Промпт согласован с маскированием
+### Requirement: The prompt agrees with masking
 
-`fix-request.md` MUST NOT содержать исходных значений находок независимо
-от `--reveal` (файл может передаваться за пределы отчёта). Выдержки
-маскируются тем же правилом, что в `remediation-plan.md`; промпт
-инструктирует агента находить фактическое значение по `path:line` в
-рабочем дереве и MUST запрещать печать и логирование значений находок
-вне обязательного `git diff`, где удалённые строки законно показывают
-прежнее значение.
+`fix-request.md` MUST NOT contain the findings' original values regardless
+of `--reveal` (the file may travel outside the report). Excerpts are
+masked by the same rule as in `remediation-plan.md`; the prompt
+instructs the agent to find the actual value by `path:line` in the
+working tree and MUST forbid printing and logging finding values
+outside the mandatory `git diff`, where removed lines legitimately show
+the previous value.
 
-#### Scenario: --reveal не ломает безопасность промпта
+#### Scenario: --reveal does not break the prompt's safety
 
-- GIVEN прогон с `--reveal`
-- WHEN генерируется `fix-request.md`
-- THEN plaintext-значения в файле отсутствуют, ссылки `path:line` и `id`
-  присутствуют.
+- GIVEN a run with `--reveal`
+- WHEN `fix-request.md` is generated
+- THEN plaintext values are absent from the file, `path:line` links and `id`s
+  are present.
 
-### Requirement: Устойчивость к содержимому репозитория
+### Requirement: Robustness to repository content
 
-Пути файлов, цель скана и выдержки MUST экранироваться при вставке в
-`fix-request.md`: управляющие символы и markdown-метасимволы из
-произвольного содержимого репозитория (например, имя файла с переводом
-строки или бэктиком) MUST NOT ломать структуру промпта или создавать
-инъекции инструкций — такие значения сериализуются как литералы.
+File paths, the scan target and excerpts MUST be escaped when inserted into
+`fix-request.md`: control characters and markdown special characters from arbitrary repository
+content (for example, a file name with a newline or a backtick) MUST NOT break the prompt's
+structure or create instruction injections — such values are serialized as literals.
 
-#### Scenario: враждебное имя файла
+#### Scenario: a hostile file name
 
-- GIVEN tracked-файл с `\n` или `` ` `` в имени
-- WHEN генерируется `fix-request.md`
-- THEN имя представлено экранированным литералом, разметка разделов и
-  чекбоксов не нарушена.
+- GIVEN a tracked file with `\n` or `` ` `` in its name
+- WHEN `fix-request.md` is generated
+- THEN the name is rendered as an escaped literal, and the section and checkbox
+  markup is intact.

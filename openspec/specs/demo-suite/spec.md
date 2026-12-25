@@ -2,163 +2,167 @@
 
 ## Purpose
 
-Спека описывает демонстрационные команды репозитория: фикстурный корпус,
-режимы прогона на реальных потоках и сохраняемые артефакты, доказывающие
-работу конвейера end-to-end.
+This spec describes the repository's demo commands: the fixture corpus, run
+modes on real streams and the saved artifacts that prove the pipeline works end to end.
 
 ## Requirements
 
-### Requirement: Команды демонстрации
+### Requirement: Demo commands
 
-Репозиторий MUST предоставлять `pnpm demo` — прогон трёх реальных потоков (`agw`, `oss`, `pi`);
-`pnpm demo:local` — явный прогон только потока `oss`.
+The repository MUST provide `pnpm demo` — a run of the three real streams (`agw`, `oss`, `pi`);
+`pnpm demo:local` — an explicit run of the `oss` stream only.
 
-#### Scenario: полное демо берёт три потока, локальное — только oss
+#### Scenario: the full demo takes three streams, the local one only oss
 
-- WHEN запускается `pnpm demo` или `pnpm demo:local`
-- THEN `pnpm demo` сканирует с `--streams agw,oss,pi`, а `pnpm demo:local` — с
-  `--streams oss` и не требует ключей внешних потоков.
+- WHEN `pnpm demo` or `pnpm demo:local` runs
+- THEN `pnpm demo` scans with `--streams agw,oss,pi`, and `pnpm demo:local` — with
+  `--streams oss` and needs no external stream keys.
 
-### Requirement: Проверка зависимостей команд демо
+### Requirement: Dependency checks of the demo commands
 
-Каждая команда MUST выполнять предварительную проверку только тех зависимостей, которые нужны её
-потокам (`git` всегда; `gitleaks` для `oss`; `pi`, раздел `pi` конфигурации из `DEMO_CONFIG_PATH`
-и переменная ключа из него для `pi`; env-ключи для `agw`) до создания каталога прогона;
-отсутствующая обязательная зависимость MUST завершать запуск ошибкой — деградация до меньшего
-набора потоков не допускается. Команды `pnpm demo:triage` нет.
+Each command MUST run the preflight only for the dependencies its streams need (`git` always;
+`gitleaks` for `oss`; `pi`, the `pi` configuration section from `DEMO_CONFIG_PATH`
+and its key variable for `pi`; env keys for `agw`) before creating the run directory;
+a missing required dependency MUST end the run with an error — degrading to a smaller
+stream set is not allowed. There is no `pnpm demo:triage` command.
 
-#### Scenario: отсутствующая зависимость обрывает демо
+#### Scenario: a missing dependency aborts the demo
 
-- GIVEN запуск `pnpm demo` без переменной ключа pi (её имя — `pi.apiKeyEnv` в `DEMO_CONFIG_PATH`) в окружении
-- WHEN предварительная проверка выполнена
-- THEN демо завершается ошибкой с именем недостающей зависимости, каталог
-  `examples/.demo-work/<run-id>` не создаётся.
+- GIVEN `pnpm demo` starts without the pi key variable (its name is `pi.apiKeyEnv` in `DEMO_CONFIG_PATH`) in the environment
+- WHEN the preflight has run
+- THEN the demo fails with the name of the missing dependency, and the directory
+  `examples/.demo-work/<run-id>` is not created.
 
-### Requirement: Фикстурный корпус и артефакты прогона
+### Requirement: Fixture corpus and run artifacts
 
-Демо MUST готовить фикстурный Git-репозиторий из 26 отслеживаемых файлов и коммитов «до» и «после»
-изменения. Состав корпуса MUST быть фиксированным: 5 чистых и пограничных документов, 3 публичных
-материала и заглушки, 4 файла персональных данных, 4 конфигурации и секрета, 3 документа
-корпоративного содержания и 7 файлов Unicode и прочих материалов.
+The demo MUST prepare a fixture Git repository of 26 tracked files and the "before" and "after"
+commits of a change. The corpus composition MUST be fixed: 5 clean and borderline documents, 3
+public materials and stubs, 4 personal-data files, 4 configurations and secrets, 3 corporate
+documents and 7 Unicode and other files.
 
-#### Scenario: сканируются два разных коммита — до и после изменения
+#### Scenario: two different commits are scanned — before and after the change
 
-- WHEN демо готовит фикстурный репозиторий и прогоняет его
-- THEN сканируются два коммита, «до» и «после», с разными Git SHA; при одинаковых SHA демо
-  завершается ошибкой.
+- WHEN the demo prepares the fixture repository and runs it
+- THEN two commits are scanned, "before" and "after", with different Git SHAs; with equal SHAs the
+  demo fails.
 
-### Requirement: Состав фикстурного корпуса демо
+### Requirement: Composition of the demo fixture corpus
 
-Корпус MUST включать: пару файлов с идентичным содержимым (доказывает один вызов `pi` на
-SHA-группу); длинный файл с разнесёнными чувствительными участками, включая конец файла
-(доказывает покрытие длинного файла); тестовый секрет, распознаваемый настоящим Gitleaks, но не
-являющийся действующим ключом. Все значения корпуса MUST быть вымышленными. Коммит «после» MUST
-сохранять те же 26 путей, а версии моделей MUST NOT меняться между состояниями «до» и «после».
+The corpus MUST include: a pair of files with identical content (proves one `pi` call per
+SHA group); a long file with sensitive stretches spread apart, including the end of file
+(proves long-file coverage); a test secret recognized by real Gitleaks but not a live key. All
+corpus values MUST be fictitious. The "after" commit MUST keep
+the same 26 paths, and model versions MUST NOT change between the "before" and "after"
+states.
 
-#### Scenario: состав корпуса зафиксирован
+#### Scenario: the corpus composition is fixed
 
-- GIVEN подготовленный фикстурный репозиторий демо
-- WHEN проверяется его состав
-- THEN 26 tracked-файлов разбиты по категориям 5+3+4+4+3+7, присутствуют
-  пара идентичных файлов, длинный файл с чувствительными участками в конце
-  и недействующий секрет,
-  распознаваемый Gitleaks; во втором коммите те же 26 путей при
-  неизменных версиях.
+- GIVEN a prepared demo fixture repository
+- WHEN its composition is checked
+- THEN the 26 tracked files are split by categories 5+3+4+4+3+7, present are
+  the identical pair, a long file with sensitive stretches at the end
+  and a non-live secret recognized by Gitleaks; the second commit has the same 26 paths
+  with unchanged versions.
 
-### Requirement: Артефакты запуска демо
+### Requirement: Artifacts of a demo run
 
-Каждый запуск MUST сохранять артефакты в `examples/.demo-work/<run-id>/`: `repo`, `before`,
-`after`, `history.db`, `comparison.json`; каталог `.demo-work` MUST быть исключён из Git.
+Each run MUST save artifacts to `examples/.demo-work/<run-id>/`: `repo`, `before`,
+`after`, `history.db`, `comparison.json`; the `.demo-work` directory MUST be excluded from Git.
 
-#### Scenario: артефакты запуска сохранены
+#### Scenario: run artifacts are saved
 
-- GIVEN завершённый запуск `pnpm demo`
-- WHEN проверяется рабочее дерево
-- THEN `examples/.demo-work/<run-id>/` содержит `repo`, `before`, `after`,
-  `history.db`, `comparison.json`, и путь покрыт `.gitignore`.
+- GIVEN a finished `pnpm demo` run
+- WHEN the working tree is checked
+- THEN `examples/.demo-work/<run-id>/` contains `repo`, `before`, `after`,
+  `history.db`, `comparison.json`, and the path is covered by `.gitignore`.
 
-### Requirement: Проверяемый результат демо
+### Requirement: Verifiable demo result
 
-`pnpm demo` MUST выполнять два завершённых скана одной цели с разными Git SHA (до и после) и
-записывать `comparison.json` со сводкой покрытия, источников, дедупликации и расхода токенов. Все
-26 подходящих путей MUST быть проверены `agw` и `oss` без ошибок и пропусков; покрытие `pi` MUST
-показывать `selected`, равное числу подходящих путей, без ошибок и технических пропусков.
-Артефакты MUST содержать свидетельства реальных вызовов Gitleaks, `pi` и сервисов.
+`pnpm demo` MUST run two completed scans of one target with different Git SHAs (before and after)
+and write `comparison.json` with a summary of coverage, sources, deduplication and token usage. All
+26 eligible paths MUST be checked by `agw` and `oss` without errors or skips; `pi` coverage MUST
+show a `selected` equal to the number of eligible paths, without errors or technical skips. The
+artifacts MUST contain evidence of real Gitleaks, `pi` and service calls.
 
-#### Scenario: два скана и сводка сравнения
+#### Scenario: two scans and a comparison summary
 
-- GIVEN завершённый `pnpm demo`
-- WHEN читается `comparison.json`
-- THEN зафиксированы два завершённых скана одного target с разными Git
-  SHA, счётчики покрытия сходятся (selected = eligible), а сводка содержит
-  источники, дедупликацию и usage.
+- GIVEN a finished `pnpm demo`
+- WHEN `comparison.json` is read
+- THEN two completed scans of one target with different Git
+  SHAs are recorded, the coverage counters add up (selected = eligible), and the summary
+  contains sources, deduplication and usage.
 
-#### Scenario: сломанный отчёт валит демо, а не маскируется нулём
+#### Scenario: a broken report fails the demo instead of being masked by zero
 
-- GIVEN отчёт прогона без поля счётчика или со строкой вместо числа
-- WHEN проверяется результат демо
-- THEN проверка падает с именем поля, а не сравнивает ноль.
+- GIVEN a run report missing a counter field or holding a string instead of a number
+- WHEN the demo result is checked
+- THEN the check fails naming the field instead of comparing zero.
 
-### Requirement: Код или сигнал провала демо
+### Requirement: Exit code or signal for a failed demo
 
-Провал прогона MUST называть код выхода либо сигнал, завершивший дочерний процесс: выдуманный код
-MUST NOT подставляться. Отсутствующий или нечисловой счётчик в сводке MUST валить проверку явно, а
-не приводиться к нулю.
+A failed run MUST name either the exit code or the signal that ended the child process: an
+invented code MUST NOT be substituted. A missing or non-numeric counter in the summary MUST fail
+the check explicitly, not coerce to zero.
 
-#### Scenario: провал скана называет код выхода или сигнал
+#### Scenario: a failed scan names the exit code or signal
 
-- WHEN дочерний `code-scanner` в демо завершается ненулевым кодом или по сигналу
-- THEN ошибка демо говорит «exited with code N» или «was terminated by <сигнал>», код вместо
-  сигнала не подставляется.
+- WHEN the child `code-scanner` in the demo ends with a non-zero code or by a signal
+- THEN the demo error says "exited with code N" or "was terminated by <signal>", and a code is not
+  substituted for a signal.
 
-### Requirement: Белый список вложенных полей находок
+### Requirement: Whitelist of nested finding fields
 
-Сводка `comparison.json` MUST переносить из `span` только целые положительные `startLine` и
-`endLine` с `endLine >= startLine`. В `piReviews` MUST сохраняться только корректные `sourceId`,
-`findingId`, `sourceDetector`, `verdict`, безопасный код `reason`, проекция `span` и разрешённые
-поля `provenance` (`providerId`, `modelId`, `modelRevision`, `routeFingerprint`,
-`detectorVersion`, `contractVersion`).
+The `comparison.json` summary MUST carry from `span` only integer positive `startLine` and
+`endLine` with `endLine >= startLine`. In `piReviews` only correct `sourceId`,
+`findingId`, `sourceDetector`, `verdict`, a safe `reason` code, a `span` projection and the allowed
+`provenance` fields (`providerId`, `modelId`, `modelRevision`, `routeFingerprint`,
+`detectorVersion`, `contractVersion`) MUST be kept.
 
-#### Scenario: проверка регрессии
+#### Scenario: regression check
 
-- GIVEN находка с дополнительными полями `excerpt` и `context` внутри диапазона, отзыва и происхождения
-- WHEN формируется сводка сравнения
-- THEN разрешённые метаданные сохранены, сырой контекст отсутствует.
+- GIVEN a finding with extra `excerpt` and `context` fields inside the range, a review and the provenance
+- WHEN the comparison summary is built
+- THEN the allowed metadata is kept and raw context is absent.
 
-### Requirement: Отбрасывание неизвестных полей сводки
+### Requirement: Dropping unknown summary fields
 
-Неизвестные вложенные поля MUST NOT попадать в сводку; некорректные диапазоны и отзывы
-пропускаются.
+Unknown nested fields MUST NOT enter the summary; malformed ranges and reviews are
+skipped.
 
-#### Scenario: лишние поля и кривые диапазоны не попадают в сводку
+#### Scenario: extra fields and bad ranges stay out of the summary
 
-- GIVEN в отчёте у находки есть неизвестные вложенные поля, диапазон с концом раньше начала
-  или отзыв неверной формы
-- WHEN демо строит сводку
-- THEN неизвестных полей в ней нет, а такие диапазон и отзыв пропущены.
+- GIVEN a finding in the report has unknown nested fields, a range ending before it starts,
+  or a malformed review
+- WHEN the demo builds the summary
+- THEN it has no unknown fields, and such a range and review are skipped.
 
-### Requirement: Хэш каждого проверенного пути
+### Requirement: Hash of every checked path
 
-Каждый путь со статусом Pi `checked` MUST иметь непустой хэш группы содержимого в таблице `pathHashes`. Отсутствующий хэш MUST завершать проверку ошибкой `demo checked Pi file is missing its content-group hash` до сравнения числа вызовов.
+Every path with Pi status `checked` MUST have a non-empty content-group hash in the `pathHashes`
+table. A missing hash MUST end the check with the error `demo checked Pi file is missing its
+content-group hash` before the call count is compared.
 
-#### Scenario: проверка регрессии
+#### Scenario: regression check
 
-- GIVEN проверенный путь без хэша и число вызовов, уменьшенное на одну группу
-- WHEN проверяется отчёт
-- THEN отчёт отклонён с ошибкой отсутствующего хэша.
+- GIVEN a checked path without a hash and a call count reduced by one group
+- WHEN the report is checked
+- THEN the report is rejected with the missing-hash error.
 
-### Requirement: Окружение локального демо
+### Requirement: Environment of the local demo
 
-`pnpm demo:local` MUST запускать скан без `NO_PROXY` из окружения разработчика: внутренние домены локального демо берутся только из его собственного файла и начальных значений. `pnpm demo` MUST передавать скану `NO_PROXY` и `no_proxy` оператора: полное демо идет в окружении оператора, и его внутренние домены входят в проверку так же, как при обычном запуске `scan`.
+`pnpm demo:local` MUST run the scan without `NO_PROXY` from the developer's environment: the local
+demo's internal domains come only from its own file and the seed values. `pnpm demo` MUST pass the
+operator's `NO_PROXY` and `no_proxy` to the scan: the full demo runs in the operator's environment,
+and its internal domains enter the check the same way as in a normal `scan` run.
 
-#### Scenario: локальное демо не наследует NO_PROXY
+#### Scenario: the local demo does not inherit NO_PROXY
 
-- GIVEN в окружении задан `NO_PROXY` со списком внутренних хостов
-- WHEN запущен `pnpm demo:local`
-- THEN дочерний процесс скана не получает `NO_PROXY`, а число внутренних доменов в его выводе равно числу из файла демо и начальных значений.
+- GIVEN the environment sets `NO_PROXY` with a list of internal hosts
+- WHEN `pnpm demo:local` runs
+- THEN the scan child process does not receive `NO_PROXY`, and the number of internal domains in its output equals the number from the demo file and the seed values.
 
-#### Scenario: полное демо передает NO_PROXY
+#### Scenario: the full demo passes NO_PROXY
 
-- GIVEN заданы переменные полного демо, `NO_PROXY` и `no_proxy`
-- WHEN запущен `pnpm demo`
-- THEN дочерний процесс скана получает оба значения без изменений.
+- GIVEN the full demo's variables, `NO_PROXY` and `no_proxy` are set
+- WHEN `pnpm demo` runs
+- THEN the scan child process receives both values unchanged.

@@ -1,5 +1,4 @@
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
-import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { createServer, get, type Server } from "node:https";
 import { tmpdir } from "node:os";
@@ -11,7 +10,10 @@ import { createMutableArray } from "../state/mutable-collections.js";
 import { deleteField, setField } from "../test-utils/scan/mutable-fixture.js";
 import { loadDotenv } from "./env-file.js";
 
-// Fixed paths (no PATH lookup); the tests skip when the tool is absent.
+// Fixed paths (no PATH lookup); both tools are part of macOS and of the CI
+// image, and the tests below fail with a clear name when a tool is missing —
+// /usr/bin/mkfifo makes the FIFO the test is about, /usr/bin/openssl the
+// self-signed certificate, so neither has a stand-in.
 const OPENSSL_BIN = "/usr/bin/openssl";
 const MKFIFO_BIN = "/usr/bin/mkfifo";
 
@@ -31,8 +33,6 @@ const runNodeScript = (code: string): SpawnSyncReturns<string> =>
     timeout: 1000,
     killSignal: "SIGKILL",
   });
-
-const hasOpenssl = spawnSync(OPENSSL_BIN, ["version"], { stdio: "ignore" }).status === 0;
 
 interface LoadedCredentials {
   readonly env: NodeJS.ProcessEnv;
@@ -145,7 +145,7 @@ describe("loadDotenv — regular files", () => {
 });
 
 describe("loadDotenv — non-regular files", () => {
-  it.skipIf(!existsSync(MKFIFO_BIN)).each(["direct", "symlink"])(
+  it.each(["direct", "symlink"])(
     "returns without blocking on a %s FIFO with no writer",
     async (kind) => {
       const path = await envFile([]);
@@ -319,30 +319,27 @@ describe("loadDotenv — short reads", () => {
 });
 
 describe("loadDotenv — TLS verification", () => {
-  it.skipIf(!hasOpenssl)(
-    "keeps TLS verification on after a .env asks to disable it (needs /usr/bin/openssl)",
-    async () => {
-      const dir = await mkdtemp(join(tmpdir(), "codescan-tls-"));
-      roots.push(dir);
-      const key = join(dir, "key.pem");
-      const cert = join(dir, "cert.pem");
-      const gen = generateSelfSignedCert(key, cert);
-      expect(gen.status).toBe(0);
-      const server = await startTlsServer(key, cert);
-      const saved = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
-      deleteField(process.env, "NODE_TLS_REJECT_UNAUTHORIZED");
-      try {
-        const path = await envFile(["NODE_TLS_REJECT_UNAUTHORIZED=0"]);
-        loadDotenv(path);
-        expect(process.env.NODE_TLS_REJECT_UNAUTHORIZED).toBeUndefined();
-        await expectSelfSignedRequestError(server);
-      } finally {
-        if (saved === undefined) deleteField(process.env, "NODE_TLS_REJECT_UNAUTHORIZED");
-        else setField(process.env, "NODE_TLS_REJECT_UNAUTHORIZED", saved);
-        await new Promise((done) => server.close(done));
-      }
-    },
-  );
+  it("keeps TLS verification on after a .env asks to disable it (needs /usr/bin/openssl)", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "codescan-tls-"));
+    roots.push(dir);
+    const key = join(dir, "key.pem");
+    const cert = join(dir, "cert.pem");
+    const gen = generateSelfSignedCert(key, cert);
+    expect(gen.status).toBe(0);
+    const server = await startTlsServer(key, cert);
+    const saved = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
+    deleteField(process.env, "NODE_TLS_REJECT_UNAUTHORIZED");
+    try {
+      const path = await envFile(["NODE_TLS_REJECT_UNAUTHORIZED=0"]);
+      loadDotenv(path);
+      expect(process.env.NODE_TLS_REJECT_UNAUTHORIZED).toBeUndefined();
+      await expectSelfSignedRequestError(server);
+    } finally {
+      if (saved === undefined) deleteField(process.env, "NODE_TLS_REJECT_UNAUTHORIZED");
+      else setField(process.env, "NODE_TLS_REJECT_UNAUTHORIZED", saved);
+      await new Promise((done) => server.close(done));
+    }
+  });
 });
 
 describe("loadDotenv case folding", () => {

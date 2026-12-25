@@ -1,8 +1,19 @@
-import { type CheckStep, documentCheckSteps, REPOSITORY_TESTS_STEP } from "./steps.ts";
+import {
+  type CheckStep,
+  documentCheckSteps,
+  lintChangedSteps,
+  REPOSITORY_TESTS_STEP,
+  typeAndLayerSteps,
+} from "./steps.ts";
 import type { WorkspacePackage } from "./workspace.ts";
 
 export interface SelectionInput {
   readonly changedFiles: readonly string[];
+  /**
+   * The changed files that still exist on disk. The linter of the fast plan takes a file
+   * list, so deleted paths must stay out of it; when omitted, `changedFiles` stands.
+   */
+  readonly existingChangedFiles?: readonly string[];
   readonly targetIsMain: boolean;
   readonly originMainAvailable: boolean;
   readonly gitError?: string;
@@ -241,6 +252,11 @@ export const selectPushPlan = (input: SelectionInput): PushPlan => {
       ...(needsDocumentChecks(input.changedFiles, input.packages) ? documentCheckSteps() : []),
       // The `tools/repository` gates read the tracked code, so every fast push runs them.
       REPOSITORY_TESTS_STEP,
+      // Types and lint scope to the touched parts, plus the whole-tree steps a touched
+      // package can break outside itself (`typecheck:tools`, `layers`), phase 3 like the
+      // tests, so the pool starts them while the package tests are still running.
+      ...typeAndLayerSteps(affected.size),
+      ...lintChangedSteps(input.existingChangedFiles ?? input.changedFiles),
       ...directTestSteps(changedOnly),
       ...dependentTestSteps(dependentPackages, input.packages),
     ],

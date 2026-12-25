@@ -1,45 +1,46 @@
-# Архитектурные схемы code-scanner
+# code-scanner architecture diagrams
 
-Часть [архитектуры](architecture.md). Слова «ниже» о слоях и расширениях относятся к [слоям и расширению](layers-and-extension.md).
+Part of the [architecture](architecture.md). The words "below" about layers
+and extensions refer to [layers and extension](layers-and-extension.md).
 
-## Архитектурные схемы
+## Architecture diagrams
 
-Ниже контекст системы, границы выполнения, компоненты ядра, размещение
-процессов и ход сканирования. Имена пакетов совпадают с исходным кодом.
+Below: the system context, execution boundaries, core components, process
+placement and the scan flow. Package names match the source code.
 
-### Уровень 1 — контекст системы
+### Level 1 — system context
 
-[Схема контекста в PNG](../images/architecture.png).
+[Context diagram in PNG](../images/architecture.png).
 
 ```mermaid
 flowchart LR
-    operator["Оператор"] --> scanner
-    subgraph machine["Компьютер оператора"]
-        repo[("Git-репозиторий")] --> scanner["code-scanner"]
-        scanner -->|"oss"| oss["Gitleaks и ФИО"]
-        scanner --> catalog[("Каталог находок")]
-        scanner -->|"custom: команда"| customCmd["Пользовательская команда"]
-        scanner -->|"pi: текст"| pi["Локальный процесс pi"]
-        scanner -->|"agw"| agwClient["HTTP-клиент"]
-        scanner -->|"custom: HTTP"| customClient["custom: HTTP-клиент"]
+    operator["Operator"] --> scanner
+    subgraph machine["Operator's computer"]
+        repo[("Git repository")] --> scanner["code-scanner"]
+        scanner -->|"oss"| oss["Gitleaks and person names"]
+        scanner --> catalog[("Findings catalog")]
+        scanner -->|"custom: command"| customCmd["User command"]
+        scanner -->|"pi: text"| pi["Local pi process"]
+        scanner -->|"agw"| agwClient["HTTP client"]
+        scanner -->|"custom: HTTP"| customClient["custom: HTTP client"]
     end
-    pi -->|"Текст"| piModel["Настроенная модель Pi"]
-    agwClient -->|"Текст"| agwApi["Шлюз обезличивания"]
-    customClient -.->|"Текст"| customHttp["Пользовательский HTTP-сервис"]
+    pi -->|"Text"| piModel["Configured Pi model"]
+    agwClient -->|"Text"| agwApi["Anonymization gateway"]
+    customClient -.->|"Text"| customHttp["User HTTP service"]
 ```
 
-Поток `pi` работает только в режиме `full` (спека `detector-pi-agent`):
-он выполняется после первого этапа, на котором для всех групп работают
-выбранные потоки кроме `pi`, включая пользовательские детекторы. Модель
-читает каждую подходящую группу с учётом лимитов, видит исходный текст и
-нормализованные находки первого этапа и добавляет свои находки.
-Пути, исключённые на этапе чтения (бинарные, больше
-`maxFileBytes`, в нераспознанной кодировке, символические ссылки и другие
-файлы, отсечённые до детекторов), в отбор не входят: в отчёте и истории они
-получают `technical-skip` с причиной `file-excluded` и не учитываются в
-счётчиках `pi`. Отдельной перепроверки находок моделью («судьи») нет.
+The `pi` stream runs only in `full` mode (the `detector-pi-agent` spec): it
+runs after the first stage, where all groups are handled by the selected
+streams except `pi`, including user detectors. The model reads each eligible
+group within the limits, sees the raw text and the first stage's normalized
+findings, and adds its own findings. Paths excluded at the read stage
+(binary, larger than `maxFileBytes`, unrecognized encoding, symlinks and
+other files cut off before the detectors) never enter selection: in the
+report and history they get `technical-skip` with reason `file-excluded` and
+do not count in the `pi` counters. There is no separate model re-check of
+findings (no "judge").
 
-### Уровень 2 — границы выполнения и хранилища
+### Level 2 — execution boundaries and storage
 
 ```mermaid
 flowchart LR
@@ -51,85 +52,87 @@ flowchart LR
     writer --> html["index.html"]
     runScan --> hdb["history.db"]
     uicmd["CLI ui"] --> hdb
-    uicmd -->|"API и SSE"| dash["Дашборд"]
+    uicmd -->|"API and SSE"| dash["Dashboard"]
     servecmd["CLI serve"] --> html
-    hdb -->|"Экспорт"| writer
+    hdb -->|"Export"| writer
 ```
 
-`apps/cli` собирает конфигурацию, выполняет предварительные проверки и подключает
-`@codescan/core`, `@codescan/detectors`, `@codescan/history` и `@codescan/report`
-как модули одного процесса Node.js. Потоки `agw`, `oss`,
-`pi` — адаптеры `Detector`; ФИО обычно проверяется рабочими потоками
-внутри этого процесса. `serve` и `ui` — режимы CLI с HTTP-сервером на
-`127.0.0.1`. Дашборд получает статику, JSON API и события прогресса с одного
-локального адреса. Модуль report встраивает данные и собранный viewer
-в однофайловый `index.html`. Дочерние процессы и сетевые сервисы показаны
-на уровне 4.
+`apps/cli` assembles the configuration, runs preflight checks and wires
+`@codescan/core`, `@codescan/detectors`, `@codescan/history` and
+`@codescan/report` as modules of one Node.js process. The `agw`, `oss`,
+`pi` streams are `Detector` adapters; person-name checks usually run in worker
+threads inside this process. `serve` and `ui` are CLI modes with an HTTP
+server on `127.0.0.1`. The dashboard gets static files, the JSON API and
+progress events from one local address. The report module embeds the data and
+the built viewer into the single-file `index.html`. Child processes and
+network services are shown at level 4.
 
-`findings.db` внутри каталога отчёта и `~/.code-scanner/history.db` — разные
-базы с разным сроком жизни. Первая переносится вместе с отчётом; вторая
-собирает сканы между запусками и используется дашбордом. Центральная база и её
-каталог создаются с правами `0600` и `0700`. При `--reveal` в центральной БД
-остаётся метадата находок без исходной выдержки; сам отчёт остаётся чувствительным.
+`findings.db` inside the report directory and `~/.code-scanner/history.db` are
+different databases with different lifetimes. The first travels with the
+report; the second collects scans across runs and serves the dashboard. The
+central database and its directory are created with `0600` and `0700`
+permissions. Under `--reveal` the central DB keeps finding metadata without
+the source excerpt; the report itself stays sensitive.
 
-### Уровень 3 — компоненты сканирования в core/application
+### Level 3 — scanning components in core/application
 
 ```mermaid
 flowchart TD
     cli["apps/cli"] --> orchestrator
-    subgraph application["Модули core/application"]
+    subgraph application["core/application modules"]
         orchestrator["scan-orchestrator: runScan"] --> phases["scan-two-phase"]
-        phases -->|"Этап 1: без pi"| dispatch["scan-dispatch"]
-        phases -->|"После этапа 1"| selection["scan-two-phase: выбор Pi"]
-        selection -->|"Этап 2: pi"| dispatch
+        phases -->|"Stage 1: without pi"| dispatch["scan-dispatch"]
+        phases -->|"After stage 1"| selection["scan-two-phase: Pi selection"]
+        selection -->|"Stage 2: pi"| dispatch
         dispatch --> pack["scan-pack-plan / scan-pack"]
         dispatch --> pipeline["scan-pipeline: scanGroup"]
-        pack -->|"Нормализованные результаты пачки AGW"| pipeline
-        masking["normalizeAll: маскирование"] --> cache["Кэш нормализованных находок"]
-        masking --> aggregation["scan-aggregation: группы"]
-        aggregation -->|"После обоих этапов"| fusion["fuseFindings"]
-        fusion --> verdicts["Вердикты и охват"]
-        progress["Прогресс и остановка"] --> orchestrator
+        pack -->|"Normalized AGW batch results"| pipeline
+        masking["normalizeAll: masking"] --> cache["Cache of normalized findings"]
+        masking --> aggregation["scan-aggregation: groups"]
+        aggregation -->|"After both stages"| fusion["fuseFindings"]
+        fusion --> verdicts["Verdicts and coverage"]
+        progress["Progress and stop"] --> orchestrator
     end
-    pipeline -->|"Порт Detector: немаскированные находки"| masking
-    pack -->|"scanBatch через порт Detector"| masking
-    verdicts -->|"ScanOutcome"| cliResult["apps/cli: итог"]
-    cliResult --> report["Модуль report"]
+    pipeline -->|"Detector port: unmasked findings"| masking
+    pack -->|"scanBatch through the Detector port"| masking
+    verdicts -->|"ScanOutcome"| cliResult["apps/cli: outcome"]
+    cliResult --> report["report module"]
 ```
 
-`scan-orchestrator` получает список файлов, читает их и группирует по хэшу.
-`scan-two-phase` ждёт результаты выбранных потоков кроме `pi`, затем вызывает
-отбор Pi: выбираются все подходящие группы. `scan-dispatch` ограничивает число допущенных групп,
-пишет результаты через обработчик завершения группы и последовательно
-сохраняет новые записи кэша каждые 100 завершённых групп. Результаты успешных
-post-pass retry также сбрасываются до возврата запуска; отказ финальной записи
-даёт безопасный `cache-flush-failed`. `scan-pack-plan` и `scan-pack`
-упаковывают мелкие группы для одного запроса AGW: пачка сама вызывает
-`scanBatch` и нормализует результат, а `scan-pipeline` берёт готовый результат
-без повторного маскирования; для остальных потоков `scan-pipeline`
-использует отдельные семафоры потоков. Нормализация назначает ID, важность
-и происхождение находки. По умолчанию она маскирует выдержку перед записью
-в кэш и историю и перед слиянием. `--reveal` сохраняет открытые выдержки
-в каталоге отчёта и отключает кэш; центральная история получает только метаданные.
+`scan-orchestrator` takes the file list, reads the files and groups them by
+hash. `scan-two-phase` waits for the results of the selected streams except
+`pi`, then calls Pi selection: all eligible groups are selected.
+`scan-dispatch` bounds the number of admitted groups, writes results through
+the group-completion handler and incrementally saves new cache entries every
+100 completed groups. Results of successful post-pass retries are also
+flushed before the run returns; a failed final write yields a safe
+`cache-flush-failed`. `scan-pack-plan` and `scan-pack` pack small groups for
+one AGW request: the batch itself calls `scanBatch` and normalizes the result,
+and `scan-pipeline` takes the finished result without re-masking; for the
+other streams `scan-pipeline` uses per-stream semaphores. Normalization
+assigns the finding's ID, severity and provenance. By default it masks the
+excerpt before writing to the cache and history and before merging.
+`--reveal` keeps open excerpts in the report directory and disables the cache;
+the central history receives metadata only.
 
-### Уровень 4 — где выполняются процессы
+### Level 4 — where processes run
 
 ```mermaid
 flowchart TB
-    subgraph scannerProcess["Локальный процесс Node.js"]
+    subgraph scannerProcess["Local Node.js process"]
         cli["code-scanner"]
-        agw["agw: HTTP-клиент"]
-        fio["oss: потоки ФИО"]
-        customHttp["custom: HTTP-клиент"]
+        agw["agw: HTTP client"]
+        fio["oss: person-name threads"]
+        customHttp["custom: HTTP client"]
         cli --> customHttp
         cli --> agw
         cli --> fio
     end
-    children["Gitleaks, pi и пользовательские команды<br/>Локальные дочерние процессы"]
-    subgraph services["Сеть"]
-        agwApi["AGW: удалённый API"]
-        piModel["Шлюз: удалённая модель"]
-        customService["Пользовательский HTTP-сервис"]
+    children["Gitleaks, pi and user commands<br/>Local child processes"]
+    subgraph network["Network"]
+        agwApi["AGW: remote API"]
+        piModel["Gateway: remote model"]
+        customService["User HTTP service"]
     end
     cli --> children
     agw -->|"HTTPS"| agwApi
@@ -137,62 +140,60 @@ flowchart TB
     customHttp -->|"HTTP / HTTPS: POST"| customService
 ```
 
-Выбранные проверки получают исходный текст групп, которым не помешали
-пропуски, лимиты или повторное использование результата. Gitleaks запускается
-один раз на приватной копии отслеживаемых файлов: декодированный текст
-записывается в UTF-8, пропущенные файлы копируются исходными байтами.
-Находки затем относятся к конкретным файлам.
+The chosen checks receive the raw text of the groups that skips, limits or
+result reuse did not intercept. Gitleaks runs once over a private copy of the
+tracked files: decoded text is written in UTF-8, skipped files are copied as
+original bytes. Findings are then attributed to specific files.
 
-Локальный процесс `pi` обращается к провайдеру и модели из раздела `pi`
-доверенного `--config` (значений по умолчанию нет); адрес задан в `packages/detectors/pi-profile/models.json`.
-Закрепление версии дают операторские пины в доверенном `--config` либо
-`pi.pinFromEndpoint` (две пробы эндпоинта в начале прогона и подтверждающая
-в конце; детали — ADR 0023). Подмена весов внутри той же сборки кэшем не
-ловится; страховка — полный скан с `--no-cache`, preflight предупреждает,
-если он старше 35 суток. Дата обновляется только после `completed`;
-остановленный запуск сохраняет прежнюю метку. Сканы из `ui` с этим ключом идут без пинов.
-AGW и модель Pi получают исходный текст при запуске
-соответствующей проверки. Модель Pi дополнительно получает список
-настроенных внутренних доменов (seed, `--domains-file`, `NO_PROXY`) одной
-строкой перед первым маркером файла: без него она не узнаёт домены чужой
-инсталляции. Список нормализуется, значения не в форме доменного имени
-отбрасываются, предел — 50 доменов. Список получает тот же шлюз, что и
-содержимое файлов. По умолчанию сканер маскирует выдержки исходного
-текста в находках после проверки, перед слиянием и сохранением.
-Сетевые ответы возвращаются локальным клиентам; затем процесс сканера
-нормализует находки и объединяет совпадения. Хранилища и локальный
-веб-интерфейс показаны на уровне 2.
-Пользовательские команды и HTTP-детекторы — отдельное расширение,
-описанное ниже.
+The local `pi` process calls the provider and model from the `pi` section of
+the trusted `--config` (there are no defaults); the address is set in
+`packages/detectors/pi-profile/models.json`. Version pinning comes from
+operator pins in the trusted `--config` or from `pi.pinFromEndpoint` (two
+endpoint probes at the start of the run and a confirming one at the end;
+details — ADR 0023). A weight swap inside the same build is not caught by the
+cache; the safety net is a full scan with `--no-cache`, and preflight warns if
+it is older than 35 days. The date updates only after `completed`; a stopped
+run keeps its old mark. Scans from `ui` with this key run without pins.
+AGW and the Pi model receive raw text when their check runs. The Pi model
+additionally receives the configured internal-domain list (seed,
+`--domains-file`, `NO_PROXY`) as one line before the first file marker:
+without it the model cannot recognize another installation's domains. The
+list is normalized, values that are not domain-name shaped are dropped, the
+cap is 50 domains. The list goes through the same gateway as the file
+contents. By default the scanner masks raw-text excerpts in findings after
+the check, before merging and saving. Network responses go back to local
+clients; then the scanner process normalizes findings and merges matches.
+Storage and the local web UI are shown at level 2. User commands and HTTP
+detectors are a separate extension, described below.
 
-### Ход сканирования
+### Scan flow
 
 ```mermaid
 flowchart TD
-    start["Запуск"] --> discover["Список tracked-файлов"]
-    discover --> read["Чтение и группы по хэшу"]
-    read --> stage1["Этап 1: потоки кроме pi"]
+    start["Launch"] --> discover["List of tracked files"]
+    discover --> read["Read and group by hash"]
+    read --> stage1["Stage 1: streams except pi"]
     stage1 --> agw["agw"]
     stage1 --> oss["oss"]
-    stage1 -.-> custom["Детекторы custom"]
-    agw --> mask1["Нормализация находок"]
+    stage1 -.-> custom["custom detectors"]
+    agw --> mask1["Finding normalization"]
     oss --> mask1
     custom --> mask1
-    mask1 --> ready["Этап 1 завершён"]
-    stage1 -->|"Нет выбранных потоков"| ready
-    ready --> pisel{"pi выбран"}
-    pisel -->|"Нет"| results["Сбор результатов"]
-    pisel -->|"Да"| piscan["Этап 2: pi"]
-    piscan --> mask2["Нормализация находок pi"]
+    mask1 --> ready["Stage 1 done"]
+    stage1 -->|"No selected streams"| ready
+    ready --> pisel{"pi selected"}
+    pisel -->|"No"| results["Result collection"]
+    pisel -->|"Yes"| piscan["Stage 2: pi"]
+    piscan --> mask2["Normalization of pi findings"]
     mask2 --> results
-    results --> fuse["Слияние совпадений"]
-    fuse --> verdict["Вердикты и охват"]
-    verdict --> save["История и отчёт"]
-    save --> done["Отчёт готов"]
+    results --> fuse["Merge matches"]
+    fuse --> verdict["Verdicts and coverage"]
+    verdict --> save["History and report"]
+    save --> done["Report ready"]
 ```
 
-Связь уровней с реализацией: границы компонентов повторяют таблицу слоёв
-ниже и enforced ESLint boundaries; порт `Detector` — единственный входной
-контракт для всех потоков, включая конфиг-заданные custom. Оговорка:
-встроенные потоки (`agw`, `pi`, `oss`) знает и ядро (см. «Как добавить
-проверку»).
+How the levels map to the implementation: the component boundaries mirror the
+layer table below and the enforced ESLint boundaries; the `Detector` port is
+the single inbound contract for every stream, including config-defined custom
+ones. Caveat: the core also knows the built-in streams (`agw`, `pi`, `oss`)
+(see "How to add a check").

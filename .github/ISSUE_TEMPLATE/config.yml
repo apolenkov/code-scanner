@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Сообщить об уязвимости
+  - name: Report a vulnerability
     url: https://github.com/apolenkov/code-scanner/security/advisories/new
-    about: Закрытая форма GitHub. Если она недоступна, свяжитесь с владельцем напрямую.
+    about: GitHub's private form. If it is unavailable, contact the owner directly.

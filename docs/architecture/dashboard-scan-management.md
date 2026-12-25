@@ -1,8 +1,8 @@
-# Дашборд и управление сканами
+# Dashboard and scan management
 
-Часть [архитектуры](architecture.md).
+Part of the [architecture](architecture.md).
 
-После установки зависимостей и сборки из корня репозитория запускайте:
+After installing dependencies and building from the repository root, run:
 
 ```bash
 pnpm install
@@ -10,97 +10,96 @@ pnpm build
 pnpm cli ui
 ```
 
-Команда `ui` поднимает локальную поверхность на `127.0.0.1:7070` и читает
-центральную историю. Для чтения доступны список сканов, детали, файлы,
-находки и SSE-прогресс; выбор, группировка и фильтры каталога отражаются в
-URL. Поток контекста строки: dashboard → `GET /api/scans/:id/context` →
-`git cat-file blob` коммита скана; строки не сохраняются и живут только в
-ответе с `Cache-Control: no-store`. Оба каталога показывают понятные виды сигнала, происхождение, скрытость
-выдержки и раскрываемые подробности; сортировка стабильна по важности, пути и
-источнику. `serve <report-dir>` по-прежнему только открывает статический отчёт и не
-управляет сканами.
+The `ui` command brings up a local surface on `127.0.0.1:7070` and reads the
+central history. Readable: the scan list, details, files, findings and SSE
+progress; catalog selection, grouping and filters are reflected in the URL.
+The line-context flow: dashboard → `GET /api/scans/:id/context` →
+`git cat-file blob` of the scan's commit; lines are not stored and live only
+in the `Cache-Control: no-store` response. Both catalogs show clear signal
+kinds, provenance, excerpt hidden state and expandable details; sorting is
+stable by severity, path and source. `serve <report-dir>` still only opens a
+static report and does not manage scans.
 
-Браузер каталогов различает ожидание и полный отказ листинга: ошибка
-оставляет доступной отмену и запрещает выбор неподтверждённого пути.
-После перехода из сфокусированного списка фокус возвращается в новый
-листинг, на пустой список с Backspace вверх либо на Cancel при отказе;
-поступление данных не прерывает работу в сохранившемся поле управления.
+The directory browser tells a pending listing apart from a full failure: an
+error keeps cancel available and forbids selecting an unconfirmed path. After
+navigating from a focused list, focus returns to the new listing, to the empty
+list (with Backspace to go up), or to Cancel on failure; arriving data does not
+interrupt work in a retained control.
 
-Желаемый рабочий цикл дашборда:
+The dashboard's desired working loop:
 
-1. **Запуск** — выбрать каталог, потоки, OSS-инструменты и необязательный
-   дедлайн. Скан пишет частичные результаты и прогресс в центральную историю.
-2. **Остановка и возобновление** — ручной stop или дедлайн сохраняют завершённые
-   группы. Возобновление использует исходный список файлов. Для детектора,
-   который учитывает имена, сканер сверяет также пути группы с тем же SHA.
-   При изменении состава группы сканер проверяет её снова.
-   Если оператор остановил дозапуск Pi, в истории остаются уже известные
-   пропуски двоичных файлов. Ошибка чтения в следующем прогоне без Pi
-   сохраняет результат прежней проверки Pi.
-   Отпечаток включает версию контракта нормализации: этот выпуск выдаёт
-   `request/v3` и отказывает в возобновлении старого `request/v1` до чтения
-   сохранённых результатов. Это безопасный отказ без автоматической
-   перепроверки и изменения истории; для повторной проверки нужен новый скан.
-   Для дискового кэша действует `finding-normalization/v2` и envelope v4;
-   записи v1/v2/v3 становятся промахами, а новые пустые v4-результаты
-   остаются допустимым подтверждением чистого файла.
-3. **Дозапуск потока** — выбрать отсутствовавший поток; для OSS отдельно
-   выбираются `fio` и `gitleaks`. Условия запуска сверяются с отпечатком
-   настроек детектора.
-4. **Гейты потоков** — детали скана показывают серверные ленты `gates`
+1. **Start** — pick a directory, streams, OSS tools and an optional deadline.
+   The scan writes partial results and progress to the central history.
+2. **Stop and resume** — a manual stop or the deadline keep completed groups.
+   Resume uses the original file list. For a name-aware detector, the scanner
+   also compares the group's paths against the same SHA. If the group's
+   composition changed, the scanner re-checks it. If the operator stopped a
+   Pi top-up run, the history keeps the binary-file skips already known. A
+   read error in the next run without Pi keeps the earlier Pi check's result.
+   The fingerprint includes the normalization contract version: this release
+   emits `request/v3` and refuses to resume an old `request/v1` before
+   reading stored results. This is a safe refusal without automatic
+   re-verification or history change; a re-check needs a new scan. For the
+   on-disk cache, `finding-normalization/v2` and envelope v4 apply; v1/v2/v3
+   entries become misses, and new empty v4 results remain a valid clean-file
+   confirmation.
+3. **Stream top-up run** — pick a stream that was missing; for OSS, `fio` and
+   `gitleaks` are picked separately. Launch conditions are checked against the
+   detector-settings fingerprint.
+4. **Stream checks** — scan details show the server-side `gates` feeds
    (`running`/`ok`/`errors`/`skipped`/`awaiting-finish`/`retrying`): Skip
-   прерывает зависший поток на лету, Retry добивает его хвосты, Finish
-   skipped собирает все пропущенные; скан с пропущенным потоком не
-   называется «Completed».
-5. **Экспорт** — собрать переносимый каталог отчёта из одной истории скана,
-   включая `findings.db` и viewer. Проверенные `usage.piAttempts`
-   сохраняются в обоих summary; произвольные поля исходного JSON исключаются.
+   aborts a hung stream on the fly, Retry finishes its tails, Finish skipped
+   collects everything skipped; a scan with a skipped stream is not called
+   "Completed".
+5. **Export** — assemble a portable report directory from one scan's history,
+   including `findings.db` and the viewer. Verified `usage.piAttempts` are
+   kept in both summaries; arbitrary fields from the source JSON are dropped.
 
-Для активного дозапуска или повтора живая панель использует жизненный цикл
-задания до события `done`, даже если сохранённый скан уже терминальный.
-`stalled` относится только к потокам с активными хвостами: гейты `ok`,
-`skipped`, `awaiting-finish` и полностью учтённые результаты на сервере
-без гейтов не становятся зависшими от возраста последнего результата.
-Tools, гейты и объявления живой области используют одно ограничение.
+For an active top-up or retry, the live panel uses the job lifecycle until the
+`done` event, even if the stored scan is already terminal. `stalled` applies
+only to streams with active tails: `ok`, `skipped`, `awaiting-finish` checks
+and fully accounted results on a server without checks do not become stalled
+from the age of the last result. Tools, checks and live-area notices share one
+bound.
 
-Дозапуск всегда должен опираться на сохранённый при первом запуске manifest
-исходного tracked-множества (пути и Git mode). Перед запуском проверяется
-изменение HEAD, списка путей и содержимого; любое расхождение требует явного
-подтверждения. Подтверждение разрешает продолжить по старому manifest, но не
-добавляет новые файлы. Для записей без manifest операция отклоняется. Это
-предотвращает тихую смену области аудита.
+A top-up run must always rely on the manifest of the original tracked set
+(paths and Git mode) saved at first launch. Before launching, the scanner
+compares HEAD, the path list and contents; any divergence requires explicit
+confirmation. Confirming allows continuing on the old manifest but adds no new
+files. For records without a manifest the operation is rejected. This prevents
+a silent change of the audit scope.
 
-Проверка потоков при открытии формы New scan — живая, а не локальная:
-форма сразу запрашивает `GET /api/streams?check=1`, сервер параллельно
-проверяет потоки, результат кэшируется на 5 минут, `fresh=1`
-(`Re-check`) обходит кэш. AGW пингуется один раз с авторизацией через
-существующий клиент, Pi без дешёвого живого вызова честно отдаёт `unknown`,
-oss проверяется per-tool.
+Stream verification when the New scan form opens is live, not local: the form
+immediately requests `GET /api/streams?check=1`, the server checks streams in
+parallel, the result is cached for 5 minutes, and `fresh=1` (`Re-check`)
+bypasses the cache. AGW is pinged once, authorized, through the existing
+client; Pi without a cheap live call honestly returns `unknown`; oss is
+checked per tool.
 
 ```mermaid
 flowchart LR
-    form[New scan открывается] --> api[GET /api/streams?check=1]
-    api --> agw[agw: один authed-вызов]
-    api --> pi[pi: программа+профиль+хост,
-      без живого вызова — unknown]
-    api --> oss[oss: gitleaks+fio per-tool]
+    form[New scan opens] --> api[GET /api/streams?check=1]
+    api --> agw[agw: one authed call]
+    api --> pi[pi: program+profile+host,
+      no live call — unknown]
+    api --> oss[oss: gitleaks+fio per tool]
     agw --> verdicts[ok / unavailable / unknown +
-      reason + checkedAt, кэш 5 мин]
+      reason + checkedAt, 5-min cache]
     pi --> verdicts
     oss --> verdicts
-    verdicts --> ui[строки статуса +
-      честный Start]
+    verdicts --> ui[status lines +
+      honest Start]
 ```
 
-Состояния скана — из `HISTORY_SCAN_STATUSES`:
+Scan states come from `HISTORY_SCAN_STATUSES`:
 
 ```mermaid
 stateDiagram-v2
     [*] --> running
-    running --> completed: скан завершён
-    running --> stopped_manual: ручной stop
-    running --> stopped_deadline: дедлайн
-    running --> failed: ошибка прогона
+    running --> completed: scan finished
+    running --> stopped_manual: manual stop
+    running --> stopped_deadline: deadline
+    running --> failed: run error
     stopped_manual --> running: resume
     stopped_deadline --> running: resume
     failed --> running: resume
@@ -109,11 +108,12 @@ stateDiagram-v2
     state "stopped-deadline" as stopped_deadline
 ```
 
-Resume возвращает скан в `running` (`reopenScan`); незавершённый запуск
-в `scan_runs` при этом закрывается как `failed` с кодом `owner-lease-stale`.
-`interrupted` — не статус, а `running` без живой аренды `run_lock`: она
-протухла (тишина дольше 45 с, `DEFAULT_LOCK_STALE_MS`) или её нет вовсе, как
-после убитого процесса. Дашборд показывает бейдж и предлагает Resume;
-ошибку прогона пишет сам процесс, поэтому `failed` — не следствие смерти.
-Состояние потока по файлу: `checked` | `skipped` | `error`; путь для `pi`:
-`checked` | `not-selected` | `error` | `technical-skip`.
+Resume returns the scan to `running` (`reopenScan`); the unfinished launch in
+`scan_runs` is closed as `failed` with code `owner-lease-stale`.
+`interrupted` is not a status but a `running` without a live `run_lock` lease:
+it went stale (silence longer than 45 s, `DEFAULT_LOCK_STALE_MS`) or is absent
+altogether, as after a killed process. The dashboard shows a badge and offers
+Resume; a run error is written by the process itself, so `failed` is not a
+consequence of death. Per-file stream state: `checked` | `skipped` | `error`;
+a path's state for `pi`: `checked` | `not-selected` | `error` |
+`technical-skip`.

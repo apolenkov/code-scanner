@@ -1,131 +1,137 @@
 # ONBOARDING — code-scanner
 
-Точка входа для новых участников: установка, первый прогон и разбор
-подключения ещё одного открытого детектора.
+The entry point for new contributors: installation, the first run and a walkthrough
+of connecting one more open-source detector.
 
-## Быстрый старт
+## Quick start
 
-### Требования
+### Requirements
 
-- Node `>=26 <27` (версия в `.nvmrc`).
-- `pnpm@12.12.0` — через Corepack. Node 26 Corepack не содержит (он
-  поставлялся с Node до версии 25), поэтому один раз установите его
-  глобально: `npm install -g corepack`, затем `corepack enable`. `npm`
-  нужен только для этого одноразового бутстрапа — все команды
-  репозитория идут через `pnpm`; версия закреплена в поле
-  `packageManager` корневого `package.json`.
-- `git` — обязательно: сканируются только git-tracked файлы.
-- `gitleaks` 8.27 или новее — для `pnpm test`, локального потока `oss` и демо
+- Node `>=26 <27` (the version is in `.nvmrc`).
+- `pnpm@12.12.0` — through Corepack. Node 26 does not ship Corepack (it was
+  bundled with Node up to version 25), so install it globally once:
+  `npm install -g corepack`, then `corepack enable`. You need `npm` only for this
+  one-time bootstrap — every repository command runs through `pnpm`; the version
+  is pinned in the `packageManager` field of the root `package.json`.
+- `git` — required: only git-tracked files are scanned.
+- `gitleaks` 8.27 or newer — for `pnpm test`, the local `oss` stream and the demo
   (`brew install gitleaks`).
-- `pi` и раздел `pi` доверенного `--config` (`providerId`, `apiKeyEnv`, `modelId`; ключ — переменная, имя которой в `apiKeyEnv`) — для внешнего потока `pi`. Это CLI
-  `@earendil-works/pi-coding-agent`; установка: `npm install -g
-@earendil-works/pi-coding-agent`, затем `pi --version` (тот же вызов делает
-  preflight). Совместимость профиля `code-secret-scan` проверена живой
-  канарейкой на Pi `1.1.0` 11.10.2026
-  ([как проверять](docs/development/recall-measurements.md#проверка-подключения-внешних-потоков)); замер
-  `docs/evidence/direct-vs-pi.md` сделан на Pi `1.0.2`. Профиль идёт вместе со
-  сканером, отдельно его ставить не нужно. Без `pi` и ключей работает
-  локальный запуск `--streams oss`.
-- `AGW_BASE_URL`, `AGW_API_KEY` и `AGW_USER_ID` — для потока `agw`. Адреса в
-  коде нет: `AGW_BASE_URL` задает адрес вашего сервиса и берется только из
-  окружения процесса (`export`), не из `.env`.
+- `pi` and the `pi` section of a trusted `--config` (`providerId`, `apiKeyEnv`,
+  `modelId`; the key is the variable named by `apiKeyEnv`) — for the external `pi`
+  stream. This is the CLI `@earendil-works/pi-coding-agent`; install:
+  `npm install -g @earendil-works/pi-coding-agent`, then `pi --version` (the
+  preflight makes the same call). The `code-secret-scan` profile's compatibility
+  was verified by a live canary on Pi `1.1.0` on 11.10.2026
+  ([how to check](docs/development/recall-measurements.md#checking-external-stream-connections));
+  the measurement `docs/evidence/direct-vs-pi.md` was made on Pi `1.0.2`. The
+  profile ships with the scanner, no separate install. Without `pi` and keys, the
+  local run `--streams oss` still works.
+- `AGW_BASE_URL`, `AGW_API_KEY` and `AGW_USER_ID` — for the `agw` stream. There is
+  no address in the code: `AGW_BASE_URL` sets your service's address and is taken
+  only from the process environment (`export`), never from `.env`.
 
-Имена переменных — в `.env.example`. Значения храните в `.env` в каталоге,
-из которого запускаете CLI (CLI подхватывает его из текущего каталога
-автоматически; экспортированные переменные имеют приоритет; в репозитории
-держите `.env` в `.gitignore`), или экспортируйте в шелле.
-Файл может лежать в сканируемом чужом репозитории, поэтому загрузчик
-применяет все его ключи, кроме операторских: `CODESCAN_*`,
-`CODE_SCANNER_*`, `NODE_*`, `PI_CODING_AGENT_DIR`, `NO_PROXY` (и прочие
-прокси-переменные) и `TMPDIR`/`TMP`/`TEMP`, `HOME`/`USERPROFILE` и `AGW_BASE_URL` отклоняются
-с предупреждением — экспортируйте их в шелле. Это не белый список из трёх
-кредов: любые другие имена проходят, и пользовательские детекторы читают
-свои переменные через `headersEnv`. Реальные ключи не коммитим никуда.
+The variable names are in `.env.example`. Keep the values in a `.env` in the
+directory you run the CLI from (the CLI picks it up from the current directory
+automatically; exported variables win; keep `.env` in `.gitignore` in the
+repository), or export them in the shell. The file may sit inside someone else's
+scanned repository, so the loader applies every key of it except operator ones:
+`CODESCAN_*`, `CODE_SCANNER_*`, `NODE_*`, `PI_CODING_AGENT_DIR`, `NO_PROXY` (and
+the other proxy variables) and `TMPDIR`/`TMP`/`TEMP`, `HOME`/`USERPROFILE` and
+`AGW_BASE_URL` are rejected with a warning — export them in the shell. This is not
+an allowlist of three credentials: any other names pass, and user detectors read
+their variables through `headersEnv`. Never commit real keys anywhere.
 
-### Установка из релиза
+### Installing from a release
 
-Для запуска без клона, `pnpm` и сборки возьмите готовый архив релиза. Нужны
-Node `>=26 <27`, а также `git` и `gitleaks` 8.27 или новее в PATH
-(`gitleaks` — для потока `oss`). Для новых подписанных релизов дополнительно
-нужен `cosign`. Архив, контрольная сумма и подпись лежат на
-[странице релизов](https://github.com/apolenkov/code-scanner/releases). Архив
-собирает локально выпускающий; подпись в режиме `keyless` добавляет workflow
-[`release-sign.yml`](.github/workflows/release-sign.yml): его запускают вручную
-на теге, пока релиз в черновике, без входа выпускающего и без личного ключа.
+To run without a clone, `pnpm` or a build, take the ready release archive. You need
+Node `>=26 <27`, plus `git` and `gitleaks` 8.27 or newer on PATH (`gitleaks` for
+the `oss` stream). New signed releases additionally need `cosign`. The archive,
+checksum and signature are on the
+[releases page](https://github.com/apolenkov/code-scanner/releases). The archive
+is built locally by the releaser; the `keyless` signature is added by the workflow
+[`release-sign.yml`](.github/workflows/release-sign.yml): run it by hand on the
+tag while the release is still a draft, without the releaser's login or personal
+key.
 
-Релизы `v0.3.1` и более ранние — неподписанные: для них есть только `.tgz` и
-`.sha256`, и действует SHA-проверка ниже без `cosign`. Для новых релизов
-отсутствие ожидаемой подписи — ошибка, а не повод перейти на проверку только
-по SHA.
+Releases `v0.3.1` and earlier are unsigned: they only have `.tgz` and `.sha256`,
+and the SHA check below applies without `cosign`. For new releases, a missing
+expected signature is an error, not a reason to fall back to SHA-only checking.
 
-1. Скачайте в один каталог `code-scanner-X.Y.Z.tgz`,
-   `code-scanner-X.Y.Z.tgz.sha256` и, для нового подписанного релиза,
-   `code-scanner-X.Y.Z.tgz.sigstore.json`. Для `v0.3.1` и более ранних
-   последнего файла нет.
-2. Перейдите в каталог с файлами (`cd /path/to/downloads`), задайте
-   `archive=code-scanner-X.Y.Z.tgz` и проверьте контрольную сумму:
-   `sha256sum -c "$archive.sha256"` (на macOS —
-   `shasum -a 256 -c "$archive.sha256"`). Без `OK` архив не распаковывайте.
-3. Для нового подписанного релиза проверьте подпись до распаковки. Ожидаемые
-   `SIGNER_IDENTITY` и `SIGNER_ISSUER` — точные публичные литералы из таблицы
-   [SECURITY.md, «Подпись релизов»](SECURITY.md#подпись-релизов) основной
-   ветки. Для тега `vX.Y.Z` `SIGNER_IDENTITY` равна
-   `https://github.com/apolenkov/code-scanner/.github/workflows/release-sign.yml@refs/tags/vX.Y.Z`,
-   `SIGNER_ISSUER` — `https://token.actions.githubusercontent.com`. Не
-   выводите их из `.sigstore.json`, релиза или других ассетов: доверенная
-   точка — `SECURITY.md` основной ветки. Задайте обе переменные в оболочке и
-   выполните в том же каталоге:
+1. Download into one directory: `code-scanner-X.Y.Z.tgz`,
+   `code-scanner-X.Y.Z.tgz.sha256` and, for a new signed release,
+   `code-scanner-X.Y.Z.tgz.sigstore.json`. For `v0.3.1` and earlier the last file
+   does not exist.
+2. Enter the directory with the files (`cd /path/to/downloads`), set
+   `archive=code-scanner-X.Y.Z.tgz` and check the checksum:
+   `sha256sum -c "$archive.sha256"` (on macOS — `shasum -a 256 -c
+"$archive.sha256"`). Without `OK`, do not extract the archive.
+3. For a new signed release, verify the signature before extracting. The expected
+   `SIGNER_IDENTITY` and `SIGNER_ISSUER` are the exact public literals from the
+   table in [SECURITY.md, "Release signing"](SECURITY.md#release-signing) on the
+   main branch. For tag `vX.Y.Z`, `SIGNER_IDENTITY` is
+   `https://github.com/apolenkov/code-scanner/.github/workflows/release-sign.yml@refs/tags/vX.Y.Z`
+   and `SIGNER_ISSUER` is `https://token.actions.githubusercontent.com`. Do not
+   derive them from `.sigstore.json`, the release or other assets: the trust
+   anchor is `SECURITY.md` on the main branch. Set both variables in the shell and
+   run in the same directory:
 
    ```bash
    cosign verify-blob --bundle "$archive.sigstore.json" --certificate-identity "$SIGNER_IDENTITY" --certificate-oidc-issuer "$SIGNER_ISSUER" "$archive"
    ```
 
-   Если файла `.sigstore.json` нет, `SIGNER_IDENTITY`/`SIGNER_ISSUER` не
-   заданы или проверка не прошла, не распаковывайте архив: для нового релиза
-   молчаливого перехода на проверку только по SHA нет. Для `v0.3.1` и более
-   ранних шаг пропускается, потому что эти релизы неподписанные.
+   If the `.sigstore.json` file is missing, `SIGNER_IDENTITY`/`SIGNER_ISSUER` are
+   unset, or the check fails, do not extract the archive: a new release has no
+   silent fallback to SHA-only checking. For `v0.3.1` and earlier the step is
+   skipped because those releases are unsigned.
 
-4. Распакуйте и запустите:
+4. Extract and run:
 
    ```bash
    tar xzf "$archive"
-   code-scanner-X.Y.Z/bin/code-scanner --version     # печатает X.Y.Z
+   code-scanner-X.Y.Z/bin/code-scanner --version     # prints X.Y.Z
    code-scanner-X.Y.Z/bin/code-scanner scan <path-to-repo> --streams oss
    ```
 
-Версия лежит в файле `VERSION` внутри каталога и в выводе `--version`.
-Запускайте `bin/code-scanner` по пути или добавьте каталог `bin` в PATH;
-символьная ссылка на сам файл не поддерживается. Обновление — возьмите
-архив нового тега и распакуйте рядом; откат — запускайте архив прежнего тега, он самодостаточен. Как
-выпускается релиз — в `CONTRIBUTING.md`, раздел «Выпуск релиза».
+The version is in the `VERSION` file inside the directory and in the `--version`
+output. Run `bin/code-scanner` by path or add the `bin` directory to PATH; a
+symlink to the file itself is not supported. To update, take the archive of the
+new tag and extract it alongside; to roll back, run the archive of the older tag —
+it is self-contained. How a release is made — in `CONTRIBUTING.md`, section
+"Releasing a version".
 
-### Клонирование и сборка
+### Clone and build
 
 ```bash
 git clone https://github.com/apolenkov/code-scanner.git
 cd code-scanner
-npm install -g corepack   # разово: в Node 26 Corepack нет
-corepack enable           # дальше только pnpm — версию берёт из packageManager
+npm install -g corepack   # once: Node 26 has no Corepack
+corepack enable           # from now on only pnpm — it takes the version from packageManager
 pnpm install
 pnpm build
 ```
 
-### Дашборд
+### Dashboard
 
 ```bash
 pnpm cli ui
 ```
 
-Поднимает локальный дашборд на `http://127.0.0.1:7070/` (слушает только
-loopback). Показывает историю сканов из `~/.code-scanner/history.db`,
-позволяет запускать, останавливать и дозапускать сканы и экспортировать
-отчёт. Каталог находок использует те же пояснения и сортировку, что
-переносимый HTML; при `--reveal` центральная история не сохраняет выдержки.
+Starts the local dashboard at `http://127.0.0.1:7070/` (it listens on loopback
+only). It shows the scan history from `~/.code-scanner/history.db`, lets you
+start, stop and resume scans, and export a report. The findings catalog uses the
+same explanations and sorting as the portable HTML; with `--reveal` the central
+history still saves no excerpts.
 
-Очередь новых сканов переживает перезапуск UI в той же центральной истории: ID и порядок ожидающих билетов сохраняются. Предел — 20 ожидающих на все UI-процессы. Прошедший deadlineAt или исчезнувшая цель дают ошибку билета; без дедлайна нет произвольного TTL. Остановка UI сохраняет очередь. Уже начатый скан после сбоя требует отдельного resume. Предупреждение о правах кэша появляется в stderr и деталях скана; проверьте права каталога.
+The queue of new scans survives a UI restart in the same central history: IDs and
+the order of waiting tickets are kept. The limit is 20 waiting tickets across all
+UI processes. A passed deadlineAt or a vanished target gives a ticket error;
+without a deadline there is no arbitrary TTL. Stopping the UI saves the queue. A
+scan that had already started needs a separate resume after a crash. A
+cache-permissions warning appears in stderr and in the scan details; check the
+directory permissions.
 
-Демо-скан в общую историю не пишет: каждый прогон использует отдельную
-`history.db`. Чтобы открыть историю последнего прогона в дашборде:
+The demo scan does not write to the shared history: each run uses its own
+`history.db`. To open the last run's history in the dashboard:
 
 ```bash
 run_dir="$(find examples/.demo-work -mindepth 1 -maxdepth 1 -type d -name 'run-*' -print | sort | tail -n 1)"
@@ -133,73 +139,68 @@ CODESCAN_HISTORY_PATH="$run_dir/history.db" \
   pnpm cli ui
 ```
 
-### Настоящий скан
+### A real scan
 
 ```bash
-# полностью локальный прогон, без ключей и egress
+# a fully local run, no keys and no egress
 pnpm cli scan /path/to/repo --streams oss
 
-# дефолтный набор — только oss; внешние потоки включаются явно
-# (нужны AGW_BASE_URL, AGW_API_KEY, AGW_USER_ID)
+# the default set is oss only; external streams are enabled explicitly
+# (needs AGW_BASE_URL, AGW_API_KEY, AGW_USER_ID)
 pnpm cli scan /path/to/repo --streams oss,agw
 ```
 
-- Цель — git-репозиторий: preflight проверяет `git rev-parse`, наличие
-  бинарей и ключей только для выбранных потоков и печатает все проблемы
-  разом (exit 2).
-- Отчёт по умолчанию создаётся рядом с репозиторием:
-  `code-scanner-report-<timestamp>/`. Это чувствительный артефакт —
-  шаблон в `.gitignore`, не коммитить и не выкладывать в общие контуры
-  (см. `SECURITY.md`). `index.html` открывается как локальный файл;
-  `serve <report-dir>` — опциональный просмотр на loopback.
-- `fix-request.md` в каталоге отчёта — готовое задание для внешнего
-  агента-исправителя: список находок с локациями и обязательные проверки.
-  Значений находок в нём нет — файл можно передавать агенту напрямую.
-- `--reveal` раскрывает выдержки в каталоге отчёта — только по
-  необходимости; центральная история при этом хранит только метаданные
-  находок.
+- The target is a git repository: the preflight checks `git rev-parse`, the
+  binaries and keys of the selected streams only, and prints all problems at once
+  (exit 2).
+- By default the report is created next to the repository:
+  `code-scanner-report-<timestamp>/`. It is a sensitive artifact — its pattern is in
+  `.gitignore`; never commit it or put it in shared spaces (see
+  `SECURITY.md`). `index.html` opens as a local file; `serve <report-dir>` is an
+  optional loopback viewer.
+- `fix-request.md` in the report directory is a ready task for an external fixer
+  agent: the list of findings with locations and the required checks. It contains
+  no finding values — you can hand the file to an agent directly.
+- `--reveal` exposes excerpts in the report directory — only when you need to;
+  the central history then still stores only finding metadata.
 
-## Куда уходят данные
+## Where the data goes
 
-- `oss` — никуда: Gitleaks и ФИО-правила работают локально.
-- `agw` — текст чанками уходит на внешний endpoint AGW.
-- `pi` — текст файла уходит в настроенную модель через `pi` CLI; по
-  умолчанию мелкие файлы объединяются в одно пакетное обращение
-  (отказ — `--no-pi-batch` или `piBatch:false` в доверенном `--config`).
-  Файл крупнее окна `piWindowTokens` (по умолчанию 48 000 оценочных
-  токенов) уходит тому же получателю несколькими обращениями — окнами по
-  строкам без перекрытия; нового получателя нет.
-  Повторные прогоны переиспользуют результаты только с закреплёнными пинами
-  (операторская секция `pi` или `pi.pinFromEndpoint: true` в доверенном
-  `--config`; сканы из `ui` идут без пинов) — без пинов каждый повтор платит
-  заново, а при закреплении из эндпоинта preflight предупреждает о полном
-  скане с `--no-cache` старше 35 суток.
-- `custom` HTTP — `{path, text}` на адрес из конфигурации: перед
-  включением проверьте адрес и допустимость передачи.
-- Полностью локальный прогон: `--streams oss`.
+- `oss` — nowhere: Gitleaks and the person-name (FIO) rules run locally.
+- `agw` — the text goes out in chunks to the external AGW endpoint.
+- `pi` — the file text goes to the configured model through the `pi` CLI; by
+  default small files are combined into one batched call (refuse with
+  `--no-pi-batch` or `piBatch:false` in the trusted `--config`). A file larger
+  than the `piWindowTokens` window (48 000 estimated tokens by default) goes to
+  the same recipient in several calls — non-overlapping line windows; there is
+  no new recipient. Repeat runs reuse results only with pinned versions (the
+  operator `pi` section or `pi.pinFromEndpoint: true` in the trusted `--config`;
+  scans from `ui` run without pins) — without pins every repeat pays again, and
+  when pinning from the endpoint the preflight warns about a full scan with
+  `--no-cache` older than 35 days.
+- `custom` HTTP — `{path, text}` to the address from the configuration: before
+  enabling it, check the address and whether sending there is allowed.
+- A fully local run: `--streams oss`.
 
-## Другие разделы
+## Other sections
 
-- [Проверка демо-отчета](docs/guides/demo.md)
-- [Бинарные файлы и архивы: что проверяется](docs/security/archive-check-limits.md)
-- [Как добавить еще один детектор](docs/guides/add-detector.md)
+- [Reviewing the demo report](docs/guides/demo.md)
+- [Binary files and archives: what gets checked](docs/security/archive-check-limits.md)
+- [How to add one more detector](docs/guides/add-detector.md)
 
-## Ссылки
+## Links
 
-- [docs/architecture/architecture.md](docs/architecture/architecture.md) — слои, контракт
-  `Detector`, поток данных, раздел «Как добавить проверку».
-- [CONTRIBUTING.md](CONTRIBUTING.md) — гейты (`lint`, `typecheck`,
-  `test`, `spec:check`, `repo:lint`), правила кода и OpenSpec-процесс.
-- [SECURITY.md](SECURITY.md) — обращение с отчётами и куда сообщать об
-  уязвимостях.
-- [.env.example](.env.example) — имена переменных окружения (без
-  значений).
-- [openspec/specs/](openspec/specs/)
-  — контракт поведения: `cli-contract`, `detector-*`,
-  `dashboard-history`; формат `customDetectors` —
+- [docs/architecture/architecture.md](docs/architecture/architecture.md) — layers,
+  the `Detector` contract, the data flow, the "How to add a check" section.
+- [CONTRIBUTING.md](CONTRIBUTING.md) — the checks (`lint`, `typecheck`, `test`,
+  `spec:check`, `repo:lint`), code rules and the OpenSpec process.
+- [SECURITY.md](SECURITY.md) — report handling and where to report vulnerabilities.
+- [.env.example](.env.example) — environment variable names (no values).
+- [openspec/specs/](openspec/specs/) — the behavior contract: `cli-contract`,
+  `detector-*`, `dashboard-history`; the `customDetectors` format is in
   [detector-custom/spec.md](openspec/specs/detector-custom/spec.md).
-- [README.md](README.md) — обзор; флаги в [docs/guides/usage.md](docs/guides/usage.md),
-  безопасность в [docs/security/security.md](docs/security/security.md).
-- История решений — `docs/adr/README.md` (в том числе ADR 0009 об удалённом
-  потоке `laya`: старые отчёты и история с его данными читаются, но не
-  возобновляются).
+- [README.md](README.md) — the overview; flags in [docs/guides/usage.md](docs/guides/usage.md),
+  security in [docs/security/security.md](docs/security/security.md).
+- The decision history — `docs/adr/README.md` (including ADR 0009 about the removed
+  `laya` stream: old reports and history with its data are readable, but not
+  resumed).

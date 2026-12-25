@@ -2,137 +2,142 @@
 
 ## Purpose
 
-Спека описывает подбор групп для pi, покрытие pi, лимит и повторный проход. Выделена из `scan-orchestration`; общие требования области — там.
+This spec describes choosing groups for pi, pi coverage, the limit and the retry pass. It is
+split out of `scan-orchestration`; the shared domain requirements live there.
 
 ## Requirements
 
-### Requirement: Подбор групп для pi
+### Requirement: Choosing groups for pi
 
-Оркестратор MUST отдавать потоку `pi` все подходящие SHA-группы: решений отбора нет. Порядок
-обращений `pi` MUST быть детерминированным по каноническому пути группы; `piMaxFiles` MUST
-применяться к отсортированному списку подходящих групп.
+The orchestrator MUST hand the `pi` stream all eligible SHA groups: there is no selection
+decision. The order of `pi` calls MUST be deterministic by the group's canonical path;
+`piMaxFiles` MUST apply to the sorted list of eligible groups.
 
-#### Scenario: каждая подходящая группа уходит в pi
+#### Scenario: Every eligible group goes to pi
 
-- GIVEN поток `pi` без пакетного режима и 10 подходящих
-  групп
+- GIVEN the `pi` stream without batch mode, and 10 eligible groups
 - WHEN scan
-- THEN выполнено 10 вызовов `pi` в порядке канонического пути; решений
-  `not-selected` нет.
+- THEN 10 `pi` calls ran in canonical path order; there are no
+  `not-selected` decisions.
 
-#### Scenario: пакетный режим покрывает те же группы
+#### Scenario: Batch mode covers the same groups
 
-- GIVEN поток `pi` с `--pi-batch` и те же 10 подходящих групп
+- GIVEN the `pi` stream with `--pi-batch` and the same 10 eligible groups
 - WHEN scan
-- THEN все 10 групп проверены (пачками или поодиночке), решений
-  `not-selected` нет; при успешных пакетах число вызовов pi меньше 10, а
-  сбойный подпакет добавляет по одному резервному пофайловому проходу на
-  члена.
+- THEN all 10 groups are checked (in batches or singly), and there are no
+  `not-selected` decisions; when the batches succeed the number of pi calls is below 10,
+  and a failed sub-batch adds one per-file fallback pass per member.
 
-### Requirement: Технический пропуск pi для больших файлов
+### Requirement: Technical pi skip for large files
 
-Технический пропуск `pi` (файл больше лимита `maxFileBytes` детектора) MUST оставаться техническим пропуском. Потоки `agw`, `oss` и
-пользовательские работают независимо от `pi`. В пакетном режиме обращением считается и доля общего
-вызова: группа покрывается либо своим вызовом, либо членством в пачке — детерминизм и полнота
-отбора сохраняются.
+The technical `pi` skip (a file above the detector's `maxFileBytes` limit) MUST stay a
+technical skip. The `agw`, `oss` and user streams work independently of `pi`. In batch mode
+a share of a shared call also counts as a call: a group is covered either by its own call or
+by batch membership — determinism and full selection stay.
 
-#### Scenario: файл больше лимита pi не отправляется модели
+#### Scenario: A file above the pi limit is not sent to the model
 
-- GIVEN детектору `pi` задан лимит `maxFileBytes`, а единственный подходящий файл прошёл
-  чтение и больше этого лимита
-- WHEN идёт скан с `pi` и другими потоками
-- THEN `pi` модель не вызывает и возвращает `skipped` с причиной `pi-file-too-large`;
-  вердикт файла без ошибок и находок — `skipped` с причиной `detector-skip`; другие потоки
-  этим лимитом не ограничены.
+- GIVEN the detector `pi` has a `maxFileBytes` limit, and the only eligible file passed
+  reading and is larger than that limit
+- WHEN a scan runs with `pi` and other streams
+- THEN `pi` does not call the model and returns `skipped` with reason `pi-file-too-large`;
+  the file verdict without errors and findings is `skipped` with reason `detector-skip`;
+  other streams are not bounded by this limit.
 
-### Requirement: Покрытие pi
+### Requirement: pi coverage
 
-Поток `pi` MUST учитывать покрытие каждого пути состояниями `checked`, технический пропуск,
-`not-selected` и `error`. `summary.json` MUST содержать счётчики путей: подходящих (`eligible`),
-отобранных (`selected`), проверенных (`checked`), не отобранных (`notSelected`), ошибочных
-(`error`) и технически пропущенных (`technical-skipped`), а также число вызовов `pi` по
-SHA-группам. В новых прогонах счётчик `notSelected` MUST оставаться нулём — формат v2 не меняется
-для читателей.
+The `pi` stream MUST account for the coverage of each path in the states `checked`,
+technical skip, `not-selected` and `error`. `summary.json` MUST contain path counters:
+eligible (`eligible`), selected (`selected`), checked (`checked`), not selected
+(`notSelected`), errors (`error`) and technically skipped (`technical-skipped`), plus the
+number of `pi` calls across SHA groups. In new runs the `notSelected` counter MUST stay zero —
+the v2 format does not change for readers.
 
-#### Scenario: сводка различает состояния
+#### Scenario: The summary tells the states apart
 
-- GIVEN поток `pi`: 10 подходящих путей, 8 проверены, 1 завершился
-  ошибкой и 1 отрезан `piMaxFiles`
-- WHEN формируется `summary.json`
+- GIVEN the `pi` stream: 10 eligible paths, 8 checked, 1 ended in error and 1 cut off by
+  `piMaxFiles`
+- WHEN `summary.json` is built
 - THEN eligible=10, selected=10, checked=8, not-selected=0, error=1,
   technical-skipped=1.
 
-### Requirement: Сходимость счётчиков покрытия pi
+### Requirement: pi coverage counters reconcile
 
-Счётчики MUST сходиться: `eligible` равен `selected` + `notSelected`; `selected` равен `checked` +
-`error` + `technical-skipped`. Группа, не вызванная из-за `piMaxFiles`, и группа, превысившая
-предел `maxFileBytes` детектора `pi`, MUST учитываться как `technical-skipped`. Путь, исключённый на этапе чтения, MUST
-NOT считаться подходящим для `pi`.
+The counters MUST reconcile: `eligible` equals `selected` + `notSelected`; `selected` equals
+`checked` + `error` + `technical-skipped`. A group not called because of `piMaxFiles`, and a
+group above the `maxFileBytes` limit of the detector `pi`, MUST be counted as
+`technical-skipped`. A path excluded at the read stage MUST NOT count as eligible for `pi`.
 
-#### Scenario: исключённые на этапе чтения пути вне счётчиков pi
+#### Scenario: Paths excluded at read are outside the pi counters
 
-- GIVEN поток `pi`; в репозитории текстовый файл, бинарный файл, файл
-  больше `maxFileBytes` и символическая ссылка
-- WHEN формируется `summary.json`
+- GIVEN the `pi` stream; the repository has a text file, a binary file, a file larger
+  than `maxFileBytes` and a symbolic link
+- WHEN `summary.json` is built
 - THEN eligible=1, selected=1, checked=1, not-selected=0, error=0,
-  technical-skipped=0; три исключённых пути несут состояние
-  `technical-skip` с причиной `file-excluded` и сохраняют причины пропуска
-  `binary`, `size` и `symlink`.
+  technical-skipped=0; the three excluded paths carry the state `technical-skip`
+  with reason `file-excluded` and keep their skip reasons `binary`, `size` and
+  `symlink`.
 
-### Requirement: Группы, исключённые до детекторов
+### Requirement: Groups excluded before the detectors
 
-Исключёнными считаются псевдогруппы с причиной `size`, `binary` или `encoding`, которые может
-проверять детектор с `scansSkipped`, и файлы, отсечённые до детекторов: `missing`, `symlink`,
-`submodule`, `untracked` и ошибки чтения. При включённом `pi` такой путь MUST получать состояние
-`technical-skip` с причиной `file-excluded`, в том числе когда другой поток нашёл в нём находку.
+Excluded are the pseudo-groups with reason `size`, `binary` or `encoding` that a detector
+with `scansSkipped` could check, and the files cut off before the detectors: `missing`,
+`symlink`, `submodule`, `untracked` and read errors. With `pi` on, such a path MUST get the
+state `technical-skip` with reason `file-excluded`, including when another stream found
+something in it.
 
-#### Scenario: находка в исключённом файле
+#### Scenario: A finding in an excluded file
 
-- GIVEN потоки `oss` и `pi`; поток `oss` нашёл секрет в бинарном файле
-- WHEN формируется итог прогона
-- THEN файл имеет вердикт `flagged` с находкой `oss`, состояние `pi` —
-  `technical-skip` с причиной `file-excluded`, он не учтён в `eligible`.
+- GIVEN the streams `oss` and `pi`; the `oss` stream found a secret in a binary file
+- WHEN the run outcome is built
+- THEN the file has verdict `flagged` with the `oss` finding, the `pi` state is
+  `technical-skip` with reason `file-excluded`, and it is not counted in `eligible`.
 
-### Requirement: Исключённый путь вне покрытия
+### Requirement: An excluded path stays outside coverage
 
-Исключённый путь MUST NOT входить ни в `eligible`, ни в `technical-skipped`; его общий вердикт,
-причина пропуска и находки других потоков MUST сохраняться. Потребители — запись отчёта CLI
-`scan`, центральная история и выгрузка отчёта из неё, просмотрщик и дашборд. Прогресс скана
-(`done`, `pending`) MUST считать решение `pi` по исключённому пути завершённым. Потребители —
-прогресс CLI и живой прогресс дашборда.
+An excluded path MUST NOT be included in either `eligible` or `technical-skipped`; its general verdict,
+skip reason and the findings of other streams MUST be preserved. The consumers are CLI `scan`
+report writing, the central history and the report export from it, the viewer and
+the dashboard. Scan progress (`done`, `pending`) MUST count the `pi` decision on an excluded
+path as finished. The consumers are the CLI progress and the dashboard live progress.
 
-#### Scenario: прогресс завершает исключённый путь
+#### Scenario: Progress finishes an excluded path
 
-- GIVEN поток `pi` и репозиторий из текстового и бинарного файлов
-- WHEN скан завершён
-- THEN прогресс содержит done=2, total=2 и pending=0.
+- GIVEN the `pi` stream and a repository of a text file and a binary file
+- WHEN the scan is finished
+- THEN progress contains done=2, total=2 and pending=0.
 
-### Requirement: Завершение записи post-pass retry
+### Requirement: Flushing post-pass retry results
 
-Успешные результаты post-pass retry MUST быть сброшены из буфера кэша до возврата runScan. Финальный flush MUST идти последовательно после уже запланированных flush. Его отказ MUST сообщаться безопасным кодом cache-flush-failed без исходного сообщения адаптера.
+The successful post-pass retry results MUST be flushed from the cache buffer before
+runScan returns. The final flush MUST run sequentially after the already planned flushes.
+Its failure MUST be reported with the safe code cache-flush-failed without the adapter's
+original message.
 
-#### Scenario: Успешный retry сохраняется
+#### Scenario: A successful retry is saved
 
-- GIVEN группа сначала возвращает error, затем успешно проверяется
-- WHEN следующий запуск открывает новую cache instance с тем же содержимым и настройками
-- THEN результат используется без повторного вызова детектора.
+- GIVEN a group first returns error, then checks successfully
+- WHEN the next run opens a new cache instance with the same content and settings
+- THEN the result is used without re-calling the detector.
 
-#### Scenario: Ошибка записи после retry
+#### Scenario: A write failure after retry
 
-- GIVEN retry восстановил группу
-- WHEN финальный flush отказывает
-- THEN запуск сообщает cache-flush-failed.
+- GIVEN retry restored the group
+- WHEN the final flush fails
+- THEN the run reports cache-flush-failed.
 
-### Requirement: Лимит и остановка Pi после отбора
+### Requirement: Pi limit and stop after selection
 
-Лимит `piMaxFiles` SHALL применяться к канонически отсортированным группам. В остановленном Pi-only прогоне синтетический первый проход SHALL NOT превращать группы, не допущенные реальным Pi-проходом, в обработанные файлы или события завершения.
+The `piMaxFiles` limit SHALL apply to canonically sorted groups. In a stopped Pi-only run,
+the synthetic first pass SHALL NOT turn groups that the real Pi pass never admitted into
+processed files or completion events.
 
-#### Scenario: Лимит по каноническому порядку
+#### Scenario: The limit follows canonical order
 
-- **WHEN** лимит равен 1, а подходящих групп две
-- **THEN** Pi проверяет первую по каноническому пути группу, вторая учитывается как технический пропуск
+- **WHEN** the limit is 1 and two groups are eligible
+- **THEN** Pi checks the first group by canonical path, and the second counts as a technical skip
 
-#### Scenario: Остановка Pi-only
+#### Scenario: A Pi-only stop
 
-- **WHEN** прогон остановлен до допуска всех групп в Pi
-- **THEN** недопущенные группы отсутствуют в файлах результата и событиях завершения
+- **WHEN** the run is stopped before all groups are admitted into Pi
+- **THEN** the un-admitted groups are absent from the result files and the completion events

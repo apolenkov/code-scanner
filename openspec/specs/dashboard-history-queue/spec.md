@@ -2,188 +2,188 @@
 
 ## Purpose
 
-Спека описывает персистентную очередь новых сканов и занятый слот. Выделена из `dashboard-history`; общие требования области — там.
+This spec covers the durable queue of new scans and the busy slot. Split out of
+`dashboard-history`; the shared rules for this area live there.
 
 ## Requirements
 
-### Requirement: Старт скана при занятом слоте отвечает билетом очереди
+### Requirement: A scan start on a busy slot answers with a queue ticket
 
-`POST /api/scans` MUST возвращать `201 {id}`, когда слот свободен, или
-`202 {ticketId, queued: true, position}`, когда запуск получает
-`scan-already-running`. Одновременно выполняется только один скан.
-Возобновление и дозапуск потока при занятом слоте MUST сохранять HTTP
-`409` с кодом `scan-already-running` и понятным сообщением; в очередь
-они MUST NOT попадать. Ожидающие билеты не являются сканами истории.
+`POST /api/scans` MUST return `201 {id}` when the slot is free, or
+`202 {ticketId, queued: true, position}` when the start hits
+`scan-already-running`. Only one scan runs at a time. Resume and a stream
+follow-up on a busy slot MUST keep HTTP `409` with code `scan-already-running`
+and a clear message; they MUST NOT enter the queue. Waiting tickets are not
+history scans.
 
-#### Scenario: новый скан при занятом слоте
+#### Scenario: A new scan on a busy slot
 
-- GIVEN один скан выполняется и очередь не заполнена
-- WHEN поступает валидный запрос нового скана
-- THEN сервер возвращает `202` с билетом и позицией, не создавая скан в БД.
+- GIVEN one scan is running and the queue is not full
+- WHEN a valid new-scan request arrives
+- THEN the server returns `202` with a ticket and a position, without creating a scan row.
 
-#### Scenario: продолжение не попадает в очередь
+#### Scenario: A continuation never queues
 
-- GIVEN слот выполнения занят
-- WHEN запрошено возобновление или дозапуск потока
-- THEN сервер возвращает `409 scan-already-running`; очередь не меняется.
+- GIVEN the execution slot is busy
+- WHEN a resume or a stream follow-up is requested
+- THEN the server returns `409 scan-already-running`; the queue does not change.
 
-### Requirement: Персистентная очередь новых сканов
+### Requirement: A durable queue of new scans
 
-Очередь MUST обслуживать только новые сканы в порядке FIFO, храниться в центральной приватной
-SQLite и вмещать не более 20 ожидающих билетов. Следующий запрос при заполненной очереди MUST
-давать `409 queue-full`. Постановка в очередь MUST NOT создавать строки сканов; параметры MUST
-сохраняться в queued_scans. Рестарт MUST восстанавливать прежние ticketId, время и порядок FIFO.
+The queue MUST serve only new scans in FIFO order, live in the central private
+SQLite, and hold at most 20 waiting tickets. A further request against a full queue MUST
+return `409 queue-full`. Enqueuing MUST NOT create scan rows; the parameters MUST
+be kept in queued_scans. A restart MUST restore the same ticketIds, times, and FIFO order.
 
-#### Scenario: цель исчезла во время ожидания
+#### Scenario: The target vanished while waiting
 
-- GIVEN билет поставлен в очередь, затем его каталог удалён
-- WHEN очередь пробует фактический старт
-- THEN билет становится `failed` с ошибкой проверки; скан не запускается.
+- GIVEN a ticket is queued and its directory is then deleted
+- WHEN the queue attempts the actual start
+- THEN the ticket becomes `failed` with a validation error; no scan starts.
 
-#### Scenario: заполнение и остановка очереди
+#### Scenario: A full queue and shutdown
 
-- GIVEN активный скан и 20 ожидающих билетов
-- WHEN поступает ещё один запрос, затем вызывается `shutdown()`
-- THEN запрос получает `409 queue-full`; ожидающие билеты сохраняются, локальные таймеры
-  не удерживают процесс и отложенные сканы не запускаются.
+- GIVEN an active scan and 20 waiting tickets
+- WHEN one more request arrives and then `shutdown()` is called
+- THEN the request gets `409 queue-full`; waiting tickets are kept, local timers
+  do not hold the process open, and queued scans do not start.
 
-Хранилище MUST сохранять только разрешённые параметры постановки, без значений окружения, конфига, находок и содержимого. Каталог MUST иметь права 0700, SQLite и sidecars — 0600. Не более 20 ожидающих билетов и 100 записей общего реестра; терминальные записи MUST очищать параметры. Sequence MUST сохранять FIFO при совпадающих временных метках.
+The store MUST keep only the allowed enqueue parameters, with no environment values, config, findings, or contents. The directory MUST have mode 0700, SQLite and its sidecars 0600. At most 20 waiting tickets and 100 total registry records; terminal records MUST clear their parameters. The sequence MUST keep FIFO when timestamps tie.
 
-Claim головы MUST использовать общую run_lock и транзакцию. Переход в started MUST выполняться атомарно с созданием scans/scan_runs; после этого ошибка относится к скану. Успешная отмена queued MUST предотвращать создание и запуск; отмена started MUST давать 409. Подготовка, завершившаяся ошибкой до создания скана, MUST сохранить failed под текущим owner до освобождения lease; shutdown MUST сохранить queued.
+Claiming the head MUST use the shared run_lock and a transaction. The move to started MUST happen atomically with creating scans/scan_runs; after that, an error belongs to the scan. A successful cancel of a queued ticket MUST prevent creation and start; cancelling a started ticket MUST return 409. Preparation that ends in an error before the scan is created MUST persist failed under the current owner before releasing the lease; shutdown MUST keep the ticket queued.
 
-Восстановление MUST под транзакционной блокировкой сначала связать существующую строку скана с started, затем сохранить билет живого owner, и только потом применить ошибки параметров, deadlineAt <= now и отсутствующей цели. После stale claim без скана подготовка MUST повторяться с тем же scanId; после создания скана повторный запуск MUST NOT происходить. Билет без дедлайна MUST NOT истекать по произвольному TTL. Начальный poll MUST запускаться без нового submit.
+Recovery MUST first, under the transaction lock, link an existing scan row to started, then keep the ticket of a live owner, and only then apply parameter errors, deadlineAt <= now, and a missing target. After a stale claim without a scan row, preparation MUST repeat with the same scanId; after the scan row exists, it MUST NOT start again. A ticket without a deadline MUST NOT expire under some arbitrary TTL. The initial poll MUST start without a new submit.
 
-#### Scenario: перезапуск и FIFO
+#### Scenario: Restart keeps FIFO
 
-- GIVEN два билета ожидают чужую аренду
-- WHEN UI закрывается и запускается с той же SQLite
-- THEN ticketId, enqueuedAt и порядок прежние; после освобождения аренды каждый скан создаётся один раз.
+- GIVEN two tickets await someone else's lease
+- WHEN the UI closes and restarts on the same SQLite
+- THEN ticketId, enqueuedAt, and the order are unchanged; after the lease frees, each scan is created once.
 
-#### Scenario: два UI и отмена во время подготовки
+#### Scenario: Two UIs and a cancel during preparation
 
-- GIVEN два UI читают одну SQLite и один ticket проходит подготовку
-- WHEN второй UI успешно отменяет ticket до создания скана
-- THEN scans row не создаётся, оба UI видят cancelled; повторная отмена даёт 409.
+- GIVEN two UIs read one SQLite and one ticket is being prepared
+- WHEN the second UI successfully cancels the ticket before the scan row exists
+- THEN no scans row is created, both UIs see cancelled; a second cancel returns 409.
 
-#### Scenario: просроченный или повреждённый запрос
+#### Scenario: An expired or broken request
 
-- GIVEN pending без живого owner имеет прошедший дедлайн, недоступную цель либо повреждённые параметры
-- WHEN выполняется восстановление
-- THEN ticket становится failed с фиксированной безопасной причиной, параметры очищаются, следующий билет обслуживается.
+- GIVEN a pending ticket without a live owner has a past deadline, an unavailable target, or broken parameters
+- WHEN recovery runs
+- THEN the ticket becomes failed with a fixed safe reason, its parameters are cleared, and the next ticket is served.
 
-### Requirement: Маршрут GET /api/queue
+### Requirement: The GET /api/queue route
 
-`GET /api/queue` MUST возвращать `{items: [{ticketId, targetDir, repoName, position, enqueuedAt}],
-active}`, где `active` равен `{scanId, targetDir, repoName}` или `null`. `GET
-/api/queue/:ticketId` MUST возвращать `{state: "queued"|"started"|"cancelled"|"failed", position?,
-scanId?, error?}`; ошибка билета содержит `{code, message}`. Позиция относится к ожидающему
-билету; успешный старт сохраняет `scanId`.
+`GET /api/queue` MUST return `{items: [{ticketId, targetDir, repoName, position, enqueuedAt}],
+active}`, where `active` is `{scanId, targetDir, repoName}` or `null`. `GET
+/api/queue/:ticketId` MUST return `{state: "queued"|"started"|"cancelled"|"failed", position?,
+scanId?, error?}`; a ticket error carries `{code, message}`. The position refers to a waiting
+ticket; a successful start keeps `scanId`.
 
-#### Scenario: последовательный запуск двух запросов
+#### Scenario: Two requests start one after another
 
-- GIVEN слот свободен
-- WHEN два запроса нового скана поступают подряд
-- THEN первый получает `201 {id}`, второй — `202` с билетом;
-  после завершения первого второй автоматически переходит в `started`
-  и получает свой `scanId`.
+- GIVEN the slot is free
+- WHEN two new-scan requests arrive back to back
+- THEN the first gets `201 {id}`, the second `202` with a ticket;
+  after the first finishes, the second moves to `started` on its own
+  and gets its own `scanId`.
 
-#### Scenario: восстановление после сбоя
+#### Scenario: Recovery after a crash
 
-- GIVEN процесс умер после claim
-- WHEN lease устарела
-- THEN без scans row подготовка повторяется с прежним ID; с scans row ticket становится started без нового скана, даже если дедлайн уже прошёл.
+- GIVEN the process died after the claim
+- WHEN the lease goes stale
+- THEN without a scans row, preparation repeats with the same ID; with a scans row, the ticket becomes started without a new scan, even if the deadline has passed.
 
-### Requirement: Отмена билета очереди
+### Requirement: Cancelling a queue ticket
 
-`POST /api/queue/:ticketId/cancel` MUST возвращать `200 {}` только для билета `queued`, переводя
-его в `cancelled`; иначе возвращается `409 not-queued`. Маршруты MUST соблюдать общий контроль
-доступа и существующее ограничение методов GET/HEAD/POST; DELETE не добавляется. Ввод MUST
-проходить тот же `parseStartScanRequest`, что немедленный старт. Проверка цели `assertScanTarget`
-и предварительная проверка пути, Git и инструментов MUST выполняться при фактическом старте из
-очереди.
+`POST /api/queue/:ticketId/cancel` MUST return `200 {}` only for a `queued` ticket,
+moving it to `cancelled`; otherwise it returns `409 not-queued`. The routes MUST honor the shared
+access control and the existing GET/HEAD/POST method limit; DELETE is not added. Input MUST
+go through the same `parseStartScanRequest` as an immediate start. The target check
+`assertScanTarget` and the pre-flight checks of the path, Git, and tools MUST run at the
+actual start from the queue.
 
-#### Scenario: отмена ожидающего билета
+#### Scenario: Cancelling a waiting ticket
 
-- GIVEN билет ожидает в очереди
-- WHEN клиент вызывает маршрут отмены
-- THEN билет становится `cancelled`, не запускается, а позиции следующих
-  билетов пересчитываются; повторная отмена даёт `409 not-queued`.
+- GIVEN a ticket is waiting in the queue
+- WHEN the client calls the cancel route
+- THEN the ticket becomes `cancelled`, never starts, and the positions of the
+  following tickets are recomputed; a second cancel returns `409 not-queued`.
 
-### Requirement: Ошибка старта билета очереди
+### Requirement: A ticket start error
 
-Ошибка старта MUST переводить билет в `failed` с безопасным кодом и сообщением; следующий билет
-продолжает ожидать либо запускается. Очередь MUST ждать освобождения общего `run_lock`, включая
-аренду CLI-процесса, опрашивая его раз в 2 секунды. Занятый слот не является ошибкой билета. После
-освобождения слота следующий билет MUST запускаться автоматически.
+A start error MUST move the ticket to `failed` with a safe code and message; the next ticket
+keeps waiting or starts. The queue MUST wait for the shared `run_lock` to free, including
+a CLI process's lease, polling it once every 2 seconds. A busy slot is not a ticket error. After
+the slot frees, the next ticket MUST start on its own.
 
-#### Scenario: слот занят другим процессом
+#### Scenario: The slot is held by another process
 
-- GIVEN CLI-скан удерживает общую аренду `run_lock`
-- WHEN в `ui` поставлен новый скан
-- THEN билет остаётся `queued` до освобождения аренды и запускается
-  автоматически после очередного опроса.
+- GIVEN a CLI scan holds the shared `run_lock` lease
+- WHEN a new scan is queued in the `ui`
+- THEN the ticket stays `queued` until the lease frees and starts
+  on its own after the next poll.
 
-### Requirement: Сохранение очереди при shutdown
+### Requirement: The queue survives shutdown
 
-`shutdown()` MUST сохранять ожидающие билеты и останавливать локальные таймеры; таймеры MUST NOT
-удерживать процесс или мешать остановке.
+`shutdown()` MUST keep waiting tickets and stop local timers; timers MUST NOT
+hold the process open or block the stop.
 
-#### Scenario: остановка дашборда сохраняет ожидающие билеты
+#### Scenario: Stopping the dashboard keeps waiting tickets
 
-- GIVEN в очереди дашборда есть ожидающий скан
-- WHEN дашборд останавливается
-- THEN билет остаётся в очереди, таймер очереди остановлен, а остановка дожидается
-  освобождения аренды.
+- GIVEN the dashboard queue holds a waiting scan
+- WHEN the dashboard stops
+- THEN the ticket stays queued, the queue timer stops, and the stop waits for
+  the lease to free.
 
-### Requirement: Билет очереди в потоке запуска
+### Requirement: A queue ticket in the launch flow
 
-Ответ `queued` MUST оставлять форму на месте и показывать карточку
-«Queued · position N» с `aria-live="polite"`; опрос `queueTicket` MUST
-идти раз в 3 секунды и прекращаться при размонтировании. Состояние
-`started` MUST вести на `?scan=<scanId>`, `failed` — показывать
-`role="alert"` с сообщением билета и возвращать форму, `cancelled` —
-возвращать форму. Отмена MUST идти без подтверждения, а «Undo» MUST
-действовать 8 секунд повторной отправкой того же запроса.
+A `queued` answer MUST keep the form in place and show a "Queued · position N"
+card with `aria-live="polite"`; the `queueTicket` poll MUST run every 3 seconds
+and stop on unmount. A `started` state MUST navigate to `?scan=<scanId>`;
+`failed` MUST show a `role="alert"` with the ticket message and restore the form;
+`cancelled` MUST restore the form. Cancel MUST need no confirmation, and "Undo"
+MUST work for 8 seconds by resending the same request.
 
-#### Scenario: второй скан при занятом слоте
+#### Scenario: A second scan on a busy slot
 
-- GIVEN слот занят и форма отправлена
-- WHEN сервер отвечает билетом
-- THEN видна карточка ожидания с позицией, а после старта билета
-  открывается деталь нового скана.
+- GIVEN the slot is busy and the form was submitted
+- WHEN the server answers with a ticket
+- THEN a waiting card with the position is visible, and once the ticket starts,
+  the new scan's details open.
 
-### Requirement: Очередь в Projects и чип занятого слота в шапке
+### Requirement: Queue in Projects and a busy-slot chip in the header
 
-Блок «Queue» в Projects MUST показывать активный скан ссылкой и ожидающие билеты с позициями и
-отменой, а пустая очередь MUST говорить «Nothing queued». Карточка проекта с билетом MUST нести
-индикатор «queued»; кнопка запуска MUST называться «Scan now», когда слот свободен, и «Queue
-scan», когда занят.
+The "Queue" block in Projects MUST show the active scan as a link and waiting tickets with
+positions and cancel, and an empty queue MUST say "Nothing queued". A project card holding a
+ticket MUST carry a "queued" indicator; the start button MUST be labeled "Scan now" when the
+slot is free and "Queue scan" when it is busy.
 
-#### Scenario: повторное открытие с живым билетом
+#### Scenario: Reopening with a live ticket
 
-- GIVEN страница была закрыта, а билет остался в очереди
-- WHEN открыты Projects
-- THEN блок очереди показывает билет, а карточка его проекта —
-  индикатор ожидания.
+- GIVEN the page was closed and a ticket stayed in the queue
+- WHEN Projects opens
+- THEN the queue block shows the ticket and its project card shows
+  the waiting indicator.
 
-### Requirement: Чип очереди в шапке дашборда
+### Requirement: A queue chip in the dashboard header
 
-Чип шапки MUST иметь вид `● sample-app 43% · 2 queued` со ссылкой на активный скан, прогресс MUST
-браться из SSE активного скана, опрос очереди MUST идти раз в 10 секунд одним запросом в полёте, а
-на ширине 360 MUST оставаться только `● 43%`. Свободный слот MUST не показывать чипа; у чипа MUST
-не быть собственной live-области.
+The header chip MUST look like `● sample-app 43% · 2 queued` and link to the active scan, its
+progress MUST come from the active scan's SSE, the queue poll MUST run every 10 seconds with one
+request in flight, and at 360 px width only `● 43%` MUST remain. A free slot MUST show no chip;
+the chip MUST NOT have its own live area.
 
-#### Scenario: чип в шапке показывает идущий скан и очередь
+#### Scenario: The header chip shows the running scan and the queue
 
-- WHEN идёт скан и ещё два ждут в очереди
-- THEN в шапке ссылка вида `● sample-app 43% · 2 queued`, на узком экране — только
-  `● 43%`; когда слот свободен, чипа нет.
+- WHEN a scan is running and two more wait in the queue
+- THEN the header shows a link like `● sample-app 43% · 2 queued`, on a narrow screen only
+  `● 43%`; when the slot is free, there is no chip.
 
-### Requirement: Видимая ошибка отмены очереди
+### Requirement: A visible queue-cancel error
 
-Клиент MUST показывать ошибку отмены очереди в доступном alert рядом с остающейся queued-карточкой и сохранять Cancel для повторной попытки. Повторная попытка MUST очищать предыдущую ошибку; not-queued сохраняет действующее поведение гонки запуска.
+The client MUST show a queue-cancel error in an accessible alert next to the still-queued card and keep Cancel for another attempt. A new attempt MUST clear the previous error; not-queued keeps the current start-race behavior.
 
-#### Scenario: Отказ отмены
+#### Scenario: A failed cancel
 
-- **WHEN** cancelQueued завершается транспортной ошибкой при активной queued-карточке
-- **THEN** оператор видит сообщение и может снова отменить очередь
+- **WHEN** cancelQueued ends in a transport error while a queued card is active
+- **THEN** the operator sees the message and can cancel the queue again

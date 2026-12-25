@@ -1,77 +1,80 @@
-# 0021. Прямой вызов настроенной модели вместо процесса Pi: замерено, не внедряем
+# 0021. Direct call of the configured model instead of the Pi process: measured, not adopting
 
-- Статус: принято
-- Дата: 2026-10-06
-- Заменено: —
+- Status: accepted
+- Date: 2026-10-06
+- Superseded: —
 
-Продолжает ADR 0019 (остаётся в силе: Pi остаётся). Решение: прямой транспорт
-замерен и в продукт не идёт.
+Continues ADR 0019 (which stands: Pi stays). The decision: the direct
+transport is measured and does not enter the product.
 
-Стенда замера в репозитории нет, замеры воспроизводятся только из истории Git.
+The measurement stand is not in the repository; measurements are reproducible
+only from Git history.
 
-## Контекст
+## Context
 
-Замеры ADR 0019 и гейта ([evidence](../evidence/classifier-gate.md)) сравнивали
-Pi и прямой запрос последовательно и при `thinking low`.
-Время скана определяют ещё конкуренция и `thinking`, поэтому замер повторён при
-продуктовой конкуренции 4 ([evidence](../evidence/direct-model-throughput.md)).
-Pi в продукте запускается с `--no-tools --no-skills --no-session` и служит
-чистым транспортом: процесс и около 518 входных токенов системного промпта на
-вызов.
+The ADR 0019 and gate measurements ([evidence](../evidence/classifier-gate.md))
+compared Pi and the direct request sequentially and at `thinking low`. Scan
+time also depends on concurrency and `thinking`, so the measurement was
+repeated at the product concurrency of 4
+([evidence](../evidence/direct-model-throughput.md)). In the product Pi runs
+with `--no-tools --no-skills --no-session` and serves as pure transport: a
+process plus about 518 input tokens of system prompt per call.
 
-## Замер (конкуренция 4, 100 файлов, seed 2301, 5–6 счётных прогонов)
+## Measurement (concurrency 4, 100 files, seed 2301, 5–6 counted runs)
 
-| Плечо                      | Стена, с | Входные токены | Выходные токены |
-| -------------------------- | -------: | -------------: | --------------: |
-| Pi, thinking low (сегодня) |     28,1 |         42 132 |          22 004 |
-| Pi, thinking off           |     13,1 |         41 652 |           5 725 |
-| Прямой 27B, low            |     26,1 |         31 872 |          21 980 |
-| Прямой 27B, off            |     10,9 |         31 312 |           7 707 |
+| Arm                      | Wall, s | Input tokens | Output tokens |
+| ------------------------ | ------: | -----------: | ------------: |
+| Pi, thinking low (today) |    28.1 |       42 132 |        22 004 |
+| Pi, thinking off         |    13.1 |       41 652 |         5 725 |
+| Direct 27B, low          |    26.1 |       31 872 |        21 980 |
+| Direct 27B, off          |    10.9 |       31 312 |         7 707 |
 
-Что измерено:
+What was measured:
 
-- Транспорт при равном `thinking low`: -7 % времени в первом замере (28,1
-  против 26,1 с), -15 % во втором (медианы 28,7 и 24,3 с), -25 % входных
-  токенов.
-- `thinking off` на пути Pi: x2,1 по времени (28,1 против 13,1 с) и выходных
-  токенов в 3,8 раза меньше. Замена транспорта для этого не нужна.
-- Конкуренция 4 и так умолчание продукта (`DEFAULT_PI_CONCURRENCY`).
-- Гейт Kev: 33 с на 100 файлов, дороже самого ревью; каскад двух моделей не
-  собирался: навык не возвращает уверенность.
+- Transport at equal `thinking low`: −7 % time in the first measurement (28.1
+  vs 26.1 s), −15 % in the second (medians 28.7 and 24.3 s), −25 % input
+  tokens.
+- `thinking off` on the Pi path: ×2.1 on time (28.1 vs 13.1 s) and 3.8× fewer
+  output tokens. No transport replacement is needed for that.
+- Concurrency 4 is already the product default (`DEFAULT_PI_CONCURRENCY`).
+- The Kev gate: 33 s over 100 files, dearer than the review itself; the
+  two-model cascade was never built: the skill returns no confidence.
 
-Recall sensitive: у Pi low пропусков нет (0 из примерно 520 проверок за 13
-прогонов), у прямых вариантов около 5 из примерно 1080. Все наблюдённые
-пропуски sensitive лежат на прямом пути, на разных файлах. Различие не значимо
-(p около 0,14), равенство не доказано.
+Recall sensitive: Pi low has no misses (0 of about 520 checks over 13 runs),
+the direct variants about 5 of about 1080. All observed sensitive misses sit
+on the direct path, on different files. The difference is not significant
+(p about 0.14), equality is not proven.
 
-Проверка полного паритета запроса: Pi кладёт в запрос system-сообщение (1766
-символов) и оборачивает навык в `<skill name location>`; это снято перехватом
-на локальном сервере. Прямой запрос с тем же system и той же обёрткой (42 092
-входных токена против 42 132 у Pi) пропуски не убрал: 0,975 в двух прогонах из
-семи (`svc-config-001.py`, `svc-config-028.yaml`). Один system без обёртки и без
-него пропусков в том прогоне не дал. Вывод: системный промпт причиной не
-является, пропуски стохастические. Это дорогая проверка, повторять её не нужно.
+A full request-parity check: Pi puts a system message in the request (1766
+characters) and wraps the skill in `<skill name location>`; this was captured
+with an intercept on a local server. A direct request with the same system and
+the same wrapper (42 092 input tokens vs Pi's 42 132) did not remove the
+misses: 0.975 in two runs out of seven (`svc-config-001.py`,
+`svc-config-028.yaml`). In that run neither the system-only variant without
+the wrapper, nor the variant without either, produced misses. Conclusion: the
+system prompt is not the cause, the misses are
+stochastic. This is an expensive check; repeating it is unnecessary.
 
-## Решение
+## Decision
 
-**Прямой транспорт в продукт не внедряется.** Причины:
+**Direct transport is not implemented in the product.** Reasons:
 
-- Выигрыш при равном thinking мал: -7…-15 % времени и -25 % входных токенов.
-- Все наблюдённые пропуски sensitive на прямом пути (0/520 у Pi против около
-  5/1080); различие не значимо, равенство не доказано. В сканере секретов
-  15 % скорости не покупаются непроверенным пропуском.
-- Главный рычаг (`thinking off`, x2,1) замены транспорта не требует.
-- Продукт не должен носить второй транспорт, недостижимый из CLI.
+- The gain at equal thinking is small: −7…−15 % time and −25 % input tokens.
+- All observed sensitive misses are on the direct path (0/520 on Pi vs about
+  5/1080); the difference is not significant, equality unproven. In a secret
+  scanner, 15 % of speed is not bought with an unverified miss.
+- The main lever (`thinking off`, ×2.1) needs no transport replacement.
+- The product must not carry a second transport unreachable from the CLI.
 
-Реализация (адаптер прямого вызова, тесты, спека-дельта `detector-pi-agent`)
-сохранена в закрытой истории и поднимается одним cherry-pick, если
-дифференциальный прогон когда-нибудь покажет паритет.
+The implementation (a direct-call adapter, tests, the `detector-pi-agent`
+spec delta) is kept in closed history and comes back with one cherry-pick if a
+differential run ever shows parity.
 
-Следующий шаг: `thinking off` на пути Pi с дифференциальным прогоном
-на реальных репозиториях.
+Next step: `thinking off` on the Pi path with a differential run on real
+repositories.
 
-## Ограничения
+## Limitations
 
-Корпус синтетический, recall около 1,00 у всех плеч, различительной силы нет;
-размеченного корпуса с реальными пропусками нет. Базовый шум Pi low против Pi
-low не измерен. Конкуренция выше 4 и лимиты ключа не измерялись.
+The corpus is synthetic, recall near 1.00 for every arm, no discriminating
+power; there is no labeled corpus with real misses. The Pi-low-vs-Pi-low base
+noise is unmeasured. Concurrency above 4 and key limits were not measured.

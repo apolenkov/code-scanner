@@ -2,34 +2,42 @@
 
 ## Purpose
 
-Спека описывает правила ESLint о локальном изменяемом состоянии (запрет `let` и `var` на верхнем уровне модуля и присваивания параметрам в рабочем коде) и о выключенных тестах.
+This spec describes the ESLint rules on local mutable state (the ban on `let` and `var` at a module's top level and on parameter assignment in production code) and on disabled tests.
 
 ## Requirements
 
-### Requirement: Изменяемое состояние в рабочем коде
+### Requirement: Mutable state in production code
 
-Правило `no-restricted-syntax` MUST запрещать `let` и `var` на верхнем уровне модуля в рабочем коде приложений и пакетов, потому что такое состояние общее для всего процесса. Внутри функции MUST быть разрешены циклы, `let` и изменение локальных массивов, `Map` и `Set` без комментария-исключения. Присваивание параметрам и их полям MUST запрещаться правилом `no-param-reassign` с `props: true`; классы и `this` MUST оставаться запрещенными. `var` MUST оставаться запрещенным везде.
+The `no-restricted-syntax` rule MUST forbid `let` and `var` at a module's top level in the
+production code of apps and packages, because such state is shared by the whole process. Inside a
+function, loops, `let` and mutation of local arrays, `Map` and `Set` MUST be allowed without an
+exception comment. Assignment to parameters and their fields MUST be forbidden by
+`no-param-reassign` with `props: true`; classes and `this` MUST stay forbidden. `var` MUST stay
+forbidden everywhere.
 
-#### Scenario: локальный счетчик
+#### Scenario: a local counter
 
-- **WHEN** функция объявляет `let` и меняет его в цикле
-- **THEN** ESLint не сообщает о нарушении
+- **WHEN** a function declares `let` and changes it in a loop
+- **THEN** ESLint reports no violation
 
-#### Scenario: состояние модуля
+#### Scenario: module state
 
-- **WHEN** модуль объявляет `let` на верхнем уровне
-- **THEN** ESLint сообщает о нарушении правила `no-restricted-syntax`
+- **WHEN** a module declares `let` at the top level
+- **THEN** ESLint reports a `no-restricted-syntax` violation
 
-#### Scenario: var в функции
+#### Scenario: var in a function
 
-- **WHEN** функция объявляет `var`
-- **THEN** ESLint отклоняет объявление правилом `no-var`
+- **WHEN** a function declares `var`
+- **THEN** ESLint rejects the declaration with the `no-var` rule
 
-### Requirement: Запрет выключенных тестов
+### Requirement: Ban on disabled tests
 
-ESLint MUST отклонять в тестовых файлах всех каталогов `only`, `todo`, `skip`, опции `only`, `skip` и `todo`, регистрацию тестов под `if`, тернарником и логическими операторами (всё это в цепочках любой глубины, например `it.skipIf(c).concurrent.each(cases)`) и остальные шаблоны общего списка `standards/test-syntax.ts`. Потребитель: участник проекта.
+ESLint MUST reject in test files of all directories `only`, `todo`, `skip`, the `only`, `skip` and
+`todo` options, test registration under `if`, a ternary and logical operators (all of this in
+chains of any depth, for example `it.skipIf(c).concurrent.each(cases)`) and the remaining patterns
+of the shared list `standards/test-syntax.ts`. Consumer: a project contributor.
 
-#### Scenario: тест выключен опцией или todo
+#### Scenario: a test disabled by an option or todo
 
-- **WHEN** тестовый файл содержит `test.todo("x")` или `test("x", { skip: true }, fn)`
-- **THEN** ESLint отклоняет его правилом `test-syntax/banned`
+- **WHEN** a test file contains `test.todo("x")` or `test("x", { skip: true }, fn)`
+- **THEN** ESLint rejects it with the `test-syntax/banned` rule

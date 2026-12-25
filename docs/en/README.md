@@ -1,12 +1,12 @@
 # Code Scanner documentation in English
 
-The normative documentation of this repository is written in Russian: the
-requirements in `openspec/specs/`, the architecture, the threat model and the
-decision records. This directory is a maintained English layer for readers who
-do not read Russian. It condenses the Russian documents. Where the two differ,
-the code and the Russian text win.
+The documentation of this repository is written in English: the requirements in
+`openspec/specs/`, the architecture, the threat model and the decision records.
+This directory is a condensed entry point: each page below summarizes one full
+document and links to it. Where the two differ, the code and the full document
+win.
 
-| English document                        | What it covers                                                     | Russian source                                                       |
+| English document                        | What it covers                                                     | Full document                                                        |
 | --------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------- |
 | [Usage](usage.md)                       | Setup, commands, flags, configuration trust, exit codes, reports   | [docs/guides/usage.md](../guides/usage.md)                           |
 | [Architecture](architecture.md)         | Data flow, layers, the detector port, caching, reports and history | [docs/architecture/architecture.md](../architecture/architecture.md) |
@@ -16,9 +16,9 @@ the code and the Russian text win.
 
 ## Measurements
 
-[Scanner comparison](../evidence/scanner-comparison.md) (in Russian): the `oss`
-stream next to gitleaks and trufflehog on the labelled synthetic corpus, with the
-command that reproduces the numbers.
+[Scanner comparison](../evidence/scanner-comparison.md): the `oss` stream next
+to gitleaks and trufflehog on the labelled synthetic corpus, with the command
+that reproduces the numbers.
 
 ## What the checks guard
 

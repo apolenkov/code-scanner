@@ -7,7 +7,7 @@ boundary — to clients, contractors or the public — and for the reviewers of
 such handovers. The report shows the file, line and kind of every finding and
 masks the matched text by default.
 
-[Русская версия](README.ru.md)
+[Russian version](README.ru.md)
 
 ![Animation in four beats. The first states the purpose: finds secrets and
 personal data before you publish — over the files of a synthetic repository of
@@ -48,8 +48,7 @@ cannot turn them on.
 The scanner checks the current tracked files, not the commit history: run
 `gitleaks git . --redact` for the history.
 How the `oss` stream measures against gitleaks and trufflehog on a labelled
-synthetic corpus: [scanner comparison](docs/evidence/scanner-comparison.md)
-(in Russian).
+synthetic corpus: [scanner comparison](docs/evidence/scanner-comparison.md).
 
 ## Quick start
 
@@ -79,20 +78,22 @@ report directory; keep reports where access suits their content.
   end-to-end suite.
 - Local hooks are scoped: pre-commit runs a Gitleaks secret scan, Prettier, both
   ESLint passes and spell check on staged changes, file names, types of the affected
-  packages, plus commitlint. Pre-push runs the static checks of the whole repository
-  (formatting, both ESLint passes, types, layers, copies, unused code, spelling and
-  file names) and then `pnpm check:push`. Branch pushes run the tests of the
-  changed packages and their dependents, and look
+  packages, plus commitlint. Pre-push runs only `pnpm check:push`. A branch push runs
+  the types of the changed packages and their dependents, the linter over the changed
+  files, the tests of the changed packages and their dependents, and looks
   for secrets in new commits since `origin/main`; a document or an image
   selects a package only inside its `src`. The `tools/repository` tests run on every
   push, and a push that changes documents or images additionally runs
   `spec:check`, `repo:lint`, the offline link check, the quick diagram check and
-  the tests that read documents. Pushes to `main`, a missing `origin/main`, and
+  the tests that read documents. The whole-repository static checks (formatting,
+  both ESLint passes, types, layers, copies, unused code, spelling and
+  file names) are not part of a fast branch push: they are steps of the push set,
+  which a push to `main`, a missing `origin/main` and
   any changed path outside package `src/**` that is neither a document nor an
   image (configuration, lockfile, hooks, tools, CI) or is test data (the
-  `examples/` corpora) fall back to the push set with a printed reason: every
-  full check except mutation testing, which stays in `pnpm check:full`, and the
-  static checks that the hook has already run. Before any push the working tree and index must match `HEAD` for
+  `examples/` corpora) falls back to, with a printed reason. The push set is every
+  full check except mutation testing, which stays in `pnpm check:full`. Before any
+  push the working tree and index must match `HEAD` for
   tracked files, and no untracked source files may remain in packages; the
   hook stops with their list. Without `origin/main`, commitlint checks the
   latest commit. `pnpm check:full` is required before merge and runs Gitleaks
@@ -139,8 +140,8 @@ More: [how it was built](docs/en/how-it-was-built.md).
 
 ## Documentation
 
-The detailed documents are in Russian. An English summary is in
-[docs/en](docs/en/README.md).
+All documents are written in English. A condensed summary of each full document
+is in [docs/en](docs/en/README.md).
 
 - [Usage and options](docs/guides/usage.md)
 - [Architecture](docs/architecture/architecture.md)

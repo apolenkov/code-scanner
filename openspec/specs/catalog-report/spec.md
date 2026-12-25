@@ -2,246 +2,251 @@
 
 ## Purpose
 
-Спека описывает каталог-отчёт прогона code-scanner: состав файлов-артефактов, расположение, границу отчёта и сводку.
+This spec describes the report catalog of a code-scanner run: the artifact files, their placement, the report boundary and the summary.
 
-Соседние capability той же области: `catalog-report-viewer`, `catalog-report-viewer-labels`.
+Neighboring capabilities in the same area: `catalog-report-viewer`, `catalog-report-viewer-labels`.
 
 ## Requirements
 
-### Requirement: Состав каталога отчёта
+### Requirement: Contents of the report catalog
 
-Прогон MUST записывать в каталог `--out` файлы:
+A run MUST write into the `--out` directory the files:
 
 ```text
-автономный просмотрщик `index.html` (открывается через `file://` без сервера), `findings.json`, `summary.json`, `remediation-plan.md`, `fix-request.md` (переносимый промпт для агента-исправителя — см. spec fix-request), `findings.sarif` (SARIF 2.1.0 для передачи результатов в CI; в поле `message` указывается только маскированный фрагмент) и `findings.db` (снимок SQLite с таблицами `scans`, `files` и `findings`, который можно читать без разбора JSON).
+the self-contained viewer `index.html` (opens over `file://` without a server), `findings.json`, `summary.json`, `remediation-plan.md`, `fix-request.md` (a portable prompt for a fixing agent — see spec fix-request), `findings.sarif` (SARIF 2.1.0 for handing results to CI; the `message` field carries only the masked excerpt) and `findings.db` (a SQLite snapshot with the tables `scans`, `files` and `findings`, readable without parsing JSON).
 ```
 
-По умолчанию `--out` MUST указывать на каталог рядом с целью
-(`<parent>/code-scanner-report-<ts>`). Явный `--out` MUST разрешаться за пределами канонического
-сканируемого дерева. Если путь совпадает с целью или находится внутри неё, scan MUST завершиться
-ошибкой до создания каталога отчёта и недостающих родительских каталогов.
+By default `--out` MUST point at a directory next to the target
+(`<parent>/code-scanner-report-<ts>`). An explicit `--out` MUST resolve outside the canonical
+scanned tree. If the path equals the target or lies inside it, scan MUST fail before creating the
+report directory and any missing parent directories.
 
-#### Scenario: каталог отчёта внутри цели отклоняется до создания
+#### Scenario: a report directory inside the target is rejected before creation
 
-- GIVEN `--out` указывает внутрь сканируемого репозитория
-- WHEN scan
-- THEN scan завершается ошибкой, а каталог отчёта и недостающие родители не создаются.
+- GIVEN `--out` points inside the scanned repository
+- WHEN scan runs
+- THEN scan fails, and neither the report directory nor the missing parents are created.
 
-#### Scenario: путь по умолчанию остаётся рядом с целью
+#### Scenario: the default path stays next to the target
 
-- GIVEN `--out` не указан
-- WHEN scan
-- THEN каталог отчёта создаётся рядом со сканируемым деревом.
+- GIVEN `--out` is not given
+- WHEN scan runs
+- THEN the report directory is created next to the scanned tree.
 
-### Requirement: Проверка символических ссылок каталога отчёта
+### Requirement: Symbolic-link checks of the report directory
 
-Существующие родительские символические ссылки MUST учитываться при проверке границы; неразрешимая
-или циклическая символическая ссылка MUST приводить к отказу до создания каталога. После создания
-каталога scan MUST повторно проверить его фактический канонический путь и завершиться ошибкой до
-discovery и записи отчёта, если путь оказался внутри цели.
+Existing parent symbolic links MUST be considered by the boundary check; an unresolvable
+or cyclic symbolic link MUST cause a refusal before the directory is created. After creating the
+directory scan MUST re-check its actual canonical path and fail before discovery and report
+writing if the path turned out to be inside the target.
 
-#### Scenario: родительская символическая ссылка не обходит границу
+#### Scenario: a parent symbolic link does not bypass the boundary
 
-- GIVEN существующая родительская символическая ссылка в `--out` разрешается внутрь сканируемого репозитория
-- WHEN scan
-- THEN scan завершается ошибкой до создания целевого каталога отчёта.
+- GIVEN an existing parent symbolic link in `--out` resolves inside the scanned repository
+- WHEN scan runs
+- THEN scan fails before creating the target report directory.
 
-#### Scenario: изменившийся путь не используется для записи отчёта
+#### Scenario: a changed path is not used for report writing
 
-- GIVEN существующий предок `--out` после предварительной проверки разрешается внутрь цели
-- WHEN scan повторно проверяет созданный каталог
-- THEN scan завершается ошибкой до discovery и записи файлов отчёта.
+- GIVEN an existing ancestor of `--out` resolves inside the target after the preliminary check
+- WHEN scan re-checks the created directory
+- THEN scan fails before discovery and writing the report files.
 
-### Requirement: Нормализация URI артефакта в SARIF
+### Requirement: Artifact URI normalization in SARIF
 
-URI артефакта в `findings.sarif` MUST нормализовать платформенные разделители пути и MUST
-отбрасывать сегменты `.`/`..` перед percent-encoding. На POSIX обратная косая черта MUST
-сохраняться как символ имени файла, закодированный `%5C`, а не разделитель. Регион находки MUST
-публиковаться только для правдоподобного диапазона 1-based (`startLine >= 1`, `endLine >=
-startLine`); для неправдоподобного или отсутствующего span поле `region` MUST отсутствовать, а не
-содержать выдуманные числа.
+The artifact URI in `findings.sarif` MUST normalize platform path separators and MUST
+drop `.`/`..` segments before percent-encoding. On POSIX a backslash MUST be
+kept as a file-name character, encoded as `%5C`, not as a separator. A finding region MUST
+be published only for a plausible 1-based range (`startLine >= 1`, `endLine >=
+startLine`); for an implausible or missing span the `region` field MUST be absent rather than
+carry invented numbers.
 
-#### Scenario: путь с обратным разделителем и обходом не попадает в SARIF
+#### Scenario: a path with a back separator and traversal does not enter SARIF
 
-- GIVEN находка в файле с путём, содержащим платформенный разделитель или сегмент `..`
-- WHEN записывается `findings.sarif`
-- THEN URI артефакта нормализован: сегменты разделены `/`, сегментов
-  `.`/`..` нет, а регион публикуется только для правдоподобного диапазона.
+- GIVEN a finding in a file whose path contains a platform separator or a `..` segment
+- WHEN `findings.sarif` is written
+- THEN the artifact URI is normalized: segments are joined with `/`, there are no
+  `.`/`..` segments, and the region is published only for a plausible range.
 
-#### Scenario: обратная косая черта сохраняет POSIX-имя
+#### Scenario: a backslash keeps the POSIX name
 
-- GIVEN на POSIX находка в отслеживаемом файле src/a\b.ts
-- WHEN записывается findings.sarif
-- THEN URI src/a%5Cb.ts разрешается в тот же файл, что исходный путь.
+- GIVEN on POSIX a finding in the tracked file src/a\b.ts
+- WHEN findings.sarif is written
+- THEN the URI src/a%5Cb.ts resolves to the same file as the original path.
 
-### Requirement: Новые данные в переносимых выгрузках
+### Requirement: New data in portable exports
 
-`findings.db` отчёта MUST нести схему истории v12 с решениями отбора `pi` (для новых отчётов —
-только `full-mode`) и данными находок; таблица оценок `laya_assessments` в отчётах новых сканов
-пуста; при повторной выгрузке старого скана строки оценок из его истории переносятся в
-`findings.db` как данные прежних версий, а в `findings.json` поле `layaAssessments` не пишется.
+The run's `findings.db` MUST carry the history schema v12 with `pi` selection decisions (for new
+reports — only `full-mode`) and finding data; the assessment table `laya_assessments` is empty in
+new scans' reports; when re-exporting an old scan, its history's assessment rows are carried into
+`findings.db` as data of previous versions, and the `layaAssessments` field is not written to
+`findings.json`.
 
-#### Scenario: повторная выгрузка старого скана сохраняет прежние оценки только в базе
+#### Scenario: re-exporting an old scan keeps its old assessments in the database only
 
-- GIVEN в истории есть скан с оценками прежних версий
-- WHEN его отчёт выгружается повторно из дашборда
-- THEN `findings.db` выгрузки имеет схему v12 и несёт строки `laya_assessments`, а в
-  `findings.json` поля `layaAssessments` нет.
+- GIVEN the history has a scan with assessments of previous versions
+- WHEN its report is re-exported from the dashboard
+- THEN the export's `findings.db` has schema v12 and carries `laya_assessments` rows, while
+  `findings.json` has no `layaAssessments` field.
 
-### Requirement: Новые поля SARIF и коды причин
+### Requirement: New SARIF fields and reason codes
 
-`findings.sarif` MUST включать новые данные в properties: вид находки (включая
-`personal-data`/`corporate-sensitive`) и безопасные коды причин — поле `message` по-прежнему
-содержит только маскированный фрагмент. Выгрузки MUST NOT содержать сырых промптов, текста файлов
-и свободного текста ответов модели.
+`findings.sarif` MUST include the new data in properties: the finding kind (including
+`personal-data`/`corporate-sensitive`) and safe reason codes — the `message` field still
+carries only the masked excerpt. Exports MUST NOT contain raw prompts, file text or free text of
+model answers.
 
-#### Scenario: sarif и db несут новые поля
+#### Scenario: sarif and db carry the new fields
 
-- GIVEN прогон `pi`
-- WHEN читаются `findings.db` и `findings.sarif`
-- THEN `findings.db` содержит схему v12 и находки, а `findings.sarif`
-  несёт вид и коды причин в properties с маскированным `message`.
+- GIVEN a `pi` run
+- WHEN `findings.db` and `findings.sarif` are read
+- THEN `findings.db` contains schema v12 and the findings, and `findings.sarif`
+  carries the kind and reason codes in properties with a masked `message`.
 
-### Requirement: Безопасное встраивание JSON в index.html
+### Requirement: Safe JSON embedding in index.html
 
-Встроенный в `index.html` JSON MUST экранировать каждый `<` как `<`,
-а также U+2028 и U+2029, чтобы путь или фрагмент вроде `<!--<script>` не
-ломал разбор страницы; смысл JSON при этом не меняется.
+The JSON embedded in `index.html` MUST escape every `<` as `<`,
+plus U+2028 and U+2029, so a path or excerpt like `<!--<script>` does not
+break page parsing; the JSON meaning does not change.
 
-#### Scenario: путь с `<!--<script>`
+#### Scenario: a path with `<!--<script>`
 
-- GIVEN отслеживаемый файл `a<!--<script>b.cfg` с находкой
-- WHEN формируется `index.html`
-- THEN внутри скрипта нет символа `<`, а данные читаются с исходным путём.
+- GIVEN a tracked file `a<!--<script>b.cfg` with a finding
+- WHEN `index.html` is built
+- THEN there is no `<` character inside the script, and the data reads back with the original path.
 
-### Requirement: Машинный формат `findings.json` версии 2
+### Requirement: Machine format `findings.json` version 2
 
-`findings.json` MUST быть стабильно сериализуемым (детерминированный порядок полей и сортировка),
-читаемым viewer-ом и внешними инструментами; версия схемы обязательна (`schemaVersion`). Новые
-прогоны MUST писать `schemaVersion: 2` — включая виды `personal-data`/`corporate-sensitive`, поле
-`piReviews` и покрытие `pi` по состояниям отбора. Чтение документов `schemaVersion: 1` удалено
-решением ADR 0001; поддерживается только версия 2.
+`findings.json` MUST be stably serializable (deterministic field order and sorting), readable by
+the viewer and by external tools; the schema version is required (`schemaVersion`). New
+runs MUST write `schemaVersion: 2` — including the `personal-data`/`corporate-sensitive` kinds, the
+`piReviews` field and `pi` coverage by selection states. Reading `schemaVersion: 1` documents was
+removed by decision ADR 0001; only version 2 is supported.
 
-#### Scenario: детерминизм
+#### Scenario: determinism
 
-- GIVEN два прогона на одних mocked-входных
-- WHEN сравнение findings.json
-- THEN файлы побайтово идентичны.
+- GIVEN two runs over the same mocked inputs
+- WHEN findings.json is compared
+- THEN the files are byte-identical.
 
-#### Scenario: не-ASCII ключи не зависят от коллации
+#### Scenario: non-ASCII keys do not depend on collation
 
-- GIVEN объект с ключами `a`, `z`, `ä`
-- WHEN стабильная сериализация
-- THEN порядок — `a`, `z`, `ä` (code-unit), независимо от локали хоста.
+- GIVEN an object with the keys `a`, `z`, `ä`
+- WHEN stable serialization runs
+- THEN the order is `a`, `z`, `ä` (code-unit), regardless of the host locale.
 
-### Requirement: Сериализация undefined и функций в JSON
+### Requirement: Serializing undefined and functions to JSON
 
-Сериализация самого значения `undefined`, функции или символа (не свойства объекта) MUST
-записывать `null`, а не литерал `undefined`: иначе документ перестаёт разбираться как JSON.
+Serializing the bare value `undefined`, a function or a symbol (not an object property) MUST
+write `null` rather than the literal `undefined`: otherwise the document stops parsing as JSON.
 
-#### Scenario: undefined, функция и символ пишутся как null
+#### Scenario: undefined, a function and a symbol are written as null
 
-- WHEN `stableStringify` получает само значение `undefined`, функцию или символ
-- THEN результат — `null` с переводом строки; свойство объекта с `undefined` в документ не
-  попадает.
+- WHEN `stableStringify` receives the bare value `undefined`, a function or a symbol
+- THEN the result is `null` with a trailing newline; an object property with `undefined` does not
+  enter the document.
 
-### Requirement: Содержимое сводки `summary.json`
+### Requirement: Contents of the summary `summary.json`
 
-Файл MUST содержать цель и время прогона, количество файлов по статусам, виды и уровни важности
-находок, покрытие и ошибки по каждому потоку, использование токенов `pi`, версии детекторов, хэш
-конфигурации, длительность, признак `reveal`, фактический режим фрагментов `excerptMode` и причину
-завершения. `excerptMode` MUST быть `masked`, `revealed` или `not-stored`; `reveal` описывает
-настройку прогона и MUST сохраняться как факт, даже если фрагменты не были сохранены в переносимом
-отчёте.
+The file MUST contain the target and run time, file counts by status, finding kinds and severity
+levels, coverage and errors per stream, `pi` token usage, detector versions, the configuration
+hash, duration, the `reveal` flag, the actual excerpt mode `excerptMode` and the completion reason.
+`excerptMode` MUST be `masked`, `revealed` or `not-stored`; `reveal` describes the run setting and
+MUST be kept as a fact even if excerpts were not stored in the portable report.
 
-#### Scenario: переносимый отчёт раскрывающего прогона
+#### Scenario: portable report of a revealing run
 
-- GIVEN прогон с `--reveal`, выгруженный из центральной истории
-- WHEN переносимый отчёт заменяет несохранённые фрагменты на `…`
-- THEN `summary.json` сохраняет `reveal: true`, указывает
-  `excerptMode: "not-stored"`, а просмотрщик скрывает заглушки и объясняет,
-  что фрагменты не записаны.
+- GIVEN a run with `--reveal` exported from the central history
+- WHEN the portable report replaces unsaved excerpts with `…`
+- THEN `summary.json` keeps `reveal: true`, reports
+  `excerptMode: "not-stored"`, and the viewer hides the placeholders and explains
+  that the excerpts were not written.
 
-### Requirement: Сводка pi: режим и счётчики путей
+### Requirement: Pi summary: mode and path counters
 
-Для потока `pi` сводка MUST содержать `piMode` (всегда `full`; поле сохранено для читателей
-формата v2) и счётчики путей: eligible, selected, checked, not-selected, error, технически
-пропущенные — а также число раздельных вызовов `pi` по SHA-группам. Счётчик `not-selected` MUST
-равняться числу путей с состоянием `not-selected`; текущая версия такое состояние не назначает, и
-в новых прогонах счётчик равен нулю. Поле `timings` содержит `totalWallMs` и `piCallMs`; ключа
-`layaCallMs` нет.
+For the `pi` stream the summary MUST contain `piMode` (always `full`; kept for v2 readers) and
+path counters: eligible, selected, checked, not-selected, error, technical skips — plus the number
+of separate `pi` calls across SHA groups. The `not-selected` counter MUST equal the number of paths in
+the `not-selected` state; the current version never assigns it, so in new runs it is zero.
+`timings` holds `totalWallMs` and `piCallMs`; there is no `layaCallMs` key.
 
-#### Scenario: сводка прогона pi
+#### Scenario: summary of a pi run
 
-- GIVEN прогон: 26 подходящих путей, вызовов `pi` — 25 по SHA-группам (одна
-  пара идентичных файлов), один путь получил технический пропуск
-- WHEN читается `summary.json`
+- GIVEN a run: 26 eligible paths, 25 `pi` calls across SHA groups (one
+  pair of identical files), one path got a technical skip
+- WHEN `summary.json` is read
 - THEN `piMode:"full"`, eligible=26, selected=26, checked=25, not-selected=0,
-  error=0, technical-skipped=1 и число вызовов 25 согласованы с
-  `findings.json`; ключа `layaCallMs` нет.
+  error=0, technical-skipped=1 and the call count 25 are consistent with
+  `findings.json`; there is no `layaCallMs` key.
 
-### Requirement: Сверка счётчиков pi при записи отчёта
+### Requirement: Reconciling pi counters when writing the report
 
-Перед записью отчёта CLI `scan` MUST сверять счётчики покрытия `pi` с состояниями путей в
-`findings.json`. `eligible` MUST равняться числу путей с состоянием `pi` без причины
-`file-excluded`; `selected`, `checked`, `error` и технически пропущенные MUST считаться только
-среди этих путей; число вызовов MUST равняться `usage.piCalls` и не превышать `selected`. Путь с
-причиной `file-excluded` MUST иметь состояние `technical-skip` и не иметь причины отбора.
+Before writing the report the CLI `scan` MUST reconcile the `pi` coverage counters with path states
+in `findings.json`. `eligible` MUST equal the number of paths with a `pi` state without reason
+`file-excluded`; `selected`, `checked`, `error` and technical skips MUST be counted only among
+those paths; the call count MUST equal `usage.piCalls` and not exceed `selected`. A path with
+reason `file-excluded` MUST have state `technical-skip` and no selection reason.
 
-#### Scenario: summary полнота
+#### Scenario: summary completeness
 
-- GIVEN прогон над тестовым набором файлов
-- WHEN читается `summary.json`
-- THEN все перечисленные поля присутствуют и согласованы с `findings.json`.
+- GIVEN a run over the test file set
+- WHEN `summary.json` is read
+- THEN all listed fields are present and consistent with `findings.json`.
 
-#### Scenario: прогон с исключёнными файлами записывает отчёт
+#### Scenario: a run with excluded files writes the report
 
-- GIVEN CLI `scan` с потоком `pi` над репозиторием из текстового файла,
-  бинарного файла и символической ссылки
-- WHEN записывается отчёт
-- THEN прогон завершается статусом `completed`, `summary.json` содержит
+- GIVEN CLI `scan` with the `pi` stream over a repository of a text file,
+  a binary file and a symbolic link
+- WHEN the report is written
+- THEN the run finishes with status `completed`, `summary.json` contains
   eligible=1, selected=1, checked=1, not-selected=0, technical-skipped=0,
-  а оба исключённых файла в `findings.json` несут `technical-skip` с
-  причиной `file-excluded`.
+  and both excluded files in `findings.json` carry `technical-skip` with
+  reason `file-excluded`.
 
-### Requirement: Ошибка расхождения счётчиков покрытия
+### Requirement: Coverage counter mismatch error
 
-Расхождение MUST завершать запись отчёта ошибкой `scan: Pi report metadata is inconsistent`, а
-история прогона получает статус `failed`; путь, исключённый на этапе чтения, сам по себе MUST NOT
-приводить к этой ошибке. Выгрузка отчёта из истории MUST применять то же правило сверки (спека
+A mismatch MUST end report writing with the error `scan: Pi report metadata is inconsistent`, and
+the run history gets status `failed`; a path excluded at the read stage MUST NOT by itself cause
+this error. Exporting a report from history MUST apply the same reconciliation rule (spec
 dashboard-history-coverage).
 
-#### Scenario: расхождение счётчиков останавливает запись
+#### Scenario: a counter mismatch stops writing
 
-- GIVEN итог прогона с включённым `pi`, где `checked` в сводке не
-  равен числу путей `checked` в `findings.json`
-- WHEN CLI `scan` записывает отчёт
-- THEN запись завершается ошибкой
-  `scan: Pi report metadata is inconsistent`, а история прогона получает
-  статус `failed`.
+- GIVEN a run result with `pi` on, where `checked` in the summary is not
+  equal to the number of `checked` paths in `findings.json`
+- WHEN CLI `scan` writes the report
+- THEN writing fails with
+  `scan: Pi report metadata is inconsistent`, and the run history gets status
+  `failed`.
 
-### Requirement: Невалидный порог старого отчёта
+### Requirement: Invalid threshold of an old report
 
-Каталог MUST сохранять работоспособность при чтении старого отчёта `triage` без корректного порога. Только конечное число в диапазоне 0–1 MUST отображаться с двумя десятичными знаками; остальные значения MUST отображаться как `Triage threshold: unknown`.
+The catalog MUST stay functional when reading an old `triage` report without a valid threshold.
+Only a finite number in the range 0–1 MUST be shown with two decimal places; other values MUST be
+shown as `Triage threshold: unknown`.
 
-#### Scenario: проверка регрессии
+#### Scenario: regression check
 
-- GIVEN старый отчёт с отсутствующим, строковым или недопустимым числовым порогом
-- WHEN отображается сводка каталога
-- THEN видны счётчики и неизвестный порог, рендер не завершается ошибкой.
+- GIVEN an old report with a missing, string or invalid numeric threshold
+- WHEN the catalog summary is displayed
+- THEN the counters and an unknown threshold are visible, rendering does not fail.
 
-### Requirement: Строки покрытия только у выбранных движков
+### Requirement: Coverage lines only for chosen engines
 
-Сводка каталога просмотрщика и дашборда MUST показывать строку покрытия только для движка, который прогон выбрал или по которому есть покрытие. Для движка без выбора и без покрытия строки MUST NOT быть: слова "not selected" в списке покрытия не показываются. Движок, выбранный прогоном без записанного покрытия, MUST показываться со словами "no coverage recorded". Если ни один движок не выбран и покрытия нет, список MUST NOT выводиться.
+The viewer and dashboard catalog summary MUST show a coverage line only for an engine the run
+chose or has coverage for. An engine that was neither chosen nor has coverage MUST NOT have a line: the
+words "not selected" do not appear in the coverage list. An engine chosen by a run without
+recorded coverage MUST be shown with the words "no coverage recorded". If no engine was chosen and
+there is no coverage, the list MUST NOT be rendered.
 
-#### Scenario: локальный отчет показывает только OSS
+#### Scenario: the local report shows only OSS
 
-- GIVEN отчет прогона потока `oss` с покрытием "26 checked"
-- WHEN открыта сводка каталога
-- THEN в списке "Coverage by engine" одна строка OSS, строк `Anonymization gateway` и `Pi` нет.
+- GIVEN a report of the `oss` stream run with coverage "26 checked"
+- WHEN the catalog summary is open
+- THEN the "Coverage by engine" list has one OSS line and no `Anonymization gateway` or `Pi` lines.
 
-#### Scenario: выбранный движок без покрытия остается видимым
+#### Scenario: a chosen engine without coverage stays visible
 
-- GIVEN прогон выбрал `oss` и `agw`, покрытие есть только у `oss`
-- WHEN открыта сводка каталога
-- THEN у `agw` стоит "no coverage recorded", а строки `Pi` нет.
+- GIVEN the run chose `oss` and `agw`, and only `oss` has coverage
+- WHEN the catalog summary is open
+- THEN `agw` shows "no coverage recorded" and there is no `Pi` line.

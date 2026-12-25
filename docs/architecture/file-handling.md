@@ -1,42 +1,108 @@
-# Пропуски, архивы и кэш
+# Skips, archives and cache
 
-Часть [архитектуры](architecture.md): как обрабатываются файлы и результаты.
+Part of the [architecture](architecture.md): how files and results are handled.
 
-## Пропуска и псевдо-группы
+## Skips and pseudo-groups
 
-`size`/`binary`/`encoding` → псевдо-группы (пустые text/sha256) — доходят
-только до детекторов со `scansSkipped:true` (Gitleaks отдельно проверяет
-отслеживаемые файлы). `symlink`/`submodule`/`missing` —
-skipped-вердикты; `untracked` отсутствуют в результатах. `ENOENT` (sparse checkout, удалён между stat и read) →
-`skipped(missing)`, классификация по syscall-коду.
+`size`/`binary`/`encoding` → pseudo-groups (empty text/sha256) — they reach
+only detectors with `scansSkipped:true` (Gitleaks checks tracked files
+separately). `symlink`/`submodule`/`missing` — skipped verdicts; `untracked`
+never appear in results. `ENOENT` (sparse checkout, deleted between stat and
+read) → `skipped(missing)`, classified by syscall code.
 
-## Граница проверки бинарных файлов и архивов
+## The binary-file and archive check boundary
 
-Поток `oss` отдаёт gitleaks все tracked-файлы, в том числе бинарные, и запускает его с `--max-archive-depth 2`.
+The `oss` stream hands gitleaks every tracked file, binaries included, and
+runs it with `--max-archive-depth 2`.
 
-- Проверяется при вложенности до 2: zip, tar, tar.gz, tar.bz2, tar.xz, 7z, одиночные gz/bz2/xz. Архив узнается по расширению в любом месте имени (`pack.zipx`, `backup.zip.bak`), как это делает gitleaks. Обычный текст под таким именем (`app.browser.js`, `build.target.json`) тоже читается: рядом с копией под своим именем лежит вторая, имя которой на архив не похоже.
-- Проверяется после переименования копии: `.docx`, `.xlsx`, `.pptx`, `.odt`, `.jar`, `.war`, `.whl`, `.nupkg` (как zip), `.tgz` (как tar.gz), а также `.bin`, `.pdb`, `.gltf`, `.svg` размером до 1 МиБ. Меняется только имя приватной копии, находка возвращается к tracked-пути. Оговорка: файлы с сигнатурой типа `application` (PE/ELF/zip/gzip и подобные, в том числе любой настоящий `.dll`) gitleaks по-прежнему пропускает независимо от имени; переименование помогает только файлам без такой сигнатуры.
-- Не проверяется: `.pdf`, `.exe`, `.dll`, шрифты (`.woff`, `.woff2`, `.ttf`), растровые картинки (`.png`, `.jpg`, `.gif`: расширение входит в allowlist gitleaks, а копия под другим именем не создаётся; `.svg` проверяется после переименования, см. выше); `.rar` (gitleaks 8.30.1 его не заявляет, мы не проверяли); архивы глубже 2; неархивные файлы больше 1 МиБ с расширением из allowlist gitleaks; другие zip-контейнеры без переименования (`.apk`, `.ear`, `.ods`, `.odp` и подобные); повреждённый или зашифрованный docx/jar (не zip) молча пропускается; содержимое с неразрешённым расширением внутри архива.
-- Предел и остаточный риск: запуск с распаковкой идёт под `ulimit -f` — в `sh` на Linux (busybox ash, dash) это 96 МиБ на записываемый файл (замер 11.10.2026), в `sh` macOS (bash 3.2) 192 МиБ; gitleaks обрабатывает до 40 файлов одновременно; оценка — до 40 × N для одновременно живых временных копий вложенных архивов (около 3,75 ГиБ при 96 МиБ и 7,5 ГиБ при 192 МиБ); сверх этого место под staging исходников, отчёт и служебные файлы; общий размер приватного каталога этим лимитом не ограничен. Проверено в контейнерах Linux arm64 (alpine с busybox ash и bookworm-slim с dash; alpine также под эмуляцией amd64): тесты архивов, корпус `recall-v1`, обёртка `ulimit -f`; не проверены нативный x86_64 и хосты со старым ядром и своим профилем seccomp (`docs/development/scale-smoke.md`).
-- Номер строки у находки внутри архива относится к файлу внутри архива, а не к самому архиву; имя записи внутри архива до отчёта не доходит (в `Finding` нет поля под него), в отчёте виден только путь архива.
-- Если первый запуск с распаковкой не уложился в 60 с (у gitleaks нет предела на распакованный объём, возможна «бомба») или упал, поток повторяется без распаковки архивов, а в отчёте появляется диагностика `oss-gitleaks-incomplete`, а архивные файлы получают ошибку с этим кодом (код выхода `3`). Такая же диагностика появляется, если встретился архив глубже 2 (внешний архив получает ошибку с этим кодом, код выхода `3`) или gitleaks записал в лог ошибку (уровень ERR), например вложенный архив крупнее лимита размера файла: ошибку `oss-gitleaks-incomplete` (и код выхода `3`) получает файл, который называет строка, а если путь не сопоставить — все архивы прогона; остальные файлы её не получают. Подробности — в SECURITY.md, раздел о распаковке архивов.
+- Checked at nesting up to 2: zip, tar, tar.gz, tar.bz2, tar.xz, 7z, single
+  gz/bz2/xz. An archive is recognized by extension anywhere in the name
+  (`pack.zipx`, `backup.zip.bak`), the way gitleaks does it. Ordinary text
+  under such a name (`app.browser.js`, `build.target.json`) is still read:
+  next to the copy under its own name sits a second copy whose name does not
+  look like an archive.
+- Checked after renaming the copy: `.docx`, `.xlsx`, `.pptx`, `.odt`, `.jar`,
+  `.war`, `.whl`, `.nupkg` (as zip), `.tgz` (as tar.gz), plus `.bin`, `.pdb`,
+  `.gltf`, `.svg` up to 1 MiB. Only the private copy's name changes; the
+  finding maps back to the tracked path. Caveat: files with an
+  `application`-type signature (PE/ELF/zip/gzip and the like, including any
+  real `.dll`) are still skipped by gitleaks regardless of name; renaming
+  helps only files without such a signature.
+- Not checked: `.pdf`, `.exe`, `.dll`, fonts (`.woff`, `.woff2`, `.ttf`),
+  raster images (`.png`, `.jpg`, `.gif`: the extension is on the gitleaks
+  allowlist and no copy under another name is made; `.svg` is checked after
+  renaming, see above); `.rar` (gitleaks 8.30.1 does not claim it, we have
+  not tested it); archives deeper than 2; non-archive files over 1 MiB with a
+  gitleaks-allowlist extension; other zip containers without renaming
+  (`.apk`, `.ear`, `.ods`, `.odp` and the like); a damaged or encrypted
+  docx/jar (not a zip) is silently skipped; contents with a disallowed
+  extension inside an archive.
+- Limit and residual risk: the unpacking run goes under `ulimit -f` — in
+  `sh` on Linux (busybox ash, dash) that is 96 MiB per written file (measured
+  11.10.2026), in macOS `sh` (bash 3.2) 192 MiB; gitleaks handles up to 40
+  files at once; the estimate is up to 40 × N of disk space for live
+  temporary copies of nested archives at the same time (about 3.75 GiB at 96
+  MiB and 7.5 GiB at 192 MiB); on top of that, extra disk space is needed for
+  source staging, the report and service files; the private directory's total
+  size is not bounded by this limit.
+  Verified in Linux arm64 containers (alpine with busybox ash and
+  bookworm-slim with dash; alpine also under amd64 emulation): archive tests,
+  the `recall-v1` corpus, the `ulimit -f` wrapper; native x86_64 and hosts
+  with an old kernel and their own seccomp profile are untested
+  (`docs/development/scale-smoke.md`).
+- The line number of a finding inside an archive refers to the file inside
+  the archive, not the archive itself; the entry name inside the archive
+  never reaches the report (`Finding` has no field for it), the report shows
+  only the archive path.
+- If the first unpacking run does not finish within 60 s (gitleaks has no cap
+  on unpacked volume, a "bomb" is possible) or crashes, the stream retries
+  without archive unpacking, the report gains an `oss-gitleaks-incomplete`
+  diagnostic, and archive files get an error with that code (exit code `3`).
+  The same diagnostic appears when an archive deeper than 2 is met (the outer
+  archive gets an error with that code, exit code `3`) or gitleaks logs an
+  error (ERR level), e.g. a nested archive larger than the file-size limit:
+  the `oss-gitleaks-incomplete` error (and exit code `3`) goes to the file
+  the log line names, and if the path cannot be matched — to all archives of
+  the run; other files do not get it. Details in SECURITY.md, the archive
+  unpacking section.
 
-Приватная копия строится так, что рядом с деревом файлов лежит каталог `unpack` (`0700`): он служит `TMPDIR` для gitleaks, поэтому распакованное удаляется вместе со всем каталогом скана, даже если процесс убит; сам `TMPDIR` объём не ограничивает. Размер каждого файла, записываемого gitleaks, ограничивает `ulimit -f` на запуске с распаковкой (`/bin/sh -c 'ulimit -f 196608 && exec "$@"'`, 96 или 192 МиБ на файл: блок 512 байт в dash, busybox ash и bash в режиме POSIX, 1024 байта в bash 3.2): вложенный архив gitleaks копирует в `TMPDIR` целиком и удаляет сразу после обработки, а запись сверх предела падает с EFBIG, gitleaks пишет строку уровня ERR `could not copy archive file`, пропускает архив и завершается с кодом 0 без сигнала. Сканер fail-safe: любая строка ERR в логе (проверено на gitleaks 8.30.1) даёт ошибку `oss-gitleaks-incomplete` названному файлу, а если путь не сопоставить — всем архивам прогона; WRN-строки про глубину — свою отдельную диагностику и ошибку внешнего архива. Gitleaks обрабатывает до 40 файлов одновременно, по одной временной копии вложенного архива до лимита на файл, то есть до 40 × 96..192 МиБ (около 3,75..7,5 ГиБ). Сверх этого место под staging исходников, отчёт и служебные файлы; общий размер приватного каталога этим лимитом не ограничен. Подробности и остаточный риск — в SECURITY.md. Путь находки внутри архива (`a.zip!mid.zip!deep/p`) сопоставляется с первым префиксом до `!`, который есть среди файлов копии; остаток хранится как условное примечание «внутри архива» на уровне адаптера и в `Finding` не попадает (поля под него в контракте нет).
+The private copy is built so that an `unpack` directory (`0700`) sits next to
+the file tree: it serves as `TMPDIR` for gitleaks, so unpacked data is deleted
+with the whole scan directory even if the process is killed; `TMPDIR` itself
+does not bound volume. `ulimit -f` bounds each file gitleaks writes during an
+unpacking run (`/bin/sh -c 'ulimit -f 196608 && exec "$@"'`, 96 or 192 MiB per
+file: a 512-byte block in dash, busybox ash and POSIX-mode bash, 1024 bytes in
+bash 3.2): gitleaks copies a nested archive into `TMPDIR` in full and deletes
+it right after processing, a write past the limit fails with EFBIG, gitleaks
+writes an ERR-level line `could not copy archive file`, skips the archive, and
+exits with code 0 without a signal. The scanner is fail-safe: any ERR line in
+the log (verified on gitleaks 8.30.1) gives the named file an
+`oss-gitleaks-incomplete` error, and if the path cannot be matched — every
+archive of the run; WRN lines about depth get their own separate diagnostic
+and an outer-archive error. Gitleaks handles up to 40 files at once, one
+temporary copy of a nested archive up to the per-file limit, so up to
+40 × 96..192 MiB (about 3.75..7.5 GiB). On top of that, extra disk space is
+needed for source staging, the report and service files; the private
+directory's total size is not bounded by this limit. Details and residual risk — in SECURITY.md. A
+finding path inside an archive (`a.zip!mid.zip!deep/p`) is matched to the
+first prefix before a `!` that exists among the copy's files; the remainder is
+kept as a nominal "inside archive" note at the adapter level and does not
+reach `Finding` (the contract has no field for it).
 
-## Кэш и детерминизм
+## Cache and determinism
 
-Ключ = sha256(content) + detectorVersion + configHash. У детектора, результат
-которого зависит и от имен (`oss` с gitleaks: часть имен он не читает), в ключ
-входят пути одинаковых файлов, поэтому копия или переименование проверяются
-заново. Кэш хранит
-**нормализованные замаскированные** находки; hit перевыводит paths/id по
-дедуп-группе текущего прогона. `reveal` или `cache.enabled:false` →
-null-store внутри `runScan` (проводку нельзя забыть). Ошибки пакетных
-flush не прерывают скан; ошибка финального flush даёт безопасный код,
-если не было более ранней основной ошибки.
-Пакетный путь (`batching`) пишет и читает кэш под тем же ключом и по
-тому же правилу: поток без переиспользуемого результата (Pi без пинов
-провенанса) не консультирует и не заполняет стор, поэтому второй прогон
-пакует заново.
-Порядок findings/files детерминирован порядковым сравнением строк;
-id — sha256-16 от (path, kind, line, detector).
+Key = sha256(content) + detectorVersion + configHash. For a detector whose
+result also depends on names (`oss` with gitleaks: it does not read some of
+the names), the paths of identical files are part of the key, so a copy or a
+rename is re-checked. The cache stores **normalized masked** findings; a hit
+re-derives paths/id from the current run's dedup group. `reveal` or
+`cache.enabled:false` → a null-store inside `runScan` (the wiring cannot be
+forgotten). Batched-flush errors do not interrupt the scan; a final-flush
+error yields a fail-safe exit code unless an earlier primary error occurred.
+The batched path (`batching`) writes and reads the cache under the same key
+and by the same rule: a stream without a reusable result (Pi without
+provenance pins) neither consults nor fills the store, so a second run
+re-packs.
+
+The order of findings/files is deterministic by ordinal string comparison;
+id is sha256-16 of (path, kind, line, detector).

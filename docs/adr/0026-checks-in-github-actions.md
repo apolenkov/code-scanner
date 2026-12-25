@@ -1,42 +1,51 @@
-# 0026. Проверки в GitHub Actions
+# 0026. Checks in GitHub Actions
 
-- Статус: принято
-- Дата: 2026-11-22
-- Заменено: —
+- Status: accepted
+- Date: 2026-11-22
+- Superseded: —
 
-## Контекст
+## Context
 
-Основные проверки выполняются локально в хуках. Для ревью полезен и прогон на
-чистой машине, результат которого виден в GitHub.
+The main checks run locally in hooks. A run on a clean machine whose result
+shows in GitHub is useful for review too.
 
-## Решение
+## Decision
 
-Workflow GitHub Actions запускаются только вручную (`workflow_dispatch`):
-`ci.yml`, `mutation.yml`, `codeql.yml`, `scorecard.yml` и `release-sign.yml`. На
-pull request, push и по расписанию проверки не идут. Действия закреплены по
-полному SHA; это и ручной запуск проверяет тест `tools/repository/workflows.test.ts`.
+The GitHub Actions workflows run only manually (`workflow_dispatch`):
+`ci.yml`, `mutation.yml`, `codeql.yml`, `scorecard.yml` and `release-sign.yml`.
+No checks run on pull request, push or a schedule. Actions are pinned by full
+SHA; the test `tools/repository/workflows.test.ts` verifies both this and the
+manual launches.
 
-Уточнение от 25.12.2026: владелец разрешил недельный запуск `codeql.yml` и
-`scorecard.yml` — раз в неделю сам запускается только поиск ошибок и
-уязвимостей. Остальные workflow идут только вручную.
+A clarification of 2026-12-25: the owner allowed a weekly run of `codeql.yml` and
+`scorecard.yml` — once a week only the bug and vulnerability scan starts on its
+own. The other workflows still run only manually.
 
-`.github/workflows/ci.yml` на `ubuntu-latest` проверяет Gitleaks дерево коммита и
-всю историю (полный checkout), выполняет `pnpm audit --audit-level high`,
-`format`, `lint`, `ls-lint`, `spell`, `typecheck`, `layers`, `copies`, `spec:check`,
-`repo:lint`, `docs:links`, `build`, smoke собранного CLI и `test:ci` с
-обязательным Gitleaks. Gitleaks и Lychee ставятся из релизов с проверкой
-SHA-256. Мутационные тесты ядра вынесены в `.github/workflows/mutation.yml`.
+`.github/workflows/ci.yml` on `ubuntu-latest` scans the commit tree and the
+whole history (full checkout) with Gitleaks, runs `pnpm audit --audit-level
+high`, `format`, `lint`, `ls-lint`, `spell`, `typecheck`, `layers`, `copies`,
+`spec:check`, `repo:lint`, `docs:links`, `build`, a smoke of the built CLI and
+`test:ci` with Gitleaks required. Gitleaks and Lychee are installed from
+releases with SHA-256 verification. The core's mutation tests moved to
+`.github/workflows/mutation.yml`.
 
-При отправке pre-push сначала выполняет статические проверки всего репозитория по
-именам скриптов из `standards/checks.json`, в том числе полный ESLint и типы.
-Прежде отправка укладывалась в минуту и полный ESLint пропускала; общий стандарт
-кода требует его в хуке, поэтому предел снят. При откате и отправке в `main`
-затем параллельно идут остальные шаги `pnpm check:full`, кроме mutation: она
-длится около трёх минут и остаётся в ручном `pnpm check:full`, обязательном перед
-слиянием.
+On push, pre-push runs only `pnpm check:push`. A normal branch push is fast by
+design: it checks the touched parts — the new commits (Gitleaks over
+`origin/main..HEAD` and commitlint), the `tools/repository` gates, on a document
+or image edit the light document checks, on a package edit `typecheck:changed`,
+`typecheck:tools` and `layers`, the linter over the changed files, and the tests
+of the touched packages with their dependents. A push to `main` or a fallback
+reason (no comparison base, a failed Git read, a changed path outside a package
+`src`) runs every `check:full` step but mutation. Only in the full set therefore
+stay: `standards:verify`, `ls-lint`, `format`, `spell`, `copies`, `unused`, the
+full `typecheck` and `lint`, `audit:dependencies`, `secrets:full`, the build
+with its consumers (`cli:smoke`, `test:ci`), `docs:diagrams`,
+`docs:lychee-online` and scale-smoke — they run before merge and on `main`, not
+on every branch push. Mutation takes about three minutes and stays only in the
+manual `pnpm check:full`, required before merge.
 
-## Последствия
+## Consequences
 
-PR не получает статус проверок сам: полный набор перед слиянием запускает тот,
-кто готовит изменение, а `ci.yml` — по необходимости. Релизный архив собирается
-локально.
+A PR gets no check status on its own: whoever prepares the change runs the
+full set before merge, and `ci.yml` as needed. The release archive is built
+locally.

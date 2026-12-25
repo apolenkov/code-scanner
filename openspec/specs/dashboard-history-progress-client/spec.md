@@ -2,122 +2,124 @@
 
 ## Purpose
 
-Спека описывает жизненный цикл прогресса и заданий на клиенте: объявления, владение событиями, остановку и итог скана. Выделена из `dashboard-history`; общие требования области — там.
+This spec covers the client-side lifecycle of progress and jobs: announcements,
+event ownership, stopping, and the scan outcome. Split out of `dashboard-history`;
+the shared rules for this area live there.
 
 ## Requirements
 
-### Requirement: Live-область живёт дольше ленты
+### Requirement: The live area outlives the feed
 
-Общая live-область деталей скана MUST монтироваться независимо от живой
-ленты: у завершённого скана «Copied» и «Copy failed» MUST объявляться
-через неё.
+The shared live area of the scan details MUST mount independently of the live
+feed: on a finished scan, "Copied" and "Copy failed" MUST be announced
+through it.
 
-#### Scenario: копия у завершённого скана объявлена
+#### Scenario: A copy on a finished scan is announced
 
-- GIVEN завершённый скан, копирование пути находки
-- THEN объявлено «Copied»; при отказе clipboard — «Copy failed».
+- GIVEN a finished scan copies a finding path
+- THEN "Copied" is announced; if the clipboard fails, "Copy failed".
 
-### Requirement: Честный итог скана на клиенте
+### Requirement: An honest scan outcome on the client
 
-Одна функция итога из `status` + `coverage` + `counts` (`model/run-outcome.ts`) MUST
-использоваться в шапке скана, в панели и в бейдже деталей:
+One outcome function over `status` + `coverage` + `counts` (`model/run-outcome.ts`) MUST
+be used in the scan header, in the panel, and in the details badge:
 
 ```text
-Completed (`✓`, у всех выбранных потоков `errors = 0` и settled равен total), Completed with errors (`▲`, есть поток с `errors > 0`, хоть один поток с `checked > 0`, причина — верхняя группа Problem spots; либо выбранный поток недобрал файлы до total — причина вида «agw never settled K files»), Nothing was checked (`✕`, у всех потоков `checked = 0` и есть ошибки), Skipped (`⊘`, ошибок нет и проверенных файлов нет — «Skipped — N files skipped»), Stopped (`■` вручную / `◷` по дедлайну, с «N of M settled»), Failed (`✕`, скан упал или писатель умер без терминального статуса).
+Completed (`✓`, every chosen stream has `errors = 0` and settled equals total), Completed with errors (`▲`, some stream has `errors > 0` and at least one stream has `checked > 0`; the reason is the top Problem spots group — or a chosen stream fell short of total files, with a reason like "agw never settled K files"), Nothing was checked (`✕`, every stream has `checked = 0` and there are errors), Skipped (`⊘`, no errors and no checked files — "Skipped — N files skipped"), Stopped (`■` by hand / `◷` by deadline, with "N of M settled"), Failed (`✕`, the scan crashed or the writer died without a terminal status).
 ```
 
-Пока скан `running` — строка-предложение «N of M settled» вместо процента. Пропуски `⊘` итог не
-портят. Пустое покрытие у старых сканов MUST давать просто «Completed» без заявлений про
-инструменты. Список истории (`ApiScanSummary`) покрытия не несёт — его бейдж MUST оставаться сырым
-статусом до серверного итога.
+While the scan is `running`, show the sentence "N of M settled" instead of a percent. Skips
+(`⊘`) do not spoil the outcome. Old scans with empty coverage MUST get just "Completed", with
+no claims about tools. The history list (`ApiScanSummary`) carries no coverage — its badge MUST
+stay a raw status until the server sends an outcome.
 
-#### Scenario: упавший AGW не красит скан в зелёный
+#### Scenario: A failed AGW does not paint the scan green
 
-- GIVEN скан `completed`, `oss` 26/26, `agw` 26 ошибок `agw-auth`
-- WHEN открыты детали скана
-- THEN шапка и бейдж показывают «▲ Completed with errors» с причиной
-  про отозванный доступ, а не «✓ Completed».
+- GIVEN a scan `completed`, `oss` 26/26, `agw` with 26 `agw-auth` errors
+- WHEN the scan details are open
+- THEN the header and badge show "▲ Completed with errors" with the revoked-access
+  reason, not "✓ Completed".
 
-#### Scenario: старые сканы без покрытия не врут про инструменты
+#### Scenario: Old scans without coverage say nothing about tools
 
-- GIVEN завершённый скан с пустым `coverage`
-- WHEN открыты детали скана
-- THEN итог — «✓ Completed» без числа инструментов и файлов.
+- GIVEN a finished scan with empty `coverage`
+- WHEN the scan details are open
+- THEN the outcome is "✓ Completed" with no tool or file count.
 
-### Requirement: Завершение зарегистрированных заданий при отказе подготовки
+### Requirement: Registered jobs finish when preparation fails
 
-Зарегистрированное локальное задание SHALL отправить подписчикам terminal `done` со статусом `failed` при ошибке подготовки resume и освободить центральную аренду.
+A registered local job SHALL send subscribers a terminal `done` with status `failed` when resume preparation fails, and release the central lease.
 
-#### Scenario: Подписка во время preflight
+#### Scenario: A subscription during preflight
 
-- **WHEN** подписчик подключился к resume, а preflight завершился ошибкой
-- **THEN** подписчик получает done и не остаётся на keep-alive
+- **WHEN** a subscriber attached to a resume and the preflight ended in an error
+- **THEN** the subscriber gets done and does not sit on a keep-alive
 
-### Requirement: Остановка фоновой цепочки при shutdown
+### Requirement: The background chain stops on shutdown
 
-Каждое звено finish-skipped SHALL проверять общий lifecycle менеджера. После начала shutdown цепочка SHALL NOT создавать новые задания, даже если предыдущий поток уже вычислил успешный результат и ожидает cleanup.
+Every link of finish-skipped SHALL check the manager's shared lifecycle. Once shutdown starts, the chain SHALL NOT create new jobs, even if the previous stream already computed a successful result and awaits cleanup.
 
-#### Scenario: Shutdown во время cleanup
+#### Scenario: Shutdown during cleanup
 
-- **WHEN** успешное первое звено ждёт cleanup и менеджер начинает shutdown
-- **THEN** второе звено не запускается, его skipped-флаг сохраняется
+- **WHEN** a successful first link awaits cleanup and the manager starts shutdown
+- **THEN** the second link does not start and its skipped flag is kept
 
-### Requirement: Состояние Stop принадлежит текущему job
+### Requirement: Stop state belongs to the current job
 
-Клиент MUST сбрасывать успешный Stop и ошибки предыдущего job при запуске нового job на том же скане. Поздний отказ Stop предыдущего job MUST не заменять состояние нового job; защита от двойного запроса действует внутри текущего job.
+The client MUST clear a successful Stop and any errors of the previous job when a new job starts on the same scan. A late Stop failure of the previous job MUST NOT replace the new job's state; the double-request guard applies within the current job.
 
-#### Scenario: Новый job после Stop
+#### Scenario: A new job after Stop
 
-- **WHEN** Stop предыдущего job успешно отправлен, а оператор начинает добивку либо повтор gate
-- **THEN** новый job имеет доступный Stop и независимое состояние запроса
+- **WHEN** the previous job's Stop was sent successfully and the operator starts a catch-up run or a gate retry
+- **THEN** the new job has an enabled Stop and an independent request state
 
-### Requirement: Независимый жизненный цикл клиентского прогресса скана
+### Requirement: Each scan's client progress has its own lifecycle
 
-Потребитель useScanProgress MUST при смене scanId сразу получать пустой прогресс,
-пустой журнал фаз и выборку ETA, null итог и начальный режим SSE нового скана.
-Закрытые подписки и ответы отменённых опросов MUST NOT менять состояние нового
-скана. Ошибка нового SSE MUST включать опрос независимо от итога предыдущего скана.
-Действующие правила завершения и активной добивки MUST сохраняться.
+A consumer of useScanProgress MUST, on a scanId change, immediately get empty progress,
+an empty phase log and ETA sample, a null outcome, and the new scan's initial SSE mode.
+Closed subscriptions and answers from cancelled polls MUST NOT change the new
+scan's state. A new SSE error MUST start polling regardless of the previous scan's outcome.
+The existing completion and active-catch-up rules MUST stay.
 
-#### Scenario: Передача занятого слота следующему скану
+#### Scenario: A busy slot passes to the next scan
 
-- GIVEN скан A сообщил прогресс и done
-- WHEN потребитель переключается на B без размонтирования и SSE B отказывает
-- THEN процент A не показывается для B, опрос читает B и публикует его прогресс.
+- GIVEN scan A reported progress and done
+- WHEN the consumer switches to B without unmounting and B's SSE fails
+- THEN A's percentage is not shown for B, and the poll reads B and publishes its progress.
 
-#### Scenario: Поздний ответ предыдущего скана
+#### Scenario: A late answer from the previous scan
 
-- GIVEN потребитель сменил A на B
-- WHEN закрытая подписка A или отменённый опрос A доставляет результат
-- THEN состояние B остаётся независимым от A.
+- GIVEN the consumer switched from A to B
+- WHEN a closed subscription of A or a cancelled poll of A delivers a result
+- THEN B's state stays independent of A.
 
-### Requirement: Владение событиями прогресса
+### Requirement: Ownership of progress events
 
-Редуктор клиента MUST принимать SSE и результаты опроса только для текущего scanId, включая окно до очистки предыдущего пассивного эффекта.
+The client reducer MUST accept SSE and poll results only for the current scanId, including the window before the previous passive effect cleans up.
 
-#### Scenario: Событие до cleanup
+#### Scenario: An event before cleanup
 
-- **WHEN** новый скан уже committed, а callback предыдущей подписки приходит до её cleanup
-- **THEN** процент, итог и режим нового скана остаются независимыми
+- **WHEN** the new scan is already committed and a callback of the previous subscription arrives before its cleanup
+- **THEN** the percentage, outcome, and mode of the new scan stay independent
 
-### Requirement: Непрерывная доставка объявлений живого прогресса
+### Requirement: Live progress announcements keep coming
 
-Единственная живая область ленты скана MUST публиковать последний обычный прогресс
-после ограничения 10 с, даже если candidate изменяется чаще раза в секунду.
-Смена состояния инструмента MUST объявляться после commit без ожидания обычного
-ограничения; повторный render без смены состояния MUST NOT обходить ограничение.
-Внешние заметки MUST объявляться один раз при изменении и MUST NOT повторяться
-после последующего прогресса.
+The single live area of the scan feed MUST publish the latest ordinary progress
+after the 10 s throttle, even when the candidate changes more than once a second.
+A tool state change MUST be announced after commit without waiting for the ordinary
+throttle; a re-render without a state change MUST NOT bypass the throttle.
+External notes MUST be announced once when they change and MUST NOT repeat
+after later progress.
 
-#### Scenario: Частый поток прогресса
+#### Scenario: A fast progress stream
 
-- GIVEN живой скан обновляет счётчик каждые 500 мс
-- WHEN прошло 10 с после обычного объявления
-- THEN живая область публикует актуальный счётчик, продолжая периодические обновления.
+- GIVEN a live scan updates a counter every 500 ms
+- WHEN 10 s have passed since the last ordinary announcement
+- THEN the live area publishes the current counter and periodic updates continue.
 
-#### Scenario: Срочность переживает commit
+#### Scenario: Urgency survives the commit
 
-- GIVEN обычное объявление выполнено менее 10 с назад
-- WHEN инструмент переходит в stalled либо failed
-- THEN живая область сразу объявляет новое состояние; последующий обычный прогресс
-  без смены состояния ждёт ограничения 10 с.
+- GIVEN the last ordinary announcement ran less than 10 s ago
+- WHEN a tool moves to stalled or failed
+- THEN the live area announces the new state at once; later ordinary progress
+  without a state change waits for the 10 s throttle.

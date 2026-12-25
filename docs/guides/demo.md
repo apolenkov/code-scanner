@@ -1,55 +1,52 @@
-# Проверка демо-отчета
+# Reviewing the demo report
 
-Что должно получиться в отчете после демо. Команды запуска и нужные переменные — в
-[описании запуска](usage.md#демо).
+What the report should look like after the demo. The run commands and the variables
+you need are in the [run description](usage.md#demo).
 
-## Как проверить демо-отчёт
+## How to review the demo report
 
-Замаскированные строки отчёта сами по себе демо не подтверждают — сверяйте
-находки с исходниками фикстуры `examples/demo-repo/` — 26 синтетических
-файлов с вымышленными данными:
+Masked report lines by themselves do not confirm the demo — compare the findings with
+the sources of the `examples/demo-repo/` fixture: 26 synthetic files with fictional
+data:
 
-| Файл в отчёте                                 | Что там лежит                         | Ожидаемый `kind`         |
-| --------------------------------------------- | ------------------------------------- | ------------------------ |
-| `data/person-record.json`                     | вымышленная запись с ФИО и контактами | `person-name`            |
-| `notes/long-mixed-notes.md`                   | разнесённые фрагменты с ФИО и суммами | `person-name`            |
-| `contracts/marked-contract.md`                | маркер «Коммерческая тайна»           | `confidentiality-marker` |
-| `README.md`, `docs/company-guide.md`          | домен `intranet.demo.invalid`         | `internal-domain`        |
-| `config/auth-example.ts` (+ побайтовая копия) | фиктивный PAT-формат, не действующий  | `credential-secret`      |
+| File in the report                                | What it holds                                         | Expected `kind`          |
+| ------------------------------------------------- | ----------------------------------------------------- | ------------------------ |
+| `data/person-record.json`                         | a fictional record with a name and contacts           | `person-name`            |
+| `notes/long-mixed-notes.md`                       | scattered fragments with names and amounts            | `person-name`            |
+| `contracts/marked-contract.md`                    | the `Коммерческая тайна` ("Commercial Secret") marker | `confidentiality-marker` |
+| `README.md`, `docs/company-guide.md`              | the domain `intranet.demo.invalid`                    | `internal-domain`        |
+| `config/auth-example.ts` (+ a byte-for-byte copy) | a fake PAT format, not valid                          | `credential-secret`      |
 
-Обычный отчёт маскирует excerpt, но сохраняет путь, строку, `kind` и
-атрибуцию детектора — этого достаточно для сверки. Учтите: excerpt —
-это фрагмент, а не вся строка.
+A regular report masks the excerpt but keeps the path, line, `kind` and detector
+attribution — enough for the comparison. Note: an excerpt is a fragment, not the whole
+line.
 
-В новом каталоге нажмите **Details** у находки: там показаны понятный вид
-сигнала, потоки проверки и, для новых результатов `oss`, конкретный движок
-Gitleaks или ФИО. Кнопка доступна с клавиатуры. Над таблицей есть счётчики
-проверенных файлов, находок и неполных проверок; сортировка — по важности,
-пути или источнику. У старых отчётов движок может быть обозначен как
-неизвестный: его нельзя надёжно восстановить из прежних данных. Пометка
-«masked excerpt» означает, что полное значение нужно сверять в исходном
-файле по указанной строке.
+In a new catalog, press **Details** on a finding: it shows the human-readable signal
+kind, the check streams and, for new `oss` results, the specific Gitleaks or
+person-name (FIO) engine. The button is keyboard-accessible. Above the table there are counters of
+checked files, findings and incomplete checks; sorting is by importance, path or
+source. In old reports the engine may be marked unknown: it cannot be reliably
+reconstructed from the older data. The "masked excerpt" note means the full value
+must be checked in the source file at the given line.
 
-В `summary.json` поле `coverage` даёт `checked`/`skipped`/`errors` по
-каждому потоку. Если `errors` больше нуля, `scan` без находок завершается с
-кодом `3` ([коды выхода](usage.md#коды-выхода)). `comparison.json` дополнительно показывает покрытие Pi по
-путям, число вызовов по группам одинакового содержимого и `piReason` для
-`not-selected` (в полном режиме таких путей нет).
+In `summary.json` the `coverage` field gives `checked`/`skipped`/`errors` per stream.
+If `errors` is above zero, `scan` with no findings exits with code `3`
+([exit codes](usage.md#exit-codes)). `comparison.json` additionally shows Pi coverage
+per path, the call count per group of identical content, and `piReason` for
+`not-selected` (in full mode such paths do not exist).
 
-Чтобы увидеть читаемые выдержки на этой синтетической фикстуре, выполните из
-корня репозитория:
+To see readable excerpts on this synthetic fixture, run from the repository root:
 
 ```bash
 run_dir="$(find examples/.demo-work -mindepth 1 -maxdepth 1 -type d -name 'run-*' -print | sort | tail -n 1)"
 pnpm cli scan "$run_dir/repo" --streams oss --reveal --domains-file examples/demo-domains.txt --out "$run_dir/reveal-report-oss" --no-fail
 ```
 
-Откройте `$run_dir/reveal-report-oss/index.html`.
+Open `$run_dir/reveal-report-oss/index.html`.
 
-- Команда запускает только `oss` — атрибуция AGW/Pi остаётся в исходном
-  замаскированном отчёте.
-- `--reveal` пишет открытый текст в каталог отчёта: для реальных
-  репозиториев и для пересылки это небезопасно — здесь допустимо, потому
-  что фикстура синтетическая.
-- Отчёт с `--reveal` содержит открытый текст. Он остаётся только в
-  синтетическом примере и не входит в стандартное сравнение.
+- The command runs `oss` only — the AGW/Pi attribution stays in the original masked
+  report.
+- `--reveal` writes open text into the report directory: for real repositories and for
+  forwarding this is unsafe — here it is acceptable because the fixture is synthetic.
+- The report with `--reveal` contains open text. It stays only in the synthetic example
+  and is not part of the standard comparison.

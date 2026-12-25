@@ -2,224 +2,229 @@
 
 ## Purpose
 
-Спека описывает просмотрщик отчёта и его раздача: команда serve, токен-режим, каталог с фильтрами, доступность и адаптивность, сохранение состояния. Выделена из `catalog-report`; общие требования области — там.
+This spec describes the report viewer and how it is served: the serve command, token mode, the catalog with filters, accessibility and responsiveness, and state keeping. It was split out of `catalog-report`; the shared requirements for the area live there.
 
 ## Requirements
 
-### Requirement: Просмотрщик — каталог с фильтрами
+### Requirement: The viewer is a catalog with filters
 
-Просмотрщик MUST показывать таблицу файлов с итогом проверки и числом находок, а также таблицу
-находок. MUST быть доступны фильтры по итогу проверки, типу находки, детектору, уровню важности
-(`severity`) и папке; группировка по виду находки, детектору, уровню важности и папке; подробный
-просмотр файла. Итоги `error` и `skipped` MUST отличаться от `clean`: они означают, что проверка
-файла не завершилась полностью.
+The viewer MUST show a files table with the check outcome and the finding count, plus a findings
+table. The following MUST be available: filters by check outcome, finding kind, detector, severity
+level (`severity`) and folder; grouping by finding kind, detector, severity level and folder; a
+detailed file view. The outcomes `error` and `skipped` MUST differ from `clean`: they mean the
+file check did not fully complete.
 
-#### Scenario: неполная проверка не считается чистой
+#### Scenario: an incomplete check is not counted as clean
 
-- GIVEN один файл получил `error` или `skipped` хотя бы от одного потока
-- WHEN просмотрщик показывает каталог
-- THEN файл не отображается как `clean`; причина видна в его итоговом статусе,
-  а покрытие потоков доступно в сводке.
+- GIVEN one file got `error` or `skipped` from at least one stream
+- WHEN the viewer shows the catalog
+- THEN the file is not shown as `clean`; the reason is visible in its outcome status,
+  and stream coverage is available in the summary.
 
-#### Scenario: объяснение объединённой находки
+#### Scenario: explaining a merged finding
 
-- GIVEN одну находку подтвердили Gitleaks, ФИО и pi
-- WHEN пользователь раскрывает её в каталоге с клавиатуры
-- THEN видны все три источника, маскированная выдержка и место проверки в
-  исходном файле без раскрытия полного значения.
+- GIVEN one finding was confirmed by Gitleaks, full-name detection and pi
+- WHEN the user expands it in the catalog from the keyboard
+- THEN all three sources are visible, the masked excerpt and the place checked in the
+  original file without revealing the full value.
 
-### Requirement: Различие clean, skipped и пустых файлов
+### Requirement: Telling clean, skipped and empty files apart
 
-`clean` означает, что все включённые потоки проверили файл и не нашли находок. Пустые файлы MUST
-быть различимы. Состояние `pi-not-selected` MUST отображаться отдельно как завершённое решение
-отбора, а не как «проверено» и не как ошибка. Находка MUST показывать понятное название вида
-сигнала, включая `personal-data` и `corporate-sensitive`, отмечать маскирование выдержки и
-перечислять проверяющие потоки и известные конкретные движки.
+`clean` means all enabled streams checked the file and found no findings. Empty files MUST be
+distinguishable. The `pi-not-selected` state MUST be shown separately as a completed selection
+decision, not as "checked" and not as an error. A finding MUST show a human-readable signal-kind
+name, including `personal-data` and `corporate-sensitive`, note the excerpt masking and list the
+checking streams and the known concrete engines.
 
-#### Scenario: чистый файл и файл вне отбора Pi выглядят по-разному
+#### Scenario: a clean file and a file outside Pi selection look different
 
-- GIVEN отчёт с файлом без находок и файлом с причиной `pi-not-selected`
-- WHEN пользователь смотрит список файлов и открывает файл
-- THEN у первого стоит вердикт `clean`, у второго причина показана текстом
-  «Not selected for Pi review».
+- GIVEN a report with a file without findings and a file with reason `pi-not-selected`
+- WHEN the user views the file list and opens the file
+- THEN the first shows verdict `clean`, the second shows the reason as the text
+  "Not selected for Pi review".
 
-### Requirement: Доступность подробностей находки с клавиатуры
+### Requirement: Keyboard access to finding details
 
-Подробности MUST открываться с клавиатуры и показывать путь, строку, уровень важности, уверенность
-и безопасный идентификатор правила, если он есть, а также записи `piReviews` (решение, исходный ID
-и источник, код причины, версия модели) без свободного текста модели. Неизвестный источник старой
-находки MUST оставаться неизвестным, без эвристической подстановки. Сортировка по важности, пути и
-источнику MUST иметь стабильный порядок при равных значениях.
+Details MUST open from the keyboard and show the path, line, severity level, confidence
+and the safe rule identifier if present, plus the `piReviews` entries (decision, source ID
+and source, reason code, model version) without free model text. The unknown source of an old
+finding MUST stay unknown, without a heuristic substitution. Sorting by severity, path and
+source MUST have a stable order for equal values.
 
-#### Scenario: фильтр «есть тайна»
+#### Scenario: the "has secret" filter
 
-- GIVEN findings.json с 10 файлами, 3 flagged
-- WHEN фильтр «есть тайна»
-- THEN видны ровно 3 flagged-файла.
+- GIVEN findings.json with 10 files, 3 flagged
+- WHEN the "has secret" filter
+- THEN exactly 3 flagged files are visible.
 
-#### Scenario: отзывы pi видны у находки
+#### Scenario: pi reviews are visible on a finding
 
-- GIVEN находка первого этапа с подтверждённым отзывом `confirm` и
-  оспоренным отзывом `dispute` от `pi`
-- WHEN пользователь раскрывает находку
-- THEN видны обе записи `piReviews` с исходными ID, решениями и кодами
-  причин; свободный текст модели отсутствует.
+- GIVEN a first-stage finding with a confirmed `confirm` review and a
+  disputed `dispute` review from `pi`
+- WHEN the user expands the finding
+- THEN both `piReviews` entries are visible with source IDs, decisions and reason
+  codes; no free model text is present.
 
-### Requirement: Адаптивность просмотрщика и контраст WCAG
+### Requirement: Viewer responsiveness and WCAG contrast
 
-Просмотрщик MUST сохранять доступность таблицы и подробностей на узком экране и контраст WCAG AA.
+The viewer MUST keep tables and details usable on a narrow screen and keep WCAG AA contrast.
 
-#### Scenario: узкий экран и контраст в обеих темах
+#### Scenario: narrow screen and contrast in both themes
 
-- GIVEN в отчёте есть файл с длинным путём, открыта вкладка Files на экране уже 640 px
-- WHEN пользователь выбирает строку этого файла в светлой или тёмной теме
-- THEN строки файлов перестраиваются, длинный путь переносится и кнопка закрытия
-  подробностей видна, а контраст текста с фоном не ниже 4.5:1.
+- GIVEN the report has a file with a long path, the Files tab is open on a screen narrower than 640 px
+- WHEN the user selects that file's row in the light or dark theme
+- THEN the file rows reflow, the long path wraps and the close button of the
+  details is visible, and text-to-background contrast is at least 4.5:1.
 
-### Requirement: serve-команда
+### Requirement: The serve command
 
-`code-scanner serve <report-dir>` MUST отдавать каталог отчёта по HTTP
-только на локальном компьютере (`loopback`), используя `node:http` без
-сторонних зависимостей. Сервер MUST отклонять
-посторонние Host/Origin и MUST запрещать доступ через символические ссылки
-за пределы report-директории.
+`code-scanner serve <report-dir>` MUST serve the report directory over HTTP
+only on the local machine (`loopback`), using `node:http` without
+third-party dependencies. The server MUST reject
+foreign Host/Origin and MUST forbid access through symbolic links
+outside the report directory.
 
-#### Scenario: serve отдаёт index.html
+#### Scenario: serve returns index.html
 
-- GIVEN готовый report-dir
-- WHEN `code-scanner serve` и GET /
-- THEN 200 text/html с разметкой viewer.
+- GIVEN a ready report-dir
+- WHEN `code-scanner serve` is running and GET /
+- THEN 200 text/html with the viewer markup.
 
-#### Scenario: serve не раскрывает файлы вне отчёта
+#### Scenario: serve does not expose files outside the report
 
-- GIVEN готовый report-dir с символической ссылкой на внешний файл
-- WHEN клиент запрашивает эту ссылку
-- THEN сервер возвращает 403 без содержимого внешнего файла.
+- GIVEN a ready report-dir with a symbolic link to an external file
+- WHEN a client requests that link
+- THEN the server returns 403 without the external file's content.
 
-#### Scenario: serve отвергает посторонний источник
+#### Scenario: serve rejects a foreign origin
 
-- GIVEN сервер запущен на loopback
-- WHEN клиент отправляет Host или Origin другого источника
-- THEN сервер возвращает 403 без содержимого отчёта.
+- GIVEN the server runs on loopback
+- WHEN a client sends a Host or Origin of another origin
+- THEN the server returns 403 without report content.
 
-### Requirement: Токен-режим serve
+### Requirement: Token mode of serve
 
-`code-scanner serve` MUST по умолчанию требовать токен так же, как `ui`:
-случайный на запуск либо `CODESCAN_UI_TOKEN`; вход по `GET /?token=<T>`
-выдаёт сессионный cookie, без токена и cookie сервер MUST отвечать 403.
-Флаг `--no-auth` MUST отключать проверку. Сгенерированный токен печатается
-в URL; токен из окружения не печатается.
+`code-scanner serve` MUST by default require a token just like `ui`:
+random per launch or `CODESCAN_UI_TOKEN`; signing in via `GET /?token=<T>`
+issues a session cookie; without a token and cookie the server MUST answer 403.
+The `--no-auth` flag MUST disable the check. A generated token is printed
+in the URL; a token from the environment is not printed.
 
-#### Scenario: запрос без токена отклонён
+#### Scenario: a request without a token is rejected
 
-- GIVEN `serve` запущен с токеном
-- WHEN GET /findings.json без токена и cookie
-- THEN 403 без содержимого отчёта.
+- GIVEN `serve` runs with a token
+- WHEN GET /findings.json without token and cookie
+- THEN 403 without report content.
 
-#### Scenario: вход по токену открывает отчёт
+#### Scenario: token sign-in opens the report
 
-- GIVEN `serve` запущен с токеном
-- WHEN GET /?token=<T>, затем GET /findings.json с выданным cookie
-- THEN первый ответ 303 с cookie, второй 200.
+- GIVEN `serve` runs with a token
+- WHEN GET /?token=<T>, then GET /findings.json with the issued cookie
+- THEN the first answer is 303 with a cookie, the second 200.
 
-### Requirement: Доступность и адаптивность просмотрщика
+### Requirement: Viewer accessibility and responsiveness
 
-Просмотрщик MUST содержать ровно один нативный `main` без переопределённой роли, внутри которого
-находятся список вкладок и панель вкладки (`role=tabpanel`). Вкладки MUST иметь одну точку Tab;
-стрелки влево и вправо, Home и End MUST перемещать фокус между вкладками, а выбор MUST происходить
-по Enter или пробелу. Длинный путь файла в ящике MUST переноситься и MUST NOT выталкивать кнопку
-закрытия за пределы окна.
+The viewer MUST contain exactly one native `main` with no overridden role, inside which
+live the tab list and the tab panel (`role=tabpanel`). The tabs MUST have a single Tab stop;
+the left and right arrows, Home and End MUST move focus between tabs, and selection MUST happen
+on Enter or Space. A long file path in the drawer MUST wrap and MUST NOT push the close
+button out of the window.
 
-#### Scenario: навигация по вкладкам стрелками
+#### Scenario: tab navigation with arrows
 
-- GIVEN фокус на выбранной вкладке «Findings»
-- WHEN нажата стрелка вправо
-- THEN фокус на «Files», выбор не изменён до Enter или пробела.
+- GIVEN focus is on the selected "Findings" tab
+- WHEN the right arrow is pressed
+- THEN focus moves to "Files", selection unchanged until Enter or Space.
 
-#### Scenario: длинный путь на узком экране
+#### Scenario: a long path on a narrow screen
 
-- GIVEN окно 375 px и ящик файла с очень длинным путём
-- WHEN ящик открыт
-- THEN ширина документа не больше окна, кнопка закрытия целиком видна.
+- GIVEN a 375 px window and a file drawer with a very long path
+- WHEN the drawer is open
+- THEN the document width is not greater than the window, the close button is fully visible.
 
-### Requirement: Панель фильтров на широком экране
+### Requirement: The filter panel on a wide screen
 
-Панель фильтров MUST быть доступна после расширения окна до 640 px и шире без перезагрузки.
-Вложенные флажки инструментов OSS в дашборде MUST иметь высоту области нажатия не менее 24 px.
+The filter panel MUST become usable after the window widens to 640 px and beyond, without a
+reload. Nested OSS tool checkboxes in the dashboard MUST have a hit area at least 24 px tall.
 
-#### Scenario: расширение окна
+#### Scenario: widening the window
 
-- GIVEN фильтры свёрнуты в окне уже 640 px
-- WHEN окно расширено до 640 px и больше
-- THEN панель фильтров раскрыта и доступна.
+- GIVEN the filters are collapsed in a window narrower than 640 px
+- WHEN the window widens to 640 px or more
+- THEN the filter panel is expanded and usable.
 
-### Requirement: Адаптивная таблица файлов просмотрщика
+### Requirement: Responsive file table of the viewer
 
-Вкладка Files просмотрщика MUST сохранять читаемый полный путь файла, результат проверки, число
-находок и статус Pi в окне 375 px в обеих темах, без горизонтального переполнения документа. До
-640 px путь MUST занимать отдельную строку на всю доступную ширину, а статус Pi и число находок
-MUST иметь подписи рядом со значением. Путь MUST оставаться доступной кнопкой с полным именем и
-областью нажатия высотой не менее 24 px.
+The viewer's Files tab MUST keep a readable full file path, check result, finding
+count and Pi status in a 375 px window in both themes, without horizontal document overflow.
+Below 640 px the path MUST take its own full-width row, and the Pi status and finding count MUST
+have labels next to the value. The path MUST stay an accessible button with the full name and
+a hit area at least 24 px tall.
 
-#### Scenario: статус Pi не сжимает путь на узком экране
+#### Scenario: Pi status does not squeeze the path on a narrow screen
 
-- GIVEN окно 375 px, обе темы и таблица с длинным путём, техническим пропуском Pi и файлами без записанного статуса Pi
-- WHEN открыта вкладка Files
-- THEN ширина документа не больше окна, полный путь читается на отдельной строке, значения Pi Status и Findings имеют подписи и не скрыты.
+- GIVEN a 375 px window, both themes, and a table with a long path, a Pi technical skip and files without a recorded Pi status
+- WHEN the Files tab is open
+- THEN the document width is not greater than the window, the full path reads on its own row, and the Pi Status and Findings values have labels and are not hidden.
 
-### Requirement: Заголовки таблицы и доступный ящик файла
+### Requirement: Table headers and an accessible file drawer
 
-Заголовки таблицы MUST оставаться доступными для вспомогательных технологий. На широком экране
-MUST сохраняться обычная таблица с каталогом файла. Открытие ящика и возврат фокуса после закрытия
-MUST сохраняться.
+Table headers MUST stay accessible to assistive technology. On a wide screen
+the ordinary table with the file's directory MUST stay. Opening the drawer and returning focus after it
+closes MUST stay.
 
-#### Scenario: широкая таблица и открытие ящика
+#### Scenario: wide table and opening the drawer
 
-- GIVEN окно 1440 px и таблица файлов со статусом Pi
-- WHEN пользователь открывает файл и закрывает ящик кнопкой или Escape
-- THEN каталог и все значения таблицы видимы, фокус возвращается на кнопку полного пути файла.
+- GIVEN a 1440 px window and a files table with Pi status
+- WHEN the user opens a file and closes the drawer with the button or Escape
+- THEN the directory and all table values are visible, focus returns to the full file-path button.
 
-### Requirement: Перенос длинной цели в заголовке
+### Requirement: Wrapping a long target in the header
 
-Заголовки скана в дашборде и переносимого отчёта в просмотрщике MUST
-сохранять полный путь цели и имя репозитория на узком экране 375 px,
-разрешая перенос непрерывных слов без горизонтального расширения документа.
-Показываемый идентификатор ревизии дашборда MUST переноситься тем же способом.
-Полезные значения MUST NOT обрезаться многоточием или скрытием переполнения.
-Действия скана и переключение вкладок отчёта MUST сохраняться.
+The scan headers in the dashboard and the portable report in the viewer MUST
+keep the full target path and repository name on a narrow 375 px screen,
+allowing continuous words to wrap without horizontally widening the document.
+The dashboard revision identifier shown MUST wrap the same way.
+Useful values MUST NOT be cut with an ellipsis or hidden overflow.
+Scan actions and report tab switching MUST stay available.
 
-#### Scenario: длинная цель на узком экране
+#### Scenario: a long target on a narrow screen
 
-- GIVEN скан с длинным абсолютным путём, непрерывным именем репозитория и идентификатором ревизии
-- WHEN открыт дашборд или переносимый отчёт в окне 375 px
-- THEN заголовок переносит полные значения в доступной ширине, не расширяет документ, действия и вкладки остаются доступны.
+- GIVEN a scan with a long absolute path, a continuous repository name and a revision identifier
+- WHEN the dashboard or the portable report is open in a 375 px window
+- THEN the header wraps the full values within the available width, does not widen the document, and actions and tabs stay available.
 
-### Requirement: Число показанных находок при группировке по файлам
+### Requirement: Count of findings shown when grouping by file
 
-Доступный статус списка находок MUST считать каждую показанную находку один раз, включая находку с несколькими путями при группировке по файлам, и MUST NOT показывать число больше общего.
+The accessible status of the findings list MUST count each shown finding once, including a
+finding with several paths under grouping by file, and MUST NOT show a number greater than the
+total.
 
-#### Scenario: Находка с двумя путями
+#### Scenario: a finding with two paths
 
-- GIVEN отчёт с одной находкой, относящейся к двум файлам
-- WHEN выбрана группировка по файлам
-- THEN статус показывает «1 of 1 finding shown».
+- GIVEN a report with one finding that belongs to two files
+- WHEN grouping by file is selected
+- THEN the status shows "1 of 1 finding shown".
 
-### Requirement: Видимое число показанных находок в отчёте
+### Requirement: Visible count of findings shown in the report
 
-Вкладка находок переносимого отчёта MUST показывать число «N of M findings shown» видимым текстом с ролью status (находка с несколькими путями считается один раз), а не только для вспомогательных технологий.
+The portable report's findings tab MUST show the number "N of M findings shown" as visible text
+with role status (a finding with several paths counts once), not only for assistive technology.
 
-#### Scenario: Отчёт без фильтров
+#### Scenario: a report without filters
 
-- GIVEN отчёт с одной находкой и без фильтров
-- WHEN открыта вкладка находок
-- THEN на экране виден текст «1 of 1 finding shown» с ролью status.
+- GIVEN a report with one finding and no filters
+- WHEN the findings tab is open
+- THEN the text "1 of 1 finding shown" is visible on screen with role status.
 
-### Requirement: Сохранение состояния просмотрщика при навигации
+### Requirement: Keeping viewer state across navigation
 
-Просмотрщик MUST сохранять выбранный каталог без усечения после перезагрузки или передачи URL. Ссылка Skip to Results MUST переводить фокус к main и прокручивать к результатам, сохраняя вкладку и фильтры в URL.
+The viewer MUST keep the selected directory without truncation after a reload or sharing the URL. The
+Skip to Results link MUST move focus to main and scroll to the results, keeping the tab and filters
+in the URL.
 
-#### Scenario: длинный каталог и переход к результатам
+#### Scenario: a long directory and jumping to results
 
-- GIVEN выбран каталог длиной более 128 символов либо активна вкладка Files с сохранённым фильтром
-- WHEN пользователь перезагружает URL или активирует Skip to Results
-- THEN выбор каталога и видимые результаты сохраняются; переход не заменяет фрагмент состояния.
+- GIVEN a selected directory longer than 128 characters, or the Files tab is active with a saved filter
+- WHEN the user reloads the URL or activates Skip to Results
+- THEN the directory selection and the visible results are kept; the jump does not replace the state fragment.

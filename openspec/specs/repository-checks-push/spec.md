@@ -2,81 +2,109 @@
 
 ## Purpose
 
-Какие проверки идут при отправке ветки: быстрый набор по изменённым пакетам и документам и случаи,
-когда вместо него запускается полный набор.
+Which checks run on a branch push: the fast set over the changed packages and documents, and the
+cases that run the full set instead.
 
 ## Requirements
 
-### Requirement: Быстрый набор при отправке ветки
+### Requirement: Fast set on a branch push
 
-Pre-push MUST сначала запускать по именам скриптов статические проверки всего репозитория:
-`standards:verify`, `ls-lint`, `format`, `spell`, `copies`, `layers`, `unused`, `typecheck` и
-`lint`. Затем MUST идти `pnpm check:push`: для обычной ветки — секреты и commitlint новых
-коммитов `origin/main..HEAD` и тесты изменённых пакетов через `--changed origin/main`
-с полными тестами зависимых. Любой файл в `src` пакета его выбирает.
+Pre-push MUST run `pnpm check:push` and nothing else before it. For a normal branch
+`check:push` MUST run: secrets and commitlint of the new commits, the types of the
+changed packages and their dependents, the linter for the changed files, and the tests
+of the changed packages through `--changed origin/main` with the full tests of the
+dependents. Any file inside a package `src` selects that package; the repository-wide
+static checks belong to the push fallback and `pnpm check:full`.
 
-#### Scenario: Обычная ветка
+#### Scenario: A normal branch
 
-- **WHEN** ветка меняет `packages/report/src/report.ts` и отправляется в `refs/heads/topic`
-- **THEN** запускаются статические проверки репозитория, тесты `@codescan/report` и
-  зависящих от него пакетов, поиск секретов и commitlint новых коммитов
+- **WHEN** a branch changes `packages/report/src/report.ts` and is pushed to `refs/heads/topic`
+- **THEN** the types, the linter over that file with both ESLint passes, the tests of
+  `@codescan/report` and of the
+  packages depending on it, the secret search and commitlint of the new commits run, and
+  the repository-wide `standards:verify`, `ls-lint`, `format`, `spell`, `copies`,
+  `unused`, the whole `typecheck` and the whole `lint` do not run
 
-#### Scenario: Ошибка типов в зависимом пакете
+#### Scenario: A branch deletes a file
 
-- **WHEN** правка ядра ломает типы зависимого пакета
-- **THEN** отправка останавливается на шаге `typecheck`
+- **WHEN** a branch deletes a file inside a package `src` and is pushed to a normal branch
+- **THEN** the linter takes only the changed files that still exist, and the types and the
+  tests of that package still run
 
-### Requirement: Проверки репозитория и документов при отправке ветки
+#### Scenario: A type error in a dependent package
 
-Тесты `tools/repository` MUST идти при каждой отправке ветки. Правка документов, картинок или
-`openspec/` MUST добавлять проверки `spec:check`, `repo:lint`, `docs:links`,
-`docs:diagrams --check` и тесты `tools/docs`, `tools/release`, `tools/lint/spell.test.ts`.
+- **WHEN** a core edit breaks the types of a dependent package
+- **THEN** the push stops at the `typecheck:changed` step
 
-#### Scenario: Только документы
+### Requirement: Whole-tree checks for a touched package
 
-- **WHEN** ветка меняет только Markdown, картинки и README и отправляется в обычную ветку
-- **THEN** после статических проверок идут секреты и commitlint новых коммитов,
-  `spec:check`, `repo:lint`, `docs:links`, `docs:diagrams --check` и тесты
-  документов, а тесты пакетов не запускаются
+A fast branch push that touches a package MUST also run `typecheck:tools` and `layers`.
+`tools` has no package of its own and imports the package sources, and the dependency
+rules span the tree, so a type check scoped to the packages misses both; a commit made
+outside the pre-commit hook (a rebase, a merge) must not break them unnoticed.
 
-### Requirement: Тесты пакета, открывающие файлы напрямую
+#### Scenario: A package edit breaks `tools` or a layer boundary
 
-Тесты и помощники изменённого пакета, которые сами открывают файлы, MUST запускаться при
-любой правке пакета, потому что граф импортов не показывает такую связь. Тесты зависимых
-пакетов MUST запускаться полным набором тестов пакета.
+- **WHEN** a package edit breaks the types of `tools` or a package dependency rule, and the
+  commit was created outside the pre-commit hook
+- **THEN** the push stops at the `typecheck:tools` or the `layers` step
 
-#### Scenario: Тест сам читает файл
+#### Scenario: A documents-only branch
 
-- **WHEN** изменён файл, который тест открывает напрямую
-- **THEN** тест запускается, даже без импорта
+- **WHEN** a branch changes only documents and images
+- **THEN** neither `typecheck:tools` nor `layers` runs, because no package was touched
 
-### Requirement: Откат к полному набору при отправке
+### Requirement: Repository and document checks on a branch push
 
-Набор отправки с напечатанной причиной (список до 10 путей) MUST запускаться при push в
-`main`, отсутствии `origin/main`, ошибке Git или отбора и при изменённом пути вне `src/**`
-пакетов, который не документ и не картинка: настройки, lock-файл, `tools/`, хуки, корневые
-файлы, схемы CI.
+The `tools/repository` tests MUST run on every branch push. An edit to documents, images or
+`openspec/` MUST add the checks `spec:check`, `repo:lint`, `docs:links`, `docs:diagrams --check`
+and the tests of `tools/docs`, `tools/release` and `tools/lint/spell.test.ts`.
 
-#### Scenario: Откат
+#### Scenario: Documents only
 
-- **WHEN** есть причина отката
-- **THEN** запускается полный набор
+- **WHEN** a branch changes only Markdown, images and README and is pushed to a normal branch
+- **THEN** the secrets and commitlint of the new commits,
+  `spec:check`, `repo:lint`, `docs:links`, `docs:diagrams --check` and the document tests run, and
+  the package tests do not run
 
-#### Scenario: Настройки
+### Requirement: Package tests that open files directly
 
-- **WHEN** ветка меняет `pnpm-lock.yaml` или файл в `tools/` и отправляется в обычную ветку
-- **THEN** запускается набор отправки с причиной и списком этих путей, тесты не
-  ограничиваются затронутыми пакетами
+Tests and helpers of a changed package that open files themselves MUST run on any edit of the
+package, because the import graph does not show such a link. The tests of dependent packages MUST
+run as the full test set of the package.
 
-### Requirement: Документы и картинки, которые читают тесты
+#### Scenario: A test reads a file itself
 
-Документ или картинка, которые читает тест или которые лежат в папке тестовых данных
-(`fixtures`, `__fixtures__`, `testdata`, снимки, `examples/demo-*`), MUST NOT считаться
-документом: вне `src/**` пакетов они дают полный набор, внутри — выбирают свой пакет.
+- **WHEN** a file that a test opens directly has changed
+- **THEN** the test runs, even without an import
 
-#### Scenario: Документ, который читает тест
+### Requirement: Fallback to the full set on a push
 
-- **WHEN** изменён `packages/detectors/src/pi/code-secret-scan.md` — файл, который тест
-  читает как данные
-- **THEN** полный набор не запускается, но выбирается пакет `@codescan/detectors` и его
-  зависимые
+The push set with a printed reason (a list of up to 10 paths) MUST run on a push to `main`, a
+missing `origin/main`, a Git or selection error, and a changed path outside the packages'
+`src/**` that is neither a document nor an image: settings, the lockfile, `tools/`, hooks, root
+files, CI schemas.
+
+#### Scenario: Fallback
+
+- **WHEN** a fallback reason exists
+- **THEN** the full set runs
+
+#### Scenario: Settings
+
+- **WHEN** a branch changes `pnpm-lock.yaml` or a file in `tools/` and is pushed to a normal
+  branch
+- **THEN** the push set runs with a reason and the list of those paths, and the tests are not
+  limited to the touched packages
+
+### Requirement: Documents and images that tests read
+
+A document or image that a test reads, or that lies in a test data folder (`fixtures`,
+`__fixtures__`, `testdata`, snapshots, `examples/demo-*`), MUST NOT count as a document: outside
+the packages' `src/**` they give the full set, inside they select their package.
+
+#### Scenario: A document that a test reads
+
+- **WHEN** `packages/detectors/src/pi/code-secret-scan.md` changes — a file a test reads as data
+- **THEN** the full set does not run, but the package `@codescan/detectors` and its dependents
+  are selected

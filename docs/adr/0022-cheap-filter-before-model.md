@@ -1,77 +1,76 @@
-# 0022. Дешёвый фильтр «точно чисто» перед моделью: замерено, не внедряем
+# 0022. A cheap "definitely clean" filter before the model: measured, not adopting
 
-- Статус: принято
-- Дата: 2026-10-06
-- Заменено: —
+- Status: accepted
+- Date: 2026-10-06
+- Superseded: —
 
-## Контекст
+## Context
 
-Предлагалось отсекать до `pi` файлы, в которых заведомо нет
-кандидатов (регулярные выражения плюс энтропия), чтобы не платить за их
-ревью. Фильтр имел бы право только исключать файл, никогда не подтверждать
-находку, и при любом сомнении отправлял бы файл на ревью (fail-open).
+The proposal was to cut off, before `pi`, files that provably hold no
+candidates (regexes plus entropy), so their review needs no payment. Such a
+filter would only ever be allowed to exclude a file, never to confirm a
+finding, and any doubt would send the file to review (fail-open).
 
-Перед реализацией собран прототип правил и прогнан по реальным
-репозиториям (git-tracked текстовые файлы до 256 КиБ). Правило кандидата
-срабатывает на любое из: кириллица; маркеры конфиденциальности; ключевое
-слово с присваиванием (`password`, `token`, `secret` и подобные); известные
-префиксы ключей (`AKIA`, `ghp_`, `xox`, `sk-`, `AIza`, `eyJ`,
-`-----BEGIN`, `glpat-`, `npm_`, URL с учётными данными); email; 10 и более
-цифр подряд; пара слов с заглавной буквы; проза из четырёх и более слов
-подряд; имя хоста с известным TLD; токен от 20 символов с энтропией Шеннона
-не ниже 3,9 бита на символ или hex от 20 символов. Файл отсеивается, если
-не сработало ни одно правило. Полный замер и порядок повтора
-лежат вне репозитория.
+Before implementing, a rule prototype was built and run over real repositories
+(git-tracked text files up to 256 KiB). The candidate rule fires on any of:
+Cyrillic; confidentiality markers; a keyword with an assignment (`password`,
+`token`, `secret` and the like); known key prefixes (`AKIA`, `ghp_`, `xox`,
+`sk-`, `AIza`, `eyJ`, `-----BEGIN`, `glpat-`, `npm_`, a URL with credentials);
+email; 10 or more digits in a row; a pair of capitalized words; prose of four
+or more words in a row; a hostname with a known TLD; a token of 20+ characters
+with Shannon entropy of at least 3.9 bits per character, or 20+ hex
+characters. A file is filtered out when no rule fires. The full measurement
+and repeat procedure live outside the repository.
 
-## Решение
+## Decision
 
-Фильтр не внедряем и не пишем: любой дешёвый содержательный фильтр перед
-моделью (regex, энтропия, словари) исключён как семейство идей.
+The filter is not adopted and not written: any cheap content filter before the
+model (regex, entropy, dictionaries) is excluded as a family of ideas.
 
-Причина в охвате, а не в цене. Цена фильтра 0,3–0,5 мс на файл против
-примерно 110 мс ревью на файл (замер `docs/evidence/direct-model-throughput.md`, конкуренция 4): окупаемость
-по цене с запасом около ×200. На проверочном наборе фильтр отсеял лишь
-малую часть файлов и байтов. Выигрыш был около 1 % токенов и времени ревью.
+The reason is coverage, not price. The filter costs 0.3–0.5 ms per file
+against about 110 ms of review per file (measurement
+`docs/evidence/direct-model-throughput.md`, concurrency 4): payback by price
+with a margin of about ×200. On the verification set the filter dropped only a
+small part of files and bytes. The gain was about 1 % of review tokens and
+time.
 
-Это не случайность настройки, а следствие устройства задачи:
+This is not a tuning accident but a consequence of the task's shape:
 
-- Вид находки `corporate-sensitive` смысловой («неопубличная бизнес-информация»).
-  Регулярками отсутствие такой информации не доказать.
-- Поэтому любая проза и любая кириллица обязаны делать файл кандидатом.
-  Только это правило оставляет кандидатом большинство файлов: «только проза» —
-  356 из 1239 файлов code-scanner, «только кириллица» — ещё 191.
-- Ослабить это правило значит нарушить fail-open: фильтр начнёт принимать
-  решение о смысле текста, а не о наличии признаков.
+- The `corporate-sensitive` finding kind is semantic ("non-public business
+  information"). Regexes cannot prove the absence of such information.
+- Therefore any prose and any Cyrillic must make a file a candidate. This rule
+  alone leaves most files as candidates: "prose only" — 356 of code-scanner's
+  1239 files, "Cyrillic only" — another 191.
+- Weakening this rule breaks fail-open: the filter would start deciding text
+  meaning, not the presence of markers.
 
-Что отсеивалось: `tsconfig*.json`, `prettier.config.ts`, `.nvmrc`,
-`.openspec.yaml`, мелкие DTO на TypeScript. Это малые файлы с ничтожной
-долей токенов. Отсеивались и CSV с данными, а это прямо опасно: данные без
-прозы и кириллицы как раз то, что DLP обязан смотреть. Поэтому консервативное
-правило не ослабляем, а исключение по расширениям или путям — отдельное
-решение оператора, не содержательный фильтр.
+What did get filtered out: `tsconfig*.json`, `prettier.config.ts`, `.nvmrc`,
+`.openspec.yaml`, small TypeScript DTOs. These are small files with a trivial
+token share. Data CSVs were also filtered, which is outright dangerous: data
+without prose or Cyrillic is exactly what a DLP must look at. So the
+conservative rule is not weakened, and an extension- or path-based exclusion
+is an operator decision, not a content filter.
 
-## Регрессия на истории находок
+## Regression over finding history
 
-Из центральной истории взяты все пути с вердиктом `flagged` (152 пути,
-107 читаемых сейчас): фильтр не отсеял ни одного. Проверка слабая:
-репозиторий содержит синтетические фикстуры, намеренно насыщенные
-кандидатами. Она подтверждает отсутствие регрессии на известном, но не
-полноту на неизвестном.
+All paths with a `flagged` verdict were taken from the central history (152
+paths, 107 still readable): the filter dropped none. The check is weak: the
+repository holds synthetic fixtures deliberately saturated with candidates. It
+confirms no regression on the known, not completeness on the unknown.
 
-## Последствия
+## Consequences
 
-- Код, спека и настройки не меняются. Пакетный режим и конкуренция уже
-  включены; повторный закреплённый прогон не делает вызовов (отдельного
-  ADR не требуется).
-- Сэкономить токены ревью дальше можно только кэшем по хешу содержимого и
-  пинами провенанса, исключением путей по шаблону по решению оператора
-  (lock-файлы, сгенерированное) или снижением цены самого вызова
-  (уровень thinking).
-- Вернуться к идее стоит, если появятся данные о репозиториях с большой
-  долей токенов в служебных файлах без прозы, и только с исключением по
-  типу файла, а не по содержимому.
+- Code, specs and settings do not change. Batch mode and concurrency are
+  already on; a repeated pinned run makes no calls (no separate ADR needed).
+- Review tokens can be saved further only by a content-hash cache and
+  provenance pins, operator-decided path-pattern exclusion (lock files,
+  generated code), or lowering the call price itself (the thinking level).
+- Returning to the idea is worth it if data appears on repositories with a
+  large token share in service files without prose, and only with exclusion by
+  file type, not by content.
 
-## Источники
+## Sources
 
-- Отчёт замера вне репозитория: таблица по репозиториям, воспроизведение.
-- `docs/evidence/direct-model-throughput.md` (цена ревью на файл).
+- The measurement report outside the repository: a per-repository table,
+  reproduction.
+- `docs/evidence/direct-model-throughput.md` (the per-file review price).

@@ -1,115 +1,121 @@
-# Прямой вызов модели: пропускная способность при продуктовой конкуренции
+# Direct model call: throughput at the product's concurrency
 
-Замер 2026-10-06. Продолжает `direct-vs-pi.md` и замер гейта из `classifier-gate.md`. Те замеры шли последовательно и на одной настройке модели; здесь
-измерено то, что решает время скана: конкуренция и `thinking`.
+Measurement of 2026-10-06. Continues `direct-vs-pi.md` and the gate measurement
+in `classifier-gate.md`. Those measurements ran sequentially at one model
+setting; here we measure what actually decides scan time: concurrency and
+`thinking`.
 
-## Метод
+## Method
 
-- Корпус из `direct-vs-pi.md`: seed 2301, 100 файлов (40 sensitive, 40 clean, 20 borderline).
-- Упаковка продуктовым `packBatchMembers` (не более 5 файлов и 6000 оценочных
-  токенов): 20 вызовов на прогон. Навык `code-secret-scan-batch`, разбор и
-  проверка выдержек продуктовые.
-- Конкуренция 4 (как `pi-concurrency` в продукте). Время на стене за прогон, не
-  сумма вызовов.
-- 6 прогонов на плечо, первый прогревочный и не считается; порядок плеч в
-  каждом прогоне случайный (фиксированный seed). Медиана и межквартильный
-  размах по 5 прогонам.
-- Нагрузка машины до и после каждого прогона записывалась (`uptime`): 7,1–10,5.
-  Машина не была пустой, плечи чередовались в одних условиях.
-- Модели: только пины `model-a` (модель Pi) и
-  `model-b`. Алиасы `chat.*` не брались: без ревизии модель
-  подменяется незаметно. Остальные из 15 моделей
-  эндпоинта: эмбеддинги, реранкеры, OCR и STT.
-- Pi в продукте ходит в `model-a` с `--thinking low`
-  (`pi-profile/settings.json`, `piSpawnArgs`): отставание Pi не в модели.
+- Corpus from `direct-vs-pi.md`: seed 2301, 100 files (40 sensitive, 40 clean,
+  20 borderline).
+- Packing by the product's `packBatchMembers` (at most 5 files and 6000
+  estimated tokens): 20 calls per run. Skill `code-secret-scan-batch`, product
+  parsing and excerpt verification.
+- Concurrency 4 (like `pi-concurrency` in the product). Wall time per run, not
+  the sum of calls.
+- 6 runs per arm, the first is a warm-up and not counted; the arm order in each
+  run is random (fixed seed). Median and interquartile range over 5 runs.
+- Machine load before and after each run was recorded (`uptime`): 7.1–10.5. The
+  machine was not empty, the arms alternated under the same conditions.
+- Models: only the pins `model-a` (Pi's model) and `model-b`. The `chat.*`
+  aliases were not taken: without a revision the model swaps silently. The rest
+  of the endpoint's 15 models: embeddings, rerankers, OCR and STT.
+- Pi in the product talks to `model-a` with `--thinking low`
+  (`pi-profile/settings.json`, `piSpawnArgs`): Pi's lag is not the model.
 
-## Результат (конкуренция 4)
+## Result (concurrency 4)
 
-| Плечо                         | Стена, с (медиана, IQR) | Входные токены | Выходные токены | Ошибок вызовов | Recall sensitive | FP clean | Borderline помечено |
-| ----------------------------- | ----------------------: | -------------: | --------------: | -------------: | ---------------: | -------: | ------------------: |
-| Pi, thinking low (так сейчас) |        28,1 (27,3–31,2) |         42 132 |          22 004 |          0/100 |             1,00 |     0,00 |                0,57 |
-| Pi, thinking off              |        13,1 (12,4–14,9) |         41 652 |           5 725 |          4/100 |             1,00 |     0,00 |                0,60 |
-| Прямой модель A, low          |        26,1 (22,7–27,1) |         31 872 |          21 980 |          0/100 |             0,99 |     0,00 |                0,56 |
-| Прямой модель A, off          |        10,9 (10,3–12,6) |         31 312 |           7 707 |          2/100 |             0,98 |     0,00 |                0,62 |
-| Прямой модель B, off          |           8,4 (8,4–8,6) |         31 312 |           7 734 |          5/100 |             0,97 |     0,00 |                0,70 |
+| Arm                         | Wall, s (median, IQR) | Input tokens | Output tokens | Call errors | Recall sensitive | FP clean | Borderline marked |
+| --------------------------- | --------------------: | -----------: | ------------: | ----------: | ---------------: | -------: | ----------------: |
+| Pi, thinking low (as today) |      28.1 (27.3–31.2) |       42 132 |        22 004 |       0/100 |             1.00 |     0.00 |              0.57 |
+| Pi, thinking off            |      13.1 (12.4–14.9) |       41 652 |         5 725 |       4/100 |             1.00 |     0.00 |              0.60 |
+| Direct model A, low         |      26.1 (22.7–27.1) |       31 872 |        21 980 |       0/100 |             0.99 |     0.00 |              0.56 |
+| Direct model A, off         |      10.9 (10.3–12.6) |       31 312 |         7 707 |       2/100 |             0.98 |     0.00 |              0.62 |
+| Direct model B, off         |         8.4 (8.4–8.6) |       31 312 |         7 734 |       5/100 |             0.97 |     0.00 |              0.70 |
 
-Ошибки здесь: ответ без валидного вердикта (`direct-verdict-invalid`). В
-замере они не повторялись, поэтому у плеч `off` часть снижения recall объяснима
-ими. Плечо «Прямой модель A, low» дало 0/100 ошибок и всё же recall 0,95 в
-прогревочном и 0,975 в четвёртом прогоне (Pi low: 1,00 во всех): вердикты пришли,
-модель не пометила sensitive-файл. Это не артефакт замера. Шум одного плеча
-между прогонами не измерен (нужен прогон Pi low против Pi low), значимость
-разницы неизвестна.
+Errors here: an answer without a valid verdict (`direct-verdict-invalid`). In
+the measurement they were not retried, so for the `off` arms part of the recall
+drop is explained by them. The "Direct model A, low" arm gave 0/100 errors and
+still recall 0.95 in the warm-up and 0.975 in the fourth run (Pi low: 1.00 in
+all): the verdicts came back, the model just did not mark a sensitive file.
+That is not a measurement artifact. One arm's noise between runs is unmeasured
+(a Pi low vs Pi low run is needed), the significance of the difference is
+unknown.
 
-Стенд замера удалён вместе с гейтом (ADR 0028): воспроизвести замер можно только
-из истории Git.
+The measurement stand was removed together with the gate (ADR 0028): the
+measurement is reproducible only from Git history.
 
-Для сравнения, последовательный прогон из замера в `classifier-gate.md`: Pi low 95,9 с на 100 файлов.
-Отдельная последовательная проверка уровней на модель A (1 прогон): low 100 с,
-off 39 с; модель B: low 230 с, off 24,5 с.
+For comparison, the sequential run from the `classifier-gate.md` measurement:
+Pi low 95.9 s per 100 files. A separate sequential level check on model A
+(1 run): low 100 s, off 39 s; model B: low 230 s, off 24.5 s.
 
-Вклад по убыванию:
+Contributions, descending:
 
 ```
-Pi low, последовательно   95,9 с           так шли прежние замеры
-  конкуренция 4        -> 28,1 с   (x3,4)  умолчание продукта, уже реализовано
-  thinking off         -> 13,1 с   (x2,1)   выходных токенов 22 004 -> 5 725
-  прямой вызов, не Pi  -> 10,9 с   (-17 %)  входных токенов -25 %
+Pi low, sequential          95.9 s           how earlier measurements ran
+  concurrency 4          -> 28.1 s   (x3.4)  product default, already implemented
+  thinking off           -> 13.1 s   (x2.1)  output tokens 22 004 -> 5 725
+  direct call, not Pi    -> 10.9 s   (-17 %) input tokens -25 %
 ```
 
-Транспорт (Pi против прямого) при равном `thinking`: -7 % на low, -17 % на off.
-Выигрыш дают конкуренция и `thinking`; замена Pi экономит процесс на вызов и
-518 токенов системного промпта на вызов, времени почти не добавляет.
+Transport (Pi vs direct) at equal `thinking`: −7 % at low, −17 % at off. The
+gains come from concurrency and `thinking`; replacing Pi saves one process per
+call and 518 system-prompt tokens per call and brings little extra speedup.
 
-## Гейт, перемер
+## Gate, re-measured
 
-`GET /v1/systemone`, 4 вопроса, 100 файлов, порог 0,2: стена 31,8–37,0 с при
-конкуренции 4 и 33,3 с при конкуренции 1 (сервер гейта обрабатывает запросы по
-одному), отсеяно 26, ошибок 0. Нагрузка машины в этот момент 15–18 (чужие
-браузеры, виртуалка OrbStack), так что это не замер на пустой машине. Но цифра
-совпала с замером из `classifier-gate.md` (32,2 с при нагрузке 12–14): нагрузка не объясняет стоимость
-гейта.
+`GET /v1/systemone`, 4 questions, 100 files, threshold 0.2: wall 31.8–37.0 s at
+concurrency 4 and 33.3 s at concurrency 1 (the gate server handles requests one
+at a time), 26 filtered, 0 errors. Machine load at the time was 15–18 (other
+people's browsers, an OrbStack VM), so this is not an empty-machine
+measurement. But the number matched the `classifier-gate.md` measurement (32.2
+s at load 12–14): load does not explain the gate's cost.
 
-Абсолютные времена гейта (и 32,2 с из `classifier-gate.md`) снимались на загруженной машине и
-являются верхней границей для локальных шагов; ревью по сети затронуто слабее.
-На момент замера гейт и ревью шли в продукте строго последовательно.
+The gate's absolute times (and the 32.2 s from `classifier-gate.md`) were taken
+on a busy machine and are an upper bound for local steps; the network review was
+affected less. At measurement time the gate and review ran strictly
+sequentially in the product.
 
-Гейт стоит 0,33 с на файл последовательно, а ревью с `thinking off` при
-конкуренции 4 стоит 0,11 с на файл. Фильтр дороже того, что фильтрует. Конвейер
-(быстрая ступень кормит глубокую по мере готовности) не прячет 33-секундную
-последовательную ступень за 11-секундным ревью: стена не меньше большей из двух.
+The gate costs 0.33 s per file sequentially, and a review with `thinking off`
+at concurrency 4 costs 0.11 s per file. The filter is dearer than what it
+filters. A pipeline (the fast stage feeds the deep one as items are ready) does
+not hide a 33-second sequential stage behind an 11-second review: the wall is
+no less than the larger of the two.
 
-## Каскад «быстрая модель, затем сильная»
+## The "fast model, then strong model" cascade
 
-Не собран, и не из-за времени: навык возвращает только находки, без
-уверенности. «Borderline 0,52–0,70» в таблицах — доля помеченных файлов
-корзины borderline, а не неуверенность модели; сигнала «спорный файл» нет.
-Построение сигнала (второй проход с другим промптом, оценка вероятности) — отдельная работа.
+Not built, and not because of time: the skill returns only findings, no
+confidence. "Borderline 0.52–0.70" in the tables is the share of marked files
+in the borderline bucket, not model uncertainty; there is no "disputed file"
+signal. Building that signal (a second pass with a different prompt, a
+probability estimate) is separate work.
 
-## Что не доказано
+## What is not proven
 
-- Корпус синтетический и насыщенный: recall 1,00 у всех плеч, различительной
-  силы нет. Выбор модели (модель A против модель B) и вывод «`thinking off` не снижает
-  качество» держатся только на нём и предварительны. модель B с `off` даёт больше
-  невалидных ответов (5/100 против 2/100).
-- Размеченного корпуса с реальными пропусками нет. Проверка recall на реальных
-  данных остаётся открытой.
-- Конкуренция 8 и лимиты ключа не измерялись.
-- Не проверялись: кэш по хешу содержимого между сканами, фильтр «точно чисто»
-  на regex и энтропии, сниппеты вместо целых файлов, формулировка вопроса
-  гейта, Jev как быстрая ступень.
+- The corpus is synthetic and rich: recall 1.00 for every arm, no
+  discriminating power. The model choice (model A vs model B) and the
+  conclusion "`thinking off` does not lower quality" rest on it alone and are
+  preliminary. Model B with `off` gives more invalid answers (5/100 vs 2/100).
+- There is no labeled corpus with real misses. Checking recall on real data
+  stays open.
+- Concurrency 8 and key limits were not measured.
+- Unchecked: a content-hash cache across scans, a "definitely clean" filter on
+  regex and entropy, snippets instead of whole files, the gate's question
+  wording, Jev as the fast stage.
 
-## Дополнение: шум recall и паритет запроса (7 прогонов, конкуренция 4)
+## Addition: recall noise and request parity (7 runs, concurrency 4)
 
-Первый прогон прогревочный. Recall sensitive по прогонам 1–7:
+The first run is a warm-up. Recall sensitive over runs 1–7:
 
-| Плечо                                   | Recall по прогонам          | Пропущено                                                | Стена, медиана | Входные токены |
-| --------------------------------------- | --------------------------- | -------------------------------------------------------- | -------------: | -------------: |
-| Pi low                                  | 1, 1, 1, 1, 1, 1, 1         | нет                                                      |         28,7 с |         42 132 |
-| Прямой low                              | 1, 1, 1, 1, 1, 1, 1         | нет                                                      |         24,3 с |         31 872 |
-| Прямой low + system Pi (1766 символов)  | 1, 1, 1, 1, 1, 1, 1         | нет                                                      |         27,2 с |         40 452 |
-| Прямой low + system + обёртка `<skill>` | 0,975, 1, 1, 0,975, 1, 1, 1 | `svc-config-001.py` (п. 1), `svc-config-028.yaml` (п. 4) |         23,9 с |         42 092 |
+| Arm                                     | Recall per run              | Missed                                                     | Wall, median | Input tokens |
+| --------------------------------------- | --------------------------- | ---------------------------------------------------------- | -----------: | -----------: |
+| Pi low                                  | 1, 1, 1, 1, 1, 1, 1         | none                                                       |       28.7 s |       42 132 |
+| Direct low                              | 1, 1, 1, 1, 1, 1, 1         | none                                                       |       24.3 s |       31 872 |
+| Direct low + Pi's system (1766 chars)   | 1, 1, 1, 1, 1, 1, 1         | none                                                       |       27.2 s |       40 452 |
+| Direct low + system + `<skill>` wrapper | 0.975, 1, 1, 0.975, 1, 1, 1 | `svc-config-001.py` (run 1), `svc-config-028.yaml` (run 4) |       23.9 s |       42 092 |
 
-Что Pi реально шлёт, снято перехватом на локальном сервере: system-сообщение
-(инструкция Pi, пути документации, cwd) и user-сообщение с телом навыка в
-обёртке `<skill name=… location=…>` и строкой «References are relative to …».
+What Pi actually sends was captured with an intercept on a local server: a
+system message (Pi's instruction, documentation paths, cwd) and a user message
+with the skill body in a `<skill name=… location=…>` wrapper and the line
+"References are relative to …".

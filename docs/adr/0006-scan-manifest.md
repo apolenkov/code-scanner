@@ -1,33 +1,34 @@
-# 0006. Неизменяемый манифест исходного набора файлов
+# 0006. Immutable manifest of the original file set
 
-- Статус: принято
-- Дата: 2026-09-23
-- Заменено: —
+- Status: accepted
+- Date: 2026-09-23
+- Superseded: —
 
-## Контекст
+## Context
 
-После остановки скана таблица `files` содержит только результаты завершённых
-групп. Файлы, до которых очередь не дошла, в ней отсутствуют, поэтому дозапуск
-по `files` их пропускает. Повторное обнаружение через текущий индекс Git после
-правок репозитория меняет исходный набор.
+After a scan stops, the `files` table holds only the results of completed
+groups. Files the queue never reached are absent, so a top-up run based on
+`files` skips them. Rediscovering through the current Git index after repo
+edits changes the original set.
 
-## Решение
+## Decision
 
-История хранит отдельный неизменяемый `scan_manifest`: относительный путь,
-режим Git и, после чтения, исходный SHA-256. Атомарный маркер полноты отличает
-пустой набор от отсутствующего. Оркестратор передаёт полный отсортированный
-список до чтения; ошибка записи прерывает скан. Центральная и локальная базы
-получают один список. Resume и дозапуск используют сохранённые пути и режимы;
-новые пути не добавляются даже при подтверждённом изменении репозитория. Для
-старой истории без манифеста дозапуск возвращает `422 original-file-set-unavailable`.
+History keeps a separate immutable `scan_manifest`: relative path, Git mode
+and, after reading, the original SHA-256. An atomic completeness marker
+tells an empty set apart from a missing one. The orchestrator passes the full
+sorted list before reading; a write error aborts the scan. The central and
+local databases receive one list. Resume and top-up runs use the saved paths
+and modes; new paths are not added even when a repository change is
+confirmed. For old history without a manifest, a top-up run returns
+`422 original-file-set-unavailable`.
 
-## Альтернативы
+## Alternatives
 
-Восстанавливать набор из `files` или повторным обнаружением: отвергнуто, теряет
-необработанные файлы либо расширяет набор.
+Rebuild the set from `files` or by rediscovering: rejected — it either loses
+unprocessed files or grows the set.
 
-## Последствия
+## Consequences
 
-- Дозапуск охватывает все исходные файлы; таблица `files` не получает
-  фиктивных вердиктов.
-- Схема требует миграции и записи списка одной транзакцией.
+- A top-up run covers all original files; the `files` table gains no fake
+  verdicts.
+- The schema requires a migration and writing the list in one transaction.

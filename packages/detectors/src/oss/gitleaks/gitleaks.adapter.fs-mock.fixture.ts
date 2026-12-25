@@ -1,10 +1,12 @@
 // node:fs seam for failure injection: delegates everything to the real
 // module; flags force a corp-TOML write failure (typed staging error)
 // and an rmSync failure (cleanup must not mask the primary result);
-// `grownSize` makes fstat under-report a file of that size (it "grew" after
-// fstat), `readRequested` sums the lengths asked of source-file reads and
-// `collideLeaf` makes opening that staging leaf fail with EEXIST (both are
-// node:fs/promises seams below).
+// `rmFailUnder` and `lstatFailUnder` fail every rmSync and lstat whose path
+// contains the given part — the permission failures that used to come from
+// chmod, which root and Windows ignore; `grownSize` makes fstat under-report
+// a file of that size (it "grew" after fstat), `readRequested` sums the
+// lengths asked of source-file reads and `collideLeaf` makes opening that
+// staging leaf fail with EEXIST (both are node:fs/promises seams below).
 import type * as nodeFs from "node:fs";
 import type * as nodeFsPromises from "node:fs/promises";
 import type { FileHandle } from "node:fs/promises";
@@ -15,8 +17,15 @@ type NodeFs = typeof nodeFs;
 type NodeFsPromises = typeof nodeFsPromises;
 type NodeFileHandle = FileHandle;
 
+const eacces = (syscall: string, path: string): TypeError =>
+  Object.assign(new TypeError(`EACCES: permission denied, ${syscall} '${path}'`), {
+    code: "EACCES",
+  });
+
 const configWriteFail = vi.fn<() => boolean>(() => false);
 const rmFail = vi.fn<() => boolean>(() => false);
+const rmFailUnder = vi.fn<() => string>(() => "");
+const lstatFailUnder = vi.fn<() => string>(() => "");
 const grownSize = vi.fn<() => number>(() => -1);
 const readRequested = vi.fn<(length: number) => void>();
 const collideLeaf = vi.fn<() => string>(() => "");
@@ -27,6 +36,12 @@ export const fsMock = {
   },
   setRmFail: (value: boolean): void => {
     rmFail.mockReturnValue(value);
+  },
+  setRmFailUnder: (pathPart: string): void => {
+    rmFailUnder.mockReturnValue(pathPart);
+  },
+  setLstatFailUnder: (pathPart: string): void => {
+    lstatFailUnder.mockReturnValue(pathPart);
   },
   setGrownSize: (size: number): void => {
     grownSize.mockReturnValue(size);
@@ -41,10 +56,27 @@ export const fsMock = {
   reset: (): void => {
     configWriteFail.mockReturnValue(false);
     rmFail.mockReturnValue(false);
+    rmFailUnder.mockReturnValue("");
+    lstatFailUnder.mockReturnValue("");
     grownSize.mockReturnValue(-1);
     readRequested.mockClear();
     collideLeaf.mockReturnValue("");
   },
+};
+
+const rmMock = (
+  mod: NodeFs,
+  path: Parameters<NodeFs["rmSync"]>[0],
+  options?: Parameters<NodeFs["rmSync"]>[1],
+): void => {
+  const under = rmFailUnder();
+  if (rmFail()) {
+    throw new Error("rm failed");
+  }
+  if (under !== "" && String(path).includes(under)) {
+    throw eacces("rm", String(path));
+  }
+  mod.rmSync(path, options);
 };
 
 export const mockNodeFs = async (
@@ -67,10 +99,7 @@ export const mockNodeFs = async (
       path: Parameters<typeof mod.rmSync>[0],
       options?: Parameters<typeof mod.rmSync>[1],
     ) => {
-      if (rmFail()) {
-        throw new Error("rm failed");
-      }
-      mod.rmSync(path, options);
+      rmMock(mod, path, options);
     },
   };
 };
@@ -122,12 +151,24 @@ const openMock = async ({ mod, path, flags, mode }: OpenArgs): Promise<NodeFileH
   return proxyHandle(handle);
 };
 
+const lstatMock = async (
+  mod: NodeFsPromises,
+  path: Parameters<NodeFsPromises["lstat"]>[0],
+): Promise<Awaited<ReturnType<NodeFsPromises["lstat"]>>> => {
+  const under = lstatFailUnder();
+  if (under !== "" && String(path).includes(under)) {
+    throw eacces("lstat", String(path));
+  }
+  return mod.lstat(path);
+};
+
 export const mockNodeFsPromises = async (
   importOriginal: <T>() => Promise<T>,
 ): Promise<Record<string, unknown>> => {
   const mod = await importOriginal<NodeFsPromises>();
   return {
     ...mod,
+    lstat: (path: Parameters<typeof mod.lstat>[0]) => lstatMock(mod, path),
     open: (
       path: Parameters<typeof mod.open>[0],
       flags: Parameters<typeof mod.open>[1],

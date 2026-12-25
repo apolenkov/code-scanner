@@ -19,9 +19,11 @@
     "format": "prettier --check --cache --cache-strategy content --cache-location node_modules/.cache/prettier/.prettiercache .",
     "format:staged": "prettier --check --ignore-unknown",
     "format:write": "prettier --write .",
-    "typecheck:staged": "pnpm --filter \"...[HEAD]\" --filter \"!code-scanner\" --if-present run typecheck && pnpm typecheck:tools",
-    "typecheck:tools": "tsc6 -p tsconfig.json --noEmit --incremental --tsBuildInfoFile node_modules/.cache/typescript/root.tsbuildinfo && tsc6 -p tools/tsconfig.json --noEmit --incremental --tsBuildInfoFile node_modules/.cache/typescript/tools.tsbuildinfo",
-    "typecheck": "pnpm -r --if-present run typecheck && pnpm typecheck:tools",
+    "typecheck:staged": "pnpm --filter \"...[HEAD]\" --filter \"!code-scanner\" --if-present --parallel run typecheck",
+    "typecheck:changed": "pnpm --filter \"...[origin/main]\" --filter \"!code-scanner\" --if-present run typecheck",
+    "typecheck:root": "tsc6 -p tsconfig.json --noEmit --incremental --tsBuildInfoFile node_modules/.cache/typescript/root.tsbuildinfo",
+    "typecheck:tools": "tsc6 -p tools/tsconfig.json --noEmit --incremental --tsBuildInfoFile node_modules/.cache/typescript/tools.tsbuildinfo",
+    "typecheck": "pnpm -r --if-present run typecheck && pnpm typecheck:root && pnpm typecheck:tools",
     "layers": "depcruise --config .dependency-cruiser.ts apps packages tools eslint-config",
     "unused": "knip --production --no-progress",
     "copies": "jscpd --config standards/jscpd.json --ignore \"**/*.test.ts,**/*.fixture.ts\" --format typescript --reporters console apps packages tools eslint-config",
@@ -49,7 +51,7 @@
     "docs:diagrams": "node tools/docs/docs-diagrams.ts",
     "demo": "pnpm build && pnpm exec tsx tools/demo/demo.ts full",
     "demo:local": "pnpm build && node --import tsx tools/demo/demo.ts local",
-    "test:live": "pnpm --filter @codescan/e2e exec vitest run src/live-canary.test.ts",
+    "test:live": "pnpm --filter @codescan/e2e test:live",
     "prepare": "lefthook install"
   },
   "dependencies": {

@@ -1,6 +1,8 @@
 // Scale-smoke budget. Limits sit at least 2x away from the worst reference run
 // in docs/development/scale-smoke.md (scan 7.0 s, 717 files/s, 404 MB sampled RSS) so a
-// noisy CI runner does not fail the scheduled job; real regressions still do.
+// noisy host does not fail the run; the check sets run scale-smoke alone in its own
+// phase, so the measurement sees the scanner and not the load of other checks. Real
+// regressions still do fail.
 export interface ScaleBudget {
   readonly maxWallMs: number;
   readonly maxSampledRssMb: number;

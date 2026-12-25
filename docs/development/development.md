@@ -1,13 +1,13 @@
-# Разработка
+# Development
 
-Единый локальный гейт кода и тестов:
+The single local check for code and tests:
 
 ```bash
 pnpm check
 ```
 
-Он запускает `typecheck`, `lint` (ESLint и проверку дерева папок),
-`ls-lint`, `spell`, `format`, `layers`, `unused`, `copies` и `test`. Отдельные шаги:
+It runs `typecheck`, `lint` (ESLint and the folder-tree check), `ls-lint`, `spell`,
+`format`, `layers`, `unused`, `copies` and `test`. Individual steps:
 
 ```bash
 pnpm lint && pnpm typecheck && pnpm test
@@ -15,22 +15,24 @@ pnpm format && pnpm ls-lint && pnpm spell
 pnpm spec:check && pnpm repo:lint
 ```
 
-Перед слиянием обязателен полный локальный набор `pnpm check:full` (Gitleaks
-по дереву и истории, commitlint, audit, форматирование, линтер, `ls-lint`, `spell`, типы,
-`layers`, `copies`, OpenSpec, `repo:lint`, сборка, smoke CLI, тесты с
-покрытием, mutation, ссылки, диаграммы и scale-smoke). Отправка ветки
-автоматически запускает статические проверки и `pnpm check:push` (см. `CONTRIBUTING.md`).
+Before a merge the full local set `pnpm check:full` is required (Gitleaks over the
+tree and history, commitlint, audit, formatting, the linter, `ls-lint`, `spell`,
+types, `layers`, `copies`, OpenSpec, `repo:lint`, build, CLI smoke, tests with
+coverage, mutation, links, diagrams and scale-smoke). Pushing a branch automatically
+runs `pnpm check:push` (see `CONTRIBUTING.md`).
 
-- `docs/architecture/architecture.md` — архитектура и потоки данных; слои и точки
-  расширения — `docs/architecture/layers-and-extension.md`.
-- `docs/development/scale-smoke.md` — нагрузочный замер локальных проверок на
-  синтетическом корпусе из 5 000 файлов.
-- `docs/development/recall-measurements.md`, раздел «Офлайн-гейт `oss` на корпусе recall» —
-  как проверяется полнота локальных проверок на размеченном корпусе.
-- `docs/evidence/recall-pi.md` — живой замер полноты Pi на том же корпусе
-  (`LIVE_PI_*` и переменная ключа, см. `docs/guides/usage.md`: `pnpm --filter @codescan/e2e recall:live`).
-- `docs/development/recall-measurements.md`, раздел «Проверка подключения внешних
-  потоков» — живая проверка `agw` и Pi.
-- `CONTRIBUTING.md` — гейты, правила кода, процесс изменений.
-- `SECURITY.md` — обращение с отчетами и disclosure-политика.
-- `.env.example` — переменные окружения потоков (только имена).
+- `docs/architecture/architecture.md` — architecture and data flows; layers and
+  extension points — `docs/architecture/layers-and-extension.md`.
+- `docs/development/scale-smoke.md` — a load measurement of the local checks on a
+  synthetic corpus of 5,000 files.
+- `docs/development/recall-measurements.md`, section "The offline `oss` check on the
+  recall corpus" — how the completeness of the local checks is verified on a labeled
+  corpus.
+- `docs/evidence/recall-pi.md` — a live Pi recall measurement on the same corpus
+  (`LIVE_PI_*` and the key variable, see `docs/guides/usage.md`:
+  `pnpm --filter @codescan/e2e recall:live`).
+- `docs/development/recall-measurements.md`, section "Checking external stream
+  connections" — a live check of `agw` and Pi.
+- `CONTRIBUTING.md` — the checks, code rules, change process.
+- `SECURITY.md` — report handling and disclosure policy.
+- `.env.example` — the streams' environment variables (names only).

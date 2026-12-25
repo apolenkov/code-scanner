@@ -2,58 +2,62 @@
 
 ## Purpose
 
-Спецификация закрепляет границы импортов пакетов и слоёв, которые проверяются ESLint независимо от способа записи пути.
+This spec pins down the package and layer import boundaries that ESLint checks regardless of how the path is written.
 
 ## Requirements
 
-### Requirement: Граница пакета детекторов
+### Requirement: Detector package boundary
 
-Любой TypeScript-модуль пакета `packages/detectors`, включая вспомогательные скрипты и тесты, MUST обращаться к ядру только через `core/src/index.ts`. Относительные пути к внутренним модулям других пакетов и к `apps` MUST блокироваться. Существующие ограничения между потоками MUST сохраняться.
+Any TypeScript module of the `packages/detectors` package, including helper scripts and tests,
+MUST reach the core only through `core/src/index.ts`. Relative paths to internal modules of other
+packages and to `apps` MUST be blocked. The existing restrictions between streams MUST stay.
 
-#### Scenario: проверка регрессии
+#### Scenario: regression check
 
-- GIVEN импорт внутреннего модуля ядра из потока, общего помощника или скрипта пакета
-- WHEN ESLint проверяет модуль
-- THEN импорт блокируется, публичный фасад ядра остаётся доступным.
+- GIVEN an import of a core internal module from a stream, a shared helper or a package script
+- WHEN ESLint checks the module
+- THEN the import is blocked, the core's public facade stays available.
 
-### Requirement: Статическая проверка относительных типов детекторов
+### Requirement: Static check of relative detector types
 
-Весь пакет `packages/detectors`, включая тесты и скрипты, MUST использовать
-статические объявления для относительных типов импорта. Оба прохода ESLint
-MUST блокировать относительный `TSImportType`, обходящий посетители границ.
-Платформенные и публичные пакетные типы тестового контура MUST оставаться допустимыми.
+The whole `packages/detectors` package, including tests and scripts, MUST use
+static declarations for relative import types. Both ESLint passes
+MUST block a relative `TSImportType` that bypasses the boundary visitors.
+Platform and public package types of the test harness MUST stay allowed.
 
-#### Scenario: Внутренний тип ядра из теста или скрипта
+#### Scenario: A core internal type from a test or a script
 
-- GIVEN относительный inline type import внутреннего модуля ядра
-- WHEN любой из двух проходов ESLint проверяет тест или скрипт детекторов
-- THEN импорт блокируется.
+- GIVEN a relative inline type import of a core internal module
+- WHEN either of the two ESLint passes checks a detector test or script
+- THEN the import is blocked.
 
-#### Scenario: Публичный тип в тестовом контуре
+#### Scenario: A public type in the test harness
 
-- GIVEN типы через `typeof import("node:fs")` и `typeof import("@codescan/core")` в тесте детектора
-- WHEN оба прохода ESLint проверяют модуль
-- THEN эта форма публичного импорта не блокируется.
+- GIVEN types via `typeof import("node:fs")` and `typeof import("@codescan/core")` in a detector test
+- WHEN both ESLint passes check the module
+- THEN this public import form is not blocked.
 
-### Requirement: Ядро не зависит от AGW
+### Requirement: The core does not depend on AGW
 
-Файлы `packages/core/src` без суффикса `.test.` SHALL NOT импортировать `@codescan/detectors`. Упоминания `agw` в этих файлах SHALL ограничиваться allowlist сохранённых идентификаторов, проверяемым тестом.
+Files in `packages/core/src` without the `.test.` suffix SHALL NOT import `@codescan/detectors`. Mentions of `agw` in these files SHALL be limited to an allowlist of stored identifiers checked by a test.
 
-#### Scenario: Новый импорт
+#### Scenario: A new import
 
-- **WHEN** файл ядра импортирует `@codescan/detectors`
-- **THEN** тест границы падает
+- **WHEN** a core file imports `@codescan/detectors`
+- **THEN** the boundary test fails
 
-### Requirement: Граница папок CLI
+### Requirement: CLI folder boundary
 
-Модули `apps/cli/src/central` и `apps/cli/src/pi`, кроме тестов, MUST NOT импортировать модули сервера дашборда из `apps/cli/src/ui`. ESLint MUST блокировать такой импорт независимо от способа записи пути, включая относительный `import("…")` в типе и `import … = require()`.
+Modules in `apps/cli/src/central` and `apps/cli/src/pi`, except tests, MUST NOT import dashboard
+server modules from `apps/cli/src/ui`. ESLint MUST block such an import regardless of how the path
+is written, including a relative `import("…")` in a type and `import … = require()`.
 
-#### Scenario: Импорт сервера дашборда из pi
+#### Scenario: A dashboard server import from pi
 
-- **WHEN** модуль `apps/cli/src/pi` импортирует `../ui/dto.js`
-- **THEN** ESLint сообщает ошибку `import-x/no-restricted-paths`
+- **WHEN** a module in `apps/cli/src/pi` imports `../ui/dto.js`
+- **THEN** ESLint reports the `import-x/no-restricted-paths` error
 
-#### Scenario: Встроенный тип из сервера дашборда
+#### Scenario: An inline type from the dashboard server
 
-- **WHEN** модуль `apps/cli/src/central` объявляет тип через `import("../ui/dto.js")`
-- **THEN** ESLint сообщает ошибку `no-restricted-syntax`
+- **WHEN** a module in `apps/cli/src/central` declares a type via `import("../ui/dto.js")`
+- **THEN** ESLint reports the `no-restricted-syntax` error

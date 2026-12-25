@@ -2,268 +2,277 @@
 
 ## Purpose
 
-Спека описывает поток `oss`: gitleaks-проверки по git-tracked множеству, корпоративные домены и маркеры, а также гигиену промежуточных артефактов.
+This spec describes the `oss` stream: gitleaks checks over the git-tracked set, corporate
+domains and markers, and the hygiene of intermediate artifacts.
 
-Соседние capability той же области: `detector-oss-rules-fio`, `detector-oss-rules-archives`, `detector-oss-rules-runtime`.
+Neighboring capabilities in the same domain: `detector-oss-rules-fio`,
+`detector-oss-rules-archives`, `detector-oss-rules-runtime`.
 
 ## Requirements
 
-### Requirement: gitleaks по git-tracked множеству
+### Requirement: gitleaks over the git-tracked set
 
-Детектор `oss` MUST запускать `gitleaks dir <target> --report-format json` с corp-TOML конфигом
-над приватной копией git-tracked множества и пересекать результат с git-tracked множеством —
-находки вне tracked-файлов MUST отбрасываться. Файл, который конвейер чтения декодирует (размер в
-пределах `--max-file-bytes`, не бинарный, UTF-8 или cp1251), MUST лежать в приватной копии
-декодированным текстом в UTF-8 — тем же текстом, который получают остальные потоки.
+The `oss` detector MUST run `gitleaks dir <target> --report-format json` with a corp-TOML
+config over a private copy of the git-tracked set, and intersect the result with the
+git-tracked set — findings outside tracked files MUST be dropped. A file that the read
+pipeline decodes (size within `--max-file-bytes`, not binary, UTF-8 or cp1251) MUST lie in
+the private copy as text decoded to UTF-8 — the same text the other streams get.
 
-#### Scenario: находка в untracked файле отброшена
+#### Scenario: A finding in an untracked file is dropped
 
-- GIVEN gitleaks вернул finding в `tmp.env`, которого нет в git ls-files
-- WHEN нормализация
-- THEN находка отсутствует в результате.
+- GIVEN gitleaks returned a finding in `tmp.env`, which is not in git ls-files
+- WHEN normalization runs
+- THEN the finding is absent from the result.
 
-#### Scenario: cp1251-файл с грифом
+#### Scenario: A cp1251 file with a secrecy marking
 
-- GIVEN tracked-файл `sql/pkg.pkb` в cp1251, третья строка которого —
-  комментарий «Для служебного пользования»
-- WHEN scan с потоком `oss`
-- THEN в результате есть находка `confidentiality-marker` с правилом
-  `corp-confidentiality-marker`, путём `sql/pkg.pkb` и `startLine: 3`.
+- GIVEN the tracked file `sql/pkg.pkb` in cp1251, whose third line is the Russian
+  comment `Для служебного пользования` ("for official use only")
+- WHEN a scan with the `oss` stream
+- THEN the result has a `confidentiality-marker` finding with the rule
+  `corp-confidentiality-marker`, the path `sql/pkg.pkb` and `startLine: 3`.
 
-#### Scenario: UTF-8-файл проверяется как раньше
+#### Scenario: A UTF-8 file is checked as before
 
-- GIVEN tracked-файл в UTF-8 с BOM и переводами строк CRLF, содержащий гриф
-  «конфиденциально» на второй строке и ключ на четвёртой
-- WHEN scan с потоком `oss`
-- THEN находки `confidentiality-marker` (`startLine: 2`) и
-  `credential-secret` (`startLine: 4`) присутствуют, как и до изменения.
+- GIVEN a tracked file in UTF-8 with BOM and CRLF line breaks, carrying the Russian
+  marker `конфиденциально` ("confidential") on line 2 and a key on line 4
+- WHEN a scan with the `oss` stream
+- THEN the `confidentiality-marker` (`startLine: 2`) and
+  `credential-secret` (`startLine: 4`) findings are present, as before the change.
 
-#### Scenario: два файла с одним текстом под разными именами
+#### Scenario: Two files with one text under different names
 
-- GIVEN tracked-файлы `app.browser.js` и `server.js` с одинаковым текстом с секретом
-- WHEN scan с потоком `oss`
-- THEN оба пути входят в находку `credential-secret`
+- GIVEN the tracked files `app.browser.js` and `server.js` share one text with a secret
+- WHEN a scan with the `oss` stream
+- THEN both paths are in the `credential-secret` finding
 
-### Requirement: Сохранение переводов строк в копии
+### Requirement: Line breaks are preserved in the copy
 
-Переводы строк при этом сохраняются, поэтому номера строк в находках gitleaks совпадают с исходным
-файлом. Файл, который конвейер чтения пропускает (`size`, `binary`, `encoding`), MUST копироваться
-исходными байтами: gitleaks остаётся единственным потоком, проверяющим такие файлы.
+Line breaks are preserved there, so gitleaks finding line numbers match the source file. A
+file that the read pipeline skips (`size`, `binary`, `encoding`) MUST be copied with its
+original bytes: gitleaks stays the only stream that checks such files.
 
-#### Scenario: непрочитанный файл копируется исходными байтами
+#### Scenario: An unread file is copied with its original bytes
 
-- GIVEN в репозитории есть текстовый файл, а также двоичный и файл в нечитаемой кодировке
-- WHEN поток `oss` готовит копию для gitleaks
-- THEN у текста сохраняются переводы строк и номера строк находок, а остальные два
-  копируются исходными байтами.
+- GIVEN the repository has a text file, plus a binary file and a file in an unreadable
+  encoding
+- WHEN the `oss` stream prepares the copy for gitleaks
+- THEN the text keeps its line breaks and the finding line numbers, and the other two
+  are copied with their original bytes.
 
-### Requirement: Генерация Corp-TOML из конфига
+### Requirement: Generating Corp-TOML from the config
 
-Corp-TOML MUST генерироваться из конфига прогона: `extend.useDefault` + `[[rules]]` для
-internal-domain (домены из `--domains-file`, seed: northwind.example, contoso.example,
-fabrikam.example) и confidentiality-marker («коммерческая тайна», «конфиденциально», «internal use
-only», «do not distribute», …). В приватной копии MAY меняться только имя файла (содержимое, права
-и проверки файловой системы остаются прежними): gitleaks выбирает распаковщик и применяет
-allowlist по имени.
+Corp-TOML MUST be generated from the run config: `extend.useDefault` plus `[[rules]]` for
+internal-domain (seed domains plus those from `--domains-file`) and confidentiality-marker
+(`коммерческая тайна` ("trade secret"), `конфиденциально` ("confidential"), "internal use
+only", "do not distribute", …). In the private copy only the file name MAY change
+(content, modes and file-system checks stay as before): gitleaks picks the unpacker and
+applies the allowlist by name.
 
-#### Scenario: правила Corp-TOML берутся из конфига прогона
+#### Scenario: Corp-TOML rules come from the run config
 
-- GIVEN заданы внутренние домены (`--domains-file`) и метки конфиденциальности
-- WHEN поток `oss` строит конфиг gitleaks
-- THEN в нём есть `useDefault = true` и по правилу на домены и на метки; при пустом списке
-  его правило не создаётся.
+- GIVEN internal domains (`--domains-file`) over the seed (northwind.example,
+  contoso.example, fabrikam.example) and confidentiality markers are set
+- WHEN the `oss` stream builds the gitleaks config
+- THEN it has `useDefault = true` and one rule for the domains and one for the markers; an
+  empty list creates no rule for it.
 
-### Requirement: Двойная копия файла с именем архива
+### Requirement: A double copy for a file with an archive-like name
 
-Если имя копии похоже на архив (см. «Архивы в gitleaks и защита от распаковки-бомбы»), gitleaks
-читает ее только как архив. Такой файл MUST лежать в приватной копии дважды: под этим именем
-исходными байтами, без перекодирования, и второй копией под именем, не похожим на архив, —
-декодированным текстом, а если файл не декодируется, то исходными байтами. Это действует для
-файлов любого размера.
+If a copy name looks like an archive (see "Archives in gitleaks and unpack-bomb
+protection"), gitleaks reads it only as an archive. Such a file MUST lie in the private copy
+twice: under that name with its original bytes, without re-encoding, and as a second copy
+under a name that does not look like an archive — as decoded text, or as original bytes if
+the file does not decode. This applies to files of any size.
 
-#### Scenario: текст под именем, похожим на архив
+#### Scenario: Text under an archive-like name
 
-- GIVEN tracked-файлы `app.browser.js`, `user.zipcode.ts` и `build.target.json` с секретом, в том числе в cp1251 и размером больше `--max-file-bytes`
-- WHEN scan с потоком `oss`
-- THEN у каждого есть находка `credential-secret` с его путем
+- GIVEN the tracked files `app.browser.js`, `user.zipcode.ts` and `build.target.json` carry a secret, including in cp1251 and above `--max-file-bytes`
+- WHEN a scan with the `oss` stream
+- THEN each has a `credential-secret` finding with its path
 
-### Requirement: Правила второй копии и переименования
+### Requirement: Second copy placement and rename rules
 
-Вторая копия MUST лежать там, куда не может попасть ни один tracked-путь, а ее находки MUST
-относиться к tracked-пути. Файлы `.docx`, `.xlsx`, `.pptx`, `.odt`, `.jar`, `.war`, `.whl`,
-`.nupkg` MUST получать суффикс `.zip`, файл `.tgz` MUST получать имя `.tar.gz`, а файлы `.bin`,
-`.pdb`, `.gltf`, `.svg` размером до 1 МиБ включительно MUST получать суффикс `.codescan.txt`.
-Картинки, шрифты, `.dll` и неархивные файлы больше 1 МиБ MUST NOT переименовываться.
+The second copy MUST lie where no tracked path can land, and its findings MUST be attributed
+to the tracked path. Files `.docx`, `.xlsx`, `.pptx`, `.odt`, `.jar`, `.war`, `.whl`,
+`.nupkg` MUST get the suffix `.zip`, the file `.tgz` MUST get the name `.tar.gz`, and files
+`.bin`, `.pdb`, `.gltf`, `.svg` of up to and including 1 MiB MUST get the suffix
+`.codescan.txt`. Images, fonts, `.dll` and non-archive files above 1 MiB MUST NOT be
+renamed.
 
-#### Scenario: переименованная копия сообщает находку по исходному пути
+#### Scenario: A renamed copy reports the finding under the original path
 
-- GIVEN в репозитории есть `.docx`, `.tgz`, маленький `.bin`, `.bin` больше 1 МиБ и картинка
-- WHEN поток `oss` готовит копию для gitleaks
-- THEN в копии они названы с `.zip`, `.tar.gz` и `.codescan.txt`, большой `.bin` и картинка
-  имя не меняют, а находки относятся к исходным путям.
+- GIVEN the repository has a `.docx`, a `.tgz`, a small `.bin`, a `.bin` above 1 MiB and an
+  image
+- WHEN the `oss` stream prepares the copy for gitleaks
+- THEN in the copy they are named with `.zip`, `.tar.gz` and `.codescan.txt`, the big `.bin`
+  and the image keep their names, and the findings are attributed to the original paths.
 
-### Requirement: Возврат пути находки и коллизии имён
+### Requirement: Finding path restoration and name collisions
 
-Путь находки MUST возвращаться к tracked-имени; два tracked-пути, которые после переименования
-занимают одно имя (`x.docx` и `x.docx.zip`), MUST считаться коллизией с диагностикой
+The finding path MUST be restored to the tracked name; two tracked paths that take one name
+after renaming (`x.docx` and `x.docx.zip`) MUST count as a collision with the diagnostic
 `oss-gitleaks-stage-collision`.
 
 ```text
-Граница полноты: gitleaks 8.30.1 по умолчанию пропускает пути из глобального allowlist по расширению (растровые картинки `.png`, `.jpg`, `.gif`, шрифты `.woff`, `.woff2`, `.ttf`, `.pdf`, `.exe` и другие) и любой файл, первые байты которого дают сигнатуру типа `application` (PE `MZ`, ELF, zip, gzip и подобные), независимо от имени и содержимого; `.rar` он не заявляет.
+Recall boundary: gitleaks 8.30.1 skips, by default, paths from a global allowlist by extension (raster images `.png`, `.jpg`, `.gif`, fonts `.woff`, `.woff2`, `.ttf`, `.pdf`, `.exe` and others) and any file whose first bytes give an `application` type signature (PE `MZ`, ELF, zip, gzip and the like), regardless of name and content; it does not claim `.rar`.
 ```
 
 ```text
-Такие файлы `oss` не проверяет.
+`oss` does not check such files.
 ```
 
 ```text
-Конфиг gitleaks не меняется; расширение из allowlist в имени обходится только переименованием приватной копии, а сигнатуру типа `application` переименование не обходит, поэтому настоящий `.dll` (всегда с `MZ`) не переименовывается и не проверяется.
+The gitleaks config is not changed; an allowlist extension in a name is bypassed only by renaming the private copy, and renaming does not bypass an `application` type signature, so a real `.dll` (always with `MZ`) is not renamed and not checked.
 ```
 
 ```text
-Байт NUL сам по себе проверке не мешает.
+A NUL byte by itself does not stop the check.
 ```
 
 ```text
-Файлы `.bin`, `.pdb`, `.gltf`, `.svg` до 1 МиБ без такой сигнатуры и контейнеры `.docx`, `.xlsx`, `.pptx`, `.odt`, `.jar`, `.war`, `.whl`, `.nupkg`, `.tgz` проверяются благодаря переименованию в приватной копии.
+Files `.bin`, `.pdb`, `.gltf`, `.svg` up to 1 MiB without such a signature, and containers `.docx`, `.xlsx`, `.pptx`, `.odt`, `.jar`, `.war`, `.whl`, `.nupkg`, `.tgz`, are checked thanks to the rename in the private copy.
 ```
 
 ```text
-Растровые картинки и шрифты не переименовываются, поэтому не проверяются; векторный `.svg` до 1 МиБ проверяется после переименования.
+Raster images and fonts are not renamed, so they are not checked; vector `.svg` up to 1 MiB is checked after renaming.
 ```
 
 ```text
-Не проверяются также архивы глубже 2 (результат сохраняется, диагностика `oss-gitleaks-incomplete` указывает на это) и неархивные файлы больше 1 МиБ с расширением из allowlist.
+Also unchecked are archives deeper than 2 (the result is kept, and the diagnostic `oss-gitleaks-incomplete` points at this) and non-archive files above 1 MiB with an allowlist extension.
 ```
 
 ```text
-Повреждённый или зашифрованный контейнер (не zip) молча пропускается.
+A broken or encrypted container (not a zip) is skipped silently.
 ```
 
-#### Scenario: бинарный файл по-прежнему проверяется gitleaks
+#### Scenario: A binary file is still checked by gitleaks
 
-- GIVEN tracked-файл `blob.dat` с нулевым байтом в первых 8 KiB и ASCII-строкой с секретом `AKIA…`
-- WHEN scan с потоком `oss`
-- THEN файл не декодируется и не проверяется потоками, работающими с текстом, но gitleaks получает его исходные байты: в результате есть находка `credential-secret` для этого пути
+- GIVEN the tracked file `blob.dat` has a zero byte in its first 8 KiB and an ASCII line with the secret `AKIA…`
+- WHEN a scan with the `oss` stream
+- THEN the file is not decoded and not checked by the text streams, but gitleaks gets its original bytes: the result has a `credential-secret` finding for this path
 
-#### Scenario: файл с расширением из allowlist gitleaks не проверяется
+#### Scenario: A file with a gitleaks allowlist extension is not checked
 
-- GIVEN tracked-файл `doc.pdf` с ASCII-строкой с секретом `AKIA…`
-- WHEN scan с потоком `oss`
-- THEN находки `credential-secret` для этого пути нет, и это известная граница полноты, а не дефект конвейера
+- GIVEN the tracked file `doc.pdf` has an ASCII line with the secret `AKIA…`
+- WHEN a scan with the `oss` stream
+- THEN there is no `credential-secret` finding for this path, and this is a known recall boundary, not a pipeline defect
 
-#### Scenario: бинарный файл с расширением .bin проверяется через переименование
+#### Scenario: A binary file with the .bin extension is checked through renaming
 
-- GIVEN tracked-файл `blob.bin` размером до 1 МиБ без сигнатуры типа `application` в начале, с ASCII-строкой с секретом `AKIA…`
-- WHEN scan с потоком `oss`
-- THEN в результате есть находка `credential-secret` с путём `blob.bin`
+- GIVEN the tracked file `blob.bin`, up to 1 MiB, without an `application` type signature at its start, with an ASCII line carrying the secret `AKIA…`
+- WHEN a scan with the `oss` stream
+- THEN the result has a `credential-secret` finding with the path `blob.bin`
 
-#### Scenario: файл с сигнатурой application не проверяется под любым именем
+#### Scenario: A file with an application signature is not checked under any name
 
-- GIVEN tracked-файл `lib.bin`, начинающийся с `MZ`, с ASCII-строкой с секретом `AKIA…`
-- WHEN scan с потоком `oss`
-- THEN находки `credential-secret` для этого пути нет, и это известная граница полноты: переименование не обходит сигнатуру
+- GIVEN the tracked file `lib.bin` starts with `MZ` and has an ASCII line with the secret `AKIA…`
+- WHEN a scan with the `oss` stream
+- THEN there is no `credential-secret` finding for this path, and this is a known recall boundary: renaming does not bypass the signature
 
-#### Scenario: контейнер docx проверяется через переименование
+#### Scenario: A docx container is checked through renaming
 
-- GIVEN tracked-файл `docs/x.docx` (zip) со словом-секретом в `word/document.xml`
-- WHEN scan с потоком `oss`
-- THEN в результате есть находка с путём `docs/x.docx`, а не `docs/x.docx.zip`
+- GIVEN the tracked file `docs/x.docx` (a zip) has a secret word in `word/document.xml`
+- WHEN a scan with the `oss` stream
+- THEN the result has a finding with the path `docs/x.docx`, not `docs/x.docx.zip`
 
-#### Scenario: сжатый файл без нулевых байтов
+#### Scenario: A compressed file without zero bytes
 
-- GIVEN tracked-файл `bundle.br` с секретом внутри, в сжатых байтах которого нет нулевых
-- WHEN scan с потоком `oss`
-- THEN секрет найден и отнесен к `bundle.br`
+- GIVEN the tracked file `bundle.br` has a secret inside, and its compressed bytes contain no zeros
+- WHEN a scan with the `oss` stream
+- THEN the secret is found and attributed to `bundle.br`
 
-### Requirement: Разделение обязанностей внутри OSS-потока
+### Requirement: Separation of duties inside the OSS stream
 
-Внутри потока `oss` Gitleaks MUST проверять `credential-secret`,
-`internal-domain` и `confidentiality-marker`; регулярные выражения MUST
-проверять `person-name`. Между этими двумя проверками не должно быть
-повторяющихся правил. Другие потоки (`agw` и `pi`) могут независимо искать
-находки тех же видов; совпадения между потоками объединяются общими
-правилами модели находок.
+Inside the `oss` stream Gitleaks MUST check `credential-secret`, `internal-domain` and
+`confidentiality-marker`; regular expressions MUST check `person-name`. The two checks
+must not have duplicated rules. Other streams (`agw` and `pi`) may independently find
+findings of the same kinds; matches between streams are merged by the shared finding-model
+rules.
 
-#### Scenario: нет дублей на одном спане
+#### Scenario: No duplicates on one span
 
-- GIVEN `oss` и `pi` нашли один внутренний домен на одном диапазоне строк
-- WHEN результаты объединяются
-- THEN остаётся одна находка `internal-domain` с обоими источниками в
+- GIVEN `oss` and `pi` found the same internal domain on the same line range
+- WHEN the results merge
+- THEN one `internal-domain` finding stays with both sources in
   `detectors`.
 
-### Requirement: Репозиторий не подавляет собственные находки
+### Requirement: The repository does not suppress its own findings
 
-Сканируемый репозиторий недоверен: он MUST NOT скрывать находки gitleaks.
-Детектор MUST запускать gitleaks с `--ignore-gitleaks-allow` и MUST
-раскладывать отслеживаемые файлы в подкаталог корня сканирования так, чтобы
-`.gitleaksignore` репозитория не оказался в корне источника gitleaks.
-Подавление допустимо только из доверенного `--config`.
+The scanned repository is untrusted: it MUST NOT hide gitleaks findings. The detector MUST
+run gitleaks with `--ignore-gitleaks-allow` and MUST lay tracked files into a subdirectory
+of the scan root so that the repository's `.gitleaksignore` never lands in the gitleaks
+source root. Suppression is allowed only from the trusted `--config`.
 
-#### Scenario: .gitleaksignore и gitleaks:allow не скрывают находки
+#### Scenario: .gitleaksignore and gitleaks:allow do not hide findings
 
-- GIVEN отслеживаемый `.gitleaksignore` с отпечатком находки и строка с
-  комментарием `gitleaks:allow`
-- WHEN запуск потока `oss`
-- THEN обе находки присутствуют в результате.
+- GIVEN a tracked `.gitleaksignore` with a finding fingerprint, and a line with a
+  `gitleaks:allow` comment
+- WHEN the `oss` stream runs
+- THEN both findings are in the result.
 
-### Requirement: Сбой одного движка не скрывает находки другого
+### Requirement: One engine's failure does not hide the other's findings
 
-Если в потоке `oss` один движок отработал, а другой завершился ошибкой, детектор MUST вернуть читателю отчета находки отработавшего движка вместе с ошибкой и ее кодом. Файл MUST получать вердикт `error`. Такой результат MUST NOT записываться в кэш и считаться проверенным при resume.
+If in the `oss` stream one engine finished and the other ended with an error, the detector MUST return the finished engine's findings to the report reader together with the error and its code. The file MUST get the verdict `error`. Such a result MUST NOT be written to cache or count as checked on resume.
 
-#### Scenario: секрет и дедлайн ФИО в одном файле
+#### Scenario: A secret and a person-name deadline in one file
 
-- **GIVEN** Gitleaks нашел секрет в файле, а FIO-задача этого файла превысила дедлайн или воркер упал
+- **GIVEN** Gitleaks found a secret in the file, and the file's person-name (FIO) task passed its deadline or the worker died
 - **WHEN** scan
-- **THEN** находка секрета есть в отчете, файл `error` с кодом `oss-fio-timeout` или `oss-fio-worker`, код выхода `1`.
+- **THEN** the secret finding is in the report, the file is `error` with the code `oss-fio-timeout` or `oss-fio-worker`, exit code `1`.
 
-#### Scenario: ФИО и сбой Gitleaks
+#### Scenario: A person name and a Gitleaks failure
 
-- **GIVEN** проверка ФИО нашла имя, а прогон Gitleaks завершился ошибкой
+- **GIVEN** the person-name check found a name, and the Gitleaks run ended with an error
 - **WHEN** scan
-- **THEN** находка `person-name` есть в отчете, файл `error` с кодом ошибки Gitleaks.
+- **THEN** the `person-name` finding is in the report, the file is `error` with the Gitleaks error code.
 
-### Requirement: Находки по всем путям одинаковых файлов
+### Requirement: Findings across all paths of identical files
 
-Gitleaks 8.30.1 по умолчанию не читает часть путей по имени, например `package-lock.json` и все под
-`node_modules/`. Когда он читает хотя бы один путь группы одинаковых файлов, его находки MUST попадать в
-результат группы независимо от того, какой путь первый и какой прогон заполнил кэш. Файл, все пути
-которого gitleaks не читает, им не проверяется.
+Gitleaks 8.30.1 by default does not read some paths by name, for example `package-lock.json` and everything under `node_modules/`. When it reads at least one path of a group of identical files, its findings MUST enter the group's result regardless of which path comes first and which run filled the cache. A file whose every path gitleaks does not read is not checked by it.
 
-#### Scenario: пропускаемое имя стоит первым
+#### Scenario: A skipped name comes first
 
-- **GIVEN** `package-lock.json` и `zeta.json` с одинаковым текстом с секретом
-- **WHEN** `scan` с потоком `oss`
-- **THEN** есть находка с обоими путями, код выхода `1`.
+- **GIVEN** `package-lock.json` and `zeta.json` share one text with a secret
+- **WHEN** `scan` with the `oss` stream
+- **THEN** there is a finding with both paths, exit code `1`.
 
-#### Scenario: кэш заполнен пропускаемым именем
+#### Scenario: The cache was filled by the skipped name
 
-- **GIVEN** прогон видел только `package-lock.json` с секретом
-- **WHEN** следующий прогон с тем же кэшем видит `zeta.json` с тем же текстом, один или вместе с `package-lock.json`
-- **THEN** секрет найден.
+- **GIVEN** a run saw only `package-lock.json` with a secret
+- **WHEN** the next run with the same cache sees `zeta.json` with the same text, alone or together with `package-lock.json`
+- **THEN** the secret is found.
 
-### Requirement: Строка ERR в логе gitleaks означает неполную проверку
+### Requirement: An ERR line in the gitleaks log means an incomplete check
 
-Любая строка уровня ERR в логе gitleaks MUST означать, что часть входа не проверена. Если строка называет staged-путь, ошибку `oss-gitleaks-incomplete` MUST получать этот путь: для записи архива `x.tar.gz!big.zip` — внешний архив `x.tar.gz`, для обычного файла — сам файл. Находки, полученные до ошибки, MUST сохраняться. Результат MUST NOT кэшироваться. Остальные файлы MUST оставаться проверенными и MUST NOT получать диагностику `oss-gitleaks-incomplete`.
+Any ERR-level line in the gitleaks log MUST mean that part of the input was not checked. If
+the line names a staged path, the `oss-gitleaks-incomplete` error MUST go to that path: for
+the archive entry `x.tar.gz!big.zip` it is the outer archive `x.tar.gz`, for a plain file
+the file itself. Findings obtained before the error MUST be kept. The result MUST NOT be
+cached. Other files MUST stay checked and MUST NOT get the `oss-gitleaks-incomplete`
+diagnostic.
 
-#### Scenario: вложенный архив крупнее предела файла
+#### Scenario: A nested archive larger than the file limit
 
-- **GIVEN** в логе есть `ERR could not copy archive file path=repo/x.tar.gz!big.zip`, а в прогоне есть `x.tar.gz`, `other.zip` и `plain.txt`
-- **WHEN** scan без находок
-- **THEN** `x.tar.gz` — `error` с кодом `oss-gitleaks-incomplete`, `other.zip` и `plain.txt` — `ok`, диагностика только у `x.tar.gz`, код выхода `3`
+- **GIVEN** the log has `ERR could not copy archive file path=repo/x.tar.gz!big.zip`, and the run has `x.tar.gz`, `other.zip` and `plain.txt`
+- **WHEN** a scan with no findings
+- **THEN** `x.tar.gz` is `error` with the code `oss-gitleaks-incomplete`, `other.zip` and `plain.txt` are `ok`, the diagnostic is only on `x.tar.gz`, exit code `3`
 
-#### Scenario: ERR называет обычный файл
+#### Scenario: ERR names a plain file
 
-- **GIVEN** ERR-строка называет staged-путь `src/a.ts`
-- **WHEN** scan без находок
-- **THEN** `src/a.ts` — `error` с кодом `oss-gitleaks-incomplete`, остальные файлы без ошибки, код выхода `3`
+- **GIVEN** an ERR line names the staged path `src/a.ts`
+- **WHEN** a scan with no findings
+- **THEN** `src/a.ts` is `error` with the code `oss-gitleaks-incomplete`, the other files have no error, exit code `3`
 
-### Requirement: ERR без пути и глубина архива
+### Requirement: ERR without a path, and archive depth
 
-Если ERR-строка не называет staged-путь, путь не разобран или подходит нескольким файлам, ошибку MUST получать каждый архивный файл прогона, а если архивов нет — каждый файл прогона. Строка WRN о глубине архива MUST NOT давать эту ошибку.
+If an ERR line names no staged path, the path cannot be parsed or fits several files, every
+archive file of the run MUST get the error, and if there are no archives — every file of the
+run. A WRN line about archive depth MUST NOT produce this error.
 
-#### Scenario: ERR без имени файла
+#### Scenario: ERR without a file name
 
-- **GIVEN** в логе есть ERR-строка без `path=`
-- **WHEN** scan без находок
-- **THEN** каждый архив прогона — `error` с кодом `oss-gitleaks-incomplete`, код выхода `3`
+- **GIVEN** the log has an ERR line without `path=`
+- **WHEN** a scan with no findings
+- **THEN** every archive of the run is `error` with the code `oss-gitleaks-incomplete`, exit
+  code `3`

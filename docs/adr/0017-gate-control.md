@@ -1,80 +1,80 @@
-# 0017. Управление гейтами: пропуск, добивка, автоповтор
+# 0017. Check control: skip, catch-up, auto-retry
 
-- Статус: принято
-- Дата: 2026-10-05
-- Заменено: 0028 (частично: доведение старых схем миграциями)
+- Status: accepted
+- Date: 2026-10-05
+- Superseded: 0028 (partially: bringing old schemas up by migrations)
 
-## Контекст
+## Context
 
-Этапу P3 дашборда (design-FINAL, раздел 5) нужны кнопки Retry/Skip/Finish
-skipped на гейтах потоков. Сервер их не умел: упавший поток требовал
-нового скана, зависший — только общей остановки. Параллельный исполнитель
-пишет интерфейс по фиксированному контракту; эта запись — только сервер.
+Dashboard stage P3 (design-FINAL, section 5) needs Retry/Skip/Finish skipped
+buttons on the stream checks. The server could not do them: a failed stream demanded a
+new scan, a hung one — only the global stop. A parallel implementer writes the
+UI against a fixed contract; this record is the server only.
 
-## Решение
+## Decision
 
-### Что такое «упавший гейт»
+### What a "failed check" is
 
-Группы файлов, по которым поток не получил done-ключ: ошибки по файлам
-при статусе скана `completed`. Ключ `groups_done` пишется только при
-`checked`, поэтому группы с ошибкой или пропуском сами попадают в
-«добивку». Диспетчер fail-fast (`scan-dispatch.ts`: внутренняя ошибка
-абортит прогон) НЕ меняется.
+File groups for which a stream got no done-key: per-file errors while the scan
+status is `completed`. The `groups_done` key is written only on `checked`, so
+groups with an error or a skip fall into the catch-up by themselves. The
+fail-fast dispatcher (`scan-dispatch.ts`: an internal error aborts the run) is
+NOT changed.
 
-### Хранение skipped и схема v10
+### Storing skipped, schema v10
 
-«Пропущено» хранится в БД: схема v10, колонка
-`scans.stream_state_json TEXT` nullable (`{"skipped": [...]}` — только
-ключи потоков, без путей и выдержек). `reopenScan` её НЕ обнуляет (в
-отличие от `progress_json`): обычный resume сохраняет полный отпечаток
-без rebase, а пропущенные потоки исключаются на уровне диспетчера и
-resume-карты, пока не сделана «Finish skipped». Миграция v9→v10; окно апгрейда баз остаётся прежним
-(v7+ апгрейдится); переносимый `findings.db` несёт схему v10.
+"Skipped" lives in the database: schema v10, nullable column
+`scans.stream_state_json TEXT` (`{"skipped": [...]}` — stream keys only, no
+paths and no excerpts). `reopenScan` does NOT zero it (unlike `progress_json`):
+an ordinary resume keeps the full fingerprint without rebase, and skipped
+streams are excluded at the dispatcher and resume-map level until "Finish
+skipped" runs. Migration v9→v10; the database upgrade window stays as before
+(v7+ upgrades); the portable `findings.db` carries schema v10.
 
-### Автоповтор и переменная окружения
+### Auto-retry and the environment variable
 
-После основного прохода группы, где непропущенный поток дал `error`,
-повторяются только по этому потоку: до N попыток с паузой
-`2 с × номер попытки` (часы внедряются через `setTimer`). N читается из
-`CODE_SCANNER_RETRY_ATTEMPTS` (умолчание 2, `0` — выключено, максимум 5;
-мусор — умолчание и одно предупреждение), потому что у `ui` нет
-`--config`. Переменную читает composition root (`apps/cli`,
-`createUiRunManager`), не application-слой. Внутрипроцессные повторы `pi`
-и `agw` остаются как есть. Голый `code-scanner scan` (без RunManager)
-автоповтор не получает: проще и безопаснее держать повтор только под
-RunManager.
+After the main pass, groups where a non-skipped stream returned `error` are
+retried for that stream only: up to N attempts with a pause of
+`2 s × attempt number` (clocks injected via `setTimer`). N is read from
+`CODE_SCANNER_RETRY_ATTEMPTS` (default 2, `0` — off, max 5; garbage — default
+plus one warning), because `ui` has no `--config`. The composition root reads
+the variable (`apps/cli`, `createUiRunManager`), not the application layer. In-process
+retries of `pi` and `agw` stay as they were. A bare `code-scanner scan`
+(without RunManager) gets no auto-retry: keeping retries under RunManager
+only is simpler and safer.
 
-### Добивка поверх существующих путей
+### Catch-up on existing paths
 
-`POST /api/scans/:id/streams/:stream/retry` (один поток; снимает флаг
-skipped — он же Undo у Skip) и `POST /api/scans/:id/finish-skipped`
-(все пропущенные, цепочкой по одному заданию) переиспользуют
-`ui/add-stream.ts` и `ui/stream-retry.ts` — третьего пути нет. Фильтры
-`stream-present`/`failed` снимаются только в этих режимах; проверка
-отпечатков и `configHash` остаются; `request_json` не меняется. Работают
-для `completed` и `failed` (для `running` — только skip, иначе 409);
-занятый слот — `409 scan-already-running`. Добивка пишет находки, но не
-трогает снимок прогресса (`silentProgress`), поэтому счётчики
-`progress_json` остальных потоков не обнуляются.
+`POST /api/scans/:id/streams/:stream/retry` (one stream; clears the skipped
+flag — it doubles as Skip's Undo) and `POST /api/scans/:id/finish-skipped`
+(all skipped, chained one job at a time) reuse `ui/add-stream.ts` and
+`ui/stream-retry.ts` — there is no third path. The
+`stream-present`/`failed` filters are lifted only in these modes; the
+fingerprint and `configHash` checks stay; `request_json` does not change. They
+work for `completed` and `failed` (for `running` — skip only, otherwise 409);
+a busy slot — `409 scan-already-running`. Catch-up writes findings but does
+not touch the progress snapshot (`silentProgress`), so other streams'
+`progress_json` counters are not zeroed.
 
-### Пропуск на лету
+### Skipping on the fly
 
-`POST /api/scans/:id/streams/:stream/skip` прерывает только этот поток
-(отдельный `AbortSignal` на поток; общий сигнал остался для остановки):
-остальные доходят до конца. Прерванный поток не занимает слоты окна
-допуска (проверка до семафора). Новые POST-маршруты идут через общий
-guard.
+`POST /api/scans/:id/streams/:stream/skip` interrupts that stream only (a
+per-stream `AbortSignal`; the shared signal stayed for stopping the scan): the
+others run to the end. An interrupted stream does not hold admission-window
+slots (checked before the semaphore). The new POST routes go through the
+shared guard.
 
-### Гейты в API
+### Checks in the API
 
-`ProgressDto.gates?` и `ApiScanDetail.gates?` считает одна функция из
-`files`/`scan_runs`/`stream_state_json`/живого трекера; `skipped` —
-пропущен и скан идёт, `awaiting-finish` — пропущен и скан завершён,
-`retrying` — идёт добивка либо хвосты её ждут. Клиентский тип пишет
-другой исполнитель; `contract-sync.test.ts` сойдётся при слиянии.
+`ProgressDto.gates?` and `ApiScanDetail.gates?` are computed by one function
+from `files`/`scan_runs`/`stream_state_json`/the live tracker; `skipped` —
+skipped and the scan is running, `awaiting-finish` — skipped and the scan
+finished, `retrying` — a catch-up is running or tails are waiting for it.
+The client type is written by the other implementer; `contract-sync.test.ts`
+will reconcile at merge.
 
-## Последствия
+## Consequences
 
-- CLI-флаг `scan --resume --only` не делаем (YAGNI).
-- История v10: базы v9 апгрейдятся на месте; `reveal`-прогоны и
-  Judge-записи читаются как прежде.
+- The CLI flag `scan --resume --only` is not built (YAGNI).
+- History v10: v9 databases upgrade in place; `reveal` runs and Judge records
+  read as before.

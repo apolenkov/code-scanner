@@ -2,258 +2,258 @@
 
 ## Purpose
 
-Спека описывает живой прогресс прогона на сервере и в истории: события, снимки, оценку времени и зависшие потоки. Выделена из `dashboard-history`; общие требования области — там.
+This spec covers the run's live progress on the server and in history: events,
+snapshots, time estimates, and stalled streams. Split out of `dashboard-history`;
+the shared rules for this area live there.
 
 ## Requirements
 
-### Requirement: Живой прогресс и остановка
+### Requirement: Live progress and stop
 
-Запущенный скан MUST передавать прогресс в дашборд через события сервера (SSE) или опрос API:
-`{done, total, perStream{checked,skipped,errors}, streamActivity?, текущий этап}` — прогресс-бар
-обновляется без перезагрузки. `streamActivity` — необязательная запись `<поток> → <epoch ms>`
-последнего изменения счётчиков потока; у потока без движения записи нет.
+A running scan MUST push progress to the dashboard through server events (SSE) or an API poll:
+`{done, total, perStream{checked,skipped,errors}, streamActivity?, current phase}` — the progress bar
+updates without a reload. `streamActivity` is an optional `<stream> → <epoch ms>` map of
+the last change to a stream's counters; a stream that has not moved has no entry.
 
-#### Scenario: прогресс идущего скана обновляется без перезагрузки
+#### Scenario: Progress of a running scan updates without reload
 
-- WHEN идёт запущенный из дашборда скан и счётчики потока меняются
-- THEN прогресс-бар обновляется на открытой странице, а в `streamActivity` есть время
-  изменения только у потоков, которые двигались.
+- WHEN a dashboard-launched scan is running and stream counters change
+- THEN the progress bar updates on the open page, and `streamActivity` holds a change time
+  only for streams that moved.
 
-### Requirement: Остановка скана кнопкой и дедлайном
+### Requirement: Stopping a scan by button or deadline
 
-Пользователь MUST мочь остановить скан кнопкой: сигнал отмены `AbortSignal` передаётся каждому
-`detector.scan` или задать **дедлайн остановки** (например «до 07:00» — для ночных окон): по
-наступлении скан MUST завершить текущие вызовы детекторов после установленного периода ожидания,
-зафиксировать статус `stopped(deadline|manual)` и сохранить частичные результаты.
+The user MUST be able to stop a scan with a button: a cancel signal `AbortSignal` is passed to every
+`detector.scan`, or MUST be able to set a **stop deadline** (for example "until 07:00" — for overnight
+windows): once it arrives, the scan MUST finish the current detector calls after the configured grace
+period, record the status `stopped(deadline|manual)`, and save partial results.
 
-#### Scenario: ночное окно
+#### Scenario: The overnight window
 
-- GIVEN скан запущен с дедлайном 07:00
-- WHEN дедлайн наступает на 40% файлов
-- THEN скан остановлен, в истории `stopped(deadline)` + прогресс 40%,
-  частичные находки сохранены.
+- GIVEN a scan started with a deadline of 07:00
+- WHEN the deadline hits at 40% of files
+- THEN the scan is stopped, history shows `stopped(deadline)` with 40% progress,
+  and partial findings are saved.
 
-### Requirement: Терминальное событие прогресса и стабильный дедуп
+### Requirement: A terminal progress event and stable dedup
 
-Наблюдение за чужим прогоном MUST завершаться терминальным событием `done`,
-даже если строка скана к моменту опроса исчезла (удалена или истекла): подписчик
-MUST NOT оставаться на keep-alive. Дедупликация событий прогресса MUST
-сравнивать наблюдаемое состояние (`done`, `total`, `perStream`,
-`streamActivity`, `phase`) и MUST NOT учитывать метку времени `at`.
+Watching a foreign run MUST end with a terminal `done` event,
+even if the scan row is gone by the time of the poll (deleted or expired): the subscriber
+MUST NOT sit on a keep-alive. Progress-event dedup MUST
+compare the observed state (`done`, `total`, `perStream`,
+`streamActivity`, `phase`) and MUST NOT count the `at` timestamp.
 
-#### Scenario: строка исчезла во время подписки
+#### Scenario: The row vanished during the subscription
 
-- GIVEN активная подписка на прогресс чужого прогона
-- WHEN строка скана исчезает
-- THEN приходит `done` с определённым статусом
+- GIVEN an active subscription to a foreign run's progress
+- WHEN the scan row disappears
+- THEN a `done` arrives with a definite status
 
-#### Scenario: метка времени двигается, данные — нет
+#### Scenario: The timestamp moves, the data does not
 
-- GIVEN подписка, где на каждом тике меняется только `at`
-- WHEN проходит несколько интервалов опроса
-- THEN слушатель не вызывается
+- GIVEN a subscription where only `at` changes on each tick
+- WHEN several poll intervals pass
+- THEN the listener is not called
 
-#### Scenario: движение счётчиков без роста done
+#### Scenario: Counters move without done growing
 
-- GIVEN подписка на чужой прогон, у которого `done`/`total` не меняются,
-  но сдвигается тройка счётчиков потока (например `skipped → checked`)
-- WHEN проходит интервал опроса
-- THEN слушатель вызывается с новым снимком
+- GIVEN a subscription to a foreign run whose `done`/`total` do not change,
+  but a stream's counter triple shifts (for example `skipped → checked`)
+- WHEN a poll interval passes
+- THEN the listener is called with the new snapshot
 
-### Requirement: Снимок живого прогресса в истории
+### Requirement: A live-progress snapshot in history
 
-Запись прогресса в историю MUST сохранять в `scans.progress_json` снимок `{"perStream": {<поток>:
-{checked, skipped, errors}}, "streamActivity": {<поток>: <epoch ms>}, "files": <число файлов>}`
-целиком, в том же UPDATE с проверкой владельца — без `json_patch`. Снимок MUST содержать только
-ключи потоков и числа: пути, выдержки и свободный текст там MUST NOT храниться. `files` — число
-файлов, на которые считаются счётчики потоков (сумма путей групп + read-скипы).
+Writing progress to history MUST store in `scans.progress_json` the snapshot
+`{"perStream": {<stream>: {checked, skipped, errors}}, "streamActivity": {<stream>: <epoch ms>}, "files": <file count>}`
+in full, in the same owner-checked UPDATE — no `json_patch`. The snapshot MUST hold only
+stream keys and numbers: paths, excerpts, and free text MUST NOT be stored there. `files` is the
+number of files the stream counters count over (sum of group paths + read skips).
 
-#### Scenario: счётчики потоков сохраняются в историю
+#### Scenario: Stream counters are saved to history
 
-- GIVEN прогон пишет прогресс со счётчиками потоков
-- WHEN событие записано
-- THEN чтение строки скана возвращает `perStream` и `streamActivity`.
+- GIVEN a run writes progress with stream counters
+- WHEN the event is recorded
+- THEN reading the scan row returns `perStream` and `streamActivity`.
 
-#### Scenario: файловый знаменатель сохраняется в историю
+#### Scenario: The file denominator is saved to history
 
-- GIVEN прогон на 25 группах и 26 файлах
-- WHEN событие прогресса записано
-- THEN чтение строки скана возвращает `files=26`.
+- GIVEN a run over 25 groups and 26 files
+- WHEN a progress event is recorded
+- THEN reading the scan row returns `files=26`.
 
-#### Scenario: возобновление очищает снимок прогресса
+#### Scenario: Resume clears the progress snapshot
 
-- GIVEN завершённый скан с записанным `progress_json`
-- WHEN выполняется `reopenScan`
-- THEN `progress_json` обнуляется, устаревшие метки не переживают resume.
+- GIVEN a finished scan with a written `progress_json`
+- WHEN `reopenScan` runs
+- THEN `progress_json` is reset and stale markers do not survive the resume.
 
-Снимок `scans.progress_json` MUST писаться только основными прогонами и
-add-stream: добивка (retry/finish-skipped) MUST NOT перезаписывать
-снимок — её прогресс виден только живьём через задание, поэтому
-счётчики остальных потоков MUST NOT обнуляться. `reopenScan` MUST NOT
-обнулять `stream_state_json` (в отличие от `progress_json`).
+The `scans.progress_json` snapshot MUST be written only by main runs and by
+add-stream: a catch-up run (retry/finish-skipped) MUST NOT overwrite the
+snapshot — its progress is visible only live through the job, so other
+streams' counters MUST NOT be zeroed. `reopenScan` MUST NOT clear
+`stream_state_json` (unlike `progress_json`).
 
-#### Scenario: добивка не трогает чужой прогресс
+#### Scenario: A catch-up run leaves other progress alone
 
-- GIVEN завершённый скан со снимком прогресса `oss`
-- WHEN retry потока `agw`
-- THEN `progress_json` сохраняет счётчики `oss`, находки `agw`
-  дописываются.
+- GIVEN a finished scan with an `oss` progress snapshot
+- WHEN the `agw` stream is retried
+- THEN `progress_json` keeps the `oss` counters and `agw` findings
+  are appended.
 
-### Requirement: Метка активности потока
+### Requirement: The stream activity marker
 
-Метка `streamActivity[<поток>]` MUST обновляться только при изменении тройки счётчиков потока
-целиком (перебалансировка при неизменной сумме — тоже движение); поток без движения метки не
-получает, у потока без записи её нет. `reopenScan` MUST обнулять `progress_json`: возобновлённый
-прогон старт с чистого снимка. Строки с `progress_json = NULL` MUST читаться как «снимка нет».
+The marker `streamActivity[<stream>]` MUST update only when the stream's counter triple as a whole
+changes (a rebalance with an unchanged sum is also movement); a stream that has not moved gets no
+marker, and a stream with no entry has none. `reopenScan` MUST reset `progress_json`: a resumed
+run starts from a clean snapshot. Rows with `progress_json = NULL` MUST read as "no snapshot".
 
-#### Scenario: поток без движения не получает метку
+#### Scenario: A stream that has not moved gets no marker
 
-- GIVEN прогон, где поток `pi` ни разу не сдвинул счётчики
-- WHEN записаны все события прогресса
-- THEN в `streamActivity` записи для `pi` нет.
+- GIVEN a run where the `pi` stream never moved its counters
+- WHEN all progress events are written
+- THEN `streamActivity` has no entry for `pi`.
 
-### Requirement: Прогресс чужого прогона по снимку истории
+### Requirement: A foreign run's progress from the history snapshot
 
-`ui`, наблюдающий прогон другого процесса (строка скана без локального
-владельца), MUST передавать в прогресс-DTO и событиях сохранённые
-`perStream` и `streamActivity` из `progress_json` — через общий разбор
-строки, а не второй парсер. При отсутствии `progress_json` поведение MUST
-быть как прежде (пустое `perStream`). Прогон, которым владеет локальный
-менеджер, MUST отдавать полный прогресс из памяти без ухудшения.
+A `ui` watching another process's run (a scan row without a local owner) MUST pass the
+saved `perStream` and `streamActivity` from `progress_json` in the progress DTO and in
+events — through a shared row parser, not a second parser. When `progress_json` is missing,
+behavior MUST be as before (empty `perStream`). A run owned by the local
+manager MUST keep serving full progress from memory without degradation.
 
-#### Scenario: чужой CLI-скан показывает счётчики потоков
+#### Scenario: A foreign CLI scan shows stream counters
 
-- GIVEN запущенный из CLI скан с записанным `progress_json`
-- WHEN `ui` другого процесса отдаёт прогресс по наблюдению
-- THEN в нём те же `perStream` и `streamActivity`, что у писателя.
+- GIVEN a CLI-launched scan with a written `progress_json`
+- WHEN the `ui` of another process serves observed progress
+- THEN it shows the same `perStream` and `streamActivity` as the writer's.
 
-#### Scenario: скан без снимка ведёт себя как раньше
+#### Scenario: A scan without a snapshot behaves as before
 
-- GIVEN запущенный скан без `progress_json` (старая версия писателя)
-- WHEN `ui` наблюдает прогресс
-- THEN отдаются `done`/`total` и пустое `perStream`, события не падают.
+- GIVEN a running scan without `progress_json` (an older writer version)
+- WHEN the `ui` observes progress
+- THEN it serves `done`/`total` and an empty `perStream`, and events do not throw.
 
-### Requirement: Оценка времени и признак «нет движения» в дашборде
+### Requirement: Time estimates and the no-movement sign in the dashboard
 
-Дашборд MUST оценивать оставшееся время (ETA) по окну последних замеров прогресса (~60 с) и MUST
-NOT показывать ETA при нулевой скорости, при недостатке замеров, при `done >= total`, а также
-когда любой выбранный поток встал (`stalled`) или упал (`failed`, `done with errors`): оценка по
-среднему темпу врёт, пока один инструмент молчит.
+The dashboard MUST estimate the time remaining (ETA) from a window of the latest progress
+samples (~60 s) and MUST NOT show ETA at zero speed, with too few samples, at `done >= total`, or
+when any chosen stream has stalled (`stalled`) or failed (`failed`, `done with errors`): an
+average-rate estimate lies while one tool is silent.
 
-#### Scenario: ETA скрыта при нулевой скорости и нехватке замеров
+#### Scenario: ETA hidden at zero speed and too few samples
 
-- GIVEN скан `running`, за окно ~60 с не накоплено замеров скорости
-- WHEN дашборд вычисляет ETA
-- THEN ETA не показывается.
+- GIVEN a scan `running` with no speed samples collected in the ~60 s window
+- WHEN the dashboard computes ETA
+- THEN no ETA is shown.
 
-#### Scenario: ETA скрыта при вставшем потоке
+#### Scenario: ETA hidden when a stream has stalled
 
-- GIVEN скан `running`, поток `pi` помечен «нет движения»
-- WHEN дашборд вычисляет ETA
-- THEN ETA не показывается.
+- GIVEN a scan `running` where the `pi` stream is marked "no movement"
+- WHEN the dashboard computes ETA
+- THEN no ETA is shown.
 
-### Requirement: Признак «нет движения» потока
+### Requirement: The stream no-movement sign
 
-Поток MUST помечаться «нет движения», только когда скан в статусе `running` и с базовой метки
-прошло больше 120 с; базовая метка — запись потока в `streamActivity`, а при её отсутствии —
-`sinceAt` (метка `at` первого события прогресса с `phase.name === "scan"`, иначе
-`scan.startedAt`). Поток без записи и без базовой метки MUST NOT помечаться. Пороги — решение
-клиента: сервер хранит только метки времени.
+A stream MUST be marked "no movement" only while the scan has status `running` and more than 120 s
+have passed since the base marker; the base marker is the stream's entry in `streamActivity`, and
+with no entry it is `sinceAt` (the `at` marker of the first progress event with
+`phase.name === "scan"`, otherwise `scan.startedAt`). A stream with no entry and no base marker
+MUST NOT be marked. The thresholds are the client's call: the server stores timestamps only.
 
-#### Scenario: поток старше 120 секунд без движения помечен
+#### Scenario: A stream with no movement for over 120 seconds is marked
 
-- GIVEN скан `running`, у потока `agw` запись в `streamActivity` старше
-  120 с, а у `oss` свежая запись
-- WHEN дашборд рендерит прогресс
-- THEN `agw` помечен «нет движения», `oss` — нет.
+- GIVEN a scan `running` where the `agw` entry in `streamActivity` is older
+  than 120 s and `oss` has a fresh entry
+- WHEN the dashboard renders progress
+- THEN `agw` is marked "no movement" and `oss` is not.
 
-#### Scenario: выбранный поток без записи стареет от начала scan-фазы
+#### Scenario: A chosen stream with no entry ages from the scan phase start
 
-- GIVEN скан `running`, у потока `pi` нет записи в `streamActivity`,
-  первое событие с `phase.name === "scan"` было больше 120 с назад
-- WHEN дашборд рендерит прогресс
-- THEN `pi` помечен «нет движения» («no result for N min»).
+- GIVEN a scan `running` where the `pi` stream has no `streamActivity` entry and
+  the first event with `phase.name === "scan"` was more than 120 s ago
+- WHEN the dashboard renders progress
+- THEN `pi` is marked "no movement" ("no result for N min").
 
-#### Scenario: завершённый скан не помечает потоки
+#### Scenario: A finished scan marks no streams
 
-- GIVEN скан в терминальном статусе
-- WHEN прошло более 120 с с любой метки `streamActivity`
-- THEN пометки «нет движения» нет.
+- GIVEN a scan in a terminal status
+- WHEN more than 120 s have passed since any `streamActivity` marker
+- THEN there is no "no movement" mark.
 
-### Requirement: files в ProgressDto
+### Requirement: files in ProgressDto
 
-`ProgressDto` MUST нести необязательное `files` — число файлов, на
-которые считаются счётчики потоков (сумма путей групп + read-скипы).
-Сервер MUST вести его через `ScanProgress`/`progress_json`/`ui/job`/
-`central/run-progress`/`ui/foreign-run`; старые снимки без `files`
-MUST читаться. Клиентский тип, guard и строгий `contract-sync.test.ts`
-MUST быть синхронны. Нет `files` — клиент MUST вести себя как в P1
-(знаменатель `total` с clamp).
+`ProgressDto` MUST carry an optional `files` — the number of files the stream counters
+count over (sum of group paths + read skips). The server MUST thread it through
+`ScanProgress`/`progress_json`/`ui/job`/`central/run-progress`/`ui/foreign-run`; old
+snapshots without `files` MUST still read. The client type, guard, and strict
+`contract-sync.test.ts` MUST stay in sync. Without `files`, the client MUST behave as in P1
+(the `total` denominator with clamp).
 
-#### Scenario: завершённый oss не стоит на нуле
+#### Scenario: A finished oss does not sit at zero
 
-- GIVEN скан на 25 группах и 26 файлах, `oss` проверил 26 файлов
-- WHEN клиент считает settled с `files=26`
-- THEN общая полоса показывает settled по файлам, а не 0% по группам.
+- GIVEN a scan over 25 groups and 26 files where `oss` checked 26 files
+- WHEN the client computes settled with `files=26`
+- THEN the overall bar shows settled by files, not 0% by groups.
 
-### Requirement: Терминальные потоки не стареют в stalled
+### Requirement: Terminal streams do not age into stalled
 
-Дашборд MUST вычислять `stalled` только для потоков с незавершённой работой. Гейты `ok`,
-`skipped`, `awaiting-finish` MUST NOT получать `stalled` и кнопку Skip независимо от возраста
-последнего результата. Гейты `running`, `errors`, `retrying` с `pendingFiles > 0` MUST сохранять
-возможность старения; при отсутствии `gates` полностью учтённый счётчиками поток MUST сохранять
-`done`, `failed` или `done with errors`.
+The dashboard MUST compute `stalled` only for streams with unfinished work. Gates `ok`,
+`skipped`, and `awaiting-finish` MUST NOT get `stalled` or the Skip button, regardless of
+how old the last result is. Gates `running`, `errors`, and `retrying` with `pendingFiles > 0` MUST
+keep the ability to age; when `gates` are absent, a stream fully accounted for by counters MUST
+keep `done`, `failed`, or `done with errors`.
 
-#### Scenario: соседний поток продолжает скан после пропуска
+#### Scenario: A neighboring stream continues the scan after a skip
 
-- GIVEN скан running, один поток skipped, другой имеет активные хвосты
-- WHEN прошло больше двух минут без новых результатов пропущенного потока
-- THEN пропущенный поток не получает stalled и повторный Skip; активный поток без движения остаётся stalled
+- GIVEN a running scan where one stream is skipped and the other has active leftovers
+- WHEN more than two minutes pass with no new results from the skipped stream
+- THEN the skipped stream gets neither stalled nor a second Skip; the active stream stays stalled without movement
 
-#### Scenario: ошибка с ожидающими хвостами
+#### Scenario: An error with pending leftovers
 
-- GIVEN running-скан и гейт errors или retrying с pendingFiles больше нуля
-- WHEN прошло больше двух минут без результатов этого потока
-- THEN Tools и Stream gates показывают stalled, и допустимый Skip сохраняется
+- GIVEN a running scan and an errors or retrying gate with pendingFiles above zero
+- WHEN more than two minutes pass without that stream's results
+- THEN Tools and Stream gates show stalled, and a permitted Skip remains available
 
-#### Scenario: старый сервер без гейтов
+#### Scenario: An old server without gates
 
-- GIVEN running-скан без gates и полностью учтённые результаты одного потока
-- WHEN соседний поток продолжает работу больше двух минут
-- THEN завершённая строка сохраняет свой результат и не объявляется stalled
+- GIVEN a running scan without gates and one stream's results fully accounted for
+- WHEN a neighboring stream keeps working for more than two minutes
+- THEN the finished row keeps its result and is never announced as stalled
 
-### Requirement: Единое ограничение старения потоков
+### Requirement: One stream-aging rule everywhere
 
-Панель Tools, Stream gates и объявления живой области MUST применять одинаковое ограничение
-старения. Клиентская защита Skip MUST отвергать терминальный гейт даже при ошибочном флаге
-`stalled`.
+The Tools panel, Stream gates, and live-area announcements MUST apply the same aging
+restriction. The client-side Skip guard MUST reject a terminal gate even when the `stalled`
+flag is wrong.
 
-#### Scenario: завершённый поток не становится stalled
+#### Scenario: A finished stream does not become stalled
 
-- GIVEN поток уже пропущен, завершён или ждёт завершения, а другой поток ещё работает
-- WHEN проходит время без новых результатов
-- THEN завершённый поток не помечается stalled.
+- GIVEN a stream is already skipped, finished, or awaiting finish while another stream still works
+- WHEN time passes without new results
+- THEN the finished stream is not marked stalled.
 
-### Requirement: Состояние живой панели определяется активным заданием
+### Requirement: The live panel follows the active job
 
-При активном дозапуске или повторе на сохранённом терминальном скане живая панель MUST
-использовать состояние running до события done, независимо от сохранённого scan.status. Событие
-done MUST иметь приоритет над оставшимся снимком activeJob. Поток задания без streamActivity MUST
-стареть от времени запуска задания, а при отсутствии этой метки — от первого наблюдения его
-идентификатора; возраст сохранённого скана MUST NOT использоваться.
+With an active follow-up or retry on a saved terminal scan, the live panel MUST
+use the running state until the done event, regardless of the saved scan.status. The done
+event MUST win over the leftover activeJob snapshot. A job stream without streamActivity MUST
+age from the job's launch time, and with no such marker from the first observation of its
+id; the saved scan's age MUST NOT be used.
 
-#### Scenario: повтор после завершённого скана
+#### Scenario: A retry after a finished scan
 
-- GIVEN сохранённый скан completed или stopped-deadline и активное задание с неполными результатами
-- WHEN поток задания не выдаёт результаты больше двух минут
-- THEN Tools и Stream gates показывают stalled и допустимый Skip; после done стадия становится терминальной и Skip исчезает
+- GIVEN a saved scan completed or stopped-deadline and an active job with incomplete results
+- WHEN the job stream produces no results for more than two minutes
+- THEN Tools and Stream gates show stalled and a permitted Skip; after done the stage turns terminal and Skip disappears
 
-### Requirement: Сохранение базовой метки при рендере
+### Requirement: The base marker survives re-renders
 
-Повторный рендер и progress того же задания MUST NOT сбрасывать базовую метку.
+A re-render and progress of the same job MUST NOT reset the base marker.
 
-#### Scenario: новый progress не сдвигает точку отсчёта задания
+#### Scenario: New progress does not move the job's baseline
 
-- GIVEN открыта панель идущего задания
-- WHEN приходит очередной progress того же задания и страница перерисовывается
-- THEN отсчёт «без результатов» идёт от прежней базовой метки.
+- GIVEN the panel of a running job is open
+- WHEN the next progress for the same job arrives and the page re-renders
+- THEN the "no results" count continues from the earlier base marker.
