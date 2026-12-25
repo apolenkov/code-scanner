@@ -80,11 +80,6 @@ const cliUiZone = {
 };
 export const cliZones = [cliUiZone];
 
-// Integration contour: the named CLI tests drive dashboard-backed flows, so
-// they may import ui/ — production files of central/ and pi/ still may not.
-// `except` resolves against `from`, so "../ui" denotes the ui/ folder itself.
-export const cliIntegrationZones = [{ ...cliUiZone, except: ["../ui"] }];
-
 const applicationPackagesZone = {
   target: coreApplicationDir,
   from: "packages",

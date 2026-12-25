@@ -9,7 +9,6 @@ import importX from "eslint-plugin-import-x";
 import {
   applicationIntegrationZones,
   applicationZones,
-  cliIntegrationZones,
   cliZones,
   coreApplicationDir,
   coreDomainDir,
@@ -30,12 +29,9 @@ const applicationFiles = `${coreApplicationDir}/**/*.ts`;
 // stay inside the boundary under a dedicated zone (see zones.ts); the lists
 // here keep the exemption to exactly these files, so a new test must be
 // named here on purpose.
-const cliIntegrationFiles = [
-  "apps/cli/src/central/history-request-safety.test.ts",
-  "apps/cli/src/central/history.test.ts",
-  "apps/cli/src/central/run-progress.test.ts",
-  "apps/cli/src/pi/endpoint-resolve.test.ts",
-];
+// This one CLI test drives a dashboard-backed flow, so the ui/ boundary is off
+// for it; it is the only boundary of central/ and pi/, hence no narrower zone.
+const cliIntegrationFiles = ["apps/cli/src/central/history.test.ts"];
 const applicationIntegrationFiles = [
   "packages/core/src/application/detector-outcome/detector-error-findings.test.ts",
   "packages/core/src/application/scan-result/scan-coverage-errors.test.ts",
@@ -125,15 +121,6 @@ export const boundaryConfig: Linter.Config[] = [
     plugins: { "import-x": importX },
     rules: {
       "import-x/no-restricted-paths": ["error", { zones: cliZones }],
-    },
-  },
-  // Integration contour: the files above stay checked — only the ui/ edge of
-  // the zone opens for them (see cliIntegrationZones in zones.ts).
-  {
-    files: cliIntegrationFiles,
-    plugins: { "import-x": importX },
-    rules: {
-      "import-x/no-restricted-paths": ["error", { zones: cliIntegrationZones }],
     },
   },
   {
