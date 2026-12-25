@@ -29,13 +29,20 @@ high`, `format`, `lint`, `ls-lint`, `spell`, `typecheck`, `layers`, `copies`,
 releases with SHA-256 verification. The core's mutation tests moved to
 `.github/workflows/mutation.yml`.
 
-On push, pre-push first runs the repository-wide static checks by script name
-from `standards/checks.json`, including full ESLint and types. Before, a push
-finished within a minute and skipped full ESLint; the shared code standard
-requires it in the hook, so the time bound was dropped. On a rollback and on a
-push to `main`, the remaining steps of `pnpm check:full` then run in
-parallel, except mutation: it takes about three minutes and stays in the manual
-`pnpm check:full`, required before merge.
+On push, pre-push runs only `pnpm check:push`. A normal branch push is fast by
+design: it checks the touched parts — the new commits (Gitleaks over
+`origin/main..HEAD` and commitlint), the `tools/repository` gates, on a document
+or image edit the light document checks, on a package edit `typecheck:changed`,
+`typecheck:tools` and `layers`, the linter over the changed files, and the tests
+of the touched packages with their dependents. A push to `main` or a fallback
+reason (no comparison base, a failed Git read, a changed path outside a package
+`src`) runs every `check:full` step but mutation. Only in the full set therefore
+stay: `standards:verify`, `ls-lint`, `format`, `spell`, `copies`, `unused`, the
+full `typecheck` and `lint`, `audit:dependencies`, `secrets:full`, the build
+with its consumers (`cli:smoke`, `test:ci`), `docs:diagrams`,
+`docs:lychee-online` and scale-smoke — they run before merge and on `main`, not
+on every branch push. Mutation takes about three minutes and stays only in the
+manual `pnpm check:full`, required before merge.
 
 ## Consequences
 

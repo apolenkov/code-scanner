@@ -65,7 +65,8 @@ identifier, path and line, no excerpts. The numbers are entered manually into
 
 `packages/e2e/src/live-canary.test.ts` checks the connection to the anonymization
 gateway and Pi on synthetic text. The run is manual, after configuring the chosen
-service: `LIVE=1 pnpm exec vitest run src/live-canary.test.ts` in `packages/e2e`.
+service: `LIVE=1 pnpm --filter @codescan/e2e test:live`, which collects the file
+through `vitest.live.config.ts` (the default config excludes it).
 The operator sets the port, address and keys: for the gateway — `AGW_BASE_URL`,
 `AGW_API_KEY` and `AGW_USER_ID`; for Pi — the provider and model in the trusted
 profile. The regular tests check requests and responses with a stub HTTP client.

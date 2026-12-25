@@ -23,9 +23,10 @@ fall between samples).
 A scheduled run fails when the measurement exceeds the budget. The thresholds are
 the named constants `SCALE_SMOKE_BUDGET` in `packages/e2e/src/scale-budget.ts`, and
 `checkBudget` does the check (its quick unit test `scale-budget.test.ts` is part of
-the regular `pnpm test`). In `check:full` and the push set the step runs in a phase
-of its own, after every other step: the budget is a throughput measurement, so it
-must not share the runner pool with the test suites.
+the regular `pnpm test`). In `check:full` the step runs in a phase of its own, after
+the build consumers and before mutation, which stays alone last; in the push set
+only `docs:diagrams` follows it: the budget is a throughput measurement, so it must
+not share the runner pool with the test suites.
 
 | Metric                            | Limit             | Reference (worst run below) | Margin |
 | --------------------------------- | ----------------- | --------------------------- | ------ |

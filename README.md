@@ -48,8 +48,7 @@ cannot turn them on.
 The scanner checks the current tracked files, not the commit history: run
 `gitleaks git . --redact` for the history.
 How the `oss` stream measures against gitleaks and trufflehog on a labelled
-synthetic corpus: [scanner comparison](docs/evidence/scanner-comparison.md)
-(in Russian).
+synthetic corpus: [scanner comparison](docs/evidence/scanner-comparison.md).
 
 ## Quick start
 
@@ -141,8 +140,8 @@ More: [how it was built](docs/en/how-it-was-built.md).
 
 ## Documentation
 
-The detailed documents are in Russian. An English summary is in
-[docs/en](docs/en/README.md).
+All documents are written in English. A condensed summary of each full document
+is in [docs/en](docs/en/README.md).
 
 - [Usage and options](docs/guides/usage.md)
 - [Architecture](docs/architecture/architecture.md)

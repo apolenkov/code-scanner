@@ -1,6 +1,6 @@
 # Security model
 
-Source: the Russian [SECURITY.md](../../SECURITY.md) with its detail pages
+Source: [SECURITY.md](../../SECURITY.md) with its detail pages
 ([file boundaries](../security/security-file-boundaries.md),
 [dashboard](../security/security-dashboard.md),
 [finding access](../security/security-finding-access.md)) and the ADRs they cite.
@@ -137,7 +137,8 @@ error with that code (exit code 3). The same diagnostic appears,
 with no repeat, when an archive is nested deeper than 2 (the outer archive is
 then a check error with that code) or Gitleaks logs an error: the file the line
 names is a check error with that code, and an unmappable line fails closed over
-the run's archives. The Russian document lists the exact limits and the residual disk risk.
+the run's archives. The [file boundaries](../security/security-file-boundaries.md) page
+lists the exact limits and the residual disk risk.
 
 ## Handling reports
 

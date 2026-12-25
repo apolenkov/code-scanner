@@ -158,7 +158,8 @@ types also use static declarations so the package-boundary rule can check them.
 
 - **Code is English only**: identifiers, comments, error messages, tests.
   Documentation (`docs/`, `openspec/`, root `*.md`) is English too; the only language
-  exception is `README.ru.md`, the Russian copy of the English front door `README.md`
+  exception is any `*.ru.md` — the Russian copies next to their English originals,
+  `README.ru.md` being the copy of the English front door `README.md`
   (`docs/en/` is a separate English layer checked by `tools/docs/docs-en.ts`). The
   check is `pnpm lang:check`; domain data (person-name (FIO) fixtures, marker lists)
   lives in whitelisted files.

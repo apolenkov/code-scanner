@@ -1,7 +1,7 @@
 # Usage
 
 Source of truth: `code-scanner --help`, the requirements in
-`openspec/specs/cli-contract*` and the Russian [usage guide](../guides/usage.md).
+`openspec/specs/cli-contract*` and the [usage guide](../guides/usage.md).
 
 ## Requirements
 

@@ -62,8 +62,8 @@ or entering foreign trees. Outside TMPDIR it MUST NOT read, count, or delete any
 Pre-commit MUST run `gitleaks git --pre-commit --staged`, `prettier --check`, both ESLint passes
 and `cspell` over staged changes only, and `ls-lint` over all file names. Types MUST be checked
 only in the touched packages, their dependents and `tools`. The full `typecheck` MUST NOT run in
-pre-commit: a package edit runs `typecheck:changed` and `typecheck:tools`, the full `typecheck`
-belongs to the full set (spec repository-checks-push). `commit-msg` MUST run commitlint on the
+pre-commit: on a fast branch push a package edit runs `typecheck:changed` and `typecheck:tools`,
+and the full `typecheck` belongs to the full set. `commit-msg` MUST run commitlint on the
 message.
 
 #### Scenario: Committing changed files
@@ -72,6 +72,13 @@ message.
 - **THEN** pre-commit checks format, lint and spelling on the staged files only, checks types in
   the affected packages, does not run the full `typecheck`, and `commit-msg` checks the message
   with commitlint
+
+#### Scenario: The type check per hook
+
+- **WHEN** a commit or a fast branch push needs the types of a touched package
+- **THEN** pre-commit runs `typecheck:staged`, `typecheck:root` and `typecheck:tools`, the fast
+  branch push runs `typecheck:changed` and `typecheck:tools`, and neither runs the full
+  `typecheck`
 
 ### Requirement: A clean tree before pushing
 
