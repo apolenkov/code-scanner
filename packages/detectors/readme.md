@@ -1,8 +1,7 @@
 # @codescan/detectors
 
-Потоки детекторов code-scanner: внешние `agw`, `pi`, opt-in `oss`,
-расширение `custom`. Пакет несёт в `dist` профиль pi
-(`pi-profile/`) и DLP-навык `code-secret-scan.md`. Потребляется через
-`@codescan/cli`.
+The code-scanner detector streams: external `agw` and `pi`, opt-in `oss`, and the
+`custom` extension. The package carries the pi profile (`pi-profile/`) and the
+`code-secret-scan.md` DLP skill in `dist`. Consumed through `@codescan/cli`.
 
-Описание продукта и правила — в корневом `README.md` репозитория.
+The product description and rules are in the repository root's `README.md`.

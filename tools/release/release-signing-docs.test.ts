@@ -25,7 +25,7 @@ const commands = [
 describe("trusted signer", () => {
   it("publishes in SECURITY.md the identity and issuer of the signing workflow", () => {
     expect(workflow).toContain(`/.github/workflows/release-sign.yml@refs/tags/${tagVariable}`);
-    expect(security).toContain(`${identity}@refs/tags/<тег>`);
+    expect(security).toContain(`${identity}@refs/tags/<tag>`);
     expect(security).toContain(issuer);
   });
 

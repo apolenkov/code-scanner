@@ -1,79 +1,72 @@
-# Базовая линия находок
+# Findings baseline
 
-Повторный скан снова показывает уже разобранные находки и завершается кодом
-`1`. Чтобы гейт в CI реагировал только на новое, запишите базовую линию и
-передавайте ее при следующих запусках:
+A repeat scan shows already-reviewed findings again and exits with code `1`. So that a
+CI gate reacts only to new items, record a baseline and pass it on later runs:
 
 ```bash
-export CODESCAN_BASELINE_KEY="$(openssl rand -hex 32)"   # один раз; хранить вне репозитория
+export CODESCAN_BASELINE_KEY="$(openssl rand -hex 32)"   # once; store outside the repository
 pnpm cli scan <path> --write-baseline baseline.json
 pnpm cli scan <path> --baseline baseline.json
 ```
 
-Ключи базы считаются как HMAC-SHA256 с секретом из переменной окружения
-`CODESCAN_BASELINE_KEY`. Она нужна только с `--baseline` или `--write-baseline`
-(без этих флагов `scan` ее не читает); не заданная, пустая, из одних пробелов
-или короче 16 символов дает код `2` еще до запуска детекторов, без отката к
-неключевому хешу. Пробелы по краям значения отбрасываются. Сгенерировать ключ:
-`openssl rand -hex 32`. В CI задайте его masked-переменной проекта, локально
-храните в менеджере секретов (например, в Keychain), не в репозитории и не в
-`.env` внутри сканируемого дерева. Файл `.env` для `CODESCAN_BASELINE_KEY` не
-поддерживается: переменные `CODESCAN_*` из него игнорируются, ключ берется
-только из окружения оболочки или CI. Ссылаться на переменные `CODESCAN_*` и
-`CODE_SCANNER_*` из `headersEnv` кастомного детектора нельзя (ошибка
-конфигурации, код `2`), поэтому ключ не уходит дочерним процессам. Значение ключа `scan` нигде не печатает и не
-записывает: ни в вывод, ни в ошибки, ни в отчет, историю и файл базы.
+Baseline keys are computed as HMAC-SHA256 with a secret from the environment variable
+`CODESCAN_BASELINE_KEY`. It is needed only with `--baseline` or `--write-baseline`
+(without these flags `scan` does not read it); unset, empty, whitespace-only or shorter
+than 16 characters gives code `2` before detectors start, with no fallback to an
+unkeyed hash. Surrounding whitespace of the value is trimmed. Generate a key with
+`openssl rand -hex 32`. In CI set it as a masked project variable; locally keep it in a
+secrets manager (for example, Keychain), not in the repository and not in a `.env`
+inside the scanned tree. A `.env` file for `CODESCAN_BASELINE_KEY` is not supported:
+`CODESCAN_*` variables from it are ignored, the key comes only from the shell or CI
+environment. Custom detectors cannot reference `CODESCAN_*` and `CODE_SCANNER_*`
+variables from `headersEnv` (a configuration error, code `2`), so the key never goes to
+child processes. `scan` never prints or writes the key value anywhere: not to output,
+errors, the report, history or the baseline file.
 
-В `baseline.json` лежат только отсортированные ключи
-(`{"version":2,"keys":[…]}`), права файла — 0600. Ключ считается от вида
-находки, пути и замаскированного фрагмента, без номера строки: вставка строк
-выше находки ее не «оживляет». База — мультимножество: ключ повторяется столько
-раз, сколько находок с таким ключом принято, а каждое совпадение «расходует»
-одно вхождение. Поэтому новое значение с той же маской в том же файле и того же
-вида остается находкой: принято одно, найдено два — подавлена одна. Для группы
-файлов-дубликатов ключ есть у каждого пути, и находка подавлена, только если
-остаток есть у всех ее ключей. Подавленные находки не влияют на код выхода `1` (ошибки проверки базовая линия
-не подавляет),
-а итоговая строка `scan` называет их число (`…, 2 findings suppressed by
-baseline`). Отчет, `summary.json` и история остаются прежними и содержат все
-находки. Файл без повторов ключей остается валидным.
+`baseline.json` holds only sorted keys (`{"version":2,"keys":[…]}`), file mode 0600.
+A key is computed from the finding kind, path and masked fragment, without the line
+number: inserting lines above a finding does not "revive" it. The baseline is a
+multiset: a key repeats as many times as findings with that key were accepted, and each
+match "spends" one entry. So a new value with the same mask in the same file and the
+same kind stays a finding: one accepted, two found — one suppressed. For a group of
+duplicate files every path has its own key, and a finding is suppressed only when the
+remainder exists for all of its keys. Suppressed findings do not affect exit code `1`
+(the baseline does not suppress check errors), and the summary line of `scan` names
+their count (`…, 2 findings suppressed by baseline`). The report, `summary.json` and
+history stay as before and contain all findings. A file without repeated keys remains
+valid.
 
-Смена ключа означает пересборку базы: база, собранная другим ключом, не
-отличима от базы с пустым пересечением, то есть ничего не подавляет, находки
-остаются открытыми (код `1`), а ошибки нет; если подавлено ноль из N ключей
-базы, при этом находки есть, `scan` один раз пишет в stderr предупреждение
-«0 of N baseline keys matched; was the baseline built with another
-CODESCAN_BASELINE_KEY?». Миграция с версии 1 (неключевой
-SHA-256, `{"version":1,…}`): такой файл отклоняется с кодом `2` и сообщением
-«run once with --write-baseline only (without --baseline)». Задайте ключ и
-запишите базу заново в доверенном пайплайне, запуском один раз только с
-`--write-baseline` (без `--baseline`): старые хеши в ключевые не
-переводятся.
+Changing the key means rebuilding the baseline: a baseline built with another key is
+indistinguishable from one with an empty intersection — it suppresses nothing, findings
+stay open (code `1`), and it is not an error; when 0 of N baseline keys matched yet
+there are findings, `scan` writes one stderr warning: "0 of N baseline keys matched;
+was the baseline built with another CODESCAN_BASELINE_KEY?". Migration from version 1
+(unkeyed SHA-256, `{"version":1,…}`): such a file is rejected with code `2` and the
+message "run once with --write-baseline only (without --baseline)". Set the key and
+rewrite the baseline in a trusted pipeline, with one run of `--write-baseline` only
+(without `--baseline`): old hashes are not converted into keyed ones.
 
-Ограничения. Фрагмент замаскирован (значение до 8 символов сводится к «…»,
-длиннее — два первых и два последних символа и длина), поэтому ротация секрета
-на новое значение с теми же краями и длиной в том же файле остается
-подавленной: ключ не отличает такие значения. С `--mask-edge 0` от значения
-остается только длина, поэтому подавленной остается замена на любое значение
-той же длины в том же файле и того же вида. `--mask-edge 1` занимает середину.
-Ключ зависит от ширины, поэтому базу пишите и применяйте с одним и тем же
-`--mask-edge`. База другой ширины не подавляет находки со значением длиннее 8
-символов; значение до 8 символов сводится к «…» при любой ширине, и его
-ключ не меняется. Если не совпал ни один ключ, `scan` пишет предупреждение, а
-при ширине не по умолчанию вслед за ним строку `note:` с этим напоминанием.
-Если совпали только короткие значения, предупреждения нет, а остальные
-находки остаются открытыми. Под `--reveal` ключи все равно
-берутся от замаскированного фрагмента. Без секрета базу не подобрать перебором
-значений, но утечка ключа вместе с файлом базы возвращает прежнюю картину
-(пути, виды, края и длину можно восстановить), поэтому ключ и базу не хранят в
-одном месте. База действует как
-белый список: пересобирайте ее только в доверенном пайплайне и не держите в
-сканируемом дереве, иначе автор репозитория сможет скрыть находки (если файл
-лежит внутри дерева, `scan` пишет предупреждение в stderr, но не падает). Прогон,
-который не дошел до конца, `--write-baseline` не записывает: прежний файл
-остается нетронутым.
-`--baseline` читает только обычный файл (не ссылку) до 4 МиБ; иначе, как и при
-неверном содержимом, `scan` завершается с кодом `2` без вывода содержимого.
-`--write-baseline` можно сочетать с `--baseline`: записывается полный набор
-ключей текущего прогона (с повторами), а код выхода определяется находками и ошибками
-проверки, как обычно.
+Limits. The fragment is masked (a value up to 8 characters collapses to "…", longer —
+the first two and last two characters plus the length), so rotating a secret to a new
+value with the same edges and length in the same file stays suppressed: the key cannot
+tell such values apart. With `--mask-edge 0` only the length survives, so a replacement
+with any value of the same length in the same file and kind stays suppressed.
+`--mask-edge 1` takes the middle. The key depends on the width, so write and apply the
+baseline with the same `--mask-edge`. A baseline of another width does not suppress
+findings with values longer than 8 characters; a value up to 8 characters collapses to
+"…" at any width and its key does not change. When no key matched, `scan` prints a
+warning, and at a non-default width it follows with a `note:` line repeating this
+reminder. When only short values matched, there is no warning and the other findings
+stay open. Under `--reveal` the keys are still taken from the masked fragment. Without
+the secret the baseline cannot be brute-forced over values, but leaking the key
+together with the baseline file restores the old picture (paths, kinds, edges and
+length can be reconstructed), so the key and the baseline are not stored in one place.
+The baseline acts as an allowlist: rebuild it only in a trusted pipeline and do not
+keep it in the scanned tree, or the repository's author could hide findings (if the
+file sits inside the tree, `scan` prints a stderr warning but does not fail). A run
+that did not finish is not written by `--write-baseline`: the previous file stays
+untouched. `--baseline` reads only a regular file (not a link) up to 4 MiB; otherwise,
+as with invalid content, `scan` exits with code `2` without printing the content.
+`--write-baseline` can be combined with `--baseline`: the full key set of the current
+run is written (with repeats), and the exit code is decided by findings and check
+errors, as usual.

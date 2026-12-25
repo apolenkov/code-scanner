@@ -17,20 +17,23 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.resetModules();
 });
-it("accepts translated docs and source fixtures", async () => {
+it("accepts English docs, *.ru.md copies, listed paths and source fixtures", async () => {
   state.files.mockReturnValue({
-    "docs/guide.md": "Описание ".repeat(100),
+    "docs/guide.md": "English ".repeat(100),
     "docs/en/guide.md": "English ".repeat(100),
+    "docs/adr/0001-old.md": "Описание ".repeat(100), // still on the NOT_TRANSLATED list
     "README.md": "English ".repeat(100),
+    "README.ru.md": "Описание ".repeat(100),
+    "packages/core/readme.md": "English ".repeat(100),
     "src/main.ts": "export {}",
     "src/main.test.ts": "пример",
   });
   await expect(import("./lang-check.ts")).resolves.toBeDefined();
 });
-it("reports the source line and untranslated prose before failing", async () => {
+it("reports the source line and Russian prose before failing", async () => {
   state.files.mockReturnValue({
     "src/app.ts": "\n// пример",
-    "docs/file.md": "English ".repeat(100),
+    "docs/file.md": "Описание ".repeat(100),
   });
   const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
   vi.spyOn(process, "exit").mockImplementation(() => {
@@ -39,4 +42,29 @@ it("reports the source line and untranslated prose before failing", async () => 
   await expect(import("./lang-check.ts")).rejects.toThrow("gate failed");
   expect(errors).toHaveBeenCalledWith(expect.stringContaining("src/app.ts:2"));
   expect(errors).toHaveBeenCalledWith(expect.stringContaining("docs/file.md"));
+});
+it("fails a listed path that is already English, asking to remove it", async () => {
+  state.files.mockReturnValue({
+    "openspec/specs/finding-ranges/spec.md": "English ".repeat(100),
+  });
+  const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  vi.spyOn(process, "exit").mockImplementation(() => {
+    throw new Error("gate failed");
+  });
+  await expect(import("./lang-check.ts")).rejects.toThrow("gate failed");
+  expect(errors).toHaveBeenCalledWith(
+    expect.stringContaining("remove it from the NOT_TRANSLATED list"),
+  );
+});
+it("reports a Russian package readme as not English", async () => {
+  state.files.mockReturnValue({
+    "apps/cli/readme.md": "Описание ".repeat(100),
+  });
+  const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  vi.spyOn(process, "exit").mockImplementation(() => {
+    throw new Error("gate failed");
+  });
+  await expect(import("./lang-check.ts")).rejects.toThrow("gate failed");
+  expect(errors).toHaveBeenCalledWith(expect.stringContaining("apps/cli/readme.md"));
+  expect(errors).toHaveBeenCalledWith(expect.stringContaining("not English"));
 });

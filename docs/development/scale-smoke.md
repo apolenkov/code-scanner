@@ -1,107 +1,105 @@
 # Scale-smoke
 
-Замер скорости локальных проверок: Gitleaks и поиск ФИО на синтетическом
-Git-репозитории из 5 000 файлов. AGW и `pi` не запускаются; данные не
-передаются внешним сервисам. Содержимое тестовых файлов одинаково при
-каждом запуске.
+A speed measurement of the local checks: Gitleaks and FIO search on a synthetic Git
+repository of 5,000 files. AGW and `pi` do not run; no data goes to external
+services. The test files' content is identical on every run.
 
-## Запуск
+## Run
 
 ```bash
 pnpm --filter @codescan/e2e scale-smoke   # SCALE_SMOKE=1 vitest run
 ```
 
-Нужен `gitleaks` в `PATH`. По решению владельца от 20 октября 2026 года
-scale-smoke выполняется в полном локальном наборе `pnpm check:full` (его
-запускает и pre-push при отправке в `main` или откате на полный набор) вместе
-с audit и проверками документации; плановый конвейер отключён. Проверка не
-входит в обычный `pnpm test`;
-команда печатает JSON со временем, числом находок и максимальным RSS процесса по выборке (опрос раз в 100 мс: короткие всплески возможны мимо выборки).
+You need `gitleaks` in `PATH`. By the owner's decision of 20 October 2026,
+scale-smoke runs in the full local set `pnpm check:full` (the pre-push hook also
+runs it when pushing to `main` or falling back to the full set) together with audit
+and the documentation checks; the scheduled pipeline is disabled. The check is not
+part of the regular `pnpm test`; the command prints JSON with the time, the finding
+count and the process's maximum RSS sampled (one poll per 100 ms: short spikes can
+fall between samples).
 
-## Бюджет
+## Budget
 
-Плановый прогон падает, если замер выходит за пределы бюджета. Пороги — именованные
-константы `SCALE_SMOKE_BUDGET` в `packages/e2e/src/scale-budget.ts`, проверку делает
-`checkBudget` (быстрый юнит-тест `scale-budget.test.ts` идёт в обычном `pnpm test`).
+A scheduled run fails when the measurement exceeds the budget. The thresholds are
+the named constants `SCALE_SMOKE_BUDGET` in `packages/e2e/src/scale-budget.ts`, and
+`checkBudget` does the check (its quick unit test `scale-budget.test.ts` is part of
+the regular `pnpm test`).
 
-| Метрика                                | Предел             | Эталон (худший из замеров ниже) | Запас |
-| -------------------------------------- | ------------------ | ------------------------------- | ----- |
-| Время скана `wallMs`                   | не более 15 000 мс | 7 000 мс (23 сентября)          | ×2,1  |
-| Скорость `filesPerSec`                 | не менее 350       | 717 файлов/с (23 сентября)      | ×2,0  |
-| Макс. RSS по выборке `sampledMaxRssMb` | не более 900 МБ    | 404 МБ (23 сентября)            | ×2,2  |
+| Metric                            | Limit             | Reference (worst run below) | Margin |
+| --------------------------------- | ----------------- | --------------------------- | ------ |
+| Scan time `wallMs`                | at most 15,000 ms | 7,000 ms (23 September)     | ×2.1   |
+| Speed `filesPerSec`               | at least 350      | 717 files/s (23 September)  | ×2.0   |
+| Sampled max RSS `sampledMaxRssMb` | at most 900 MB    | 404 MB (23 September)       | ×2.2   |
 
-Запас не меньше двойного, чтобы шумный раннер CI не давал ложных падений; заметная
-регрессия всё равно будет поймана. Сообщение об ошибке называет метрику, измеренное
-значение и предел. Менять пороги нужно после нового замера: обновите эталон в этом
-файле и константы в `scale-budget.ts` вместе, сохраняя запас не меньше ×2.
-Переопределения через переменные окружения нет.
+The margin is at least two-fold so a noisy CI runner does not cause false failures;
+a real regression is still caught. The error message names the metric, the measured
+value and the limit. Change the thresholds only after a new measurement: update the
+reference in this file and the constants in `scale-budget.ts` together, keeping the
+margin at least ×2. There is no override through environment variables.
 
-## Зафиксированный результат
+## Recorded result
 
-| Метрика                       | Значение                   |
-| ----------------------------- | -------------------------- |
-| Файлов в корпусе              | 5 000                      |
-| Просканировано                | 5 000                      |
-| Находок                       | 1 399                      |
-| Время генерации корпуса       | 4,7 с                      |
-| Время скана (`runScan`, oss)  | 7,0 с                      |
-| Скорость                      | 717 файлов/с               |
-| Макс. RSS процесса по выборке | 404 МБ                     |
-| Воркеров ФИО-пула             | 4 (`defaultWorkerCount()`) |
-| Среда                         | Node v26.9.0, macOS arm64  |
+| Metric                     | Value                      |
+| -------------------------- | -------------------------- |
+| Files in the corpus        | 5,000                      |
+| Scanned                    | 5,000                      |
+| Findings                   | 1,399                      |
+| Corpus generation time     | 4.7 s                      |
+| Scan time (`runScan`, oss) | 7.0 s                      |
+| Speed                      | 717 files/s                |
+| Sampled max process RSS    | 404 MB                     |
+| FIO pool workers           | 4 (`defaultWorkerCount()`) |
+| Environment                | Node v26.9.0, macOS arm64  |
 
-Корпус: 5 000 модулей TypeScript примерно по 40 строк в 50 пакетах.
-Часть файлов содержит вымышленные ФИО, домен `internal.example.invalid`,
-тестовую строку в поле `password` или маркер «Коммерческая тайна».
+The corpus: 5,000 TypeScript modules of roughly 40 lines in 50 packages. Some files
+contain fictional full names, the domain `internal.example.invalid`, a test line in a
+`password` field, or the marker «Коммерческая тайна».
 
-Этот результат получен 23 сентября 2026 года на Node v26.9.0 и macOS arm64
-после исправления атрибуции путей Gitleaks и ограничения чтения Git-файлами.
-Повторный запуск на той же машине занял 4,4 с при 355 МБ максимального RSS
-по выборке. Эти два замера не описывают производительность на другом репозитории
-или компьютере.
+This result was obtained on 23 September 2026 on Node v26.9.0 and macOS arm64, after
+fixing Gitleaks path attribution and limiting reading to Git files. A rerun on the
+same machine took 4.4 s with 355 MB of sampled maximum RSS. These two measurements do
+not describe performance on another repository or computer.
 
-### Замер раннего кандидата `e5b10e50e02ba5e70d3487d320b0ba1c1b2b2735`
+### Measurement of early candidate `e5b10e50e02ba5e70d3487d320b0ba1c1b2b2735`
 
-27 сентября 2026 года ранний кандидат `e5b10e50e02ba5e70d3487d320b0ba1c1b2b2735`
-повторно измерил тот же корпус после перехода на немедленную группировку
-завершённых чтений и хранение только метаданных между проходами. Результат
-одного запуска:
+On 27 September 2026 the early candidate `e5b10e50e02ba5e70d3487d320b0ba1c1b2b2735`
+remeasured the same corpus after moving to immediate grouping of finished reads and
+keeping only metadata between passes. One run's result:
 
-| Метрика                       | Значение                          |
-| ----------------------------- | --------------------------------- |
-| Файлов в корпусе              | 5 000                             |
-| Просканировано                | 5 000                             |
-| Находок                       | 1 399                             |
-| Время генерации корпуса       | 4,646 с                           |
-| Время скана (`runScan`, oss)  | 4,125 с                           |
-| Скорость                      | 1 212 файлов/с                    |
-| Макс. RSS процесса по выборке | 296 МБ                            |
-| Воркеров ФИО-пула             | 4 (`defaultWorkerCount()`)        |
-| Среда                         | Node v26.10.0, macOS 26.6.2 arm64 |
-| Gitleaks                      | 8.30.1                            |
+| Metric                     | Value                             |
+| -------------------------- | --------------------------------- |
+| Files in the corpus        | 5,000                             |
+| Scanned                    | 5,000                             |
+| Findings                   | 1,399                             |
+| Corpus generation time     | 4.646 s                           |
+| Scan time (`runScan`, oss) | 4.125 s                           |
+| Speed                      | 1,212 files/s                     |
+| Sampled max process RSS    | 296 MB                            |
+| FIO pool workers           | 4 (`defaultWorkerCount()`)        |
+| Environment                | Node v26.10.0, macOS 26.6.2 arm64 |
+| Gitleaks                   | 8.30.1                            |
 
-JSON запуска: `{"corpusFiles":5000,"scannedFiles":5000,"findings":1399,"workers":4,"generateMs":4646,"wallMs":4125,"filesPerSec":1212,"peakRssMb":296,"node":"v26.10.0"}`
-(тот запуск ещё печатал ключ `peakRssMb`; теперь он называется
-`sampledMaxRssMb` — это максимум по выборкам, а не пик).
-Это одиночный замер раннего кандидата `e5b10e50e02ba5e70d3487d320b0ba1c1b2b2735`,
-а не текущего HEAD, универсальная оценка или статистически значимое сравнение
-с результатами 23 сентября.
+Run JSON: `{"corpusFiles":5000,"scannedFiles":5000,"findings":1399,"workers":4,"generateMs":4646,"wallMs":4125,"filesPerSec":1212,"peakRssMb":296,"node":"v26.10.0"}`
+(that run still printed the key `peakRssMb`; it is now called `sampledMaxRssMb` — it
+is the maximum over samples, not a peak). This is a single measurement of the early
+candidate `e5b10e50e02ba5e70d3487d320b0ba1c1b2b2735`, not of the current HEAD, not a
+general estimate, and not a statistically significant comparison with the 23 September
+results.
 
-### Замер на Linux в контейнерах
+### Measurement on Linux in containers
 
-11 октября 2026 года тот же корпус (5 000 файлов, 1 399 находок) прогнан в
-Docker на Apple Silicon (OrbStack, `--cpus=4 --memory=6g`, Node v26.11.1,
-Gitleaks 8.30.1, нативный arm64) в двух образах. Результат укладывается в
-бюджет с большим запасом:
+On 11 October 2026 the same corpus (5,000 files, 1,399 findings) was run in Docker on
+Apple Silicon (OrbStack, `--cpus=4 --memory=6g`, Node v26.11.1, Gitleaks 8.30.1,
+native arm64) in two images. The result stays well inside the budget:
 
-| Образ                      | Время скана | Скорость       | Макс. RSS по выборке |
-| -------------------------- | ----------- | -------------- | -------------------- |
-| alpine (musl, busybox ash) | 2,88 с      | 1 736 файлов/с | 252 МБ               |
-| bookworm-slim (glibc)      | 3,11 с      | 1 607 файлов/с | 315 МБ               |
+| Image                      | Scan time | Speed         | Sampled max RSS |
+| -------------------------- | --------- | ------------- | --------------- |
+| alpine (musl, busybox ash) | 2.88 s    | 1,736 files/s | 252 MB          |
+| bookworm-slim (glibc)      | 3.11 s    | 1,607 files/s | 315 MB          |
 
-Это одиночные замеры на arm64, а не на x86_64 раннере CI, поэтому они не
-заменяют прогон на x86_64 раннере CI. Хосты со старым ядром и своим профилем
-seccomp в этой проверке не воспроизводились. В тех же контейнерах (alpine
-также под эмуляцией amd64) подтверждены архивные тесты Gitleaks и корпус
-`recall-v1` без расхождений с `oss-baseline.json`; обёртка `ulimit -f`
-в `sh` Linux (ash, dash) ограничивает запись 96 МиБ.
+These are single measurements on arm64, not on an x86_64 CI runner, so they do not
+replace a run on an x86_64 CI runner. Hosts with an old kernel and their own seccomp
+profile were not reproduced in this check. In the same containers (alpine also under
+amd64 emulation) the Gitleaks archive tests and the `recall-v1` corpus passed with no
+divergence from `oss-baseline.json`; the `ulimit -f` wrapper in Linux `sh` (ash, dash)
+caps writing at 96 MiB.

@@ -1,75 +1,78 @@
-# Правила для агентов
+# Agent rules
 
-Полные правила — в `CONTRIBUTING.md` (процесс, код, контракты, коммиты, хуки),
-`docs/architecture/architecture.md` (слои, потоки; инварианты — `docs/security/security-invariants.md`), `SECURITY.md`,
-`openspec/specs/` (требования), `docs/adr/` (решения), `ONBOARDING.md`
-(установка и демо). Здесь только то, что из кода не выводится.
+The full rules are in `CONTRIBUTING.md` (process, code, contracts, commits, hooks),
+`docs/architecture/architecture.md` (layers, flows; invariants —
+`docs/security/security-invariants.md`), `SECURITY.md`, `openspec/specs/`
+(requirements), `docs/adr/` (decisions) and `ONBOARDING.md` (install and demo). Only
+what cannot be derived from the code lives here.
 
-## Команды
+## Commands
 
-- Единый гейт — `pnpm check` (`standards:verify` — хеш-копия общего
-  стандарта кода в `standards/`, `typecheck`, `lint` с проверкой структуры
-  папок, `ls-lint`, `spell`, `format`, `layers`, `unused`, `copies`, `test`).
-  Перед «готово» также `spec:check`, `repo:lint`, `build`.
-  Перед слиянием обязателен полный набор `pnpm check:full` (Gitleaks, mutation,
-  покрытие, сборка, схемы, ссылки и scale-smoke); отправка ветки запускает
-  статические проверки и `pnpm check:push`. `pnpm exec knip` без `--production` —
-  дополнительный поиск мёртвого кода.
-- Точечно: `pnpm --filter <пакет> exec vitest run <путь>`. Из корня vitest
-  берёт устаревший `dist/`.
-- Локальный прогон без ключей внешних потоков: `--streams oss`.
-- Живой замер Pi (`LIVE_PI_PROVIDER_ID`, `LIVE_PI_API_KEY_ENV`, `LIVE_PI_MODEL_ID` и переменная ключа, только синтетический корпус, платный по токенам,
-  не в CI): `pnpm --filter @codescan/e2e recall:live`.
+- The single check is `pnpm check` (`standards:verify` — a hash copy of the shared
+  code standard in `standards/`, `typecheck`, `lint` with the folder-structure
+  check, `ls-lint`, `spell`, `format`, `layers`, `unused`, `copies`, `test`).
+  Before "done" also run `spec:check`, `repo:lint` and `build`.
+  Before a merge the full set `pnpm check:full` is required (Gitleaks, mutation,
+  coverage, build, schemas, links and scale-smoke); pushing a branch runs the
+  static checks and `pnpm check:push`. `pnpm exec knip` without `--production` is
+  an extra dead-code search.
+- Targeted run: `pnpm --filter <package> exec vitest run <path>`. From the root,
+  vitest picks up the stale `dist/`.
+- A local run without external stream keys: `--streams oss`.
+- A live Pi measurement (`LIVE_PI_PROVIDER_ID`, `LIVE_PI_API_KEY_ENV`,
+  `LIVE_PI_MODEL_ID` and the key variable, synthetic corpus only, paid per token,
+  not in CI): `pnpm --filter @codescan/e2e recall:live`.
 
-## Запреты
+## Prohibitions
 
-- Не менять lockfile, версию pnpm, права CI и настройки доставки без прямой
-  необходимости задачи. Исключение: обновление зависимостей, образов и
-  рантаймов до последних стабильных версий (глобальное правило владельца) —
-  вручную, отдельным PR на логическую группу, с полной проверкой. Версию берём
-  через неделю после выхода (`minimumReleaseAge` в `pnpm-workspace.yaml`); раньше —
-  только исправление уязвимости, один пакет в `minimumReleaseAgeExclude` с
-  причиной. Ниже максимума — только если ломается проверка, причина в коммите.
-  Dependabot 1 и 15 числа открывает групповые PR одной веткой (`.github/dependabot.yml`); слияние и остальные
-  обновления — вручную.
-- Не выводить и не коммитить секреты, `.env*`, `*.db`, `code-scanner-report-*`;
-  в тестах только синтетические фикстуры.
-- Не глушить проверки: без `any`, `@ts-ignore` и встроенных `eslint-disable`
-  (`noInlineConfig`); точечные исключения — только в
-  `eslint-config/exceptions.ts`, с причиной.
-- Не править `dist/` и сгенерированные артефакты вручную; не откатывать чужие
-  изменения в рабочем дереве (сначала `git status`).
-- Код и комментарии — English; документация (`docs/`, `openspec/`, корневые
-  `*.md`) — русская проза (`pnpm lang:check`). Исключения: `README.md` —
-  английская витрина, ее русская копия — `README.ru.md`; `docs/en/` написан
-  по-английски и проверяется `tools/docs/docs-en.ts`.
+- Do not change the lockfile, the pnpm version, CI permissions or delivery
+  settings without a direct task need. Exception: updating dependencies, images
+  and runtimes to the latest stable versions (the owner's global rule) — by hand,
+  one PR per logical group, with a full check. A version is adopted a week after
+  release (`minimumReleaseAge` in `pnpm-workspace.yaml`); earlier only for a
+  vulnerability fix, with one package in `minimumReleaseAgeExclude` and a reason.
+  Staying below the maximum is allowed only when a check breaks; put the reason in
+  the commit. Dependabot opens grouped PRs, one branch each, on the 1st and 15th
+  (`.github/dependabot.yml`); merging and all other updates are manual.
+- Do not print or commit secrets, `.env*`, `*.db`, `code-scanner-report-*`; tests
+  use synthetic fixtures only.
+- Do not silence checks: no `any`, no `@ts-ignore`, no inline `eslint-disable`
+  (`noInlineConfig`); targeted exceptions live only in
+  `eslint-config/exceptions.ts`, with a reason.
+- Do not edit `dist/` or generated artifacts by hand; do not roll back someone
+  else's changes in the working tree (check `git status` first).
+- Code, comments and documentation (`docs/`, `openspec/`, root `*.md`) are English
+  (`pnpm lang:check`). Exceptions: `README.md` is the English front door and
+  `README.ru.md` its Russian copy; `docs/en/` is the English layer checked by
+  `tools/docs/docs-en.ts`.
 
-## Порядок работы
+## Order of work
 
-- Backlog хранит состояние задачи и план; `openspec/` — требования и сценарии.
-  Связывайте их ссылками. Для нужной фазы используйте доступный установленный
-  навык `openspec-*` и его канонический `SKILL.md` из каталога харнеса;
-  сгенерированные workflow-инструкции сюда не копируйте.
-- Изменение поведения: дельта в `openspec/changes/` → реализация → перенос в
-  `openspec/specs/`, удаление плана и `pnpm spec:check`. Новый код — сначала падающий тест.
-- Правка fs/spawn/HTTP, конфига цели или `.env` — чек-лист «Инварианты
-  безопасности» в `docs/security/security-invariants.md` и `SECURITY.md`.
+- Backlog keeps the task state and plan; `openspec/` keeps requirements and
+  scenarios. Link them to each other. For the phase you need, use the installed
+  `openspec-*` skill and its canonical `SKILL.md` from the harness directory; do
+  not copy generated workflow instructions here.
+- A behavior change: a delta in `openspec/changes/` → implementation → move into
+  `openspec/specs/`, delete the plan and run `pnpm spec:check`. New code starts
+  with a failing test.
+- An edit to fs/spawn/HTTP, the target config or `.env` — run the "Security
+  invariants" checklist in `docs/security/security-invariants.md` and `SECURITY.md`.
 
 ## Definition of done
 
-Готово, когда: поведение реализовано и покрыто тестом; проверки из раздела
-«Команды» выполнены и зелёные (в отчёте — команды и коды выхода,
-незапущенные проверки названы); спеки и документация обновлены вместе с
-контрактом; чужие изменения не потеряны.
+Done when: the behavior is implemented and covered by a test; the checks from the
+"Commands" section have run and are green (the report names the commands and exit
+codes, and which checks were not run); specs and documentation are updated together
+with the contract; nobody else's changes are lost.
 
-## Материалы проверок и артефакты
+## Check materials and artifacts
 
-- В Git: `docs/evidence/` (сводки замеров без выдержек из файлов; указатель —
-  `docs/evidence/README.md`), `docs/adr/`, `openspec/`. Автогенерируемые
-  документы руками не правятся.
-- Только локально, не коммитить: `code-scanner-report-*/`, `.code-scanner-cache/`,
-  `examples/.demo-work/`, `.worktrees/`, `.codegraph/`, `.abide/`, журналы
-  живых прогонов. Журналы и логи проверок складывай вне репозитория
-  (в каталоге передачи задачи), в evidence переноси только итоговые числа.
-- В замерах и evidence — только синтетические данные корпуса `recall-v1`
-  (`packages/e2e/src/recall/`); реальные находки, пути и выдержки не вносить.
+- In Git: `docs/evidence/` (measurement summaries without file excerpts; the index
+  is `docs/evidence/README.md`), `docs/adr/`, `openspec/`. Do not hand-edit
+  autogenerated documents.
+- Local only, never commit: `code-scanner-report-*/`, `.code-scanner-cache/`,
+  `examples/.demo-work/`, `.worktrees/`, `.codegraph/`, `.abide/`, live-run logs.
+  Keep check logs outside the repository (in the task handoff directory); move only
+  final numbers into evidence.
+- Measurements and evidence use only synthetic data from the `recall-v1` corpus
+  (`packages/e2e/src/recall/`); never add real findings, paths or excerpts.

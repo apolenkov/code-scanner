@@ -1,55 +1,58 @@
-# Безопасность
+# Security
 
-Обращение с уязвимостями и отчетами: [SECURITY.md](../../SECURITY.md).
+Vulnerability and report handling: [SECURITY.md](../../SECURITY.md).
 
-- **Отчет — чувствительный артефакт.** Выдержки замаскированы по умолчанию:
-  видны по два символа с каждого края и длина. `--mask-edge 1` оставляет по
-  одному символу, `--mask-edge 0` скрывает значение целиком. `--reveal`
-  открывает выдержки в отчете. Каталог отчета по умолчанию создается **вне**
-  сканируемого дерева (`code-scanner-report-*` в .gitignore — не коммитить).
-- Сырые отчеты gitleaks и контент файлов не пишутся в логи и персистентные
-  артефакты; временный JSON gitleaks — `0600`, удаляется в том же запуске.
-- Ключ кэша включает хэш содержимого, версию проверки и хэш настроек.
-  Сам кэш хранит пути и замаскированные находки; его следует защищать как
-  чувствительный артефакт.
-- Центральная история хранит замаскированные выдержки; для скана с
-  `--reveal` сохраняет только метаданные находок. Сам каталог отчета при
-  `--reveal` содержит открытый текст и требует защиты как чувствительный файл.
-- `--reveal` не управляет передачей данных: выбранные AGW, `pi` и
-  пользовательский HTTP-детектор получают текст файлов согласно своему
-  контракту. Для полностью локального прогона используйте `--streams oss`.
-- Очередь дашборда сохраняет ожидающие новые сканы при перезапуске UI: те же билеты и FIFO, до 20 ожидающих в приватной центральной SQLite. Истекший дедлайн или исчезнувшая цель дают безопасную ошибку билета. Уже начатый прерванный скан возобновляется отдельно. Отказ chmod каталога кэша виден в stderr и деталях скана: проверьте права каталога.
-- Дашборд слушает только `127.0.0.1` и по умолчанию требует токен: при
-  запуске `code-scanner ui` печатает URL вида
-  `http://127.0.0.1:<port>/?token=<сгенерированный>` — откройте его, и
-  успешный вход выдаст временную сессию через `HttpOnly; SameSite=Strict`
-  cookie с редиректом на `/`. Токен не попадает в HTML, JS и подзапросы.
-  `CODESCAN_UI_TOKEN` задает свой токен (он никогда не печатается);
-  `--no-auth` явно отключает проверку. Секрет сессии живет только в
-  памяти процесса: после рестарта сервера cookie невалидна, у каждого
-  экземпляра она своя. Программные клиенты могут слать `X-Codescan-Token`,
-  `Authorization: Bearer` или `?token=` на любой путь. Имя cookie
-  содержит порт (`codescan-ui-<порт>`), поэтому серверы на разных портах
-  не перезаписывают сессии друг друга. Ограничение: браузер привязывает
-  cookie к hostname, а не к порту, — токен-режим не защищает от
-  враждебного локального процесса: браузер отдаст ее странице с другого порта
-  того же хоста.
-- API дашборда работает с привилегиями учетной записи оператора: запуск
-  скана принимает произвольный `targetDir`, экспорт — любой абсолютный
-  `outDir` вне сканируемого каталога. Процесс, прошедший проверку токена, получает чтение истории,
-  запуск сканов и запись файлов отчета в пределах прав пользователя —
-  поэтому сервер слушает только `127.0.0.1`, токен включен по умолчанию, а
-  `--no-auth` оставляйте для изолированной сессии.
-- `code-scanner.config.json` внутри сканируемого репозитория — недоверенный
-  ввод: применяются только `schemaVersion`, `concurrency` и `cache.enabled`;
-  прочие ключи (включая `streams`, `customDetectors`, `out`,
-  `cache.dir`) игнорируются с предупреждением. Чтобы дать скану
-  привилегированные настройки, передайте конфиг явно: `--config <path>`.
-  Любой файл конфигурации читается только как обычный файл (не
-  символическая ссылка) размером до 1 МиБ.
-- `.env` из рабочего каталога (он может быть чужим репозиторием)
-  применяется целиком, кроме операторских ключей: `CODESCAN_*`,
-  `CODE_SCANNER_*`, `NODE_*`, `PI_CODING_AGENT_DIR`, `NO_PROXY` (и прочие
-  прокси-переменные) и `TMPDIR`/`TMP`/`TEMP` и `HOME`/`USERPROFILE` из файла
-  отвергаются с предупреждением — экспортируйте их в shell. `.env`
-  читается только как обычный файл размером до 1 МиБ, иначе пропускается.
+- **The report is a sensitive artifact.** Excerpts are masked by default: two
+  characters visible on each edge plus the length. `--mask-edge 1` leaves one
+  character, `--mask-edge 0` hides the value completely. `--reveal` opens the
+  excerpts in the report. The report directory is created **outside** the scanned
+  tree by default (`code-scanner-report-*` is in .gitignore — do not commit it).
+- Raw gitleaks reports and file content are not written to logs or persistent
+  artifacts; the temporary gitleaks JSON is `0600` and is deleted within the same
+  run.
+- The cache key includes the content hash, the check version and the settings hash.
+  The cache itself stores paths and masked findings; protect it as a sensitive
+  artifact.
+- The central history stores masked excerpts; for a scan with `--reveal` it saves
+  only finding metadata. The report directory itself under `--reveal` contains open
+  text and needs protection as a sensitive file.
+- `--reveal` does not control data transmission: the selected AGW, `pi` and a
+  user HTTP detector receive the file text per their own contract. For a fully
+  local run use `--streams oss`.
+- The dashboard queue keeps waiting new scans across a UI restart: the same tickets
+  and FIFO, up to 20 waiting in the private central SQLite. An expired deadline or a
+  vanished target gives a safe ticket error. An already started, interrupted scan is
+  resumed separately. A chmod refusal on the cache directory shows in stderr and in
+  the scan details: check the directory permissions.
+- The dashboard listens on `127.0.0.1` only and by default requires a token: on
+  startup `code-scanner ui` prints a URL like
+  `http://127.0.0.1:<port>/?token=<generated>` — open it, and a successful login
+  issues a temporary session through an `HttpOnly; SameSite=Strict` cookie with a
+  redirect to `/`. The token never appears in HTML, JavaScript or any later request.
+  `CODESCAN_UI_TOKEN` sets your own token (it is never printed); `--no-auth`
+  explicitly turns the check off. The session secret lives only in process memory:
+  after a server restart the cookie is invalid, and each instance has its own.
+  Programmatic clients may send `X-Codescan-Token`, `Authorization: Bearer` or
+  `?token=` to any path. The cookie name contains the port (`codescan-ui-<port>`),
+  so servers on different ports do not overwrite each other's sessions. Limitation:
+  the browser binds a cookie to the hostname, not the port — the token mode does
+  not protect against a hostile local process: the browser will hand the cookie to a
+  page on another port of the same host.
+- The dashboard API works with the operator account's privileges: starting a scan
+  accepts an arbitrary `targetDir`, export — any absolute `outDir` outside the
+  scanned directory. A process that passes the token check gets history reading,
+  scan starting and report-file writing within the user's rights — that is why the
+  server listens on `127.0.0.1` only, the token is on by default, and `--no-auth`
+  is for an isolated session only.
+- A `code-scanner.config.json` inside the scanned repository is untrusted input:
+  only `schemaVersion`, `concurrency` and `cache.enabled` apply; the other keys
+  (including `streams`, `customDetectors`, `out`, `cache.dir`) are ignored with a
+  warning. To give the scan privileged settings, pass the config explicitly:
+  `--config <path>`. Any configuration file is read only as a regular file (not a
+  symbolic link) up to 1 MiB.
+- The `.env` from the working directory (it may be a foreign repository) is applied
+  in full except operator keys: `CODESCAN_*`, `CODE_SCANNER_*`, `NODE_*`,
+  `PI_CODING_AGENT_DIR`, `NO_PROXY` (and the other proxy variables) and
+  `TMPDIR`/`TMP`/`TEMP` and `HOME`/`USERPROFILE` from the file are rejected with a
+  warning — export them in the shell. `.env` is read only as a regular file up to
+  1 MiB, otherwise it is skipped.

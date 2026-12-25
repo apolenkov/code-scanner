@@ -1,89 +1,87 @@
 # SECURITY
 
-code-scanner — инструмент DLP-аудита: он по определению работает с
-секретами и персональными данными, поэтому к безопасности самого
-инструмента требования повышенные.
+code-scanner is a DLP audit tool: by definition it works with secrets and personal
+data, so the security requirements for the tool itself are higher than usual.
 
-## Что считается уязвимостью
+## What counts as a vulnerability
 
-- Утечка открытых секретов или ФИО в логи, кэш, центральную историю либо
-  в отчёт без `--reveal`. Этот флаг управляет содержимым отчёта, а не
-  разрешением на внешнюю передачу.
-- Передача текста невыбранному сервису или по адресу, отличному от
-  настроенного. Выбранные AGW и `pi` получают содержимое файлов;
-  дополнительный HTTP-детектор получает `{path, text}`. Поток `pi` ещё
-  получает настроенные внутренние домены (не более 50, только значения в
-  форме доменного имени) строкой подсказки в том же запросе к
-  маршруту к настроенному шлюзу: получатель тот же, а список входит в
-  `configHash` и resume-отпечаток.
-- Обход git-tracked границы (чтение untracked/игнорируемых файлов).
-- Сетевое поведение вне egress-списка потоков; `serve` на не-loopback
-  интерфейсе.
-- Shell-инъекция через custom command-детекторы; чтение секретов из
-  конфига (только `headersEnv` → env).
+- Live secrets or full names leaking into logs, the cache, the central history or
+  a report without `--reveal`. This flag controls report content, not permission to
+  send data out.
+- Sending text to a service that was not selected, or to an address other than the
+  configured one. The selected AGW and `pi` receive file contents; an additional
+  HTTP detector receives `{path, text}`. The `pi` stream also receives the
+  configured internal domains (at most 50, domain-name-shaped values only) as a
+  hint line in the same request to the configured gateway route: the recipient is
+  the same, and the list is part of the `configHash` and the resume fingerprint.
+- Bypassing the git-tracked boundary (reading untracked or ignored files).
+- Network behavior outside the streams' egress list; `serve` on a non-loopback
+  interface.
+- Shell injection through custom command detectors; reading secrets from the config
+  (only `headersEnv` → env).
 
-## Границы и механизмы защиты
+## Boundaries and protections
 
-- [Границы чтения файлов, архивов и базы истории](docs/security/security-file-boundaries.md)
-- [Безопасность дашборда: каталоги, очередь, гейты](docs/security/security-dashboard.md)
-- [Доступ к находкам: подавление, serve, контекст строки](docs/security/security-finding-access.md)
+- [File, archive and history-database read boundaries](docs/security/security-file-boundaries.md)
+- [Dashboard security: catalogs, queue, checks](docs/security/security-dashboard.md)
+- [Access to findings: suppression, serve, line context](docs/security/security-finding-access.md)
 
-## Куда сообщать
+## Where to report
 
-Найденную уязвимость **не публикуйте в issue**. Отправьте
-[закрытый отчет через GitHub](https://github.com/apolenkov/code-scanner/security/advisories/new).
-Если форма недоступна, свяжитесь с владельцем напрямую. Приложите версию
-или коммит, минимальный сценарий воспроизведения и описание данных, которые
-могли утечь. Подтверждение в течение рабочего дня. Срок исправления или
-плана зависит от критичности.
+**Do not publish** a found vulnerability in an issue. Send a
+[private report through GitHub](https://github.com/apolenkov/code-scanner/security/advisories/new).
+If the form is unavailable, contact the owner directly. Attach the version or
+commit, a minimal reproduction scenario and a description of the data that may have
+leaked. We confirm within one business day. The deadline for a fix or a plan depends
+on severity.
 
-## Обращение с отчётами
+## Report handling
 
-Каталог `code-scanner-report-*/` и `findings.db` — чувствительные
-артефакты даже в masked-режиме: храните под правами владельца (`0700`),
-не коммитьте, не выкладывайте в общие контуры. Если отчёт раскрывает
-действующий ключ или пароль, отзовите и замените его. Для ФИО и других
-персональных данных применяйте внутренний порядок реагирования на инциденты.
+The `code-scanner-report-*/` directory and `findings.db` are sensitive artifacts
+even in masked mode: keep them under owner-only permissions (`0700`), never commit
+them, never put them in shared spaces. If a report exposes a live key or password,
+revoke and replace it. For full names and other personal data, follow your internal
+incident-response process.
 
-Поток `oss` кладёт несокрытый отчёт gitleaks во временный каталог
-`code-scanner-gitleaks-<pid>-*` и перед запуском удаляет такие каталоги
-завершённых процессов сразу. Проверка живости видит только своё пространство
-PID: при общем `/tmp` у нескольких контейнеров чужой живой скан выглядит
-мёртвым, и его каталог будет удалён, а результат такого скана недостоверен.
-В поставляемом развёртывании у каждой job свой `/tmp`; общий не делайте.
+The `oss` stream writes the unredacted gitleaks report to a temporary directory
+`code-scanner-gitleaks-<pid>-*`, and before it starts it immediately removes such
+directories of finished processes. The liveness check sees only its own PID space:
+with a `/tmp` shared between containers, someone else's live scan looks dead and its
+directory gets removed, and that scan's result is unreliable. In the shipped
+deployment each job has its own `/tmp`; do not share it.
 
-## Подпись релизов
+## Release signing
 
-Новые релизные архивы подписывает workflow
-[`.github/workflows/release-sign.yml`](.github/workflows/release-sign.yml) в
-GitHub Actions в режиме `keyless`: одноразовый ключ, публичная запись
-прозрачности `Rekor` и вход по OIDC-токену GitHub Actions. Личного ключа,
-секретов и интерактивного входа выпускающего нет. Порядок выпуска — в
-[docs/release/release.md](docs/release/release.md#подпись-и-публикация).
+New release archives are signed by the workflow
+[`.github/workflows/release-sign.yml`](.github/workflows/release-sign.yml) in
+GitHub Actions in `keyless` mode: a one-time key, the public `Rekor` transparency
+log and login through the GitHub Actions OIDC token. There is no personal key, no
+secrets and no interactive login of the person releasing. The release process is in
+[docs/release/release.md](docs/release/release.md#signing-and-publishing).
 
-Потребитель проверяет подпись по двум публичным литералам: `SIGNER_IDENTITY`
-и `SIGNER_ISSUER`. Доверенная точка живёт здесь, в этом файле основной ветки,
-а не в `bundle` и не в ассетах релиза: значения нельзя выводить из того, что
-проверяешь.
+A consumer verifies the signature against two public literals: `SIGNER_IDENTITY` and
+`SIGNER_ISSUER`. The trust anchor lives here, in this file on the main branch — not
+in the `bundle` and not in the release assets: you cannot derive the values from the
+thing you are checking.
 
-| Переменная        | Значение                                                                                                                        | Кто заполняет    |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `SIGNER_IDENTITY` | `https://github.com/apolenkov/code-scanner/.github/workflows/release-sign.yml@refs/tags/<тег>` (подставить точный тег `vX.Y.Z`) | workflow подписи |
-| `SIGNER_ISSUER`   | `https://token.actions.githubusercontent.com`                                                                                   | GitHub Actions   |
+| Variable          | Value                                                                                                                          | Who fills it in      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| `SIGNER_IDENTITY` | `https://github.com/apolenkov/code-scanner/.github/workflows/release-sign.yml@refs/tags/<tag>` (substitute the exact `vX.Y.Z`) | the signing workflow |
+| `SIGNER_ISSUER`   | `https://token.actions.githubusercontent.com`                                                                                  | GitHub Actions       |
 
-`SIGNER_IDENTITY` — публичная идентичность workflow, а не личный e-mail:
-сертификат подписи выпущен Fulcio для этого URI, и та же строка навсегда
-остаётся в публичной записи `Rekor`. Проверка с другой идентичностью или
-`issuer` не проходит.
+`SIGNER_IDENTITY` is the workflow's public identity, not a personal e-mail: the
+signing certificate was issued by Fulcio for this URI, and the same string stays in
+the public `Rekor` entry forever. Verification with any other identity or `issuer`
+fails.
 
-## Что НЕ является уязвимостью инструмента
+## What is NOT a vulnerability of the tool
 
-Находки сканера в целевом репозитории — это предмет работы по
-`remediation-plan.md`, а не баг code-scanner.
+Scanner findings in the target repository are work for `remediation-plan.md`, not a
+code-scanner bug.
 
-Счётчик `checkedByAll` в detail и SSE содержит только неотрицательное
-безопасное целое число проверенных всеми потоками путей. Его вычисление
-использует уже доступный полный снимок истории; пути и выдержки в ответ
-не добавляются. Клиент отвергает дробные, отрицательные и небезопасные числа.
-Маршруты, доступ к файловой системе, Host, Origin, токен и защита мутаций
-сохраняются; новая конфигурация, база и секреты не требуются.
+The `checkedByAll` counter in the detail and SSE contains only a non-negative safe
+integer: the number of paths checked by all streams. Its computation uses the full
+history snapshot that is already available; no paths or excerpts are added to the
+response. The client rejects fractional, negative and unsafe numbers. Routes, file
+system access, Host, Origin, token and mutation protection stay as they are; no new
+configuration, database or secrets are required.

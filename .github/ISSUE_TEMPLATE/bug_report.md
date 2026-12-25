@@ -1,17 +1,18 @@
 ---
-name: Сообщить об ошибке
-about: Опишите сбой и способ его повторить
+name: Report a bug
+about: Describe the failure and how to repeat it
 labels: bug
 ---
 
-## Как повторить
+## How to repeat
 
-Укажите команду, флаги и минимальный пример на синтетических данных.
+Give the command, the flags and a minimal example on synthetic data.
 
-## Ожидание и результат
+## Expectation and result
 
-Что должно было произойти? Что произошло? Приложите код выхода и вывод без секретов, ФИО и внутренних адресов.
+What should have happened? What happened? Attach the exit code and output, with no
+secrets, full names or internal addresses.
 
-## Среда
+## Environment
 
-Укажите коммит Code Scanner, версию Node.js и операционную систему.
+State the Code Scanner commit, the Node.js version and the operating system.

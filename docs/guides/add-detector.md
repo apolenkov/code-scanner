@@ -1,114 +1,106 @@
-# Как добавить еще один детектор
+# How to add one more detector
 
-Два маршрута подключения нового открытого детектора.
+Two routes for connecting a new open-source detector.
 
-## Ещё один открытый детектор: честный ответ
+## One more open detector: an honest answer
 
-Подключается — двумя маршрутами. Общий конвейер (маскирование, слияние,
-отчёт, история, кэш) новый детектор получает бесплатно через порт
-`Detector`, но «полноценный поток наравне с `agw`/`pi`/`oss`» — это
-изменения кода в перечисленных ниже местах, а не только новый адаптер.
+It connects — through two routes. The shared pipeline (masking, fusion, report,
+history, cache) comes free for a new detector through the `Detector` port, but "a full
+stream equal to `agw`/`pi`/`oss`" means code changes in the places listed below, not
+just a new adapter.
 
-### Маршрут A — детектор из конфигурации, без изменения кода
+### Route A — a detector from configuration, no code change
 
-`code-scanner.config.json`, переданный через `--config` (доверенный
-файл), секция `customDetectors`:
+`code-scanner.config.json`, passed through `--config` (a trusted file), the
+`customDetectors` section:
 
-- `kind: "command"` — внешняя команда без shell: полный текст файла на
-  stdin, на stdout JSONL-вердикты `{kind, excerpt, line?, confidence?}`.
-  `excerpt` сверяется с исходным текстом; неподтверждённая находка
-  отбрасывается с диагностикой.
-- `kind: "http"` — `POST {path, text}` на `endpoint`; ответ
-  `{entities: [{type, original, start?, end?}]}`; `kindMap` переводит
-  `type` ответа в `FindingKind` (`"*"` — ключ по умолчанию).
-- Общие поля: `id` (становится легальным значением `streams`/`--streams`), `concurrency`
-  (1..128), `timeoutMs`, `headersEnv` — имя заголовка → имя
-  env-переменной (значения секретов в конфиге не хранятся).
+- `kind: "command"` — an external command without a shell: the full file text on
+  stdin, JSONL verdicts `{kind, excerpt, line?, confidence?}` on stdout. The `excerpt`
+  is verified against the source text; an unconfirmed finding is dropped with a
+  diagnostic.
+- `kind: "http"` — `POST {path, text}` to the `endpoint`; the response is
+  `{entities: [{type, original, start?, end?}]}`; `kindMap` translates the response
+  `type` into a `FindingKind` (`"*"` is the default key).
+- Shared fields: `id` (it becomes a legal value of `streams`/`--streams`),
+  `concurrency` (1..128), `timeoutMs`, `headersEnv` — header name → env variable name
+  (secret values are never stored in the config).
 
-Включение — opt-in любым из двух способов: флагом `--streams <id>` или
-ключом `streams` в доверенном конфиге (по умолчанию custom-потоки не
-запускаются ни в одном). Preflight проверяет
-доступность endpoint/команды и наличие переменных из `headersEnv`.
-В дашборде такой поток виден под своим `id`.
+Enabling is opt-in either way: the `--streams <id>` flag or the `streams` key in the
+trusted config (by default custom streams run in none of the sets). The preflight
+checks the endpoint/command availability and the presence of the `headersEnv`
+variables. In the dashboard such a stream is visible under its `id`.
 
-Про egress и доверие: `code-scanner.config.json`, найденный в корне
-сканируемого репозитория, — недоверенный ввод: его `customDetectors`,
-`streams`, `out`, `cache.dir` и другие привилегированные ключи
-игнорируются с предупреждением, применяются только `schemaVersion`,
-`concurrency` и `cache.enabled`. Чужой репозиторий сам по себе не
-подключит HTTP-детектор и не сменит набор потоков — для этого нужен явный
-`--config`/`--streams` от оператора. Осторожнее с `--config`, указывающим
-на файл внутри сканируемого репозитория: он считается доверенным,
-просмотрите его перед запуском. Доверие к endpoint лежит на владельце
-конфигурации.
+On egress and trust: a `code-scanner.config.json` found in the root of the scanned
+repository is untrusted input: its `customDetectors`, `streams`, `out`, `cache.dir`
+and other privileged keys are ignored with a warning; only `schemaVersion`,
+`concurrency` and `cache.enabled` apply. A foreign repository by itself will not
+attach an HTTP detector or change the stream set — that needs an explicit
+`--config`/`--streams` from the operator. Be careful with a `--config` pointing at a
+file inside the scanned repository: it counts as trusted, read it before running.
+Trust in the endpoint lies with the configuration's owner.
 
-Подходит, если инструмент говорит нужный формат или оборачивается тонким
-скриптом. Ограничения: только существующие `FindingKind`; вызовы строго
-по файлам (path-only псевдо-группы ему не передаются); команда теоретически
-может обращаться в сеть — доверие к ней на владельце конфигурации.
+Works if the tool speaks the needed format or wraps into a thin script. Limits: only
+the existing `FindingKind`s; calls go strictly per file (path-only pseudo-groups are
+not passed to it); a command can theoretically reach the network — trust in it lies
+with the configuration's owner.
 
-Формат — [openspec/specs/detector-custom/spec.md](../../openspec/specs/detector-custom/spec.md).
+The format — [openspec/specs/detector-custom/spec.md](../../openspec/specs/detector-custom/spec.md).
 
-### Маршрут B — полноценный поток в `packages/detectors`
+### Route B — a full stream in `packages/detectors`
 
-Адаптер `packages/detectors/src/<name>/` реализует порт `Detector`
-(`packages/core/src/application/ports/detector.port.ts`):
-`scan({item, signal})` → `{status:"ok", findings}` | `"skipped"` |
-`"error"`. Находки возвращаются как `RawFindingInput` — `{kind, excerpt
-(сырой), span?, confidence, detectorVersion}`: id, severity, paths и
-маскирование ставит конвейер (`normalizeAll` — единственная точка
-маскирования, `fuseFindings` — слияние совпадений).
+The adapter `packages/detectors/src/<name>/` implements the `Detector` port
+(`packages/core/src/application/ports/detector.port.ts`): `scan({item, signal})` →
+`{status:"ok", findings}` | `"skipped"` | `"error"`. Findings are returned as
+`RawFindingInput` — `{kind, excerpt (raw), span?, confidence, detectorVersion}`: the
+pipeline sets id, severity, paths and masking (`normalizeAll` — the single masking
+point, `fuseFindings` — merging matches).
 
-Бесплатно через порт: маскирование, fusion, вердикты и coverage, кэш,
-`findings.json`/`sarif`/`db`, инкрементальная история и прогресс в
-дашборде. Ключ кэша строится из `Detector.version`
-(`cache.port.ts: cacheKey(sha256, detector.version, configHash)`;
-вызывается из `detector-outcome.ts` и `scan-pack*.ts`) —
-при изменении поведения детектора поднимайте `version`, иначе кэш вернёт
-устаревшие находки. `detectorVersion` в `RawFindingInput` — атрибуция
-находки для отчёта и fusion, а не часть ключа кэша.
+Free through the port: masking, fusion, verdicts and coverage, the cache,
+`findings.json`/`sarif`/`db`, incremental history and dashboard progress. The cache key
+is built from `Detector.version` (`cache.port.ts: cacheKey(sha256, detector.version,
+configHash)`; called from `detector-outcome.ts` and `scan-pack*.ts`) — when the
+detector's behavior changes, bump `version`, or the cache will return stale findings.
+The `detectorVersion` in `RawFindingInput` is the finding's attribution for the report
+and fusion, not part of the cache key.
 
-Швы, которые всё равно требуют кода:
+The seams that still require code:
 
-- `DETECTOR_IDS` (`packages/core/src/domain/finding/finding-kind.ts`) — без
-  записи id не станет легальным значением `--streams`.
-- `buildDetectors` (`apps/cli/src/detectors/wire-detectors.ts`) — switch по id
-  создаёт адаптер.
-- `streamChecks` (`apps/cli/src/preflight/preflight.ts`) — проверки бинаря, ключей
-  и endpoint для нового потока; сейчас там захардкожены `oss`/`pi`/`agw`.
-- Лимит параллелизма — `streamLimit` в `scan-pipeline.ts`: без кейса
-  поток получит `Detector.concurrency` либо запасной лимит `files`.
-  Отдельная ручка — это `ScanConcurrency` (`scan-types.ts`), merge в
-  `scan-config.ts` и флаг в `args.ts`.
-- Каталог дашборда — `defaultStreamOptions` (`apps/cli/src/ui/contract/dto.ts`):
-  id подставится из `DETECTOR_IDS`, но подпись выбирается жёстким
-  маппингом — новый поток сейчас получил бы чужой лейбл «pi agent».
-  Автоматической адаптации UI нет: лейбл и возможные под-инструменты
-  (как `gitleaks`/`fio` у `oss`) прописываются вручную.
-- Текст помощи — `USAGE` в `apps/cli/src/args/args.ts` перечисляет потоки.
-- `streamConfigHash` (`stream-config-hash.ts`) — если у потока есть влияющие на
-  выдачу настройки, их надо добавить в `StreamHashInput`, иначе кэш
-  переиграет устаревшие находки.
-- OpenSpec — изменение поведения идёт через дельту в `openspec/changes/`
-  и зелёный `pnpm spec:check`; egress нового потока документируем как у
-  остальных (таблица в `docs/guides/checks.md`, `SECURITY.md`).
+- `DETECTOR_IDS` (`packages/core/src/domain/finding/finding-kind.ts`) — without an
+  entry the id does not become a legal `--streams` value.
+- `buildDetectors` (`apps/cli/src/detectors/wire-detectors.ts`) — a switch on the id
+  creates the adapter.
+- `streamChecks` (`apps/cli/src/preflight/preflight.ts`) — binary, key and endpoint
+  checks for the new stream; `oss`/`pi`/`agw` are hardcoded there for now.
+- The concurrency limit — `streamLimit` in `scan-pipeline.ts`: without a case the
+  stream gets `Detector.concurrency` or the `files` fallback limit. A separate handle
+  is `ScanConcurrency` (`scan-types.ts`), merged in `scan-config.ts` with a flag in
+  `args.ts`.
+- The dashboard catalog — `defaultStreamOptions` (`apps/cli/src/ui/contract/dto.ts`):
+  the id comes from `DETECTOR_IDS`, but the label is chosen by a hardcoded mapping — a
+  new stream would today get someone else's "pi agent" label. There is no automatic UI
+  adaptation: the label and possible sub-engines (like `gitleaks`/`fio` for `oss`) are
+  written in by hand.
+- The help text — `USAGE` in `apps/cli/src/args/args.ts` lists the streams.
+- `streamConfigHash` (`stream-config-hash.ts`) — if the stream has output-affecting
+  settings, add them to `StreamHashInput`, or the cache will replay stale findings.
+- OpenSpec — a behavior change goes through a delta in `openspec/changes/` and a green
+  `pnpm spec:check`; document the new stream's egress like the others (the table in
+  `docs/guides/checks.md`, `SECURITY.md`).
 
-Если нужен **новый вид находки**: `FindingKind` — закрытый union
-(`FINDING_KINDS` в `finding-kind.ts`). Плюс `BASE_SEVERITY`
-(`fusion.service.ts`), `KIND_ORDER`/`KIND_TITLES`/`KIND_STEPS`
-(`packages/report/src/render/remediation.ts`; заголовки SARIF берутся оттуда же)
-и подписи в viewer/дашборде. Если существующих восьми видов хватает — переиспользуйте их.
+If you need **a new finding kind**: `FindingKind` is a closed union (`FINDING_KINDS` in
+`finding-kind.ts`). Plus `BASE_SEVERITY` (`fusion.service.ts`),
+`KIND_ORDER`/`KIND_TITLES`/`KIND_STEPS` (`packages/report/src/render/remediation.ts`;
+the SARIF titles come from the same place) and labels in the viewer/dashboard. If the
+existing eight kinds are enough — reuse them.
 
-Ориентир — поток `oss`: Gitleaks запускается один раз на наборе
-tracked-файлов, `scansSkipped: true` даёт ему path-only псевдо-группы.
-Внешние вызовы — только за адаптером: `spawn` массивом аргументов без
-shell, env-allowlist, timeout.
+The reference is the `oss` stream: Gitleaks runs once over the set of tracked files,
+`scansSkipped: true` gives it path-only pseudo-groups. External calls live only behind
+the adapter: `spawn` with an argument array without a shell, an env allowlist, a
+timeout.
 
-### Что выбрать
+### Which to choose
 
-- Быстрая проверка инструмента или редкий запуск — маршрут A: конфиг,
-  без кода, opt-in.
-- Постоянный поток со своим preflight, лейблом в UI, настройками и
-  (возможно) новым видом находок — маршрут B по списку швов выше.
-  Конвейер трогать не нужно; работа — адаптер плюс проводка в
-  composition root и UI.
+- A quick tool check or a rare run — route A: configuration, no code, opt-in.
+- A permanent stream with its own preflight, UI label, settings and (possibly) new
+  finding kinds — route B per the seam list above. The pipeline needs no change; the
+  work is the adapter plus wiring in the composition root and the UI.

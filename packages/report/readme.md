@@ -1,7 +1,7 @@
 # @codescan/report
 
-Запись каталога-отчёта code-scanner: single-file HTML, `findings.json`,
+Writing the code-scanner report directory: single-file HTML, `findings.json`,
 `summary.json`, `remediation-plan.md`, `fix-request.md`, `findings.sarif`,
-`findings.db`. Потребляется через `@codescan/cli`.
+`findings.db`. Consumed through `@codescan/cli`.
 
-Описание продукта и правила — в корневом `README.md` репозитория.
+The product description and rules are in the repository root's `README.md`.

@@ -1,33 +1,33 @@
-# Документация Code Scanner
+# Code Scanner documentation
 
-Работа со сканером:
+Working with the scanner:
 
-- [checks.md](guides/checks.md): потоки проверок и кэш `pi`.
-- [usage.md](guides/usage.md): требования, запуск, демо, коды выхода, флаги.
-- [security.md](security/security.md): отчет, дашборд, недоверенный конфиг и `.env`.
-- [demo.md](guides/demo.md): проверка демо-отчета.
-- [add-detector.md](guides/add-detector.md): как добавить еще один детектор.
-- [archive-check-limits.md](security/archive-check-limits.md): что проверяется в бинарных файлах и архивах.
-- [security-file-boundaries.md](security/security-file-boundaries.md), [security-dashboard.md](security/security-dashboard.md), [security-finding-access.md](security/security-finding-access.md): подробности политики из SECURITY.md.
-- [baseline.md](guides/baseline.md): базовая линия находок для CI.
-- [open-questions.md](open-questions.md): нерешенное и неизмеренное.
+- [checks.md](guides/checks.md): check streams and the `pi` cache.
+- [usage.md](guides/usage.md): requirements, running, demo, exit codes, flags.
+- [security.md](security/security.md): reports, the dashboard, untrusted config and `.env`.
+- [demo.md](guides/demo.md): reviewing the demo report.
+- [add-detector.md](guides/add-detector.md): how to add one more detector.
+- [archive-check-limits.md](security/archive-check-limits.md): what gets checked in binary files and archives.
+- [security-file-boundaries.md](security/security-file-boundaries.md), [security-dashboard.md](security/security-dashboard.md), [security-finding-access.md](security/security-finding-access.md): the details behind the SECURITY.md policy.
+- [baseline.md](guides/baseline.md): a findings baseline for CI.
+- [open-questions.md](open-questions.md): unresolved and unmeasured.
 
-Разработка:
+Development:
 
-- [architecture.md](architecture/architecture.md): назначение, термины, потоки, отчет и история.
-- [architecture-diagrams.md](architecture/architecture-diagrams.md): схемы по уровням.
-- [layers-and-extension.md](architecture/layers-and-extension.md): слои, порт детектора, точки расширения.
-- [dashboard-scan-management.md](architecture/dashboard-scan-management.md): управление сканами из дашборда.
-- [file-handling.md](architecture/file-handling.md): пропуски, архивы и кэш.
-- [security-invariants.md](security/security-invariants.md): чек-лист инвариантов безопасности.
-- [recall-measurements.md](development/recall-measurements.md): замеры полноты.
-- [development.md](development/development.md): проверки и карта документов.
-- [release.md](release/release.md): сборка и проверка релизного архива.
-- [scale-smoke.md](development/scale-smoke.md): нагрузочный замер локальных проверок.
-- [adr/README.md](adr/README.md): решения (ADR).
-- [evidence/README.md](evidence/README.md): сводки замеров.
-- [how-it-was-built.md](how-it-was-built.md): как делается проект.
+- [architecture.md](architecture/architecture.md): purpose, terms, flows, report and history.
+- [architecture-diagrams.md](architecture/architecture-diagrams.md): diagrams by level.
+- [layers-and-extension.md](architecture/layers-and-extension.md): layers, the detector port, extension points.
+- [dashboard-scan-management.md](architecture/dashboard-scan-management.md): managing scans from the dashboard.
+- [file-handling.md](architecture/file-handling.md): skips, archives and the cache.
+- [security-invariants.md](security/security-invariants.md): the security-invariants checklist.
+- [recall-measurements.md](development/recall-measurements.md): recall measurements.
+- [development.md](development/development.md): checks and the document map.
+- [release.md](release/release.md): building and verifying the release archive.
+- [scale-smoke.md](development/scale-smoke.md): a load measurement of the local checks.
+- [adr/README.md](adr/README.md): decisions (ADRs).
+- [evidence/README.md](evidence/README.md): measurement summaries.
+- [how-it-was-built.md](how-it-was-built.md): how the project is made.
 
-В корне репозитория: [ONBOARDING.md](../ONBOARDING.md) (установка, демо,
-новые детекторы), [CONTRIBUTING.md](../CONTRIBUTING.md) (гейты, правила кода,
-процесс), [SECURITY.md](../SECURITY.md) (отчеты и политика раскрытия).
+In the repository root: [ONBOARDING.md](../ONBOARDING.md) (install, demo, new
+detectors), [CONTRIBUTING.md](../CONTRIBUTING.md) (checks, code rules, process),
+[SECURITY.md](../SECURITY.md) (reports and disclosure policy).

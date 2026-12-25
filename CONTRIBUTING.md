@@ -1,249 +1,245 @@
 # CONTRIBUTING
 
-Руководство для тех, кто меняет code-scanner. Спецификация поведения живёт в
-`openspec/specs/`. Закрытый план из `openspec/changes/` удаляется после
-переноса требований в `openspec/specs/`; принятые дельты хранит история Git. Если код расходится с требованием, исправьте код; если требование
-устарело, сначала обновите его через OpenSpec.
+A guide for people who change code-scanner. The behavior specification lives in
+`openspec/specs/`. A closed plan from `openspec/changes/` is deleted after its
+requirements move into `openspec/specs/`; the Git history keeps the accepted
+deltas. If the code diverges from a requirement, fix the code; if the requirement
+is outdated, update it through OpenSpec first.
 
-## Окружение
+## Environment
 
-- Node `>=26 <27` (`.nvmrc`), pnpm `12.12.0` (`corepack enable` или
-  `packageManager` поле).
-- `pnpm install` — всё остальное через корневые скрипты.
-- `pnpm build` собирает CLI, `apps/viewer` и `apps/dashboard`. После сборки
-  дашборд запускается командой
-  `pnpm cli ui`; глобальная установка не нужна.
-- `gitleaks` нужен для `pnpm test` и потока `oss`. Остальные внешние бинари — только своим потокам:
-  `pi`. Набор потоков по умолчанию — локальный `oss`; `agw` и `pi`
-  включаются явно через `--streams` или файл из `--config`; конфигурация
-  внутри проверяемого репозитория их не включает.
+- Node `>=26 <27` (`.nvmrc`), pnpm `12.12.0` (`corepack enable` or the
+  `packageManager` field).
+- `pnpm install` — everything else runs through the root scripts.
+- `pnpm build` builds the CLI, `apps/viewer` and `apps/dashboard`. After the build
+  the dashboard starts with `pnpm cli ui`; no global install is needed.
+- `gitleaks` is needed for `pnpm test` and the `oss` stream. Every other external
+  binary belongs only to its own stream: `pi`. The default stream set is the local
+  `oss`; `agw` and `pi` are enabled explicitly through `--streams` or a file from
+  `--config`; configuration inside the scanned repository does not enable them.
 
-## Локальные проверки и запросы на слияние
+## Local checks and pull requests
 
-Изменения направляйте в ветку `main` через запрос на слияние
-(pull request, PR) в `github.com/apolenkov/code-scanner`. CI — GitHub Actions
-(ADR 0026), все workflow запускаются только вручную. `ci.yml`
-(`gh workflow run ci.yml`) проверяет Gitleaks по дереву и всей истории,
-`pnpm audit`, форматирование, линтер, `ls-lint`, `spell`, типы, `layers`, `copies`, `spec:check`,
-`repo:lint`, `docs:links`, сборку, smoke собранного CLI и `test:ci`.
-Мутационные тесты (`.github/workflows/mutation.yml`) идут по ручному запуску
-(`gh workflow run mutation.yml`) и в полном локальном наборе. Релизный архив
-собирается локально.
+Send changes into the `main` branch through a pull request (PR) to
+`github.com/apolenkov/code-scanner`. CI is GitHub Actions (ADR 0026), and every
+workflow runs only by hand. `ci.yml` (`gh workflow run ci.yml`) checks Gitleaks
+over the tree and the whole history, `pnpm audit`, formatting, the linter,
+`ls-lint`, `spell`, types, `layers`, `copies`, `spec:check`, `repo:lint`,
+`docs:links`, the build, a smoke test of the built CLI and `test:ci`. Mutation
+tests (`.github/workflows/mutation.yml`) run by hand (`gh workflow run
+mutation.yml`) and inside the full local set. The release archive is built
+locally.
 
-Полный набор перед слиянием — `pnpm check:full` (Gitleaks по дереву и
-истории, commitlint, audit, форматирование, линтер, `ls-lint`, `spell`, типы, `layers`, `copies`,
-OpenSpec, `repo:lint`, сборка, smoke CLI, тесты с покрытием, mutation, ссылки,
-диаграммы, scale-smoke). Нужны Gitleaks, lychee и headless-браузер; установка —
-`pnpm exec puppeteer browsers install chrome-headless-shell` (или
-`PUPPETEER_EXECUTABLE_PATH`), проверяется первым шагом.
+The full set before a merge is `pnpm check:full` (Gitleaks over the tree and the
+history, commitlint, audit, formatting, the linter, `ls-lint`, `spell`, types,
+`layers`, `copies`, OpenSpec, `repo:lint`, build, CLI smoke, tests with coverage,
+mutation, links, diagrams, scale-smoke). It needs Gitleaks, lychee and a
+headless browser; install it with `pnpm exec puppeteer browsers install
+chrome-headless-shell` (or set `PUPPETEER_EXECUTABLE_PATH`), and the check for it
+is the first step.
 
-Для локальной работы используйте SSH-ключ или `gh auth login`.
-Не помещайте токены в URL удалённого репозитория, команды, файлы, обсуждения
-или описания PR.
+For local work use an SSH key or `gh auth login`. Do not put tokens in the remote
+URL, commands, files, discussions or PR descriptions.
 
-### Проверка PR
+### Reviewing a PR
 
-Откройте PR в `main`; сливайте после ревью и `pnpm check:full` на кандидате.
+Open a PR into `main`; merge after review and `pnpm check:full` on the candidate.
 
-### Выпуск релиза
+### Releasing a version
 
-Релиз — аннотированный тег `vX.Y.Z` на `main` и собранный локально архив.
-CI не собирает и не публикует архив и контрольную сумму; подпись выпуска
-добавляет workflow `.github/workflows/release-sign.yml` — `cosign` в режиме
-`keyless` по OIDC-токену GitHub Actions, без входа выпускающего и ключа.
+A release is an annotated tag `vX.Y.Z` on `main` and an archive built locally. CI
+does not build or publish the archive and checksum; the release signature is added
+by the workflow `.github/workflows/release-sign.yml` — `cosign` in `keyless` mode
+via the GitHub Actions OIDC token, without the releaser's login or key.
 
-Порядок и команды — в [docs/release/release.md, «Подпись и публикация»](docs/release/release.md#подпись-и-публикация): версия одним
-коммитом (`version` в корневом `package.json`, `apps/cli/package.json`,
-`CLI_VERSION` в `apps/cli/src/args/args.ts`), тег `vX.Y.Z` на `main`,
-локальные сборка и `verify` архива во временном клоне, затем GitHub-релиз с
-`.tgz` и `.sha256` (workflow `Release signature` добавит
-`code-scanner-X.Y.Z.tgz.sigstore.json`). Релизы
-`v0.3.1` и более ранние не подписываются; установка — в `ONBOARDING.md`.
+The order and commands are in
+[docs/release/release.md, "Signing and publishing"](docs/release/release.md#signing-and-publishing):
+the version in one commit (`version` in the root `package.json`,
+`apps/cli/package.json`, `CLI_VERSION` in `apps/cli/src/args/args.ts`), the tag
+`vX.Y.Z` on `main`, a local build and `verify` of the archive in a temporary
+clone, then the GitHub release with `.tgz` and `.sha256` (the workflow `Release
+signature` adds `code-scanner-X.Y.Z.tgz.sigstore.json`). Releases `v0.3.1` and
+earlier are not signed; installation is in `ONBOARDING.md`.
 
-### Git-хуки и сообщения коммитов
+### Git hooks and commit messages
 
-`pnpm install` ставит хуки lefthook (скрипт `prepare`, конфигурация `lefthook.yml`):
+`pnpm install` installs the lefthook hooks (the `prepare` script, configuration in
+`lefthook.yml`):
 
-- pre-commit — `gitleaks`, `prettier --check`, оба прохода ESLint и `cspell`
-  по проиндексированным изменениям, `ls-lint` и типы пакетов, которых касается
-  правка, вместе с зависимыми от них;
-- commit-msg — commitlint (`commitlint.config.ts`): Conventional Commits
-  (плюс `merge:` и `Merge branch …`), scope из списка, заголовок до 100 знаков;
-- pre-push — статические проверки всего репозитория по именам скриптов
-  (`standards:verify`, `ls-lint`, `format`, `spell`, `copies`, `layers`,
-  `unused`, `typecheck`, `lint`), затем `pnpm check:push`. Обычная ветка
-  проверяет тесты затронутых пакетов и зависимых от них, секреты и commitlint
-  новых коммитов `origin/main..HEAD`. Тесты изменённых
-  пакетов идут через `--changed origin/main`, тесты и помощники, открывающие
-  файлы напрямую, — при любой правке пакета; зависимые пакеты проходят тесты
-  целиком.
+- pre-commit — `gitleaks`, `prettier --check`, both ESLint passes and `cspell` over
+  the staged changes, `ls-lint`, and the types of every package the edit touches
+  together with the packages that depend on it;
+- commit-msg — commitlint (`commitlint.config.ts`): Conventional Commits (plus
+  `merge:` and `Merge branch …`), a scope from the list, a title up to 100
+  characters;
+- pre-push — the repository's static checks by script name (`standards:verify`,
+  `ls-lint`, `format`, `spell`, `copies`, `layers`, `unused`, `typecheck`, `lint`),
+  then `pnpm check:push`. A normal branch checks the tests of the touched packages
+  and their dependents, secrets and commitlint for the new commits
+  `origin/main..HEAD`. Tests of changed packages run through `--changed
+origin/main`; tests and helpers that open files directly run whenever the package
+  changes; dependent packages run their tests in full.
 
-Набор отправки с печатной причиной включается при push в `main`, отсутствии
-`origin/main`, сбое отбора и пути вне `src/**` пакетов (настройки, lock-файл,
-`tools/`, хуки, корневые файлы, документация, OpenSpec). Набор отправки — это шаги полного набора параллельно, без mutation и без
-статических проверок, которые хук уже выполнил. Mutation проверяет `pnpm check:full`
-(`--full`), обязательный перед слиянием. Перед отправкой дерево и индекс должны совпадать с
-`HEAD` по отслеживаемым файлам, а неотслеживаемых исходников в пакетах быть не
-должно; иначе хук останавливается со списком. Без `origin/main` commitlint проверяет последний
-коммит. Отправляемый коммит должен совпадать с `HEAD` (теги
-разыменовываются); push только удалений проходит одни статические проверки. Пропусков по `CI`
-или переменным агента нет.
+The push set with a printed reason runs when pushing to `main`, when `origin/main`
+is missing, when the selection fails, and for paths outside the packages' `src/**`
+(settings, the lockfile, `tools/`, hooks, root files, documentation, OpenSpec). The
+push set is the full set's steps in parallel, without mutation and without the
+static checks the hook has already run. Mutation is checked by `pnpm check:full`
+(`--full`), which is required before a merge. Before a push, the tree and the index
+must match `HEAD` for tracked files, and packages must have no untracked sources;
+otherwise the hook stops with a list. Without `origin/main`, commitlint checks the
+last commit. The commit being pushed must match `HEAD` (tags are dereferenced); a
+push of deletions only runs the static checks. There are no skips via `CI` or agent
+variables.
 
-Хуки ставятся в общий каталог git и работают во всех рабочих деревьях
-(`.worktrees/*`) без отдельной установки.
+The hooks install into the shared git directory and work in every working tree
+(`.worktrees/*`) without a separate install.
 
-### Проверка закрытых имён
+### Private-name check
 
-Тест `tools/repository/stop-list.test.ts` сверяет отслеживаемые файлы со
-списком имён. Путь задаёт `CODESCAN_PRIVATE_IDENTIFIERS` (пробелы и
-символическая ссылка допустимы), иначе
-`~/.config/code-scanner/private-identifiers.json`; файл в репозитории
-запрещён. Формат — JSON-массив непустых строк без лишних полей. Битый список,
-пустой или нечитаемый файл роняют тест; при явном пути отсутствие файла тоже
-роняет его без содержимого в сообщении. Без переменной и файла тест сообщает
-одной строкой о пропуске; `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1` требует
-файл. Хуки передают путь шагу `test:ci`. Находка печатает номер записи и
-`путь:строка` без имени.
+The test `tools/repository/stop-list.test.ts` compares tracked files against a name
+list. The path comes from `CODESCAN_PRIVATE_IDENTIFIERS` (spaces and a symbolic link
+are allowed), otherwise `~/.config/code-scanner/private-identifiers.json`; a file
+inside the repository is forbidden. The format is a JSON array of non-empty strings
+with no extra fields. A broken list, an empty or unreadable file fails the test;
+with an explicit path, a missing file also fails it without printing content in the
+message. Without the variable and the file, the test reports a skip in one line;
+`CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1` requires the file. The hooks pass the path
+to the `test:ci` step. A finding prints the entry number and `path:line` without the
+name.
 
-## Правила кода
+## Code rules
 
-`pnpm lint` запускает ESLint со строгим стандартом TypeScript
-(`strictTypeChecked`, `stylisticTypeChecked`, плагины `functional`, `sonarjs`,
-`simple-import-sort`, `project-structure`), проход с `--no-inline-config` и
-проверку дерева папок. Имена файлов проверяет `pnpm ls-lint`. Внутри функций разрешены циклы, `let` и
-изменение локальных массивов, `Map` и `Set`; `functional/no-loop-statements`
-и `functional/immutable-data` не включены, `functional/no-let` включён с
-`allowInFunctions: true`. Запрещены `let` и `var` на верхнем уровне модуля,
-присваивание параметрам и их полям (`no-param-reassign` с `props: true`),
-классы и `this`. Встроенные `eslint-disable`, `@ts-ignore`
-и `prettier-ignore` запрещены (`noInlineConfig`); точечные исключения — только
-в `eslint-config/exceptions.ts` с причиной, и остаются они лишь для требований
-внешних инструментов. Prettier (`prettier.config.ts`) — ширина 100. История
-подавлений — [ADR 0007](docs/adr/0007-lint-suppression-guard.md).
+`pnpm lint` runs ESLint with a strict TypeScript standard (`strictTypeChecked`,
+`stylisticTypeChecked`, the `functional`, `sonarjs`, `simple-import-sort`,
+`project-structure` plugins), a pass with `--no-inline-config` and the folder-tree
+check. `pnpm ls-lint` checks file names. Inside functions, loops, `let` and
+mutation of local arrays, `Map` and `Set` are allowed; `functional/no-loop-statements`
+and `functional/immutable-data` are off, `functional/no-let` is on with
+`allowInFunctions: true`. Top-level `let` and `var`, assigning to parameters and
+their fields (`no-param-reassign` with `props: true`), classes and `this` are
+forbidden. Inline `eslint-disable`, `@ts-ignore` and `prettier-ignore` are forbidden
+(`noInlineConfig`); targeted exceptions live only in `eslint-config/exceptions.ts`
+with a reason, and they remain only for external-tool requirements. Prettier
+(`prettier.config.ts`) — width 100. The suppression history is in
+[ADR 0007](docs/adr/0007-lint-suppression-guard.md).
 
-Директива `@ts-expect-error` запрещена также в тестах и фикстурах.
-Доменный и прикладной слои, а также нетестовый код детекторов используют
-статические объявления импортов, включая `import type`: выражения `import()`
-и типы вида `import("…").Type` или `typeof import("…")` не проходят проверку.
-В тестах и скриптах детекторов относительные типы импорта также используют
-статические объявления, чтобы их проверяло правило границ пакета.
+The `@ts-expect-error` directive is also forbidden in tests and fixtures. The domain
+and application layers, and non-test detector code, use static import declarations,
+including `import type`: `import()` expressions and types like `import("…").Type` or
+`typeof import("…")` fail the check. In tests and detector scripts, relative import
+types also use static declarations so the package-boundary rule can check them.
 
-- **Имена и структура**: `ls-lint` — kebab-case имён и тесты `*.test.ts`/
-  `*.test.tsx`; `folder-structure.config.ts` описывает дерево папок;
-  `tools/lint/structure-check.ts` ограничивает папку 12 TypeScript-файлами;
-  нарушения исправляются переносом файлов.
-- **Слои и проверки**: `pnpm layers` (dependency-cruiser и границы ESLint),
-  `pnpm unused` (knip), `pnpm copies` (jscpd; файлы `*.test.ts` и `*.fixture.ts`
-  исключены в самом скрипте, повторы в рабочем коде запрещены). Единый
-  локальный гейт — `pnpm check`.
+- **Names and structure**: `ls-lint` — kebab-case names and `*.test.ts`/
+  `*.test.tsx` tests; `folder-structure.config.ts` describes the folder tree;
+  `tools/lint/structure-check.ts` limits a folder to 12 TypeScript files; fix
+  violations by moving files.
+- **Layers and checks**: `pnpm layers` (dependency-cruiser and ESLint boundaries),
+  `pnpm unused` (knip), `pnpm copies` (jscpd; `*.test.ts` and `*.fixture.ts` files
+  are excluded in the script itself, duplicates in production code are forbidden).
+  The single local check is `pnpm check`.
 
-- **Код — только English**: идентификаторы, комментарии, сообщения
-  ошибок, тесты. Документация (`docs/`, `openspec/`, корневые `*.md`) —
-  русская проза, кроме английского `README.md` (русская копия —
-  `README.ru.md`) и английского слоя `docs/en/` (его проверяет
-  `tools/docs/docs-en.ts`). Контролирует `pnpm lang:check`;
-  доменные данные (ФИО-фикстуры, списки маркеров) — в whitelisted файлах.
-- **Onion-архитектура** enforced ESLint-boundaries: `core/domain` без
-  импортов наружу; `core/application` без node builtins — только порты;
-  адаптеры в `infrastructure`/`detectors`. Карта слоёв —
-  `docs/architecture/layers-and-extension.md`.
-  Проверка циклов охватывает `.ts` и `.tsx`. Интеграционные тесты, которые
-  создают реальные файлы или процессы, располагаются в инфраструктуре;
-  проверки доменного и прикладного слоёв сохраняют их запреты платформенных
-  импортов.
-- **Коммиты** — conventional-style (`feat(scope):`, `fix(scope):`,
-  `docs:`, `test:`, `chore:`), один логический блок на коммит.
-- **TDD по умолчанию**: сначала падающий тест, потом реализация.
-  Конфигурация и прототипы — исключение, но результат проверяется всё
-  равно.
-- **Реальные git-фикстуры в тестах**: тесты, которые поднимают настоящий
-  репозиторий (`git init/add/commit` в tmpdir), получают явный
-  `describe(..., { timeout: 30_000 })`. Под нагрузкой хоста такие
-  фикстуры уходят за 5-секундный дефолт vitest без дефекта продукта —
-  образец: `git-discovery.adapter-real-git.test.ts`.
-- **Покрытие**: `pnpm coverage` гейтит пакеты
-  `{core,detectors,report,history,cli}`, приложения `{dashboard,viewer}` и
-  каталог `tools/` (`tools/vitest.config.ts`) порогами из их `vitest.config.ts` —
-  statements/lines/functions ≥ 90, branches ≥ 80; `core/src/domain/**`
-  держит тот же пол на уровне отдельной директории. Новый код этих
-  пакетов не должен опускать метрики ниже порога. Недостижимый
-  защитный код (например, `??`-фолбэк после проверки длины) помечается
-  `/* v8 ignore … */` с письменным обоснованием — не для разгона
-  процентов, а чтобы реальный неприкрытый код оставался видимым.
-- **Мутационный пилот**: `pnpm mutation` (Stryker, `packages/core/stryker.config.json`)
-  мутирует `fusion.service.ts` и `masking.service.ts`; оценка ниже 85 даёт
-  ненулевой код и валит `pnpm mutation` в полном наборе `pnpm check:full`. Тесты Stryker гоняет через
-  `command`-раннер (`vitest run` с `vitest.mutation.config.ts`, только тесты этих двух
-  модулей): `vitest-runner` 10.0.0 на Vitest 5 не выполняет тесты для большинства
-  мутантов (см. `docs/evidence/ci-quality-gates.md`). Когда исправят
-  апстрим, можно вернуть `vitest-runner`. При `perTest` текущий раннер видит весь набор как один тест. Расширять список `mutate` —
-  отдельным решением. Разбор и решения детекторов `oss` (что считать находкой)
-  мутирует отдельная команда `pnpm mutation:detectors`
-  (`packages/detectors/stryker.config.json`, гейт `break: 90` — по замеру 24.12.2026 минимум 93,10, остаток выживших — эквивалентные мутанты и ветки только для Windows). Она долгая, поэтому в
-  `check:full` не входит: запускайте её, когда меняете эти правила.
-- **Обрыв мутаций**: Stryker работает в режиме `inPlace`, и при жёстком обрыве
-  (`kill -9`) в `src/` остаётся изменённый им код. Поэтому перед прогоном закоммитьте свои
-  правки. После обрыва посмотрите `git diff` и верните только тот пакет, который
-  проверяли: `git checkout -- packages/core/src` или
-  `git checkout -- packages/detectors/src`. Команда стирает все незакоммиченные
-  правки в этой папке.
+- **Code is English only**: identifiers, comments, error messages, tests.
+  Documentation (`docs/`, `openspec/`, root `*.md`) is English too, except
+  `README.md` — the English front door with its Russian copy `README.ru.md` —
+  and the English layer `docs/en/` (checked by `tools/docs/docs-en.ts`). The
+  check is `pnpm lang:check`; domain data (FIO fixtures, marker lists) lives in
+  whitelisted files.
+- **Onion architecture** enforced by ESLint boundaries: `core/domain` imports
+  nothing outward; `core/application` uses no node builtins — only ports;
+  adapters live in `infrastructure`/`detectors`. The layer map is in
+  `docs/architecture/layers-and-extension.md`. The cycle check covers `.ts` and
+  `.tsx`. Integration tests that create real files or processes live in the
+  infrastructure; the domain and application layer checks keep their platform
+  import bans.
+- **Commits** — conventional-style (`feat(scope):`, `fix(scope):`, `docs:`,
+  `test:`, `chore:`), one logical unit per commit.
+- **TDD by default**: a failing test first, then the implementation. Configuration
+  and prototypes are the exception, but the result is still checked.
+- **Real git fixtures in tests**: tests that spin up a real repository (`git
+init/add/commit` in tmpdir) get an explicit `describe(..., { timeout: 30_000 })`.
+  Under host load such fixtures exceed the 5-second vitest default without a product
+  defect — the pattern is `git-discovery.adapter-real-git.test.ts`.
+- **Coverage**: `pnpm coverage` gates the packages `{core,detectors,report,history,cli}`,
+  the apps `{dashboard,viewer}` and the `tools/` directory (`tools/vitest.config.ts`)
+  with thresholds from their `vitest.config.ts` — statements/lines/functions ≥ 90,
+  branches ≥ 80; `core/src/domain/**` holds the same bar at the single-directory
+  level. New code in these packages must not pull the metrics below the threshold.
+  Unreachable defensive code (for example, a `??` fallback after a length check) is
+  marked `/* v8 ignore … */` with a written justification — not to inflate
+  percentages, but so real uncovered code stays visible.
+- **Mutation pilot**: `pnpm mutation` (Stryker, `packages/core/stryker.config.json`)
+  mutates `fusion.service.ts` and `masking.service.ts`; a score below 85 returns a
+  non-zero code and fails `pnpm mutation` in the full set `pnpm check:full`. Stryker
+  runs the tests through the `command` runner (`vitest run` with
+  `vitest.mutation.config.ts`, only the tests of those two modules): `vitest-runner`
+  10.0.0 on Vitest 5 does not run the tests for most mutants (see
+  `docs/evidence/ci-quality-gates.md`). Once upstream fixes it, `vitest-runner` can
+  come back. With `perTest` the current runner sees the whole suite as one test.
+  Extending the `mutate` list is a separate decision. The `oss` detector's parsing
+  and decisions (what counts as a finding) are mutated by a separate command
+  `pnpm mutation:detectors` (`packages/detectors/stryker.config.json`, gate
+  `break: 90` — by the measurement of 24.12.2026 the minimum is 93.10, the surviving
+  remainder are equivalent mutants and Windows-only branches). It is slow, so it is
+  not part of `check:full`: run it when you change those rules.
+- **Interrupted mutations**: Stryker works in `inPlace` mode, and a hard kill
+  (`kill -9`) leaves its mutations behind in `src/`. So commit your edits before a
+  run. After an interruption, look at `git diff` and revert only the package you
+  checked: `git checkout -- packages/core/src` or `git checkout --
+packages/detectors/src`. The command erases all uncommitted edits in that folder.
 
-## Контракты, которые нельзя ломать
+## Contracts you must not break
 
-- Сканируются **только git-tracked** файлы (`git ls-files -s -z`).
-- По умолчанию выдержки маскируются в артефактах и истории в единственной
-  точке (`normalizeAll`). `--reveal` — opt-in: каталог отчёта может содержать
-  открытый текст, а центральная история сохраняет метаданные без выдержек.
-  Перепроверку найденного моделью новые прогоны не выполняют (старые отзывы
-  `piReviews` читаются); отдельный «судья» в контракт не
-  входит.
-- `DetectorResult` — discriminated union (`ok`/`skipped`/`error`),
-  детектор никогда не бросает наружу.
-- Дочерние процессы — `spawn` без shell, env-allowlist, timeout→SIGKILL.
-- report dir — `0700`, файлы — `0600`; `serve` слушает только
-  `127.0.0.1`.
-- `ui` слушает только `127.0.0.1` и по умолчанию требует токен,
-  сгенерированный при запуске; `CODESCAN_UI_TOKEN` задаёт свой токен,
-  `--no-auth` явно отключает проверку. Не используйте публичный прокси для
-  открытия UI.
+- Scan **only git-tracked** files (`git ls-files -s -z`).
+- By default excerpts are masked in artifacts and history at a single point
+  (`normalizeAll`). `--reveal` is opt-in: the report directory may contain open
+  text, while the central history keeps metadata without excerpts. New runs do not
+  re-verify model-found items (old `piReviews` feedback is still read); a separate
+  "judge" is not part of the contract.
+- `DetectorResult` is a discriminated union (`ok`/`skipped`/`error`); a detector
+  never throws outward.
+- Child processes — `spawn` without a shell, an env allowlist, timeout→SIGKILL.
+- The report dir is `0700`, files are `0600`; `serve` listens on `127.0.0.1` only.
+- `ui` listens on `127.0.0.1` only and by default requires a token generated at
+  startup; `CODESCAN_UI_TOKEN` sets your own token, `--no-auth` explicitly turns the
+  check off. Do not use a public proxy to expose the UI.
 
-## Как добавить детектор
+## How to add a detector
 
-Основной путь описан в `docs/architecture/layers-and-extension.md` («Как добавить проверку»):
-адаптер готового анализатора в `packages/detectors/src/<name>/`.
-`customDetectors` для команды или HTTP-сервиса — необязательное расширение.
-Оба пути используют порт `Detector`. Для custom-потока конвейер менять не
-нужно; новый встроенный поток затрагивает несколько файлов — перечень в
+The main path is described in `docs/architecture/layers-and-extension.md` ("How to
+add a check"): an adapter of a ready analyzer in `packages/detectors/src/<name>/`.
+`customDetectors` for a command or HTTP service is an optional extension. Both
+paths use the `Detector` port. A custom stream needs no pipeline change; a new
+built-in stream touches several files — the list is in
 `docs/architecture/layers-and-extension.md`.
 
-## Процесс изменений (OpenSpec)
+## The change process (OpenSpec)
 
-Изменение поведения → дельта-спека в `openspec/changes/` → реализация →
-перенос требований в `openspec/specs/` и удаление плана → `pnpm spec:check`
-зелёный. Актуальный источник требований — `openspec/specs/`. Крупные решения
-фиксируются как ADR в `docs/adr/` (шаблон — в `docs/adr/README.md`).
+A behavior change → a delta spec in `openspec/changes/` → implementation → move the
+requirements into `openspec/specs/` and delete the plan → `pnpm spec:check` green.
+The current source of requirements is `openspec/specs/`. Big decisions are recorded
+as ADRs in `docs/adr/` (the template is in `docs/adr/README.md`).
 
-## Документы не должны устаревать
+## Documents must not go stale
 
-Проверки ловят код, формат и язык, но не устаревший смысл. Поэтому:
+Checks catch code, format and language, but not stale meaning. So:
 
-- Убрал функцию, поток или термин: найди его в `README.md`, `ONBOARDING.md`,
-  `docs/*.md`, `SECURITY.md` и этом файле, удали объяснения (одна
-  строка со ссылкой на ADR допустима) и добавь имя в `docs/removed-terms.txt`.
-  `pnpm repo:lint` падает, если термин остался в абзаце без ссылки на ADR.
-- Добавил функцию, поток или экран: назови его в `README.md` или в
-  профильном `docs/*.md` (что делает) и в
-  `docs/architecture/architecture.md` и `docs/architecture/architecture-diagrams.md` (карта и схема),
-  обнови схемы Mermaid и счётчики.
-- Дельта OpenSpec: последний пункт `tasks.md` — «документы обновлены».
-- Полный набор `pnpm check:full` выполняет audit, scale-smoke, lychee по
-  локальным и внешним ссылкам (включая якоря заголовков), а также
-  `pnpm docs:diagrams`.
+- Removed a feature, stream or term: find it in `README.md`, `ONBOARDING.md`,
+  `docs/*.md`, `SECURITY.md` and this file, delete the explanations (one line with
+  an ADR link is allowed) and add the name to `docs/removed-terms.txt`.
+  `pnpm repo:lint` fails if the term stays in a paragraph without an ADR link.
+- Added a feature, stream or screen: name it in `README.md` or the relevant
+  `docs/*.md` (what it does) and in `docs/architecture/architecture.md` and
+  `docs/architecture/architecture-diagrams.md` (the map and the diagram), update
+  the Mermaid diagrams and counters.
+- An OpenSpec delta: the last item of `tasks.md` — "documents updated".
+- The full set `pnpm check:full` runs audit, scale-smoke, lychee over local and
+  external links (including heading anchors), and `pnpm docs:diagrams`.
 
-## Отчёты и секреты
+## Reports and secrets
 
-- Никогда не коммить `code-scanner-report-*/`, `*.db`, `.env*` —
-  в `.gitignore`.
-- Не вставлять реальные секреты/ФИО/домены в тесты, issues, логи —
-  только синтетические фикстуры (см. `packages/e2e/src/build-corpus.ts`).
-- О найденной в реальном репозитории утечке — см. `SECURITY.md`.
+- Never commit `code-scanner-report-*/`, `*.db`, `.env*` — they are in
+  `.gitignore`.
+- Never put real secrets/full names/domains into tests, issues, logs — synthetic
+  fixtures only (see `packages/e2e/src/build-corpus.ts`).
+- For a leak found in a real repository — see `SECURITY.md`.

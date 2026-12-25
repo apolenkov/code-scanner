@@ -1,13 +1,13 @@
 ---
-name: Предложить изменение
-about: Опишите задачу, которую должен решать Code Scanner
+name: Suggest a change
+about: Describe the task Code Scanner should solve
 labels: enhancement
 ---
 
-## Задача
+## The task
 
-Что вы пытаетесь сделать и где мешает текущее поведение?
+What are you trying to do, and where does the current behavior get in the way?
 
-## Предложение
+## The proposal
 
-Опишите желаемый результат на конкретном примере.
+Describe the wanted result with a concrete example.

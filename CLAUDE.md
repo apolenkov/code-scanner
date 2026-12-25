@@ -1,3 +1,3 @@
-# Правила для агентов
+# Agent rules
 
 @AGENTS.md

@@ -1,9 +1,14 @@
 #!/usr/bin/env node
 // Language policy gate (repo rules): production code is English-only —
 // Cyrillic allowed only in detection-domain data files and test fixtures;
-// project documentation (*.md in docs/, openspec/, root)
-// is Russian prose, except docs/en, the English layer checked by
-// tools/docs/docs-en.ts.
+// project documentation (*.md in docs/, openspec/, .github/, the root, plus
+// the apps/ and packages/ readmes) is English prose, except *.ru.md (the
+// Russian copies next to their English originals) and docs/en, the English
+// layer checked by tools/docs/docs-en.ts.
+//
+// The translation of the Russian layer ships in parts, so NOT_TRANSLATED
+// lists the paths still waiting. The list only shrinks: dropping a path
+// back in, or leaving a path that is already English, is an error.
 //
 // Run via `pnpm lang:check` (also part of `pnpm repo:lint`).
 
@@ -31,19 +36,25 @@ const SOURCE_CYRILLIC_WHITELIST = [
   /\.spec\.tsx?$/,
 ];
 
-/** Docs that must be Russian prose. Prompt/config assets are exempt —
- * they are machine-facing, not human documentation. */
-const DOC_SCOPE = /^(docs\/|openspec\/|[^/]+\.md$)/;
-// README.md is the English front door for international readers; its
-// Russian twin README.ru.md stays under the Russian-prose rule.
-const DOC_EXEMPT = [/CHANGELOG\.md$/, /LICENSE/, /^README\.md$/];
+/** Docs must be English prose. Prompt/config assets are exempt — they are
+ * machine-facing, not human documentation. Package readmes are matched at the
+ * package root only: readmes inside fixtures (examples/) stay data. */
+const DOC_SCOPE = /^(docs\/|openspec\/|\.github\/|[^/]+\.md$|(apps|packages)\/[^/]+\/readme\.md$)/;
+// README.md is the English front door for international readers; its Russian
+// twin README.ru.md (and any other *.ru.md copy) stays Russian on purpose.
+const DOC_EXEMPT = [/\.ru\.md$/];
 
-/** Minimum prose letters before the Russian-share check applies —
+/** Path prefixes whose docs are still untranslated while the translation
+ * ships in parts. The list only shrinks: delete a prefix as soon as its
+ * files are English, and a listed file found in English fails the gate. */
+const NOT_TRANSLATED = ["docs/adr/", "docs/architecture/", "docs/evidence/", "openspec/specs/"];
+
+/** Minimum prose letters before the language-share check applies —
  * tiny files (stubs, generated) are skipped. */
 const MIN_PROSE_LETTERS = 400;
-/** Cyrillic share of prose letters required for a doc to count as Russian.
- * Deliberately low: Russian docs dense with identifiers/paths (tasks.md)
- * drop to ~20%, while a genuinely English doc sits at ~0–2%. */
+/** Cyrillic share of prose letters that counts as Russian prose.
+ * Deliberately low: English docs dense with identifiers/paths sit at ~0–2%,
+ * while genuinely Russian docs drop to ~20% at the lowest. */
 const MIN_CYRILLIC_SHARE = 0.1;
 const PERCENT = 100;
 const GIT_BUFFER = 67_108_864;
@@ -90,18 +101,29 @@ const letterCounts = (prose: string): { latin: number; cyrillic: number } => ({
   cyrillic: (prose.match(/[\u0410-\u044F\u0401\u0451]/g) ?? []).length,
 });
 
-const docViolations = (path: string): readonly string[] => {
-  if (DOC_EXEMPT.some((re) => re.test(path))) return [];
-  const prose = readFileSync(path, "utf8")
+const proseOf = (path: string): string =>
+  readFileSync(path, "utf8")
     .replaceAll(/```[\s\S]*?```/g, " ")
     .replaceAll(/`[^`]*`/g, " ")
     .replaceAll(/https?:\/\/\S+/g, " ");
-  const { latin, cyrillic } = letterCounts(prose);
+
+const isListedUntranslated = (path: string): boolean =>
+  NOT_TRANSLATED.some((prefix) => path.startsWith(prefix));
+
+const docViolations = (path: string): readonly string[] => {
+  if (DOC_EXEMPT.some((re) => re.test(path))) return [];
+  const { latin, cyrillic } = letterCounts(proseOf(path));
   const total = latin + cyrillic;
-  if (total < MIN_PROSE_LETTERS || cyrillic / total >= MIN_CYRILLIC_SHARE) return [];
+  if (isListedUntranslated(path)) {
+    if (total < MIN_PROSE_LETTERS || cyrillic / total < MIN_CYRILLIC_SHARE) {
+      return [`${path}  doc is already English — remove it from the NOT_TRANSLATED list`];
+    }
+    return [];
+  }
+  if (total < MIN_PROSE_LETTERS || cyrillic / total < MIN_CYRILLIC_SHARE) return [];
   const share = Math.round((cyrillic / total) * PERCENT);
   return [
-    `${path}  doc is not Russian (cyrillic share ${String(share)}% < ${String(MIN_CYRILLIC_SHARE * PERCENT)}% of prose)`,
+    `${path}  doc is not English (cyrillic share ${String(share)}% ≥ ${String(MIN_CYRILLIC_SHARE * PERCENT)}% of prose)`,
   ];
 };
 
@@ -121,5 +143,6 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log(
-  `lang-check: ok (${String(trackedFiles.length)} files — code English, docs Russian, docs/en English)`,
+  `lang-check: ok (${String(trackedFiles.length)} files — code English, docs English,` +
+    ` ${String(NOT_TRANSLATED.length)} path(s) awaiting translation, docs/en English)`,
 );

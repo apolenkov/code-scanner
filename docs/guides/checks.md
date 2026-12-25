@@ -1,98 +1,94 @@
-# Проверки
+# Checks
 
-Сканер получает список файлов из Git и передает их выбранным независимым
-проверкам. По умолчанию работает только локальный поток `oss` (Gitleaks и
-правила ФИО). Внешние потоки `agw`, `pi` и HTTP-детекторы подключаются
-явно через `--streams` или доверенный файл `--config`; без них сканер пишет, что внешняя проверка выключена.
-В `--streams` передаются идентификаторы потоков из первого столбца таблицы.
-Gitleaks проверяет выбранные файлы одним запуском и относит находки к
-соответствующим путям.
+The scanner gets the file list from Git and passes it to the selected independent
+checks. By default only the local `oss` stream runs (Gitleaks and the FIO rules). The
+external streams `agw`, `pi` and HTTP detectors are attached explicitly through
+`--streams` or a trusted `--config` file; without them the scanner prints that the
+external check is off. `--streams` takes the stream identifiers from the first column
+of the table. Gitleaks checks the selected files in one run and attributes findings to
+the matching paths.
 
-**Граница покрытия.** Сканер проверяет только отслеживаемые файлы текущего
-состояния (`git ls-files`), а не историю коммитов. Секрет, удаленный из `HEAD`,
-но оставшийся в истории, он не найдет. Историю проверяйте отдельно, вне
-инструмента, например `gitleaks git . --redact`; в этом репозитории новые
-коммиты ветки проверяет `pnpm check:push`, а полный набор `pnpm check:full`
-(а также pre-push при отправке в `main` и при откате) сканирует дерево
-`HEAD` и всю историю (см. `lefthook.yml`). Найденный в истории секрет
-сначала отзовите и замените, а уже потом чистите историю.
+**Coverage boundary.** The scanner checks only the tracked files of the current state
+(`git ls-files`), not the commit history. A secret removed from `HEAD` but still in
+the history will not be found. Check history separately, outside the tool, for
+example `gitleaks git . --redact`; in this repository `pnpm check:push` checks the new
+commits of the branch, and the full set `pnpm check:full` (plus pre-push when pushing
+to `main` and when falling back) scans the `HEAD` tree and the whole history (see
+`lefthook.yml`). A secret found in history: revoke and replace it first, clean the
+history after.
 
-| Поток (id) | Что ищет                                                 | Передача текста                                    |
-| ---------- | -------------------------------------------------------- | -------------------------------------------------- |
-| `agw`      | Сущности через удаленный API AGW                         | Чанки текста уходят на адрес из `AGW_BASE_URL`     |
-| `pi`       | Секреты через `pi` и профиль `code-secret-scan`          | Текст файла уходит в LLM по адресу из профиля `pi` |
-| `oss`      | Gitleaks: ключи, домены, пометки; локальные правила: ФИО | Все остается на компьютере                         |
+| Stream (id) | What it looks for                                       | Text transmission                                               |
+| ----------- | ------------------------------------------------------- | --------------------------------------------------------------- |
+| `agw`       | Entities through the remote AGW API                     | Text chunks go to the address in `AGW_BASE_URL`                 |
+| `pi`        | Secrets through `pi` and the `code-secret-scan` profile | The file text goes to an LLM at the address in the `pi` profile |
+| `oss`       | Gitleaks: keys, domains, markers; local rules: FIO      | Everything stays on the computer                                |
 
-Поток `pi` работает только в режиме `full`: модель читает каждый
-подходящий файл. По умолчанию мелкие файлы идут одним пакетным обращением
-(несколько файлов в одном вызове модели — экономия повторного промпта);
-отказ от пакетного режима — флаг `--no-pi-batch` или `piBatch:false` в
-доверенном `--config`.
+The `pi` stream works only in `full` mode: the model reads every eligible file. By
+default small files go in one batched call (several files in a single model call — it
+saves repeating the prompt); refuse the batch mode with the `--no-pi-batch` flag or
+`piBatch:false` in the trusted `--config`.
 
-Большой файл `pi` проверяет окнами: если оценка токенов файла
-(`(len − digits)/3.5 + digits + lines·1.5`: каждая цифра — отдельный токен)
-превышает `piWindowTokens` доверенного `--config`
-(по умолчанию 48 000), файл делится по строкам на окна без перекрытия, каждое
-окно уходит отдельным обращением с настоящими номерами строк, а находки
-сверяются с полным текстом и объединяются. Файл считается проверенным, только
-когда проверены все окна: сбой любого окна — ошибка файла, а находки уже
-проверенных окон остаются в отчете. В отчете такой файл несет диагностику `pi-windowed`
-(число окон остается в результате детектора: сообщения адаптеров в отчет не
-копируются). Ответ провайдера о переполнении контекста модели дает код
-`pi-context-exceeded` и не повторяется — тот же вход воспроизводит отказ.
-Версия детектора — `pi@0.9.0:<модель>` (`+batch` в пакетном режиме):
-результаты прежней версии из кэша не переиспользуются.
+A large file is checked by `pi` in windows: if the file's token estimate
+(`(len − digits)/3.5 + digits + lines·1.5`: every digit is a separate token) exceeds
+`piWindowTokens` of the trusted `--config` (48,000 by default), the file is split by
+lines into non-overlapping windows, each window goes out as a separate call with real
+line numbers, and the findings are verified against the full text and merged. A file
+counts as checked only when all windows were checked: one window failing is a file
+error, while findings from already-checked windows stay in the report. In the report
+such a file carries the `pi-windowed` diagnostic (the window count stays in the
+detector result: adapter messages are not copied into the report). A provider response
+about model-context overflow gives the `pi-context-exceeded` code and is not retried —
+the same input reproduces the failure. The detector version is
+`pi@0.9.0:<model>` (`+batch` in batch mode): results from an older version are not
+reused from the cache.
 
-Результаты `pi` переиспользуются между прогонами (кэш по хешу содержимого
-файла, версии детектора и конфигурации) только при закрепленном
-развертывании. Версию закрепляют операторские пины
-(доверенный `--config` несет секцию `pi` с обоими полями) либо
-`pi.pinFromEndpoint: true`: сканер сам дважды опрашивает эндпоинт в начале
-прогона и подтверждает значения повторной пробой в конце (ADR 0023).
-Сканер пины не угадывает
-и не подставляет вместо них идентификатор модели. Эндпоинт ревизию не
-раскрывает: `GET /v1/models` отдает только `id`, условную дату `created` и
-`owned_by`, поэтому `model-a` — имя модели, а не ее ревизия, и
-ставить его в `modelRevision` нельзя: после тихой смены весов за тем же
-именем кэш сказал бы «проверено» про другую модель. Признаки маршрута из
-ответа (`system_fingerprint` и заголовок `x-litellm-model-id`) описывают
-сборку сервера и развертывание, а не веса. Остаточный риск принял владелец:
-подмена весов внутри той же сборки кэшем не ловится, поэтому по расписанию
-нужен полный скан с `--no-cache`; preflight предупреждает, если такой скан
-не выполнялся больше 35 суток. Пока пины не заданы,
-результаты `pi` не переиспользуются:
+`pi` results are reused across runs (a cache keyed by file content hash, detector
+version and configuration) only with a pinned deployment. The version is pinned by
+operator pins (the trusted `--config` carries a `pi` section with both fields) or by
+`pi.pinFromEndpoint: true`: the scanner polls the endpoint twice itself at the start of
+the run and confirms the values with a repeat probe at the end (ADR 0023). The scanner
+does not guess pins and does not substitute a model identifier for them. The endpoint
+does not reveal the revision: `GET /v1/models` returns only `id`, a nominal `created`
+date and `owned_by`, so `model-a` is a model name, not its revision, and must not go
+into `modelRevision`: after a silent weight change under the same name, the cache
+would say "checked" about a different model. The route hints from the response
+(`system_fingerprint` and the `x-litellm-model-id` header) describe the server build
+and deployment, not the weights. The owner accepted the residual risk: a weight swap
+inside the same build is not caught by the cache, so a scheduled full scan with
+`--no-cache` is needed; the preflight warns when no such scan ran for more than 35
+days. Until pins are set, `pi` results are not reused:
 
 ```json
 {
   "schemaVersion": 1,
   "pi": {
-    "modelRevision": "<ревизия весов>",
-    "routeFingerprint": "<отпечаток маршрута>"
+    "modelRevision": "<weight revision>",
+    "routeFingerprint": "<route fingerprint>"
   }
 }
 ```
 
-К отпечатку маршрута сканер сам добавляет хеш навыков, которые читает
-прогон, поэтому правка навыка сбрасывает кэш без ручного повышения версии.
-Без пинов результаты `pi` не читаются из кэша и не пишутся в него — каждый
-повторный прогон платит за все файлы заново; об этом `scan` сообщает
-строкой в начале вывода. Повторный закрепленный прогон без изменений
-делает 0 вызовов модели.
+To the route fingerprint the scanner itself adds the hash of the skills the run
+reads, so editing a skill resets the cache without a manual version bump. Without
+pins, `pi` results are neither read from nor written to the cache — every repeat run
+pays for all files again; `scan` says so in a line at the top of its output. A repeat
+pinned run with no changes makes 0 model calls.
 
-Нерешенное и неизмеренное — `docs/open-questions.md`.
+Unresolved and unmeasured — `docs/open-questions.md`.
 
-Уровень рассуждения `pi` (`--thinking`) задается ключом `piThinking`
-доверенного `--config` (`off`, `minimal`, `low`, `medium`, `high`, `xhigh`,
-`max`); умолчание — `low`. `off` быстрее примерно в 1,4–2,0 раза, но на
-реальных репозиториях теряет заметную долю находок, поэтому умолчание не
-менялось (порядок сравнения — `docs/development/recall-measurements.md`).
-Недоверенный конфиг внутри репозитория ключ игнорирует; смена уровня меняет
-хеш конфигурации, и результаты двух уровней не смешиваются.
+The `pi` reasoning level (`--thinking`) is set by the `piThinking` key of the trusted
+`--config` (`off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`); the default is
+`low`. `off` is roughly 1.4–2.0× faster but loses a visible share of findings on real
+repositories, so the default was not changed (the comparison order is in
+`docs/development/recall-measurements.md`). An untrusted config inside the repository
+ignores the key; changing the level changes the configuration hash, and results of the
+two levels never mix.
 
-Подключение своих команд и HTTP-детекторов через конфигурацию — отдельное
-необязательное расширение.
+Connecting your own commands and HTTP detectors through the configuration is a
+separate optional extension.
 
-## Граница проверки бинарных файлов и архивов
+## The binary-file and archive check boundary
 
-Что поток `oss` проверяет внутри бинарных файлов и архивов, а что нет,
-описано в [docs/architecture/file-handling.md](../architecture/file-handling.md#граница-проверки-бинарных-файлов-и-архивов).
+What the `oss` stream checks inside binary files and archives, and what it does not,
+is described in
+[docs/architecture/file-handling.md](../architecture/file-handling.md#граница-проверки-бинарных-файлов-и-архивов).

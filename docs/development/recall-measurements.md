@@ -1,92 +1,89 @@
-# Замеры полноты на корпусе recall
+# Recall measurements on the recall corpus
 
-Часть [архитектуры](../architecture/architecture.md).
+Part of the [architecture](../architecture/architecture.md).
 
-## Офлайн-гейт `oss` на корпусе recall
+## The offline `oss` check on the recall corpus
 
-Тест `packages/e2e/src/recall/recall-oss.test.ts` входит в обычный `pnpm test`
-и не ходит в сеть. Он пишет синтетический размеченный корпус (генератор
-`recall-corpus.ts`, зерно `recall-v1`) во временный каталог, делает в `repo/`
-`git init` и коммит, затем в одном процессе запускает настоящий `oss`
-(gitleaks `dir` и `git`, пул FIO) через `runScan` с синтетическими
-`CORPUS_DOMAINS`. Находки сопоставляются с метками матчером
-`recall-match.ts`, метрики считает `recall-metrics.ts`. Прогон занимает
-секунды.
+The test `packages/e2e/src/recall/recall-oss.test.ts` is part of the regular
+`pnpm test` and never touches the network. It writes the synthetic labeled corpus
+(the generator `recall-corpus.ts`, seed `recall-v1`) to a temporary directory, runs
+`git init` and a commit in `repo/`, then runs the real `oss` stream (gitleaks `dir`
+and `git`, the FIO pool) in one process through `runScan` with synthetic
+`CORPUS_DOMAINS`. Findings are matched against the labels by `recall-match.ts`, and
+`recall-metrics.ts` computes the metrics. The run takes seconds.
 
-Гейт держит три условия:
+The check holds three conditions:
 
-- контрактный recall по меткам, где `expectedBy` содержит `oss`, равен 1,0;
-- ни один позитив, найденный в `oss-baseline.json`, не потерян;
-- множество ложных срабатываний (`путь:строка:вид`, без выдержек) входит в
+- contract recall over labels whose `expectedBy` contains `oss` equals 1.0;
+- no positive found in `oss-baseline.json` is lost;
+- the false-positive set (`path:line:kind`, no excerpts) is contained in the
   baseline.
 
-Расхождение с baseline печатается диффом. Baseline обновляется только
-вручную: `RECALL_UPDATE=1 pnpm --filter @codescan/e2e exec vitest run
-src/recall/recall-oss.test.ts`, после просмотра диффа. Без `gitleaks` в
-`PATH` прогон падает.
+A divergence from the baseline is printed as a diff. The baseline is updated only by
+hand: `RECALL_UPDATE=1 pnpm --filter @codescan/e2e exec vitest run
+src/recall/recall-oss.test.ts`, after reviewing the diff. Without `gitleaks` in
+`PATH` the run fails.
 
-Калибровка `expectedBy` (закрепляется записанной причиной, вслепую метки не
-правятся):
+Calibration of `expectedBy` (fixed by a recorded reason; labels are never changed
+blindly):
 
-- бинарный файл с ключом AWS: `blobs/archive.dat` `oss` находит; такой же
-  `blobs/archive.bin` gitleaks пропустил бы из-за глобального allowlist по
-  расширению, но копия получает имя `archive.bin.codescan.txt`, и метка
-  ожидает `oss` без `knownGap`. Файл проходит не случайно: его первые 16
-  байт нулевые, сигнатуры типа `application` в начале нет (PE, ELF, zip, gzip
-  gitleaks пропускает под любым именем, проверено на 8.30.1). Корпус содержит также `blobs/bundle.zip` и
-  `blobs/report.docx` (zip без сжатия, строки метки считаются внутри файла
-  архива): gitleaks раскрывает их при `--max-archive-depth 2`, docx — после
-  переименования в `.docx.zip`;
-- cp1251-маркеры (`legacy/old-memo.txt`) `oss` находит, расхождения нет;
-- русское отрицание «не является коммерческой тайной» даёт ожидаемое ложное
-  срабатывание `confidentiality-marker`: регулярное выражение маркера не
-  понимает отрицания, случай записан в baseline;
-- шесть ложных срабатываний `person-name` на хард-негативах (топонимы,
-  улицы, названия компаний): регулярный разбор ФИО не отличает их от имён,
-  это ожидаемая граница потока `oss`, они записаны в baseline.
+- a binary file with an AWS key: `blobs/archive.dat` — `oss` finds it; the same
+  `blobs/archive.bin` gitleaks would skip due to the global extension allowlist, but
+  the copy gets the name `archive.bin.codescan.txt`, and the label expects `oss`
+  without `knownGap`. The file passes by design, not by luck: its first 16 bytes are
+  zero, there is no `application`-type signature at the start (gitleaks skips PE,
+  ELF, zip and gzip under any name, verified on 8.30.1). The corpus also contains
+  `blobs/bundle.zip` and `blobs/report.docx` (zip without compression, label lines
+  are counted inside the archive file): gitleaks unpacks them with
+  `--max-archive-depth 2`, the docx after renaming to `.docx.zip`;
+- cp1251 markers (`legacy/old-memo.txt`) — `oss` finds them, no divergence;
+- the Russian negation "не является коммерческой тайной" gives an expected false
+  positive `confidentiality-marker`: the marker regex does not understand negation,
+  the case is recorded in the baseline;
+- six `person-name` false positives on hard negatives (toponyms, street names,
+  company names): the regex FIO parser cannot tell them from names, this is the
+  expected boundary of the `oss` stream, and they are recorded in the baseline.
 
-## Живой замер полноты Pi
+## Live Pi recall measurement
 
-`packages/e2e/src/recall/recall-live.test.ts` не входит в `pnpm test`: он
-пропускается, пока не заданы `LIVE=1`, `LIVE_PI_PROVIDER_ID`, `LIVE_PI_API_KEY_ENV`,
-`LIVE_PI_MODEL_ID` и переменная ключа с этим именем. Запуск:
-`LIVE_PI_PROVIDER_ID=… LIVE_PI_API_KEY_ENV=… LIVE_PI_MODEL_ID=… <переменная ключа>=… pnpm --filter @codescan/e2e recall:live` (скрипт собирает
-проект и сам выставляет `LIVE=1`). Тест пишет тот же корпус, делает в `repo/`
-`git init` и коммит и вызывает собранный CLI дважды: `scan <repo> --streams pi`
-и `scan <repo> --streams oss,pi`, оба с `--no-fail`. Отчёт сопоставляется с
-метками, а метрики по потоку (`oss`, `pi`, слияние) и виду с контрактным recall
-печатаются в stdout. Порогов нет, потому что Pi стохастичен: падает только
-прогон, который не завершился или в котором Pi не проверил ни одного файла.
-Для разбора ложноотрицательных после метрик каждого потока печатается список
-пропущенных случаев `internal-domain`: идентификатор случая, путь и строка,
-без выдержек.
-Числа вносятся вручную в `docs/evidence/recall-pi.md`.
+`packages/e2e/src/recall/recall-live.test.ts` is not part of `pnpm test`: it is
+skipped until `LIVE=1`, `LIVE_PI_PROVIDER_ID`, `LIVE_PI_API_KEY_ENV`,
+`LIVE_PI_MODEL_ID` and the key variable with that name are set. Run:
+`LIVE_PI_PROVIDER_ID=… LIVE_PI_API_KEY_ENV=… LIVE_PI_MODEL_ID=… <key variable>=… pnpm --filter @codescan/e2e recall:live` (the
+script builds the project and sets `LIVE=1` itself). The test writes the same corpus,
+runs `git init` and a commit in `repo/` and calls the built CLI twice:
+`scan <repo> --streams pi` and `scan <repo> --streams oss,pi`, both with
+`--no-fail`. The report is matched against the labels, and per-stream (`oss`, `pi`,
+merged) and per-kind metrics with contract recall print to stdout. There are no
+thresholds because Pi is stochastic: only a run that does not finish, or where Pi
+checked no file at all, fails. For the false-negative breakdown, after each stream's
+metrics the test prints the list of missed `internal-domain` cases: case
+identifier, path and line, no excerpts. The numbers are entered manually into
+`docs/evidence/recall-pi.md`.
 
-## Проверка подключения внешних потоков
+## Checking external stream connections
 
-`packages/e2e/src/live-canary.test.ts` проверяет подключение шлюза
-обезличивания и Pi на синтетическом тексте. Запуск ручной, после настройки
-выбранного сервиса: `LIVE=1 pnpm exec vitest run src/live-canary.test.ts` в
-`packages/e2e`. Порт, адрес и ключи задает оператор: для шлюза —
-`AGW_BASE_URL`, `AGW_API_KEY` и `AGW_USER_ID`, для Pi — провайдер и модель в
-доверенном профиле. Обычные тесты проверяют запросы и ответы с подставным
-HTTP-клиентом.
+`packages/e2e/src/live-canary.test.ts` checks the connection to the anonymization
+gateway and Pi on synthetic text. The run is manual, after configuring the chosen
+service: `LIVE=1 pnpm exec vitest run src/live-canary.test.ts` in `packages/e2e`.
+The operator sets the port, address and keys: for the gateway — `AGW_BASE_URL`,
+`AGW_API_KEY` and `AGW_USER_ID`; for Pi — the provider and model in the trusted
+profile. The regular tests check requests and responses with a stub HTTP client.
 
-## Сравнение уровней thinking у Pi
+## Comparing Pi thinking levels
 
-Нужны синтетический корпус `recall-v1` и один OpenAI-совместимый шлюз. На одном
-наборе файлов делают три прогона `low` и два прогона `off`, каждому дают
-отдельный каталог данных, кэш и предварительный отбор отключают, чтобы все
-прогоны получили одинаковый набор файлов. Прогоны сравнивают по каждому виду
-находок с размеченными ожиданиями корпуса, три прогона `low` — еще и между
-собой, чтобы оценить разброс модели. Записывают полноту, время, расход токенов,
-ошибки и повторные попытки. Умолчание — `low`, оператор меняет его ключом
-`piThinking` доверенной конфигурации.
+You need the synthetic `recall-v1` corpus and one OpenAI-compatible gateway. On one
+file set you run three `low` runs and two `off` runs, each given a separate data
+directory, with the cache and the first file selection turned off so every run gets the same file
+set. The runs are compared per finding kind against the corpus's labeled
+expectations, and the three `low` runs are also compared with each other to estimate
+model spread. Record recall, time, token spend, errors and retries. The default is
+`low`; the operator changes it with the `piThinking` key of the trusted
+configuration.
 
-## Сравнение параллелизма Pi
+## Comparing Pi concurrency
 
-Нужны один синтетический корпус и одна конфигурация модели; замер повторяют при
-каждом значении параллелизма, с отдельным каталогом данных, без кэша и
-предварительного отбора. Фиксируют время, число вызовов, расход токенов и ошибки
-пакетной обработки. Параллелизм зависит от пропускной способности шлюза и
-ограничений оператора.
+You need one synthetic corpus and one model configuration; repeat the measurement at
+each concurrency value, with a separate data directory, no cache and no
+the first file selection. Record time, call count, token spend and batch-processing errors.
+Concurrency depends on the gateway's throughput and the operator's limits.
