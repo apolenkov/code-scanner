@@ -86,6 +86,8 @@ const preparePlan = (root: string, fullRequested: boolean, targetIsMain: boolean
     const packages: readonly WorkspacePackage[] = listPackages(root);
     const plan = selectPushPlan({
       changedFiles: context.changedFiles,
+      // Deleted paths stay out of the linter's file list, so only existing files go in.
+      existingChangedFiles: context.changedFiles.filter((path) => existsSync(join(root, path))),
       targetIsMain,
       originMainAvailable: context.originMainAvailable,
       ...(context.gitError === undefined ? {} : { gitError: context.gitError }),

@@ -19,7 +19,7 @@ Before a merge the full local set `pnpm check:full` is required (Gitleaks over t
 tree and history, commitlint, audit, formatting, the linter, `ls-lint`, `spell`,
 types, `layers`, `copies`, OpenSpec, `repo:lint`, build, CLI smoke, tests with
 coverage, mutation, links, diagrams and scale-smoke). Pushing a branch automatically
-runs the static checks and `pnpm check:push` (see `CONTRIBUTING.md`).
+runs `pnpm check:push` (see `CONTRIBUTING.md`).
 
 - `docs/architecture/architecture.md` — architecture and data flows; layers and
   extension points — `docs/architecture/layers-and-extension.md`.

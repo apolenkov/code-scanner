@@ -13,8 +13,9 @@ what cannot be derived from the code lives here.
   check, `ls-lint`, `spell`, `format`, `layers`, `unused`, `copies`, `test`).
   Before "done" also run `spec:check`, `repo:lint` and `build`.
   Before a merge the full set `pnpm check:full` is required (Gitleaks, mutation,
-  coverage, build, diagrams, links and scale-smoke); pushing a normal branch runs the
-  static checks and `pnpm check:push`: secrets and commitlint of the new commits and
+  coverage, build, diagrams, links and scale-smoke); pushing a normal branch runs
+  `pnpm check:push`: secrets and commitlint of the new commits, the types and lint of
+  the touched parts, and
   the tests of the touched packages with their dependents. Documents and images select
   a package only inside its `src`; the `tools/repository` tests always run, and a
   document edit adds `spec:check`, `repo:lint`, the link check, the quick diagram check
