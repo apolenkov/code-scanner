@@ -15,6 +15,13 @@ it.each([
   ["ромашка", "ромашкаcorp", "<redacted>corp"],
   ["ромашка", "myромашка", "my<redacted>"],
   ["acmeтест", "acmeтест", "<redacted>"],
+  ["srv01", "на srv01е", "на <redacted>е"],
+  ["acme-24", "к acme-24му", "к <redacted>му"],
+  ["1acme", "сервер1acme", "сервер<redacted>"],
+  ["1c", "docs/сервер1c/notes.md", "docs/сервер<redacted>/notes.md"],
+  ["fixture1", "fixture1ый", "<redacted>ый"],
+  ["123", "сервер123", "сервер<redacted>"],
+  ["1a", "й1-a", "й<redacted>"],
 ])(
   "finds and redacts the name %s glued to letters of another script in %s",
   (name, text, redacted) => {
@@ -29,6 +36,9 @@ it.each([
   ["sum", "résumé"],
   ["na", "naïve"],
   ["acme", "acme1ый"],
+  ["acme", "1acme"],
+  ["ромашка", "ромашка1"],
+  ["01", "srv01е"],
   ["ромаш", "ромашка"],
 ])("leaves %s alone inside the word %s", (name, word) => {
   expect(findPrivateIdentifierPositions(word, [name])).toEqual([]);
