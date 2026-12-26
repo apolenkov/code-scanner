@@ -148,8 +148,10 @@ const withSkip = (step: CheckStep, skipReason: string | undefined): CheckStep =>
 const commitSteps = (): readonly CheckStep[] => [
   {
     id: "secrets:commits",
-    command: "gitleaks",
+    command: "node",
     args: [
+      "tools/checks/secret-scan.ts",
+      "--commits",
       "git",
       ".",
       "--no-banner",

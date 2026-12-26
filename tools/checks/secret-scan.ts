@@ -14,7 +14,26 @@ const TAR_BIN = "/usr/bin/tar";
 const ENV_BIN = "/usr/bin/env";
 
 const runGitleaks = (args: readonly string[], cwd: string): number => {
-  const result = spawnSync(ENV_BIN, ["gitleaks", ...args], { cwd, stdio: "inherit" });
+  const result = spawnSync(ENV_BIN, ["gitleaks", ...args], {
+    cwd,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      GIT_CONFIG_PARAMETERS:
+        `${process.env.GIT_CONFIG_PARAMETERS ?? ""} 'color.diff=false'`.trimStart(),
+      GIT_CONFIG_COUNT: "1",
+      GIT_CONFIG_KEY_0: "color.diff",
+      GIT_CONFIG_VALUE_0: "false",
+    },
+  });
+  if (result.error) return 1;
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (
+    result.stdout.includes("stderr is not empty") ||
+    result.stderr.includes("stderr is not empty")
+  )
+    return 1;
   return result.status ?? 1;
 };
 
@@ -65,6 +84,8 @@ export const runFullSecretScan = (root: string): number => {
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const code = runFullSecretScan(findRoot());
+  const root = findRoot();
+  const [, , mode, ...args] = process.argv;
+  const code = mode === "--commits" ? runGitleaks(args, root) : runFullSecretScan(root);
   if (code !== 0) process.exit(code);
 }

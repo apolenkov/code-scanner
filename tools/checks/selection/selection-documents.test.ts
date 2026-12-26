@@ -346,7 +346,9 @@ test("package scripts share the runner and lefthook routes pushes through it", (
   const hook = readRepoText("lefthook.yml");
   expect(hook).toContain('pnpm check:push --push-refs "$push_refs"');
   expect(hook).toContain("use_stdin: true");
-  expect(hook).toContain("run: gitleaks git --pre-commit --staged --no-banner --redact");
+  expect(hook).toContain("GIT_CONFIG_KEY_0=color.diff GIT_CONFIG_VALUE_0=false");
+  expect(hook).toContain("stderr is not empty");
+  expect(hook).toContain("gitleaks git --pre-commit --staged --no-banner --verbose --redact=100");
   expect(hook).toContain('files: "echo lefthook.yml"');
 });
 

@@ -172,3 +172,23 @@ test("full secret scan fails cleanly when the tree has no HEAD", { timeout: 30_0
     }
   }),
 );
+
+test("history scan disables diff colors and rejects Git stderr even on scanner success", () =>
+  withFakeGitleaks((fake) => {
+    const root = createSecretRepo();
+    try {
+      writeFileSync(
+        join(fake.dir, "gitleaks"),
+        [
+          "#!/bin/sh",
+          'test "$1" = git || exit 0',
+          'test "$(git config --get color.diff)" = false || exit 2',
+          'echo "stderr is not empty" >&2',
+          "exit 0",
+        ].join("\n"),
+      );
+      expect(runFullSecretScan(root)).toBe(1);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }));

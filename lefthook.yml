@@ -6,7 +6,16 @@ pre-commit:
       run: pnpm run standards:verify
     - name: secrets
       # Staged changes only; the tree and the history are scanned on push.
-      run: gitleaks git --pre-commit --staged --no-banner --redact
+      run: |
+        set -eu
+        # Explicit git -c options take precedence over GIT_CONFIG_COUNT.
+        export GIT_CONFIG_PARAMETERS="${GIT_CONFIG_PARAMETERS:+$GIT_CONFIG_PARAMETERS }'color.diff=false'"
+        export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=color.diff GIT_CONFIG_VALUE_0=false
+        status=0
+        output="$(gitleaks git --pre-commit --staged --no-banner --verbose --redact=100 2>&1)" || status=$?
+        printf '%s\n' "$output" >&2
+        case "$output" in *"stderr is not empty"*) exit 1 ;; esac
+        test "$status" -eq 0 || exit "$status"
     - name: format
       run: pnpm run format:staged {staged_files}
     # Every staged file: the folder structure rule also covers documents and settings.
