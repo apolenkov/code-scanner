@@ -53,13 +53,18 @@ const gatesCacheKey = ({ ctx, record, runs, data }: GatesCacheKeyInput): string 
 
 const gateExtras = ({ ctx, record, runs, data }: GatesCacheKeyInput): GateExtras => {
   const files = ctx.store.consolidatedFiles(record.id);
+  const active =
+    record.status === "running" ||
+    (runs.at(-1)?.status === "running" &&
+      (ctx.store.lockState(record.id)?.live === true ||
+        ctx.runManager?.progress(record.id) !== undefined));
   const { gates, outcome } = scanAssessment({
     store: ctx.store,
     manager: ctx.runManager,
     record,
     files,
     rawRuns: runs,
-    activeJob: data,
+    activeJob: active ? data : null,
     interrupted: false,
   });
   return {

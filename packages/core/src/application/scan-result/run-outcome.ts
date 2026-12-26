@@ -247,10 +247,13 @@ const interruptedOutcome = (): RunOutcome => ({
 const runningOutcome = (input: RunOutcomeInput): RunOutcome => {
   const { settled } = progressCounts(input);
   const retry = activeRetry(input.gates);
+  if (retry === undefined && input.totalFiles === 0)
+    return { kind: "running", glyph: "●", label: "Running", headline: "● Running" };
   const detail =
     retry === undefined
       ? `${String(settled)} of ${String(input.totalFiles)} settled`
-      : (retry[1].pendingTool ??
+      : (retry[1].activeTool ??
+        retry[1].pendingTool ??
         `${retry[0]}: ${pluralize(retry[1].pendingFiles, "file")} remaining`);
   return {
     kind: "running",

@@ -25,6 +25,7 @@ const isGateDto = (value: unknown): value is GateDto =>
   isGateState(value.state) &&
   isNumber(value.errors) &&
   isNumber(value.pendingFiles) &&
+  opt(value.activeTool, isString) &&
   opt(value.pendingTool, isString) &&
   opt(value.activeRetry, isBoolean) &&
   opt(value.attempt, isNumber) &&

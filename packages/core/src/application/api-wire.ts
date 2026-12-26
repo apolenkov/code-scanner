@@ -50,7 +50,7 @@ export interface ApiFileRow {
   readonly skipReason?: string;
   readonly errorCode?: string;
   readonly streams: Readonly<Record<string, string>>;
-  /** Per oss-tool file state derived from `streams.oss` + `errorCode`. */
+  /** Per-tool evidence from run history and file results, including waiting and unknown. */
   readonly tools?: Readonly<Record<string, string>>;
   readonly piStatus?: PiPathStatus;
   readonly piReason?: PiPathReason;
@@ -71,6 +71,7 @@ export interface GateDto {
   readonly errors: number;
   readonly pendingFiles: number;
   readonly pendingTool?: string;
+  readonly activeTool?: string;
   readonly activeRetry?: boolean;
   readonly attempt?: number;
   readonly maxAttempts?: number;

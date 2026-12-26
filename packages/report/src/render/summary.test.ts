@@ -179,3 +179,15 @@ describe("buildSummary", () => {
   piCoverageTest();
   nullProvenanceTest();
 });
+
+it.each([
+  { checked: 1, errors: 1, skipped: 0 },
+  { checked: 0, errors: 2, skipped: 0 },
+  { checked: 0, errors: 0, skipped: 2 },
+])("keeps the terminal exit reason with %j", (oss) => {
+  const assessment = resolveRunOutcome({ status: "completed", coverage: { oss }, totalFiles: 2 });
+  expect(buildSummary(summaryInput({ assessment }))).toMatchObject({
+    exitReason: "completed",
+    outcome: assessment,
+  });
+});

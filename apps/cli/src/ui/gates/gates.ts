@@ -12,6 +12,7 @@ import type { RunManager } from "../run-manager/run-operations.js";
 import {
   eligibleSkip,
   neverRead,
+  type OriginalSelection,
   retryDetails,
   retryRunActive,
   selectedStreams,
@@ -23,6 +24,7 @@ export type { GateDto };
 
 /** Lane input shape. */
 export interface GatesInput {
+  readonly request?: OriginalSelection | undefined;
   readonly ossTools?: readonly string[] | undefined;
   readonly files: readonly HistoryFileRow[];
   /** All ever-enabled streams (scans.streams_json only grows). */
@@ -256,7 +258,7 @@ interface GatesStore {
 type GatesManager = Pick<RunManager, "progress" | "retryAttempts" | "retryMaxAttempts">;
 
 interface GatesRecord {
-  readonly request?: { readonly ossTools?: readonly string[] } | undefined;
+  readonly request?: OriginalSelection | undefined;
   readonly id: string;
   readonly streams: readonly DetectorId[];
   readonly status: HistoryScanStatus;
@@ -291,6 +293,7 @@ export const gatesForScan = ({
     streams: record.streams,
     runs,
     status: record.status,
+    request: record.request,
     ossTools: record.request?.ossTools,
     skipped: record.streamState?.skipped ?? [],
     live: live !== undefined || (running && store.lockState?.(record.id)?.live === true),

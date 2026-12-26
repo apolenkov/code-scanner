@@ -94,13 +94,8 @@ const assertAddStream = (
   }
 };
 
-const assertRetryStream = ({
-  store,
-  scanId,
-  scan,
-  runs,
-  request,
-}: StreamRequestCheckInput): void => {
+const assertRetryStream = (input: StreamRequestCheckInput): void => {
+  const { store, scanId, scan, runs, request } = input;
   if (request.ossTools !== undefined) {
     throw uiRunError(INVALID_REQUEST, "a retry must use the saved tool selection");
   }
@@ -115,10 +110,11 @@ const assertRetryStream = ({
     throw uiRunError(INVALID_REQUEST, "the selected stream is not part of this scan");
   }
   const skipped = waitingStreams({
+    request: scan.request,
     skipped: scan.streamState?.skipped ?? [],
     streams: [request.detectorId],
     runs,
-    files: store.files(scanId),
+    files: store.consolidatedFiles(scanId),
   }).includes(request.detectorId);
   if (!skipped && !hasStreamTails(store, scanId, request.detectorId)) {
     throw uiRunError(INVALID_REQUEST, "the selected stream has no unfinished groups to retry");

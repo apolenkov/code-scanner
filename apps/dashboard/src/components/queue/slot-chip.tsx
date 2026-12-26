@@ -1,7 +1,7 @@
 import type { MouseEvent } from "react";
 
 import type { DashboardApi } from "../../api/contract/dashboard-api.js";
-import type { QueueActive } from "../../api/types.js";
+import type { ProgressDto, QueueActive } from "../../api/types.js";
 import { useSlotQueue } from "../../hooks/scan-detail/streams/use-slot-queue.js";
 import { useScanProgress } from "../../hooks/scan-detail/use-scan-progress.js";
 import { formatPercent } from "../../model/format.js";
@@ -11,8 +11,11 @@ import { formatPercent } from "../../model/format.js";
  * below the `sm` breakpoint only the dot and the percent stay visible.
  * No live region of its own — announcements come from the scan views. */
 
-const percentOf = (done: number, total: number): string | null =>
-  total > 0 ? formatPercent(done, total) : null;
+const percentOf = (progress: ProgressDto | null): string | null => {
+  const counts = progress?.outcome === undefined ? progress : progress.outcome.progress;
+  if (counts === null || counts === undefined || counts.total <= 0) return null;
+  return formatPercent(counts.done, counts.total);
+};
 
 const slotLabel = (repo: string, percent: string | null, queued: number): string => {
   const progressLabel = percent === null ? "" : ` ${percent}`;
@@ -32,7 +35,7 @@ const ChipLink = ({
   readonly openScan: (scanId: string) => (event: MouseEvent<HTMLAnchorElement>) => void;
 }) => {
   const { progress } = useScanProgress(active.scanId, { api });
-  const percent = progress === null ? null : percentOf(progress.done, progress.total);
+  const percent = percentOf(progress);
   return (
     <a
       href={`?scan=${encodeURIComponent(active.scanId)}`}

@@ -285,3 +285,34 @@ describe("SSE polling", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+it("flushes the saved outcome instead of zero settled before done", () => {
+  const { ctx, job, scan } = harness();
+  const res = fakeRes();
+  uiScanProgress(ctx, res, scan.id);
+  Object.assign(scan, {
+    status: "completed",
+    streams: ["oss", "pi"],
+    streamState: { skipped: ["pi"] },
+  });
+  job.listeners.forEach((listener) => {
+    listener({
+      type: "progress",
+      data: {
+        ...job.progress,
+        total: 10,
+        done: 10,
+        perStream: {
+          oss: { checked: 10, errors: 0, skipped: 0 },
+          pi: { checked: 0, errors: 0, skipped: 0 },
+        },
+      },
+    });
+  });
+  emitDoneToSubscribers(job, 1);
+  res.emit("close");
+  const last = progressWrites(res).at(-1);
+  expect(last).toContain('"kind":"skipped"');
+  expect(last).toContain("pi skipped");
+  expect(last).not.toContain("0 of 10 settled");
+});

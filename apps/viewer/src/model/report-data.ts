@@ -36,6 +36,7 @@ export type ViewerFinding = Finding & {
 };
 
 export type ViewerFile = FileVerdict & {
+  readonly tools?: Readonly<Record<string, string>>;
   readonly sha256?: string;
   readonly piStatus?: PiFileStatus;
   readonly piReason?: string;

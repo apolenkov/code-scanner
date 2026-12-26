@@ -7,19 +7,44 @@ import { type GroupStreamStatus, type HistoryStore, openHistory } from "@codesca
 import { exitCodeFor } from "../../../baseline/scan-baseline.js";
 import { config, ioOf, outcome } from "../../../exit-code/exit-code-test/scan-outcome.fixture.js";
 import { commandStatus } from "../../../run-report/assessment.js";
+import { createStateCell } from "../../../state/state-cell.js";
 import { completedGroup, scanInput } from "../../../test-utils/ui/ui-fixtures.js";
 import { createUiHttpClient } from "../../../test-utils/ui/ui-http.fixture.js";
 import { requestSnapshot } from "../../../test-utils/ui/ui-read.fixture.js";
-import type { ApiScanDetail, ApiScanSummary } from "../../contract/dto.js";
+import { fakeManager } from "../../../test-utils/ui/ui-server.fixture.js";
+import { assertStreamRequest, requireStoredScan } from "../../add-stream/add-stream-validate.js";
+import type { ApiFileRow, ApiScanDetail, ApiScanSummary } from "../../contract/dto.js";
 import { readPortablePayload } from "../../export/export-payload.js";
 import { uiReadStoreFrom } from "../../read/read.js";
 import { createUiServer } from "../../server/server.js";
+import { withGates } from "../../sse/progress-gates.js";
+import { pollingContext } from "../../sse/sse-throttle-test/sse-progress-harness.fixture.js";
+import { createFinishSkipped, requireScan } from "../gate-ops.js";
+import { retryPlan } from "../retry-plan.js";
 
+const eventOutcome = (store: HistoryStore, detail: ApiScanDetail) => {
+  const ctx = pollingContext({ value: detail.status });
+  const data = {
+    done: 1,
+    at: 0,
+    phase: { name: "scan" as const },
+    total: 1,
+    perStream: detail.coverage,
+  };
+  return withGates({
+    ctx: { ...ctx, store: uiReadStoreFrom(store) },
+    scanId: detail.id,
+    data,
+    reuse: false,
+  }).outcome;
+};
+
+const stopped = "stopped-manual";
 const states = [
   "absent",
   "skipped",
   "failed",
-  "stopped-manual",
+  stopped,
   "stopped-deadline",
   "expired",
   "live",
@@ -32,7 +57,7 @@ type State = (typeof states)[number];
 const finished = (value: State) => value === "completed" || value === "added";
 const live = (value: State) => value === "running" || value === "live";
 const streamCases = states.flatMap((left) => states.map((right) => ({ left, right })));
-const terminal = ["completed", "failed", "stopped-manual", "stopped-deadline"] as const;
+const terminal = ["completed", "failed", stopped, "stopped-deadline"] as const;
 export const matrix = [
   ...[false, true].flatMap((parts) =>
     streamCases.map((pair) => ({ ...pair, parts, scan: undefined })),
@@ -144,15 +169,74 @@ const expiredLease = (db: string, id: string, { left, right }: Scenario) => {
     writer.close();
   }
 };
+type Trace = "resume" | "add-stop" | "routine-skip" | "unknown";
+const traceGroup = (action: Trace) => {
+  const perStream: [string, GroupStreamStatus][] = [
+    ["oss", action === "routine-skip" ? "skipped" : "checked"],
+  ];
+  if (action === "resume") perStream.push(["agw", "checked"]);
+  const group = completedGroup({ paths: ["a.ts"], perStream });
+  return action === "unknown" ? { ...group, resumeKeys: [] } : group;
+};
+const trace = (store: HistoryStore, id: string, action: Trace): void => {
+  const resume = action === "resume";
+  const streams = resume ? ["agw"] : ["oss"];
+  const request = requestSnapshot({ streams });
+  store.openScan(scanInput({ id, total: 1, targetDir: `/repo/${id}`, streams, request }));
+  store.recordGroup(id, traceGroup(action));
+  store.finishScan(id, resume ? stopped : "completed", savedSummary, finishedAt);
+  if (action === "add-stop") run(store, id, ["pi", stopped]);
+  if (resume) {
+    run(store, id, ["oss:gitleaks", stopped]);
+    run(store, id, ["oss:fio", "added"]);
+    store.resumeScan(id);
+    store.finishScan(id, "completed", savedSummary, finishedAt);
+  }
+};
+
+const prepareRow =
+  (store: HistoryStore, db: string) => (scenario: Scenario | Trace, id: string) => {
+    if (typeof scenario !== "string")
+      return record(store, id, scenario) ?? expiredLease(db, id, scenario);
+    trace(store, id, scenario);
+    return undefined;
+  };
+
+// Exercise the route, selection and validation. The separate gate-control
+// suite runs actual jobs in temporary repositories.
+const actionManager = (store: HistoryStore) =>
+  fakeManager({
+    finishSkipped: createFinishSkipped({
+      store,
+      lifecycle: createStateCell(true),
+      jobs: new Map(),
+      retry: {
+        retryOne: (scanId, request) => {
+          const runs = store.scanRuns(scanId);
+          const plan = retryPlan(requireScan(store, scanId), runs, request);
+          const scan = requireStoredScan(store, scanId, plan.mode);
+          assertStreamRequest({ store, scanId, scan, runs, ...plan });
+          return Promise.resolve({ jobId: 1, done: Promise.resolve() });
+        },
+      },
+    }),
+  });
+
 const client = createUiHttpClient("synthetic-fixture");
-const checkWith = (store: HistoryStore, db: string, port: number) => {
-  const read = async (path: string): Promise<unknown> =>
+const readAt =
+  (port: number) =>
+  async (path: string): Promise<unknown> =>
     (await client.get(port, `/api/scans${path}`)).json();
-  return async (scenario: Scenario, index: number) => {
+const checkWith = (store: HistoryStore, db: string, port: number) => {
+  const read = readAt(port);
+  const prepare = prepareRow(store, db);
+  return async (scenario: Scenario | Trace, index: number) => {
     const id = `row-${String(index)}-`;
-    const lease = record(store, id, scenario) ?? expiredLease(db, id, scenario);
+    const lease = prepare(scenario, id);
     const detail = (await read(`/${id}`)) as ApiScanDetail;
     const list = (await read(`?repo=${id}`)) as { scans: ApiScanSummary[] };
+    const catalogue = (await read(`/${id}/files`)) as { items: ApiFileRow[] };
+    const event = eventOutcome(store, detail);
     const portable = readPortablePayload(db, id);
     if (lease !== undefined) store.releaseRun(lease);
     const code = await exitCodeFor(
@@ -161,6 +245,9 @@ const checkWith = (store: HistoryStore, db: string, port: number) => {
       { assessment: portable.summary.outcome, baseline: undefined, suppressed: 0, io: ioOf() },
     );
     return {
+      finish: () => client.post(port, `/api/scans/${id}/finish-skipped`, {}),
+      file: catalogue.items[0],
+      event,
       detail,
       list,
       card: list.scans[0],
@@ -180,6 +267,7 @@ export const matrixServer = async (): Promise<MatrixServer> => {
   const store = openHistory(db);
   const server = await createUiServer({
     store: uiReadStoreFrom(store),
+    runManager: actionManager(store),
     staticDir: root,
     port: 0,
     token: "synthetic-fixture",

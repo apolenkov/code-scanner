@@ -260,6 +260,7 @@ it("rejects retry of a routine skipped binary with invalid-request", () => {
   const scan = routineSkippedScan();
   const store = {
     files: () => files,
+    consolidatedFiles: () => files,
     getScan: () => scan,
     manifest: () => [{ path: "a.ts" }],
   } as unknown as Parameters<typeof assertStreamRequest>[0]["store"];
@@ -458,4 +459,21 @@ it("distinguishes an active stream from a stale retry", () => {
   const runs = [runningStreamRun()];
   expect(computeGates(input({ files, runs, live: true })).pi?.activeRetry).toBe(true);
   expect(computeGates(input({ files, runs, live: false })).pi?.activeRetry).toBeUndefined();
+});
+
+it("keeps added gitleaks waiting across a resume of pi", () => {
+  const run = runningStreamRun();
+  const gates = computeGates(
+    input({
+      streams: ["pi", "oss"],
+      request: { streams: ["pi"] },
+      files: [row("x", { pi: "checked", oss: "checked" })],
+      runs: [
+        { ...run, streamKey: "oss:gitleaks", status: "stopped-manual" },
+        { ...run, streamKey: "oss:fio", status: "completed" },
+        { ...run, kind: "scan", streamKey: undefined, status: "completed" },
+      ],
+    }),
+  );
+  expect(gates.oss?.pendingTool).toBe("gitleaks");
 });

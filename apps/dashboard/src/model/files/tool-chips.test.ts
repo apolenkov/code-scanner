@@ -26,7 +26,7 @@ const ossFallback = (): void => {
     errorCode: undefined,
     selected: ["oss"],
   });
-  expect(chips[2].glyph).toBe("✓");
+  expect(chips[2].glyph).toBe("?");
   expect(chips[2].viaOss).toBe(true);
   expect(chips[2].title).toContain("via oss");
 };
@@ -40,7 +40,7 @@ const unselectedDims = (): void => {
   const chips = chipsOf({ oss: "checked" }, undefined, ["oss"]);
   expect(chips[0].state).toBe("unselected");
   expect(chips[0].glyph).toBe("");
-  expect(chips[2].state).toBe("checked");
+  expect(chips[2].state).toBe("unknown");
 };
 
 const skippedDistinct = (): void => {
@@ -89,7 +89,7 @@ const perToolPreferred = (): void => {
 
 describe("toolChipsFor", () => {
   it("orders AGW, Pi, gitleaks, FIO with per-tool states", perToolStates);
-  it("reads gitleaks and fio from the oss stream and says so", ossFallback);
+  it("marks shared OSS success as unknown and says why", ossFallback);
   it("marks untouched files of selected streams as waiting", waitingUntouched);
   it("dims tools the scan did not select", unselectedDims);
   it("shows skipped distinctly from errors", skippedDistinct);

@@ -326,3 +326,8 @@ it(
   },
   REAL_SCAN_TIMEOUT_MS,
 );
+
+it("writes an empty baseline when only binary files exist", async () => {
+  const fixture = await makeRepo({ "image.png": "\0binary" });
+  expect(await readKeys(await writeBaseline(fixture))).toEqual([]);
+});

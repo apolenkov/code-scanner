@@ -10,14 +10,14 @@ import { HistoryOwnershipError } from "@codescan/history";
 import type { MutableMap } from "../../state/mutable-collections.js";
 import type { StateCell } from "../../state/state-cell.js";
 import { runStreamJob, type UiAddStreamOperationOptions } from "../add-stream/add-stream.js";
-import { ossJobMode } from "../add-stream/add-stream-validate.js";
 import type { AddStreamRequest } from "../contract/dto.js";
 import { UiApiError } from "../requests/api.js";
 import { hasStreamTails } from "../resume/resume.js";
 import type { RunManager } from "../run-manager/run-operations.js";
 import type { LocalJob } from "../run-manager/run-operations.js";
 import { uiRunError } from "../run-manager/run-operations.js";
-import { unfinishedTools, waitingStreams } from "./stopped-streams.js";
+import { retryPlan } from "./retry-plan.js";
+import { selectedStreams, waitingStreams } from "./stopped-streams.js";
 
 interface GateOps {
   readonly retryOne: (
@@ -30,19 +30,9 @@ export const createUiStreamRetryOperation = (
   dependencies: UiAddStreamOperationOptions,
 ): GateOps => ({
   retryOne: (scanId, request) => {
-    const runs = dependencies.options.store.scanRuns(scanId);
-    const tools = request.detectorId === "oss" ? unfinishedTools(runs) : [];
-    if (tools.length > 0) {
-      const scan = requireScan(dependencies.options.store, scanId);
-      const mode = ossJobMode(scan, tools);
-      return runStreamJob({
-        dependencies,
-        scanId,
-        request: mode === "retry" ? request : { ...request, ossTools: tools },
-        mode,
-      });
-    }
-    return runStreamJob({ dependencies, scanId, request, mode: "retry" });
+    const { store } = dependencies.options;
+    const plan = retryPlan(requireScan(store, scanId), store.scanRuns(scanId), request);
+    return runStreamJob({ dependencies, scanId, ...plan });
   },
 });
 
@@ -137,11 +127,13 @@ export const createFinishSkipped =
   (deps: GateOpsDeps): RunManager["finishSkipped"] =>
   async (scanId) => {
     const record = requireScan(deps.store, scanId);
+    const runs = deps.store.scanRuns(scanId);
     const skipped = waitingStreams({
+      request: record.request,
       skipped: record.streamState?.skipped ?? [],
-      streams: record.streams,
-      runs: deps.store.scanRuns(scanId),
-      files: deps.store.files(scanId),
+      streams: selectedStreams({ ...record, runs }),
+      runs,
+      files: deps.store.consolidatedFiles(scanId),
     });
     const first = firstSkipped(skipped);
     const rest = skipped.slice(1);

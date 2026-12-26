@@ -76,9 +76,7 @@ export const scanFiles = (
   const filtered = filterApiFiles(ctx.store.consolidatedFiles(scanId), query);
   const page = filtered.slice(query.offset, query.offset + query.limit);
   const tools = selectedOssTools(ctx.store, scanId);
-  const items = page.map((row) =>
-    tools === undefined ? toApiFileRow(row) : toApiFileRow(row, tools),
-  );
+  const items = page.map((row) => toApiFileRow(row, tools));
   sendJson(res, HTTP_OK, {
     items,
     total: filtered.length,

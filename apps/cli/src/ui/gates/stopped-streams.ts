@@ -11,10 +11,28 @@ const EMPTY_FILE = sha256Hex("");
 const stopped = (status: string): boolean =>
   status === "stopped-manual" || status === "stopped-deadline";
 
-const unfinished = (runs: readonly ScanRunRecord[], key: string, live: boolean): boolean => {
+export interface OriginalSelection {
+  readonly streams: readonly string[];
+  readonly ossTools?: readonly string[] | undefined;
+}
+
+const inScan = (key: string, request?: OriginalSelection): boolean => {
+  if (request === undefined) return true;
+  if (!key.startsWith("oss:")) return request.streams.includes(key);
+  return (
+    request.streams.includes("oss") &&
+    (request.ossTools === undefined || request.ossTools.includes(key.slice("oss:".length)))
+  );
+};
+
+const unfinished = (
+  runs: readonly ScanRunRecord[],
+  key: string,
+  { live, request }: Pick<GatesInput, "live" | "request">,
+): boolean => {
   const run = runs.findLast(
     (entry) =>
-      entry.kind === "scan" ||
+      (entry.kind === "scan" && inScan(key, request)) ||
       entry.streamKey === key ||
       (key.startsWith("oss:") && entry.streamKey === "oss"),
   );
@@ -22,15 +40,21 @@ const unfinished = (runs: readonly ScanRunRecord[], key: string, live: boolean):
   return !(live && run === runs.at(-1) && run.status === "running");
 };
 
-export const unfinishedTools = (runs: readonly ScanRunRecord[], live = false): readonly OssTool[] =>
-  OSS_TOOLS.filter((tool) => unfinished(runs, `oss:${tool}`, live));
+export const unfinishedTools = (
+  runs: readonly ScanRunRecord[],
+  live = false,
+  request?: OriginalSelection,
+): readonly OssTool[] =>
+  OSS_TOOLS.filter((tool) => unfinished(runs, `oss:${tool}`, { live, request }));
 
 const lastStreamStopped = (
   runs: readonly ScanRunRecord[],
   stream: string,
-  live = false,
+  request?: OriginalSelection,
 ): boolean =>
-  stream === "oss" ? unfinishedTools(runs, live).length > 0 : unfinished(runs, stream, live);
+  stream === "oss"
+    ? unfinishedTools(runs, false, request).length > 0
+    : unfinished(runs, stream, { live: false, request });
 
 /** The first read could not open the file, so no stream received it. A row
  * where some stream already holds "error" failed on a later read: its
@@ -53,18 +77,26 @@ export const eligibleSkip = (row: HistoryFileRow, stream: string): boolean => {
 };
 
 export const stoppedStreams = (
-  record: { readonly streams: readonly string[]; readonly status: HistoryScanStatus },
+  record: {
+    readonly request?: OriginalSelection | undefined;
+    readonly streams: readonly string[];
+    readonly status: HistoryScanStatus;
+  },
   runs: readonly ScanRunRecord[],
 ): readonly string[] =>
-  record.streams.filter((stream) => stopped(record.status) || lastStreamStopped(runs, stream));
+  record.streams.filter(
+    (stream) => stopped(record.status) || lastStreamStopped(runs, stream, record.request),
+  );
 
 export const waitingStreams = ({
   live = false,
+  request,
   skipped,
   streams,
   runs,
   files,
 }: {
+  readonly request?: OriginalSelection | undefined;
   readonly live?: boolean;
   readonly skipped: readonly string[];
   readonly streams: readonly string[];
@@ -76,9 +108,9 @@ export const waitingStreams = ({
     (stream) =>
       !skipped.includes(stream) &&
       (stream === "oss"
-        ? unfinishedTools(runs, live).length > 0 &&
+        ? unfinishedTools(runs, live, request).length > 0 &&
           (files.length === 0 || files.some((row) => eligibleSkip(row, stream)))
-        : unfinished(runs, stream, live) &&
+        : unfinished(runs, stream, { live, request }) &&
           (files.length === 0 ||
             files.some((row) => row.streams.get(stream) !== "error" && eligibleSkip(row, stream)))),
   ),
@@ -94,37 +126,39 @@ export const retryRunActive = (runs: readonly ScanRunRecord[], stream: string): 
 
 /** A skipped original selection has no separate stream run until its first retry. */
 const pendingOssTool = (
-  runs: readonly ScanRunRecord[],
-  live: boolean,
+  { runs, live, request }: GatesInput,
   original: readonly string[] | undefined,
 ): OssTool | undefined => {
-  const unfinishedSelection = unfinishedTools(runs, live);
+  const unfinishedSelection = unfinishedTools(runs, live, request);
   const selection = unfinishedSelection.length > 0 ? unfinishedSelection : original;
   const tool = selection?.[0];
   return selection?.length === 1 && tool !== undefined && isOssTool(tool) ? tool : undefined;
 };
 
-const liveDetails = (key: string | undefined) => {
-  return isOssStreamKey(key)
-    ? { activeRetry: true, pendingTool: key.slice("oss:".length) }
-    : { activeRetry: true };
+const liveDetails = (input: GatesInput, key: string | undefined) => {
+  if (!isOssStreamKey(key)) return { activeRetry: true };
+  const activeTool = key.slice("oss:".length);
+  const pendingTool = pendingOssTool(input, input.ossTools) ?? activeTool;
+  return { activeRetry: true, activeTool, pendingTool };
 };
 export const retryDetails = (
   input: GatesInput,
   stream: string,
   pending: number,
-): Pick<GateDto, "pendingTool" | "activeRetry"> => {
+): Pick<GateDto, "pendingTool" | "activeRetry" | "activeTool"> => {
   const latest = input.runs.slice(-1);
   if (input.live && retryRunActive(latest, stream)) {
-    return liveDetails(latest[0]?.streamKey);
+    return liveDetails(input, latest[0]?.streamKey);
   }
   if (stream !== "oss" || pending > 0) return {};
   const original = input.skipped.includes(stream) ? input.ossTools : undefined;
-  const tool = pendingOssTool(input.runs, input.live, original);
+  const tool = pendingOssTool(input, original);
   return tool === undefined ? {} : { pendingTool: tool };
 };
 
-export const selectedStreams = (source: GatesInput): readonly DetectorId[] => {
+export const selectedStreams = (
+  source: Pick<GatesInput, "streams" | "runs">,
+): readonly DetectorId[] => {
   const additions = source.runs.flatMap((run) =>
     run.kind === "stream" ? streamOf(run.streamKey) : [],
   );

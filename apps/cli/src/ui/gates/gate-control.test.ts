@@ -32,6 +32,7 @@ import {
   expectInvalidGateRequestsRejected,
   expectLiveGateProgress,
   expectPartiallyCheckedSkip,
+  expectResumeKeepsGitleaks,
   expectResumeKeepsSkipped,
   expectRetryReRunsTails,
   skipBothHeldStreams,
@@ -451,5 +452,41 @@ it(
     expect(body).toContain("Repository folder is missing");
     expect(body).not.toContain(repo);
   },
+  SCAN_TIMEOUT_MS,
+);
+
+const stoppedAdditions = ["agw", "pi", "oss"].flatMap((detectorId) =>
+  ["finish-skipped", `streams/${detectorId}/retry`].map((action) => ({ detectorId, action })),
+);
+
+it.each(stoppedAdditions)(
+  "accepts $action after stopping added $detectorId",
+  async ({ detectorId, action }) => {
+    const control = holdControl();
+    control.holdPaths.add("b.ts");
+    const { repo, store, manager, port } = await harness({ [detectorId]: control });
+    const { id } = await manager.start({
+      targetDir: repo,
+      streams: [detectorId === "oss" ? "agw" : "oss"],
+    });
+    await waitForTerminal(store, id);
+    await manager.addStream(id, { detectorId });
+    await waitFor("held", () => control.calls.includes("b.ts"));
+    await manager.stop(id);
+    await waitFor("stopped", () => store.scanRuns(id).at(-1)?.status === "stopped-manual");
+    control.release();
+    const path = `/api/scans/${id}`;
+    const detail = (await (await get(port, path)).json()) as ApiScanDetail;
+    expect(detail.gates?.[detectorId]?.state).toBe("awaiting-finish");
+    expect((await post(port, `${path}/${action}`, {})).status).toBe(202);
+    await waitFor("finished", () => store.scanRuns(id).at(-1)?.status === "completed");
+    expect(store.getScan(id)?.streams).toContain(detectorId);
+  },
+  SCAN_TIMEOUT_MS,
+);
+
+it(
+  "finishes a stopped gitleaks addition after resuming the original pi scan",
+  expectResumeKeepsGitleaks,
   SCAN_TIMEOUT_MS,
 );

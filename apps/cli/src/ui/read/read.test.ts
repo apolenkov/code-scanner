@@ -162,9 +162,9 @@ it("maps an oss error to both tools — a failed engine voids its sibling", () =
 });
 
 it.each([
-  ["running", "oss:gitleaks", { fio: "checked" }],
-  ["failed", "oss:gitleaks", { fio: "checked" }],
-  ["stopped-manual", "oss:gitleaks", { fio: "checked" }],
+  ["running", "oss:gitleaks", { fio: "checked", gitleaks: "waiting" }],
+  ["failed", "oss:gitleaks", { fio: "checked", gitleaks: "waiting" }],
+  ["stopped-manual", "oss:gitleaks", { fio: "checked", gitleaks: "waiting" }],
   ["completed", "oss", { fio: "checked", gitleaks: "checked" }],
 ] as const)("files catalogue respects %s run %s", (status, streamKey, tools) => {
   const store = openStore();

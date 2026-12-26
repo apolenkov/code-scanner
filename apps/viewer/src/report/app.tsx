@@ -47,8 +47,8 @@ interface SummaryLineProps {
   readonly report: ReturnType<typeof loadReport>;
 }
 
-// Legacy documents lack gate evidence. Their flag is scoped to file verdicts.
-const legacyNotice = ({ files, summary, piCoverage }: SummaryLineProps["report"]) => {
+// File coverage is independent of the run headline.
+const coverageNotice = ({ files, summary, piCoverage }: SummaryLineProps["report"]) => {
   const checked = files.filter(checkedVerdict).length;
   if (checked === 0)
     return files.some((file) => file.verdict === "skipped")
@@ -69,12 +69,17 @@ const legacyNotice = ({ files, summary, piCoverage }: SummaryLineProps["report"]
 const ReportStatus = ({ report, flagged }: SummaryLineProps & { readonly flagged: number }) => {
   const { summary, findings } = report;
   const outcome = summary?.outcome;
-  if (outcome !== undefined) return <span>{outcome.headline} · </span>;
-  const notice = legacyNotice(report);
-  const clean = notice === "" && flagged === 0 && findings.length === 0;
+  const words = outcome?.headline.replace(/^\S+ /u, "");
+  const notice = coverageNotice(report);
+  const clean =
+    (outcome === undefined || outcome.kind === "completed") &&
+    notice === "" &&
+    flagged === 0 &&
+    findings.length === 0;
   return (
     <>
       <span className={clean ? "text-ok" : "text-sev-high"}>{clean ? "✓" : "▲"}</span>{" "}
+      {words !== undefined && <span>{words} · </span>}
       {notice !== "" && `${notice} · `}
     </>
   );

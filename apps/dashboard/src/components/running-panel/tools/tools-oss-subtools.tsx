@@ -38,6 +38,10 @@ const SubtoolLine = ({
 }) => {
   const counts = toolCounts(fileRows, tool);
   const name = tool === "gitleaks" ? "gitleaks" : "fio names";
+  const state = fileRows?.find(
+    (row) => row.tools?.[tool] === "waiting" || row.tools?.[tool] === "unknown",
+  )?.tools?.[tool];
+  if (state !== undefined) return <p>{`${name} — ${state}`}</p>;
   if (counts === undefined) {
     return (
       <p>
@@ -63,7 +67,8 @@ export const OssSubtools = ({
   readonly ossTools?: readonly string[];
   readonly fileRows?: readonly ApiFileRow[];
 }): React.JSX.Element | null => {
-  const names = (ossTools ?? ["gitleaks", "fio"]).filter(
+  const recorded = fileRows?.flatMap((row) => Object.keys(row.tools ?? {})) ?? [];
+  const names = [...new Set([...(ossTools ?? ["gitleaks", "fio"]), ...recorded])].filter(
     (tool) => tool === "gitleaks" || tool === "fio",
   );
   if (names.length === 0) return null;

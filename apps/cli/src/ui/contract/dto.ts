@@ -199,6 +199,7 @@ export interface UiReadStore {
   readonly manifestEntry: (scanId: string, path: string) => ScanManifestEntry | null | undefined;
   readonly consolidatedFindings: (scanId: string) => readonly Finding[];
   readonly consolidatedFiles: (scanId: string) => readonly ConsolidatedFileRow[];
+  readonly completedKeys?: (scanId: string) => ReadonlySet<string>;
   readonly scanCounts: (scanId: string) => ApiScanCounts;
   readonly scanCard: (
     record: ScanRecord,

@@ -60,8 +60,10 @@ const buildSummaryDocument = (input: SummaryInput, outcome: RunOutcome) => ({
 });
 
 const reportExitReason = (outcome: RunOutcome): "completed" | "failed" | "aborted" => {
-  if (outcome.kind === "completed") return "completed";
-  return outcome.kind === "failed" || outcome.kind === "nothing-checked" ? "failed" : "aborted";
+  if (outcome.waiting === true) return "aborted";
+  if (["completed", "completed-with-errors", "nothing-checked", "skipped"].includes(outcome.kind))
+    return "completed";
+  return outcome.kind === "failed" ? "failed" : "aborted";
 };
 
 export const buildSummary = (input: SummaryInput): ReturnType<typeof buildSummaryDocument> =>

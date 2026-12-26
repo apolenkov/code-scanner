@@ -258,6 +258,10 @@ const recordBaseline = async ({
   }
 };
 
+const canWriteBaseline = ({ kind, waiting }: ReturnType<typeof assessCommand>) =>
+  waiting !== true &&
+  ["completed", "skipped", "completed-with-errors", "nothing-checked"].includes(kind);
+
 interface ExitCodeInput {
   readonly assessment?: ReturnType<typeof assessCommand>;
   readonly baseline: Pick<BaselineOptions, "digest" | "writePath"> | undefined;
@@ -284,10 +288,7 @@ export const exitCodeFor = async (
   const skipped = warnSkippedFiles(outcome.coverage, config.failOnSkip, io);
   if (
     !(await recordBaseline({
-      complete:
-        assessment.kind === "completed" ||
-        assessment.kind === "completed-with-errors" ||
-        assessment.kind === "nothing-checked",
+      complete: canWriteBaseline(assessment),
       path: baseline?.writePath,
       digest: baseline?.digest,
       outcome: { ...outcome, findings },

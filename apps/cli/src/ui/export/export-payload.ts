@@ -16,7 +16,7 @@ import { buildSummary } from "@codescan/report";
 
 import { applyJudgmentOverlay, historicJevFingerprint } from "../../judge/judge-overlay.js";
 import { scanAssessment } from "../gates/assessment.js";
-import { scanInterrupted } from "../read/read.js";
+import { scanInterrupted, selectedOssTools } from "../read/read.js";
 import { ReportExportError } from "./export-db.js";
 import { reportPiData } from "./export-pi.js";
 import { verdictsOf } from "./export-verdicts.js";
@@ -137,7 +137,7 @@ interface FindingsAndVerdictsInput {
   readonly store: ReturnType<typeof openHistory>;
   readonly scanId: string;
   readonly scan: ScanRecord;
-  readonly files: readonly ConsolidatedFileRow[];
+  readonly files: ReturnType<typeof portableRows>["files"];
 }
 
 const findingsAndVerdicts = ({
@@ -155,7 +155,11 @@ const findingsAndVerdicts = ({
     scan,
     judgments: store.judgments(scanId),
   });
-  return { findings, fileVerdicts: verdictsOf(files, findings) };
+  const fileVerdicts = verdictsOf(files, findings).map((file, index) => {
+    const tools = files[index]?.tools;
+    return tools === undefined ? file : { ...file, tools };
+  });
+  return { findings, fileVerdicts };
 };
 
 const storedAssessment = (
@@ -173,6 +177,35 @@ const storedAssessment = (
     interrupted: scanInterrupted(store, scan),
   });
 
+const portableRows = (store: ReturnType<typeof openHistory>, scan: ScanRecord) => {
+  const raw = store.consolidatedFiles(scan.id);
+  const { coverage, outcome } = storedAssessment(store, scan, raw);
+  const readTools = selectedOssTools(store, scan.id);
+  const files = raw.map((file) => ({ ...file, tools: readTools(file) }));
+  const incomplete = files.filter(
+    (file) =>
+      file.streams.get("oss") === "checked" &&
+      Object.values(file.tools ?? {}).some((state) => state !== "checked"),
+  );
+  const oss = coverage.oss;
+  if (oss === undefined || incomplete.length === 0) return { files, coverage, outcome };
+  const partial = new Set(incomplete);
+  const adjusted = {
+    ...oss,
+    checked: oss.checked - partial.size,
+    skipped: oss.skipped + partial.size,
+  };
+  return {
+    outcome,
+    coverage: { ...coverage, oss: adjusted },
+    files: files.map((file) =>
+      partial.has(file) && file.verdict === "clean"
+        ? { ...file, verdict: "skipped" as const, skipReason: "detector-skip" as const }
+        : file,
+    ),
+  };
+};
+
 const buildPortableSummary = (store: ReturnType<typeof openHistory>, scanId: string) => {
   const scan = store.getScan(scanId);
   if (scan === undefined) {
@@ -180,9 +213,7 @@ const buildPortableSummary = (store: ReturnType<typeof openHistory>, scanId: str
   }
   const persisted = persistedOf(scan);
   const usage = validatedUsage(persisted);
-  const files = store.consolidatedFiles(scanId);
-
-  const { coverage, outcome } = storedAssessment(store, scan, files);
+  const { files, coverage, outcome } = portableRows(store, scan);
   const { findings, fileVerdicts } = findingsAndVerdicts({ store, scanId, scan, files });
   const { pi, timings } = reportPiData({ scan, summary: persisted, files, findings, usage });
 

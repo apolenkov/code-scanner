@@ -28,7 +28,7 @@ import { checkedByAllFromFiles, countsFromRows } from "./read-coverage.js";
 
 /** @testOnly Coverage contract. */
 export { coverageFromFiles } from "./read-coverage.js";
-import { snapshotActiveJob } from "../export/foreign-run.js";
+import { reconcileProgress, snapshotActiveJob } from "../export/foreign-run.js";
 import type { RunManager } from "../run-manager/run-operations.js";
 import { listApiScans } from "./list.js";
 import {
@@ -118,9 +118,13 @@ const addedStreamsFrom = (
 const activeJobOf = (
   runManager: RunManager | undefined,
   record: ScanRecord,
-  interrupted: boolean,
-): ApiScanDetail["activeJob"] =>
-  runManager?.progress(record.id) ?? snapshotActiveJob(record, interrupted, Date.now()) ?? null;
+  { interrupted, files }: Pick<ScanDetailParts, "interrupted" | "files">,
+): ApiScanDetail["activeJob"] => {
+  const local = runManager?.progress(record.id);
+  if (local !== undefined) return local;
+  const snapshot = snapshotActiveJob(record, interrupted, Date.now());
+  return snapshot === undefined ? null : reconcileProgress(snapshot, files);
+};
 
 interface ScanDetailParts {
   readonly files: readonly HistoryFileRow[];
@@ -143,7 +147,7 @@ const detailPartsOf = (
   const rawRuns = store.scanRuns(record.id);
   const runs = runDtos(rawRuns);
   const interrupted = scanInterrupted(store, record);
-  const activeJob = activeJobOf(runManager, record, interrupted);
+  const activeJob = activeJobOf(runManager, record, { interrupted, files });
   return {
     files,
     rawRuns,
@@ -241,7 +245,7 @@ const cardFor =
     // coverage together — the list path must not re-read rows per scan.
     const files = store.consolidatedFiles(record.id);
     const interrupted = scanInterrupted(store, record);
-    const activeJob = activeJobOf(manager, record, interrupted);
+    const activeJob = activeJobOf(manager, record, { interrupted, files });
     const { coverage, outcome } = scanAssessment({
       store,
       manager,
@@ -266,6 +270,7 @@ export const uiReadStoreFrom = (store: HistoryStore): UiReadStore => ({
   getScan: (scanId) => store.getScan(scanId),
   consolidatedFindings: (scanId) => consolidatedJudgedFindings(store, scanId),
   consolidatedFiles: (scanId) => store.consolidatedFiles(scanId),
+  completedKeys: (scanId) => store.completedKeys(scanId),
   scanCounts: (scanId) => {
     const files = store.consolidatedFiles(scanId);
     return countsFromRows(consolidatedJudgedFindings(store, scanId, files), files);
