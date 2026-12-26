@@ -46,7 +46,7 @@ export const CompositionBar = ({ node }: { readonly node: FileTreeNode }): React
     <span
       role="img"
       aria-label={compositionLabel(node)}
-      className="flex h-1.5 w-14 overflow-hidden rounded-full"
+      className="flex h-1.5 w-[56px] overflow-hidden rounded-full"
     >
       {segments.map((segment) =>
         segment.count > 0 ? (

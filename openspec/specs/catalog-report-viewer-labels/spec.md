@@ -196,9 +196,15 @@ flagged and finding counts visible alongside a coverage warning.
 
 #### Scenario: No files checked
 
-- GIVEN an empty report or only error and skipped verdicts
+- GIVEN an empty report or only error verdicts
 - WHEN the recipient opens the report
 - THEN the banner says "No files checked" without a success mark.
+
+#### Scenario: Skipped work across streams
+
+- GIVEN no fully checked files and at least one skipped file
+- WHEN the recipient opens the report
+- THEN the banner says "No files fully checked" without a success mark.
 
 #### Scenario: Mixed file outcomes
 

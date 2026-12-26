@@ -25,18 +25,29 @@ const consolidatedStreams = (scan: ApiScanDetail): readonly string[] => [
   ),
 ];
 
-const outcomeOf = (scan: ApiScanDetail, primaryError?: string) => {
-  const running = scan.status === "running";
-  return resolveRunOutcome({
+const outcomeProgress = (scan: ApiScanDetail) => {
+  const job = scan.activeJob;
+  if (job !== null) {
+    return {
+      status: "running" as const,
+      coverage: job.perStream,
+      totalFiles: job.files ?? job.total,
+    };
+  }
+  return {
     status: scan.status,
     coverage: scan.coverage,
-    totalFiles: running
-      ? (scan.activeJob?.files ?? scan.activeJob?.total ?? scan.progress.total)
-      : scan.counts.files,
+    totalFiles: scan.status === "running" ? scan.progress.total : scan.counts.files,
+    ...(scan.interrupted === true ? { interrupted: true as const } : {}),
+  };
+};
+
+const outcomeOf = (scan: ApiScanDetail, primaryError?: string) => {
+  return resolveRunOutcome({
+    ...outcomeProgress(scan),
     selected: scan.request?.streams ?? scan.streams,
     ...(scan.gates === undefined ? {} : { gates: scan.gates }),
     ...(scan.stopReason === undefined ? {} : { stopReason: scan.stopReason }),
-    ...(scan.interrupted === true ? { interrupted: true as const } : {}),
     ...(primaryError === undefined ? {} : { primaryError }),
   });
 };
@@ -113,7 +124,7 @@ const ScanActions = ({
   readonly onAddStream: () => void;
   readonly onExport: () => void;
 }) => (
-  <span className="ml-auto flex gap-2">
+  <span className="ml-auto flex flex-wrap gap-2">
     {resumable && <ActionButton onClick={onResume}>Resume scan</ActionButton>}
     <ActionButton onClick={onAddStream}>Add stream</ActionButton>
     {!jobAlive && (
@@ -185,7 +196,7 @@ export const ScanHeader = ({
   const { jobAlive, resumable } = headerState(scan);
   return (
     <header className="border-b border-rule py-3 wrap-anywhere">
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
         <TitleRow scan={scan} {...(primaryError === undefined ? {} : { primaryError })} />
         <ScanActions
           resumable={resumable}

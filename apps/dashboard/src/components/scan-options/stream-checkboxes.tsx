@@ -121,7 +121,7 @@ const DetectorLabel = ({
   readonly onToggle: () => void;
 }) => (
   <label
-    className={`flex min-h-6 items-center gap-2 py-0.5 ${available ? "text-ink" : "text-ink-2"}`}
+    className={`flex min-h-6 items-center gap-2 py-1 ${available ? "text-ink" : "text-ink-2"}`}
   >
     <input
       type="checkbox"

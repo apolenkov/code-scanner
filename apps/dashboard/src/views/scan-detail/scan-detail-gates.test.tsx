@@ -161,6 +161,7 @@ it.each([true, false])(
   "follows both jobs after one Finish skipped click (preflight: %s)",
   async (preflight) => {
     const { api, oss } = await finishFirst(preflight);
+    expect(screen.getByText(`● Running — 0 of ${preflight ? "0" : "2"} settled`)).toBeDefined();
     const checked = { checked: 2, skipped: 0, errors: 0 };
     vi.mocked(api.scan).mockResolvedValue(
       makeScanDetail({

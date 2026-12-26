@@ -133,3 +133,18 @@ body {
 .skip-link:focus {
   top: 0.5rem;
 }
+
+/* Shared touch targets for the dashboard and the standalone report. */
+@media (width < 40rem) {
+  :is(button, a, input, select, textarea, summary):not(.sr-only, .skip-link) {
+    min-height: 44px;
+    min-width: 44px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  label:has(input, select) {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+}

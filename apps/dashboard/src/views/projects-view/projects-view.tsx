@@ -61,7 +61,7 @@ const ACTION_BUTTON =
   "min-h-8 rounded-[2px] border border-control px-2 py-1 text-xs text-ink hover:bg-bg";
 
 const CardActions = ({ group, busy, setUrl }: CardActionsProps) => (
-  <div className="mt-2 flex gap-2">
+  <div className="mt-2 flex flex-wrap gap-2">
     <button
       type="button"
       onClick={() => {

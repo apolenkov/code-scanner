@@ -6,7 +6,7 @@ import type { RunOutcome } from "../../model/progress/run/run-outcome.js";
  * mistaken for a finding severity. Colour is redundant: glyph + label. */
 
 const BASE =
-  "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs leading-none";
+  "inline-flex items-center gap-1 max-sm:wrap-anywhere sm:whitespace-nowrap rounded-full border px-2 py-0.5 text-xs leading-none";
 
 interface Look {
   readonly glyph: string;

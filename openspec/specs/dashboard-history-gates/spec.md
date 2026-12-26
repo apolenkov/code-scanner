@@ -291,6 +291,7 @@ gates from the shared computation: they recompute.
 
 After Finish skipped the live panel MUST follow each successive run on the same scan.
 A terminal event ends one run, not the whole chain.
+While a job is active, the header and badge MUST show Running using current job progress, even if the scan still reports completed.
 
 #### Scenario: Two skipped streams finish in sequence
 

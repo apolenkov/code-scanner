@@ -81,7 +81,7 @@ const CopyPathLineButton = ({
   <button
     type="button"
     onClick={() => void copyPathLine(finding, selectedPath, onCopied)}
-    className="mt-1 min-h-6 rounded-[2px] border border-control px-2 py-0.5 font-mono text-xs text-ink hover:bg-surface"
+    className="mt-2 min-h-6 rounded-[2px] border border-control px-2 py-0.5 font-mono text-xs text-ink hover:bg-surface"
   >
     Copy path:line
   </button>

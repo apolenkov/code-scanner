@@ -135,7 +135,7 @@ interface FilterGroupProps {
 }
 
 const FilterGroup = (props: FilterGroupProps) => (
-  <div role="group" aria-label="Tree filter" className="flex flex-wrap gap-1">
+  <div role="group" aria-label="Tree filter" className="flex flex-wrap gap-2">
     {FILTERS.map((item) => (
       <button
         key={item.value}

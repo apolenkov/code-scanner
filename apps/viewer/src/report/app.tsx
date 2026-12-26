@@ -48,7 +48,11 @@ interface SummaryLineProps {
 
 const coverageNotice = ({ files, summary, piCoverage }: SummaryLineProps["report"]): string => {
   const checked = files.filter(checkedVerdict).length;
-  if (checked === 0) return "No files checked";
+  if (checked === 0) {
+    return files.some((file) => file.verdict === "skipped")
+      ? "No files fully checked"
+      : "No files checked";
+  }
   if (checked < files.length) return `${String(checked)} of ${String(files.length)} files checked`;
   const incomplete = Object.values(summary?.coverage ?? {}).some(
     (stream) => stream.errors > 0 || stream.skipped > 0 || stream.checked === 0,
@@ -122,7 +126,7 @@ const TabBar = ({ tab, onTab }: { readonly tab: Tab; readonly onTab: (tab: Tab) 
   <div
     role="tablist"
     aria-label="Report sections"
-    className="flex gap-1 border-b border-zinc-800 px-4 py-2"
+    className="flex flex-wrap gap-2 border-b border-zinc-800 px-4 py-2"
   >
     {TABS.map((item, index) => (
       <button

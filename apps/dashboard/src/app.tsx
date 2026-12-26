@@ -93,7 +93,7 @@ const MainNav = ({ state, navigate }: MainNavProps) => {
     { href: "?view=new", view: "new", label: "New scan", narrow: true },
   ] as const;
   return (
-    <nav aria-label="Main" className="flex items-center gap-x-1 text-xs">
+    <nav aria-label="Main" className="flex flex-wrap items-center gap-2 text-xs">
       {links.map((link) => (
         <NavLink
           key={link.href}
@@ -131,16 +131,16 @@ interface HeaderProps {
 const Header = ({ api, theme, state, setUrl }: HeaderProps): React.JSX.Element => {
   const navigate = navigationFor(setUrl);
   return (
-    <header className="flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 border-b border-rule py-1 sm:gap-x-5">
+    <header className="flex min-h-12 flex-wrap items-center gap-2 border-b border-rule py-1 sm:gap-x-5">
       <a
         href="/"
-        className="whitespace-nowrap font-mono text-sm text-ink"
+        className="inline-flex items-center whitespace-nowrap font-mono text-sm text-ink"
         onClick={navigate({ view: "history", scan: null }, "push")}
       >
         code-scanner
       </a>
       <MainNav state={state} navigate={navigate} />
-      <span className="ml-auto inline-flex items-center gap-1">
+      <span className="ml-auto inline-flex flex-wrap items-center gap-2">
         <SlotChip api={api} openScan={(scanId) => navigate({ scan: scanId }, "push")} />
         <ThemeCycle theme={theme} />
       </span>

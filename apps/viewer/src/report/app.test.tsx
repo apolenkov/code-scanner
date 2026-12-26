@@ -522,7 +522,7 @@ const skipped = {
 describe("report coverage in the banner", () => {
   it.each([
     { files: [failed], label: "No files checked" },
-    { files: [skipped], label: "No files checked" },
+    { files: [skipped], label: "No files fully checked" },
     { files: [], label: "No files checked" },
     { files: [clean, failed, skipped], label: "1 of 3 files checked" },
   ])("warns when coverage is incomplete: $label", ({ files, label }) => {
