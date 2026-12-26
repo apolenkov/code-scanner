@@ -180,3 +180,15 @@ it.each([true, false])(
     vi.restoreAllMocks();
   },
 );
+
+it("refreshes a live retry even without local job progress", async () => {
+  const pi = { state: "retrying", errors: 0, pendingFiles: 3, activeRetry: true } as const;
+  const api = makeApi({ ...gatedScan(), gates: { pi } });
+  renderDetail(api);
+  expect(await screen.findByText("● Running — pi: 3 files remaining")).toBeDefined();
+  vi.mocked(api.scan).mockResolvedValue(gatedScan());
+  expect(
+    await screen.findByText(/pi skipped \(3 files waiting\)/, {}, { timeout: 4000 }),
+  ).toBeDefined();
+  vi.restoreAllMocks();
+});

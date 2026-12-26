@@ -211,6 +211,8 @@ it(
     await waitFor("first file checked", () =>
       store.files(id).some((file) => file.streams.get("agw") === "checked"),
     );
+    const live = (await (await get(port, `/api/scans/${id}`)).json()) as ApiScanDetail;
+    expect(live.gates?.agw).toMatchObject({ activeRetry: true, pendingFiles: 1 });
     await manager.stop(id);
     await waitFor("stopped", () => store.scanRuns(id).at(-1)?.status === "stopped-manual");
     const detail = (await (await get(port, `/api/scans/${id}`)).json()) as ApiScanDetail;
@@ -299,6 +301,7 @@ it.each([{ detectorId: "oss", ossTools: ["gitleaks"] }, { detectorId: "oss" }] a
     const detail = async () =>
       (await (await get(port, `/api/scans/${id}`)).json()) as ApiScanDetail;
     expect((await detail()).gates?.oss?.state).toBe("awaiting-finish");
+    expect((await detail()).gates?.oss?.pendingTool).toBe("gitleaks");
     expect(readPortablePayload(dbPath, id).summary.exitReason).toBe("aborted");
     await manager.finishSkipped(id);
     await waitFor("tool finished", () => store.scanRuns(id).at(-1)?.status === "completed");
@@ -415,6 +418,7 @@ it.each([false, true])(
     expect(gitleaks()).toHaveLength(0);
     const beforeFinish = retry.calls.length;
     expect((await detail()).gates?.oss?.state).toBe("awaiting-finish");
+    expect((await detail()).gates?.oss?.pendingTool).toBe("gitleaks");
     expect((await finish()).status).toBe(202);
     await waitFor("gitleaks done", () => store.scanRuns(id).at(-1)?.status !== "running");
     expect(store.scanRuns(id).at(-1)).toMatchObject({
@@ -424,6 +428,28 @@ it.each([false, true])(
     expect(gitleaks()).toHaveLength(1);
     expect(retry.calls.slice(beforeFinish).toSorted()).toEqual(["a.ts", "b.ts"]);
     expect((await detail()).gates?.oss?.state).toBe("ok");
+  },
+  SCAN_TIMEOUT_MS,
+);
+
+it(
+  "explains a missing repository without disclosing its path",
+  async () => {
+    const slowA = holdControl();
+    const slowB = holdControl();
+    holdEveryFileWithFailure(slowA);
+    holdEveryFileWithFailure(slowB);
+    const { repo, store, port, manager } = await harness({ agw: slowA, oss: slowB });
+    const { id } = await manager.start({ targetDir: repo, streams: ["agw", "oss"] });
+    await skipBothHeldStreams({ port, id, slowA, slowB });
+    await waitForTerminal(store, id);
+    rmSync(repo, { recursive: true });
+    const result = await post(port, `/api/scans/${id}/finish-skipped`, {});
+    expect(result.status).toBe(422);
+    const body = await result.text();
+    expect(body).toContain("not-a-repo");
+    expect(body).toContain("Repository folder is missing");
+    expect(body).not.toContain(repo);
   },
   SCAN_TIMEOUT_MS,
 );

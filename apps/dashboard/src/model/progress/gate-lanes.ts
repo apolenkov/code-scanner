@@ -125,6 +125,16 @@ export const canSkipStream = ({
   hasPendingGateWork(gate) &&
   (gate.state === STATE.running || stalled);
 
+export const activeRetry = (
+  gates: Readonly<Record<string, GateDto>> | undefined,
+): readonly [string, GateDto] | undefined =>
+  Object.entries(gates ?? {}).find(([, gate]) => gate.activeRetry === true);
+
+export const waitingNames = (
+  waiting: readonly string[],
+  gates: Readonly<Record<string, GateDto>>,
+): string => waiting.map((stream) => gates[stream]?.pendingTool ?? stream).join(", ");
+
 /** Scan-level finish button, or undefined when nothing waits for it. */
 export const finishSkippedLabel = (
   gates: Readonly<Record<string, GateDto>>,
@@ -136,5 +146,6 @@ export const finishSkippedLabel = (
     return undefined;
   }
   const files = waiting.reduce((sum, stream) => sum + (gates[stream]?.pendingFiles ?? 0), 0);
-  return `Finish skipped (${waiting.join(", ")}: ${pluralize(files, "file")})`;
+  const count = files > 0 ? `: ${pluralize(files, "file")}` : "";
+  return `Finish skipped (${waitingNames(waiting, gates)}${count})`;
 };

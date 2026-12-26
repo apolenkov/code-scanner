@@ -3,7 +3,7 @@
 
 import type { GateDto } from "../types.js";
 import { ensure } from "./api-context-guards.js";
-import { isNumber, isRecord, isString, opt } from "./api-predicates.js";
+import { isBoolean, isNumber, isRecord, isString, opt } from "./api-predicates.js";
 import type { SkipAck } from "./dashboard-api.js";
 
 /** Server-computed lane states (ADR 0017): `stalled` stays client-side,
@@ -25,6 +25,8 @@ const isGateDto = (value: unknown): value is GateDto =>
   isGateState(value.state) &&
   isNumber(value.errors) &&
   isNumber(value.pendingFiles) &&
+  opt(value.pendingTool, isString) &&
+  opt(value.activeRetry, isBoolean) &&
   opt(value.attempt, isNumber) &&
   opt(value.maxAttempts, isNumber) &&
   opt(value.lastError, isString);

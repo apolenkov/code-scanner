@@ -32,6 +32,7 @@ export interface ToolLane {
 }
 
 export interface ToolsSummary {
+  readonly perStream: ApiScanDetail["coverage"];
   readonly lanes: readonly ToolLane[];
   readonly settled: number;
   readonly total: number;
@@ -200,9 +201,25 @@ const isProblemLane = (lane: ToolLane): boolean =>
   lane.status === STOPPED_SHORT ||
   lane.status === DONE_WITH_ERRORS;
 
+/** Old skip rows may still be present while the retry owns those files.
+ * Remove only the overlap, preserving ordinary detector skips and errors. */
+const settledCoverage = (input: ToolsInput, total: number): ApiScanDetail["coverage"] => {
+  if (input.gates === undefined) return input.perStream;
+  return Object.fromEntries(
+    Object.entries(input.perStream).map(([stream, counts]) => {
+      const gate = input.gates?.[stream];
+      if (gate === undefined || counts.skipped === 0) return [stream, counts];
+      const pending = Math.max(0, gate.pendingFiles - gate.errors);
+      const room = Math.max(0, total - pending - counts.checked - counts.errors);
+      return [stream, { ...counts, skipped: Math.min(room, counts.skipped) }];
+    }),
+  );
+};
+
 /** Lanes plus the overall settled counters for the Tools panel. */
-export const summarizeTools = (input: ToolsInput): ToolsSummary => {
-  const total = laneTotal(input);
+export const summarizeTools = (source: ToolsInput): ToolsSummary => {
+  const total = laneTotal(source);
+  const input = { ...source, perStream: settledCoverage(source, total) };
   const names = orderGateStreams(input.perStream, input.selected);
   const stalled = new Set(
     stalledStreams({
@@ -217,6 +234,7 @@ export const summarizeTools = (input: ToolsInput): ToolsSummary => {
   const byStream = new Map(lanes.map((lane) => [lane.stream, lane]));
   return {
     lanes,
+    perStream: input.perStream,
     settled: settledOverall(input.perStream, total),
     total,
     checkedByAll: input.checkedByAll,

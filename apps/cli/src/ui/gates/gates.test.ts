@@ -341,6 +341,7 @@ it("keeps an unfinished OSS tool visible across another tool's success", () => {
     { ...runningStreamRun(), streamKey: "oss:fio", status: "completed" },
   ];
   expect(computeGates(input({ files, runs })).oss?.state).toBe("awaiting-finish");
+  expect(computeGates(input({ files, runs })).oss?.pendingTool).toBe("gitleaks");
   runs.push({ ...runningStreamRun(), streamKey: "oss:gitleaks", status: "completed" });
   expect(computeGates(input({ files, runs })).oss?.state).toBe("ok");
 });
@@ -450,4 +451,11 @@ it.each(selections)("tracks skipped %s across additions, stops and retries", (or
   } finally {
     store.close();
   }
+});
+
+it("distinguishes an active stream from a stale retry", () => {
+  const files = [row("a.ts", { pi: "skipped" })];
+  const runs = [runningStreamRun()];
+  expect(computeGates(input({ files, runs, live: true })).pi?.activeRetry).toBe(true);
+  expect(computeGates(input({ files, runs, live: false })).pi?.activeRetry).toBeUndefined();
 });

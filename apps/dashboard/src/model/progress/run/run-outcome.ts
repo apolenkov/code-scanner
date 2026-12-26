@@ -1,5 +1,6 @@
 import type { GateDto, ScanStatus, StreamCoverage } from "../../../api/types.js";
 import { pluralize } from "../../format.js";
+import { activeRetry, waitingNames } from "../gate-lanes.js";
 import { settledOverall } from "./run-progress.js";
 
 /** Honest scan outcome from the scan status plus per-stream counters.
@@ -142,7 +143,8 @@ const skippedGateReason = (
   }
   const files = waiting.reduce((sum, stream) => sum + (gates[stream]?.pendingFiles ?? 0), 0);
   const noun = files === 1 ? "file" : "files";
-  return `${waiting.join(", ")} skipped (${String(files)} ${noun} waiting)`;
+  const count = files > 0 ? ` (${String(files)} ${noun} waiting)` : "";
+  return `${waitingNames(waiting, gates)} skipped${count}`;
 };
 
 /** Clean skipped scan: no tool errored, a gate lane still waits. */
@@ -209,7 +211,7 @@ const completedOutcome = (input: RunOutcomeInput, checked: number, errors: numbe
 
 const STOPPED_DEADLINE = "stopped-deadline" as const;
 
-const stoppedOutcome = (input: RunOutcomeInput): RunOutcome => {
+const progressCounts = (input: RunOutcomeInput) => {
   const waiting = Math.max(
     0,
     ...Object.values(input.gates ?? {}).map((gate) => Math.max(0, gate.pendingFiles - gate.errors)),
@@ -218,6 +220,11 @@ const stoppedOutcome = (input: RunOutcomeInput): RunOutcome => {
     settledOverall(input.coverage, input.totalFiles),
     Math.max(0, input.totalFiles - waiting),
   );
+  return { waiting, settled };
+};
+
+const stoppedOutcome = (input: RunOutcomeInput): RunOutcome => {
+  const { waiting, settled } = progressCounts(input);
   const remaining = waiting > 0 ? ` · ${String(waiting)} unchecked` : "";
   const prefix =
     input.stopReason === "deadline" || input.status === STOPPED_DEADLINE
@@ -240,12 +247,17 @@ const interruptedOutcome = (): RunOutcome => ({
 });
 
 const runningOutcome = (input: RunOutcomeInput): RunOutcome => {
-  const settled = settledOverall(input.coverage, input.totalFiles);
+  const { settled } = progressCounts(input);
+  const retry = activeRetry(input.gates);
+  const detail =
+    retry === undefined
+      ? `${String(settled)} of ${String(input.totalFiles)} settled`
+      : `${retry[0]}: ${pluralize(retry[1].pendingFiles, "file")} remaining`;
   return {
     kind: "running",
     glyph: "●",
     label: "Running",
-    headline: `● Running — ${String(settled)} of ${String(input.totalFiles)} settled`,
+    headline: `● Running — ${detail}`,
   };
 };
 
@@ -259,7 +271,7 @@ const crashedOutcome = (): RunOutcome => ({
 /** One honest outcome for the scan header, the Tools panel and the
  * detail badge, project cards and history rows with coverage. */
 export const resolveRunOutcome = (input: RunOutcomeInput): RunOutcome => {
-  if (input.status === "running") {
+  if (input.status === "running" || activeRetry(input.gates) !== undefined) {
     return input.interrupted === true ? interruptedOutcome() : runningOutcome(input);
   }
   if (input.status === "failed") {

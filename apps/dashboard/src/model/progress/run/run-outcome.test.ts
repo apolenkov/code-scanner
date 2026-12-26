@@ -252,3 +252,30 @@ it("uses singular nouns for a single tool and file", () => {
     }).headline,
   ).toBe("✓ Completed — 1 tool checked 1 file");
 });
+
+it("names a pending tool without counting settled files", () => {
+  const gates = {
+    oss: { state: "awaiting-finish", pendingTool: "gitleaks", pendingFiles: 0, errors: 0 },
+  } as const;
+  expect(
+    resolveRunOutcome({ status: "completed", coverage: {}, totalFiles: 1, gates }).headline,
+  ).toBe("⊘ Completed — gitleaks skipped");
+});
+
+it("reports live retry work even when the original scan completed", () => {
+  const gates = {
+    pi: { state: "retrying", activeRetry: true, pendingFiles: 45, errors: 0 },
+  } as const;
+  const coverage = { pi: { checked: 15, skipped: 0, errors: 0 } };
+  expect(resolveRunOutcome({ status: "completed", coverage, totalFiles: 60, gates }).headline).toBe(
+    "● Running — pi: 45 files remaining",
+  );
+});
+
+it("does not count waiting skipped files as settled while running", () => {
+  const gates = { pi: { state: "skipped", pendingFiles: 60, errors: 0 } } as const;
+  const coverage = { pi: { checked: 0, skipped: 60, errors: 0 } };
+  expect(resolveRunOutcome({ status: "running", coverage, totalFiles: 60, gates }).headline).toBe(
+    "● Running — 0 of 60 settled",
+  );
+});

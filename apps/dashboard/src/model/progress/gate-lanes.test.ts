@@ -168,3 +168,13 @@ it("labels pending work on a stopped scan without implying a live retry", () => 
     gateLaneOf("oss", gate({ state: "retrying", pendingFiles: 44 }), "stopped-manual").word,
   ).toBe("stopped");
 });
+
+it("names just the unfinished OSS tool", () => {
+  const oss = {
+    state: "awaiting-finish",
+    pendingTool: "gitleaks",
+    pendingFiles: 0,
+    errors: 0,
+  } as const;
+  expect(finishSkippedLabel({ oss })).toBe("Finish skipped (gitleaks)");
+});

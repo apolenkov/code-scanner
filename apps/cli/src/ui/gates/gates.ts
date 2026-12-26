@@ -9,12 +9,20 @@ import type { HistoryFileRow, HistoryScanStatus, ScanRunRecord } from "@codescan
 
 import { statusForCoverage } from "../read/read-coverage.js";
 import type { RunManager } from "../run-manager/run-operations.js";
-import { eligibleSkip, neverRead, stoppedStreams, waitingStreams } from "./stopped-streams.js";
+import {
+  eligibleSkip,
+  neverRead,
+  pendingOssTool,
+  retryRunActive,
+  stoppedStreams,
+  waitingStreams,
+} from "./stopped-streams.js";
 
 export type { GateDto };
 
 /** Lane input shape. */
 export interface GatesInput {
+  readonly ossTools?: readonly string[] | undefined;
   readonly files: readonly HistoryFileRow[];
   /** All ever-enabled streams (scans.streams_json only grows). */
   readonly streams: readonly DetectorId[];
@@ -102,14 +110,6 @@ const pendingFor = ({ files, stream, skipped, manifestTotal }: PendingForInput):
   return tails + Math.max(0, total - files.length);
 };
 
-const retryRunActive = (runs: readonly ScanRunRecord[], stream: string): boolean =>
-  runs.some(
-    (run) =>
-      run.kind === "stream" &&
-      run.status === "running" &&
-      (run.streamKey === stream || (stream === "oss" && run.streamKey?.startsWith("oss") === true)),
-  );
-
 interface GateStateArgs {
   readonly skipped: boolean;
   readonly runningScan: boolean;
@@ -184,6 +184,15 @@ interface GateForInput {
   readonly pendingStreams: readonly string[];
 }
 
+const retryDetails = (input: GatesInput, stream: string, pending: number) => {
+  const latest = input.runs.slice(-1);
+  if (input.live && retryRunActive(latest, stream)) return { activeRetry: true };
+  if (stream !== "oss" || pending > 0) return {};
+  const original = input.skipped.includes(stream) ? input.ossTools : undefined;
+  const tool = pendingOssTool(input.runs, input.live, original);
+  return tool === undefined ? {} : { pendingTool: tool };
+};
+
 const gateFor = (args: GateForInput): GateDto => {
   const { input, stream, runningScan, liveRetry, pendingStreams } = args;
   const { errors, retryable, lastError } = tallyFor(input.files, stream);
@@ -204,6 +213,7 @@ const gateFor = (args: GateForInput): GateDto => {
     }),
     errors,
     pendingFiles,
+    ...retryDetails(input, stream, pendingFiles),
     ...gateAttempt({
       stream,
       errors: retryable,
@@ -251,6 +261,7 @@ interface GatesStore {
 type GatesManager = Pick<RunManager, "progress" | "retryAttempts" | "retryMaxAttempts">;
 
 interface GatesRecord {
+  readonly request?: { readonly ossTools?: readonly string[] } | undefined;
   readonly id: string;
   readonly streams: readonly DetectorId[];
   readonly status: HistoryScanStatus;
@@ -281,6 +292,7 @@ export const gatesForScan = ({
     streams: record.streams,
     runs: preloaded?.runs ?? store.scanRuns(record.id),
     status: record.status,
+    ossTools: record.request?.ossTools,
     skipped: record.streamState?.skipped ?? [],
     live: live !== undefined || store.lockState?.(record.id)?.live === true,
     ...(manager?.retryMaxAttempts === undefined ? {} : { maxAttempts: manager.retryMaxAttempts }),

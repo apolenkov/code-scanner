@@ -9,6 +9,8 @@ import type { ScanRecord } from "@codescan/history";
 import type { CentralRun } from "../../central/history.js";
 import type { ResolvedInput } from "../../scan-command/scan-input.js";
 import type { AddStreamRequest } from "../contract/dto.js";
+import { fsCode } from "../fs/fs-path.js";
+import { UiApiError } from "../requests/api.js";
 import { checkDrift } from "../resume/drift.js";
 import { readTrackedManifestForScan } from "../resume/resume.js";
 import type { AddStreamDeps, PreparedAddStream } from "../run-manager/run-operations.js";
@@ -64,7 +66,12 @@ const resolveAddTarget = async ({
   readonly targetDir: string;
 }> => {
   const input = await resolveAddInput(dependencies, scan, savedRequest);
-  return { input, targetDir: await realpath(input.targetDir) };
+  try {
+    return { input, targetDir: await realpath(input.targetDir) };
+  } catch (error) {
+    if (fsCode(error) !== "ENOENT" && fsCode(error) !== "ENOTDIR") throw error;
+    throw new UiApiError("not-a-repo", "Repository folder is missing. Restore it before retrying");
+  }
 };
 
 interface RequireAddScanInput {

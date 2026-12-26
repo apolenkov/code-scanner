@@ -331,3 +331,12 @@ The server SHALL clear a skip only in the transaction opening its run. Failed or
 
 - **WHEN** fio finishes after gitleaks stopped
 - **THEN** the OSS gate still offers completion of gitleaks
+
+### Requirement: Explain remaining work
+
+The dashboard SHALL name an unfinished OSS tool without a zero count, identify the current live stream and remaining files during a retry, and exclude waiting skipped files from running progress. A missing target folder SHALL return 422 not-a-repo without the saved path.
+
+#### Scenario: A retry runs under a completed scan
+
+- **WHEN** Pi still has 45 files pending on its live retry
+- **THEN** the header shows Pi running with 45 files remaining until the next snapshot

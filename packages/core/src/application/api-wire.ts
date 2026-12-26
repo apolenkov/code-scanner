@@ -69,6 +69,8 @@ export interface GateDto {
   readonly state: "running" | "ok" | "errors" | "skipped" | "awaiting-finish" | "retrying";
   readonly errors: number;
   readonly pendingFiles: number;
+  readonly pendingTool?: string;
+  readonly activeRetry?: boolean;
   readonly attempt?: number;
   readonly maxAttempts?: number;
   readonly lastError?: string;

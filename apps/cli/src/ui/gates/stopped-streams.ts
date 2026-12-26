@@ -1,5 +1,5 @@
 import type { OssTool } from "@codescan/core";
-import { OSS_TOOLS, sha256Hex } from "@codescan/core";
+import { isOssTool, OSS_TOOLS, sha256Hex } from "@codescan/core";
 import type { HistoryFileRow, HistoryScanStatus, ScanRunRecord } from "@codescan/history";
 
 const EMPTY_FILE = sha256Hex("");
@@ -77,3 +77,23 @@ export const waitingStreams = ({
           files.some((row) => row.streams.get(stream) === "skipped" && eligibleSkip(row, stream))),
   ),
 ];
+
+export const retryRunActive = (runs: readonly ScanRunRecord[], stream: string): boolean =>
+  runs.some(
+    (run) =>
+      run.kind === "stream" &&
+      run.status === "running" &&
+      (run.streamKey === stream || (stream === "oss" && run.streamKey?.startsWith("oss") === true)),
+  );
+
+/** A skipped original selection has no separate stream run until its first retry. */
+export const pendingOssTool = (
+  runs: readonly ScanRunRecord[],
+  live: boolean,
+  original: readonly string[] | undefined,
+): OssTool | undefined => {
+  const unfinishedSelection = unfinishedTools(runs, live);
+  const selection = unfinishedSelection.length > 0 ? unfinishedSelection : original;
+  const tool = selection?.[0];
+  return selection?.length === 1 && tool !== undefined && isOssTool(tool) ? tool : undefined;
+};

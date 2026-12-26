@@ -99,7 +99,7 @@ export const PanelBody = (props: PanelBodyProps): React.JSX.Element => {
     <>
       <SummaryRow
         counts={scan.counts}
-        perStream={derived.perStream}
+        perStream={summary.perStream}
         done={summary.settled}
         total={summary.total}
         stopping={stopping}

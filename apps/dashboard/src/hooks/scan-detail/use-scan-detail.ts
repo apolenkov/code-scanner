@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DashboardApi } from "../../api/contract/dashboard-api.js";
 import type { ApiScanDetail, StreamOption, StreamOptions } from "../../api/types.js";
 import { toViewerFileVerdicts } from "../../model/files/file-adapter.js";
+import { activeRetry } from "../../model/progress/gate-lanes.js";
 import { findMissingStreams } from "../../model/scan/stream-options.js";
 import type { UrlState } from "../../model/url-state.js";
 import type { CatalogData, CatalogFiles } from "../catalog/use-catalog-resource.js";
@@ -26,8 +27,11 @@ const toError = (value: unknown): Error =>
 const JOB_REFRESH_MS = 2000;
 
 // A fresh snapshot schedules another poll after a transient failure.
+const needsRefresh = (scan: ApiScanDetail): boolean =>
+  scan.activeJob !== null || activeRetry(scan.gates) !== undefined;
+
 const recoverJob = (scan: ApiScanDetail): ApiScanDetail | undefined =>
-  scan.activeJob === null ? undefined : { ...scan };
+  needsRefresh(scan) ? { ...scan } : undefined;
 
 const useScanResource = (api: DashboardApi, scanId: string) => {
   const resource = useResource(
@@ -36,7 +40,7 @@ const useScanResource = (api: DashboardApi, scanId: string) => {
   );
   const { data, reload } = resource;
   useEffect(() => {
-    if (data === undefined || data.activeJob === null) return;
+    if (data === undefined || !needsRefresh(data)) return;
     const timer = setTimeout(reload, JOB_REFRESH_MS);
     return () => {
       clearTimeout(timer);
