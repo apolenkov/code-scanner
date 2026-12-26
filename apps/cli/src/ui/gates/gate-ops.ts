@@ -16,6 +16,7 @@ import { hasStreamTails } from "../resume/resume.js";
 import type { RunManager } from "../run-manager/run-operations.js";
 import type { LocalJob } from "../run-manager/run-operations.js";
 import { uiRunError } from "../run-manager/run-operations.js";
+import { waitingStreams } from "./stopped-streams.js";
 
 interface GateOps {
   readonly retryOne: (
@@ -126,7 +127,12 @@ export const createFinishSkipped =
   (deps: GateOpsDeps): RunManager["finishSkipped"] =>
   async (scanId) => {
     const record = requireScan(deps.store, scanId);
-    const skipped = record.streamState?.skipped ?? [];
+    const skipped = waitingStreams({
+      skipped: record.streamState?.skipped ?? [],
+      streams: record.streams,
+      runs: deps.store.scanRuns(scanId),
+      files: deps.store.files(scanId),
+    });
     const first = firstSkipped(skipped);
     const rest = skipped.slice(1);
     if (deps.jobs.has(scanId)) {

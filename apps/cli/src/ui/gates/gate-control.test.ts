@@ -2,10 +2,15 @@ import { rmSync } from "node:fs";
 
 import type { DetectorId } from "@codescan/core";
 import type * as codescanDetectors from "@codescan/detectors";
+import type { HistoryFileRow } from "@codescan/history";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { forEachSequential } from "../../test-utils/scan/async-fixture.js";
+import { setField } from "../../test-utils/scan/mutable-fixture.js";
+import type { ApiScanDetail } from "../contract/dto.js";
+import { readPortablePayload } from "../export/export-payload.js";
 import {
+  get,
   handles,
   harness,
   holdControl,
@@ -181,6 +186,65 @@ it(
       headers: { "x-codescan-token": TOKEN },
     });
     await expectLiveGateProgress({ progress, slow, store, id });
+  },
+  SCAN_TIMEOUT_MS,
+);
+
+const bothChecked = ({ streams }: HistoryFileRow): boolean =>
+  streams.get("agw") === "checked" && streams.get("oss") === "checked";
+
+it(
+  "finishes a stopped retry after the other tool, preserving checked files",
+  async () => {
+    const controls = { agw: holdControl(), oss: holdControl() };
+    holdEveryFileWithFailure(controls.agw);
+    holdEveryFileWithFailure(controls.oss);
+    const { dbPath, repo, port, store, manager } = await harness(controls);
+    const { id } = await manager.start({ targetDir: repo, streams: ["agw", "oss"] });
+    await skipBothHeldStreams({ port, id, slowA: controls.agw, slowB: controls.oss });
+    await waitForTerminal(store, id);
+    const retry = holdControl();
+    retry.holdPaths.add("b.ts");
+    setField(controls, "agw", retry);
+    await manager.finishSkipped(id);
+    await waitFor("first file checked", () =>
+      store.files(id).some((file) => file.streams.get("agw") === "checked"),
+    );
+    await manager.stop(id);
+    await waitFor("stopped", () => store.scanRuns(id).at(-1)?.status === "stopped-manual");
+    const detail = (await (await get(port, `/api/scans/${id}`)).json()) as ApiScanDetail;
+    expect(detail.gates?.agw).toMatchObject({ state: "awaiting-finish", pendingFiles: 1 });
+    expect(detail.coverage.agw).toMatchObject({ checked: 1, skipped: 0 });
+    expect(readPortablePayload(dbPath, id).summary.exitReason).toBe("aborted");
+    retry.release();
+    await manager.finishSkipped(id);
+    await waitFor("both finished", () => store.files(id).every(bothChecked));
+    expect(retry.calls.filter((path) => path === "a.ts")).toHaveLength(1);
+  },
+  SCAN_TIMEOUT_MS,
+);
+
+it(
+  "keeps an ordinary stop resumable with only checked files settled",
+  async () => {
+    const agw = holdControl();
+    agw.holdPaths.add("b.ts");
+    const { repo, port, store, manager } = await harness({ agw });
+    const request = { targetDir: repo, streams: ["agw"] as DetectorId[] };
+    const { id } = await manager.start(request);
+    await waitFor("one checked", () =>
+      store.files(id).some((b) => b.streams.get("agw") === "checked"),
+    );
+    await manager.stop(id);
+    await waitForTerminal(store, id);
+    const detail = (await (await get(port, `/api/scans/${id}`)).json()) as ApiScanDetail;
+    expect(detail.status).toBe("stopped-manual");
+    expect(detail.gates?.agw?.pendingFiles).toBe(1);
+    expect(detail.coverage.agw).toMatchObject({ checked: 1, skipped: 0 });
+    agw.release();
+    await manager.start({ ...request, resumeFrom: id });
+    await waitForTerminal(store, id);
+    expect(store.files(id).map((file) => file.streams.get("agw"))).toEqual(["checked", "checked"]);
   },
   SCAN_TIMEOUT_MS,
 );

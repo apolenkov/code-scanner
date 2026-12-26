@@ -70,11 +70,13 @@ const detailOf = (stream: string, gate: GateDto): string | undefined => {
 
 export const gateLaneOf = (stream: string, gate: GateDto, status: ScanStatus): GateLane => {
   const detail = detailOf(stream, gate);
+  const stopped =
+    gate.state === STATE.retrying && status.startsWith("stopped-") && gate.attempt === undefined;
   return {
     stream,
     state: gate.state,
-    glyph: GATE_GLYPHS[gate.state],
-    word: wordOf(gate),
+    glyph: stopped ? "■" : GATE_GLYPHS[gate.state],
+    word: stopped ? "stopped" : wordOf(gate),
     pendingFiles: gate.pendingFiles,
     errors: gate.errors,
     ...(detail === undefined ? {} : { detail }),

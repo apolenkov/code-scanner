@@ -6,6 +6,7 @@
 import type { ScanRecord } from "@codescan/history";
 
 import type { AddStreamRequest } from "../contract/dto.js";
+import { waitingStreams } from "../gates/stopped-streams.js";
 import { coveredByScan, hasStreamTails } from "../resume/resume.js";
 import { assertNoRemovedFeatures } from "../resume/resume-fingerprint.js";
 import type { UiRunManagerOptions } from "../run-manager/run-operations.js";
@@ -98,7 +99,12 @@ const assertRetryStream = ({
   if (!coveredByScan({ scan, runs, detectorId: request.detectorId })) {
     throw uiRunError(INVALID_REQUEST, "the selected stream is not part of this scan");
   }
-  const skipped = scan.streamState?.skipped.includes(request.detectorId) ?? false;
+  const skipped = waitingStreams({
+    skipped: scan.streamState?.skipped ?? [],
+    streams: [request.detectorId],
+    runs,
+    files: store.files(scanId),
+  }).includes(request.detectorId);
   if (!skipped && !hasStreamTails(store, scanId, request.detectorId)) {
     throw uiRunError(INVALID_REQUEST, "the selected stream has no unfinished groups to retry");
   }

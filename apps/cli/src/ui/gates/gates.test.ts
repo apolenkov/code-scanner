@@ -2,6 +2,7 @@
 // live job fold into one lane per stream.
 
 import type { DetectorId } from "@codescan/core";
+import { sha256Hex } from "@codescan/core";
 import type { HistoryFileRow, ScanRecord } from "@codescan/history";
 import { expect, it } from "vitest";
 
@@ -270,4 +271,43 @@ it("rejects retry of a routine skipped binary with invalid-request", () => {
       mode: "retry",
     });
   }).toThrow(expect.objectContaining({ code: "invalid-request" }));
+});
+
+it("keeps a stopped stream waiting after another stream finishes", () => {
+  const files = [
+    row("a", { pi: "checked" }),
+    row("b", { pi: "skipped" }),
+    { ...row("c", { pi: "skipped" }), skipReason: "binary" as const },
+    { ...row("d", { pi: "skipped" }), piReason: "pi-file-cap" as const },
+  ];
+  const runs: GatesRun[] = [
+    { ...runningStreamRun(), status: "stopped-manual" },
+    { ...runningStreamRun(), streamKey: "agw", status: "completed" },
+  ];
+  expect(computeGates(input({ files, runs })).pi).toMatchObject({
+    state: "awaiting-finish",
+    pendingFiles: 1,
+  });
+  runs.push({ ...runningStreamRun(), status: "completed" });
+  expect(computeGates(input({ files, runs })).pi?.state).toBe("ok");
+});
+
+it("counts only unfinished work on ordinary stop", () => {
+  const files = [
+    row("a", { oss: "skipped" }),
+    { ...row("b", { oss: "skipped" }), skipReason: "size" as const },
+  ];
+  expect(computeGates(input({ files, status: "stopped-manual" })).oss?.pendingFiles).toBe(1);
+});
+
+it("leaves empty files settled when the gateway stops", () => {
+  const files = [{ ...row("empty", { agw: "skipped" }), sha256: sha256Hex("") }];
+  expect(
+    computeGates(input({ files, streams: ["agw"], status: "stopped-deadline" })).agw?.pendingFiles,
+  ).toBe(0);
+});
+
+it("does not offer finish for an unread file after a stopped retry", () => {
+  const runs = [{ ...runningStreamRun(), streamKey: "oss", status: "stopped-manual" as const }];
+  expect(computeGates(input({ files: [unreadFile()], runs })).oss?.state).toBe("errors");
 });

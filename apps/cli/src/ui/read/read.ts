@@ -23,6 +23,7 @@ import type {
 } from "../contract/dto.js";
 import { isOssStreamKey } from "../contract/dto.js";
 import { gatesForScan } from "../gates/gates.js";
+import { stoppedStreams } from "../gates/stopped-streams.js";
 import type { FilesQuery, FindingsQuery } from "../requests/api.js";
 import { checkedByAllFromFiles, countsFromRows, coverageFromFiles } from "./read-coverage.js";
 
@@ -115,8 +116,9 @@ const addedStreamsFrom = (
 const coverageForRecord = (
   record: ScanRecord,
   files: readonly HistoryFileRow[],
+  runs: readonly ScanRunRecord[],
 ): Readonly<Record<string, ApiStreamCoverage>> => {
-  const coverage = coverageFromFiles(files);
+  const coverage = coverageFromFiles(files, stoppedStreams(record, runs));
   return Object.assign(
     Object.create(null) as Record<string, ApiStreamCoverage>,
     Object.fromEntries(
@@ -178,7 +180,7 @@ export const buildScanDetail = (
   return {
     ...cacheWarningFromSummary(record.summary),
     ...toApiScanSummary(record, parts.counts, { interrupted: parts.interrupted }),
-    coverage: coverageForRecord(record, parts.files),
+    coverage: coverageForRecord(record, parts.files, parts.rawRuns),
     checkedByAll,
     usage: usageFromSummary(record.summary),
     ...piEvidenceFromSummary(record.summary),
@@ -269,7 +271,7 @@ export const uiReadStoreFrom = (store: HistoryStore): UiReadStore => ({
     const files = store.consolidatedFiles(record.id);
     return {
       counts: countsFromRows(consolidatedJudgedFindings(store, record.id, files), files),
-      coverage: coverageForRecord(record, files),
+      coverage: coverageForRecord(record, files, store.scanRuns(record.id)),
     };
   },
   scanRuns: (scanId) => store.scanRuns(scanId),

@@ -7,8 +7,9 @@
 import type { DetectorId, GateDto } from "@codescan/core";
 import type { HistoryFileRow, HistoryScanStatus, ScanRunRecord } from "@codescan/history";
 
-import { neverRead, statusForCoverage } from "../read/read-coverage.js";
+import { statusForCoverage } from "../read/read-coverage.js";
 import type { RunManager } from "../run-manager/run-operations.js";
+import { eligibleSkip, neverRead, stoppedStreams, waitingStreams } from "./stopped-streams.js";
 
 export type { GateDto };
 
@@ -84,7 +85,7 @@ const isTailRow = (row: HistoryFileRow, stream: string, skipped: readonly string
   const status = row.streams.get(stream);
   if (status === undefined) return true;
   if (status === "error") return true;
-  if (status === "skipped") return skipped.includes(stream);
+  if (status === "skipped") return skipped.includes(stream) && eligibleSkip(row, stream);
   return false;
 };
 
@@ -180,14 +181,16 @@ interface GateForInput {
   readonly stream: string;
   readonly runningScan: boolean;
   readonly liveRetry: boolean;
+  readonly pendingStreams: readonly string[];
 }
 
-const gateFor = ({ input, stream, runningScan, liveRetry }: GateForInput): GateDto => {
+const gateFor = (args: GateForInput): GateDto => {
+  const { input, stream, runningScan, liveRetry, pendingStreams } = args;
   const { errors, retryable, lastError } = tallyFor(input.files, stream);
   const pendingFiles = pendingFor({
     files: input.files,
     stream,
-    skipped: input.skipped,
+    skipped: pendingStreams,
     manifestTotal: input.manifestTotal,
   });
   return {
@@ -214,15 +217,23 @@ const gateFor = ({ input, stream, runningScan, liveRetry }: GateForInput): GateD
 /** @testOnly Gate-lane unit contour.
  * Derives one gate lane per stream: record streams first, then any
  * additionally skipped stream. */
-export const computeGates = (input: GatesInput): Record<string, GateDto> => {
+export const computeGates = (source: GatesInput): Record<string, GateDto> => {
+  const input = {
+    ...source,
+    skipped: waitingStreams(source),
+  };
   const runningScan = input.status === "running";
   const liveRetry = input.live && !runningScan;
+  const pendingStreams = [...input.skipped, ...stoppedStreams(input, input.runs)];
   const streams = [...new Set([...input.streams, ...input.skipped])];
   // Null prototype: a custom detector id can be `__proto__`.
   return Object.assign(
     Object.create(null) as Record<string, GateDto>,
     Object.fromEntries(
-      streams.map((stream) => [stream, gateFor({ input, stream, runningScan, liveRetry })]),
+      streams.map((stream) => [
+        stream,
+        gateFor({ input, stream, runningScan, liveRetry, pendingStreams }),
+      ]),
     ),
   );
 };

@@ -304,3 +304,15 @@ A terminal event ends one run, not the whole chain.
 - WHEN scan detail reports an active job in preflight
 - THEN the panel subscribes again and refreshes detail while the job is active
 - AND if the stream disconnects, polling reflects the latest gates and removes Skip for a skipped stream.
+
+### Requirement: Unchecked files after a stop
+
+The dashboard SHALL exclude unfinished work from settled counts and offer
+Finish skipped for a stopped stream job. Known file exclusions and selection
+rules SHALL stay settled. Ordinary stops SHALL retain Resume scan.
+
+#### Scenario: Another tool finishes
+
+- GIVEN a stopped stream checked 16 of 60 files
+- WHEN another stream finishes
+- THEN the first still shows 44 waiting and can finish those files.

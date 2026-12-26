@@ -231,3 +231,14 @@ describe("resolveRunOutcome gate lanes", () => {
 
   it("keeps clean Completed when every gate is ok", testCase15);
 });
+
+it("shows the unchecked count when a stopped stream still waits", () => {
+  const outcome = resolveRunOutcome({
+    status: "stopped-manual",
+    totalFiles: 60,
+    coverage: { acme: { checked: 16, skipped: 44, errors: 0 } },
+    gates: { acme: { state: "retrying", pendingFiles: 44, errors: 0 } },
+  });
+  expect(outcome.headline).toContain("16 of 60 settled");
+  expect(outcome.headline).toContain("44 unchecked");
+});

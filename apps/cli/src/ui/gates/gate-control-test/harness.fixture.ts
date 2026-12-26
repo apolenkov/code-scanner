@@ -154,6 +154,7 @@ const env = (over: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => ({
 });
 
 export interface Harness {
+  readonly dbPath: string;
   readonly repo: string;
   readonly store: ReturnType<typeof openHistory>;
   readonly manager: ReturnType<typeof createUiRunManager>;
@@ -198,7 +199,7 @@ export const harness = async (
   });
   managers.push(manager);
   const port = await startUiServer(root, manager, store);
-  return { repo, store, manager, port };
+  return { repo, store, manager, port, dbPath };
 };
 
 export const waitFor = async (what: string, check: () => boolean): Promise<void> => {

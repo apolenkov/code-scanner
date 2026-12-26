@@ -209,7 +209,15 @@ const completedOutcome = (input: RunOutcomeInput, checked: number, errors: numbe
 const STOPPED_DEADLINE = "stopped-deadline" as const;
 
 const stoppedOutcome = (input: RunOutcomeInput): RunOutcome => {
-  const settled = settledOverall(input.coverage, input.totalFiles);
+  const waiting = Math.max(
+    0,
+    ...Object.values(input.gates ?? {}).map((gate) => Math.max(0, gate.pendingFiles - gate.errors)),
+  );
+  const settled = Math.min(
+    settledOverall(input.coverage, input.totalFiles),
+    Math.max(0, input.totalFiles - waiting),
+  );
+  const remaining = waiting > 0 ? ` · ${String(waiting)} unchecked` : "";
   const prefix =
     input.stopReason === "deadline" || input.status === STOPPED_DEADLINE
       ? "◷ Stopped at deadline"
@@ -218,7 +226,7 @@ const stoppedOutcome = (input: RunOutcomeInput): RunOutcome => {
     kind: "stopped",
     glyph: input.status === STOPPED_DEADLINE ? "◷" : "■",
     label: "Stopped",
-    headline: `${prefix} · ${String(settled)} of ${String(input.totalFiles)} settled`,
+    headline: `${prefix} · ${String(settled)} of ${String(input.totalFiles)} settled${remaining}`,
   };
 };
 

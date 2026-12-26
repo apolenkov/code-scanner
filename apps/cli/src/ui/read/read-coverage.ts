@@ -5,6 +5,7 @@ import type { Finding } from "@codescan/core";
 import type { GroupStreamStatus, HistoryFileRow } from "@codescan/history";
 
 import type { ApiScanCounts, ApiStreamCoverage } from "../contract/dto.js";
+import { eligibleSkip, neverRead } from "../gates/stopped-streams.js";
 
 export const countsFromRows = (
   findings: readonly Finding[],
@@ -25,20 +26,12 @@ export const countsFromRows = (
  * summary yet). */
 const coverageAfterStatus = (
   current: ApiStreamCoverage = { checked: 0, skipped: 0, errors: 0 },
-  status: GroupStreamStatus,
+  status: GroupStreamStatus | undefined,
 ): ApiStreamCoverage => ({
   checked: current.checked + Number(status === "checked"),
   skipped: current.skipped + Number(status === "skipped"),
   errors: current.errors + Number(status === "error"),
 });
-
-/** The first read could not open the file, so no stream received it. A row
- * where some stream already holds "error" failed on a later read: its
- * skipped streams were skipped on their own. */
-export const neverRead = (row: HistoryFileRow): boolean =>
-  row.verdict === "error" &&
-  (row.errorCode === "file-stat-failed" || row.errorCode === "file-read-failed") &&
-  ![...row.streams.values()].includes("error");
 
 /** Such a file stores "skipped" per stream; coverage and gates count it as
  * an error (spec dashboard-history-gates). */
@@ -47,12 +40,20 @@ export const statusForCoverage = (
   status: GroupStreamStatus,
 ): GroupStreamStatus => (status === "skipped" && neverRead(row) ? "error" : status);
 
+const coveragePairs = (files: readonly HistoryFileRow[], stopped: readonly string[]) =>
+  files.flatMap((row) =>
+    [...row.streams].map(([stream, stored]) => {
+      const status = statusForCoverage(row, stored);
+      const pending = status === "skipped" && stopped.includes(stream) && eligibleSkip(row, stream);
+      return [stream, pending ? undefined : status] as const;
+    }),
+  );
+
 export const coverageFromFiles = (
   files: readonly HistoryFileRow[],
+  stopped: readonly string[] = [],
 ): Record<string, ApiStreamCoverage> => {
-  const pairs = files.flatMap((row) =>
-    [...row.streams].map(([stream, status]) => [stream, statusForCoverage(row, status)] as const),
-  );
+  const pairs = coveragePairs(files, stopped);
   const tallies = Array.from(
     Map.groupBy(pairs, ([stream]) => stream),
     ([stream, group]) =>

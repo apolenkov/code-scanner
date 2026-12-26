@@ -99,3 +99,15 @@ it("counts an unreadable file as an error but a symlink as skipped", () => {
     errors: 1,
   });
 });
+
+it("retains zero coverage when every file is waiting after a stop", () => {
+  const file = {
+    path: "a.ts",
+    sha256: "hash",
+    verdict: "skipped" as const,
+    skipReason: undefined,
+    errorCode: undefined,
+    streams: new Map([["oss", "skipped"]] as const),
+  };
+  expect(coverageFromFiles([file], ["oss"]).oss).toEqual({ checked: 0, skipped: 0, errors: 0 });
+});

@@ -162,3 +162,9 @@ describe("finishSkippedLabel", () => {
 
   it("stays silent without awaiting streams", testCase3);
 });
+
+it("labels pending work on a stopped scan without implying a live retry", () => {
+  expect(
+    gateLaneOf("oss", gate({ state: "retrying", pendingFiles: 44 }), "stopped-manual").word,
+  ).toBe("stopped");
+});

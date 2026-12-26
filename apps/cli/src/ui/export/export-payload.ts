@@ -14,6 +14,7 @@ import { decodeScanSummary, openHistory } from "@codescan/history";
 import { buildSummary } from "@codescan/report";
 
 import { applyJudgmentOverlay, historicJevFingerprint } from "../../judge/judge-overlay.js";
+import { stoppedStreams, waitingStreams } from "../gates/stopped-streams.js";
 import { coverageFromFiles } from "../read/read.js";
 import { ReportExportError } from "./export-db.js";
 import { reportPiData } from "./export-pi.js";
@@ -111,6 +112,7 @@ const detectorVersionsOf = (scan: ScanRecord, findings: readonly Finding[]): rea
       );
 
 interface SummaryOfInput {
+  readonly stopped: boolean;
   readonly scan: ScanRecord;
   readonly findings: readonly Finding[];
   readonly files: readonly FileVerdict[];
@@ -120,11 +122,20 @@ interface SummaryOfInput {
   readonly pi: ReturnType<typeof reportPiData>["pi"];
 }
 
-const summaryOf = ({ scan, findings, files, coverage, usage, timings, pi }: SummaryOfInput) =>
+const summaryOf = ({
+  scan,
+  findings,
+  files,
+  coverage,
+  usage,
+  timings,
+  pi,
+  stopped,
+}: SummaryOfInput) =>
   buildSummary({
     target: scan.targetDir,
     generatedAt: new Date(scan.finishedAt ?? scan.startedAt).toISOString(),
-    exitReason: exitReason(scan.status),
+    exitReason: stopped ? "aborted" : exitReason(scan.status),
     reveal: scan.reveal,
     excerptMode: scan.reveal ? "not-stored" : "masked",
     configHash: scan.configHash,
@@ -174,10 +185,14 @@ const buildPortableSummary = (store: ReturnType<typeof openHistory>, scanId: str
   const persisted = persistedOf(scan);
   const usage = validatedUsage(persisted);
   const files = store.consolidatedFiles(scanId);
-  const coverage = coverageFromFiles(files) as Readonly<Record<DetectorId, StreamCoverage>>;
+  const runs = store.scanRuns(scanId);
+  const coverage = coverageFromFiles(files, stoppedStreams(scan, runs)) as Readonly<
+    Record<DetectorId, StreamCoverage>
+  >;
   const { findings, fileVerdicts } = findingsAndVerdicts({ store, scanId, scan, files });
   const { pi, timings } = reportPiData({ scan, summary: persisted, files, findings, usage });
   const summary = summaryOf({
+    stopped: waitingStreams({ skipped: [], streams: scan.streams, runs, files }).length > 0,
     scan,
     findings,
     files: fileVerdicts,
