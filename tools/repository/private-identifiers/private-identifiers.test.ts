@@ -474,3 +474,11 @@ it("keeps Latin word boundaries and reports a name once", () => {
   expect(findPrivateIdentifierPositions("acme acmeый", ["acme"])).toEqual([1]);
   expect(redactPrivateIdentifiers("acme/acmeый", ["acme"])).toBe("<redacted>/<redacted>ый");
 });
+
+it.each(["acmeology", "preacme", "preacmeый", "серверacmeology", "acронимы"])(
+  "leaves the ordinary word %s alone",
+  (word) => {
+    expect(findPrivateIdentifierPositions(word, ["acme"])).toEqual([]);
+    expect(redactPrivateIdentifiers(word, ["acme"])).toBe(word);
+  },
+);
