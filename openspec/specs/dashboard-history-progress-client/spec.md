@@ -30,8 +30,7 @@ Completed (`✓`, every chosen stream has `errors = 0` and settled equals total)
 
 While the scan is `running`, show the sentence "N of M settled" instead of a percent. Skips
 (`⊘`) do not spoil the outcome. Old scans with empty coverage MUST get just "Completed", with
-no claims about tools. The history list (`ApiScanSummary`) carries no coverage — its badge MUST
-stay a raw status until the server sends an outcome.
+no claims about tools. Lists MUST use coverage when present and raw status otherwise.
 
 #### Scenario: A failed AGW does not paint the scan green
 

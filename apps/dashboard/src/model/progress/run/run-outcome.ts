@@ -248,7 +248,7 @@ const crashedOutcome = (): RunOutcome => ({
 });
 
 /** One honest outcome for the scan header, the Tools panel and the
- * detail badge. History rows keep the raw status badge (no coverage). */
+ * detail badge, project cards and history rows with coverage. */
 export const resolveRunOutcome = (input: RunOutcomeInput): RunOutcome => {
   if (input.status === "running") {
     return input.interrupted === true ? interruptedOutcome() : runningOutcome(input);

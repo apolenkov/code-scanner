@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { DashboardApi } from "../../../api/contract/dashboard-api.js";
 import type { ApiFileRow, ContextResponse } from "../../../api/types.js";
 import type { ContextSession } from "../../../hooks/catalog/use-finding-context.js";
+import { fileChecked } from "../../../model/files/file-checked.js";
 import type { FileTreeNode } from "../../../model/files/tree/file-tree.js";
 import type { FindingContextDeps } from "../context/context-part.js";
 import { FileHeader } from "./file-header.js";
@@ -129,21 +130,36 @@ const FindingsList = ({ children }: { readonly children: React.ReactNode }) => {
   return <div ref={listRef}>{children}</div>;
 };
 
-const InspectorFindings = ({
-  path,
-  findings,
-  onCopied,
-  context,
-}: {
+const emptyMessage = (
+  row: ApiFileRow | undefined,
+  selected: readonly string[] | undefined,
+): string => {
+  if (row === undefined) return "Check status unavailable for this file.";
+  if (row.verdict === "clean" && fileChecked(row, selected)) {
+    return "No findings for this file. The streams checked it and found nothing to report.";
+  }
+  return "This file was not fully checked.";
+};
+
+interface FindingsProps {
+  readonly row: ApiFileRow | undefined;
+  readonly selectedStreams: readonly string[] | undefined;
   readonly path: string;
   readonly findings: readonly ViewerFinding[];
   readonly onCopied: (message: string) => void;
   readonly context?: FindingContextDeps;
-}) =>
+}
+
+const InspectorFindings = ({
+  row,
+  selectedStreams,
+  path,
+  findings,
+  onCopied,
+  context,
+}: FindingsProps) =>
   findings.length === 0 ? (
-    <p className="py-4 text-xs text-ink-2">
-      No findings for this file. The streams checked it and found nothing to report.
-    </p>
+    <p className="py-4 text-xs text-ink-2">{emptyMessage(row, selectedStreams)}</p>
   ) : (
     <FindingsList>
       {byLine(findings).map((finding, index) => (
@@ -186,6 +202,8 @@ const InspectorFile = ({
       {...(ossTools === undefined ? {} : { ossTools })}
     />
     <InspectorFindings
+      row={row}
+      selectedStreams={selectedStreams}
       path={path}
       findings={findings}
       onCopied={onCopied}

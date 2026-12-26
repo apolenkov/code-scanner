@@ -146,7 +146,9 @@ interface LiveSectionProps {
 }
 
 const LiveRunning = ({ scan, api, detail, openStream, announcement = "" }: LiveSectionProps) => (
+  // Each chained job owns a fresh progress subscription, terminal flag and ETA.
   <RunningPanel
+    key={detail.pendingJobId ?? scan.runs.at(-1)?.runId}
     scan={scan}
     api={api}
     stopRequest={detail.stopRequest}

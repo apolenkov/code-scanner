@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import type { DashboardApi } from "../../api/contract/dashboard-api.js";
 import { CopyPath } from "../../components/copy-path/copy-path.js";
 import { QueueSection, useQueue } from "../../components/queue/queue-section.js";
-import { StatusBadge } from "../../components/scan-summary/badges.js";
+import { HistoryBadge, ReadScan } from "../../components/scan-summary/history-badge.js";
 import { PagingError } from "../../components/scan-summary/paging-error.js";
 import type { NavMode } from "../../hooks/common/use-url-state.js";
 import { useScanPages } from "../../hooks/scan-detail/use-scan-pages.js";
@@ -96,7 +96,7 @@ const ProjectSummary = ({ group, queued }: Pick<ProjectCardProps, "group" | "que
     <>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h2 className="text-sm text-ink">{group.repoName}</h2>
-        <StatusBadge status={group.latest.status} />
+        <HistoryBadge scan={group.latest} />
         {queued && <span className="text-xs text-ink-2">queued</span>}
         <span className="font-mono text-xs text-ink-2">
           {formatDayTime(group.latest.startedAt)} ·{" "}
@@ -196,7 +196,9 @@ export const ProjectsView = ({
       <QueueSection queue={queue} setUrl={setUrl} />
       {pages.loading && <p className="py-8 text-sm text-ink-2">loading…</p>}
       {pages.error !== undefined && pages.scans.length === 0 ? null : (
-        <ProjectGrid groups={groups} busy={busy} queuedDirs={queuedDirs} setUrl={setUrl} />
+        <ReadScan value={api.scan}>
+          <ProjectGrid groups={groups} busy={busy} queuedDirs={queuedDirs} setUrl={setUrl} />
+        </ReadScan>
       )}
       <PagingError pages={pages} />
       {!pages.loading && groups.length === 0 && pages.error === undefined && (

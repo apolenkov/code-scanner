@@ -8,7 +8,7 @@ import {
   lastIntersectionObserver,
   observedElements,
 } from "../../test-utils/fake-io.js";
-import { makeDefaultUrlState, makeScanSummary } from "../../test-utils/fixtures.js";
+import { makeDefaultUrlState, makeScanDetail, makeScanSummary } from "../../test-utils/fixtures.js";
 import { HistoryView } from "./history-view.js";
 
 const testCase1 = (): void => {
@@ -266,4 +266,24 @@ describe("HistoryView", () => {
   it("keeps the flat list while a repo filter is active", testCase12);
 
   it("shows start seconds, a short commit and order for same-target rows", testCase13);
+});
+
+it("distinguishes a skipped stream from a completed history row", async () => {
+  installIntersectionObserver();
+  const row = makeScanSummary({
+    streams: ["agw", "oss"],
+    counts: { files: 2, flagged: 0, findings: 0 },
+    coverage: {
+      agw: { checked: 0, skipped: 2, errors: 0 },
+      oss: { checked: 2, skipped: 0, errors: 0 },
+    },
+  });
+  const detail = makeScanDetail({
+    ...row,
+    gates: { agw: { state: "awaiting-finish", errors: 0, pendingFiles: 2 } },
+  });
+  const read = vi.fn<DashboardApi["scan"]>().mockResolvedValue(detail);
+  renderHistory({ ...apiWith([page([row], 1)]), scan: read });
+  expect(await screen.findByText("Completed — agw skipped")).toBeDefined();
+  expect(screen.queryByText("✓")).toBeNull();
 });

@@ -7,10 +7,9 @@ import {
   formatPercent,
   formatShortCommit,
 } from "../../model/format.js";
-import { resolveRunOutcome } from "../../model/progress/run/run-outcome.js";
 import { isResumableStatus } from "../../model/scan/scan-status.js";
 import { CopyPath } from "../copy-path/copy-path.js";
-import { OutcomeBadge, StatusBadge } from "./badges.js";
+import { HistoryBadge } from "./history-badge.js";
 import { EngineTags, FlaggedRatio, SeverityCounts } from "./scan-facts.js";
 import { ScanPagination } from "./scan-pagination.js";
 
@@ -58,26 +57,6 @@ const ScanIdentity = ({
       {order !== null && <> · #{order}</>}
     </span>
   );
-};
-
-const HistoryBadge = ({ scan }: { readonly scan: ApiScanSummary }) => {
-  if (scan.coverage === undefined) {
-    return (
-      <StatusBadge
-        status={scan.status}
-        {...(scan.interrupted === true ? { interrupted: true } : {})}
-      />
-    );
-  }
-  const outcome = resolveRunOutcome({
-    status: scan.status,
-    coverage: scan.coverage,
-    totalFiles: scan.counts.files,
-    selected: scan.streams,
-    ...(scan.stopReason === undefined ? {} : { stopReason: scan.stopReason }),
-    ...(scan.interrupted === true ? { interrupted: true as const } : {}),
-  });
-  return <OutcomeBadge outcome={outcome} />;
 };
 
 interface ScanLinkProps {

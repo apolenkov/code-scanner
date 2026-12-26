@@ -304,3 +304,43 @@ describe("FileInspector findings keys", () => {
 
   it("closes loaded context with Escape and keeps focus on the button", testCase10);
 });
+
+describe("File inspection without findings", () => {
+  it.each(["error", "skipped", "clean"] as const)("explains a %s row", (verdict) => {
+    const path = "src/empty.ts";
+    const checked = verdict === "clean";
+    const status = checked ? "checked" : verdict;
+    render(
+      <FileInspector
+        path={path}
+        row={{ path, sha256: "abc", verdict, streams: { oss: status } }}
+        findings={[]}
+        onCopied={noop}
+      />,
+    );
+    expect(screen.queryByText(/The streams checked it/) !== null).toBe(checked);
+    if (!checked) expect(screen.getByText(/not fully checked/i)).toBeDefined();
+  });
+});
+
+describe("Missing check evidence", () => {
+  it("does not infer a check from a missing catalog row", () => {
+    render(<FileInspector path="unknown.ts" findings={[]} onCopied={noop} />);
+    expect(screen.queryByText(/The streams checked it/)).toBeNull();
+    expect(screen.getByText(/check status unavailable/i)).toBeDefined();
+  });
+
+  it("does not claim every selected stream checked a partial file", () => {
+    const path = "src/partial.ts";
+    render(
+      <FileInspector
+        path={path}
+        row={{ path, sha256: "abc", verdict: "clean", streams: { oss: "checked" } }}
+        findings={[]}
+        selectedStreams={["oss", "agw"]}
+        onCopied={noop}
+      />,
+    );
+    expect(screen.queryByText(/The streams checked it/)).toBeNull();
+  });
+});

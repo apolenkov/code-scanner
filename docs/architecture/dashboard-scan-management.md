@@ -49,8 +49,9 @@ The dashboard's desired working loop:
 4. **Stream checks** — scan details show the server-side `gates` feeds
    (`running`/`ok`/`errors`/`skipped`/`awaiting-finish`/`retrying`): Skip
    aborts a hung stream on the fly, Retry finishes its tails, Finish skipped
-   collects everything skipped; a scan with a skipped stream is not called
-   "Completed".
+   follows each run in sequence. History and Projects look up ambiguous
+   coverage to identify skipped streams. An empty inspector only confirms a
+   clean result when the file row confirms every selected check.
 5. **Export** — assemble a portable report directory from one scan's history,
    including `findings.db` and the viewer. Verified `usage.piAttempts` are
    kept in both summaries; arbitrary fields from the source JSON are dropped.

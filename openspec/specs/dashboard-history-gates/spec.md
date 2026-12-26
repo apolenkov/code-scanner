@@ -286,3 +286,14 @@ gates from the shared computation: they recompute.
 - GIVEN tab A cached gates with status "running" less than a second ago, and tab B's socket buffer is full and holds a deferred snapshot
 - WHEN the buffer frees before `done`
 - THEN that snapshot's gates are recomputed from the current history, not taken from the cache.
+
+### Requirement: Follow chained jobs on the same scan
+
+After Finish skipped the live panel MUST follow each successive run on the same scan.
+A terminal event ends one run, not the whole chain.
+
+#### Scenario: Two skipped streams finish in sequence
+
+- GIVEN two streams awaiting completion
+- WHEN the operator chooses Finish skipped once and both runs succeed
+- THEN the second run receives live progress and the final outcome replaces the controls without a reload.

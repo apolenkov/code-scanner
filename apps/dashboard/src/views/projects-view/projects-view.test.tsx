@@ -133,12 +133,13 @@ const renderProjects = (
     items: [],
     active: null,
   },
+  rows = scans,
 ) => {
   installIntersectionObserver();
   const api = {
     listScans: vi.fn<DashboardApi["listScans"]>().mockResolvedValue({
-      scans,
-      total: scans.length,
+      scans: rows,
+      total: rows.length,
     }),
     queue: vi.fn<DashboardApi["queue"]>().mockResolvedValue(queueSnapshot),
     cancelQueued: vi.fn<DashboardApi["cancelQueued"]>().mockResolvedValue(undefined),
@@ -162,4 +163,33 @@ describe("ProjectsView queue", () => {
   it("offers Scan now while the slot is free", testCase5);
 
   it("offers Queue scan and a queued marker while the slot is busy", testCase6);
+});
+
+describe("Latest project outcome", () => {
+  it("distinguishes a failed check from a successful scan", async () => {
+    renderProjects(undefined, [
+      makeScanSummary({
+        counts: { files: 26, flagged: 0, findings: 0 },
+        coverage: { oss: { checked: 0, skipped: 0, errors: 26 } },
+      }),
+    ]);
+    const card = await screen.findByRole("article");
+    expect(card.textContent).toContain("Nothing was checked");
+    expect(card.textContent).not.toContain("✓");
+  });
+
+  it("reports a lost lease even on an older server", async () => {
+    renderProjects(undefined, [makeScanSummary({ status: "running", interrupted: true })]);
+    expect((await screen.findByRole("article")).textContent).toContain("interrupted");
+  });
+
+  it("does not mark an entirely skipped scan as successful", async () => {
+    renderProjects(undefined, [
+      makeScanSummary({
+        counts: { files: 2, flagged: 0, findings: 0 },
+        coverage: { oss: { checked: 0, skipped: 2, errors: 0 } },
+      }),
+    ]);
+    expect((await screen.findByRole("article")).textContent).toContain("Skipped");
+  });
 });
