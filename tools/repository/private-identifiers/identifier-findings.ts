@@ -12,28 +12,12 @@ const positionsByKey = (identifiers: readonly string[]): ReadonlyMap<string, rea
   return positions;
 };
 
-interface WordBoundary {
-  readonly word: RegExp;
-  readonly part: RegExp;
-  readonly acceptsKey: (key: string) => boolean;
-}
-
-const ASCII_KEY = /^[a-z0-9]+$/u;
-
-// A Latin name is also searched by ASCII boundaries: letters of another script glued to it,
-// such as an inflected ending, form one Unicode word with the name and would hide it.
-const WORD_BOUNDARIES: readonly WordBoundary[] = [
-  {
-    word: /[\p{L}\p{N}\p{M}]+(?:[-_./ ]+[\p{L}\p{N}\p{M}]+)*/gu,
-    part: /[\p{L}\p{N}\p{M}]+/gu,
-    acceptsKey: () => true,
-  },
-  {
-    word: /[a-z0-9]+(?:[-_./ ]+[a-z0-9]+)*/gu,
-    part: /[a-z0-9]+/gu,
-    acceptsKey: (key) => ASCII_KEY.test(key),
-  },
-];
+const WORD = /[\p{L}\p{N}\p{M}]+(?:[-_./ ]+[\p{L}\p{N}\p{M}]+)*/gu;
+const PART = /[\p{L}\p{N}\p{M}]+/gu;
+// A name also ends where the script changes between two letters: a Latin name keeps its boundary
+// when a Cyrillic ending is glued to it, while "caf" stays inside "café". A digit never splits.
+const SCRIPT_CHANGE =
+  /(?<=\p{Script=Latin}\p{M}{0,4})(?=[^\p{Script=Latin}\P{L}])|(?<=[^\p{Script=Latin}\P{L}]\p{M}{0,4})(?=\p{Script=Latin})/u;
 
 const REDACTED = "<redacted>";
 
@@ -51,17 +35,21 @@ interface MatchRange {
   readonly end: number;
 }
 
-/** Remove allowed separators, retaining original offsets at whole-part boundaries. */
-const indexWord = (word: string, offset: number, partPattern: RegExp): WordIndex => {
+/** Remove allowed separators, retaining original offsets at part and script boundaries. */
+const indexWord = (word: string, offset: number): WordIndex => {
   const starts = new Map<number, number>();
   const ends = new Map<number, number>();
   const parts: string[] = [];
   let length = 0;
-  for (const part of word.matchAll(partPattern)) {
-    starts.set(length, offset + part.index);
-    parts.push(part[0]);
-    length += part[0].length;
-    ends.set(length, offset + part.index + part[0].length);
+  for (const match of word.matchAll(PART)) {
+    let start = offset + match.index;
+    for (const part of match[0].split(SCRIPT_CHANGE)) {
+      starts.set(length, start);
+      parts.push(part);
+      length += part.length;
+      start += part.length;
+      ends.set(length, start);
+    }
   }
   return { compact: parts.join(""), starts, ends };
 };
@@ -83,13 +71,11 @@ const keyRanges = (word: WordIndex, key: string): readonly MatchRange[] => {
 const positionsWithin = (
   text: string,
   byKey: ReadonlyMap<string, readonly number[]>,
-  { word, part, acceptsKey }: WordBoundary,
 ): readonly number[] => {
-  const entries = [...byKey].filter(([key]) => acceptsKey(key));
-  const words = new Set([...text.matchAll(word)].map(([found]) => found));
-  return [...words].flatMap((found) => {
-    const indexed = indexWord(found, 0, part);
-    return entries.flatMap(([key, positions]) =>
+  const words = new Set([...text.matchAll(WORD)].map(([word]) => word));
+  return [...words].flatMap((word) => {
+    const indexed = indexWord(word, 0);
+    return [...byKey].flatMap(([key, positions]) =>
       keyRanges(indexed, key).length === 0 ? [] : positions,
     );
   });
@@ -102,9 +88,7 @@ export const findPrivateIdentifierPositions = (
 ): readonly number[] => {
   const byKey = positionsByKey(identifiers);
   const normalized = normalizeText(text);
-  const positions = new Set(
-    WORD_BOUNDARIES.flatMap((boundary) => positionsWithin(normalized, byKey, boundary)),
-  );
+  const positions = new Set(positionsWithin(normalized, byKey));
   return [...positions].toSorted((left, right) => left - right);
 };
 
@@ -152,14 +136,10 @@ const privateMatchRanges = (
   text: string,
   identifiers: readonly string[],
 ): readonly MatchRange[] => {
-  const allKeys = [...positionsByKey(identifiers).keys()];
-  const normalized = normalizeText(text);
-  return WORD_BOUNDARIES.flatMap(({ word, part, acceptsKey }) => {
-    const keys = allKeys.filter((key) => acceptsKey(key));
-    return [...normalized.matchAll(word)].flatMap((match) => {
-      const indexed = indexWord(match[0], match.index, part);
-      return keys.flatMap((key) => keyRanges(indexed, key));
-    });
+  const keys = [...positionsByKey(identifiers).keys()];
+  return [...normalizeText(text).matchAll(WORD)].flatMap((match) => {
+    const indexed = indexWord(match[0], match.index);
+    return keys.flatMap((key) => keyRanges(indexed, key));
   });
 };
 
