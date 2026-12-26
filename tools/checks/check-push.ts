@@ -237,8 +237,13 @@ export const runPushChecks = async (
 };
 
 const main = async (): Promise<number> => {
-  const root = findRoot();
-  process.chdir(root);
+  let root: string;
+  try {
+    root = findRoot();
+    process.chdir(root);
+  } catch (error) {
+    return rejectPush(errorMessage(error));
+  }
   // Validate the inherited context before clearing Git's local paths for child repositories.
   const local = runGit(root, ["rev-parse", "--local-env-vars"]);
   if (!local.ok) return rejectPush("cannot isolate child Git repositories");

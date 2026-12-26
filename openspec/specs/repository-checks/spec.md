@@ -125,8 +125,8 @@ The pushed commit MUST match the checked `HEAD`; annotated tags MUST be derefere
 otherwise pre-push MUST stop the push. On a push of only branch deletions `check:push` MUST finish
 successfully without its checks. On any push the hook runs `check:push` and nothing else
 before it.
-An empty file list and an empty stdin MUST NOT disable the hook, and stdin MUST be read without
-waiting.
+An empty file list MUST NOT disable the hook. The hook MUST read stdin without waiting and
+pass empty stdin explicitly to the runner as no outgoing updates.
 
 #### Scenario: No outgoing updates
 

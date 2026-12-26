@@ -1,6 +1,7 @@
 // Identify the ordinary worktree independently of Git's environment overrides.
 import { spawnSync } from "node:child_process";
 import { realpathSync } from "node:fs";
+import { relative, sep } from "node:path";
 
 const GIT_BIN = "/usr/bin/git";
 const CONTEXT_VARIABLES = new Set([
@@ -49,12 +50,21 @@ const readContext = (directory: string, env: NodeJS.ProcessEnv): readonly string
   }
 };
 
+const containsDirectory = (root: string, directory: string): boolean => {
+  const path = relative(root, realpathSync(directory));
+  return path !== ".." && !path.startsWith(`..${sep}`);
+};
+
 /** Equivalent explicit paths are fine, including Git's own linked-worktree index. */
 export const checkedGitRoot = (directory: string): string => {
   const ordinary = readContext(directory, defaultEnvironment());
   const effective = readContext(directory, process.env);
   const [root] = ordinary;
-  if (root === undefined || ordinary.join("\0") !== effective.join("\0")) {
+  if (
+    root === undefined ||
+    !containsDirectory(root, directory) ||
+    ordinary.join("\0") !== effective.join("\0")
+  ) {
     throw new Error(
       "Git context differs from the ordinary worktree or index; clear the override before pushing",
     );
