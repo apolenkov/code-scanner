@@ -7,12 +7,13 @@ import { resolvePrivateIdentifiersLocation } from "../repository/private-identif
 import {
   findRoot,
   hasOriginMain,
+  needsHistory,
   readChangedFiles,
   readWorktreeStatus,
   resolveCommit,
   runGit,
 } from "./git-context.ts";
-import { decidePushRefs, parsePushRefs, type PushRefDecision } from "./push-refs.ts";
+import { decidePushRefs, parsePushRefs, type PushRef, type PushRefDecision } from "./push-refs.ts";
 import { runSteps, type RunSummary } from "./runner.ts";
 import { type PushPlan, selectPushPlan } from "./selection.ts";
 import { type CheckStep, fullCheckSteps, pushCheckSteps, withPrivateIdentifiers } from "./steps.ts";
@@ -77,18 +78,23 @@ const readRepoContext = (root: string): RepoContext => {
   };
 };
 
-const preparePlan = (root: string, fullRequested: boolean, targetIsMain: boolean): PlanResult => {
-  if (fullRequested) {
+const preparePlan = (
+  root: string,
+  options: CliOptions,
+  target: { readonly main: boolean; readonly refs: readonly PushRef[] },
+): PlanResult => {
+  if (options.fullRequested) {
     return { plan: { kind: "full", reason: "check:full requested" }, changedCount: 0 };
   }
   const context = readRepoContext(root);
   try {
     const packages: readonly WorkspacePackage[] = listPackages(root);
     const plan = selectPushPlan({
+      scanHistory: needsHistory(root, target.refs),
       changedFiles: context.changedFiles,
       // Deleted paths stay out of the linter's file list, so only existing files go in.
       existingChangedFiles: context.changedFiles.filter((path) => existsSync(join(root, path))),
-      targetIsMain,
+      targetIsMain: target.main,
       originMainAvailable: context.originMainAvailable,
       ...(context.gitError === undefined ? {} : { gitError: context.gitError }),
       packages,
@@ -229,14 +235,30 @@ export const runPushChecks = async (
   const dirty = rejectDirtyPush(root, headSha);
   if (dirty !== undefined) return dirty;
   const targetIsMain = targetIsMainFor(root, parsedRefs.refs.length > 0, decision);
-  const { plan, changedCount } = preparePlan(root, options.fullRequested, targetIsMain);
+  const { plan, changedCount } = preparePlan(root, options, {
+    main: targetIsMain,
+    refs: parsedRefs.refs,
+  });
   logPlan(plan, changedCount, options.fullRequested);
-  const code = logSummary(await deps.run(stepsForPlan(root, plan, options.fullRequested)));
+  const steps = stepsForPlan(root, plan, options.fullRequested);
+  const code = logSummary(await deps.run(steps));
   if (code !== 0) return code;
   return rejectMovedPush(root, headSha) ?? code;
 };
 
+// A new repository may have no index until its first update.
+const skipEmptyPush = (args: readonly string[]): boolean => {
+  const parsed = parsePushRefs(parseArgs(args).pushRefs);
+  if (parsed.error !== undefined || parsed.refs.some((ref) => !/^0+$/u.test(ref.localSha)))
+    return false;
+  const decision = decidePushRefs(parsed.refs, "", () => undefined);
+  if (!noUpdates(decision, args)) return false;
+  logNoUpdates(decision);
+  return true;
+};
+
 const main = async (): Promise<number> => {
+  if (skipEmptyPush(process.argv.slice(2))) return 0;
   let root: string;
   try {
     root = findRoot();

@@ -83,7 +83,7 @@ const fakeGitleaks = (): { readonly dir: string; readonly log: string } => {
   const dir = mkdtempSync(join(tmpdir(), "secret-scan-bin-"));
   const script =
     '#!/bin/sh\nprintf "%s\\n" "$*" >> "$FAKE_GITLEAKS_LOG"\n' +
-    'if [ "$1" = "$FAKE_GITLEAKS_FAIL" ]; then exit 1; fi\nexit 0\n';
+    'if [ "$1" = "$FAKE_GITLEAKS_FAIL" ]; then exit 1; fi\necho "[]"\nexit 0\n';
   writeFileSync(join(dir, "gitleaks"), script);
   chmodSync(join(dir, "gitleaks"), 0o755);
   return { dir, log: join(dir, "invocations.log") };
@@ -114,8 +114,8 @@ test("full secret scan covers the committed tree and Git history", { timeout: 30
       expect(runFullSecretScan(root)).toBe(0);
       const lines = readFileSync(fake.log, "utf8").trim().split("\n");
       expect(lines).toEqual([
-        "dir . --no-banner --redact --exit-code 1",
-        "git . --no-banner --redact --exit-code 1",
+        "dir . --no-banner --redact=100 --report-format json --report-path -",
+        "git . --no-banner --redact=100 --report-format json --report-path -",
       ]);
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -181,7 +181,7 @@ test("history scan disables diff colors and rejects Git stderr even on scanner s
         join(fake.dir, "gitleaks"),
         [
           "#!/bin/sh",
-          'test "$1" = git || exit 0',
+          'test "$1" = git || { echo "[]"; exit 0; }',
           'test "$(git config --get color.diff)" = false || exit 2',
           'echo "stderr is not empty" >&2',
           "exit 0",

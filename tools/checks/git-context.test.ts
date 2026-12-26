@@ -508,3 +508,22 @@ describe("check:push git comparison failure", { timeout: 30_000 }, () => {
     }
   });
 });
+
+test("scan history unless the receiver already has the base", async () => {
+  const { root, refs } = topicFixture();
+  try {
+    const base = runGit(root, ["rev-parse", "origin/main"]).stdout;
+    for (const remote of [ZERO, OTHER, base]) {
+      const run = captureRun();
+      expect(await runPushChecks(root, ["--push-refs", refs.replace(ZERO, remote)], run.deps)).toBe(
+        0,
+      );
+      const scan = run.captured[0]?.find((step) => step.id === "secrets:commits");
+      expect(scan?.args).toContain(
+        remote === base ? "--log-opts=origin/main..HEAD" : "--log-opts=HEAD",
+      );
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

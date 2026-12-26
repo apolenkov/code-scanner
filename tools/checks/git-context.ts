@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 
+import type { PushRef } from "./push-refs.ts";
 import { checkedGitRoot } from "./worktree/git-worktree-context.ts";
 import { compareTrackedContents, compareTrackedIndex } from "./worktree/worktree-content.ts";
 
@@ -183,3 +184,13 @@ export const readFileReadingTests = (root: string, packageDir: string): readonly
     .filter((path) => TEST_CODE.test(path))
     .map((path) => path.slice(packageDir.length + 1));
 };
+
+// Every outgoing tip resolves to HEAD. Exclude only history the receiver has.
+export const needsHistory = (root: string, refs: readonly PushRef[]): boolean =>
+  refs.length > 0 &&
+  !refs.some(
+    ({ localSha, remoteSha }) =>
+      !/^0+$/u.test(localSha) &&
+      /^[a-f0-9]{40}$/u.test(remoteSha) &&
+      runGit(root, ["merge-base", "--is-ancestor", "origin/main", remoteSha]).ok,
+  );

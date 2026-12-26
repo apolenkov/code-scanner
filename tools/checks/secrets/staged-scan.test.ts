@@ -9,6 +9,10 @@ import { test } from "vitest";
 
 const root = resolve(import.meta.dirname, "../../..");
 const bytes = 18;
+const png = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+  "base64",
+);
 
 const fixture = (cwd: string) => {
   const env = {
@@ -48,6 +52,7 @@ test("staged scan blocks colored findings and Git warnings", () => {
     }
     assert.ok(scan(1, "'color.diff=always'").includes("leaks found:"));
     writeFileSync(file, "public\n");
+    writeFileSync(join(cwd, "pixel.png"), png);
     git("add", ".");
     scan(0);
     writeFileSync(join(cwd, ".git/info/attributes"), "!neg text\n");
@@ -95,7 +100,7 @@ test("staged findings expose locations without neighboring credentials", () => {
   }
 });
 
-const scanCommits = (cwd: string, env: NodeJS.ProcessEnv) =>
+const scanCommits = (cwd: string, env: NodeJS.ProcessEnv, range = "origin/main..HEAD") =>
   spawnSync(
     process.execPath,
     [
@@ -107,7 +112,7 @@ const scanCommits = (cwd: string, env: NodeJS.ProcessEnv) =>
       "--redact",
       "--exit-code",
       "1",
-      "--log-opts=origin/main..HEAD",
+      `--log-opts=${range}`,
     ],
     { cwd, env: { ...env, GIT_CONFIG_PARAMETERS: "'color.diff=always'" }, encoding: "utf8" },
   );
@@ -130,13 +135,14 @@ test("commits mode rejects a colored outgoing finding and accepts a clean range"
     git("rm", "example.txt");
     git("commit", "-m", "remove fixture");
     assert.equal(git("ls-tree", "HEAD").length, 0);
-    const result = scanCommits(cwd, env);
-    assert.equal(result.status, 1);
-    const output = result.stdout + result.stderr;
-    assert.ok(output.includes("leaks found:"));
-    for (const value of values) assert.ok(!output.includes(value));
+    const { status, stdout, stderr } = scanCommits(cwd, env);
+    assert.equal(status, 1);
+
+    assert.ok((stdout + stderr).includes("leaks found:"));
+    for (const value of values) assert.ok(!(stdout + stderr).includes(value));
     git("update-ref", "refs/remotes/origin/main", "HEAD");
     git("commit", "--allow-empty", "-m", "clean again");
+    verifySafe(scanCommits(cwd, env, "HEAD").stderr, values);
     assert.equal(scanCommits(cwd, env).status, 0);
   } finally {
     rmSync(cwd, { recursive: true, force: true });
@@ -226,6 +232,98 @@ for (const [failure, reason] of [
       assert.equal(result.status, 1);
       assert.ok(reason.test(result.stderr));
       assert.ok(!result.stderr.includes("raw-diagnostic"));
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+}
+
+for (const refs of ["", `(delete) ${"0".repeat(40)} refs/heads/topic ${"a".repeat(40)}`]) {
+  test(`empty repository accepts no updates: ${refs}`, () => {
+    const cwd = mkdtempSync(join(tmpdir(), "empty-push-"));
+    try {
+      const { git, env } = fixture(cwd);
+      git("init", "-q");
+      const result = spawnSync(
+        process.execPath,
+        [join(root, "tools/checks/check-push.ts"), "--push-refs", refs],
+        { cwd, env },
+      );
+      assert.equal(result.status, 0);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+}
+
+const allowAll = '[extend]\nuseDefault = true\n[allowlist]\npaths = [".*"]\n';
+function override(cwd: string, kind: string, git: ReturnType<typeof fixture>["git"]) {
+  const path = join(cwd, ".git", "override");
+  if (kind === "environment") {
+    writeFileSync(path, allowAll);
+    return { GITLEAKS_CONFIG: path };
+  }
+  if (kind === "working config") writeFileSync(join(cwd, ".gitleaks.toml"), allowAll);
+  if (kind === "global") {
+    writeFileSync(path, "*.txt -diff\n");
+    git("config", "core.attributesFile", path);
+  }
+  if (["binary", "-diff"].includes(kind)) {
+    writeFileSync(join(cwd, ".gitattributes"), `*.txt ${kind}\n`);
+  }
+  if (kind === "binary") git("add", ".gitattributes");
+  return {};
+}
+
+function prepareSample(cwd: string, kind: string) {
+  const { git, env } = fixture(cwd);
+  git("init", "-q");
+  git("config", "user.name", "Fixture");
+  git("config", "user.email", "test@example.invalid");
+  copyFileSync(join(root, ".gitleaks.toml"), join(cwd, ".gitleaks.toml"));
+  git("add", ".gitleaks.toml");
+  git("commit", "-m", "base");
+  git("update-ref", "refs/remotes/origin/main", "HEAD");
+  const { text, values } = sample();
+  writeFileSync(join(cwd, "example.txt"), text);
+  git("add", "example.txt");
+  const settings = { ...env, ...override(cwd, kind, git) };
+  const staged = spawnSync(
+    process.execPath,
+    [
+      join(root, "tools/checks/secrets/staged-scan.ts"),
+      "staged",
+      "git",
+      "--pre-commit",
+      "--staged",
+    ],
+    { cwd, env: settings, encoding: "utf8" },
+  );
+  return { git, settings, staged, values };
+}
+
+for (const kind of ["binary", "-diff", "global", "environment", "working config", "location"]) {
+  test(`scan ignores presentation settings and reports safe locations: ${kind}`, () => {
+    const cwd = mkdtempSync(join(tmpdir(), "scan-settings-"));
+    try {
+      const { git, settings, staged, values } = prepareSample(cwd, kind);
+      git("commit", "-m", "sample");
+      git("rm", "example.txt");
+      git("commit", "-m", "remove");
+      const full = spawnSync(process.execPath, [join(root, "tools/checks/secret-scan.ts")], {
+        cwd,
+        env: settings,
+        encoding: "utf8",
+      });
+      const results = [staged, scanCommits(cwd, settings), full];
+      assert.deepEqual(
+        results.map((result) => result.status),
+        [1, 1, 1],
+      );
+      for (const result of results) {
+        verifySafe(result.stderr, values);
+        assert.ok(result.stderr.includes("example.txt"));
+      }
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }

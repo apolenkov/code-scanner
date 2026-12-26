@@ -73,8 +73,10 @@ earlier are not signed; installation is in `ONBOARDING.md`.
 - commit-msg — commitlint (`commitlint.config.ts`): Conventional Commits (plus
   `merge:` and `Merge branch …`), a scope from the list, a title up to 100
   characters;
-- pre-push — `pnpm check:push`, and nothing else. A normal branch checks secrets and
-  commitlint for the new commits `origin/main..HEAD`, the types of the touched packages
+- pre-push — `pnpm check:push`, and nothing else. A normal branch scans `origin/main..HEAD`
+  for secrets if an updated remote tip already contains `origin/main`. Otherwise it
+  scans all commits reachable from the outgoing tip. The branch checks also cover
+  commitlint for `origin/main..HEAD`, the types of the touched packages
   and of the packages that depend on them (`typecheck:changed`), the linter over the
   files
   the branch changed (both ESLint passes), the tests of the touched packages and their
