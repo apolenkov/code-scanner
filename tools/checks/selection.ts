@@ -8,7 +8,7 @@ import {
 import type { WorkspacePackage } from "./workspace.ts";
 
 export interface SelectionInput {
-  readonly scanHistory?: boolean;
+  readonly scanRange?: string;
   readonly changedFiles: readonly string[];
   /**
    * The changed files that still exist on disk. The linter of the fast plan takes a file
@@ -146,7 +146,7 @@ export const fullFallbackReason = (input: SelectionInput): string | undefined =>
 const withSkip = (step: CheckStep, skipReason: string | undefined): CheckStep =>
   skipReason === undefined ? step : { ...step, skipReason };
 
-const commitSteps = (history = false): readonly CheckStep[] => [
+const commitSteps = (range = "origin/main..HEAD"): readonly CheckStep[] => [
   {
     id: "secrets:commits",
     command: "node",
@@ -159,7 +159,7 @@ const commitSteps = (history = false): readonly CheckStep[] => [
       "--redact",
       "--exit-code",
       "1",
-      history ? "--log-opts=HEAD" : "--log-opts=origin/main..HEAD",
+      `--log-opts=${range}`,
     ],
     phase: 2,
   },
@@ -251,7 +251,7 @@ export const selectPushPlan = (input: SelectionInput): PushPlan => {
     directPackages,
     dependentPackages,
     steps: [
-      ...commitSteps(input.scanHistory),
+      ...commitSteps(input.scanRange),
       ...(needsDocumentChecks(input.changedFiles, input.packages) ? documentCheckSteps() : []),
       // The `tools/repository` gates read the tracked code, so every fast push runs them.
       REPOSITORY_TESTS_STEP,

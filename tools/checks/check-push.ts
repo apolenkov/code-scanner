@@ -7,11 +7,11 @@ import { resolvePrivateIdentifiersLocation } from "../repository/private-identif
 import {
   findRoot,
   hasOriginMain,
-  needsHistory,
   readChangedFiles,
   readWorktreeStatus,
   resolveCommit,
   runGit,
+  scanRange,
 } from "./git-context.ts";
 import { decidePushRefs, parsePushRefs, type PushRef, type PushRefDecision } from "./push-refs.ts";
 import { runSteps, type RunSummary } from "./runner.ts";
@@ -38,28 +38,25 @@ export interface CheckPushDeps {
 interface CliOptions {
   readonly fullRequested: boolean;
   readonly pushRefs: string;
+  readonly remote: string;
 }
 
 const errorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
 const parseArgs = (args: readonly string[]): CliOptions => {
+  const receiver = args.indexOf("--remote");
   const index = args.indexOf("--push-refs");
   return {
     fullRequested: args.includes("--full"),
+    remote: receiver === -1 ? "" : (args.at(receiver + 1) ?? ""),
     pushRefs: index === -1 ? "" : (args.at(index + 1) ?? ""),
   };
 };
 
 const readRepoContext = (root: string): RepoContext => {
   const branch = runGit(root, ["rev-parse", "--abbrev-ref", "HEAD"]).stdout;
-  const originMain = runGit(root, [
-    "rev-parse",
-    "--verify",
-    "--quiet",
-    "refs/remotes/origin/main^{commit}",
-  ]);
-  if (!originMain.ok) {
+  if (!hasOriginMain(root)) {
     return { branch, changedFiles: [], originMainAvailable: false };
   }
   const diff = readChangedFiles(root, "origin/main");
@@ -90,7 +87,7 @@ const preparePlan = (
   try {
     const packages: readonly WorkspacePackage[] = listPackages(root);
     const plan = selectPushPlan({
-      scanHistory: needsHistory(root, target.refs),
+      scanRange: scanRange(root, target.refs, options.remote),
       changedFiles: context.changedFiles,
       // Deleted paths stay out of the linter's file list, so only existing files go in.
       existingChangedFiles: context.changedFiles.filter((path) => existsSync(join(root, path))),
@@ -203,8 +200,11 @@ const stepsForPlan = (
 };
 
 // Only the hook supplies an explicit empty value. A manual invocation still checks HEAD.
+const HOOK_ARGUMENT_COUNT = 4;
 const emptyHookInput = (args: readonly string[]): boolean =>
-  args.length === 2 && args[0] === "--push-refs" && args[1] === "";
+  (args.length === 2 || (args.length === HOOK_ARGUMENT_COUNT && args[2] === "--remote")) &&
+  args[0] === "--push-refs" &&
+  args[1] === "";
 
 const noUpdates = (decision: PushRefDecision, args: readonly string[]): boolean =>
   decision.kind === "deletions-only" || emptyHookInput(args);

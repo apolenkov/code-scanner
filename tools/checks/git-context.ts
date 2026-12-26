@@ -186,7 +186,7 @@ export const readFileReadingTests = (root: string, packageDir: string): readonly
 };
 
 // Every outgoing tip resolves to HEAD. Exclude only history the receiver has.
-export const needsHistory = (root: string, refs: readonly PushRef[]): boolean =>
+const needsHistory = (root: string, refs: readonly PushRef[]): boolean =>
   refs.length > 0 &&
   !refs.some(
     ({ localSha, remoteSha }) =>
@@ -194,3 +194,14 @@ export const needsHistory = (root: string, refs: readonly PushRef[]): boolean =>
       /^[a-f0-9]{40}$/u.test(remoteSha) &&
       runGit(root, ["merge-base", "--is-ancestor", "origin/main", remoteSha]).ok,
   );
+
+export const scanRange = (root: string, refs: readonly PushRef[], remote: string): string => {
+  const newBranch = refs.some(
+    ({ remoteRef, remoteSha }) => remoteRef.startsWith("refs/heads/") && /^0+$/u.test(remoteSha),
+  );
+  if (!newBranch) return needsHistory(root, refs) ? "HEAD" : "origin/main..HEAD";
+  const names = runGit(root, ["remote"]);
+  if (!names.ok || !names.stdout.split("\n").includes(remote) || !remote) return "HEAD";
+  const main = runGit(root, ["show-ref", "--verify", "--quiet", `refs/remotes/${remote}/main`]);
+  return main.ok ? `HEAD --not --remotes=${remote}` : "HEAD";
+};
