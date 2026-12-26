@@ -81,14 +81,15 @@ report directory; keep reports where access suits their content.
 - Local hooks are scoped: pre-commit runs a Gitleaks secret scan, Prettier, both
   ESLint passes and spell check on staged changes, file names, types of the affected
   packages, plus commitlint. Pre-push runs only `pnpm check:push`. A branch push runs
-  the types of the changed packages and their dependents, the linter over the changed
+  the types of the changed packages and their dependents, for a touched package also
+  the types of `tools` and the layer rules, the linter over the changed
   files, the tests of the changed packages and their dependents, and looks
   for secrets in new commits since `origin/main`; a document or an image
   selects a package only inside its `src`. The `tools/repository` tests run on every
   push, and a push that changes documents or images additionally runs
   `spec:check`, `repo:lint`, the offline link check, the diagram browser preflight (`docs:diagrams --check`, without rendering) and
-  the tests that read documents. The whole-repository static checks (formatting,
-  both ESLint passes, types, layers, copies, unused code, spelling and
+  the tests that read documents. The other whole-repository static checks (formatting,
+  both ESLint passes, all types, copies, unused code, spelling and
   file names) are not part of a fast branch push: they are steps of the push set,
   which a push to `main`, a missing `origin/main` and
   any changed path outside package `src/**` that is neither a document nor an

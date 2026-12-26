@@ -4,13 +4,7 @@ include_fragments = "full"
 no_progress = true
 exclude_path = ["node_modules", ".worktrees"]
 # Local-only hosts are unreachable from the check machine.
-exclude = [
-  '^https?://(localhost|127\.0\.0\.1)',
-  # Private vulnerability reporting is unavailable while the repository is private.
-  '^https://github\.com/apolenkov/code-scanner/security/advisories/new$',
-  # Actions pages and badges of a private repository return 404 to anonymous requests.
-  '^https://github\.com/apolenkov/code-scanner/actions/workflows/',
-]
+exclude = ['^https?://(localhost|127\.0\.0\.1)']
 max_retries = 2
 # 429/503 from a host are transient: a run failed on a GitHub 503 and never
 # reached scale-smoke. Dead links (404, DNS) still fail.

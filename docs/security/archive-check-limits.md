@@ -49,4 +49,4 @@ with `--max-archive-depth 2`.
   The same diagnostic appears when an archive deeper than 2 is met (the outer archive
   gets an error with this code, exit code `3`) or gitleaks logged an error (ERR
   level), for example a nested archive larger than the file size limit; details — in
-  SECURITY.md, the section on archive unpacking.
+  the [archive check boundary](security-file-boundaries.md#the-binary-file-and-archive-check-boundary).

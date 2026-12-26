@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { chmodSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -122,6 +122,20 @@ test("retains the staged mode check and both hidden index flag checks", () => {
       git(root, ["reset", "--hard", base]);
     }
     expect(readWorktreeStatus(root)).toEqual(cleanStatus);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("follows core.fileMode for the execute permission and still compares the bytes", () => {
+  const { root } = createRepo();
+  try {
+    chmodSync(join(root, FILE), 0o755);
+    expect(readWorktreeStatus(root)).toMatchObject({ unstaged: [FILE] });
+    git(root, ["config", "core.fileMode", "false"]);
+    expect(readWorktreeStatus(root)).toEqual(cleanStatus);
+    writeFile(root, FILE, DIRTY);
+    expect(readWorktreeStatus(root)).toMatchObject({ unstaged: [FILE] });
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -63,8 +63,8 @@ runs it with `--max-archive-depth 2`.
   error (ERR level), e.g. a nested archive larger than the file-size limit:
   the `oss-gitleaks-incomplete` error (and exit code `3`) goes to the file
   the log line names, and if the path cannot be matched — to all archives of
-  the run; other files do not get it. Details in SECURITY.md, the archive
-  unpacking section.
+  the run; other files do not get it. Details in the
+  [archive check boundary](../security/security-file-boundaries.md#the-binary-file-and-archive-check-boundary).
 
 The private copy is built so that an `unpack` directory (`0700`) sits next to
 the file tree: it serves as `TMPDIR` for gitleaks, so unpacked data is deleted
@@ -83,7 +83,8 @@ and an outer-archive error. Gitleaks handles up to 40 files at once, one
 temporary copy of a nested archive up to the per-file limit, so up to
 40 × 96..192 MiB (about 3.75..7.5 GiB). On top of that, extra disk space is
 needed for source staging, the report and service files; the private
-directory's total size is not bounded by this limit. Details and residual risk — in SECURITY.md. A
+directory's total size is not bounded by this limit. Details and residual risk — in the
+[archive check boundary](../security/security-file-boundaries.md#the-binary-file-and-archive-check-boundary). A
 finding path inside an archive (`a.zip!mid.zip!deep/p`) is matched to the
 first prefix before a `!` that exists among the copy's files; the remainder is
 kept as a nominal "inside archive" note at the adapter level and does not

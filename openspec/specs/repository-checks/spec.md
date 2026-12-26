@@ -104,6 +104,12 @@ stop the push with a list and the advice to commit or stash; the rule also holds
   assume-unchanged or skip-worktree flag is present
 - **THEN** the check stops before running checks and explains the dirty file or index flag
 
+#### Scenario: A clone without file modes
+
+- **WHEN** `core.fileMode` is `false` and only the execute permission on disk differs from the commit
+- **THEN** the file counts as unchanged, as in `git status`; a changed index mode, file type or
+  bytes still stop the push
+
 #### Scenario: An untracked file
 
 - **WHEN** the repository has an untracked non-ignored file

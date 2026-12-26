@@ -121,6 +121,10 @@ const indexFlagProblem = (root: string): WorktreeStatusFailure | undefined => {
   };
 };
 
+// Git compares the execute permission on disk unless core.fileMode is false.
+const usesFileMode = (root: string): boolean =>
+  runGit(root, ["config", "--type=bool", "--get", "core.fileMode"]).stdout !== "false";
+
 const compareWorktree = (root: string, commit: string): WorktreeStatusResult => {
   const tree = readGitPaths(root, ["ls-tree", "-r", "-z", commit]);
   if (!tree.ok) return { ok: false, error: tree.error ?? "cannot read tracked tree" };
@@ -139,7 +143,7 @@ const compareWorktree = (root: string, commit: string): WorktreeStatusResult => 
   return {
     ok: true,
     staged: [],
-    unstaged: compareTrackedContents(root, tree.files),
+    unstaged: compareTrackedContents(root, tree.files, { fileMode: usesFileMode(root) }),
     untracked: [],
   };
 };

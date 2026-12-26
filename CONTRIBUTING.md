@@ -79,7 +79,8 @@ earlier are not signed; installation is in `ONBOARDING.md`.
   Git applies local settings inside `.git` that can hide findings, so the check
   cannot guarantee coverage in their presence. The branch checks also cover
   commitlint for `origin/main..HEAD`, the types of the touched packages
-  and of the packages that depend on them (`typecheck:changed`), the linter over the
+  and of the packages that depend on them (`typecheck:changed`), `typecheck:tools` and `layers`
+  when a package is touched, the linter over the
   files
   the branch changed (both ESLint passes), the tests of the touched packages and their
   dependents, and the whole `tools/repository` folder (`stop-list`, `internal-ids`,
@@ -103,8 +104,8 @@ snapshots, the `examples/demo-repo` and `examples/demo-fixes` corpora), is not a
 document: outside the packages' `src/**` it gives the full set, inside it selects its
 package. The push set is the full set with the push commit range and without mutation. `typecheck`, `lint`,
 `test:ci` and `docs:diagrams` run one at a time, the other steps in parallel. The
-whole-repository static checks (`standards:verify`, `ls-lint`, `format`, `spell`,
-`copies`, `layers`, `unused`, the whole `typecheck` and `lint`) are steps of this set
+other whole-repository static checks (`standards:verify`, `ls-lint`, `format`, `spell`,
+`copies`, `unused`, the whole `typecheck` and `lint`) are steps of this set
 and not of the hook itself. The full set of checks stays one separate command,
 `pnpm check:full`, and it stays required before a merge. Before a push or manual push/full check, the actual tracked file contents and
 index must match the checked `HEAD` commit. The checker refuses assume-unchanged

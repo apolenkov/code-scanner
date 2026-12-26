@@ -28,23 +28,31 @@ const blobId = (bytes: Buffer, objectId: string): string =>
     .update(bytes)
     .digest("hex");
 
-const readBlob = (path: string, mode: string): Buffer | undefined => {
+interface CompareOptions {
+  /** Git's core.fileMode: false when the execute permission on disk carries no meaning. */
+  readonly fileMode: boolean;
+}
+
+const modeMatches = (diskMode: number, treeMode: string): boolean =>
+  ((diskMode & USER_EXECUTABLE) !== 0) === (treeMode === "100755");
+
+const readBlob = (path: string, mode: string, options: CompareOptions): Buffer | undefined => {
   const info = lstatSync(path);
   if (mode === "120000") {
     return info.isSymbolicLink() ? readlinkSync(path, { encoding: "buffer" }) : undefined;
   }
-  if (!info.isFile() || ((info.mode & USER_EXECUTABLE) !== 0) !== (mode === "100755")) {
+  if (!info.isFile() || (options.fileMode && !modeMatches(info.mode, mode))) {
     return undefined;
   }
   return readFileSync(path);
 };
 
-const blobMatches = (root: string, blob: TrackedBlob): boolean => {
+const blobMatches = (root: string, blob: TrackedBlob, options: CompareOptions): boolean => {
   const path = join(root, blob.path);
   try {
     // Never follow a substituted parent directory when reading tracked content.
     if (realpathSync(dirname(path)) !== dirname(path)) return false;
-    const bytes = readBlob(path, blob.mode);
+    const bytes = readBlob(path, blob.mode, options);
     return bytes !== undefined && blobId(bytes, blob.objectId) === blob.objectId;
   } catch {
     return false;
@@ -55,11 +63,12 @@ const blobMatches = (root: string, blob: TrackedBlob): boolean => {
 export const compareTrackedContents = (
   root: string,
   entries: readonly string[],
+  options: CompareOptions = { fileMode: true },
 ): readonly string[] => {
   const canonical = realpathSync(root);
   return entries
     .map(parseBlob)
-    .filter((blob) => !blobMatches(canonical, blob))
+    .filter((blob) => !blobMatches(canonical, blob, options))
     .map((blob) => blob.path);
 };
 
