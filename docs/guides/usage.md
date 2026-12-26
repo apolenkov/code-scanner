@@ -49,9 +49,9 @@ example, not a requirement:
 
 `apiKeyEnv` is the name of the environment variable holding the key:
 `[A-Z][A-Z0-9_]*`, not an operator variable (`PATH`, `HOME`, `NODE_*` and the like)
-and not another stream's key (`AGW_*`, `CODE_SCANNER_*`, your detectors'
-`headersEnv`). The provider and model are part of the verdict's provenance and the
-request fingerprint. To choose Pi in the dashboard, run
+and not another stream's key or the scanner's own variable (`AGW_*`, `CODESCAN_*`,
+`CODE_SCANNER_*`, your detectors' `headersEnv`). The provider and model are part of
+the verdict's provenance and the request fingerprint. To choose Pi in the dashboard, run
 `code-scanner ui --config <path>`. When resuming or adding a stream, pass the dashboard
 the same configuration the scan was created with. The operator picks the path on the
 command line. The dashboard keeps Pi's batch mode even when the file says

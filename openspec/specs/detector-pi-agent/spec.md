@@ -197,6 +197,13 @@ match `[A-Z][A-Z0-9_]*` and SHALL NOT equal operator variables.
 - **WHEN** `apiKeyEnv` is `PATH`
 - **THEN** the configuration is rejected with a clear message
 
+#### Scenario: A variable of another stream or of the scanner
+
+- **WHEN** `apiKeyEnv` names `AGW_*`, `CODESCAN_*`, `CODE_SCANNER_*` or a variable from a custom
+  detector's `headersEnv`
+- **THEN** preflight names the variable without its value and ends the run with code 2, with no
+  request to the model address
+
 #### Scenario: A move without a cache change
 
 - **WHEN** the configuration sets the previous provider, variable and model values

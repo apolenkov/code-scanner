@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { forEachSequential } from "../../test-utils/scan/async-fixture.js";
 import { scanInput } from "../../test-utils/ui/ui-fixtures.js";
@@ -108,6 +108,37 @@ describe("security gate over HTTP — mutation headers", () => {
     );
     expect(form.status).toBe(403);
     expect(manager.start).not.toHaveBeenCalled();
+  });
+});
+
+describe("security gate over HTTP — probing read", () => {
+  // Every spelling here reaches the stream check, as the marked request proves.
+  it.each([
+    "/api/streams?check=1",
+    "/api/streams?%63heck=%31&fresh=1",
+    "/api/streams/?check=1",
+    "/api/streams//?check=1",
+    "/api//streams?check=1",
+    "/api/%73treams?check=1",
+    "/api/%73%74%72%65%61%6D%73/?check=1",
+    "/api/./streams?check=1",
+    "/api/scans/../streams?check=1",
+    "/api/scans/%2E%2e/streams?check=1",
+    "/other/../api/streams?check=1",
+    String.raw`/api\streams?check=1`,
+    "http://localhost/api/streams/?check=1",
+  ])("checks streams at %s only with the request marker", async (path) => {
+    const check = vi.fn(() => Promise.resolve({ options: [] }));
+    const clear = vi.fn();
+    const { port } = await serve({ streamCheck: { check, clear } });
+    const denied = await raw(port, { path });
+    expect(denied.status).toBe(403);
+    expect(errorCode(denied)).toBe("forbidden");
+    expect(check).not.toHaveBeenCalled();
+    expect(clear).not.toHaveBeenCalled();
+    const marked = await raw(port, { path, headers: { "x-codescan-request": "1" } });
+    expect(marked.status).toBe(200);
+    expect(check).toHaveBeenCalledOnce();
   });
 });
 

@@ -145,6 +145,21 @@ describe("gateUiRequest — probing read", () => {
     expect(gate(streams("?check=1&fresh=1", { "x-codescan-request": "1" }))).toBeUndefined();
     expect(gate(streams(""))).toBeUndefined();
   });
+
+  it("reads the path as the router does", () => {
+    const at = (url: string, headers: Readonly<Record<string, string>> = {}): FakeRequest => ({
+      ...streams("", headers),
+      url,
+    });
+    ["/api/streams/?check=1", "/api//streams?check=1", "/api/%73treams?check=1"].forEach((url) => {
+      expect(gate(at(url))).toMatchObject({ status: 403 });
+      expect(gate(at(url, { "x-codescan-request": "1" }))).toBeUndefined();
+    });
+    // Other routes, and paths the router refuses, stay out of this rule.
+    ["/api/health?check=1", "/api/streams/x?check=1", "/api/%E0%A4%A?check=1"].forEach((url) => {
+      expect(gate(at(url))).toBeUndefined();
+    });
+  });
 });
 
 describe("gateUiRequest — mutation headers", () => {

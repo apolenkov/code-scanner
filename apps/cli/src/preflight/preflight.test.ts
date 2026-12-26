@@ -280,18 +280,18 @@ it("names every missing pi provider field and runs and probes nothing", async ()
   expect(urls).toEqual([]);
 });
 
-it("refuses a key variable that belongs to another stream", async () => {
-  const report = await runPreflight(
-    baseInput({
-      streams: ["pi"],
-      piProvider: { ...TEST_PI_PROVIDER, apiKeyEnv: "AGW_API_KEY" },
-    }),
-    baseDeps({ env: { AGW_API_KEY: "agw-secret" } }),
-  );
-  expect(report.issues).toHaveLength(1);
-  expect(report.issues[0]).toContain("belongs to another stream");
-  expect(report.issues[0]).not.toContain("agw-secret");
-});
+it.each(["AGW_API_KEY", "CODESCAN_BASELINE_KEY", "CODESCAN_UI_TOKEN"])(
+  "refuses the key variable %s of another stream or of the scanner",
+  async (apiKeyEnv) => {
+    const report = await runPreflight(
+      baseInput({ streams: ["pi"], piProvider: { ...TEST_PI_PROVIDER, apiKeyEnv } }),
+      baseDeps({ env: { [apiKeyEnv]: "foreign-secret" } }),
+    );
+    expect(report.issues).toHaveLength(1);
+    expect(report.issues[0]).toContain("belongs to another stream");
+    expect(report.issues[0]).not.toContain("foreign-secret");
+  },
+);
 
 it("checks only the executable and profile while the provider is deferred", async () => {
   const { piProvider, ...noSection } = baseInput({ streams: ["pi"] });

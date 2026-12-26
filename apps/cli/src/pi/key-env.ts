@@ -3,7 +3,7 @@
 
 import type { CustomDetectorSpec } from "@codescan/core";
 
-const SCANNER_ENV = /^(?:AGW_|CODE_SCANNER_)/u;
+const SCANNER_ENV = /^(?:AGW_|CODESCAN_|CODE_SCANNER_)/u;
 
 export const isForeignKeyEnv = (
   name: string,
