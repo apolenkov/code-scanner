@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { findRoot, runGit } from "./git-context.ts";
+import { exitFailure, launchFailure, REPORT_LIMIT } from "./staged-scan.ts";
 
 const GITLEAKS_FLAGS = ["--no-banner", "--redact", "--exit-code", "1"] as const;
 const TAR_BIN = "/usr/bin/tar";
@@ -17,21 +18,28 @@ const runGitleaks = (args: readonly string[], cwd: string): number => {
   const result = spawnSync(ENV_BIN, ["gitleaks", ...args], {
     cwd,
     encoding: "utf8",
+    maxBuffer: REPORT_LIMIT,
     env: {
       ...process.env,
       GIT_CONFIG_PARAMETERS:
         `${process.env.GIT_CONFIG_PARAMETERS ?? ""} 'color.diff=false'`.trimStart(),
     },
   });
-  if (result.error) return 1;
-  if (result.stdout) process.stdout.write(result.stdout);
-  if (result.stderr) process.stderr.write(result.stderr);
-  if (
-    result.stdout.includes("stderr is not empty") ||
-    result.stderr.includes("stderr is not empty")
-  )
+  const failure = launchFailure(result);
+  if (failure !== undefined) return failure;
+  return scanSummary(result.stdout + result.stderr, result.status ?? 1);
+};
+
+const scanSummary = (output: string, status: number): number => {
+  if (output.includes("stderr is not empty")) {
+    console.error("Git scan failed: stderr is not empty. Check Git warnings and retry.");
     return 1;
-  return result.status ?? 1;
+  }
+  if (status === 0) return 0;
+  const count = /leaks found:\s*(\d+)/u.exec(output)?.[1];
+  if (count === undefined) return exitFailure(status);
+  console.error(`Gitleaks: leaks found: ${count}`);
+  return status;
 };
 
 const extractHead = (root: string, tempRoot: string): string | undefined => {

@@ -115,7 +115,6 @@ const scanCommits = (cwd: string, env: NodeJS.ProcessEnv) =>
 test("commits mode rejects a colored outgoing finding and accepts a clean range", () => {
   const cwd = mkdtempSync(join(tmpdir(), "commit-scan-"));
   const { git, env } = fixture(cwd);
-  const run = () => scanCommits(cwd, env);
   try {
     git("init", "-q");
     git("config", "user.name", "Fixture");
@@ -123,16 +122,22 @@ test("commits mode rejects a colored outgoing finding and accepts a clean range"
     git("commit", "--allow-empty", "-m", "base");
     git("update-ref", "refs/remotes/origin/main", "HEAD");
     git("commit", "--allow-empty", "-m", "clean");
-    assert.equal(run().status, 0);
+    assert.equal(scanCommits(cwd, env).status, 0);
     const { text, values } = sample();
     writeFileSync(join(cwd, "example.txt"), text);
     git("add", ".");
     git("commit", "-m", "fixture");
-    const result = run();
+    git("rm", "example.txt");
+    git("commit", "-m", "remove fixture");
+    assert.equal(git("ls-tree", "HEAD").length, 0);
+    const result = scanCommits(cwd, env);
     assert.equal(result.status, 1);
     const output = result.stdout + result.stderr;
     assert.ok(output.includes("leaks found:"));
     for (const value of values) assert.ok(!output.includes(value));
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    git("commit", "--allow-empty", "-m", "clean again");
+    assert.equal(scanCommits(cwd, env).status, 0);
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
@@ -142,4 +147,87 @@ function installHook(cwd: string): void {
   mkdirSync(join(cwd, "tools/checks"), { recursive: true });
   for (const file of ["lefthook.yml", "tools/checks/staged-scan.ts"])
     copyFileSync(join(root, file), join(cwd, file));
+}
+
+// Exercise the actual CLI boundary, including env's exit code when PATH is empty.
+const failures = [
+  ["not installed", "", /Gitleaks is not installed.*CONTRIBUTING\.md/u],
+  ["broken config", "config", /Gitleaks failed.*exit [1-9]\d{0,2}.*\.gitleaks\.toml/u],
+  ["signal", "kill -TERM $$", /SIGTERM.*\.gitleaks\.toml/u],
+  ["empty findings", "echo '[]'; exit 126", /exit 126.*\.gitleaks\.toml/u],
+  ["invalid JSON", "echo invalid", /Invalid Gitleaks report.*exit 0.*\.gitleaks\.toml/u],
+  ["non-array", "echo '{}'", /Invalid Gitleaks report.*exit 0.*\.gitleaks\.toml/u],
+  [
+    "large report",
+    `printf '[{"RuleID":"sample","StartLine":7,"Match":"%1100000s"}]' x; exit 1`,
+    /RuleID: "sample" Line: 7/u,
+  ],
+  ["buffer overflow", "printf '%67108865s' x", /Gitleaks report is too large.*64 MiB/u],
+] as const;
+
+const executableMode = 0o755;
+function failureOutput(cwd: string, command: string): string {
+  const config = command === "config";
+  if (config) writeFileSync(join(cwd, ".gitleaks.toml"), "rules = [raw-diagnostic");
+  else if (command !== "")
+    writeFileSync(join(cwd, "gitleaks"), `#!/bin/sh\necho raw-diagnostic >&2\n${command}\n`, {
+      mode: executableMode,
+    });
+  const args = config
+    ? ["stdin", "--config", ".gitleaks.toml"]
+    : ["git", "--pre-commit", "--staged"];
+  const result = spawnSync(
+    process.execPath,
+    [join(root, "tools/checks/staged-scan.ts"), "staged", ...args],
+    {
+      cwd,
+      encoding: "utf8",
+      input: "",
+      env: config ? process.env : { ...process.env, PATH: cwd },
+    },
+  );
+  assert.equal(result.signal, null);
+  assert.ok(result.status !== null && result.status !== 0, "scan must reject the commit");
+  return result.stdout + result.stderr;
+}
+for (const [name, command, reason] of failures) {
+  test(`scan explains ${name}`, () => {
+    const cwd = mkdtempSync(join(tmpdir(), "scan-failure-"));
+    try {
+      const output = failureOutput(cwd, command);
+      assert.ok(!output.includes("raw-diagnostic"));
+      assert.ok(reason.test(output), "missing safe failure reason");
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+}
+
+const isolatedPath = (cwd: string, env: NodeJS.ProcessEnv) => ({ ...env, PATH: cwd });
+
+for (const [failure, reason] of [
+  ["missing", /Gitleaks is not installed.*CONTRIBUTING\.md/u],
+  ["signal", /SIGTERM.*\.gitleaks\.toml/u],
+] as const) {
+  test(`commits mode reports a ${failure} scanner without raw output`, () => {
+    const cwd = mkdtempSync(join(tmpdir(), "commit-failure-"));
+    const { git, env } = fixture(cwd);
+    try {
+      git("init", "-q");
+      git("read-tree", "--empty");
+      if (failure === "signal") {
+        writeFileSync(
+          join(cwd, "gitleaks"),
+          "#!/bin/sh\necho raw-diagnostic >&2\nkill -TERM $$\n",
+          { mode: executableMode },
+        );
+      }
+      const result = scanCommits(cwd, isolatedPath(cwd, env));
+      assert.equal(result.status, 1);
+      assert.ok(reason.test(result.stderr));
+      assert.ok(!result.stderr.includes("raw-diagnostic"));
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
 }
