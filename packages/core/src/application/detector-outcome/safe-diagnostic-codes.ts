@@ -34,6 +34,10 @@ const SAFE_DIAGNOSTIC_CODES: ReadonlySet<string> = new Set(
   ].flatMap((family) => family.split(" ")),
 );
 
+/** Public diagnostic vocabulary for clients; never expose the mutable allowlist. */
+export const listSafeDiagnosticCodes = (): readonly string[] =>
+  Object.freeze([...SAFE_DIAGNOSTIC_CODES]);
+
 /** Substitutes for adapter codes outside the allowlist. */
 export const GENERIC_DIAGNOSTIC_CODE = "detector-diagnostic";
 export const GENERIC_ERROR_CODE = "detector-error";

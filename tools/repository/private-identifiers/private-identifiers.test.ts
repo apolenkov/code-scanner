@@ -431,3 +431,30 @@ it("reports nothing for clean content", () => {
     expect(findPrivateIdentifierTextFindings("docs/clean.md", content, state.names)).toEqual([]);
   });
 });
+
+it("matches and redacts a long segmented identifier without exhausting the stack", () => {
+  const identifier = `${"a-".repeat(10_000)}a`;
+  expect(findPrivateIdentifierPositions(identifier, [identifier])).toEqual([1]);
+  expect(redactPrivateIdentifiers(identifier, [identifier])).toBe("<redacted>");
+});
+
+it("matches Unicode names in text and redacts them in paths", () => {
+  const synthetic = "СИНТЕТИКА-001";
+  const identifiers = [synthetic];
+  expect(
+    findPrivateIdentifierTextFindings("fixture.md", synthetic.toLowerCase(), identifiers),
+  ).toEqual(["private identifier #1 in fixture.md:1"]);
+  expect(findPrivateIdentifierPathFindings(`docs/${synthetic}.txt`, identifiers)).toEqual([
+    "private identifier #1 in docs/<redacted>.txt",
+  ]);
+  expect(findPrivateIdentifierPositions(`PREFIX${synthetic}`, identifiers)).toEqual([]);
+});
+
+it("matches canonical equivalents and withholds paths whose offsets would change", () => {
+  const identifier = "caf\u00E9";
+  const path = "docs/cafe\u0301.md";
+  expect(findPrivateIdentifierPositions(path, [identifier])).toEqual([1]);
+  expect(findPrivateIdentifierPathFindings(path, [identifier])).toEqual([
+    "private identifier #1 in <redacted>",
+  ]);
+});

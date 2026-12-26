@@ -18,8 +18,8 @@ pre-commit:
       run: pnpm run lint:guard:staged {staged_files}
     - name: ls-lint
       run: pnpm run ls-lint
-    # Only the packages with changes and the packages that depend on them; `--parallel`
-    # starts their tscs together, and every package writes its own build info file.
+    # Only changed packages and their dependents. Bound the independent package
+    # typechecks to two at a time; every package writes its own build info file.
     - name: typecheck
       run: pnpm run typecheck:staged
     # The root and the tools build infos are two other files, so both type checks run in

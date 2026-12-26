@@ -1,8 +1,9 @@
 // Tests for markdown-safe remediation and fix-request finding rendering.
-import type { Finding, RawFindingInput } from "@codescan/core";
-import { FINDING_KINDS, normalizeFinding } from "@codescan/core";
+import type { Finding } from "@codescan/core";
+import { FINDING_KINDS } from "@codescan/core";
 import { describe, expect, it } from "vitest";
 
+import { makeRawFinding as makeFinding } from "../report-finding.fixture.js";
 import { renderFixRequest } from "./fix-request.js";
 import {
   findingItemsByPath,
@@ -12,18 +13,6 @@ import {
   mdInline,
   renderRemediationPlan,
 } from "./remediation.js";
-
-const makeFinding = (path: string, raw: Partial<RawFindingInput> = {}, reveal = false): Finding =>
-  normalizeFinding(
-    {
-      kind: "credential-secret",
-      excerpt: "supersecretkey123",
-      confidence: "high",
-      detectorVersion: "t@1",
-      ...raw,
-    },
-    { path, detector: "oss", reveal },
-  );
 
 describe("mdInline", () => {
   it("keeps safe text in a code span", () => {

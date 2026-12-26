@@ -1,7 +1,6 @@
-import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, realpathSync, renameSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 
 import { describe, expect, test, vi } from "vitest";
 
@@ -13,23 +12,13 @@ import {
   resolveCommit,
   runGit,
 } from "./git-context.ts";
+import { createGitRepo, git, writeFile } from "./git-repo.fixture.ts";
 import type { RunSummary } from "./runner.ts";
 import type { CheckStep } from "./steps.ts";
 import { listPackages } from "./workspace.ts";
 
-const GIT_BIN = "/usr/bin/git";
 const ZERO = "0".repeat(40);
 const OTHER = "b".repeat(40);
-
-const git = (root: string, args: readonly string[]): void => {
-  const result = spawnSync(GIT_BIN, ["-C", root, ...args], { encoding: "utf8" });
-  if (result.status !== 0) throw new Error(result.stderr);
-};
-
-const writeFile = (root: string, path: string, content: string): void => {
-  mkdirSync(dirname(join(root, path)), { recursive: true });
-  writeFileSync(join(root, path), content);
-};
 
 const REPO_FILES: readonly (readonly [string, string])[] = [
   [
@@ -66,18 +55,8 @@ const REPO_FILES: readonly (readonly [string, string])[] = [
   ["apps/cli/src/index.ts", "export const cli = 1;\n"],
 ];
 
-const createRepo = (): { readonly root: string; readonly base: string } => {
-  const root = mkdtempSync(join(tmpdir(), "push-checks-git-"));
-  git(root, ["init", "-q", "-b", "main"]);
-  git(root, ["config", "user.email", "fixture@example.invalid"]);
-  git(root, ["config", "user.name", "fixture"]);
-  for (const [path, content] of REPO_FILES) writeFile(root, path, content);
-  git(root, ["add", "-A"]);
-  git(root, ["commit", "-q", "-m", "chore: base"]);
-  const base = runGit(root, ["rev-parse", "HEAD"]).stdout;
-  git(root, ["update-ref", "refs/remotes/origin/main", base]);
-  return { root, base };
-};
+const createRepo = (): { readonly root: string; readonly base: string } =>
+  createGitRepo("push-checks-git-", REPO_FILES);
 
 const commitFile = (root: string, path: string, content: string): string => {
   writeFile(root, path, content);
@@ -479,7 +458,7 @@ describe("check:push selection failure", { timeout: 30_000 }, () => {
     try {
       git(root, ["checkout", "-q", "-b", "topic"]);
       commitFile(root, "packages/report/src/index.ts", "export const report = 5;\n");
-      writeFile(root, "packages/report/package.json", "{}");
+      commitFile(root, "packages/report/package.json", "{}");
       const run = captureRun();
       expect(await runPushChecks(root, [], run.deps)).toBe(0);
       expect(log).toHaveBeenCalledWith(expect.stringContaining("fast selection failed"));

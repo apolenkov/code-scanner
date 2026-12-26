@@ -82,8 +82,9 @@ message.
 
 ### Requirement: A clean tree before pushing
 
-`check:push` MUST, before selecting packages, compare the tree and the index with `HEAD` for
-tracked files. Staged or unstaged differences, a Git error and untracked sources in packages MUST
+`check:push` MUST, before selecting packages, compare the index and the bytes on disk with the
+exact checked commit for tracked files, including for manual `check:full` without push refs.
+Assume-unchanged and skip-worktree index flags MUST stop the check rather than hide a difference. Staged or unstaged differences, a Git error and untracked non-ignored files MUST
 stop the push with a list and the advice to commit or stash; the rule also holds for the full set.
 
 #### Scenario: A fix outside a commit
@@ -91,9 +92,15 @@ stop the push with a list and the advice to commit or stash; the rule also holds
 - **WHEN** HEAD fails a test while the fix is only on disk or in the index
 - **THEN** pre-push stops before the checks and names the file
 
-#### Scenario: An untracked source
+#### Scenario: A hidden tracked change or a manual full check
 
-- **WHEN** a package has an untracked source
+- **WHEN** a tracked file differs from the checked commit, including with no push refs, or an
+  assume-unchanged or skip-worktree flag is present
+- **THEN** the check stops before running checks and explains the dirty file or index flag
+
+#### Scenario: An untracked file
+
+- **WHEN** the repository has an untracked non-ignored file
 - **THEN** pre-push stops and lists it
 
 ### Requirement: Commitlint without origin/main
@@ -242,6 +249,13 @@ without the name or the content. Consumer: a project contributor.
 
 - **WHEN** the file contains a listed name
 - **THEN** the test fails, printing the entry number and `path:line` without the name
+
+#### Scenario: Unicode and a long segmented identifier
+
+- **WHEN** a listed name uses non-Latin letters or canonically equivalent Unicode sequences, or
+  has more than 10,000 separated parts
+- **THEN** matching uses complete normalized name parts without recursion, reports the entry
+  number and line and redacts a matching file or folder name before printing the path
 
 ### Requirement: A full-set variable for private names
 

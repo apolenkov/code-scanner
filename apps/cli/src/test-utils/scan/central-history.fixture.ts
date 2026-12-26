@@ -10,6 +10,7 @@ import type { BuiltDetectors } from "../../detectors/wire-detectors.js";
 import { buildRequestFingerprint } from "../../fingerprint/request-fingerprint.js";
 import { TEST_PI_PROVIDER } from "../../pi/provider.fixture.js";
 import type { ResolvedInput } from "../../scan-command/scan-input.js";
+import { fingerprintInput } from "./fingerprint-input.fixture.js";
 import { SHA256_LENGTH } from "./test-values.fixture.js";
 
 const findingsFor = (excerpt: string): readonly Finding[] => [
@@ -114,28 +115,20 @@ export const customCommandSpec: Extract<CustomDetectorSpec, { kind: "command" }>
 
 const customSpecs: readonly CustomDetectorSpec[] = [customHttpSpec, customCommandSpec];
 
-export const fingerprintResolved: ResolvedInput = {
-  config: {
+export const fingerprintResolved: ResolvedInput = fingerprintInput(
+  {
     streams: ["agw", "pi", "oss", CUSTOM_HTTP_ID, CUSTOM_COMMAND_ID],
     maxFileBytes: 1_048_576,
-    concurrency: { files: 1, agw: 1, pi: 1, oss: 1 },
-    cacheEnabled: true,
     cacheDir: ".code-scanner-cache",
-    reveal: false,
-    noFail: false,
-    allowCheckErrors: false,
-    failOnSkip: false,
     piBatch: false,
     piProvider: TEST_PI_PROVIDER,
-    customDetectors: customSpecs,
   },
-  customSpecs,
-  configDir: "/cfg",
-  targetDir: "/repo",
-  internalDomains: ["CODESCAN_DOMAIN_SENTINEL"],
-  roster: ["CODESCAN_ROSTER_SENTINEL"],
-  inputNotices: [],
-};
+  {
+    customSpecs,
+    internalDomains: ["CODESCAN_DOMAIN_SENTINEL"],
+    roster: ["CODESCAN_ROSTER_SENTINEL"],
+  },
+);
 
 export const detector = (id: Detector["id"], version: string): Detector => ({
   id,

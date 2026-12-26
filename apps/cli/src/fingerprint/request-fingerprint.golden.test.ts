@@ -9,39 +9,24 @@ import { expect, it } from "vitest";
 
 import type { BuiltDetectors } from "../detectors/wire-detectors.js";
 import type { ResolvedInput } from "../scan-command/scan-input.js";
+import { fingerprintInput } from "../test-utils/scan/fingerprint-input.fixture.js";
 import { assertResumeFingerprint } from "../ui/resume/resume-fingerprint.js";
 import { buildRequestFingerprint, type RequestFingerprint } from "./request-fingerprint.js";
 
-const config = (streams: ResolvedScanConfig["streams"]): ResolvedScanConfig => ({
-  streams,
-  maxFileBytes: 1_048_576,
-  concurrency: { files: 1, agw: 1, pi: 1, oss: 1 },
-  cacheEnabled: true,
-  cacheDir: ".code-scanner-cache",
-  reveal: false,
-  noFail: false,
-  allowCheckErrors: false,
-  failOnSkip: false,
-  // The pins below are the per-file legacy identity — the opt-out.
-  piBatch: false,
-  // Keep the synthetic provider config stable across fingerprint revisions.
-  piProvider: {
-    providerId: "gateway",
-    apiKeyEnv: "LLM_API_KEY",
-    modelId: "model-a",
-  },
-  customDetectors: [],
-});
-
-const resolved = (streams: ResolvedScanConfig["streams"]): ResolvedInput => ({
-  config: config(streams),
-  customSpecs: [],
-  configDir: "/cfg",
-  targetDir: "/repo",
-  internalDomains: [],
-  roster: [],
-  inputNotices: [],
-});
+const resolved = (streams: ResolvedScanConfig["streams"]): ResolvedInput =>
+  fingerprintInput({
+    streams,
+    maxFileBytes: 1_048_576,
+    cacheDir: ".code-scanner-cache",
+    // The pins below are the per-file legacy identity — the opt-out.
+    piBatch: false,
+    // Keep the synthetic provider config stable across fingerprint revisions.
+    piProvider: {
+      providerId: "gateway",
+      apiKeyEnv: "LLM_API_KEY",
+      modelId: "model-a",
+    },
+  });
 
 const detector = (id: Detector["id"], version: string): Detector => ({
   id,

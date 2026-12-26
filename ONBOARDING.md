@@ -116,8 +116,8 @@ pnpm build
 pnpm cli ui
 ```
 
-Starts the local dashboard at `http://127.0.0.1:7070/` (it listens on loopback
-only). It shows the scan history from `~/.code-scanner/history.db`, lets you
+Starts the local dashboard on loopback only, using port 7070 by default.
+Open the exact printed URL including the bootstrap token. Stop it with Ctrl+C. It shows the scan history from `~/.code-scanner/history.db`, lets you
 start, stop and resume scans, and export a report. The findings catalog uses the
 same explanations and sorting as the portable HTML; with `--reveal` the central
 history still saves no excerpts.

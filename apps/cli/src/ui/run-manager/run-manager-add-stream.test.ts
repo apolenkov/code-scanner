@@ -27,13 +27,6 @@ import {
   resumeOssScan,
 } from "./run-manager-add-stream-test/add-stream-scenarios.fixture.js";
 
-vi.mock("../../viewer-template.js", async () =>
-  (await import("../../test-utils/ui/ui-run-manager-mocks.fixture.js")).viewerTemplateMock(),
-);
-vi.mock("../scan-input/streams.js", async (importOriginal) =>
-  (await import("../../test-utils/ui/ui-run-manager-mocks.fixture.js")).streamsMock(importOriginal),
-);
-
 afterEach(cleanupRuns);
 
 it(

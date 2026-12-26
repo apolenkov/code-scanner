@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+
+import { compareTrackedContents } from "./worktree/worktree-content.ts";
 
 export interface GitResult {
   readonly ok: boolean;
@@ -17,7 +17,7 @@ export interface ChangedFilesResult {
 export interface WorktreeStatus {
   readonly staged: readonly string[];
   readonly unstaged: readonly string[];
-  readonly untrackedSources: readonly string[];
+  readonly untracked: readonly string[];
 }
 
 export type WorktreeStatusResult =
@@ -27,9 +27,6 @@ const GIT_BIN = "/usr/bin/git";
 const GIT_GREP_NO_MATCH = 1;
 const DIFF_PATH_ARGS = ["--no-renames", "--name-only", "-z"] as const;
 const NUL = "\0";
-const PACKAGE_ROOTS = ["apps", "packages"] as const;
-const IN_PACKAGE_SRC = /^(?:apps|packages)\/[^/]+\/src\//u;
-const SOURCE_EXTENSION = /\.(?:[cm]?[jt]sx?)$/u;
 const FILE_ACCESS_PATTERN = String.raw`from ['"](node:)?fs(/promises)?['"]|import\.meta\.glob`;
 const TEST_CODE = /\.test\.[cm]?tsx?$|\.fixtures?\.ts$|\/(?:tests|test-utils|test-support)\//u;
 
@@ -74,28 +71,62 @@ const readGitPaths = (root: string, args: readonly string[]): ChangedFilesResult
   return { ok: true, files: result.stdout.split(NUL).filter((path) => path.length > 0) };
 };
 
-const isPackageSource = (path: string): boolean =>
-  IN_PACKAGE_SRC.test(path) || SOURCE_EXTENSION.test(path);
+const readUntracked = (root: string): ChangedFilesResult =>
+  readGitPaths(root, ["ls-files", "--others", "--exclude-standard", "-z"]);
 
-const readUntracked = (root: string): ChangedFilesResult => {
-  const roots = PACKAGE_ROOTS.filter((name) => existsSync(join(root, name)));
-  if (roots.length === 0) return { ok: true, files: [] };
-  return readGitPaths(root, ["ls-files", "--others", "--exclude-standard", "-z", "--", ...roots]);
+const hiddenIndexPaths = (root: string): ChangedFilesResult => {
+  const listed = readGitPaths(root, ["ls-files", "-v", "-z"]);
+  if (!listed.ok) return listed;
+  // -v uses lowercase tags for assume-unchanged; S/s means skip-worktree.
+  const files = listed.files
+    .filter((entry) => /^[a-zS] /u.test(entry))
+    .map((entry) => entry.slice(2));
+  return { ok: true, files };
 };
 
-export const readWorktreeStatus = (root: string): WorktreeStatusResult => {
-  const staged = readGitPaths(root, ["diff", ...DIFF_PATH_ARGS, "--cached", "HEAD"]);
+const verifyTrackedContents = (root: string, commit: string): ChangedFilesResult => {
+  const listed = readGitPaths(root, ["ls-tree", "-r", "-z", commit]);
+  if (!listed.ok) return listed;
+  try {
+    return { ok: true, files: compareTrackedContents(root, listed.files) };
+  } catch (error) {
+    return {
+      ok: false,
+      files: [],
+      error: error instanceof Error ? error.message : "cannot read tracked blobs",
+    };
+  }
+};
+
+const indexFlagProblem = (root: string): string | undefined => {
+  const hidden = hiddenIndexPaths(root);
+  if (!hidden.ok) return hidden.error ?? "cannot read index flags";
+  if (hidden.files.length > 0) {
+    return `index flags (assume-unchanged or skip-worktree): ${hidden.files.join(", ")}; remove those flags and restore the tracked files`;
+  }
+  return undefined;
+};
+
+const compareWorktree = (root: string, commit: string): WorktreeStatusResult => {
+  const staged = readGitPaths(root, ["diff", ...DIFF_PATH_ARGS, "--cached", commit]);
   if (!staged.ok) return { ok: false, error: staged.error ?? "git diff --cached failed" };
   const unstaged = readGitPaths(root, ["diff", ...DIFF_PATH_ARGS]);
   if (!unstaged.ok) return { ok: false, error: unstaged.error ?? "git diff failed" };
   const untracked = readUntracked(root);
   if (!untracked.ok) return { ok: false, error: untracked.error ?? "git ls-files failed" };
-  return {
-    ok: true,
-    staged: staged.files,
-    unstaged: unstaged.files,
-    untrackedSources: untracked.files.filter(isPackageSource),
-  };
+  const sources = untracked.files;
+  // Already-dirty trees are refused without reading tracked content a second time.
+  if ([staged.files, unstaged.files, sources].some((files) => files.length > 0)) {
+    return { ok: true, staged: staged.files, unstaged: unstaged.files, untracked: sources };
+  }
+  const actual = verifyTrackedContents(root, commit);
+  if (!actual.ok) return { ok: false, error: actual.error ?? "cannot compare tracked contents" };
+  return { ok: true, staged: [], unstaged: actual.files, untracked: [] };
+};
+
+export const readWorktreeStatus = (root: string, commit = "HEAD"): WorktreeStatusResult => {
+  const problem = indexFlagProblem(root);
+  return problem === undefined ? compareWorktree(root, commit) : { ok: false, error: problem };
 };
 
 /**

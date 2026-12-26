@@ -10,7 +10,10 @@ import {
   manifestHarness,
   preflightDeps,
 } from "../../../test-utils/ui/ui-run-manager.fixture.js";
-import { createUiRunManager, type UiRunManager } from "../run-manager.js";
+import {
+  createUiRunManager,
+  type UiRunManager,
+} from "../../../test-utils/ui/ui-run-manager-runtime.fixture.js";
 import {
   blockedGroupScan,
   type BlockedGroupState,

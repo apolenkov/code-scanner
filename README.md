@@ -25,9 +25,7 @@ page, before and after a fixed set of edits:
 
 ![Code Scanner HTML report on a synthetic repository: before fixes, 22 findings in 13 of 26 files including a secret; after fixes, 8 findings in 5 files and no secret](docs/images/demo-report.gif)
 
-Matched text stays masked, for
-example `gh…r8 [40]`. The images predate the current report summary: it no
-longer shows their `not selected` and `Gate: off` lines.
+Matched text stays masked, for example `gh…r8 [40]`.
 
 ## What it adds to Gitleaks
 
@@ -52,15 +50,22 @@ synthetic corpus: [scanner comparison](docs/evidence/scanner-comparison.md).
 
 ## Quick start
 
-You need Node.js 26, pnpm 12.12.0, Git and Gitleaks 8.
+You need Node.js 26, pnpm 12.12.0, Git and Gitleaks 8.27 or newer.
+Node 26 does not include Corepack; see the [installation steps](ONBOARDING.md#requirements)
+if you do not already have the pinned pnpm version.
 
 ```sh
+git clone https://github.com/apolenkov/code-scanner.git
+cd code-scanner
 pnpm install --frozen-lockfile
 pnpm build
 pnpm cli scan /path/to/repository   # local oss stream, masked report
 pnpm demo:local                     # synthetic before/after demo
 pnpm cli ui                         # local dashboard on 127.0.0.1:7070
 ```
+
+For the dashboard, open the exact URL printed by `pnpm cli ui`, including its
+bootstrap token. Stop the dashboard with Ctrl+C.
 
 Exit code `1` means the scan found something, `3` means some files could not
 be checked ([all codes](docs/en/usage.md#exit-codes)). The command prints the
@@ -84,7 +89,7 @@ report directory; keep reports where access suits their content.
   for secrets in new commits since `origin/main`; a document or an image
   selects a package only inside its `src`. The `tools/repository` tests run on every
   push, and a push that changes documents or images additionally runs
-  `spec:check`, `repo:lint`, the offline link check, the quick diagram check and
+  `spec:check`, `repo:lint`, the offline link check, the diagram browser preflight (`docs:diagrams --check`, without rendering) and
   the tests that read documents. The whole-repository static checks (formatting,
   both ESLint passes, types, layers, copies, unused code, spelling and
   file names) are not part of a fast branch push: they are steps of the push set,
@@ -92,10 +97,10 @@ report directory; keep reports where access suits their content.
   any changed path outside package `src/**` that is neither a document nor an
   image (configuration, lockfile, hooks, tools, CI) or is test data (the
   `examples/` corpora) falls back to, with a printed reason. The push set is every
-  full check except mutation testing, which stays in `pnpm check:full`. Before any
-  push the working tree and index must match `HEAD` for
-  tracked files, and no untracked source files may remain in packages; the
-  hook stops with their list. Without `origin/main`, commitlint checks the
+  full check except mutation testing, which stays in `pnpm check:full`. Before any push or manual push/full check, the index and actual tracked
+  file contents must match the checked `HEAD` commit. Hidden index flags
+  (assume-unchanged and skip-worktree) and untracked non-ignored files
+  are refused; the checker stops with a reason instead of checking a different copy. Without `origin/main`, commitlint checks the
   latest commit. `pnpm check:full` is required before merge and runs Gitleaks
   over the tree and history, commitlint, audit, formatting, lint, file names,
   spelling, types, layers, copies, OpenSpec validation, repository lint, build, CLI smoke,

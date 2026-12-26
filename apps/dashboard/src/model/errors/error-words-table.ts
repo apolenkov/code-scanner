@@ -1,5 +1,5 @@
 /** Shared plain-word entries, one per safe diagnostic code (see
- * `error-words.ts` for the lookup and the allowlist mirror note). */
+ * `error-words.ts` for the lookup and the vocabulary coverage test). */
 
 import type { ErrorScope } from "./error-words.js";
 
@@ -132,6 +132,11 @@ const TABLE: Readonly<Record<string, Entry>> = {
   "oss-gitleaks-cleanup": broken("its temp files could not be cleaned"),
   "oss-gitleaks-staging": broken("its staging area broke"),
   "oss-gitleaks-stage-collision": broken("its staging area collided"),
+  "oss-gitleaks-incomplete": transient(
+    "gitleaks archive scan did not finish",
+    "the fallback did not inspect the archive contents",
+    "See the log and retry the scan.",
+  ),
   "oss-tmp-inside-tree": setup(
     "is misconfigured",
     "its temp dir sits inside the scanned tree",

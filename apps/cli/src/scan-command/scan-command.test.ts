@@ -11,11 +11,9 @@ import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { openHistory } from "@codescan/history";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { clearStopRequest, isStopRequested } from "../exit-code/exit-codes.js";
-import { readFullScanMark, writeFullScanMark } from "../pi/full-scan-mark.js";
 import { setField } from "../test-utils/scan/mutable-fixture.js";
 import {
   cleanupFixtures,
@@ -35,25 +33,12 @@ import {
   historyPath,
   preflightGate,
 } from "../test-utils/scan/scan-command-mocks.fixture.js";
-import { runScanCommand } from "./scan-command.js";
-
-vi.mock("@codescan/history", async (importOriginal) =>
-  (await import("../test-utils/scan/scan-command-mocks.fixture.js")).historyMock(importOriginal),
-);
-vi.mock("@codescan/detectors", async (importOriginal) =>
-  (await import("../test-utils/scan/scan-command-mocks.fixture.js")).detectorsMock(importOriginal),
-);
-vi.mock("../preflight/preflight.js", async (importOriginal) =>
-  (await import("../test-utils/scan/scan-command-mocks.fixture.js")).preflightMock(importOriginal),
-);
-vi.mock("../run-report/report-paths.js", async (importOriginal) =>
-  (await import("../test-utils/scan/scan-command-mocks.fixture.js")).reportPathsMock(
-    importOriginal,
-  ),
-);
-vi.mock("../viewer-template.js", async () =>
-  (await import("../test-utils/scan/scan-command-mocks.fixture.js")).viewerTemplateMock(),
-);
+import {
+  openHistory,
+  readFullScanMark,
+  runScanCommand,
+  writeFullScanMark,
+} from "../test-utils/scan/scan-command-runtime.fixture.js";
 
 type StopSignal = "SIGINT" | "SIGTERM" | "SIGHUP";
 
