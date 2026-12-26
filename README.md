@@ -9,19 +9,14 @@ masks the matched text by default.
 
 [Russian version](README.ru.md)
 
-![Animation in four beats. The first states the purpose: finds secrets and
-personal data before you publish — over the files of a synthetic repository of
-26 Git-tracked files, looking for secrets, personal names, internal domains
-and confidentiality markers. Then the scan reports 22 masked findings in 13 of
-26 files, among them a credential; after one round of fixes 8 findings remain
-in 5 files and no secret. The last frame says “8 left, no secrets — ready for
-review” and lists the report of every run: index.html, findings.json,
-findings.sarif, findings.db and remediation-plan.md.](docs/gif/overview.gif)
+![Code Scanner finds 22 issues in 13 of 26 Git-tracked files, including one
+credential. After fixes, 8 findings remain in 5 files and no secrets are
+detected. Review them in index.html, findings.json, findings.sarif, findings.db
+or remediation-plan.md.](docs/gif/overview.gif)
 
-The animation shows the `pnpm demo:local` run on the synthetic fixture from
-`examples/`: why the scan exists, what it finds (masked), what fixes change
-and the final verdict with the report files. The same run on the real report
-page, before and after a fixed set of edits:
+Run `pnpm demo:local` to reproduce the scan on the synthetic repository in
+`examples/`. The report masks matched text by default. Here is the HTML report
+before and after the same fixes.
 
 ![Code Scanner HTML report on a synthetic repository: before fixes, 22 findings in 13 of 26 files including a secret; after fixes, 8 findings in 5 files and no secret](docs/images/demo-report.gif)
 
