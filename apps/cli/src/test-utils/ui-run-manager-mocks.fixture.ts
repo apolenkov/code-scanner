@@ -1,5 +1,5 @@
-import { TEST_PI_PROVIDER } from "../../pi/provider.fixture.js";
-import type * as streamsModule from "../../ui/scan-input/streams.js";
+import { TEST_PI_PROVIDER } from "../pi/provider.fixture.js";
+import type * as streamsModule from "../ui/scan-input/streams.js";
 
 // The built viewer is not a test input: without this the real-scan tests fail
 // in a clean worktree where @codescan/viewer has not been built yet.

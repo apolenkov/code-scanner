@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { runGit } from "./git-context.ts";
+import { runGit } from "../git-context.ts";
 
 const GIT_BIN = "/usr/bin/git";
 

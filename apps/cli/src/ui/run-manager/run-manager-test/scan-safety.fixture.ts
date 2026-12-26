@@ -10,7 +10,7 @@ import { createRepo, GIT_COMMAND } from "../../../test-utils/ui/ui-run-manager.f
 import {
   createUiRunManager,
   type UiRunManager,
-} from "../../../test-utils/ui/ui-run-manager-runtime.fixture.js";
+} from "../../../test-utils/ui-run-manager-runtime.fixture.js";
 import { baseManagerOptions, recordingDetectorBuilder } from "./scan-history.fixture.js";
 
 export const EXTERNAL_CONTENT = "EXTERNAL_CONTENT_MUST_NOT_BE_READ";

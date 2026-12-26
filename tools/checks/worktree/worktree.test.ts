@@ -8,8 +8,8 @@ import { describe, expect, test, vi } from "vitest";
 import { PRIVATE_IDENTIFIERS_ENV } from "../../repository/private-identifiers/private-identifiers.ts";
 import { runPushChecks } from "../check-push.ts";
 import { readWorktreeStatus, runGit } from "../git-context.ts";
-import { createGitRepo, git, writeFile } from "../git-repo.fixture.ts";
 import type { CheckStep } from "../steps.ts";
+import { createGitRepo, git, writeFile } from "./git-repo.fixture.ts";
 
 const ZERO = "0".repeat(40);
 const REPO_ROOT = resolve(import.meta.dirname, "../../..");

@@ -15,7 +15,7 @@ import {
 import {
   createUiDriftProbe,
   createUiRunManager,
-} from "../../test-utils/ui/ui-run-manager-runtime.fixture.js";
+} from "../../test-utils/ui-run-manager-runtime.fixture.js";
 import {
   expectBackgroundSummary,
   pollForeignRun,

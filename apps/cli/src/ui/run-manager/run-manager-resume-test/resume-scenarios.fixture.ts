@@ -13,7 +13,7 @@ import {
 import {
   createUiRunManager,
   type UiRunManager,
-} from "../../../test-utils/ui/ui-run-manager-runtime.fixture.js";
+} from "../../../test-utils/ui-run-manager-runtime.fixture.js";
 import {
   blockedGroupScan,
   type BlockedGroupState,

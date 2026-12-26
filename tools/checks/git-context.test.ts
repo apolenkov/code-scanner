@@ -12,10 +12,10 @@ import {
   resolveCommit,
   runGit,
 } from "./git-context.ts";
-import { createGitRepo, git, writeFile } from "./git-repo.fixture.ts";
 import type { RunSummary } from "./runner.ts";
 import type { CheckStep } from "./steps.ts";
 import { listPackages } from "./workspace.ts";
+import { createGitRepo, git, writeFile } from "./worktree/git-repo.fixture.ts";
 
 const ZERO = "0".repeat(40);
 const OTHER = "b".repeat(40);

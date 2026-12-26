@@ -8,7 +8,7 @@ import {
   env,
   preflightDeps,
 } from "../../test-utils/ui/ui-run-manager.fixture.js";
-import { createUiRunManager } from "../../test-utils/ui/ui-run-manager-runtime.fixture.js";
+import { createUiRunManager } from "../../test-utils/ui-run-manager-runtime.fixture.js";
 import {
   ageStoredPiFingerprint,
   holdLiveRunLease,

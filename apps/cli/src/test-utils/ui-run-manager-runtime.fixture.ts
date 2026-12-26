@@ -6,13 +6,13 @@ import {
   createUiDriftProbe,
   createUiRunManager,
   type UiRunManager,
-} from "../../ui/run-manager/run-manager.js";
+} from "../ui/run-manager/run-manager.js";
 
-vi.mock("../../viewer-template.js", async () =>
+vi.mock("../viewer-template.js", async () =>
   (await import("./ui-run-manager-mocks.fixture.js")).viewerTemplateMock(),
 );
 
-vi.mock("../../ui/scan-input/streams.js", async (importOriginal) =>
+vi.mock("../ui/scan-input/streams.js", async (importOriginal) =>
   (await import("./ui-run-manager-mocks.fixture.js")).streamsMock(importOriginal),
 );
 
