@@ -77,8 +77,8 @@ earlier are not signed; installation is in `ONBOARDING.md`.
   for secrets if an updated remote tip already contains `origin/main`. For a new branch,
   it excludes commits reachable from the named remote’s tracking refs only when
   `refs/remotes/<name>/main` exists. Without a known base it scans all commits reachable
-  from the outgoing tip. The scanner neither reads nor trusts personal files inside
-  `.git`, so do not rely on it to check them. The branch checks also cover
+  from the outgoing tip. Git applies local settings inside
+  `.git` that can hide findings, so the check cannot guarantee coverage in their presence. The branch checks also cover
   commitlint for `origin/main..HEAD`, the types of the touched packages
   and of the packages that depend on them (`typecheck:changed`), the linter over the
   files

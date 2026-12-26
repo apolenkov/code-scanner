@@ -124,7 +124,7 @@ describe("resolveOssTools", () => {
 
 describe("OSS detector cache version", () => {
   it("changes when Unicode domain matching changes", () => {
-    expect(OSS_DETECTOR_VERSION).toBe("oss@0.5.2");
+    expect(OSS_DETECTOR_VERSION).toBe("oss@0.5.3");
   });
 });
 

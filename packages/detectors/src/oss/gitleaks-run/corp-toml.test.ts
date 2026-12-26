@@ -36,7 +36,7 @@ describe("buildGitleaksConfig", () => {
 
   it("escapes domain metacharacters in the regex", () => {
     expect(regexesOf(buildGitleaksConfig(["a.b+c"], []))).toContain(
-      String.raw`(?im)(?:^|[^\p{L}\p{M}\p{N}_-])((?:[\p{L}\p{M}\p{N}-]+\.)*(?:a\.b\+c)(?::\d+)?)(?:$|[^\p{L}\p{M}\p{N}_-])`,
+      String.raw`(?im)(?:^|[^\p{L}\p{M}\p{N}_])((?:[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*\.)*(?:a\.b\+c)(?::\d+)?)(?:$|[^\p{L}\p{M}\p{N}_])`,
     );
   });
 });
@@ -139,7 +139,7 @@ describe("buildGitleaksConfig emitted regexes", () => {
     // Whitespace-only values never reach the alternation, and a run of
     // spaces collapses into a single \s+.
     expect(domain).toBe(
-      String.raw`(?im)(?:^|[^\p{L}\p{M}\p{N}_-])((?:[\p{L}\p{M}\p{N}-]+\.)*(?:ok\.ru)(?::\d+)?)(?:$|[^\p{L}\p{M}\p{N}_-])`,
+      String.raw`(?im)(?:^|[^\p{L}\p{M}\p{N}_])((?:[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*\.)*(?:ok\.ru)(?::\d+)?)(?:$|[^\p{L}\p{M}\p{N}_])`,
     );
     expect(marker).toBe("(?i)(?:a\\s+b)");
   });
@@ -204,7 +204,7 @@ const probe = async (
   domains: readonly string[],
   markers: readonly string[],
   text: string,
-): Promise<readonly { RuleID?: string; Match?: string }[]> => {
+): Promise<readonly { RuleID?: string; Match?: string; Secret?: string }[]> => {
   const dir = mkdtempSync(join(tmpdir(), "corp-toml-it-"));
   writeFileSync(join(dir, "corp.toml"), buildGitleaksConfig(domains, markers));
   mkdirSync(join(dir, "scan"));
@@ -276,4 +276,30 @@ describe("domain boundaries in the installed gitleaks binary", () => {
     );
     expect(report.filter((entry) => entry.RuleID === "corp-internal-domain")).toHaveLength(3);
   });
+});
+
+it.each([
+  ["corp.example", "corp.example"],
+  ['"corp.example"', "corp.example"],
+  [`HOST="\${GITLAB_HOST:-gitlab.corp.example}"`, "gitlab.corp.example"],
+  ["--corp.example--", "corp.example"],
+  ["my-corp.example", "corp.example"],
+  ["corp.example-backup", "corp.example"],
+  [":corp.example", "corp.example"],
+  ["/corp.example/", "corp.example"],
+  ["@corp.example", "corp.example"],
+  ["_corp.example", undefined],
+  ["corp.example_", undefined],
+  ["(corp.example)", "corp.example"],
+  ["db.corp.example:443", "db.corp.example:443"],
+  ["портал.корп.рф", "портал.корп.рф"],
+  ["скорп.рф", undefined],
+  ["корп.рфя", undefined],
+  ["notcorp.example", undefined],
+  ["corp.examples", undefined],
+])("captures the configured host in %s", async (input, expected) => {
+  const report = await probe(["corp.example", "Корп.РФ"], [], input);
+  expect(
+    report.filter((entry) => entry.RuleID === "corp-internal-domain").map((entry) => entry.Secret),
+  ).toEqual(expected === undefined ? [] : [expected]);
 });

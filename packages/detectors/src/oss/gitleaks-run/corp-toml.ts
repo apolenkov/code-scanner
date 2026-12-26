@@ -49,8 +49,8 @@ export const DEFAULT_MARKERS: readonly string[] = [
 const domainRegex = (domains: readonly string[]): string => {
   const alternation = domains.map(escapeRegex).join("|");
   // Go's word boundary is ASCII-only. Keep delimiters outside the captured host.
-  const host = String.raw`(?:[\p{L}\p{M}\p{N}-]+\.)*(?:${alternation})(?::\d+)?`;
-  return String.raw`(?im)(?:^|[^\p{L}\p{M}\p{N}_-])(${host})(?:$|[^\p{L}\p{M}\p{N}_-])`;
+  const host = String.raw`(?:[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*\.)*(?:${alternation})(?::\d+)?`;
+  return String.raw`(?im)(?:^|[^\p{L}\p{M}\p{N}_])(${host})(?:$|[^\p{L}\p{M}\p{N}_])`;
 };
 
 const markerRegex = (markers: readonly string[]): string =>

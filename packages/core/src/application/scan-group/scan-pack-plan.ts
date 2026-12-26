@@ -61,6 +61,7 @@ interface PackableRequest {
   readonly streams: readonly BatchStream[];
   readonly maxItem: number;
   readonly maxBatch: number;
+  readonly maxMembers: number;
   readonly piEligible: ReadonlySet<string>;
   readonly scope: DispatchScope;
 }
@@ -106,9 +107,9 @@ interface PlanGroupRequest {
   readonly request: PackableRequest;
 }
 
-const nextCursor = (cursor: PackCursor, sizeBytes: number, maxBatch: number): PackCursor =>
+const nextCursor = (cursor: PackCursor, sizeBytes: number, limits: PackableRequest): PackCursor =>
   cursor.unit.length > 0 &&
-  (cursor.bytes + sizeBytes > maxBatch || cursor.unit.length >= MAX_PACK_MEMBERS)
+  (cursor.bytes + sizeBytes > limits.maxBatch || cursor.unit.length >= limits.maxMembers)
     ? { unit: [], bytes: 0 }
     : cursor;
 
@@ -118,7 +119,7 @@ const planGroup = (input: PlanGroupRequest): PackCursor => {
     return input.cursor;
   }
   const { sizeBytes } = input.group.canonical;
-  const cursor = nextCursor(input.cursor, sizeBytes, input.request.maxBatch);
+  const cursor = nextCursor(input.cursor, sizeBytes, input.request);
   if (cursor.unit.length === 0) input.units.push(cursor.unit);
   cursor.unit.push(input.index);
   return { unit: cursor.unit, bytes: cursor.bytes + sizeBytes };
@@ -129,7 +130,11 @@ export const planUnits = (input: PlanUnitsRequest): readonly (readonly number[])
   if (streams.length === 0) return groups.map((_, index) => [index]);
   const maxItem = Math.min(...streams.map(({ batching }) => batching.maxItemBytes));
   const maxBatch = Math.min(...streams.map(({ batching }) => batching.maxBatchBytes));
-  const request: PackableRequest = { streams, maxItem, maxBatch, piEligible, scope };
+  const maxMembers = Math.min(
+    MAX_PACK_MEMBERS,
+    ...streams.map(({ batching }) => batching.maxMembers ?? MAX_PACK_MEMBERS),
+  );
+  const request: PackableRequest = { streams, maxItem, maxBatch, maxMembers, piEligible, scope };
   const units: number[][] = [];
   let cursor: PackCursor = { unit: [], bytes: 0 };
   for (const [index, group] of groups.entries()) {

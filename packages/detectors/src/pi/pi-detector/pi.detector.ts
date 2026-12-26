@@ -86,6 +86,7 @@ const createBatching = ({
 }: BatchingInput): DetectorBatching => ({
   maxItemBytes: PI_BATCH_MAX_ITEM_BYTES,
   maxBatchBytes: PI_BATCH_MAX_BATCH_BYTES,
+  maxMembers: options.batchMaxFiles ?? PI_BATCH_MAX_FILES,
   scanBatch: createPiBatchScan({
     scanFile,
     batchContext: {
