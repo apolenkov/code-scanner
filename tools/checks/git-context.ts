@@ -1,7 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 
-import type { PushRef } from "./push-refs.ts";
 import { checkedGitRoot } from "./worktree/git-worktree-context.ts";
 import { compareTrackedContents, compareTrackedIndex } from "./worktree/worktree-content.ts";
 
@@ -183,25 +182,4 @@ export const readFileReadingTests = (root: string, packageDir: string): readonly
     .filter((path) => path.length > 0)
     .filter((path) => TEST_CODE.test(path))
     .map((path) => path.slice(packageDir.length + 1));
-};
-
-// Every outgoing tip resolves to HEAD. Exclude only history the receiver has.
-const needsHistory = (root: string, refs: readonly PushRef[]): boolean =>
-  refs.length > 0 &&
-  !refs.some(
-    ({ localSha, remoteSha }) =>
-      !/^0+$/u.test(localSha) &&
-      /^[a-f0-9]{40}$/u.test(remoteSha) &&
-      runGit(root, ["merge-base", "--is-ancestor", "origin/main", remoteSha]).ok,
-  );
-
-export const scanRange = (root: string, refs: readonly PushRef[], remote: string): string => {
-  const newBranch = refs.some(
-    ({ remoteRef, remoteSha }) => remoteRef.startsWith("refs/heads/") && /^0+$/u.test(remoteSha),
-  );
-  if (!newBranch) return needsHistory(root, refs) ? "HEAD" : "origin/main..HEAD";
-  const names = runGit(root, ["remote"]);
-  if (!names.ok || !names.stdout.split("\n").includes(remote) || !remote) return "HEAD";
-  const main = runGit(root, ["show-ref", "--verify", "--quiet", `refs/remotes/${remote}/main`]);
-  return main.ok ? `HEAD --not --remotes=${remote}` : "HEAD";
 };

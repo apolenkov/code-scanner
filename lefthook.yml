@@ -61,4 +61,4 @@ pre-push:
         else
           push_refs="$(cat)"
         fi
-        pnpm check:push --push-refs "$push_refs" --remote {1}
+        pnpm check:push --push-refs "$push_refs"

@@ -73,12 +73,11 @@ earlier are not signed; installation is in `ONBOARDING.md`.
 - commit-msg — commitlint (`commitlint.config.ts`): Conventional Commits (plus
   `merge:` and `Merge branch …`), a scope from the list, a title up to 100
   characters;
-- pre-push — `pnpm check:push`, and nothing else. A normal branch scans `origin/main..HEAD`
-  for secrets if an updated remote tip already contains `origin/main`. For a new branch,
-  it excludes commits reachable from the named remote’s tracking refs only when
-  `refs/remotes/<name>/main` exists. Without a known base it scans all commits reachable
-  from the outgoing tip. Git applies local settings inside
-  `.git` that can hide findings, so the check cannot guarantee coverage in their presence. The branch checks also cover
+- pre-push — `pnpm check:push`, and nothing else. Pushes scan `origin/main..HEAD`
+  (all of `HEAD` if `origin/main` is missing) because commits in `origin/main` are
+  already published and only `pnpm check:full` rescans the entire history.
+  Git applies local settings inside `.git` that can hide findings, so the check
+  cannot guarantee coverage in their presence. The branch checks also cover
   commitlint for `origin/main..HEAD`, the types of the touched packages
   and of the packages that depend on them (`typecheck:changed`), the linter over the
   files
@@ -102,7 +101,7 @@ path outside the packages' `src/**` that is neither a document nor an image
 image that a test reads, or that lies in a test data folder (`fixtures`, `testdata`,
 snapshots, the `examples/demo-repo` and `examples/demo-fixes` corpora), is not a
 document: outside the packages' `src/**` it gives the full set, inside it selects its
-package. The push set is the full set's steps without mutation. `typecheck`, `lint`,
+package. The push set is the full set with the push commit range and without mutation. `typecheck`, `lint`,
 `test:ci` and `docs:diagrams` run one at a time, the other steps in parallel. The
 whole-repository static checks (`standards:verify`, `ls-lint`, `format`, `spell`,
 `copies`, `layers`, `unused`, the whole `typecheck` and `lint`) are steps of this set

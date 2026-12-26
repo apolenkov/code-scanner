@@ -11,9 +11,8 @@ import {
   readWorktreeStatus,
   resolveCommit,
   runGit,
-  scanRange,
 } from "./git-context.ts";
-import { decidePushRefs, parsePushRefs, type PushRef, type PushRefDecision } from "./push-refs.ts";
+import { decidePushRefs, parsePushRefs, type PushRefDecision } from "./push-refs.ts";
 import { runSteps, type RunSummary } from "./runner.ts";
 import { type PushPlan, selectPushPlan } from "./selection.ts";
 import { type CheckStep, fullCheckSteps, pushCheckSteps, withPrivateIdentifiers } from "./steps.ts";
@@ -38,18 +37,15 @@ export interface CheckPushDeps {
 interface CliOptions {
   readonly fullRequested: boolean;
   readonly pushRefs: string;
-  readonly remote: string;
 }
 
 const errorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
 const parseArgs = (args: readonly string[]): CliOptions => {
-  const receiver = args.indexOf("--remote");
   const index = args.indexOf("--push-refs");
   return {
     fullRequested: args.includes("--full"),
-    remote: receiver === -1 ? "" : (args.at(receiver + 1) ?? ""),
     pushRefs: index === -1 ? "" : (args.at(index + 1) ?? ""),
   };
 };
@@ -75,11 +71,7 @@ const readRepoContext = (root: string): RepoContext => {
   };
 };
 
-const preparePlan = (
-  root: string,
-  options: CliOptions,
-  target: { readonly main: boolean; readonly refs: readonly PushRef[] },
-): PlanResult => {
+const preparePlan = (root: string, options: CliOptions, targetIsMain: boolean): PlanResult => {
   if (options.fullRequested) {
     return { plan: { kind: "full", reason: "check:full requested" }, changedCount: 0 };
   }
@@ -87,11 +79,10 @@ const preparePlan = (
   try {
     const packages: readonly WorkspacePackage[] = listPackages(root);
     const plan = selectPushPlan({
-      scanRange: scanRange(root, target.refs, options.remote),
       changedFiles: context.changedFiles,
       // Deleted paths stay out of the linter's file list, so only existing files go in.
       existingChangedFiles: context.changedFiles.filter((path) => existsSync(join(root, path))),
-      targetIsMain: target.main,
+      targetIsMain,
       originMainAvailable: context.originMainAvailable,
       ...(context.gitError === undefined ? {} : { gitError: context.gitError }),
       packages,
@@ -195,16 +186,14 @@ const stepsForPlan = (
   const required = shouldRequirePrivateIdentifiers();
   const path = privateIdentifiersPath();
   if (plan.kind !== "full") return withPrivateIdentifiers(plan.steps, required, path);
-  const full = fullCheckSteps(required, hasOriginMain(root), path);
-  return fullRequested ? full : pushCheckSteps(full);
+  const available = hasOriginMain(root);
+  const full = fullCheckSteps(required, available, path);
+  return fullRequested ? full : pushCheckSteps(full, available);
 };
 
 // Only the hook supplies an explicit empty value. A manual invocation still checks HEAD.
-const HOOK_ARGUMENT_COUNT = 4;
 const emptyHookInput = (args: readonly string[]): boolean =>
-  (args.length === 2 || (args.length === HOOK_ARGUMENT_COUNT && args[2] === "--remote")) &&
-  args[0] === "--push-refs" &&
-  args[1] === "";
+  args.length === 2 && args[0] === "--push-refs" && args[1] === "";
 
 const noUpdates = (decision: PushRefDecision, args: readonly string[]): boolean =>
   decision.kind === "deletions-only" || emptyHookInput(args);
@@ -235,10 +224,7 @@ export const runPushChecks = async (
   const dirty = rejectDirtyPush(root, headSha);
   if (dirty !== undefined) return dirty;
   const targetIsMain = targetIsMainFor(root, parsedRefs.refs.length > 0, decision);
-  const { plan, changedCount } = preparePlan(root, options, {
-    main: targetIsMain,
-    refs: parsedRefs.refs,
-  });
+  const { plan, changedCount } = preparePlan(root, options, targetIsMain);
   logPlan(plan, changedCount, options.fullRequested);
   const steps = stepsForPlan(root, plan, options.fullRequested);
   const code = logSummary(await deps.run(steps));
