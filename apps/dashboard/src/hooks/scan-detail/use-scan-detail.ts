@@ -25,8 +25,15 @@ const toError = (value: unknown): Error =>
 
 const JOB_REFRESH_MS = 2000;
 
+// A fresh snapshot schedules another poll after a transient failure.
+const recoverJob = (scan: ApiScanDetail): ApiScanDetail | undefined =>
+  scan.activeJob === null ? undefined : { ...scan };
+
 const useScanResource = (api: DashboardApi, scanId: string) => {
-  const resource = useResource(useCallback(() => api.scan(scanId), [api, scanId]));
+  const resource = useResource(
+    useCallback(() => api.scan(scanId), [api, scanId]),
+    recoverJob,
+  );
   const { data, reload } = resource;
   useEffect(() => {
     if (data === undefined || data.activeJob === null) return;

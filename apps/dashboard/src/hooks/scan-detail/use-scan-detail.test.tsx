@@ -310,17 +310,21 @@ const refreshActiveJob = async () => {
   const active = { done: 0, total: 0, perStream: {}, phase: { name: "preflight" }, at: 6 };
   vi.mocked(api.scan)
     .mockResolvedValueOnce({ ...settled, activeJob: active })
+    .mockRejectedValueOnce(new Error("offline"))
     .mockResolvedValueOnce({ ...settled, activeJob: { ...active, at: 7 } })
     .mockResolvedValue(settled);
   const { result } = renderDetail(api);
   await advance(0);
   expect(result.current.showLive).toBe(true);
   await advance(2000);
+  expect(result.current.scanResource.error).toBeUndefined();
+  expect(result.current.scanResource.data?.activeJob?.at).toBe(6);
+  await advance(2000);
   expect(result.current.scanResource.data?.activeJob?.at).toBe(7);
   await advance(2000);
   expect(result.current.showLive).toBe(false);
   await advance(5000);
-  expect(api.scan).toHaveBeenCalledTimes(3);
+  expect(api.scan).toHaveBeenCalledTimes(4);
 };
 
 describe("useScanDetail live catalog", () => {

@@ -44,14 +44,26 @@ const startLoad = <T>(
   };
 };
 
-export const useResource = <T>(load: () => Promise<T>): Resource<T> => {
+export const useResource = <T>(
+  load: () => Promise<T>,
+  recover?: (data: T) => T | undefined,
+): Resource<T> => {
   const [entry, setEntry] = useState<Settled<T> | null>(null);
   const [nonce, bumpNonce] = useReducer((tick: number) => tick + 1, 0);
 
-  useEffect(() => startLoad(load, setEntry), [load, nonce]);
+  useEffect(
+    () =>
+      startLoad(load, (next) => {
+        setEntry((previous) => {
+          if (next.error === undefined || previous?.load !== load || previous.data === undefined)
+            return next;
+          const data = recover?.(previous.data);
+          return data === undefined ? next : { load, data };
+        });
+      }),
+    [load, nonce, recover],
+  );
 
-  // A settled entry is only visible while it belongs to the current load —
-  // an older resource's data never fills the gap while the new one loads.
   const settled = entry !== null && entry.load === load ? entry : null;
 
   return {
