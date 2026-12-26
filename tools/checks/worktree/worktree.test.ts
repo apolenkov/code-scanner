@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 
 import { describe, expect, test, vi } from "vitest";
 
@@ -9,8 +9,8 @@ import { PRIVATE_IDENTIFIERS_ENV } from "../../repository/private-identifiers/pr
 import { runPushChecks } from "../check-push.ts";
 import { readWorktreeStatus, runGit } from "../git-context.ts";
 import type { CheckStep } from "../steps.ts";
+import { createGitRepo, git, writeFile } from "./git-repo.fixture.ts";
 
-const GIT_BIN = "/usr/bin/git";
 const ZERO = "0".repeat(40);
 const REPO_ROOT = resolve(import.meta.dirname, "../../..");
 const COMMITLINT_CLI = join(REPO_ROOT, "node_modules", "@commitlint", "cli", "cli.js");
@@ -25,16 +25,6 @@ const FAILING_SCORE = [
 ].join("\n");
 const FIXED_SCORE = FAILING_SCORE.replace("toBe(5)", "toBe(4)");
 
-const git = (root: string, args: readonly string[]): void => {
-  const result = spawnSync(GIT_BIN, ["-C", root, ...args], { encoding: "utf8" });
-  if (result.status !== 0) throw new Error(result.stderr);
-};
-
-const writeFile = (root: string, path: string, content: string): void => {
-  mkdirSync(dirname(join(root, path)), { recursive: true });
-  writeFileSync(join(root, path), content);
-};
-
 const REPO_FILES: readonly (readonly [string, string])[] = [
   [
     "packages/report/package.json",
@@ -43,18 +33,8 @@ const REPO_FILES: readonly (readonly [string, string])[] = [
   ["packages/report/src/index.ts", "export const report = 1;\n"],
 ];
 
-const createRepo = (): { readonly root: string; readonly base: string } => {
-  const root = mkdtempSync(join(tmpdir(), "push-checks-worktree-"));
-  git(root, ["init", "-q", "-b", "main"]);
-  git(root, ["config", "user.email", "fixture@example.invalid"]);
-  git(root, ["config", "user.name", "fixture"]);
-  for (const [path, content] of REPO_FILES) writeFile(root, path, content);
-  git(root, ["add", "-A"]);
-  git(root, ["commit", "-q", "-m", "chore: base"]);
-  const base = runGit(root, ["rev-parse", "HEAD"]).stdout;
-  git(root, ["update-ref", "refs/remotes/origin/main", base]);
-  return { root, base };
-};
+const createRepo = (): { readonly root: string; readonly base: string } =>
+  createGitRepo("push-checks-worktree-", REPO_FILES);
 
 const commitOnTopic = (
   root: string,
@@ -97,6 +77,21 @@ const failingScoreRepo = (): {
     message: "test(report): check score",
   });
   return { root, head, refs: `refs/heads/topic ${head} refs/heads/topic ${ZERO}` };
+};
+
+/** Observe whether the runner was reached without executing a check step. */
+const runSelectionProbe = async (
+  root: string,
+  refs: string,
+): Promise<{ readonly code: number; readonly ran: boolean }> => {
+  const run = vi.fn(() => Promise.resolve({ passed: [], failed: [], skipped: [] }));
+  const code = await runPushChecks(root, ["--push-refs", refs], { run });
+  return { code, ran: run.mock.calls.length > 0 };
+};
+
+const cleanupErrorProbe = (root: string, error: { mockRestore: () => void }): void => {
+  error.mockRestore();
+  rmSync(root, { recursive: true, force: true });
 };
 
 const runScoreProbe = async (
@@ -173,14 +168,14 @@ describe("worktree status", { timeout: 30_000 }, () => {
         ok: true,
         staged: [],
         unstaged: [],
-        untrackedSources: [],
+        untracked: [],
       });
       writeFile(root, "packages/report/src/index.ts", "export const report = 9;\n");
       expect(readWorktreeStatus(root)).toEqual({
         ok: true,
         staged: [],
         unstaged: ["packages/report/src/index.ts"],
-        untrackedSources: [],
+        untracked: [],
       });
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -189,7 +184,7 @@ describe("worktree status", { timeout: 30_000 }, () => {
 });
 
 describe("worktree status staged changes", { timeout: 30_000 }, () => {
-  test("reports staged tracked changes and untracked package sources", () => {
+  test("reports staged tracked changes and untracked files", () => {
     const { root } = createRepo();
     try {
       writeFile(root, "packages/report/src/index.ts", "export const report = 9;\n");
@@ -202,7 +197,8 @@ describe("worktree status staged changes", { timeout: 30_000 }, () => {
       if (!state.ok) return;
       expect(state.staged).toEqual(["packages/report/src/index.ts"]);
       expect(state.unstaged).toEqual([]);
-      expect(state.untrackedSources).toEqual([
+      expect(state.untracked).toEqual([
+        "packages/report/notes.txt",
         "packages/report/src/data.json",
         "packages/report/src/extra.ts",
       ]);
@@ -237,8 +233,7 @@ describe("check:push dirty worktree", { timeout: 30_000 }, () => {
       expect(error).toHaveBeenCalledWith(expect.stringContaining(`unstaged: ${SCORE_PATH}`));
       expect(error).toHaveBeenCalledWith(expect.stringContaining("commit or stash"));
     } finally {
-      error.mockRestore();
-      rmSync(root, { recursive: true, force: true });
+      cleanupErrorProbe(root, error);
     }
   });
 });
@@ -257,8 +252,7 @@ describe("check:push edits during the checks", { timeout: 30_000 }, () => {
       expect(await runPushChecks(root, args, { run: (steps) => run(steps, true) })).toBe(1);
       expect(error).toHaveBeenCalledWith(expect.stringContaining("unstaged: packages/report/src"));
     } finally {
-      error.mockRestore();
-      rmSync(root, { recursive: true, force: true });
+      cleanupErrorProbe(root, error);
     }
   });
 });
@@ -277,8 +271,7 @@ describe("check:push branch switch during the checks", { timeout: 30_000 }, () =
       expect(code).toBe(1);
       expect(error).toHaveBeenCalledWith(expect.stringContaining("HEAD changed"));
     } finally {
-      error.mockRestore();
-      rmSync(root, { recursive: true, force: true });
+      cleanupErrorProbe(root, error);
     }
   });
 });
@@ -294,8 +287,7 @@ describe("check:push staged worktree", { timeout: 30_000 }, () => {
       expect(error).toHaveBeenCalledWith(expect.stringContaining(`staged: ${SCORE_PATH}`));
       expect(error).toHaveBeenCalledWith(expect.stringContaining("commit or stash"));
     } finally {
-      error.mockRestore();
-      rmSync(root, { recursive: true, force: true });
+      cleanupErrorProbe(root, error);
     }
   });
 });
@@ -306,21 +298,24 @@ describe("check:push untracked package source", { timeout: 30_000 }, () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     try {
       writeFile(root, "packages/report/src/extra.ts", "export const extra = 1;\n");
-      let ran = false;
-      const code = await runPushChecks(root, ["--push-refs", refs], {
-        run: () => {
-          ran = true;
-          return Promise.resolve({ passed: [], failed: [], skipped: [] });
-        },
-      });
-      expect(code).toBe(1);
-      expect(ran).toBe(false);
+      expect(await runSelectionProbe(root, refs)).toEqual({ code: 1, ran: false });
       expect(error).toHaveBeenCalledWith(
-        expect.stringContaining("untracked package sources: packages/report/src/extra.ts"),
+        expect.stringContaining("untracked files: packages/report/src/extra.ts"),
       );
       expect(error).toHaveBeenCalledWith(expect.stringContaining("commit or remove"));
     } finally {
-      error.mockRestore();
+      cleanupErrorProbe(root, error);
+    }
+  });
+});
+
+describe("check:push untracked repository input", { timeout: 30_000 }, () => {
+  test("an untracked root configuration stops checks before selection", async () => {
+    const { root, refs } = topicFixture();
+    try {
+      writeFile(root, "local-check-config.json", "{}\n");
+      expect(await runSelectionProbe(root, refs)).toEqual({ code: 1, ran: false });
+    } finally {
       rmSync(root, { recursive: true, force: true });
     }
   });
@@ -332,20 +327,46 @@ describe("check:push full push dirty worktree", { timeout: 30_000 }, () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     try {
       writeFile(root, "packages/report/src/index.ts", "export const report = 99;\n");
-      let ran = false;
       const refs = `refs/heads/topic ${head} refs/heads/main ${ZERO}`;
-      const code = await runPushChecks(root, ["--push-refs", refs], {
-        run: () => {
-          ran = true;
-          return Promise.resolve({ passed: [], failed: [], skipped: [] });
-        },
-      });
-      expect(code).toBe(1);
-      expect(ran).toBe(false);
+      expect(await runSelectionProbe(root, refs)).toEqual({ code: 1, ran: false });
       expect(error).toHaveBeenCalledWith(expect.stringContaining("commit or stash"));
     } finally {
-      error.mockRestore();
-      rmSync(root, { recursive: true, force: true });
+      cleanupErrorProbe(root, error);
+    }
+  });
+});
+
+describe("check:push hidden tracked changes", { timeout: 30_000 }, () => {
+  test.each(["--assume-unchanged", "--skip-worktree"])(
+    "rejects a tracked file hidden by %s",
+    async (flag) => {
+      const { root, refs } = failingScoreRepo();
+      const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      try {
+        git(root, ["update-index", flag, SCORE_PATH]);
+        writeFile(root, SCORE_PATH, FIXED_SCORE);
+        expect(await runScoreProbe(root, refs)).toEqual({ code: 1, ran: false });
+        expect(error).toHaveBeenCalledWith(expect.stringContaining("index flags"));
+        expect(error).toHaveBeenCalledWith(expect.stringContaining(SCORE_PATH));
+      } finally {
+        cleanupErrorProbe(root, error);
+      }
+    },
+  );
+});
+
+describe("check:full dirty tree without push refs", { timeout: 30_000 }, () => {
+  test("rejects a fix that exists only in the working tree", async () => {
+    const { root } = failingScoreRepo();
+    const run = vi.fn(() => Promise.resolve({ passed: [], failed: [], skipped: [] }));
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      writeFile(root, SCORE_PATH, FIXED_SCORE);
+      expect(await runPushChecks(root, ["--full"], { run })).toBe(1);
+      expect(run).not.toHaveBeenCalled();
+      expect(error).toHaveBeenCalledWith(expect.stringContaining(`unstaged: ${SCORE_PATH}`));
+    } finally {
+      cleanupErrorProbe(root, error);
     }
   });
 });
@@ -356,16 +377,8 @@ describe("check:push deletion with dirty worktree", { timeout: 30_000 }, () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
     try {
       writeFile(root, "packages/report/src/index.ts", "export const report = 99;\n");
-      let ran = false;
       const deletion = `refs/heads/old ${ZERO} refs/heads/old ${base}`;
-      const code = await runPushChecks(root, ["--push-refs", deletion], {
-        run: () => {
-          ran = true;
-          return Promise.resolve({ passed: [], failed: [], skipped: [] });
-        },
-      });
-      expect(code).toBe(0);
-      expect(ran).toBe(false);
+      expect(await runSelectionProbe(root, deletion)).toEqual({ code: 0, ran: false });
     } finally {
       log.mockRestore();
       rmSync(root, { recursive: true, force: true });

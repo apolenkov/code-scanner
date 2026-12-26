@@ -11,14 +11,6 @@ import {
   startTailRetryScenario,
 } from "./run-manager-shutdown-test/shutdown-scenarios.fixture.js";
 
-vi.mock("../../viewer-template.js", async () =>
-  (await import("../../test-utils/ui/ui-run-manager-mocks.fixture.js")).viewerTemplateMock(),
-);
-
-vi.mock("../scan-input/streams.js", async (importOriginal) =>
-  (await import("../../test-utils/ui/ui-run-manager-mocks.fixture.js")).streamsMock(importOriginal),
-);
-
 afterEach(cleanupRuns);
 
 it("stops an active detector and waits for its group to drain", async () => {

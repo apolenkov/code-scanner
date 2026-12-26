@@ -12,7 +12,10 @@ import {
   manifestHarness,
   REAL_SCAN_TIMEOUT_MS,
 } from "../../test-utils/ui/ui-run-manager.fixture.js";
-import { createUiDriftProbe, createUiRunManager } from "./run-manager.js";
+import {
+  createUiDriftProbe,
+  createUiRunManager,
+} from "../../test-utils/ui-run-manager-runtime.fixture.js";
 import {
   expectBackgroundSummary,
   pollForeignRun,
@@ -33,14 +36,6 @@ import {
   prepareDriftedScan,
   startParentSymlinkScan,
 } from "./run-manager-test/scan-safety.fixture.js";
-
-vi.mock("../../viewer-template.js", async () =>
-  (await import("../../test-utils/ui/ui-run-manager-mocks.fixture.js")).viewerTemplateMock(),
-);
-
-vi.mock("../scan-input/streams.js", async (importOriginal) =>
-  (await import("../../test-utils/ui/ui-run-manager-mocks.fixture.js")).streamsMock(importOriginal),
-);
 
 afterEach(cleanupRuns);
 

@@ -5,6 +5,7 @@ import type { DetectorId } from "@codescan/core";
 import type { HistoryFileRow, ScanRecord } from "@codescan/history";
 import { expect, it } from "vitest";
 
+import { ossScanRecord } from "../../test-utils/ui/oss-scan-record.fixture.js";
 import { assertStreamRequest } from "../add-stream/add-stream-validate.js";
 import type { GatesInput } from "./gates.js";
 import { computeGates } from "./gates.js";
@@ -37,36 +38,7 @@ const unreadFile = (): HistoryFileRow => ({
   verdict: "error",
 });
 
-const scanRequest = () => ({
-  v: 1,
-  streams: ["oss"],
-  maxFileBytes: 1024,
-  inputHashes: {
-    internalDomains: "d",
-    roster: "r",
-    customSpecs: "s",
-  },
-  detectors: ["oss@1"],
-});
-
-const routineSkippedScan = (): ScanRecord =>
-  ({
-    id: "s1",
-    targetDir: "/repo",
-    headSha: "head",
-    startedAt: 1,
-    finishedAt: 2,
-    status: "completed",
-    streams: ["oss"],
-    configHash: "cfg",
-    reveal: false,
-    progressDone: 1,
-    progressTotal: 1,
-    summary: null,
-    request: scanRequest(),
-    progress: undefined,
-    streamState: undefined,
-  }) as unknown as ScanRecord;
+const routineSkippedScan = (): ScanRecord => ossScanRecord({});
 
 type GatesRun = GatesInput["runs"][number];
 

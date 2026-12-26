@@ -12,7 +12,7 @@ import {
   resolveCommit,
   runGit,
 } from "./git-context.ts";
-import { decidePushRefs, parsePushRefs, type PushRef, type PushRefDecision } from "./push-refs.ts";
+import { decidePushRefs, parsePushRefs, type PushRefDecision } from "./push-refs.ts";
 import { runSteps, type RunSummary } from "./runner.ts";
 import { type PushPlan, selectPushPlan } from "./selection.ts";
 import { type CheckStep, fullCheckSteps, pushCheckSteps, withPrivateIdentifiers } from "./steps.ts";
@@ -117,21 +117,21 @@ const privateIdentifiersPath = (): string | undefined => {
   return location.explicit || shouldRequirePrivateIdentifiers() ? location.path : undefined;
 };
 
-const worktreeProblem = (root: string): string | undefined => {
-  const state = readWorktreeStatus(root);
+const worktreeProblem = (root: string, commit: string): string | undefined => {
+  const state = readWorktreeStatus(root, commit);
   if (!state.ok) {
     return `cannot compare the working tree and index with HEAD: ${state.error}; fix Git access before pushing`;
   }
   const sections: string[] = [];
   if (state.staged.length > 0) sections.push(`staged: ${state.staged.join(", ")}`);
   if (state.unstaged.length > 0) sections.push(`unstaged: ${state.unstaged.join(", ")}`);
-  if (state.untrackedSources.length > 0) {
-    sections.push(`untracked package sources: ${state.untrackedSources.join(", ")}`);
+  if (state.untracked.length > 0) {
+    sections.push(`untracked files: ${state.untracked.join(", ")}`);
   }
   if (sections.length === 0) return undefined;
   return (
     `working tree or index differs from HEAD (${sections.join("; ")}); ` +
-    "commit or stash tracked changes and commit or remove untracked package sources before pushing"
+    "commit or stash tracked changes and commit or remove untracked files before pushing"
   );
 };
 
@@ -159,22 +159,17 @@ const logSummary = (summary: RunSummary): number => {
   return 0;
 };
 
-const rejectDirtyPush = (root: string, refs: readonly PushRef[]): number | undefined => {
-  if (refs.length === 0) return undefined;
-  const problem = worktreeProblem(root);
+const rejectDirtyPush = (root: string, commit: string): number | undefined => {
+  const problem = worktreeProblem(root, commit);
   return problem === undefined ? undefined : rejectPush(problem);
 };
 
 /** Files edited or a branch switched while the checks ran leave a result for other code. */
-const rejectMovedPush = (
-  root: string,
-  headSha: string,
-  refs: readonly PushRef[],
-): number | undefined => {
+const rejectMovedPush = (root: string, headSha: string): number | undefined => {
   if (runGit(root, ["rev-parse", "HEAD"]).stdout !== headSha) {
     return rejectPush("HEAD changed while the checks were running; push again");
   }
-  return rejectDirtyPush(root, refs);
+  return rejectDirtyPush(root, headSha);
 };
 
 const targetIsMainFor = (
@@ -213,14 +208,14 @@ export const runPushChecks = async (
     console.log("check:push: push contains only branch deletions; no checks required");
     return 0;
   }
-  const dirty = rejectDirtyPush(root, parsedRefs.refs);
+  const dirty = rejectDirtyPush(root, headSha);
   if (dirty !== undefined) return dirty;
   const targetIsMain = targetIsMainFor(root, parsedRefs.refs.length > 0, decision);
   const { plan, changedCount } = preparePlan(root, options.fullRequested, targetIsMain);
   logPlan(plan, changedCount, options.fullRequested);
   const code = logSummary(await deps.run(stepsForPlan(root, plan, options.fullRequested)));
   if (code !== 0) return code;
-  return rejectMovedPush(root, headSha, parsedRefs.refs) ?? code;
+  return rejectMovedPush(root, headSha) ?? code;
 };
 
 const main = async (): Promise<number> => {

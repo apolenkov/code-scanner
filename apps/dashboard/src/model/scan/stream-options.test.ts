@@ -25,21 +25,20 @@ const testCase3 = (): void => {
   expect(ids).toEqual(expect.arrayContaining(["oss:gitleaks", "oss:fio"]));
 };
 
+const scanWithOssAdds = (...runs: readonly StreamRun[]): ReturnType<typeof makeScanDetail> =>
+  makeScanDetail({
+    streams: ["agw", "oss"],
+    request: { streams: ["agw"] },
+    runs: [baseRun(), ...runs],
+  });
+
 const testCase4 = (): void => {
   // Bug 1 reproduction: a agw-only request, then a completed oss:fio
   // add marks scans.streams with bare "oss" — the request, not the
   // mark, decides which tools ran initially.
-  const scan = makeScanDetail({
-    streams: ["agw", "oss"],
-    request: { streams: ["agw"] },
-    runs: [
-      baseRun(),
-      streamRun(2, "completed", {
-        detectorId: "oss",
-        streamKey: "oss:fio",
-      }),
-    ],
-  });
+  const scan = scanWithOssAdds(
+    streamRun(2, "completed", { detectorId: "oss", streamKey: "oss:fio" }),
+  );
   const missing = findMissingStreams(scan, OPTIONS);
   const ids = idsOf(missing);
   expect(ids).toContain("oss:gitleaks");
@@ -82,32 +81,17 @@ const testCase7 = (): void => {
 };
 
 const testCase8 = (): void => {
-  const scan = makeScanDetail({
-    streams: ["agw", "oss"],
-    request: { streams: ["agw"] },
-    runs: [baseRun(), streamRun(2, "completed", { detectorId: "oss" })],
-  });
+  const scan = scanWithOssAdds(streamRun(2, "completed", { detectorId: "oss" }));
   const ids = idsOf(findMissingStreams(scan, OPTIONS));
   expect(ids).not.toContain("oss:gitleaks");
   expect(ids).not.toContain("oss:fio");
 };
 
 const testCase9 = (): void => {
-  const scan = makeScanDetail({
-    streams: ["agw", "oss"],
-    request: { streams: ["agw"] },
-    runs: [
-      baseRun(),
-      streamRun(2, "completed", {
-        detectorId: "oss",
-        streamKey: "oss:fio",
-      }),
-      streamRun(3, "completed", {
-        detectorId: "oss",
-        streamKey: "oss:gitleaks",
-      }),
-    ],
-  });
+  const scan = scanWithOssAdds(
+    streamRun(2, "completed", { detectorId: "oss", streamKey: "oss:fio" }),
+    streamRun(3, "completed", { detectorId: "oss", streamKey: "oss:gitleaks" }),
+  );
   const ids = idsOf(findMissingStreams(scan, OPTIONS));
   expect(ids).not.toContain("oss:gitleaks");
   expect(ids).not.toContain("oss:fio");

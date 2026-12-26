@@ -7,7 +7,7 @@ import { expect } from "vitest";
 
 import type { MutableArray } from "../../../state/mutable-collections.js";
 import { createRepo, GIT_COMMAND } from "../../../test-utils/ui/ui-run-manager.fixture.js";
-import type { UiRunManager } from "../run-manager.js";
+import type { UiRunManager } from "../../../test-utils/ui-run-manager-runtime.fixture.js";
 
 export interface PathDriftRepo {
   readonly historyPath: string;

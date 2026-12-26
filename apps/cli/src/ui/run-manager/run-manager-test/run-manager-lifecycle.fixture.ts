@@ -9,8 +9,11 @@ import {
   manifestHarness,
   REAL_SCAN_TIMEOUT_MS,
 } from "../../../test-utils/ui/ui-run-manager.fixture.js";
+import {
+  createUiRunManager,
+  type UiRunManager,
+} from "../../../test-utils/ui-run-manager-runtime.fixture.js";
 import type { UiProgressEvent } from "../../contract/dto.js";
-import { createUiRunManager, type UiRunManager } from "../run-manager.js";
 import type { TrackedManifestEntry } from "../run-operations.js";
 import { baseManagerOptions, openedScan, openForeignStreamRun } from "./scan-history.fixture.js";
 

@@ -7,7 +7,10 @@ import { expect, vi } from "vitest";
 
 import { createMutableArray, type MutableArray } from "../../../state/mutable-collections.js";
 import { createRepo, GIT_COMMAND } from "../../../test-utils/ui/ui-run-manager.fixture.js";
-import { createUiRunManager, type UiRunManager } from "../run-manager.js";
+import {
+  createUiRunManager,
+  type UiRunManager,
+} from "../../../test-utils/ui-run-manager-runtime.fixture.js";
 import { baseManagerOptions, recordingDetectorBuilder } from "./scan-history.fixture.js";
 
 export const EXTERNAL_CONTENT = "EXTERNAL_CONTENT_MUST_NOT_BE_READ";

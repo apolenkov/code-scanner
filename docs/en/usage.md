@@ -5,8 +5,8 @@ Source of truth: `code-scanner --help`, the requirements in
 
 ## Requirements
 
-- Node.js 26 (see `.nvmrc`) and pnpm 12.12.0, which corepack installs from the
-  `packageManager` field.
+- Node.js 26 (see `.nvmrc`) and pnpm 12.12.0. Node 26 does not include
+  Corepack; see the [installation steps](../../ONBOARDING.md#requirements).
 - Git, and Gitleaks 8.27 or later for the `oss` stream.
 - Development happens on macOS arm64. CI runs on Linux x86_64
   (`ubuntu-latest`). Windows is not verified.
@@ -17,6 +17,8 @@ Source of truth: `code-scanner --help`, the requirements in
 ## Run from a clone
 
 ```sh
+git clone https://github.com/apolenkov/code-scanner.git
+cd code-scanner
 pnpm install --frozen-lockfile
 pnpm build
 node apps/cli/dist/apps/cli/src/cli.js scan <path-to-repo>           # report directory
@@ -24,6 +26,9 @@ node apps/cli/dist/apps/cli/src/cli.js scan <path-to-repo> --reveal  # plaintext
 node apps/cli/dist/apps/cli/src/cli.js ui                            # dashboard, 127.0.0.1:7070
 node apps/cli/dist/apps/cli/src/cli.js serve <report-dir>            # report viewer, 127.0.0.1:8080
 ```
+
+For the dashboard, open the exact printed URL including its bootstrap token.
+Stop it with Ctrl+C.
 
 ## Streams
 
@@ -182,5 +187,5 @@ Git repository, the `before/` and `after/` reports, a shared `history.db` and
 services and fails when one is missing. It never falls back to the local mode.
 
 Reports of the local demo: [before](../images/demo-before.png) and
-[after](../images/demo-after.png). The images predate the current report
-summary: it no longer shows their `not selected` and `Gate: off` lines.
+[after](../images/demo-after.png). The temporary checkout path in the report
+header is replaced with a synthetic path for publication.

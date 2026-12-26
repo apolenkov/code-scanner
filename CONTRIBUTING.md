@@ -8,8 +8,8 @@ is outdated, update it through OpenSpec first.
 
 ## Environment
 
-- Node `>=26 <27` (`.nvmrc`), pnpm `12.12.0` (`corepack enable` or the
-  `packageManager` field).
+- Node `>=26 <27` (`.nvmrc`), pnpm `12.12.0`. Node 26 does not include
+  Corepack; see the [installation steps](ONBOARDING.md#requirements).
 - `pnpm install` — everything else runs through the root scripts.
 - `pnpm build` builds the CLI, `apps/viewer` and `apps/dashboard`. After the build
   the dashboard starts with `pnpm cli ui`; no global install is needed.
@@ -86,7 +86,7 @@ origin/main`; tests and helpers that open files directly run whenever the packag
   selects it, documents and images included: a test may read such a file as data.
   Outside a package `src` documents and images do not select packages, and an edit to
   documents, images or OpenSpec adds `spec:check`, `repo:lint`, `docs:links`, the
-  quick diagram check (`docs:diagrams --check`) and the tests that read these
+  diagram browser preflight (`docs:diagrams --check`, without rendering) and the tests that read these
   documents (the whole `tools/docs` and `tools/release` folders and
   `tools/lint/spell.test.ts`).
 
@@ -101,9 +101,10 @@ package. The push set is the full set's steps in parallel, without mutation: the
 whole-repository static checks (`standards:verify`, `ls-lint`, `format`, `spell`,
 `copies`, `layers`, `unused`, the whole `typecheck` and `lint`) are steps of this set
 and not of the hook itself. The full set of checks stays one separate command,
-`pnpm check:full`, and it stays required before a merge. Before a push, the tree and the index
-must match `HEAD` for tracked files, and packages must have no untracked sources;
-otherwise the hook stops with a list. Without `origin/main`, commitlint checks the
+`pnpm check:full`, and it stays required before a merge. Before a push or manual push/full check, the actual tracked file contents and
+index must match the checked `HEAD` commit. The checker refuses assume-unchanged
+or skip-worktree flags and untracked non-ignored files instead of checking another
+copy. Without `origin/main`, commitlint checks the
 last commit. The commit being pushed must match `HEAD` (tags are dereferenced); a
 deletion-only push runs no checks. There are no skips via `CI` or agent
 variables.

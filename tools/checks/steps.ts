@@ -23,7 +23,7 @@ const COMMITS_STEP = "commitlint:commits";
 const LAYERS_STEP = "layers";
 const SCALE_SMOKE_STEP = "e2e:scale-smoke";
 
-// Full-set phases. Independent steps share one phase so the runner pool starts them together.
+// Within a phase the runner pools ordinary steps between exclusive checks.
 // The build runs alone after the checks that read the sources and before the steps that consume
 // `dist/`; the measured scale-smoke runs alone after the build consumers, because its budget is
 // a throughput measurement and must not share the pool with the tests; mutation of the package
@@ -262,12 +262,10 @@ export const withPrivateIdentifiers = (
 // requires. The whole-repository static scripts used to run in the pre-push hook before
 // `check:push`; now they belong to this set, so the fallback push keeps the full cover.
 const OUTSIDE_PUSH_STEPS = new Set(["mutation"]);
-// Later steps read the build output, so the build runs alone; the static checks, which
-// read the sources and the documents, wait for it in the last read-only phase and share
-// the pool with the tests. The two steps that must not share that pool take phases of
-// their own: the measured scale-smoke, so the budget measures the scanner and not the
-// load of the tests, and `docs:diagrams`, which rewrites the documents that the earlier
-// readers scan and so waits for all of them.
+// After the build, test:ci runs alone before the other checks in the main phase.
+// The runner also isolates typecheck and lint from the ordinary worker pool.
+// The measured scale-smoke gets its own phase, and docs:diagrams runs last
+// because it rewrites files that earlier steps read.
 const PUSH_MAIN_PHASE = 3;
 const PUSH_SCALE_PHASE = 4;
 const PUSH_DOCS_PHASE = 5;
@@ -289,7 +287,7 @@ export const pushCheckSteps = (full: readonly CheckStep[]): readonly CheckStep[]
   full
     .filter((step) => !OUTSIDE_PUSH_STEPS.has(step.id))
     .map(forPush)
-    // The pool takes steps in list order, so the longest one, the tests, starts first.
+    // Put the exclusive test:ci step first in its phase, before the first pool batch.
     .toSorted(
       (left, right) =>
         left.phase - right.phase ||

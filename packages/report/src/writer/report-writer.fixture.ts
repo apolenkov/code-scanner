@@ -4,8 +4,7 @@ import { mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { Finding, PiReportData } from "@codescan/core";
-import { normalizeFinding } from "@codescan/core";
+import type { PiReportData } from "@codescan/core";
 import { afterEach, onTestFinished, vi } from "vitest";
 
 import type { buildSummary } from "../render/summary.js";
@@ -31,23 +30,8 @@ export const PI_DISABLED: PiReportData = {
   piProvenance: null,
 };
 
-export interface FindingSpec {
-  readonly line: number;
-  readonly excerpt: string;
-  readonly reveal?: boolean;
-}
-
-export const makeFinding = (path: string, kind: Finding["kind"], spec: FindingSpec): Finding =>
-  normalizeFinding(
-    {
-      kind,
-      span: { startLine: spec.line, endLine: spec.line },
-      excerpt: spec.excerpt,
-      confidence: "high",
-      detectorVersion: "t@1",
-    },
-    { path, detector: "oss", reveal: spec.reveal ?? false },
-  );
+export type { FindingSpec } from "../report-finding.fixture.js";
+export { makeLineFinding as makeFinding } from "../report-finding.fixture.js";
 
 const emptyCounts = () => ({
   files: 0,

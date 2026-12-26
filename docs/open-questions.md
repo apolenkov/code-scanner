@@ -24,12 +24,3 @@ here. The date is when the question was recorded.
   (`docs/evidence/recall-pi.md`). There is no labeling of real repositories.
 - **A synthetic 429 response** (2026-10-06): 429 handling is on the `pi` process;
   the scanner has no separate handling, and there was no reproduction.
-
-## Not done
-
-- **Local demo report screenshots** (2026-12-22).
-  `docs/images/demo-before.png`, `demo-after.png`, `demo-report.gif` and
-  `demo-report.ru.gif` show the lines `not selected` and `Gate: off`, which the
-  current report does not print. Open: take all four files again from the `pnpm
-demo:local` reports (needs a build and a browser) and remove the screenshot caveat
-  from `README.md`, `README.ru.md`, `docs/guides/usage.md` and `docs/en/usage.md`.

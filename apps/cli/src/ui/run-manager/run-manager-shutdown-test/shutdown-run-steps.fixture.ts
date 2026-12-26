@@ -1,7 +1,7 @@
 import { createMutableArray, type MutableArray } from "../../../state/mutable-collections.js";
 import { createStateCell, updateCell } from "../../../state/state-cell.js";
+import type { UiRunManager } from "../../../test-utils/ui-run-manager-runtime.fixture.js";
 import type { UiProgressEvent } from "../../contract/dto.js";
-import type { UiRunManager } from "../run-manager.js";
 
 /** Each read advances the injected clock past the 30 s shutdown window. */
 export const advancingClock = (start: number, step: number): (() => number) => {

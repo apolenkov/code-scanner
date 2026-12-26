@@ -1,38 +1,10 @@
 // Private identifier matching, line locations and redaction.
 const LINE_BREAK = /\r?\n/u;
 
-interface PrefixInput {
-  readonly parts: readonly string[];
-  readonly index: number;
-  readonly current: string;
-  readonly maxLength: number;
-}
-
-const prefixesFrom = ({ parts, index, current, maxLength }: PrefixInput): readonly string[] => {
-  if (index >= parts.length) return [];
-  const candidate = `${current}${parts[index] ?? ""}`;
-  if (candidate.length > maxLength) return [];
-  const rest = prefixesFrom({ parts, index: index + 1, current: candidate, maxLength });
-  return [candidate, ...rest];
-};
-
-const matchWord = (
-  word: string,
-  positionsByKey: ReadonlyMap<string, readonly number[]>,
-  maxLength: number,
-): readonly number[] => {
-  const parts = word.split(/[-_./ ]+/u);
-  return parts.flatMap((_, start) =>
-    prefixesFrom({ parts, index: start, current: "", maxLength }).flatMap(
-      (candidate) => positionsByKey.get(candidate) ?? [],
-    ),
-  );
-};
-
 const positionsByKey = (identifiers: readonly string[]): ReadonlyMap<string, readonly number[]> => {
   const positions = new Map<string, number[]>();
   identifiers.forEach((name, index) => {
-    const key = name.toLowerCase().replaceAll(/[-_./ ]/gu, "");
+    const key = normalizeText(name).replaceAll(/[-_./ ]/gu, "");
     const existing = positions.get(key);
     if (existing === undefined) positions.set(key, [index + 1]);
     else existing.push(index + 1);
@@ -40,12 +12,62 @@ const positionsByKey = (identifiers: readonly string[]): ReadonlyMap<string, rea
   return positions;
 };
 
-const WORD = /[a-z0-9]+(?:[-_./ ]+[a-z0-9]+)*/gu;
-const ALNUM_RUN = /[a-z0-9]+/gu;
+const WORD = /[\p{L}\p{N}\p{M}]+(?:[-_./ ]+[\p{L}\p{N}\p{M}]+)*/gu;
+const ALNUM_RUN = /[\p{L}\p{N}\p{M}]+/gu;
 const REDACTED = "<redacted>";
 
-const maxKeyLength = (byKey: ReadonlyMap<string, readonly number[]>): number =>
-  Math.max(0, ...[...byKey.keys()].map((name) => name.length));
+const normalizeText = (text: string): string =>
+  text.normalize("NFC").toLowerCase().normalize("NFC");
+
+interface WordIndex {
+  readonly compact: string;
+  readonly starts: ReadonlyMap<number, number>;
+  readonly ends: ReadonlyMap<number, number>;
+}
+
+interface MatchRange {
+  readonly start: number;
+  readonly end: number;
+}
+
+/** Remove allowed separators, retaining original offsets at whole-part boundaries. */
+const indexWord = (word: string, offset: number): WordIndex => {
+  const starts = new Map<number, number>();
+  const ends = new Map<number, number>();
+  const parts: string[] = [];
+  let length = 0;
+  for (const part of word.matchAll(ALNUM_RUN)) {
+    starts.set(length, offset + part.index);
+    parts.push(part[0]);
+    length += part[0].length;
+    ends.set(length, offset + part.index + part[0].length);
+  }
+  return { compact: parts.join(""), starts, ends };
+};
+
+/** Native substring search avoids recursive prefix expansion, even for long segmented keys. */
+const keyRanges = (word: WordIndex, key: string): readonly MatchRange[] => {
+  if (key === "") return [];
+  const ranges: MatchRange[] = [];
+  let index = word.compact.indexOf(key);
+  while (index !== -1) {
+    const start = word.starts.get(index);
+    const end = word.ends.get(index + key.length);
+    if (start !== undefined && end !== undefined) ranges.push({ start, end });
+    index = word.compact.indexOf(key, index + 1);
+  }
+  return ranges;
+};
+
+const matchWord = (
+  word: string,
+  byKey: ReadonlyMap<string, readonly number[]>,
+): readonly number[] => {
+  const indexed = indexWord(word, 0);
+  return [...byKey.entries()].flatMap(([key, positions]) =>
+    keyRanges(indexed, key).length === 0 ? [] : positions,
+  );
+};
 
 /** One-based positions in the identifier list that occur in the text. */
 export const findPrivateIdentifierPositions = (
@@ -53,9 +75,8 @@ export const findPrivateIdentifierPositions = (
   identifiers: readonly string[],
 ): readonly number[] => {
   const byKey = positionsByKey(identifiers);
-  const maxLength = maxKeyLength(byKey);
-  const words = new Set(text.toLowerCase().match(WORD) ?? []);
-  const positions = new Set([...words].flatMap((word) => matchWord(word, byKey, maxLength)));
+  const words = new Set(normalizeText(text).match(WORD) ?? []);
+  const positions = new Set([...words].flatMap((word) => matchWord(word, byKey)));
   return [...positions].toSorted((left, right) => left - right);
 };
 
@@ -96,72 +117,18 @@ export const findPrivateIdentifierTextFindings = (
   identifiers: readonly string[],
 ): readonly string[] =>
   findPrivateIdentifierOccurrences(text, identifiers).map(({ position, line }) =>
-    formatPrivateIdentifierFinding(path, position, line),
+    formatPrivateIdentifierFinding(redactPrivateIdentifiers(path, identifiers), position, line),
   );
-
-interface TextPart {
-  readonly text: string;
-  readonly start: number;
-  readonly end: number;
-}
-
-interface MatchRange {
-  readonly start: number;
-  readonly end: number;
-}
-
-const textParts = (word: string, offset: number): readonly TextPart[] =>
-  [...word.matchAll(ALNUM_RUN)].map((match) => ({
-    text: match[0],
-    start: offset + match.index,
-    end: offset + match.index + match[0].length,
-  }));
-
-interface RangeInput {
-  readonly parts: readonly TextPart[];
-  readonly startIndex: number;
-  readonly byKey: ReadonlyMap<string, readonly number[]>;
-  readonly maxLength: number;
-}
-
-interface PrefixWalk {
-  readonly parts: readonly TextPart[];
-  readonly first: TextPart;
-  readonly byKey: ReadonlyMap<string, readonly number[]>;
-  readonly maxLength: number;
-}
-
-const prefixRanges = (walk: PrefixWalk, index: number, key: string): readonly MatchRange[] => {
-  const part = walk.parts[index];
-  if (part === undefined) return [];
-  const candidate = key + part.text;
-  if (candidate.length > walk.maxLength) return [];
-  const rest = prefixRanges(walk, index + 1, candidate);
-  return walk.byKey.has(candidate) ? [{ start: walk.first.start, end: part.end }, ...rest] : rest;
-};
-
-const rangesFromPart = ({
-  parts,
-  startIndex,
-  byKey,
-  maxLength,
-}: RangeInput): readonly MatchRange[] => {
-  const first = parts[startIndex];
-  if (first === undefined) return [];
-  return prefixRanges({ parts, first, byKey, maxLength }, startIndex, "");
-};
 
 const privateMatchRanges = (
   text: string,
   identifiers: readonly string[],
 ): readonly MatchRange[] => {
-  const byKey = positionsByKey(identifiers);
-  const maxLength = maxKeyLength(byKey);
-  return [...text.toLowerCase().matchAll(WORD)].flatMap((match) =>
-    textParts(match[0], match.index).flatMap((_, startIndex, parts) =>
-      rangesFromPart({ parts, startIndex, byKey, maxLength }),
-    ),
-  );
+  const keys = [...positionsByKey(identifiers).keys()];
+  return [...normalizeText(text).matchAll(WORD)].flatMap((match) => {
+    const indexed = indexWord(match[0], match.index);
+    return keys.flatMap((key) => keyRanges(indexed, key));
+  });
 };
 
 const mergeRanges = (ranges: readonly MatchRange[]): readonly MatchRange[] => {
@@ -180,7 +147,9 @@ const mergeRanges = (ranges: readonly MatchRange[]): readonly MatchRange[] => {
 
 /** Replace private identifier matches in text with a neutral placeholder. */
 export const redactPrivateIdentifiers = (text: string, identifiers: readonly string[]): string => {
-  if (text.toLowerCase().length !== text.length) {
+  const normalized = normalizeText(text);
+  // Normalization or case conversion may change offsets; never emit the original matched path then.
+  if (normalized !== text.toLowerCase() || normalized.length !== text.length) {
     return findPrivateIdentifierPositions(text, identifiers).length > 0 ? REDACTED : text;
   }
   const ranges = mergeRanges(privateMatchRanges(text, identifiers));

@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import type { Detector, DetectorResult } from "../../index.js";
+import { type Detector, type DetectorResult, listSafeDiagnosticCodes } from "../../index.js";
 import {
   BASE_CONFIG as ORCH_BASE_CONFIG,
   singleFileDeps,
@@ -42,6 +42,16 @@ const ALLOWLISTED_ERROR_CODES = [
   "agw-verification-required",
   "pi-context-exceeded",
 ];
+
+describe("diagnostic vocabulary", () => {
+  it("exposes a frozen snapshot of safe codes, never untrusted adapter text", () => {
+    const codes = listSafeDiagnosticCodes();
+    expect(Object.isFrozen(codes)).toBe(true);
+    expect(codes).toContain("oss-gitleaks-incomplete");
+    expect(codes).not.toContain(SECRET);
+    expect(listSafeDiagnosticCodes()).not.toBe(codes);
+  });
+});
 
 describe("detector diagnostics sanitization", () => {
   it("collapses an untrusted error code to a generic one and drops the adapter message", async () => {
