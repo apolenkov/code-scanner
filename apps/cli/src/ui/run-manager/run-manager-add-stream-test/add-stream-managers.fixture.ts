@@ -1,3 +1,4 @@
+import type { Detector } from "@codescan/core";
 import type { HistoryStore } from "@codescan/history";
 
 import type { MutableArray } from "../../../state/mutable-collections.js";
@@ -7,7 +8,10 @@ import {
   manifestHarness,
   preflightDeps,
 } from "../../../test-utils/ui/ui-run-manager.fixture.js";
-import { createUiRunManager, type UiRunManager } from "../run-manager.js";
+import {
+  createUiRunManager,
+  type UiRunManager,
+} from "../../../test-utils/ui-run-manager-runtime.fixture.js";
 
 export interface StartedSignal {
   readonly promise: Promise<void>;
@@ -19,10 +23,10 @@ interface InterruptedBatchState {
   readonly piSuffix: { value: string };
 }
 
-export const createPiCaptureManager = (
+const createTestManager = (
   store: HistoryStore,
   historyPath: string,
-  calls: MutableArray<string>,
+  detectorFor: (id: string) => Omit<Detector, "id" | "version">,
 ): UiRunManager =>
   createUiRunManager({
     store,
@@ -34,14 +38,23 @@ export const createPiCaptureManager = (
       detectors: input.streams.map((id) => ({
         id,
         version: `${id}@test-v1`,
-        scan: ({ item }) => {
-          if (id === "pi") calls.push(item.path);
-          return Promise.resolve({ status: "ok", findings: [] });
-        },
+        ...detectorFor(id),
       })),
       close: () => Promise.resolve(),
     }),
   });
+
+export const createPiCaptureManager = (
+  store: HistoryStore,
+  historyPath: string,
+  calls: MutableArray<string>,
+): UiRunManager =>
+  createTestManager(store, historyPath, (id) => ({
+    scan: ({ item }) => {
+      if (id === "pi") calls.push(item.path);
+      return Promise.resolve({ status: "ok", findings: [] });
+    },
+  }));
 
 interface PathScanFinding {
   kind: "internal-domain";
@@ -84,22 +97,10 @@ export const createPathDriftManager = (
   historyPath: string,
   scannedPathSets: MutableArray<string[]>,
 ): UiRunManager =>
-  createUiRunManager({
-    store,
-    historyPath,
-    env: env(),
-    warn: () => undefined,
-    preflightDeps,
-    buildDetectors: (input) => ({
-      detectors: input.streams.map((id) => ({
-        id,
-        version: `${id}@test-v1`,
-        dependsOnPaths: true,
-        scan: ({ paths }) => recordPathScan(scannedPathSets, paths),
-      })),
-      close: () => Promise.resolve(),
-    }),
-  });
+  createTestManager(store, historyPath, () => ({
+    dependsOnPaths: true,
+    scan: ({ paths }) => recordPathScan(scannedPathSets, paths),
+  }));
 
 type InterruptibleScanResult =
   | { status: "error"; code: string; findings?: never }
@@ -131,21 +132,9 @@ export const createBinarySkipManager = (
   historyPath: string,
   started: StartedSignal,
 ): UiRunManager =>
-  createUiRunManager({
-    store,
-    historyPath,
-    env: env(),
-    warn: () => undefined,
-    preflightDeps,
-    buildDetectors: (input) => ({
-      detectors: input.streams.map((id) => ({
-        id,
-        version: `${id}@test-v1`,
-        scan: ({ signal }) => interruptibleScan(id, started, signal),
-      })),
-      close: () => Promise.resolve(),
-    }),
-  });
+  createTestManager(store, historyPath, (id) => ({
+    scan: ({ signal }) => interruptibleScan(id, started, signal),
+  }));
 
 /**
  * The builder's pi version models the identity of the binary that recorded

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { StreamCoverage } from "../../../api/types.js";
 import { resolveRunOutcome } from "./run-outcome.js";
 
 const testCase1 = (): void => {
@@ -148,41 +149,30 @@ const testCase11 = (): void => {
   expect(outcome.headline).not.toContain("%");
 };
 
+const completedAwaitingPi = (agw: StreamCoverage): Parameters<typeof resolveRunOutcome>[0] => ({
+  status: "completed",
+  coverage: {
+    agw,
+    pi: { checked: 0, skipped: 0, errors: 0 },
+    oss: { checked: 26, skipped: 0, errors: 0 },
+  },
+  totalFiles: 26,
+  gates: {
+    agw: { state: "ok", errors: 0, pendingFiles: 0 },
+    pi: { state: "awaiting-finish", errors: 0, pendingFiles: 4 },
+    oss: { state: "ok", errors: 0, pendingFiles: 0 },
+  },
+});
+
 const testCase12 = (): void => {
-  const outcome = resolveRunOutcome({
-    status: "completed",
-    coverage: {
-      agw: { checked: 26, skipped: 0, errors: 0 },
-      pi: { checked: 0, skipped: 0, errors: 0 },
-      oss: { checked: 26, skipped: 0, errors: 0 },
-    },
-    totalFiles: 26,
-    gates: {
-      agw: { state: "ok", errors: 0, pendingFiles: 0 },
-      pi: { state: "awaiting-finish", errors: 0, pendingFiles: 4 },
-      oss: { state: "ok", errors: 0, pendingFiles: 0 },
-    },
-  });
+  const outcome = resolveRunOutcome(completedAwaitingPi({ checked: 26, skipped: 0, errors: 0 }));
   expect(outcome.kind).not.toBe("completed");
   expect(outcome.headline).toContain("pi skipped");
   expect(outcome.headline).toContain("waiting");
 };
 
 const testCase13 = (): void => {
-  const outcome = resolveRunOutcome({
-    status: "completed",
-    coverage: {
-      agw: { checked: 26, skipped: 0, errors: 0 },
-      pi: { checked: 0, skipped: 0, errors: 0 },
-      oss: { checked: 26, skipped: 0, errors: 0 },
-    },
-    totalFiles: 26,
-    gates: {
-      agw: { state: "ok", errors: 0, pendingFiles: 0 },
-      pi: { state: "awaiting-finish", errors: 0, pendingFiles: 4 },
-      oss: { state: "ok", errors: 0, pendingFiles: 0 },
-    },
-  });
+  const outcome = resolveRunOutcome(completedAwaitingPi({ checked: 26, skipped: 0, errors: 0 }));
   expect(outcome.glyph).toBe("⊘");
   expect(outcome.label).toBe("Completed — pi skipped");
   expect(outcome.headline).toBe("⊘ Completed — pi skipped (4 files waiting)");
@@ -190,20 +180,7 @@ const testCase13 = (): void => {
 };
 
 const testCase14 = (): void => {
-  const outcome = resolveRunOutcome({
-    status: "completed",
-    coverage: {
-      agw: { checked: 25, skipped: 0, errors: 1 },
-      pi: { checked: 0, skipped: 0, errors: 0 },
-      oss: { checked: 26, skipped: 0, errors: 0 },
-    },
-    totalFiles: 26,
-    gates: {
-      agw: { state: "ok", errors: 0, pendingFiles: 0 },
-      pi: { state: "awaiting-finish", errors: 0, pendingFiles: 4 },
-      oss: { state: "ok", errors: 0, pendingFiles: 0 },
-    },
-  });
+  const outcome = resolveRunOutcome(completedAwaitingPi({ checked: 25, skipped: 0, errors: 1 }));
   expect(outcome.kind).toBe("completed-with-errors");
   expect(outcome.headline).toContain("Completed with errors");
   expect(outcome.headline).toContain("pi skipped");

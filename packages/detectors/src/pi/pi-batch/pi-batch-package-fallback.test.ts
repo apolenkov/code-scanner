@@ -27,6 +27,24 @@ const fallbackByPath = (byPath: Readonly<Record<string, TokenUsage>>): PiBatchPo
     });
   });
 
+interface TwoMemberFallback {
+  readonly scanFile: PiBatchPorts["scanFile"];
+  readonly scanBatch: ReturnType<typeof createPiBatchScan>;
+  readonly members: readonly DetectorInput[];
+}
+
+const twoMemberFallback = (spawn: PiSpawnFn): TwoMemberFallback => {
+  const scanFile = fallbackByPath({
+    "a.ts": { input: 10, output: 2, attempts: 1 },
+    "b.ts": { input: 20, output: 4, attempts: 1 },
+  });
+  return {
+    scanFile,
+    scanBatch: createPiBatchScan(portsFor(spawn, { scanFile })),
+    members: [input(item("a", "a.ts")), input(item("b", "b.ts"))],
+  };
+};
+
 const tokenTotals = (
   results: readonly DetectorResult[],
 ): { readonly input: number; readonly output: number } =>
@@ -56,12 +74,8 @@ const uncoveredFileNumbersTest = (): void => {
   it("re-checks every member per file on uncovered file numbers, tagging each", async () => {
     // `file: 9` cannot belong to a two-member sub-batch — invalid coverage.
     const spawn = spawnResponding(batchJsonl({ files: [{ file: 9, findings: [] }] }));
-    const scanFile = fallbackByPath({
-      "a.ts": { input: 10, output: 2, attempts: 1 },
-      "b.ts": { input: 20, output: 4, attempts: 1 },
-    });
-    const scanBatch = createPiBatchScan(portsFor(spawn, { scanFile }));
-    const results = await scanBatch([input(item("a", "a.ts")), input(item("b", "b.ts"))]);
+    const { scanFile, scanBatch, members } = twoMemberFallback(spawn);
+    const results = await scanBatch(members);
     // The package call itself is never retried.
     expect(spawn).toHaveBeenCalledTimes(1);
     expect(scanFile).toHaveBeenCalledTimes(2);
@@ -114,12 +128,8 @@ const processFailureFallbackTest = (): void => {
     ["an abnormal stop reason", batchJsonl({ files: [] }, undefined, "length"), 0],
   ])("falls back per file on %s", async (_label, stdout, code) => {
     const spawn = spawnResponding(stdout, code);
-    const scanFile = fallbackByPath({
-      "a.ts": { input: 10, output: 2, attempts: 1 },
-      "b.ts": { input: 20, output: 4, attempts: 1 },
-    });
-    const scanBatch = createPiBatchScan(portsFor(spawn, { scanFile }));
-    const results = await scanBatch([input(item("a", "a.ts")), input(item("b", "b.ts"))]);
+    const { scanFile, scanBatch, members } = twoMemberFallback(spawn);
+    const results = await scanBatch(members);
     expect(spawn).toHaveBeenCalledTimes(1);
     expect(scanFile).toHaveBeenCalledTimes(2);
     expectOkWithFallback(results, 2);
@@ -145,12 +155,8 @@ const unverifiableTest = (): void => {
       ],
     };
     const spawn = spawnResponding(batchJsonl(answer));
-    const scanFile = fallbackByPath({
-      "a.ts": { input: 10, output: 2, attempts: 1 },
-      "b.ts": { input: 20, output: 4, attempts: 1 },
-    });
-    const scanBatch = createPiBatchScan(portsFor(spawn, { scanFile }));
-    const results = await scanBatch([input(item("a", "a.ts")), input(item("b", "b.ts"))]);
+    const { scanFile, scanBatch, members } = twoMemberFallback(spawn);
+    const results = await scanBatch(members);
     expect(scanFile).toHaveBeenCalledTimes(2);
     expectOkWithFallback(results, 2);
   });

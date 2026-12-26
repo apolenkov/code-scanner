@@ -147,56 +147,35 @@ const testCase13 = async (): Promise<void> => {
   });
 };
 
+// Invalid wire values are deliberate: these cases exercise response validation.
+interface StreamProbe {
+  readonly preflight?: unknown;
+  readonly tools?: readonly string[];
+  readonly toolPreflight?: unknown;
+}
+
+const streamOptionsApi = (id: string, fields: StreamProbe): ReturnType<typeof createHttpApi> =>
+  createHttpApi(makeFetch({ options: [{ id, label: id, kind: "detector", ...fields }] }));
+
 const testCase14 = async (): Promise<void> => {
-  const api = createHttpApi(
-    makeFetch({
-      options: [
-        {
-          id: "oss",
-          label: "oss",
-          kind: "detector",
-          preflight: { ok: "false" },
-        },
-      ],
-    }),
-  );
+  const api = streamOptionsApi("oss", { preflight: { ok: "false" } });
   await expect(api.streams()).rejects.toMatchObject({
     code: "invalid-response",
   });
 };
 
 const testCase15 = async (): Promise<void> => {
-  const api = createHttpApi(
-    makeFetch({
-      options: [
-        {
-          id: "oss",
-          label: "oss",
-          kind: "detector",
-          tools: ["fio"],
-          toolPreflight: { fio: { ok: "false" } },
-        },
-      ],
-    }),
-  );
+  const api = streamOptionsApi("oss", {
+    tools: ["fio"],
+    toolPreflight: { fio: { ok: "false" } },
+  });
   await expect(api.streams()).rejects.toMatchObject({
     code: "invalid-response",
   });
 };
 
 const testCase16 = async (): Promise<void> => {
-  const api = createHttpApi(
-    makeFetch({
-      options: [
-        {
-          id: "oss",
-          label: "oss",
-          kind: "detector",
-          preflight: { ok: false, reason: 42 },
-        },
-      ],
-    }),
-  );
+  const api = streamOptionsApi("oss", { preflight: { ok: false, reason: 42 } });
   await expect(api.streams()).rejects.toMatchObject({
     code: "invalid-response",
   });
@@ -239,18 +218,7 @@ const testCase18 = async (): Promise<void> => {
 };
 
 const testCase19 = async (): Promise<void> => {
-  const api = createHttpApi(
-    makeFetch({
-      options: [
-        {
-          id: "agw",
-          label: "agw",
-          kind: "detector",
-          preflight: { ok: true, state: "maybe" },
-        },
-      ],
-    }),
-  );
+  const api = streamOptionsApi("agw", { preflight: { ok: true, state: "maybe" } });
   await expect(api.streams()).rejects.toMatchObject({
     code: "invalid-response",
   });

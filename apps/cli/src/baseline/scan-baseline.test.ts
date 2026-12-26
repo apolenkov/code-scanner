@@ -8,7 +8,7 @@
 import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it } from "vitest";
 
 import {
   cleanupFixtures,
@@ -18,19 +18,6 @@ import {
   scan,
   TWO,
 } from "../test-utils/scan/scan-baseline.fixture.js";
-
-vi.mock("@codescan/history", async (importOriginal) =>
-  (await import("../test-utils/scan/scan-baseline-mocks.fixture.js")).historyMock(importOriginal),
-);
-vi.mock("@codescan/detectors", async (importOriginal) =>
-  (await import("../test-utils/scan/scan-baseline-mocks.fixture.js")).detectorsMock(importOriginal),
-);
-vi.mock("../preflight/preflight.js", async () =>
-  (await import("../test-utils/scan/scan-baseline-mocks.fixture.js")).preflightMock(),
-);
-vi.mock("../viewer-template.js", async () =>
-  (await import("../test-utils/scan/scan-baseline-mocks.fixture.js")).viewerTemplateMock(),
-);
 
 afterEach(cleanupFixtures);
 

@@ -9,29 +9,16 @@ import { expect, it } from "vitest";
 
 import type { BuiltDetectors } from "../detectors/wire-detectors.js";
 import type { ResolvedInput } from "../scan-command/scan-input.js";
+import { fingerprintInput } from "../test-utils/scan/fingerprint-input.fixture.js";
 import { buildRequestFingerprint, type RequestFingerprint } from "./request-fingerprint.js";
 
-const resolved = (): ResolvedInput => ({
-  config: {
+const resolved = (): ResolvedInput =>
+  fingerprintInput({
     streams: ["pi"],
     maxFileBytes: 1_048_576,
-    concurrency: { files: 1, agw: 1, pi: 1, oss: 1 },
-    cacheEnabled: true,
     cacheDir: ".code-scanner-cache",
-    reveal: false,
-    noFail: false,
-    allowCheckErrors: false,
-    failOnSkip: false,
     piBatch: false,
-    customDetectors: [],
-  },
-  customSpecs: [],
-  configDir: "/cfg",
-  targetDir: "/repo",
-  internalDomains: [],
-  roster: [],
-  inputNotices: [],
-});
+  });
 
 const piDetector = (version: string): BuiltDetectors => ({
   detectors: [

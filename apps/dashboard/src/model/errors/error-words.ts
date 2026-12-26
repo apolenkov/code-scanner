@@ -1,6 +1,5 @@
-/** Plain words for every safe diagnostic code (mirrors the core
- * allowlist in `packages/core/src/application/detector-outcome/safe-diagnostic-codes.ts`,
- * which is not exported — drift surfaces in `error-words.test.ts`).
+/** Plain words for every safe diagnostic code, checked against the core
+ * public vocabulary by `error-words.test.ts`.
  * Unknown codes fall back to safe text, never to adapter wording. */
 
 export type ErrorScope = "setup" | "transient" | "file" | "internal";

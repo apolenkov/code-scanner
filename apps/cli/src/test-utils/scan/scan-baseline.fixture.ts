@@ -7,12 +7,12 @@ import { expect } from "vitest";
 
 import type { ScanArgs } from "../../args/args.js";
 import type { Io } from "../../process/io.js";
-import { runScanCommand } from "../../scan-command/scan-command.js";
 import { createMutableArray, type MutableArray } from "../../state/mutable-collections.js";
 import { createStateCell, updateCell } from "../../state/state-cell.js";
 import { forEachSequential } from "./async-fixture.js";
 import { setField } from "./mutable-fixture.js";
 import { detectorBuilds, historyPath } from "./scan-baseline-mocks.fixture.js";
+import { runScanCommand } from "./scan-baseline-runtime.fixture.js";
 
 export const REAL_SCAN_TIMEOUT_MS = 30_000;
 

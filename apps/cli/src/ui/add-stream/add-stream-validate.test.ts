@@ -6,37 +6,10 @@ import type { HistoryStore, ScanRecord } from "@codescan/history";
 import { openHistory } from "@codescan/history";
 import { describe, expect, it } from "vitest";
 
+import { ossScanRecord } from "../../test-utils/ui/oss-scan-record.fixture.js";
 import { assertStreamRequest } from "./add-stream-validate.js";
 
-const scanWithSubset = (): ScanRecord =>
-  ({
-    id: "s1",
-    targetDir: "/repo",
-    headSha: "head",
-    startedAt: 1,
-    finishedAt: 2,
-    status: "completed",
-    streams: ["oss"],
-    configHash: "cfg",
-    reveal: false,
-    progressDone: 1,
-    progressTotal: 1,
-    summary: null,
-    request: {
-      v: 1,
-      streams: ["oss"],
-      ossTools: ["fio"],
-      maxFileBytes: 1024,
-      inputHashes: {
-        internalDomains: "d",
-        roster: "r",
-        customSpecs: "s",
-      },
-      detectors: ["oss@1"],
-    },
-    progress: undefined,
-    streamState: undefined,
-  }) as unknown as ScanRecord;
+const scanWithSubset = (): ScanRecord => ossScanRecord({ ossTools: ["fio"] });
 
 describe("terminal manifest tails", () => {
   it.each(["failed", "stopped-manual"] as const)(

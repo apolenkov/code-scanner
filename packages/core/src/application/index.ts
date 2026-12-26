@@ -1,5 +1,6 @@
 export * from "./api-wire.js";
 export * from "./detector-outcome/cache-deferred.js";
+export { listSafeDiagnosticCodes } from "./detector-outcome/safe-diagnostic-codes.js";
 export * from "./fusion-mask/fusion.service.js";
 export * from "./fusion-mask/masking.service.js";
 export * from "./pi/pi-coverage-check.js";

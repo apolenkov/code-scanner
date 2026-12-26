@@ -5,7 +5,8 @@
 - Platform: verified on macOS arm64 (manual and demo runs), Linux x86_64 on Ubuntu
   (the test suite in CI) and in Linux arm64 containers (alpine, bookworm-slim; see
   the [check boundary](../architecture/file-handling.md#the-binary-file-and-archive-check-boundary)); Windows was not tested.
-- Node `>=26 <27` (see `.nvmrc`), `pnpm@12.12.0` (through corepack/`packageManager`).
+- Node `>=26 <27` (see `.nvmrc`), `pnpm@12.12.0`. Node 26 does not include
+  Corepack; see the [installation steps](../../ONBOARDING.md#requirements).
 - External binaries: `gitleaks` 8.27 or newer (`oss` stream), `pi` (`pi` stream).
   Versions 8.19.1 through 8.26 have the `gitleaks dir` command but no
   `--max-archive-depth`: the scan runs, archives are not opened, and if the files
@@ -63,13 +64,18 @@ A ready CLI without a build — [Installing from a release](../../ONBOARDING.md#
 Below is running from a clone of the repository.
 
 ```bash
-pnpm install
+git clone https://github.com/apolenkov/code-scanner.git
+cd code-scanner
+pnpm install --frozen-lockfile
 pnpm build
 pnpm cli scan <path-to-repo>            # → code-scanner-report-*/
 pnpm cli scan <path-to-repo> --reveal   # plaintext excerpts (opt-in!)
 pnpm cli ui                             # local dashboard, 127.0.0.1:7070
 pnpm cli serve <report-dir>             # loopback viewer (:8080)
 ```
+
+For the dashboard, open the exact printed URL including its bootstrap token.
+Stop it with Ctrl+C.
 
 ## Demo
 
@@ -103,10 +109,8 @@ Report screenshots from `pnpm demo:local`: [before the fixes](../images/demo-bef
 and [after](../images/demo-after.png). The README shows both states in a
 [GIF](../images/demo-report.gif) (English captions) and in the
 [Russian version of the GIF](../images/demo-report.ru.gif): the 1280 × 720 frames were
-shot over `file://`, the top caption was added during assembly, and the path in the
-report header is a copy of the run's repository in a temporary directory. The shots
-were taken before the summary changed: the current report does not print the lines
-`not selected` and `Gate: off`.
+shot over `file://`. The top caption was added during assembly, and the temporary
+checkout path in the report header was replaced with a synthetic path for publication.
 
 ## Report, dashboard and adding a stream
 

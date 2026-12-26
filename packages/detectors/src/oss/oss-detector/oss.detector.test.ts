@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
-import type { RawFindingInput } from "@codescan/core";
+import type { DetectorInput, RawFindingInput } from "@codescan/core";
 import { INTERNAL_DOMAIN_SEED } from "@codescan/core";
 import { describe, expect, it, vi } from "vitest";
 
@@ -22,7 +22,36 @@ import {
   SQL_MARKER_TEXT,
   stageSqlBytes,
 } from "./detector-fixtures.fixture.js";
-import { createOssDetector } from "./oss.detector.js";
+import { createOssDetector, type OssDetector } from "./oss.detector.js";
+
+// These fixtures change only construction. The tests keep lifecycle steps and assertions local.
+const createInProcessDetector = (exec: OssExecFileFn): OssDetector =>
+  createTestDetector({
+    repoRoot: "/repo",
+    trackedPaths: new Set(["a.ts"]),
+    workerCount: 0,
+    exec,
+    tmpDir: makeTmp(),
+  });
+
+const createDeadlineDetector = (
+  pool: ReturnType<typeof hangingPool>["pool"],
+  fioTaskTimeoutMs: number,
+): OssDetector =>
+  createTestDetector({
+    repoRoot: "/repo",
+    trackedPaths: new Set(["a.ts"]),
+    workerCount: 1,
+    fioTaskTimeoutMs,
+    createPool: () => pool,
+    exec: emptyExec,
+    tmpDir: makeTmp(),
+  });
+
+const callerInput = (text: string, signal: AbortSignal): DetectorInput => ({
+  item: item("a.ts", text),
+  signal,
+});
 
 const expectMergedFindings = (findings: readonly RawFindingInput[]): void => {
   const kinds = findings.map((finding) => finding.kind);
@@ -130,13 +159,7 @@ describe("createOssDetector (in-process fio, workerCount=0) — merged findings"
 
 describe("createOssDetector (in-process fio, workerCount=0) — raw contract", () => {
   it("excerpts reach the pipeline verbatim (raw contract)", async () => {
-    const detector = createTestDetector({
-      repoRoot: "/repo",
-      trackedPaths: new Set(["a.ts"]),
-      workerCount: 0,
-      exec: emptyExec,
-      tmpDir: makeTmp(),
-    });
+    const detector = createInProcessDetector(emptyExec);
     const result = await detector.scan(input(item("a.ts", "Иван Смирнов")));
     await detector.close();
     if (result.status !== "ok") throw new Error("expected ok");
@@ -146,13 +169,7 @@ describe("createOssDetector (in-process fio, workerCount=0) — raw contract", (
 
 describe("createOssDetector (in-process fio, workerCount=0) — gitleaks failure", () => {
   it("gitleaks error → DetectorResult.error, not a throw", async () => {
-    const detector = createTestDetector({
-      repoRoot: "/repo",
-      trackedPaths: new Set(["a.ts"]),
-      workerCount: 0,
-      exec: () => Promise.reject(new Error("exit 2")),
-      tmpDir: makeTmp(),
-    });
+    const detector = createInProcessDetector(() => Promise.reject(new Error("exit 2")));
     const result = await detector.scan(input(item("a.ts", "text")));
     await detector.close();
     expect(result.status).toBe("error");
@@ -174,17 +191,8 @@ describe("createOssDetector (in-process fio, workerCount=0) — signal propagati
       writeFileSync(path, "[]");
       return Promise.resolve({ stdout: "", stderr: "" });
     };
-    const detector = createTestDetector({
-      repoRoot: "/repo",
-      trackedPaths: new Set(["a.ts"]),
-      workerCount: 0,
-      exec,
-      tmpDir: makeTmp(),
-    });
-    const result = await detector.scan({
-      item: item("a.ts", "x"),
-      signal: controller.signal,
-    });
+    const detector = createInProcessDetector(exec);
+    const result = await detector.scan(callerInput("x", controller.signal));
     await detector.close();
     expect(result.status).toBe("ok");
     expect(captured.mock.calls[0]?.[0]).toBe(controller.signal);
@@ -198,13 +206,7 @@ describe("createOssDetector (in-process fio, workerCount=0) — corp config fall
       configToml(readFileSync(args[args.indexOf("--config") + 1] ?? "", "utf8"));
       return execWithReport([])(file, args);
     };
-    const detector = createTestDetector({
-      repoRoot: "/repo",
-      trackedPaths: new Set(["a.ts"]),
-      workerCount: 0,
-      exec,
-      tmpDir: makeTmp(),
-    });
+    const detector = createInProcessDetector(exec);
     await detector.scan(input(item("a.ts", "x")));
     await detector.close();
     expect(configToml.mock.calls[0]?.[0]).toBe(
@@ -218,20 +220,11 @@ describe("createOssDetector (in-process fio, workerCount=0) — pre-aborted sign
     const controller = new AbortController();
     controller.abort();
     const execCalled = vi.fn();
-    const detector = createTestDetector({
-      repoRoot: "/repo",
-      trackedPaths: new Set(["a.ts"]),
-      workerCount: 0,
-      exec: () => {
-        execCalled();
-        return Promise.reject(new Error("must not run"));
-      },
-      tmpDir: makeTmp(),
+    const detector = createInProcessDetector(() => {
+      execCalled();
+      return Promise.reject(new Error("must not run"));
     });
-    const result = await detector.scan({
-      item: item("a.ts", "x"),
-      signal: controller.signal,
-    });
+    const result = await detector.scan(callerInput("x", controller.signal));
     await detector.close();
     expect(result.status).toBe("skipped");
     expect(execCalled).not.toHaveBeenCalled();
@@ -247,17 +240,8 @@ describe("createOssDetector (in-process fio, workerCount=0) — abort mid-run", 
           reject(new Error("killed"));
         });
       });
-    const detector = createTestDetector({
-      repoRoot: "/repo",
-      trackedPaths: new Set(["a.ts"]),
-      workerCount: 0,
-      exec: hanging,
-      tmpDir: makeTmp(),
-    });
-    const pending = detector.scan({
-      item: item("a.ts", "x"),
-      signal: controller.signal,
-    });
+    const detector = createInProcessDetector(hanging);
+    const pending = detector.scan(callerInput("x", controller.signal));
     controller.abort();
     const result = await pending;
     await detector.close();
@@ -287,19 +271,8 @@ describe("createOssDetector — fio task timeout — hung task", () => {
   it("a hung task past fioTaskTimeoutMs errors out as oss-fio-timeout", async () => {
     const { pool, signals } = hangingPool();
     const controller = new AbortController();
-    const detector = createTestDetector({
-      repoRoot: "/repo",
-      trackedPaths: new Set(["a.ts"]),
-      workerCount: 1,
-      fioTaskTimeoutMs: 30,
-      createPool: () => pool,
-      exec: emptyExec,
-      tmpDir: makeTmp(),
-    });
-    const result = await detector.scan({
-      item: item("a.ts", "текст без имён"),
-      signal: controller.signal,
-    });
+    const detector = createDeadlineDetector(pool, 30);
+    const result = await detector.scan(callerInput("текст без имён", controller.signal));
     await detector.close();
     expect(result.status).toBe("error");
     if (result.status === "error") {
@@ -318,19 +291,8 @@ describe("createOssDetector — fio task timeout — external abort", () => {
   it("an external abort mid-task yields skipped, not an error", async () => {
     const { pool } = hangingPool();
     const controller = new AbortController();
-    const detector = createTestDetector({
-      repoRoot: "/repo",
-      trackedPaths: new Set(["a.ts"]),
-      workerCount: 1,
-      fioTaskTimeoutMs: 60_000,
-      createPool: () => pool,
-      exec: emptyExec,
-      tmpDir: makeTmp(),
-    });
-    const pending = detector.scan({
-      item: item("a.ts", "текст без имён"),
-      signal: controller.signal,
-    });
+    const detector = createDeadlineDetector(pool, 60_000);
+    const pending = detector.scan(callerInput("текст без имён", controller.signal));
     controller.abort();
     const result = await pending;
     await detector.close();
@@ -342,19 +304,8 @@ describe("createOssDetector — fio task timeout — disabled deadline", () => {
   it("fioTaskTimeoutMs 0 disables composition — the pool gets the caller's signal", async () => {
     const { pool, signals } = hangingPool();
     const controller = new AbortController();
-    const detector = createTestDetector({
-      repoRoot: "/repo",
-      trackedPaths: new Set(["a.ts"]),
-      workerCount: 1,
-      fioTaskTimeoutMs: 0,
-      createPool: () => pool,
-      exec: emptyExec,
-      tmpDir: makeTmp(),
-    });
-    const pending = detector.scan({
-      item: item("a.ts", "текст без имён"),
-      signal: controller.signal,
-    });
+    const detector = createDeadlineDetector(pool, 0);
+    const pending = detector.scan(callerInput("текст без имён", controller.signal));
     controller.abort();
     await pending;
     await detector.close();

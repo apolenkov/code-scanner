@@ -93,19 +93,19 @@ const recordPathSetChanged = (scenario: PathSetScenario): void => {
   ).toEqual([]);
 };
 
+// Only the group construction is shared: the caller chooses the key and keeps its write/assertions.
+const pathSetAGroup = (sha: string, pathsA: readonly string[], resumeKey: string): GroupCompleted =>
+  completedGroup({
+    sha256: sha,
+    paths: pathsA,
+    findings: [finding({ paths: pathsA })],
+    resumeKeys: [resumeKey],
+  });
+
 const recordPathSetRestoreA = (scenario: PathSetScenario): void => {
   const { store, runId, sha, pathsA, fp } = scenario;
   const keyA = pathKey(sha, pathsA);
-  recordWithRun(
-    store,
-    completedGroup({
-      sha256: sha,
-      paths: pathsA,
-      findings: [finding({ paths: pathsA })],
-      resumeKeys: [keyA],
-    }),
-    runId,
-  );
+  recordWithRun(store, pathSetAGroup(sha, pathsA, keyA), runId);
   const restored = store.storedResultsForStream("scan-1", "oss", fp);
   expect([...restored.keys()]).toEqual([keyA]);
   expect(restored.get(keyA)?.findings).toEqual([finding({ paths: pathsA })]);
@@ -115,32 +115,14 @@ const recordPathSetRestoreA = (scenario: PathSetScenario): void => {
 const recordPathSetLegacy = (scenario: PathSetScenario): void => {
   const { store, runId, sha, pathsA, fp } = scenario;
   const legacyKey = `${sha}|oss`;
-  recordWithRun(
-    store,
-    completedGroup({
-      sha256: sha,
-      paths: pathsA,
-      findings: [finding({ paths: pathsA })],
-      resumeKeys: [legacyKey],
-    }),
-    runId,
-  );
+  recordWithRun(store, pathSetAGroup(sha, pathsA, legacyKey), runId);
   expectResultKeys(store, { streamKey: "oss", fp, expected: [legacyKey] });
 };
 
 const recordPathSetFinalA = (scenario: PathSetScenario): void => {
   const { store, runId, sha, pathsA, fp } = scenario;
   const keyA = pathKey(sha, pathsA);
-  recordWithRun(
-    store,
-    completedGroup({
-      sha256: sha,
-      paths: pathsA,
-      findings: [finding({ paths: pathsA })],
-      resumeKeys: [keyA],
-    }),
-    runId,
-  );
+  recordWithRun(store, pathSetAGroup(sha, pathsA, keyA), runId);
   expectResultKeys(store, { streamKey: "oss", fp, expected: [keyA] });
   expect(store.completedKeys("scan-1")).toContain(`${sha}|pi`);
 };

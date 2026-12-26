@@ -3,25 +3,8 @@ import type { Finding } from "@codescan/core";
 import { normalizeFinding } from "@codescan/core";
 import { describe, expect, it } from "vitest";
 
+import { makeLineFinding as makeFinding } from "../report-finding.fixture.js";
 import { renderFixRequest } from "./fix-request.js";
-
-interface FindingSpec {
-  readonly line: number;
-  readonly excerpt: string;
-  readonly reveal?: boolean;
-}
-
-const makeFinding = (path: string, kind: Finding["kind"], spec: FindingSpec): Finding =>
-  normalizeFinding(
-    {
-      kind,
-      span: { startLine: spec.line, endLine: spec.line },
-      excerpt: spec.excerpt,
-      confidence: "high",
-      detectorVersion: "t@1",
-    },
-    { path, detector: "oss", reveal: spec.reveal ?? false },
-  );
 
 const listsEveryFindingTest = (): void => {
   it("lists every finding with path:line, kind, id and masked excerpt", () => {

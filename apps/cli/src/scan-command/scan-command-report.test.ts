@@ -14,8 +14,7 @@ import { join } from "node:path";
 
 import type { FileVerdict } from "@codescan/core";
 import type { HistoryFileRow, HistoryStore, ScanRecord } from "@codescan/history";
-import { openHistory } from "@codescan/history";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import type { ScanArgs } from "../args/args.js";
 import { setField } from "../test-utils/scan/mutable-fixture.js";
@@ -36,25 +35,7 @@ import {
   preflightGate,
   reportPathRace,
 } from "../test-utils/scan/scan-command-mocks.fixture.js";
-import { runScanCommand } from "./scan-command.js";
-
-vi.mock("@codescan/history", async (importOriginal) =>
-  (await import("../test-utils/scan/scan-command-mocks.fixture.js")).historyMock(importOriginal),
-);
-vi.mock("@codescan/detectors", async (importOriginal) =>
-  (await import("../test-utils/scan/scan-command-mocks.fixture.js")).detectorsMock(importOriginal),
-);
-vi.mock("../preflight/preflight.js", async (importOriginal) =>
-  (await import("../test-utils/scan/scan-command-mocks.fixture.js")).preflightMock(importOriginal),
-);
-vi.mock("../run-report/report-paths.js", async (importOriginal) =>
-  (await import("../test-utils/scan/scan-command-mocks.fixture.js")).reportPathsMock(
-    importOriginal,
-  ),
-);
-vi.mock("../viewer-template.js", async () =>
-  (await import("../test-utils/scan/scan-command-mocks.fixture.js")).viewerTemplateMock(),
-);
+import { openHistory, runScanCommand } from "../test-utils/scan/scan-command-runtime.fixture.js";
 
 /** Repo-relative paths the run actually discovered (findings.json). */
 const scannedPaths = async (outDir: string): Promise<readonly string[]> => {

@@ -3,7 +3,7 @@ import type { FileVerdict, PiCoverageSummary, ScanOutcome } from "@codescan/core
 import { normalizeFinding, piDisabledReport } from "@codescan/core";
 import { describe, expect, it } from "vitest";
 
-import { buildSummary } from "./summary.js";
+import { buildSummary, type SummaryInput } from "./summary.js";
 
 const zeroCoverage = { checked: 0, skipped: 0, errors: 0 } as const;
 const coverage = {
@@ -83,91 +83,56 @@ const piProvenance = {
   contractVersion: "pi-review-v1",
 } as const;
 
+const summaryInput = (overrides: Partial<SummaryInput> = {}): SummaryInput => ({
+  target: "/repo",
+  generatedAt: "2026-09-23T00:00:00Z",
+  exitReason: "completed",
+  reveal: false,
+  configHash: "cfg",
+  detectorVersions: [],
+  outcome,
+  pi: PI_DISABLED,
+  ...overrides,
+});
+
 const timingsTest = (): void => {
   it("exports measured scan timings", () => {
-    expect(
-      buildSummary({
-        target: "/repo",
-        generatedAt: "2026-09-23T00:00:00Z",
-        exitReason: "completed",
-        reveal: false,
-        configHash: "cfg",
-        detectorVersions: [],
-        outcome,
-        pi: PI_DISABLED,
-      }).timings,
-    ).toEqual(outcome.timings);
+    expect(buildSummary(summaryInput()).timings).toEqual(outcome.timings);
   });
 };
 
 const revealDefaultTest = (): void => {
   it("defaults direct reveal reports to revealed excerpts", () => {
-    expect(
-      buildSummary({
-        target: "/repo",
-        generatedAt: "2026-09-23T00:00:00Z",
-        exitReason: "completed",
-        reveal: true,
-        configHash: "cfg",
-        detectorVersions: [],
-        outcome,
-        pi: PI_DISABLED,
-      }),
-    ).toMatchObject({ reveal: true, excerptMode: "revealed" });
+    expect(buildSummary(summaryInput({ reveal: true }))).toMatchObject({
+      reveal: true,
+      excerptMode: "revealed",
+    });
   });
 };
 
 const maskedDefaultTest = (): void => {
   it("defaults a masked run to masked excerpts", () => {
-    expect(
-      buildSummary({
-        target: "/repo",
-        generatedAt: "2026-09-23T00:00:00Z",
-        exitReason: "completed",
-        reveal: false,
-        configHash: "cfg",
-        detectorVersions: [],
-        outcome,
-        pi: PI_DISABLED,
-      }),
-    ).toMatchObject({ reveal: false, excerptMode: "masked" });
+    expect(buildSummary(summaryInput())).toMatchObject({ reveal: false, excerptMode: "masked" });
   });
 };
 
 const explicitExcerptModeTest = (): void => {
   it("keeps an explicit excerptMode over the reveal-derived default", () => {
-    expect(
-      buildSummary({
-        target: "/repo",
-        generatedAt: "2026-09-23T00:00:00Z",
-        exitReason: "completed",
-        reveal: true,
-        excerptMode: "not-stored",
-        configHash: "cfg",
-        detectorVersions: [],
-        outcome,
-        pi: PI_DISABLED,
-      }),
-    ).toMatchObject({ reveal: true, excerptMode: "not-stored" });
+    expect(buildSummary(summaryInput({ reveal: true, excerptMode: "not-stored" }))).toMatchObject({
+      reveal: true,
+      excerptMode: "not-stored",
+    });
   });
 };
 
 const countingTest = (): void => {
   it("sorts detectorVersions and counts verdicts, kinds and severities", () => {
-    const summary = buildSummary({
-      target: "/repo",
-      generatedAt: "2026-09-23T00:00:00Z",
-      exitReason: "completed",
-      reveal: false,
-      configHash: "cfg",
-      detectorVersions: ["z@2", "a@1"],
-      outcome: {
-        ...outcome,
-        files: countedFiles,
-        findings: countedFindings,
-      },
-      pi: PI_DISABLED,
-    });
+    const summary = buildSummary(
+      summaryInput({
+        detectorVersions: ["z@2", "a@1"],
+        outcome: { ...outcome, files: countedFiles, findings: countedFindings },
+      }),
+    );
     expect(summary.detectorVersions).toEqual(["a@1", "z@2"]);
     expect(summary.counts.files).toBe(3);
     expect(summary.counts.findings).toBe(2);
@@ -184,16 +149,7 @@ const piCoverageTest = (): void => {
   it("carries the pi coverage block and provenance with path counters and grouped calls", () => {
     // Spec scenario values: 26 eligible, 11 selected (two 2-path groups),
     // 8 distinct pi calls by sha-group, one technical skip.
-    const summary = buildSummary({
-      target: "/repo",
-      generatedAt: "2026-09-23T00:00:00Z",
-      exitReason: "completed",
-      reveal: false,
-      configHash: "cfg",
-      detectorVersions: [],
-      outcome,
-      pi: { piCoverage, piProvenance },
-    });
+    const summary = buildSummary(summaryInput({ pi: { piCoverage, piProvenance } }));
     expect(summary.piCoverage).toEqual(piCoverage);
     // Safe provenance lands verbatim — "unknown" stays literal.
     expect(summary.piProvenance).toEqual(piProvenance);
@@ -203,16 +159,7 @@ const piCoverageTest = (): void => {
 
 const nullProvenanceTest = (): void => {
   it("keeps an explicit null piProvenance for a Pi-disabled run", () => {
-    const summary = buildSummary({
-      target: "/repo",
-      generatedAt: "2026-09-23T00:00:00Z",
-      exitReason: "completed",
-      reveal: false,
-      configHash: "cfg",
-      detectorVersions: [],
-      outcome,
-      pi: PI_DISABLED,
-    });
+    const summary = buildSummary(summaryInput());
     expect(Object.hasOwn(summary, "piProvenance")).toBe(true);
     expect(summary.piProvenance).toBeNull();
     expect(summary.piCoverage).toEqual(PI_DISABLED.piCoverage);

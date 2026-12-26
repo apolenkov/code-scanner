@@ -47,10 +47,10 @@ const upgradeToFlaggedTest = (): void => {
   it("upgrades a file to flagged when a later emission brings findings", runUpgradeToFlagged);
 };
 
-const runUpgradeErrorToFlagged = (): void => {
+// Each case starts with its own scan and a group whose only stream errored.
+const openErroredGroup = (): HistoryStore => {
   const store = openStore(dbPathIn(tempDir()));
   store.openScan(scanInput());
-  // First run: the only stream errored → the group lands as "error".
   store.recordGroup(
     "scan-1",
     completedGroup({
@@ -59,6 +59,11 @@ const runUpgradeErrorToFlagged = (): void => {
       resumeKeys: [],
     }),
   );
+  return store;
+};
+
+const runUpgradeErrorToFlagged = (): void => {
+  const store = openErroredGroup();
   // Resume re-checked the stream and produced findings — the file row
   // must converge to "flagged", not stay "error" forever.
   store.recordGroup(
@@ -82,16 +87,7 @@ const upgradeErrorToFlaggedTest = (): void => {
 };
 
 const runPersistErrorCode = (): void => {
-  const store = openStore(dbPathIn(tempDir()));
-  store.openScan(scanInput());
-  store.recordGroup(
-    "scan-1",
-    completedGroup({
-      errorCode: "agw-deadline",
-      perStream: [["agw", "error"]],
-      resumeKeys: [],
-    }),
-  );
+  const store = openErroredGroup();
 
   expect(store.files("scan-1")).toEqual([
     expect.objectContaining({
@@ -106,17 +102,7 @@ const persistErrorCodeTest = (): void => {
 };
 
 const runKeepErrorCode = (): void => {
-  const store = openStore(dbPathIn(tempDir()));
-  store.openScan(scanInput());
-  // Night one: agw errors → row error(agw-deadline).
-  store.recordGroup(
-    "scan-1",
-    completedGroup({
-      errorCode: "agw-deadline",
-      perStream: [["agw", "error"]],
-      resumeKeys: [],
-    }),
-  );
+  const store = openErroredGroup();
   // Night two: an emission for a different stream carries no errorCode
   // of its own; the merged map still has agw errored — the row keeps
   // both the verdict and the code.
@@ -141,16 +127,7 @@ const keepErrorCodeTest = (): void => {
 };
 
 const runClearErrorCode = (): void => {
-  const store = openStore(dbPathIn(tempDir()));
-  store.openScan(scanInput());
-  store.recordGroup(
-    "scan-1",
-    completedGroup({
-      errorCode: "agw-deadline",
-      perStream: [["agw", "error"]],
-      resumeKeys: [],
-    }),
-  );
+  const store = openErroredGroup();
   store.recordGroup(
     "scan-1",
     completedGroup({

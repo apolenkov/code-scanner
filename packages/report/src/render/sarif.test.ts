@@ -7,28 +7,16 @@ import type {
   PiCoverageSummary,
   PiFindingReview,
   PiReviewProvenance,
-  RawFindingInput,
 } from "@codescan/core";
-import { FINDING_KINDS, normalizeFinding, piDisabledReport } from "@codescan/core";
+import { FINDING_KINDS, piDisabledReport } from "@codescan/core";
 import { describe, expect, it } from "vitest";
 
+import { makeRawFinding as makeFinding } from "../report-finding.fixture.js";
 import { renderSarif, TOOL_VERSION } from "./sarif.js";
 
 /** Complete pi block of a Pi-disabled run: zero counters + null
  * provenance, caller-supplied — the report layer never synthesizes it. */
 const PI_DISABLED = piDisabledReport();
-
-const makeFinding = (path: string, raw: Partial<RawFindingInput> = {}, reveal = false): Finding =>
-  normalizeFinding(
-    {
-      kind: "credential-secret",
-      excerpt: "supersecretkey123",
-      confidence: "high",
-      detectorVersion: "t@1",
-      ...raw,
-    },
-    { path, detector: "oss", reveal },
-  );
 
 const results = (input: Parameters<typeof renderSarif>[0]) =>
   renderSarif(input).runs[0]?.results ?? [];

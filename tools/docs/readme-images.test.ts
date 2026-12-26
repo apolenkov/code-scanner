@@ -4,12 +4,16 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { gifDurationMs } from "./gif-duration.js";
+
 // Demo and architecture images (spec repository-checks): every README image
 // carries alt text and stays under 400 KB, and the demo report shows up before
 // the quick start,
 // so a visitor sees the scanner's output without installing anything.
 const ROOT = new URL("../../", import.meta.url);
 const MAX_IMAGE_BYTES = 400 * 1000;
+const MAX_DURATION_MS = 15_000;
+const OVERVIEW = "docs/gif/overview.gif";
 const REMOTE = /^https?:\/\//;
 
 // Inline images: ![alt](path), ![alt](<path with spaces>), ![alt](path "title"),
@@ -141,5 +145,17 @@ describe.each(READMES)("$file images", ({ file, quickStart, demoGif }) => {
     expect(gif).toBeDefined();
     expect(quickStartOffset).toBeGreaterThan(-1);
     expect(gif?.offset ?? Number.POSITIVE_INFINITY).toBeLessThan(quickStartOffset);
+  });
+});
+
+describe.each(READMES)("$file overview", ({ file, quickStart }) => {
+  it("show the overview first, before the quick start, with alt text and bounded duration", async () => {
+    const { text, images } = await loadReadme(file);
+    expect(images[0]?.path).toBe(OVERVIEW);
+    expect(images[0]?.offset ?? Number.POSITIVE_INFINITY).toBeLessThan(text.indexOf(quickStart));
+    expect(images[0]?.alt.trim()).not.toBe("");
+    const duration = gifDurationMs(await readFile(new URL(OVERVIEW, ROOT)));
+    expect(duration).toBeGreaterThan(0);
+    expect(duration).toBeLessThanOrEqual(MAX_DURATION_MS);
   });
 });

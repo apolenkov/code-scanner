@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { readdir, readFile, stat, symlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it } from "vitest";
 
 import { forEachSequential } from "../test-utils/scan/async-fixture.js";
 import { setField } from "../test-utils/scan/mutable-fixture.js";
@@ -19,19 +19,6 @@ import {
   TWO,
 } from "../test-utils/scan/scan-baseline.fixture.js";
 import { detectorBuilds, historyPath } from "../test-utils/scan/scan-baseline-mocks.fixture.js";
-
-vi.mock("@codescan/history", async (importOriginal) =>
-  (await import("../test-utils/scan/scan-baseline-mocks.fixture.js")).historyMock(importOriginal),
-);
-vi.mock("@codescan/detectors", async (importOriginal) =>
-  (await import("../test-utils/scan/scan-baseline-mocks.fixture.js")).detectorsMock(importOriginal),
-);
-vi.mock("../preflight/preflight.js", async () =>
-  (await import("../test-utils/scan/scan-baseline-mocks.fixture.js")).preflightMock(),
-);
-vi.mock("../viewer-template.js", async () =>
-  (await import("../test-utils/scan/scan-baseline-mocks.fixture.js")).viewerTemplateMock(),
-);
 
 const MARKER = "SECRET-MARKER-must-not-leak";
 

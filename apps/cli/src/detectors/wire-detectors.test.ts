@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 import { TEST_PI_PROVIDER } from "../pi/provider.fixture.js";
 import type { ResolvedInput } from "../scan-command/scan-input.js";
 import { createMutableArray } from "../state/mutable-collections.js";
+import { fingerprintInput } from "../test-utils/scan/fingerprint-input.fixture.js";
 import type { DetectorsInput } from "./wire-detectors.js";
 import * as detectorWiring from "./wire-detectors.js";
 import { buildDetectors, detectorInput as detectorInputOf } from "./wire-detectors.js";
@@ -49,27 +50,8 @@ const detectorInput = (ossTools?: readonly OssTool[]) => ({
   env: {},
 });
 
-const resolvedPiInput = (piBatch: boolean): ResolvedInput => ({
-  config: {
-    streams: ["pi"],
-    maxFileBytes: 1024,
-    concurrency: { files: 1, agw: 1, pi: 1, oss: 1 },
-    cacheEnabled: true,
-    cacheDir: ".cache",
-    reveal: false,
-    noFail: false,
-    allowCheckErrors: false,
-    failOnSkip: false,
-    piBatch,
-    customDetectors: [],
-  },
-  customSpecs: [],
-  configDir: "/cfg",
-  targetDir: "/repo",
-  internalDomains: [],
-  roster: [],
-  inputNotices: [],
-});
+const resolvedPiInput = (piBatch: boolean): ResolvedInput =>
+  fingerprintInput({ streams: ["pi"], maxFileBytes: 1024, cacheDir: ".cache", piBatch });
 
 const pinnedRouteFingerprint = async (piBatch: boolean): Promise<string | undefined> => {
   const pins = { modelRevision: "rev-pinned", routeFingerprint: "r-9" };
