@@ -373,11 +373,17 @@ describe("check:full dirty tree without push refs", { timeout: 30_000 }, () => {
 });
 
 describe("check:push deletion with dirty worktree", { timeout: 30_000 }, () => {
-  test("a deletion-only push skips checks even with local changes", async () => {
+  test("empty hook input and deletions skip checks even with local changes", async () => {
     const { root, base } = createRepo();
     const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
     try {
       writeFile(root, "packages/report/src/index.ts", "export const report = 99;\n");
+      writeFile(root, "extra.txt", "local");
+      const run = vi.fn(() => Promise.resolve({ passed: [], failed: [], skipped: [] }));
+      expect(await runPushChecks(root, [], { run })).toBe(1);
+      expect(await runPushChecks(root, ["--full", "--push-refs", ""], { run })).toBe(1);
+      expect(run).not.toHaveBeenCalled();
+      expect(await runSelectionProbe(root, "")).toEqual({ code: 0, ran: false });
       const deletion = `refs/heads/old ${ZERO} refs/heads/old ${base}`;
       expect(await runSelectionProbe(root, deletion)).toEqual({ code: 0, ran: false });
     } finally {

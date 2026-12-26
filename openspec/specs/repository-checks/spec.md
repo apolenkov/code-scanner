@@ -87,6 +87,12 @@ exact checked commit for tracked files, including for manual `check:full` withou
 Assume-unchanged and skip-worktree index flags MUST stop the check rather than hide a difference. Staged or unstaged differences, a Git error and untracked non-ignored files MUST
 stop the push with a list and the advice to commit or stash; the rule also holds for the full set.
 
+#### Scenario: Alternate Git context
+
+- **WHEN** an update uses a different index or worktree, or an intent-to-add entry
+- **THEN** the comparison MUST reject the update, accept equivalent linked worktree paths
+  and compare original objects even if replacement refs exist
+
 #### Scenario: A fix outside a commit
 
 - **WHEN** HEAD fails a test while the fix is only on disk or in the index
@@ -121,6 +127,12 @@ successfully without its checks. On any push the hook runs `check:push` and noth
 before it.
 An empty file list and an empty stdin MUST NOT disable the hook, and stdin MUST be read without
 waiting.
+
+#### Scenario: No outgoing updates
+
+- **WHEN** the hook explicitly passes empty input or only deletions
+- **THEN** the runner MUST return success even with untracked files, while manual checks
+  without hook input MUST still compare the index and working tree
 
 #### Scenario: Commit mismatch
 

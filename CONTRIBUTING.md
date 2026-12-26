@@ -107,7 +107,9 @@ index must match the checked `HEAD` commit. The checker refuses assume-unchanged
 or skip-worktree flags and untracked non-ignored files instead of checking another
 copy. Without `origin/main`, commitlint checks the
 last commit. The commit being pushed must match `HEAD` (tags are dereferenced); a
-deletion-only push runs no checks. There are no skips via `CI` or agent
+deletion-only push or an empty hook input runs no checks. Linked worktrees are
+supported. The checker compares the ordinary index and original Git objects,
+ignoring local replacement refs. There are no skips via `CI` or agent
 variables.
 
 The hooks install into the shared git directory and work in every working tree

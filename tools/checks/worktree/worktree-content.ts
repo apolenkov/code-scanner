@@ -62,3 +62,32 @@ export const compareTrackedContents = (
     .filter((blob) => !blobMatches(canonical, blob))
     .map((blob) => blob.path);
 };
+
+const INDEX_ENTRY = /^(100644|100755|120000) ([0-9a-f]{40}|[0-9a-f]{64}) [0-3]\t([\s\S]+)$/u;
+
+const indexPath = (entry: string): string => {
+  const match = INDEX_ENTRY.exec(entry);
+  if (match?.[PATH_GROUP] === undefined) {
+    throw new Error("unsupported Git index entry; use a complete ordinary checkout");
+  }
+  return match[PATH_GROUP];
+};
+
+/** Compare the raw stage, mode, object identifier and path, rather than cached diff status. */
+export const compareTrackedIndex = (
+  tree: readonly string[],
+  index: readonly string[],
+): readonly string[] => {
+  const expected = new Set(
+    tree.map(parseBlob).map(({ mode, objectId, path }) => `${mode} ${objectId} 0\t${path}`),
+  );
+  const actual = new Set(index);
+  if (expected.size !== tree.length || actual.size !== index.length) {
+    throw new Error("duplicate Git tree or index entries; use a complete ordinary checkout");
+  }
+  const missing = [...expected].filter((entry) => !actual.has(entry));
+  const unexpected = index.filter((entry) => !expected.has(entry));
+  return [...new Set([...missing, ...unexpected].map(indexPath))].toSorted((left, right) =>
+    left.localeCompare(right),
+  );
+};

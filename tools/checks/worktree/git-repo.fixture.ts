@@ -7,6 +7,11 @@ import { dirname, join } from "node:path";
 
 import { runGit } from "../git-context.ts";
 
+// A Vitest worker must never point its temporary repositories at the caller's index.
+for (const name of Object.keys(process.env)) {
+  if (name.startsWith("GIT_")) Reflect.deleteProperty(process.env, name);
+}
+
 const GIT_BIN = "/usr/bin/git";
 
 export const git = (root: string, args: readonly string[]): void => {

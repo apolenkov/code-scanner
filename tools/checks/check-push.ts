@@ -196,6 +196,21 @@ const stepsForPlan = (
   return fullRequested ? full : pushCheckSteps(full);
 };
 
+// Only the hook supplies an explicit empty value. A manual invocation still checks HEAD.
+const emptyHookInput = (args: readonly string[]): boolean =>
+  args.length === 2 && args[0] === "--push-refs" && args[1] === "";
+
+const noUpdates = (decision: PushRefDecision, args: readonly string[]): boolean =>
+  decision.kind === "deletions-only" || emptyHookInput(args);
+
+const logNoUpdates = (decision: PushRefDecision): void => {
+  console.log(
+    decision.kind === "deletions-only"
+      ? "check:push: push contains only branch deletions; no checks required"
+      : "check:push: no outgoing refs; no checks required",
+  );
+};
+
 export const runPushChecks = async (
   root: string,
   args: readonly string[],
@@ -207,8 +222,8 @@ export const runPushChecks = async (
   const headSha = runGit(root, ["rev-parse", "HEAD"]).stdout;
   const decision = decidePushRefs(parsedRefs.refs, headSha, (sha) => resolveCommit(root, sha));
   if (decision.kind === "reject") return rejectPush(decision.reason ?? "push rejected");
-  if (decision.kind === "deletions-only") {
-    console.log("check:push: push contains only branch deletions; no checks required");
+  if (noUpdates(decision, args)) {
+    logNoUpdates(decision);
     return 0;
   }
   const dirty = rejectDirtyPush(root, headSha);
@@ -224,6 +239,12 @@ export const runPushChecks = async (
 const main = async (): Promise<number> => {
   const root = findRoot();
   process.chdir(root);
+  // Validate the inherited context before clearing Git's local paths for child repositories.
+  const local = runGit(root, ["rev-parse", "--local-env-vars"]);
+  if (!local.ok) return rejectPush("cannot isolate child Git repositories");
+  for (const name of local.stdout.split("\n")) Reflect.deleteProperty(process.env, name);
+  // Child checks must see the same original objects as the outgoing tree comparison.
+  process.env.GIT_NO_REPLACE_OBJECTS = "1";
   return runPushChecks(root, process.argv.slice(2));
 };
 

@@ -55,16 +55,10 @@ pre-push:
       use_stdin: true
       run: |
         set -eu
-        # Test repositories must not inherit the pushing worktree's Git context.
-        unset $(git rev-parse --local-env-vars)
         : {files}
         if [ -t 0 ]; then
           push_refs=""
         else
           push_refs="$(cat)"
         fi
-        if [ -n "$push_refs" ]; then
-          pnpm check:push --push-refs "$push_refs"
-        else
-          pnpm check:push
-        fi
+        pnpm check:push --push-refs "$push_refs"
