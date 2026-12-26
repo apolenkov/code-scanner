@@ -2,7 +2,11 @@
 // deployment, one of two ways. Self-contained so the parser module stays inside
 // the file budget.
 
-import type { PiProviderFileConfig } from "../../application/pi/pi-provider.js";
+import {
+  PI_PROVIDER_FIELDS,
+  type PiProviderFileConfig,
+  validPiBaseUrl,
+} from "../../application/pi/pi-provider.js";
 import type { ScanFileConfig } from "../../application/scan-config/scan-config.js";
 import { isRecord } from "../../domain/finding/finding.js";
 import { badConfig } from "./config-file.error.js";
@@ -10,7 +14,7 @@ import { SAFE_PIN } from "./config-file-parse-pin.js";
 
 const bad = badConfig;
 const MANUAL_PINS = ["modelRevision", "routeFingerprint"] as const;
-const PROVIDER_KEYS = ["providerId", "apiKeyEnv", "modelId"] as const;
+const PROVIDER_KEYS = PI_PROVIDER_FIELDS;
 const PIN_KEYS: ReadonlySet<string> = new Set([...MANUAL_PINS, "pinFromEndpoint"]);
 const PI_KEYS: ReadonlySet<string> = new Set([...PROVIDER_KEYS, ...PIN_KEYS]);
 
@@ -114,7 +118,18 @@ const apiKeyEnvField = (obj: Record<string, unknown>): string | undefined => {
     : value;
 };
 
+const modelAddress = (baseUrl: unknown): string | undefined => {
+  if (baseUrl !== undefined && !validPiBaseUrl(baseUrl)) {
+    return bad(
+      "pi.baseUrl",
+      "set the model address in the trusted --config: HTTPS (HTTP only on loopback), no placeholder, credentials, query or fragment",
+    );
+  }
+  return baseUrl;
+};
+
 const parseProvider = (obj: Record<string, unknown>): PiProviderFileConfig => {
+  const baseUrl = modelAddress(obj.baseUrl);
   const providerId = providerField(obj, {
     key: "providerId",
     syntax: PROVIDER_ID,
@@ -127,6 +142,7 @@ const parseProvider = (obj: Record<string, unknown>): PiProviderFileConfig => {
     hint: "must be a model identifier (1..100 chars: letters, digits, . _ : / + @ -)",
   });
   return {
+    ...(baseUrl === undefined ? {} : { baseUrl }),
     ...(providerId === undefined ? {} : { providerId }),
     ...(apiKeyEnv === undefined ? {} : { apiKeyEnv }),
     ...(modelId === undefined ? {} : { modelId }),

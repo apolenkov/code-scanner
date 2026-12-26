@@ -2,7 +2,6 @@
   "providers": {
     "provider": {
       "name": "provider",
-      "baseUrl": "https://llm.example.com/v1",
       "api": "openai-completions",
       "apiKey": "$API_KEY_ENV",
       "compat": {

@@ -103,6 +103,27 @@ describe("runScanCommand: judge config rejection", () => {
 });
 
 describe("runScanCommand: preflight hints", () => {
+  it("reports a missing model address before invoking Pi or starting a scan", async () => {
+    const { root, repo } = await makeRepo();
+    setHistoryPath(repo);
+    const configPath = join(root, "operator.json");
+    const pi = { providerId: "test-provider", apiKeyEnv: "TEST_PI_API_KEY", modelId: "test/model" };
+    await writeFile(configPath, JSON.stringify({ schemaVersion: 1, pi }));
+    const marker = join(root, "pi.invoked");
+    await writeFile(join(root, "pi"), '#!/bin/sh\ntouch "$0.invoked"\n', { mode: 0o700 });
+    const args = scanArgs(repo, join(root, "pi-report"));
+    const io = ioOf({ PATH: `${root}:/usr/bin:/bin`, TEST_PI_API_KEY: "fixture" });
+    const flags = { ...args.flags, streams: ["pi"] };
+    expect(await runScanCommand({ ...args, flags, configPath }, io)).toBe(2);
+    expect(io.stderr.join("")).toContain("model address is not set");
+    expect(io.stderr.join("")).toContain("pi.baseUrl");
+    expect(io.stderr.join("")).toContain("--config");
+    expect(detectorControls.calls).toEqual([]);
+    await expect(readFile(marker)).rejects.toMatchObject({ code: "ENOENT" });
+  });
+});
+
+describe("runScanCommand: local alternative", () => {
   it("prints the --streams oss hint after the preflight issues", async () => {
     const { root, repo } = await makeRepo();
     setHistoryPath(repo);

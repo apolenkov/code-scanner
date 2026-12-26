@@ -17,7 +17,7 @@ of connecting one more open-source detector.
 - `gitleaks` 8.27 or newer — for `pnpm test`, the local `oss` stream and the demo
   (`brew install gitleaks`).
 - `pi` and the `pi` section of a trusted `--config` (`providerId`, `apiKeyEnv`,
-  `modelId`; the key is the variable named by `apiKeyEnv`) — for the external `pi`
+  `modelId`, `baseUrl`; the key is the variable named by `apiKeyEnv`) — for the external `pi`
   stream. This is the CLI `@earendil-works/pi-coding-agent`; install:
   `npm install -g @earendil-works/pi-coding-agent`, then `pi --version` (the
   preflight makes the same call). The `code-secret-scan` profile's compatibility
@@ -26,6 +26,8 @@ of connecting one more open-source detector.
   the measurement `docs/evidence/direct-vs-pi.md` was made on Pi `1.0.2`. The
   profile ships with the scanner, no separate install. Without `pi` and keys, the
   local run `--streams oss` still works.
+  Before enabling `pi`, [set the Pi model address](docs/guides/usage.md#set-the-pi-model-address)
+  in `pi.baseUrl` in your trusted `--config` file. Preflight stops if the address is missing.
 - `AGW_BASE_URL`, `AGW_API_KEY` and `AGW_USER_ID` — for the `agw` stream. There is
   no address in the code: `AGW_BASE_URL` sets your service's address and is taken
   only from the process environment (`export`), never from `.env`.

@@ -27,7 +27,7 @@ what cannot be derived from the code lives here.
   vitest picks up the stale `dist/`.
 - A local run without external stream keys: `--streams oss`.
 - A live Pi measurement (`LIVE_PI_PROVIDER_ID`, `LIVE_PI_API_KEY_ENV`,
-  `LIVE_PI_MODEL_ID` and the key variable, synthetic corpus only, paid per token,
+  `LIVE_PI_BASE_URL`, `LIVE_PI_MODEL_ID` and the key variable, synthetic corpus only, paid per token,
   not in CI): `pnpm --filter @codescan/e2e recall:live`.
 
 ## Prohibitions

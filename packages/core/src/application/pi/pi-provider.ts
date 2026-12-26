@@ -8,13 +8,25 @@ export interface PiProviderConfig {
   readonly providerId: string;
   readonly apiKeyEnv: string;
   readonly modelId: string;
+  readonly baseUrl: string;
 }
 
 /** What the `pi` section declared: any subset, so preflight can name the
  * fields that are missing. */
 export type PiProviderFileConfig = Partial<PiProviderConfig>;
 
-const PI_PROVIDER_FIELDS = ["providerId", "apiKeyEnv", "modelId"] as const;
+export const PI_PROVIDER_FIELDS = ["providerId", "apiKeyEnv", "modelId", "baseUrl"] as const;
+
+/** The operator supplies a service root, never a credential or a documentation host. */
+export const validPiBaseUrl = (raw: unknown): raw is string => {
+  if (typeof raw !== "string" || !/^https?:\/\/[^/]/iu.test(raw) || /[\s\\?#]/u.test(raw))
+    return false;
+  const url = URL.parse(raw);
+  if (url?.username !== "" || url.password !== "") return false;
+  const host = url.hostname.replace(/\.$/u, "");
+  if (/(?:^|\.)(?:example\.(?:com|net|org)|example|invalid)$/iu.test(host)) return false;
+  return url.protocol === "https:" || host === "127.0.0.1" || host === "[::1]";
+};
 
 /** The complete provider settings, `undefined` while a field is missing. */
 export const piProviderOf = (
@@ -22,12 +34,14 @@ export const piProviderOf = (
 ): PiProviderConfig | undefined =>
   provider?.providerId === undefined ||
   provider.apiKeyEnv === undefined ||
-  provider.modelId === undefined
+  provider.modelId === undefined ||
+  !validPiBaseUrl(provider.baseUrl)
     ? undefined
     : {
         providerId: provider.providerId,
         apiKeyEnv: provider.apiKeyEnv,
         modelId: provider.modelId,
+        baseUrl: provider.baseUrl,
       };
 
 /** Names of the `pi` section fields that are not set. */

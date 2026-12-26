@@ -49,6 +49,8 @@ HTML-отчёт до и после тех же правок.
 Node 26 больше не включает Corepack; если pnpm ещё не установлен, см.
 [инструкцию на английском](ONBOARDING.md#requirements).
 
+Если включаете поток `pi`, перед проверкой [задайте адрес модели](docs/guides/usage.md#set-the-pi-model-address).
+
 ```sh
 git clone https://github.com/apolenkov/code-scanner.git
 cd code-scanner

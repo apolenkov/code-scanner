@@ -275,7 +275,7 @@ it("names every missing pi provider field and runs and probes nothing", async ()
   expect(none.issues[0]).toContain("providerId, apiKeyEnv, modelId");
   const partial = await runPreflight({ ...noSection, piProvider: { providerId: "p" } }, deps);
   expect(partial.issues).toHaveLength(1);
-  expect(partial.issues[0]).toMatch(/missing: apiKeyEnv, modelId$/u);
+  expect(partial.issues[0]).toMatch(/missing: apiKeyEnv, modelId, baseUrl$/u);
   expect(commands.filter((cmd) => cmd === "pi")).toEqual([]);
   expect(urls).toEqual([]);
 });
@@ -380,4 +380,17 @@ it("passes cleanly when everything is available", async () => {
   const report = await runPreflight(baseInput(), baseDeps());
   expect(report.issues).toEqual([]);
   expect(report.notes).toEqual(["internal domains: 3 (seed + --domains-file + NO_PROXY)"]);
+});
+
+it("rejects a missing Pi address before invoking Pi or probing a model", async () => {
+  const commands = createMutableArray<string>();
+  const urls = createMutableArray<string>();
+  const { providerId, apiKeyEnv, modelId } = TEST_PI_PROVIDER;
+  const result = await runPreflight(
+    baseInput({ streams: ["pi"], piProvider: { providerId, apiKeyEnv, modelId } }),
+    recordingDeps(commands, urls),
+  );
+  expect(result.issues).toEqual([expect.stringContaining("baseUrl")]);
+  expect(commands).not.toContain("pi");
+  expect(urls).toEqual([]);
 });

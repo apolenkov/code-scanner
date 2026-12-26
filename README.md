@@ -49,6 +49,8 @@ You need Node.js 26, pnpm 12.12.0, Git and Gitleaks 8.27 or newer.
 Node 26 does not include Corepack; see the [installation steps](ONBOARDING.md#requirements)
 if you do not already have the pinned pnpm version.
 
+For the optional `pi` stream, [set the Pi model address](docs/guides/usage.md#set-the-pi-model-address) before scanning.
+
 ```sh
 git clone https://github.com/apolenkov/code-scanner.git
 cd code-scanner

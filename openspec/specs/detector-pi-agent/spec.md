@@ -16,7 +16,7 @@ Neighboring capabilities in the same domain: `detector-pi-agent-prompt`,
 The detector MUST use the profile from the repository (`packages/detectors/pi-profile/`)
 via `PI_CODING_AGENT_DIR`. It must contain no third-party `packages`, MCP servers,
 extensions or auto-loaded skills; `defaultProjectTrust` MUST be `"never"`. The profile is a
-template: the provider, model and key variable are substituted at each launch from the `pi`
+template: the address, provider, model and key variable are substituted at each launch from the `pi`
 section of the trusted configuration. Using `~/.pi/example` and other user profiles MUST NOT
 be allowed.
 
@@ -181,11 +181,19 @@ The endpoint pin probe MUST require a non-empty `model` string in every answer. 
 
 ### Requirement: pi provider, key and model come from the configuration
 
-The `pi` stream SHALL take `providerId`, the key variable name `apiKeyEnv` and `modelId`
+The `pi` stream SHALL take `providerId`, the key variable name `apiKeyEnv`, `baseUrl` and `modelId`
 from the `pi` section of the trusted configuration. The code and the default profile SHALL NOT
 contain values of these fields. Without a complete section, preflight SHALL end with an
 error naming the missing field, with no network call and no `pi` launch. `apiKeyEnv` SHALL
 match `[A-Z][A-Z0-9_]*` and SHALL NOT equal operator variables.
+
+The API root SHALL use HTTPS or loopback HTTP, without credentials, query,
+fragment or placeholder hosts. Probes and scans SHALL use the same root.
+
+#### Scenario: Missing model address
+
+- **WHEN** a trusted configuration supplies only the provider, model and key variable
+- **THEN** preflight exits with code 2 and says the model address is not set and where to set `pi.baseUrl` in `--config`
 
 #### Scenario: The section is not set
 

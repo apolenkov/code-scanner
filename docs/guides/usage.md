@@ -16,15 +16,20 @@
 - Env: `AGW_BASE_URL`, `AGW_API_KEY`, `AGW_USER_ID` (`agw` stream), and for the `pi`
   stream the `pi` section of a trusted `--config` plus the key variable named by
   `pi.apiKeyEnv` (see below). There is no AGW address in the code: `AGW_BASE_URL`
-  sets it (https; http is allowed only on loopback). The `pi` model address lives in
-  `packages/detectors/pi-profile/models.json` and stays a placeholder in the copy;
-  the provider, model and key variable come from the configuration into the profile
-  template on every run.
+  sets it (https; http is allowed only on loopback).
 - The default stream set is `oss`: it works without network and keys. External
   streams are enabled explicitly; without their configuration the preflight ends the
   run with an error and names the missing variable.
 
-### The `pi` section and tool variables
+### Set the Pi model address
+
+Set `pi.baseUrl` in a trusted JSON file outside the scanned repository and
+pass its path with `--config`. Use the HTTPS API root supplied by your model
+operator, including any version prefix. Omit `/chat/completions`, credentials,
+query parameters and fragments. Only choose a service you trust with the key
+and file contents. HTTP is allowed only on loopback (`127.0.0.1` or `[::1]`).
+The example assumes a local service on port 8080. Replace the address and
+model settings with yours. There is no need to edit the bundled profile.
 
 The `pi` stream starts only with a full `pi` section in the trusted `--config`; there
 are no defaults, and the preflight names the missing fields. The names below are an
@@ -32,7 +37,9 @@ example, not a requirement:
 
 ```json
 {
+  "schemaVersion": 1,
   "pi": {
+    "baseUrl": "http://127.0.0.1:8080/v1",
     "providerId": "my-provider",
     "apiKeyEnv": "MY_PI_API_KEY",
     "modelId": "vendor/model-1"
@@ -53,10 +60,10 @@ command line. The dashboard keeps Pi's batch mode even when the file says
 Developer tools take the same set from their own environment; everything in them is
 synthetic data:
 
-| Variables                                                                       | Where set             | For                                                                                                   |
-| ------------------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------- |
-| `DEMO_CONFIG_PATH`                                                              | environment or `.env` | `pnpm demo`: path to a trusted config with a `pi` section; the key is the variable in its `apiKeyEnv` |
-| `LIVE_PI_PROVIDER_ID`, `LIVE_PI_API_KEY_ENV`, `LIVE_PI_MODEL_ID` (and `LIVE=1`) | environment           | live Pi measurement (`recall:live`, `live-canary`): paid per token, not in CI                         |
+| Variables                                                                                           | Where set             | For                                                                                                   |
+| --------------------------------------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------- |
+| `DEMO_CONFIG_PATH`                                                                                  | environment or `.env` | `pnpm demo`: path to a trusted config with a `pi` section; the key is the variable in its `apiKeyEnv` |
+| `LIVE_PI_PROVIDER_ID`, `LIVE_PI_API_KEY_ENV`, `LIVE_PI_BASE_URL`, `LIVE_PI_MODEL_ID` (and `LIVE=1`) | environment           | live Pi measurement (`recall:live`, `live-canary`): paid per token, not in CI                         |
 
 ## Running from a clone
 

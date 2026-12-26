@@ -129,7 +129,7 @@ whole `pi` section).
 
 ### Requirement: The endpoint probe at run start
 
-If, instead of operator pins, the trusted `--config` carries `pi.pinFromEndpoint: true`, then at the start of a `pi` run the CLI MUST make two back-to-back requests `POST {baseUrl}/chat/completions` (the base address from the shipped pi profile, the provider and model id from the `pi` section, the key from `apiKeyEnv`, one answer token, temperature 0) and pin `modelRevision` to the answer's `model` field, and `routeFingerprint` to `<system_fingerprint>+<x-litellm-model-id>`.
+If, instead of operator pins, the trusted `--config` carries `pi.pinFromEndpoint: true`, then at the start of a `pi` run the CLI MUST make two back-to-back requests `POST {baseUrl}/chat/completions` (the base address from trusted `pi.baseUrl`, the provider and model id from the `pi` section, the key from `apiKeyEnv`, one answer token, temperature 0) and pin `modelRevision` to the answer's `model` field, and `routeFingerprint` to `<system_fingerprint>+<x-litellm-model-id>`.
 
 #### Scenario: The pins come from the endpoint
 

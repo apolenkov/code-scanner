@@ -186,7 +186,7 @@ point to `ONBOARDING.md` for details. For an `oss`-only run the hint SHALL NOT b
 #### Scenario: the pi install hint names the package
 
 - GIVEN a trusted `--config` has a full `pi` section (`providerId`, `apiKeyEnv`,
-  `modelId`) and the `pi` command is not installed
+  `modelId`, `baseUrl`) and the `pi` command is not installed
 - WHEN the `pi` stream is selected
 - THEN preflight names the package `@earendil-works/pi-coding-agent` and
   `ONBOARDING.md`; with `--streams oss` this message is absent.

@@ -10,7 +10,9 @@ Split out of `dashboard-history`; the shared rules for this area live there.
 ### Requirement: Resuming an interrupted scan
 
 A stopped or interrupted scan MUST resume from where it stopped: results go into
-history as groups finish. Resume MUST process only unprocessed groups — a
+history as groups finish. In a two-phase scan, pending Pi checks MUST NOT
+appear clean. Each finished Pi group MUST persist its merged findings, verdict
+and applicable resume keys without waiting for other groups. Resume MUST process only unprocessed groups — a
 rerun does not rescan and does not re-ask detectors for groups already done
 (content-hash + cache + history rows already written).
 

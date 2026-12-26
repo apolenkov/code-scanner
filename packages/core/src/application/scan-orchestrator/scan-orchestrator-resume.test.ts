@@ -195,6 +195,51 @@ const earlyPersistenceTest = async (): Promise<void> => {
   expect(completed.items()).toHaveLength(2);
 };
 
+const pinnedPi = (scan: Parameters<typeof detectorStub>[1]): Detector => ({
+  ...detectorStub("pi", scan),
+  piReviewProvenance: {
+    providerId: "pi-provider",
+    modelId: "pi-model",
+    modelRevision: "rev-1",
+    routeFingerprint: "route-1",
+    detectorVersion: "pi@test",
+    contractVersion: "pi-review-v1",
+  },
+});
+
+it.each([true, false])(
+  "commits Pi before the final call returns (with OSS: %s)",
+  async (withOss) => {
+    const events = createCollector<GroupCompleted>();
+    const beforeFinish = createStateCell<readonly GroupCompleted[]>([]);
+    // Serial Pi admits two groups. The last call cannot start before earlier groups have settled.
+    const files = sixFiles();
+    const pi = pinnedPi(({ item }) => {
+      if (item.path === "f.ts") beforeFinish.set([...events.items()]);
+      return okResult([rawFinding("internal-domain", 1, "pi@test")]);
+    });
+    const oss = detectorStub("oss", () => okResult([]));
+    const detectors = withOss ? [oss, pi] : [pi];
+    await runScan(
+      { ...BASE_CONFIG, streams: detectors.map((detector) => detector.id), concurrency: SERIAL },
+      { ...depsFor(files, detectors), onGroupCompleted: events.add },
+    );
+    const early = beforeFinish.get();
+    const saved = early.find((event) => event.resumeKeys.includes("a.ts|pi"));
+    expect(saved?.scan.piStatus).toBe("checked");
+    expect(saved?.scan.findings).toHaveLength(1);
+    if (withOss) {
+      expect(saved?.scan.perStream.get("oss")).toBe("checked");
+      expect(early.find((event) => event.paths[0] === "f.ts")?.scan.perStream.get("pi")).toBe(
+        "skipped",
+      );
+    }
+    expect(events.items().filter((event) => event.scan.piStatus === "checked")).toHaveLength(
+      files.size,
+    );
+  },
+);
+
 describe("runScan progress, stop and resume (part 3)", () => {
   it("persists each no-Pi group before the remaining scan finishes", earlyPersistenceTest);
 });

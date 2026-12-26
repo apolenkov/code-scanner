@@ -24,6 +24,7 @@ const resolved = (streams: ResolvedScanConfig["streams"]): ResolvedInput =>
     piProvider: {
       providerId: "gateway",
       apiKeyEnv: "LLM_API_KEY",
+      baseUrl: "http://127.0.0.1:8080/v1",
       modelId: "model-a",
     },
   });

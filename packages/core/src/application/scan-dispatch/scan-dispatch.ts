@@ -183,7 +183,7 @@ const createUnitContext = (
 const dispatchSetup = (
   groups: readonly DedupeGroup[],
   scope: DispatchScope,
-  persist: boolean,
+  persist: GroupCommit["persist"],
 ): DispatchSetup => {
   const piEligible = piEligibleSet(groups, scope.config.piMaxFiles);
   const filesSem = createSemaphore(scope.config.concurrency.files);
@@ -222,9 +222,8 @@ const dispatchAllUnits = async (
 export const runGroups = async (
   groups: readonly DedupeGroup[],
   scope: DispatchScope,
-  options: { readonly persistCompleted?: boolean } = {},
+  persist: GroupCommit["persist"],
 ): Promise<GroupScan[]> => {
-  const persist = options.persistCompleted !== false;
   const setup = dispatchSetup(groups, scope, persist);
   const scans = await dispatchAllUnits(groups, setup, scope);
   const retried = await retryErrorGroups({
@@ -239,5 +238,6 @@ export const runGroups = async (
       throw new Error("cache-flush-failed");
     });
   }
+  if (scope.hasSinkFailed()) throw scope.sinkFailure.get();
   return retried;
 };

@@ -48,8 +48,8 @@ blindly):
 
 `packages/e2e/src/recall/recall-live.test.ts` is not part of `pnpm test`: it is
 skipped until `LIVE=1`, `LIVE_PI_PROVIDER_ID`, `LIVE_PI_API_KEY_ENV`,
-`LIVE_PI_MODEL_ID` and the key variable with that name are set. Run:
-`LIVE_PI_PROVIDER_ID=… LIVE_PI_API_KEY_ENV=… LIVE_PI_MODEL_ID=… <key variable>=… pnpm --filter @codescan/e2e recall:live` (the
+`LIVE_PI_BASE_URL`, `LIVE_PI_MODEL_ID` and the key variable with that name are set. Run:
+`LIVE_PI_PROVIDER_ID=… LIVE_PI_API_KEY_ENV=… LIVE_PI_BASE_URL=… LIVE_PI_MODEL_ID=… <key variable>=… pnpm --filter @codescan/e2e recall:live` (the
 script builds the project and sets `LIVE=1` itself). The test writes the same corpus,
 runs `git init` and a commit in `repo/` and calls the built CLI twice:
 `scan <repo> --streams pi` and `scan <repo> --streams oss,pi`, both with

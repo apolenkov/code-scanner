@@ -73,7 +73,7 @@ const pinTest = (): void => {
     });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("https://llm.example.invalid/v1/chat/completions");
+    expect(url).toBe("http://127.0.0.1:8080/v1/chat/completions");
     expect(init.redirect).toBe("error");
     expect(JSON.parse(init.body as string)).toMatchObject({
       model: "test/model-1",

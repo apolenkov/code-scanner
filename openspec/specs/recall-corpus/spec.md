@@ -263,7 +263,7 @@ The `gitleaks` binary in `PATH` is required: without it the run SHALL fail. A ch
 ### Requirement: Live Pi recall measurement
 
 The test `packages/e2e/src/recall/recall-live.test.ts` SHALL skip until `LIVE=1` and
-`LIVE_PI_PROVIDER_ID`, `LIVE_PI_API_KEY_ENV`, `LIVE_PI_MODEL_ID` and the non-empty key
+`LIVE_PI_PROVIDER_ID`, `LIVE_PI_API_KEY_ENV`, `LIVE_PI_BASE_URL`, `LIVE_PI_MODEL_ID` and the non-empty key
 variable named in `LIVE_PI_API_KEY_ENV` are set, and SHALL NOT be part of the regular
 `pnpm test` making a real Pi call.
 
