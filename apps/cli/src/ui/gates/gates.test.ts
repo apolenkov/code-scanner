@@ -7,9 +7,10 @@ import type { HistoryFileRow, ScanRecord } from "@codescan/history";
 import { expect, it } from "vitest";
 
 import { ossScanRecord } from "../../test-utils/ui/oss-scan-record.fixture.js";
-import { assertStreamRequest } from "../add-stream/add-stream-validate.js";
+import { assertStreamRequest, ossJobMode } from "../add-stream/add-stream-validate.js";
 import type { GatesInput } from "./gates.js";
 import { computeGates } from "./gates.js";
+import { unfinishedTools } from "./stopped-streams.js";
 
 const row = (
   path: string,
@@ -346,4 +347,41 @@ it("keeps an unfinished OSS tool visible across another tool's success", () => {
 it("settles empty files when Pi stops", () => {
   const files = [{ ...row("empty", { pi: "skipped" }), sha256: sha256Hex("") }];
   expect(computeGates(input({ files, status: "stopped-manual" })).pi?.pendingFiles).toBe(0);
+});
+
+const selectionTools = {
+  oss: ["gitleaks", "fio"],
+  "oss:gitleaks": ["gitleaks"],
+  "oss:fio": ["fio"],
+} as const;
+const selections = ["oss", "oss:gitleaks", "oss:fio"] as const;
+const outcomes = ["completed", "stopped-manual", "stopped-deadline", "failed", "running"] as const;
+const expectedMode = (original: string, key: string) =>
+  original === "oss" || original === key ? "retry" : "add";
+const cases = selections.flatMap((original) =>
+  [undefined, ...selections].flatMap((added) =>
+    outcomes.map((status) => ({ original, added, status })),
+  ),
+);
+
+// Running without a live owner represents an abandoned job. An already
+// covered selection can only be retried, never added a second time.
+it.each(cases)("resolves $original then $added ($status)", ({ original, added, status }) => {
+  const streamKey = added ?? original;
+  const run = { ...runningStreamRun(), streamKey, status };
+  const runs: GatesRun[] =
+    added === undefined ? [run] : [{ ...run, streamKey: original, status: "completed" }, run];
+  const files = [row("a.ts", { oss: "checked" })];
+  const gate = () => computeGates(input({ files, runs })).oss?.state;
+  const done = status === "completed";
+  expect(gate()).toBe(done ? "ok" : "awaiting-finish");
+  const expected = selectionTools[streamKey];
+  if (!done) {
+    const scan = ossScanRecord({ ossTools: selectionTools[original] });
+    expect(ossJobMode(scan, unfinishedTools(runs))).toBe(expectedMode(original, streamKey));
+  }
+  expect(unfinishedTools(runs)).toEqual(done ? [] : expected);
+  runs.push({ ...run, status: "completed" });
+  expect(gate()).toBe("ok");
+  expect(unfinishedTools(runs)).toEqual([]);
 });

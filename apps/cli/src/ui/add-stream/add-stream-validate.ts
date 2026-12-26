@@ -3,11 +3,12 @@
 // requested stream either uncovered (add) or covered with tails or a
 // skipped flag (retry).
 
+import type { OssTool } from "@codescan/core";
 import type { ScanRecord } from "@codescan/history";
 
 import type { AddStreamRequest } from "../contract/dto.js";
 import { waitingStreams } from "../gates/stopped-streams.js";
-import { coveredByScan, hasStreamTails } from "../resume/resume.js";
+import { coveredByScan, hasStreamTails, ossToolsOf } from "../resume/resume.js";
 import { assertNoRemovedFeatures } from "../resume/resume-fingerprint.js";
 import type { UiRunManagerOptions } from "../run-manager/run-operations.js";
 import { throwBusy, uiRunError } from "../run-manager/run-operations.js";
@@ -20,6 +21,10 @@ const INVALID_REQUEST = "invalid-request";
 /** Add-stream mode: a brand-new stream, or a tail retry of an
  * already-covered one (skip/finish-skipped completion pass). */
 export type AddStreamMode = "add" | "retry";
+
+/** Only the original request has a scan ledger to resume. */
+export const ossJobMode = (scan: ScanRecord, ossTools: readonly OssTool[]): AddStreamMode =>
+  coveredByScan({ scan, runs: [], detectorId: "oss", ossTools }) ? "retry" : "add";
 
 const RECEIVABLE_STATUSES = new Set(["completed", "stopped-manual", "stopped-deadline"]);
 
@@ -96,7 +101,17 @@ const assertRetryStream = ({
   runs,
   request,
 }: StreamRequestCheckInput): void => {
-  if (!coveredByScan({ scan, runs, detectorId: request.detectorId })) {
+  if (request.ossTools !== undefined) {
+    throw uiRunError(INVALID_REQUEST, "a retry must use the saved tool selection");
+  }
+  if (
+    !coveredByScan({
+      scan,
+      runs,
+      detectorId: request.detectorId,
+      ossTools: ossToolsOf(scan.request?.ossTools),
+    })
+  ) {
     throw uiRunError(INVALID_REQUEST, "the selected stream is not part of this scan");
   }
   const skipped = waitingStreams({

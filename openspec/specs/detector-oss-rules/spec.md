@@ -74,7 +74,7 @@ applies the allowlist by name.
 - GIVEN a configured domain with Unicode labels
 - WHEN the domain or a subdomain occurs in a URL or with a port
 - THEN the rule MUST recognize it case-insensitively without matching part of a longer label
-  in the same script. A name joined to another script (`корп.рф1`, `яcorp.example`) MAY match:
+  in the same script. A name joined to another script or a digit (`корп.рф1`, `яcorp.example`) MAY match:
   a spare finding is safer than a missed host.
 
 #### Scenario: Corp-TOML rules come from the run config

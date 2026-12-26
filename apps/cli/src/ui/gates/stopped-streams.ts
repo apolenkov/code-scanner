@@ -18,16 +18,14 @@ const unfinished = (runs: readonly ScanRunRecord[], key: string, live: boolean):
 };
 
 export const unfinishedTools = (runs: readonly ScanRunRecord[], live = false): readonly OssTool[] =>
-  OSS_TOOLS.filter((tool) => {
-    const key = `oss:${tool}`;
-    const last = runs.findLast(
-      (run) => run.kind === "scan" || run.streamKey === "oss" || run.streamKey === key,
-    );
-    return last?.streamKey === key && unfinished(runs, key, live);
-  });
+  OSS_TOOLS.filter((tool) => unfinished(runs, `oss:${tool}`, live));
 
-const lastStreamStopped = (runs: readonly ScanRunRecord[], stream: string, live = false): boolean =>
-  unfinished(runs, stream, live) || (stream === "oss" && unfinishedTools(runs, live).length > 0);
+const lastStreamStopped = (
+  runs: readonly ScanRunRecord[],
+  stream: string,
+  live = false,
+): boolean =>
+  stream === "oss" ? unfinishedTools(runs, live).length > 0 : unfinished(runs, stream, live);
 
 /** The first read could not open the file, so no stream received it. A row
  * where some stream already holds "error" failed on a later read: its
@@ -72,8 +70,10 @@ export const waitingStreams = ({
   ...streams.filter(
     (stream) =>
       !skipped.includes(stream) &&
-      ((stream === "oss" && unfinishedTools(runs, live).length > 0) ||
-        (unfinished(runs, stream, live) &&
-          files.some((row) => row.streams.get(stream) === "skipped" && eligibleSkip(row, stream)))),
+      (stream === "oss"
+        ? unfinishedTools(runs, live).length > 0 &&
+          (files.length === 0 || files.some((row) => eligibleSkip(row, stream)))
+        : unfinished(runs, stream, live) &&
+          files.some((row) => row.streams.get(stream) === "skipped" && eligibleSkip(row, stream))),
   ),
 ];

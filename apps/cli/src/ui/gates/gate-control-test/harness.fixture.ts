@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { openHistory } from "@codescan/history";
 
 import type { BuiltDetectors, DetectorsInput } from "../../../detectors/wire-detectors.js";
+import { TEST_PI_PROVIDER } from "../../../pi/provider.fixture.js";
 import {
   createMutableArray,
   createMutableSet,
@@ -156,7 +157,7 @@ const env = (over: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => ({
   AGW_BASE_URL: "https://agw.example.invalid/v1",
   AGW_API_KEY: "sentinel-agw-key",
   AGW_USER_ID: "sentinel-agw-user",
-  LLM_API_KEY: "sentinel-pi-key",
+  TEST_PI_API_KEY: "sentinel-pi-key",
   ...over,
 });
 
@@ -198,7 +199,10 @@ export const harness = async (
   const dbPath = join(root, "history.db");
   const store = openHistory(dbPath);
   stores.push(store);
+  const configPath = join(root, "operator.json");
+  await writeFile(configPath, JSON.stringify({ pi: TEST_PI_PROVIDER }));
   const manager = createUiRunManager({
+    inputDeps: { configPath },
     store,
     historyPath: dbPath,
     env: { ...env(), ...managerEnv },

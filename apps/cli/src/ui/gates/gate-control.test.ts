@@ -281,15 +281,15 @@ it.each([422, 409])(
   SCAN_TIMEOUT_MS,
 );
 
-it(
-  "finishes only the missing OSS tool after fio completes",
-  async () => {
+it.each([{ detectorId: "oss", ossTools: ["gitleaks"] }, { detectorId: "oss" }] as const)(
+  "finishes only the missing OSS tool after fio completes for %j",
+  async (request) => {
     const oss = holdControl();
     oss.holdPaths.add("b.ts");
     const { dbPath, repo, port, store, manager } = await harness({ oss });
     const { id } = await manager.start({ targetDir: repo, streams: ["agw"] });
     await waitForTerminal(store, id);
-    await manager.addStream(id, { detectorId: "oss", ossTools: ["gitleaks"] });
+    await manager.addStream(id, request);
     await waitFor("gitleaks held", () => oss.calls.includes("b.ts"));
     await manager.stop(id);
     await waitFor("stopped", () => store.scanRuns(id).at(-1)?.status === "stopped-manual");
@@ -322,3 +322,62 @@ const expectAbandonedRetry = async ({
   expect(detail.gates?.agw).toMatchObject({ state: "awaiting-finish", pendingFiles: 1 });
   expect(readPortablePayload(dbPath, id).summary.exitReason).toBe("aborted");
 };
+
+const skipGitleaks = async (withPi: boolean) => {
+  const controls = { agw: holdControl(), oss: holdControl(), pi: holdControl() };
+  // Keep one group open while the two skip requests reach the server.
+  controls.agw.holdPaths.add("b.ts");
+  holdEveryFileWithFailure(controls.oss);
+  holdEveryFileWithFailure(controls.pi);
+  const { repo, port, store, manager } = await harness(controls);
+  const { id } = await manager.start({
+    targetDir: repo,
+    streams: withPi ? ["oss", "pi", "agw"] : ["oss", "agw"],
+    ossTools: ["gitleaks"],
+  });
+  const path = `/api/scans/${id}`;
+  await waitFor("oss held", () => controls.oss.calls.length >= 2);
+  await forEachSequential(withPi ? ["oss", "pi"] : ["oss"], async (stream) => {
+    expect((await post(port, `${path}/streams/${stream}/skip`, {})).status).toBe(200);
+  });
+  controls.agw.release();
+  controls.oss.release();
+  controls.pi.release();
+  await waitForTerminal(store, id);
+  const retry = holdControl();
+  retry.holdPaths.add("b.ts");
+  setField(controls, "oss", retry);
+  setField(controls, "pi", holdControl());
+  const finish = () => post(port, `${path}/finish-skipped`, {});
+  return { finish, retry, store, id, manager };
+};
+
+it.each([false, true])(
+  "finishes stopped gitleaks with pi skipped: %s",
+  async (withPi) => {
+    const { finish, retry, store, id, manager } = await skipGitleaks(withPi);
+    expect((await finish()).status).toBe(202);
+    await waitFor("held", () => retry.calls.includes("b.ts"));
+    await manager.stop(id);
+    await waitFor("stopped", () => store.scanRuns(id).at(-1)?.status === "stopped-manual");
+    retry.release();
+    expect((await finish()).status).toBe(202);
+    const expected = withPi
+      ? ["oss:gitleaks", "oss:gitleaks", "pi"]
+      : ["oss:gitleaks", "oss:gitleaks"];
+    await waitFor(
+      "all finished",
+      () =>
+        store.scanRuns(id).length === expected.length + 1 &&
+        store.scanRuns(id).at(-1)?.status === "completed",
+    );
+    const jobs = store.scanRuns(id).slice(1);
+    expect(jobs.map((run) => run.streamKey).toSorted()).toEqual(expected);
+    expect(jobs.slice(1).every((run) => run.status === "completed")).toBe(true);
+    const streams = withPi ? ["oss", "pi"] : ["oss"];
+    const checked = (file: HistoryFileRow) =>
+      streams.every((stream) => file.streams.get(stream) === "checked");
+    expect(store.files(id).filter(checked)).toHaveLength(2);
+  },
+  SCAN_TIMEOUT_MS,
+);

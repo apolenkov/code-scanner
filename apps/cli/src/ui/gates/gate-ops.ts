@@ -10,6 +10,7 @@ import { HistoryOwnershipError } from "@codescan/history";
 import type { MutableMap } from "../../state/mutable-collections.js";
 import type { StateCell } from "../../state/state-cell.js";
 import { runStreamJob, type UiAddStreamOperationOptions } from "../add-stream/add-stream.js";
+import { ossJobMode } from "../add-stream/add-stream-validate.js";
 import type { AddStreamRequest } from "../contract/dto.js";
 import { UiApiError } from "../requests/api.js";
 import { hasStreamTails } from "../resume/resume.js";
@@ -27,21 +28,18 @@ interface GateOps {
 
 export const createUiStreamRetryOperation = (
   dependencies: UiAddStreamOperationOptions,
-): {
-  readonly retryOne: (
-    scanId: string,
-    request: AddStreamRequest,
-  ) => Promise<{ readonly jobId: number; readonly done: Promise<void> }>;
-} => ({
+): GateOps => ({
   retryOne: (scanId, request) => {
     const runs = dependencies.options.store.scanRuns(scanId);
-    const tool = request.detectorId === "oss" ? unfinishedTools(runs).at(0) : undefined;
-    if (tool !== undefined) {
+    const tools = request.detectorId === "oss" ? unfinishedTools(runs) : [];
+    if (tools.length > 0) {
+      const scan = requireScan(dependencies.options.store, scanId);
+      const mode = ossJobMode(scan, tools);
       return runStreamJob({
         dependencies,
         scanId,
-        request: { detectorId: "oss", ossTools: [tool] },
-        mode: "add",
+        request: mode === "retry" ? request : { ...request, ossTools: tools },
+        mode,
       });
     }
     return runStreamJob({ dependencies, scanId, request, mode: "retry" });
