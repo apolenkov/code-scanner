@@ -187,14 +187,6 @@ contain values of these fields. Without a complete section, preflight SHALL end 
 error naming the missing field, with no network call and no `pi` launch. `apiKeyEnv` SHALL
 match `[A-Z][A-Z0-9_]*` and SHALL NOT equal operator variables.
 
-The API root SHALL use HTTPS or loopback HTTP, without credentials, query,
-fragment or placeholder hosts. Probes and scans SHALL use the same root.
-
-#### Scenario: Missing model address
-
-- **WHEN** a trusted configuration supplies only the provider, model and key variable
-- **THEN** preflight exits with code 2 and says the model address is not set and where to set `pi.baseUrl` in `--config`
-
 #### Scenario: The section is not set
 
 - **WHEN** the `pi` stream is selected and the trusted configuration has no `pi` section
@@ -209,6 +201,16 @@ fragment or placeholder hosts. Probes and scans SHALL use the same root.
 
 - **WHEN** the configuration sets the previous provider, variable and model values
 - **THEN** the request fingerprint equals the fingerprint from before the change
+
+### Requirement: The model address is set by the operator
+
+The API root in `pi.baseUrl` SHALL use HTTPS or loopback HTTP, without credentials, query,
+fragment or placeholder hosts. Probes and scans SHALL use the same root.
+
+#### Scenario: Missing model address
+
+- **WHEN** a trusted configuration supplies only the provider, model and key variable
+- **THEN** preflight exits with code 2 and says the model address is not set and where to set `pi.baseUrl` in `--config`
 
 ### Requirement: providerId and modelId in the request fingerprint
 
