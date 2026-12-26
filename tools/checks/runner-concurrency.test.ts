@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempDisposableSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -108,6 +108,26 @@ test(
       log.mockRestore();
       error.mockRestore();
       rmSync(root, { recursive: true, force: true });
+    }
+  },
+);
+
+test.each(["test:ci", "typecheck", "lint", "docs:diagrams"])(
+  "%s waits for the previous pool and finishes before the next one starts",
+  async (id) => {
+    const dir = mkdtempDisposableSync(join(tmpdir(), "exclusive-"));
+    const root = dir.path;
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    try {
+      const summary = await runSteps([
+        probe(root, "before"),
+        probe(root, id),
+        probe(root, "after"),
+      ]);
+      expect(summary.passed).toEqual(["before", id, "after"]);
+    } finally {
+      log.mockRestore();
+      dir.remove();
     }
   },
 );
