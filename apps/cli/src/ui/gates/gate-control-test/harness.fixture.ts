@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { openHistory } from "@codescan/history";
 
 import type { BuiltDetectors, DetectorsInput } from "../../../detectors/wire-detectors.js";
+import { TEST_PI_PROVIDER } from "../../../pi/provider.fixture.js";
 import {
   createMutableArray,
   createMutableSet,
@@ -113,12 +114,19 @@ const aborted = (signal: AbortSignal): Promise<void> =>
       );
   });
 
+interface BuildHooks {
+  readonly version?: string;
+  readonly close?: () => Promise<void>;
+}
 const stubBuilders =
-  (controls: Readonly<Record<string, StubControl>>): ((input: DetectorsInput) => BuiltDetectors) =>
+  (
+    controls: Readonly<Record<string, StubControl>>,
+    hooks: BuildHooks,
+  ): ((input: DetectorsInput) => BuiltDetectors) =>
   (input) => ({
     detectors: input.streams.map((id) => ({
       id,
-      version: `${id}@test-v1`,
+      version: hooks.version ?? `${id}@test-v1`,
       scan: (call: { item: { path: string }; signal: AbortSignal }) => {
         const control = controls[id];
         control?.calls.push(call.item.path);
@@ -136,7 +144,7 @@ const stubBuilders =
         return Promise.resolve(okResult);
       },
     })),
-    close: () => Promise.resolve(),
+    close: hooks.close ?? (() => Promise.resolve()),
   });
 
 const preflightDeps = {
@@ -149,7 +157,7 @@ const env = (over: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => ({
   AGW_BASE_URL: "https://agw.example.invalid/v1",
   AGW_API_KEY: "sentinel-agw-key",
   AGW_USER_ID: "sentinel-agw-user",
-  LLM_API_KEY: "sentinel-pi-key",
+  TEST_PI_API_KEY: "sentinel-pi-key",
   ...over,
 });
 
@@ -183,6 +191,7 @@ const startUiServer = async (
 export const harness = async (
   controls: Readonly<Record<string, StubControl>>,
   managerEnv: NodeJS.ProcessEnv = {},
+  hooks: BuildHooks = {},
 ): Promise<Harness> => {
   const root = mkdtempSync(join(tmpdir(), "code-scanner-gates-"));
   roots.push(root);
@@ -190,12 +199,15 @@ export const harness = async (
   const dbPath = join(root, "history.db");
   const store = openHistory(dbPath);
   stores.push(store);
+  const configPath = join(root, "operator.json");
+  await writeFile(configPath, JSON.stringify({ pi: TEST_PI_PROVIDER }));
   const manager = createUiRunManager({
+    inputDeps: { configPath },
     store,
     historyPath: dbPath,
     env: { ...env(), ...managerEnv },
     preflightDeps,
-    buildDetectors: stubBuilders(controls),
+    buildDetectors: stubBuilders(controls, hooks),
   });
   managers.push(manager);
   const port = await startUiServer(root, manager, store);

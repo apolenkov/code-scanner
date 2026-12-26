@@ -1,21 +1,31 @@
-import { sha256Hex } from "@codescan/core";
+import type { OssTool } from "@codescan/core";
+import { OSS_TOOLS, sha256Hex } from "@codescan/core";
 import type { HistoryFileRow, HistoryScanStatus, ScanRunRecord } from "@codescan/history";
 
 const EMPTY_FILE = sha256Hex("");
 const stopped = (status: string): boolean =>
   status === "stopped-manual" || status === "stopped-deadline";
 
-// Another tool finishing does not settle this one. A full resume supersedes
-// older stream runs. Legacy rows may have no per-file reason.
-const lastStreamStopped = (runs: readonly ScanRunRecord[], stream: string): boolean => {
+const unfinished = (runs: readonly ScanRunRecord[], key: string, live: boolean): boolean => {
   const run = runs.findLast(
     (entry) =>
       entry.kind === "scan" ||
-      entry.streamKey === stream ||
-      (stream === "oss" && entry.streamKey?.startsWith("oss:") === true),
+      entry.streamKey === key ||
+      (key.startsWith("oss:") && entry.streamKey === "oss"),
   );
-  return run?.kind === "stream" && stopped(run.status);
+  if (run?.kind !== "stream" || run.status === "completed") return false;
+  return !(live && run === runs.at(-1) && run.status === "running");
 };
+
+export const unfinishedTools = (runs: readonly ScanRunRecord[], live = false): readonly OssTool[] =>
+  OSS_TOOLS.filter((tool) => unfinished(runs, `oss:${tool}`, live));
+
+const lastStreamStopped = (
+  runs: readonly ScanRunRecord[],
+  stream: string,
+  live = false,
+): boolean =>
+  stream === "oss" ? unfinishedTools(runs, live).length > 0 : unfinished(runs, stream, live);
 
 /** The first read could not open the file, so no stream received it. A row
  * where some stream already holds "error" failed on a later read: its
@@ -28,7 +38,7 @@ export const neverRead = (row: HistoryFileRow): boolean =>
 export const eligibleSkip = (row: HistoryFileRow, stream: string): boolean => {
   if (neverRead(row)) return false;
   if (row.skipReason !== undefined && row.skipReason !== "detector-skip") return false;
-  if (stream === "agw" && row.sha256 === EMPTY_FILE) return false;
+  if ((stream === "agw" || stream === "pi") && row.sha256 === EMPTY_FILE) return false;
   return (
     stream !== "pi" ||
     row.piReason === undefined ||
@@ -44,11 +54,13 @@ export const stoppedStreams = (
   record.streams.filter((stream) => stopped(record.status) || lastStreamStopped(runs, stream));
 
 export const waitingStreams = ({
+  live = false,
   skipped,
   streams,
   runs,
   files,
 }: {
+  readonly live?: boolean;
   readonly skipped: readonly string[];
   readonly streams: readonly string[];
   readonly runs: readonly ScanRunRecord[];
@@ -58,7 +70,10 @@ export const waitingStreams = ({
   ...streams.filter(
     (stream) =>
       !skipped.includes(stream) &&
-      lastStreamStopped(runs, stream) &&
-      files.some((row) => row.streams.get(stream) === "skipped" && eligibleSkip(row, stream)),
+      (stream === "oss"
+        ? unfinishedTools(runs, live).length > 0 &&
+          (files.length === 0 || files.some((row) => eligibleSkip(row, stream)))
+        : unfinished(runs, stream, live) &&
+          files.some((row) => row.streams.get(stream) === "skipped" && eligibleSkip(row, stream))),
   ),
 ];

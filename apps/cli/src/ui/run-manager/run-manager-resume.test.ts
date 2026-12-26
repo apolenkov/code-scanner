@@ -9,6 +9,7 @@ import {
   preflightDeps,
 } from "../../test-utils/ui/ui-run-manager.fixture.js";
 import { createUiRunManager } from "../../test-utils/ui-run-manager-runtime.fixture.js";
+import { readPortablePayload } from "../export/export-payload.js";
 import {
   ageStoredPiFingerprint,
   holdLiveRunLease,
@@ -119,6 +120,10 @@ it("resumes an interrupted run and reruns only unfinished groups", async () => {
   holdStaleRunLease(historyPath, id);
   expect(store.getScan(id)?.status).toBe("running");
 
+  // An interrupted resume has no final timings, so export must refuse it.
+  expect(() => readPortablePayload(historyPath, id)).toThrow(
+    expect.objectContaining({ code: "export-metadata-invalid" }),
+  );
   agwPaths.clear();
   await manager.start({
     targetDir: repo,
@@ -132,6 +137,7 @@ it("resumes an interrupted run and reruns only unfinished groups", async () => {
     { timeout: 5000 },
   );
 
+  expect(readPortablePayload(historyPath, id).summary.exitReason).toBe("completed");
   expect(agwPaths).toEqual(["zz-last.ts"]);
   const runs = store.scanRuns(id);
   expect(runs.map((run) => run.status)).toEqual(["stopped-manual", "failed", "completed"]);
@@ -217,4 +223,22 @@ it("refuses to resume a scan whose lease is alive elsewhere", async () => {
   ).rejects.toMatchObject({ code: "scan-already-running" });
   expect(store.getScan(id)?.status).toBe("running");
   expect(store.scanRuns(id)).toHaveLength(2);
+});
+
+it("leaves history and export resumable after refusing drift", async () => {
+  const { historyPath, repo, store, manager, id } = await startInterruptedScan();
+  const request = { targetDir: repo, streams: ["agw"], resumeFrom: id };
+  await stageAddedFile(repo);
+  const before = store.scanRuns(id);
+  await expect(manager.start(request)).rejects.toMatchObject({ code: "head-drift" });
+  expect(store.scanRuns(id)).toEqual(before);
+  expect(readPortablePayload(historyPath, id).summary.exitReason).toBe("aborted");
+  await manager.start({ ...request, acknowledgeDrift: true });
+  await vi.waitFor(
+    () => {
+      expect(store.getScan(id)?.status).toBe("completed");
+    },
+    { timeout: 5000 },
+  );
+  expect(readPortablePayload(historyPath, id).summary.exitReason).toBe("completed");
 });
