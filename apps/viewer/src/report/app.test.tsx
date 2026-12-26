@@ -509,3 +509,62 @@ describe("App counts", () => {
     testFileOnlyDirectories,
   );
 });
+
+const clean = { path: "ok.ts", verdict: "clean", findingIds: [] } as const;
+const failed = { path: "failed.ts", verdict: "error", code: "agw-auth", findingIds: [] } as const;
+const skipped = {
+  path: "missing.ts",
+  verdict: "skipped",
+  reason: "missing",
+  findingIds: [],
+} as const;
+
+describe("report coverage in the banner", () => {
+  it.each([
+    { files: [failed], label: "No files checked" },
+    { files: [skipped], label: "No files checked" },
+    { files: [], label: "No files checked" },
+    { files: [clean, failed, skipped], label: "1 of 3 files checked" },
+  ])("warns when coverage is incomplete: $label", ({ files, label }) => {
+    setReport({ ...report, findings: [], files });
+    render(<App />);
+    const banner = screen.getByRole("banner").textContent;
+    expect(banner).not.toContain("✓");
+    expect(banner).toContain(label);
+  });
+});
+
+describe("report coverage alongside verdicts", () => {
+  it("warns when a stream failed despite a clean file verdict", () => {
+    setReport({
+      ...report,
+      findings: [],
+      files: [clean],
+      summary: {
+        coverage: { oss: { checked: 0, errors: 1, skipped: 0 } },
+      },
+    });
+    render(<App />);
+    const banner = screen.getByRole("banner").textContent;
+    expect(banner).not.toContain("✓");
+    expect(banner).toContain("Incomplete coverage");
+  });
+
+  it("shows a check mark for checked clean files", () => {
+    setReport({ ...report, findings: [], files: [clean] });
+    render(<App />);
+    expect(screen.getByRole("banner").textContent).toContain("✓ No files flagged");
+  });
+});
+
+it("keeps findings visible when a second file failed", () => {
+  setReport({
+    ...report,
+    findings: report.findings.slice(0, 1),
+    files: [...report.files.slice(0, 1), failed],
+  });
+  render(<App />);
+  const banner = screen.getByRole("banner").textContent;
+  expect(banner).toContain("1 of 2 files flagged");
+  expect(banner).toContain("1 of 2 files checked");
+});

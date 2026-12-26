@@ -120,6 +120,10 @@ additional stream and export the report. Export from the dashboard by default cr
 `code-scanner-report-<id>` next to the target repository and shows the exact path in
 the interface.
 
+Read the coverage warning in the report header before interpreting zero findings.
+The check mark requires a nonempty set of clean files and complete checks.
+If any files failed or were skipped, open **Files** to see why.
+
 A database with another schema version (the central `~/.code-scanner/history.db` or
 `findings.db` from the `--out` directory) is rejected and left unchanged. Move it
 together with the `-wal` and `-shm` files if they exist.

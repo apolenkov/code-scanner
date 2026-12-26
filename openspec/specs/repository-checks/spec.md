@@ -242,6 +242,18 @@ contributor.
   contains an empty string, is an empty array or has extra fields
 - **THEN** the test fails without the file content in the message
 
+### Requirement: Validate private names before scanning
+
+Every entry MUST match its own text under the same normalization and boundary
+rules as the repository check. The loader MUST reject the entire list if an
+entry cannot match, identifying its one-based position without disclosing its
+value or the list path.
+
+#### Scenario: Unsupported punctuation
+
+- **WHEN** the second entry contains an unsupported separator
+- **THEN** the list fails validation at item 2 before any files are checked
+
 ### Requirement: Skipping the check without an identifier list
 
 Without the variable and the default file the test SHALL report a skip in one line and not fail,

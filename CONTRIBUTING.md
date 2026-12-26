@@ -121,7 +121,10 @@ The test `tools/repository/stop-list.test.ts` compares tracked files against a n
 list. The path comes from `CODESCAN_PRIVATE_IDENTIFIERS` (spaces and a symbolic link
 are allowed), otherwise `~/.config/code-scanner/private-identifiers.json`; a file
 inside the repository is forbidden. The format is a JSON array of non-empty strings
-with no extra fields. A broken list, an empty or unreadable file fails the test;
+with no extra fields. Use letters, digits and combining marks. The supported
+separators are spaces, hyphens, underscores, dots and slashes. Each entry must
+match its own text. An unsupported entry stops the check and the error identifies
+the item by number only. A broken list, an empty or unreadable file fails the test;
 with an explicit path, a missing file also fails it without printing content in the
 message. Without the variable and the file, the test reports a skip in one line;
 `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1` requires the file. The hooks pass the path

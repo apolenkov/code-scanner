@@ -154,6 +154,10 @@ A scan writes a report directory (default `code-scanner-report-<timestamp>`):
 | `remediation-plan.md` | Checklist grouped by kind of finding, never plaintext                                    |
 | `fix-request.md`      | A self-contained prompt for an agent that fixes the findings, never plaintext            |
 
+Read the coverage warning in the report header before interpreting zero findings.
+The check mark requires a nonempty set of clean files and complete checks.
+If any files failed or were skipped, open **Files** to see why.
+
 Excerpts are masked by default, for example `gh…r8 [40]`. Treat the report
 directory as sensitive even when masked: keep it under owner-only permissions
 and do not commit it.

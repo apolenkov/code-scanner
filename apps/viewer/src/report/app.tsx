@@ -5,7 +5,7 @@ import { FilesPane } from "../files/files-pane.js";
 import { findingCountLabel } from "../findings/finding/finding-labels.js";
 import { FindingsPane } from "../findings/panes.js";
 import type { ViewerFile } from "../model/model.js";
-import { loadReport } from "../model/model.js";
+import { checkedVerdict, loadReport } from "../model/model.js";
 import { readHash, useHashState } from "./hash-state.js";
 
 type Tab = "findings" | "files";
@@ -46,19 +46,34 @@ interface SummaryLineProps {
   readonly report: ReturnType<typeof loadReport>;
 }
 
-const SummaryLine = ({
-  report: { files, findings, summary },
-}: SummaryLineProps): React.JSX.Element => {
+const coverageNotice = ({ files, summary, piCoverage }: SummaryLineProps["report"]): string => {
+  const checked = files.filter(checkedVerdict).length;
+  if (checked === 0) return "No files checked";
+  if (checked < files.length) return `${String(checked)} of ${String(files.length)} files checked`;
+  const incomplete = Object.values(summary?.coverage ?? {}).some(
+    (stream) => stream.errors > 0 || stream.skipped > 0 || stream.checked === 0,
+  );
+  const piGap = files.some(
+    (file) => file.piStatus === "error" || file.piStatus === "technical-skip",
+  );
+  return incomplete || piGap || (piCoverage?.errors ?? 0) + (piCoverage?.technicalSkipped ?? 0) > 0
+    ? "Incomplete coverage"
+    : "";
+};
+
+const SummaryLine = ({ report }: SummaryLineProps): React.JSX.Element => {
+  const { files, findings, summary } = report;
   const flagged = files.filter((f) => f.verdict === "flagged").length;
   const headline = flaggedHeadline(files, flagged);
+  const notice = coverageNotice(report);
+  const clean = notice === "" && flagged === 0 && findings.length === 0;
   return (
     <header className="border-b border-zinc-800 px-4 py-3 wrap-anywhere">
       <p className="font-mono text-xs text-zinc-400">code-scanner report</p>
       <h1 className="text-xl font-semibold text-zinc-100">{repoNameOf(summary?.target)}</h1>
       <p className="mt-1 text-base text-zinc-100">
-        <span className={flagged === 0 ? "text-ok" : "text-sev-high"}>
-          {flagged === 0 ? "✓" : "▲"}
-        </span>{" "}
+        <span className={clean ? "text-ok" : "text-sev-high"}>{clean ? "✓" : "▲"}</span>{" "}
+        {notice !== "" && `${notice} · `}
         {headline} · {findingCountLabel(findings.length)}
       </p>
       <p className="mt-1 font-mono text-xs text-zinc-400">

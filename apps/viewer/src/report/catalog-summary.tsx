@@ -1,4 +1,5 @@
 // Catalog summary panel with counts, coverage and Pi evidence.
+import { checkedVerdict } from "../model/model.js";
 import type {
   CoverageByStream,
   PiCoverageSummary,
@@ -9,9 +10,6 @@ import type {
 } from "../model/report-data.js";
 import { EngineCoverage } from "./engine-coverage.js";
 import { PiPinStatus } from "./pin-status.js";
-
-const checkedVerdict = (file: ViewerFile): boolean =>
-  file.verdict === "flagged" || file.verdict === "clean";
 
 const incompleteFile = (file: ViewerFile): boolean =>
   file.verdict === "error" || file.verdict === "skipped";
