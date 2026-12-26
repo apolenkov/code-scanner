@@ -16,7 +16,7 @@ import { hasStreamTails } from "../resume/resume.js";
 import type { RunManager } from "../run-manager/run-operations.js";
 import type { LocalJob } from "../run-manager/run-operations.js";
 import { uiRunError } from "../run-manager/run-operations.js";
-import { waitingStreams } from "./stopped-streams.js";
+import { unfinishedTools, waitingStreams } from "./stopped-streams.js";
 
 interface GateOps {
   readonly retryOne: (
@@ -33,7 +33,19 @@ export const createUiStreamRetryOperation = (
     request: AddStreamRequest,
   ) => Promise<{ readonly jobId: number; readonly done: Promise<void> }>;
 } => ({
-  retryOne: (scanId, request) => runStreamJob({ dependencies, scanId, request, mode: "retry" }),
+  retryOne: (scanId, request) => {
+    const runs = dependencies.options.store.scanRuns(scanId);
+    const tool = request.detectorId === "oss" ? unfinishedTools(runs).at(0) : undefined;
+    if (tool !== undefined) {
+      return runStreamJob({
+        dependencies,
+        scanId,
+        request: { detectorId: "oss", ossTools: [tool] },
+        mode: "add",
+      });
+    }
+    return runStreamJob({ dependencies, scanId, request, mode: "retry" });
+  },
 });
 
 interface GateOpsDeps {

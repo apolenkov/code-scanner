@@ -113,12 +113,19 @@ const aborted = (signal: AbortSignal): Promise<void> =>
       );
   });
 
+interface BuildHooks {
+  readonly version?: string;
+  readonly close?: () => Promise<void>;
+}
 const stubBuilders =
-  (controls: Readonly<Record<string, StubControl>>): ((input: DetectorsInput) => BuiltDetectors) =>
+  (
+    controls: Readonly<Record<string, StubControl>>,
+    hooks: BuildHooks,
+  ): ((input: DetectorsInput) => BuiltDetectors) =>
   (input) => ({
     detectors: input.streams.map((id) => ({
       id,
-      version: `${id}@test-v1`,
+      version: hooks.version ?? `${id}@test-v1`,
       scan: (call: { item: { path: string }; signal: AbortSignal }) => {
         const control = controls[id];
         control?.calls.push(call.item.path);
@@ -136,7 +143,7 @@ const stubBuilders =
         return Promise.resolve(okResult);
       },
     })),
-    close: () => Promise.resolve(),
+    close: hooks.close ?? (() => Promise.resolve()),
   });
 
 const preflightDeps = {
@@ -183,6 +190,7 @@ const startUiServer = async (
 export const harness = async (
   controls: Readonly<Record<string, StubControl>>,
   managerEnv: NodeJS.ProcessEnv = {},
+  hooks: BuildHooks = {},
 ): Promise<Harness> => {
   const root = mkdtempSync(join(tmpdir(), "code-scanner-gates-"));
   roots.push(root);
@@ -195,7 +203,7 @@ export const harness = async (
     historyPath: dbPath,
     env: { ...env(), ...managerEnv },
     preflightDeps,
-    buildDetectors: stubBuilders(controls),
+    buildDetectors: stubBuilders(controls, hooks),
   });
   managers.push(manager);
   const port = await startUiServer(root, manager, store);

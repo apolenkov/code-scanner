@@ -242,6 +242,7 @@ export const computeGates = (source: GatesInput): Record<string, GateDto> => {
  * RunManager and ScanRecord satisfies it, so detail and progress share
  * this single entry point. */
 interface GatesStore {
+  readonly lockState?: (id: string) => { readonly live: boolean } | undefined;
   readonly consolidatedFiles: (scanId: string) => readonly HistoryFileRow[];
   readonly scanRuns: (scanId: string) => readonly ScanRunRecord[];
   readonly manifest?: (scanId: string) => readonly { readonly path: string }[] | undefined;
@@ -281,7 +282,7 @@ export const gatesForScan = ({
     runs: preloaded?.runs ?? store.scanRuns(record.id),
     status: record.status,
     skipped: record.streamState?.skipped ?? [],
-    live: live !== undefined,
+    live: live !== undefined || store.lockState?.(record.id)?.live === true,
     ...(manager?.retryMaxAttempts === undefined ? {} : { maxAttempts: manager.retryMaxAttempts }),
     ...(attempts === undefined ? {} : { retryAttempts: attempts }),
     ...(manifest === undefined ? {} : { manifestTotal: manifest.length }),

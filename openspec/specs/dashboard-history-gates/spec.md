@@ -316,3 +316,17 @@ rules SHALL stay settled. Ordinary stops SHALL retain Resume scan.
 - GIVEN a stopped stream checked 16 of 60 files
 - WHEN another stream finishes
 - THEN the first still shows 44 waiting and can finish those files.
+
+### Requirement: Recover unfinished retries
+
+The server SHALL clear a skip only in the transaction opening its run. Failed or abandoned retries with eligible files SHALL remain available to Finish skipped and prevent a completed export. Only the latest running job can hold the live lease. OSS tools SHALL settle independently. Empty files SHALL NOT wait for Pi.
+
+#### Scenario: Startup refused
+
+- **WHEN** inputs changed or Stop arrived before launch
+- **THEN** Finish skipped can retry the same streams after the cause is removed
+
+#### Scenario: A different tool finishes
+
+- **WHEN** fio finishes after gitleaks stopped
+- **THEN** the OSS gate still offers completion of gitleaks

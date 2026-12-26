@@ -12,6 +12,7 @@ import { readPortablePayload } from "../export/export-payload.js";
 import {
   get,
   handles,
+  type Harness,
   harness,
   holdControl,
   holdEveryFileWithFailure,
@@ -216,6 +217,7 @@ it(
     expect(detail.gates?.agw).toMatchObject({ state: "awaiting-finish", pendingFiles: 1 });
     expect(detail.coverage.agw).toMatchObject({ checked: 1, skipped: 0 });
     expect(readPortablePayload(dbPath, id).summary.exitReason).toBe("aborted");
+    await expectAbandonedRetry({ store, port, id, dbPath });
     retry.release();
     await manager.finishSkipped(id);
     await waitFor("both finished", () => store.files(id).every(bothChecked));
@@ -248,3 +250,75 @@ it(
   },
   SCAN_TIMEOUT_MS,
 );
+
+it.each([422, 409])(
+  "preserves skipped streams after startup refusal %i",
+  async (status) => {
+    const controls = { agw: holdControl(), oss: holdControl() };
+    holdEveryFileWithFailure(controls.agw);
+    holdEveryFileWithFailure(controls.oss);
+    const hooks: { version?: string; close?: () => Promise<void> } = {};
+    const { dbPath, repo, port, store, manager } = await harness(controls, {}, hooks);
+    const { id } = await manager.start({ targetDir: repo, streams: ["agw", "oss"] });
+    await skipBothHeldStreams({ port, id, slowA: controls.agw, slowB: controls.oss });
+    await waitForTerminal(store, id);
+    const path = `/api/scans/${id}`;
+    if (status === 422) Object.assign(hooks, { version: "changed" });
+    else
+      Object.assign(hooks, {
+        close: async () => {
+          expect((await post(port, `${path}/stop`, {})).status).toBe(202);
+        },
+      });
+    const finish = () => post(port, `${path}/finish-skipped`, {});
+    expect((await finish()).status).toBe(status);
+    expect(store.getScan(id)?.streamState?.skipped).toEqual(["agw", "oss"]);
+    expect(readPortablePayload(dbPath, id).summary.exitReason).toBe("aborted");
+    Object.assign(hooks, { version: undefined, close: undefined });
+    expect((await finish()).status).toBe(202);
+    await waitFor("both checked", () => store.files(id).every(bothChecked));
+  },
+  SCAN_TIMEOUT_MS,
+);
+
+it(
+  "finishes only the missing OSS tool after fio completes",
+  async () => {
+    const oss = holdControl();
+    oss.holdPaths.add("b.ts");
+    const { dbPath, repo, port, store, manager } = await harness({ oss });
+    const { id } = await manager.start({ targetDir: repo, streams: ["agw"] });
+    await waitForTerminal(store, id);
+    await manager.addStream(id, { detectorId: "oss", ossTools: ["gitleaks"] });
+    await waitFor("gitleaks held", () => oss.calls.includes("b.ts"));
+    await manager.stop(id);
+    await waitFor("stopped", () => store.scanRuns(id).at(-1)?.status === "stopped-manual");
+    oss.release();
+    await manager.addStream(id, { detectorId: "oss", ossTools: ["fio"] });
+    await waitFor("fio finished", () => store.scanRuns(id).at(-1)?.status === "completed");
+    const detail = async () =>
+      (await (await get(port, `/api/scans/${id}`)).json()) as ApiScanDetail;
+    expect((await detail()).gates?.oss?.state).toBe("awaiting-finish");
+    expect(readPortablePayload(dbPath, id).summary.exitReason).toBe("aborted");
+    await manager.finishSkipped(id);
+    await waitFor("tool finished", () => store.scanRuns(id).at(-1)?.status === "completed");
+    expect(store.scanRuns(id).at(-1)?.streamKey).toBe("oss:gitleaks");
+    expect((await detail()).gates?.oss?.state).toBe("ok");
+    expect(readPortablePayload(dbPath, id).summary.exitReason).toBe("completed");
+  },
+  SCAN_TIMEOUT_MS,
+);
+
+const expectAbandonedRetry = async ({
+  store,
+  port,
+  id,
+  dbPath,
+}: Pick<Harness, "store" | "port" | "dbPath"> & { readonly id: string }): Promise<void> => {
+  const run = store.scanRuns(id).at(-1);
+  if (run?.detectorFp === undefined || run.inputFp === undefined) throw new Error("missing retry");
+  store.openStreamRun(id, "agw", run.detectorFp, run.inputFp);
+  const detail = (await (await get(port, `/api/scans/${id}`)).json()) as ApiScanDetail;
+  expect(detail.gates?.agw).toMatchObject({ state: "awaiting-finish", pendingFiles: 1 });
+  expect(readPortablePayload(dbPath, id).summary.exitReason).toBe("aborted");
+};

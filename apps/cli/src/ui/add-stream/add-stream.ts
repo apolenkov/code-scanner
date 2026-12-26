@@ -1,5 +1,3 @@
-import { HistoryOwnershipError } from "@codescan/history";
-
 import type { CentralRun } from "../../central/history.js";
 import { createStateCell, type StateCell } from "../../state/state-cell.js";
 import type { AddStreamRequest } from "../contract/dto.js";
@@ -27,38 +25,6 @@ const openAddJob = (dependencies: UiAddStreamOperationOptions, scanId: string) =
   job.setOwnerToken(central.owner);
   dependencies.jobs.set(scanId, job);
   return { job, central };
-};
-
-interface ClearSkippedInput {
-  readonly dependencies: UiAddStreamOperationOptions;
-  readonly prepared: PreparedAddStream;
-  readonly request: AddStreamRequest;
-  readonly central: CentralRun;
-}
-
-/** Clears the stream's skipped flag before its retry job opens — a
- * cleared flag with no job still recovers correctly (the next ordinary
- * resume picks the stream up with its stored tails). */
-const clearSkippedForRetry = ({
-  dependencies,
-  prepared,
-  request,
-  central,
-}: ClearSkippedInput): void => {
-  const skipped = prepared.scan.streamState?.skipped ?? [];
-  if (!skipped.includes(request.detectorId)) return;
-  try {
-    dependencies.options.store.setStreamSkipped(
-      prepared.scan.id,
-      skipped.filter((stream) => stream !== request.detectorId),
-      central.owner,
-    );
-  } catch (error) {
-    if (error instanceof HistoryOwnershipError) {
-      throwBusy();
-    }
-    throw error;
-  }
 };
 
 interface LaunchOptionsInput {
@@ -116,9 +82,6 @@ const prepareAndLaunch = ({
   mode,
 }: PrepareAndLaunchInput): Promise<{ readonly jobId: number; readonly done: Promise<void> }> =>
   prepareAddStream({ dependencies, scanId, request, mode }).then((prepared) => {
-    if (mode === "retry") {
-      clearSkippedForRetry({ dependencies, prepared, request, central });
-    }
     return launchAddedStream({
       deps: dependencies,
       prepared,

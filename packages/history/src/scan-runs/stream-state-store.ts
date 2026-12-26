@@ -27,3 +27,16 @@ export const streamStateApi = (ctx: ScanRunsCtx): Pick<HistoryStore, "setStreamS
     });
   },
 });
+
+/** Called inside the transaction inserting the run, after ownership validation. */
+export const clearOpenedStream = (
+  ctx: ScanRunsCtx,
+  input: { readonly scanId: string; readonly streamKey: string },
+): void => {
+  const skipped = ctx.requireScan(input.scanId).streamState?.skipped ?? [];
+  const stream = input.streamKey.startsWith("oss:") ? "oss" : input.streamKey;
+  if (skipped.includes(stream)) {
+    const state = encodeStreamState({ skipped: skipped.filter((id) => id !== stream) });
+    ctx.stmts.setStreamState.run(state, input.scanId);
+  }
+};

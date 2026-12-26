@@ -311,3 +311,39 @@ it("does not offer finish for an unread file after a stopped retry", () => {
   const runs = [{ ...runningStreamRun(), streamKey: "oss", status: "stopped-manual" as const }];
   expect(computeGates(input({ files: [unreadFile()], runs })).oss?.state).toBe("errors");
 });
+
+it.each(["running", "failed"] as const)(
+  "keeps a %s retry recoverable without an owner",
+  (status) => {
+    const files = [row("a.ts", { pi: "skipped" })];
+    const runs = [{ ...runningStreamRun(), status }];
+    expect(computeGates(input({ files, runs })).pi).toMatchObject({
+      state: "awaiting-finish",
+      pendingFiles: 1,
+    });
+  },
+);
+
+it("only attributes a live lease to the latest retry", () => {
+  const files = [row("a.ts", { pi: "skipped", agw: "skipped" })];
+  const runs = [runningStreamRun(), { ...runningStreamRun(), id: 8, streamKey: "agw" }];
+  const gates = computeGates(input({ files, runs, live: true, streams: ["pi", "agw"] }));
+  expect(gates.pi?.state).toBe("awaiting-finish");
+  expect(gates.agw?.state).toBe("retrying");
+});
+
+it("keeps an unfinished OSS tool visible across another tool's success", () => {
+  const files = [row("a.ts", { oss: "checked" })];
+  const runs: GatesRun[] = [
+    { ...runningStreamRun(), streamKey: "oss:gitleaks", status: "stopped-manual" },
+    { ...runningStreamRun(), streamKey: "oss:fio", status: "completed" },
+  ];
+  expect(computeGates(input({ files, runs })).oss?.state).toBe("awaiting-finish");
+  runs.push({ ...runningStreamRun(), streamKey: "oss:gitleaks", status: "completed" });
+  expect(computeGates(input({ files, runs })).oss?.state).toBe("ok");
+});
+
+it("settles empty files when Pi stops", () => {
+  const files = [{ ...row("empty", { pi: "skipped" }), sha256: sha256Hex("") }];
+  expect(computeGates(input({ files, status: "stopped-manual" })).pi?.pendingFiles).toBe(0);
+});

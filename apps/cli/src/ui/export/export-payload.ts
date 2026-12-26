@@ -191,8 +191,9 @@ const buildPortableSummary = (store: ReturnType<typeof openHistory>, scanId: str
   >;
   const { findings, fileVerdicts } = findingsAndVerdicts({ store, scanId, scan, files });
   const { pi, timings } = reportPiData({ scan, summary: persisted, files, findings, usage });
+  const skipped = scan.streamState?.skipped ?? [];
   const summary = summaryOf({
-    stopped: waitingStreams({ skipped: [], streams: scan.streams, runs, files }).length > 0,
+    stopped: waitingStreams({ skipped, streams: scan.streams, runs, files }).length > 0,
     scan,
     findings,
     files: fileVerdicts,
