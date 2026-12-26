@@ -346,8 +346,10 @@ test("package scripts share the runner and lefthook routes pushes through it", (
   const hook = readRepoText("lefthook.yml");
   expect(hook).toContain('pnpm check:push --push-refs "$push_refs"');
   expect(hook).toContain("use_stdin: true");
-  expect(hook).toContain("node tools/checks/staged-scan.ts staged git --pre-commit --staged");
-  const scan = readRepoText("tools/checks/staged-scan.ts");
+  expect(hook).toContain(
+    "node tools/checks/secrets/staged-scan.ts staged git --pre-commit --staged",
+  );
+  const scan = readRepoText("tools/checks/secrets/staged-scan.ts");
   expect(scan).toContain("color.diff=false");
   expect(scan).toContain("stderr is not empty");
   expect(scan).toContain("--redact=100");

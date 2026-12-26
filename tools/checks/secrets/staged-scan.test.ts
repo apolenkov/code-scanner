@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 
 import { test } from "vitest";
 
-const root = resolve(import.meta.dirname, "../..");
+const root = resolve(import.meta.dirname, "../../..");
 const bytes = 18;
 
 const fixture = (cwd: string) => {
@@ -144,8 +144,8 @@ test("commits mode rejects a colored outgoing finding and accepts a clean range"
 });
 
 function installHook(cwd: string): void {
-  mkdirSync(join(cwd, "tools/checks"), { recursive: true });
-  for (const file of ["lefthook.yml", "tools/checks/staged-scan.ts"])
+  mkdirSync(join(cwd, "tools/checks/secrets"), { recursive: true });
+  for (const file of ["lefthook.yml", "tools/checks/secrets/staged-scan.ts"])
     copyFileSync(join(root, file), join(cwd, file));
 }
 
@@ -178,7 +178,7 @@ function failureOutput(cwd: string, command: string): string {
     : ["git", "--pre-commit", "--staged"];
   const result = spawnSync(
     process.execPath,
-    [join(root, "tools/checks/staged-scan.ts"), "staged", ...args],
+    [join(root, "tools/checks/secrets/staged-scan.ts"), "staged", ...args],
     {
       cwd,
       encoding: "utf8",

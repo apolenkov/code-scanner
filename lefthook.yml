@@ -6,7 +6,7 @@ pre-commit:
       run: pnpm run standards:verify
     - name: secrets
       # Staged changes only; the tree and the history are scanned on push.
-      run: node tools/checks/staged-scan.ts staged git --pre-commit --staged
+      run: node tools/checks/secrets/staged-scan.ts staged git --pre-commit --staged
     - name: format
       run: pnpm run format:staged {staged_files}
     # Every staged file: the folder structure rule also covers documents and settings.

@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { findRoot, runGit } from "./git-context.ts";
-import { exitFailure, launchFailure, REPORT_LIMIT } from "./staged-scan.ts";
+import { exitFailure, launchFailure, REPORT_LIMIT } from "./secrets/staged-scan.ts";
 
 const GITLEAKS_FLAGS = ["--no-banner", "--redact", "--exit-code", "1"] as const;
 const TAR_BIN = "/usr/bin/tar";
