@@ -300,6 +300,8 @@ it.each([
   // A Latin host glued to another script still counts: a spare finding is safer than a missed one.
   ["corp.exampleя", "corp.example"],
   ["яcorp.example", "corp.example"],
+  ["корп.рф1", "корп.рф"],
+  ["aкорп.рф", "корп.рф"],
 ])("captures the configured host in %s", async (input, expected) => {
   const report = await probe(["corp.example", "Корп.РФ"], [], input);
   expect(
