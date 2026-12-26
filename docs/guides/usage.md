@@ -147,13 +147,15 @@ Exit codes: `0`: the run reached the end with no findings and no check errors; `
 there are findings (`--no-fail` turns this off; baseline findings do not count); `3`:
 no findings affect the code, but at least one file could not be checked (or was skipped
 with `--fail-on-skip`); `2`: a startup, configuration or environment error (including
-a bad argument, a missing `--config` file and a failed preflight); `130` — Ctrl+C
+a bad argument, a missing `--config` file, a failed preflight or a write failure on stdout or stderr); `130` — Ctrl+C
 (SIGINT) that stopped `scan`, or a repeated signal to `scan` or `ui` while they are
 shutting down (both delete their temporary directories before exiting); `143` — SIGTERM
 (`kill`, `timeout`, job cancellation) that stopped `scan`; `129` — SIGHUP (closed
 terminal or ssh session) that stopped `scan`: a repository that was not fully scanned
 never gives code `0`. For background work you need `setsid` or `tmux`: `nohup` does not
 protect (Node resets SIG_IGN for SIGHUP).
+
+If the output pipe closes during a scan, the scanner finishes the report and releases the history lock before returning code `2`. A stop signal takes precedence.
 
 A check error: a file could not be read (no permission, I/O error) or a detector
 returned no answer. It also covers an archive containing archives nested deeper
@@ -191,7 +193,7 @@ Flags of `scan`:
 - `--out <dir>` — the report directory;
 - `--streams <list>` — comma-separated streams: `agw`, `pi`, `oss` or the
   `customDetectors` identifiers;
-- `--domains-file <path>` — extra internal domains (the `pi` stream receives them
+- `--domains-file <path>` — extra internal domains, including Unicode names (the `pi` stream receives them
   too, up to 50; values that are not domain-shaped are dropped, and `scan` warns with
   the count);
 - `--names-file <path>` — the person-name list (surname, given name,

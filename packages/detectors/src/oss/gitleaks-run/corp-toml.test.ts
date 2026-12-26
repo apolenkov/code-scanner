@@ -36,7 +36,7 @@ describe("buildGitleaksConfig", () => {
 
   it("escapes domain metacharacters in the regex", () => {
     expect(regexesOf(buildGitleaksConfig(["a.b+c"], []))).toContain(
-      String.raw`(?i)\b(?:[a-z0-9-]+\.)*(?:a\.b\+c)(?::\d+)?\b`,
+      String.raw`(?im)(?:^|[^\p{L}\p{M}\p{N}_-])((?:[\p{L}\p{M}\p{N}-]+\.)*(?:a\.b\+c)(?::\d+)?)(?:$|[^\p{L}\p{M}\p{N}_-])`,
     );
   });
 });
@@ -138,7 +138,9 @@ describe("buildGitleaksConfig emitted regexes", () => {
     const [domain, marker] = regexesOf(buildGitleaksConfig(["  ", "ok.ru", ""], ["a  b"]));
     // Whitespace-only values never reach the alternation, and a run of
     // spaces collapses into a single \s+.
-    expect(domain).toBe(String.raw`(?i)\b(?:[a-z0-9-]+\.)*(?:ok\.ru)(?::\d+)?\b`);
+    expect(domain).toBe(
+      String.raw`(?im)(?:^|[^\p{L}\p{M}\p{N}_-])((?:[\p{L}\p{M}\p{N}-]+\.)*(?:ok\.ru)(?::\d+)?)(?:$|[^\p{L}\p{M}\p{N}_-])`,
+    );
     expect(marker).toBe("(?i)(?:a\\s+b)");
   });
 });
@@ -263,4 +265,15 @@ describe("buildGitleaksConfig — real gitleaks binary: quotes and control chara
     expect(matches).toContain("bad\x07marker");
     expect(matches).toContain("a\tb");
   }, 90_000);
+});
+
+describe("domain boundaries in the installed gitleaks binary", () => {
+  it("recognizes a Unicode host and port without matching parts of longer names", async () => {
+    const report = await probe(
+      ["Корп.РФ", "sample.example"],
+      [],
+      "https://портал.корп.рф/login\nкорп.рф:443\nнекорп.рф\nкорп.рфс\ndb.sample.example:5432\n",
+    );
+    expect(report.filter((entry) => entry.RuleID === "corp-internal-domain")).toHaveLength(3);
+  });
 });

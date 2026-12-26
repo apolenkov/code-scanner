@@ -69,6 +69,12 @@ only", "do not distribute", …). In the private copy only the file name MAY cha
 (content, modes and file-system checks stay as before): gitleaks picks the unpacker and
 applies the allowlist by name.
 
+#### Scenario: Unicode domain labels
+
+- GIVEN a configured domain with Unicode labels
+- WHEN the domain or a subdomain occurs in a URL or with a port
+- THEN the rule MUST recognize it case-insensitively without matching part of a longer label.
+
 #### Scenario: Corp-TOML rules come from the run config
 
 - GIVEN internal domains (`--domains-file`) over the seed (northwind.example,

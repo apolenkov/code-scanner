@@ -48,7 +48,9 @@ export const DEFAULT_MARKERS: readonly string[] = [
 
 const domainRegex = (domains: readonly string[]): string => {
   const alternation = domains.map(escapeRegex).join("|");
-  return String.raw`(?i)\b(?:[a-z0-9-]+\.)*(?:${alternation})(?::\d+)?\b`;
+  // Go's word boundary is ASCII-only. Keep delimiters outside the captured host.
+  const host = String.raw`(?:[\p{L}\p{M}\p{N}-]+\.)*(?:${alternation})(?::\d+)?`;
+  return String.raw`(?im)(?:^|[^\p{L}\p{M}\p{N}_-])(${host})(?:$|[^\p{L}\p{M}\p{N}_-])`;
 };
 
 const markerRegex = (markers: readonly string[]): string =>
@@ -67,12 +69,13 @@ const ruleSection = (id: string, description: string, regex: string): readonly s
   "[[rules]]",
   `id = ${JSON.stringify(id)}`,
   `description = ${JSON.stringify(description)}`,
+  ...(id === DOMAIN_RULE_ID ? ["secretGroup = 1"] : []),
   `regex = ${tomlBasicString(regex)}`,
 ];
 
 /**
  * gitleaks TOML config: default secret rules + two corporate ones.
- * The domain rule also catches subdomains (`(?:[a-z0-9-]+\.)*` prefix);
+ * The domain rule also catches subdomains with Unicode labels;
  * boundaries are non-letter so `notnorthwind.example` does not count.
  */
 export const buildGitleaksConfig = (

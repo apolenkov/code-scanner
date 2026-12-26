@@ -14,6 +14,12 @@ file text, secret values, keys or a mapping. A failed preflight message
 MUST name only the origin of the checked endpoint: the configured URL is untrusted input, and a
 query or fragment planted in it MUST NOT end up in diagnostics.
 
+#### Scenario: output failure during a scan
+
+- WHEN stdout or stderr fails before a stop signal
+- THEN the CLI MUST record infrastructure failure (exit 2), allow report writing and
+  history cleanup to finish and preserve the exit code of a subsequent stop signal.
+
 #### Scenario: logs are clean
 
 - GIVEN a run over a fixture with a planted secret
