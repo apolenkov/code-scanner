@@ -125,6 +125,10 @@ test.each(["test:ci", "typecheck", "lint", "docs:diagrams"])(
         probe(root, "after"),
       ]);
       expect(summary.passed).toEqual(["before", id, "after"]);
+      // Ignore the command and elapsed time, but keep the colon in test:ci.
+      const events = log.mock.calls.map(([message]) => String(message).split(/: | \(/u, 1)[0]);
+      const order = ["before", id, "after"];
+      expect(events).toEqual(order.flatMap((name) => [`[start] ${name}`, `[ok] ${name}`]));
     } finally {
       log.mockRestore();
       dir.remove();
