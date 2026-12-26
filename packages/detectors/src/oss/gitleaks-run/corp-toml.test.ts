@@ -36,7 +36,7 @@ describe("buildGitleaksConfig", () => {
 
   it("escapes domain metacharacters in the regex", () => {
     expect(regexesOf(buildGitleaksConfig(["a.b+c"], []))).toContain(
-      String.raw`(?im)(?:^|[^\p{L}\p{M}\p{N}_])((?:[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*\.)*(?:a\.b\+c)(?::\d+)?)(?:\b|$|[^\p{L}\p{M}\p{N}_])`,
+      String.raw`(?im)(?:\b|^|[^\p{L}\p{M}\p{N}_])((?:[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*\.)*(?:a\.b\+c)(?::\d+)?)(?:\b|$|[^\p{L}\p{M}\p{N}_])`,
     );
   });
 });
@@ -139,7 +139,7 @@ describe("buildGitleaksConfig emitted regexes", () => {
     // Whitespace-only values never reach the alternation, and a run of
     // spaces collapses into a single \s+.
     expect(domain).toBe(
-      String.raw`(?im)(?:^|[^\p{L}\p{M}\p{N}_])((?:[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*\.)*(?:ok\.ru)(?::\d+)?)(?:\b|$|[^\p{L}\p{M}\p{N}_])`,
+      String.raw`(?im)(?:\b|^|[^\p{L}\p{M}\p{N}_])((?:[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*\.)*(?:ok\.ru)(?::\d+)?)(?:\b|$|[^\p{L}\p{M}\p{N}_])`,
     );
     expect(marker).toBe("(?i)(?:a\\s+b)");
   });
@@ -297,6 +297,9 @@ it.each([
   ["корп.рфя", undefined],
   ["notcorp.example", undefined],
   ["corp.examples", undefined],
+  // A Latin host glued to another script still counts: a spare finding is safer than a missed one.
+  ["corp.exampleя", "corp.example"],
+  ["яcorp.example", "corp.example"],
 ])("captures the configured host in %s", async (input, expected) => {
   const report = await probe(["corp.example", "Корп.РФ"], [], input);
   expect(
@@ -306,11 +309,18 @@ it.each([
 
 it("captures every whole host in a list on one line", async () => {
   const report = await probe(
-    ["corp.example", "team.example"],
+    ["corp.example", "team.example", "корп.рф"],
     [],
-    "db.corp.example,api.corp.example team.example,corp.example",
+    "db.corp.example,api.corp.example team.example,corp.example корп.рф,team.example",
   );
   expect(
     report.filter((entry) => entry.RuleID === "corp-internal-domain").map((entry) => entry.Secret),
-  ).toEqual(["db.corp.example", "api.corp.example", "team.example", "corp.example"]);
+  ).toEqual([
+    "db.corp.example",
+    "api.corp.example",
+    "team.example",
+    "corp.example",
+    "корп.рф",
+    "team.example",
+  ]);
 });

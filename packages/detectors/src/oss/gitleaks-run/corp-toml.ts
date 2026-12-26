@@ -51,7 +51,7 @@ const domainRegex = (domains: readonly string[]): string => {
   // Go's word boundary is ASCII-only, so other letters need an explicit delimiter outside the captured
   // host. The boundary comes first: it takes no character, and the next host in a list keeps its own.
   const host = String.raw`(?:[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*\.)*(?:${alternation})(?::\d+)?`;
-  return String.raw`(?im)(?:^|[^\p{L}\p{M}\p{N}_])(${host})(?:\b|$|[^\p{L}\p{M}\p{N}_])`;
+  return String.raw`(?im)(?:\b|^|[^\p{L}\p{M}\p{N}_])(${host})(?:\b|$|[^\p{L}\p{M}\p{N}_])`;
 };
 
 const markerRegex = (markers: readonly string[]): string =>
