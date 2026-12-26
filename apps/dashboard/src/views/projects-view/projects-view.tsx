@@ -36,7 +36,7 @@ const Sparkline = ({ values }: { readonly values: readonly number[] }) => {
       width={SPARK_WIDTH}
       height={SPARK_HEIGHT}
       role="img"
-      aria-label={`findings over the last ${String(values.length)} scans: ${values.join(", ")}`}
+      aria-label={`findings over the last ${pluralize(values.length, "scan")}: ${values.join(", ")}`}
       className="text-ink-2"
     >
       <polyline points={points} fill="none" stroke="currentColor" strokeWidth={1.5} />
@@ -171,7 +171,7 @@ const ProjectsHeader = ({
   readonly projects: number;
 }) => (
   <div className="flex flex-wrap items-baseline gap-x-4 border-b border-rule pb-2">
-    <h1 className="text-[15px] text-ink">Projects</h1>
+    <h1 className="text-base text-ink">Projects</h1>
     {total > 0 && (
       <span className="font-mono text-xs text-ink-2">{pluralize(projects, "project")}</span>
     )}

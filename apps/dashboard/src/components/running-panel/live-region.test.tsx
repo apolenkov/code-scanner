@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useLiveText } from "./live-region.js";
+import { progressWords, useLiveText } from "./live-region.js";
 
 interface Props {
   readonly candidate: string;
@@ -108,4 +108,8 @@ describe("useLiveText", () => {
   it("publishes the latest progress while candidates change every half second", testCase3);
 
   it("keeps a pending lane announcement when only progress changes before delivery", testCase4);
+});
+
+it("announces a single file", () => {
+  expect(progressWords(0, 1)).toBe("0 of 1 file, 0 percent");
 });

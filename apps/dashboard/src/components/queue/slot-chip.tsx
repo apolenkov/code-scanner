@@ -14,6 +14,12 @@ import { formatPercent } from "../../model/format.js";
 const percentOf = (done: number, total: number): string | null =>
   total > 0 ? formatPercent(done, total) : null;
 
+const slotLabel = (repo: string, percent: string | null, queued: number): string => {
+  const progressLabel = percent === null ? "" : ` ${percent}`;
+  const queueLabel = queued > 0 ? ` · ${String(queued)} queued` : "";
+  return `Running: ${repo}${progressLabel}${queueLabel}`;
+};
+
 const ChipLink = ({
   api,
   active,
@@ -30,10 +36,13 @@ const ChipLink = ({
   return (
     <a
       href={`?scan=${encodeURIComponent(active.scanId)}`}
+      aria-label={slotLabel(active.repoName, percent, queued)}
       onClick={openScan(active.scanId)}
-      className="inline-flex min-h-8 items-center gap-1 whitespace-nowrap rounded-[2px] px-2 py-1 text-xs text-ink hover:bg-surface"
+      className="inline-flex min-h-8 items-center justify-center gap-1 whitespace-nowrap rounded-[2px] sm:px-2 py-1 text-xs text-ink hover:bg-surface"
     >
-      <span aria-hidden="true">●</span>
+      <span aria-hidden="true" className="text-run">
+        ●
+      </span>
       <span className="hidden sm:inline"> {active.repoName}</span>
       {percent !== null && <span> {percent}</span>}
       {queued > 0 && <span className="hidden sm:inline"> · {queued} queued</span>}

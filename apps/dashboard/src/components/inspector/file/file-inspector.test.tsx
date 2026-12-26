@@ -60,10 +60,10 @@ const testCase3 = (): void => {
         children: [],
         bySeverity: { high: 3, medium: 1, low: 0 },
         skipped: 0,
-        clean: 5,
-        files: 9,
+        clean: 0,
+        files: 1,
         worst: "high",
-        checked: 9,
+        checked: 1,
         streams: {},
       }}
       findings={[]}
@@ -71,6 +71,7 @@ const testCase3 = (): void => {
       onExpandProblems={vi.fn()}
     />,
   );
+  expect(screen.getByText(/· 1 file$/u)).toBeDefined();
   expect(screen.getByText(/Expand problems here/)).toBeDefined();
 };
 
@@ -185,6 +186,7 @@ const testCase8 = async (): Promise<void> => {
   expect(context).toHaveBeenCalledWith("s1", "src/a.ts", { line: 10 });
   await waitFor(() => {
     expect(screen.getByText("line text 10")).toBeDefined();
+    expect(screen.getByText("Context loaded, 1 line")).toBeDefined();
   });
 };
 

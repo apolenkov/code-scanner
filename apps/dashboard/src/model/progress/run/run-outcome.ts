@@ -1,4 +1,5 @@
 import type { GateDto, ScanStatus, StreamCoverage } from "../../../api/types.js";
+import { pluralize } from "../../format.js";
 import { settledOverall } from "./run-progress.js";
 
 /** Honest scan outcome from the scan status plus per-stream counters.
@@ -120,7 +121,7 @@ const completedClean = (input: RunOutcomeInput): RunOutcome => {
     kind: "completed",
     glyph: "✓",
     label: "Completed",
-    headline: `✓ Completed — ${String(tools)} ${tools === 1 ? "tool" : "tools"} checked ${String(input.totalFiles)} files`,
+    headline: `✓ Completed — ${pluralize(tools, "tool")} checked ${pluralize(input.totalFiles, "file")}`,
   };
 };
 

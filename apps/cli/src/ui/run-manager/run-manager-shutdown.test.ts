@@ -92,7 +92,7 @@ it(
   "shutdown rejects after the bounded wait when a job never drains",
   async () => {
     const { manager } = await startNeverDrainingScenario();
-    await expect(manager.shutdown()).rejects.toThrow(/still running/);
+    await expect(manager.shutdown()).rejects.toThrow(/1 scan still running/);
   },
   REAL_SCAN_TIMEOUT_MS,
 );

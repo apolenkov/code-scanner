@@ -166,10 +166,10 @@ const Tick = ({ percent, className }: { readonly percent: number; readonly class
 
 /** Big count + percent on the left, the stop/deadline label on the right. */
 const ScaleHeader = ({ scale }: { readonly scale: Scale }) => (
-  <div className="flex items-baseline justify-between">
-    <p className="font-mono text-[28px] leading-none tabular-nums text-ink">
+  <div className="flex flex-wrap items-baseline justify-between gap-1">
+    <p className="wrap-anywhere font-mono text-[1.75rem] leading-none tabular-nums text-ink">
       {formatCount(scale.done)}
-      <span className="text-[15px] text-ink-2">
+      <span className="text-base text-ink-2">
         {" "}
         / {pluralize(scale.total, "file")} · {formatPercent(scale.done, scale.total)}
       </span>
@@ -184,7 +184,7 @@ const valueText = (done: number, total: number): string => {
     !Number.isFinite(total) || total <= 0
       ? "—"
       : `${String(Math.round((done / total) * PERCENT_BASE))} percent`;
-  return `${formatCount(done)} of ${formatCount(total)} files, ${percent}`;
+  return `${formatCount(done)} of ${pluralize(total, "file")}, ${percent}`;
 };
 
 const TrackTicks = ({ scale }: { readonly scale: Scale }) => (

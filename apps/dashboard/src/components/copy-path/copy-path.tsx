@@ -35,7 +35,7 @@ export const CopyPath = ({
     title={label}
     aria-label={`${label}: ${path}`}
     onClick={() => void copyText(path)}
-    className="min-h-6 shrink-0 rounded-[2px] border border-transparent px-1.5 py-0.5 font-mono text-xs text-ink-2 hover:bg-surface hover:text-ink"
+    className="min-h-6 shrink-0 rounded-[2px] border border-control sm:border-transparent px-1.5 py-0.5 font-mono text-xs text-ink-2 hover:bg-surface hover:text-ink"
   >
     Copy path
   </button>

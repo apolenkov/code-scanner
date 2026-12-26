@@ -116,7 +116,7 @@ html {
 body {
   background-color: var(--bg);
   color: var(--ink);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 /* Skip link: first tab stop, visible on focus only. */
@@ -143,7 +143,7 @@ body {
     overflow-wrap: anywhere;
   }
 
-  label:has(input, select) {
+  label:has(input:not([type="checkbox"]), select) {
     max-width: 100%;
     flex-wrap: wrap;
   }

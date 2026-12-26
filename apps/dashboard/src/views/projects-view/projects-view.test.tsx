@@ -13,6 +13,7 @@ const testCase1 = async (): Promise<void> => {
   const spark = screen.getByRole("img", {
     name: /findings over the last 2 scans/,
   });
+  expect(screen.getByRole("img", { name: "findings over the last 1 scan: 4" })).toBeDefined();
   expect(spark.tagName.toLowerCase()).toBe("svg");
   expect(spark.getAttribute("width")).toBe("60");
 };

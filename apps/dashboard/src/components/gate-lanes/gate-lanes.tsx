@@ -87,7 +87,7 @@ interface GateSectionProps {
 
 const GateSection = (props: GateSectionProps) => (
   <section aria-label="stream gates" className="mt-2 font-mono text-xs">
-    <h2 className="text-[15px] text-ink">Stream gates</h2>
+    <h2 className="text-base text-ink">Stream gates</h2>
     <GateList
       names={props.names}
       gates={props.gates}

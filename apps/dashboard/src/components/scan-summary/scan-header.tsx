@@ -60,7 +60,7 @@ const TitleRow = ({
   readonly primaryError?: string;
 }) => (
   <>
-    <h1 className="font-mono text-[15px] text-ink">
+    <h1 className="font-mono text-base text-ink">
       {scan.repoName}
       <span className="ml-2 text-xs text-ink-2">{scan.targetDir}</span>
     </h1>

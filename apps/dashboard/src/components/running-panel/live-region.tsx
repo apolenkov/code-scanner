@@ -4,7 +4,7 @@
 
 import { useEffect, useEffectEvent, useState } from "react";
 
-import { formatCount } from "../../model/format.js";
+import { formatCount, pluralize } from "../../model/format.js";
 import type { Announced } from "../../model/progress/live-announce.js";
 import { nextAnnouncement } from "../../model/progress/live-announce.js";
 
@@ -66,7 +66,7 @@ const useExternalNote = (
 export const progressWords = (done: number, total: number): string =>
   !Number.isFinite(total) || total <= 0
     ? "scan progress unknown"
-    : `${formatCount(done)} of ${formatCount(total)} files, ${String(Math.round((done / total) * PERCENT_BASE))} percent`;
+    : `${formatCount(done)} of ${pluralize(total, "file")}, ${String(Math.round((done / total) * PERCENT_BASE))} percent`;
 
 export interface LiveTextInput {
   readonly candidate: string;

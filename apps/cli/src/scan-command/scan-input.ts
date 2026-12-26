@@ -137,6 +137,16 @@ const loadInternalDomains = async (
   ];
 };
 
+const invalidDomainNotice = (count: number): string =>
+  count === 1
+    ? "warning: 1 internal-domain value is not a domain name and was not sent to Pi"
+    : `warning: ${String(count)} internal-domain values are not domain names and were not sent to Pi`;
+
+const excessDomainNotice = (count: number): string =>
+  count === 1
+    ? `warning: 1 internal domain exceeds the limit of ${String(PI_DOMAIN_HINT_MAX_DOMAINS)} and was not sent to Pi`
+    : `warning: ${String(count)} internal domains exceed the limit of ${String(PI_DOMAIN_HINT_MAX_DOMAINS)} and were not sent to Pi`;
+
 /** Counts only — the dropped values are untrusted text and stay out of
  * stderr. Silent unless the pi stream runs and something was cut. */
 const piDomainNotices = (
@@ -146,16 +156,8 @@ const piDomainNotices = (
   if (!streams.includes("pi")) return [];
   const { invalid, truncated } = selectPiDomains(domains);
   return [
-    ...(invalid === 0
-      ? []
-      : [
-          `warning: ${String(invalid)} internal-domain value(s) are not domain names and were not sent to Pi`,
-        ]),
-    ...(truncated === 0
-      ? []
-      : [
-          `warning: ${String(truncated)} internal domain(s) exceed the limit of ${String(PI_DOMAIN_HINT_MAX_DOMAINS)} and were not sent to Pi`,
-        ]),
+    ...(invalid === 0 ? [] : [invalidDomainNotice(invalid)]),
+    ...(truncated === 0 ? [] : [excessDomainNotice(truncated)]),
   ];
 };
 

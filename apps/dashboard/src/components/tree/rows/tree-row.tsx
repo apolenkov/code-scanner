@@ -39,7 +39,7 @@ const badge = (glyph: Glyph, count: number, noun: string) =>
   ) : null;
 
 const Badges = ({ node }: { readonly node: FileTreeNode }) => (
-  <span className="flex flex-wrap items-center gap-1 max-[479px]:col-[3/5] font-mono text-[11px]">
+  <span className="flex flex-wrap items-center gap-1 max-[479px]:col-[3/5] font-mono text-xs">
     {badge(TREE_GLYPHS.high, node.bySeverity.high, "high")}
     {badge(TREE_GLYPHS.medium, node.bySeverity.medium, "medium")}
     {badge(TREE_GLYPHS.low, node.bySeverity.low, "low")}

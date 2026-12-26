@@ -23,7 +23,7 @@ export const RunSummary = ({
   <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
     <SeverityCounts counts={counts} />
     <span className="font-mono tabular-nums text-ink-2">
-      !{formatCount(streamErrorTotal(perStream, "errors"))} errors · ⊘
+      !{pluralize(streamErrorTotal(perStream, "errors"), "error")} · ⊘
       {formatCount(streamErrorTotal(perStream, "skipped"))} skipped ·{" "}
       {pluralize(Math.max(0, total - done), "file")} not yet checked
     </span>

@@ -34,8 +34,8 @@ const EtaLine = ({ remaining }: { readonly remaining: number | null }) =>
 const SettledLine = ({ summary }: { readonly summary: ToolsSummary }) => (
   <p className="mt-1 font-mono text-xs tabular-nums text-ink-2">
     settled {formatCount(summary.settled)} of {formatCount(summary.total)} · checked by all{" "}
-    {summary.checkedByAll === undefined ? "unavailable" : formatCount(summary.checkedByAll)} (unique
-    files)
+    {summary.checkedByAll === undefined ? "unavailable" : formatCount(summary.checkedByAll)} (unique{" "}
+    {summary.checkedByAll === 1 ? "file" : "files"})
   </p>
 );
 

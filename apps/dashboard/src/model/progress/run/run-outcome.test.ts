@@ -242,3 +242,13 @@ it("shows the unchecked count when a stopped stream still waits", () => {
   expect(outcome.headline).toContain("16 of 60 settled");
   expect(outcome.headline).toContain("44 unchecked");
 });
+
+it("uses singular nouns for a single tool and file", () => {
+  expect(
+    resolveRunOutcome({
+      status: "completed",
+      coverage: { oss: { checked: 1, skipped: 0, errors: 0 } },
+      totalFiles: 1,
+    }).headline,
+  ).toBe("✓ Completed — 1 tool checked 1 file");
+});

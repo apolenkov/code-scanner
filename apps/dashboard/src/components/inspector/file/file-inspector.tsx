@@ -11,6 +11,7 @@ import type { ApiFileRow, ContextResponse } from "../../../api/types.js";
 import type { ContextSession } from "../../../hooks/catalog/use-finding-context.js";
 import { fileChecked } from "../../../model/files/file-checked.js";
 import type { FileTreeNode } from "../../../model/files/tree/file-tree.js";
+import { pluralize } from "../../../model/format.js";
 import type { FindingContextDeps } from "../context/context-part.js";
 import { FileHeader } from "./file-header.js";
 import { FindingCard } from "./finding-card.js";
@@ -67,10 +68,10 @@ interface FolderSummaryProps {
 
 const FolderSummary = ({ folder, onExpandProblems }: FolderSummaryProps) => (
   <div className="py-2 text-xs text-ink-2">
-    <h3 className="font-mono text-xs text-ink">{folder.path}</h3>
+    <h3 className="font-mono text-sm text-ink">{folder.path}</h3>
     <p className="mt-1">
       ▲{folder.bySeverity.high} ◆{folder.bySeverity.medium} ○{folder.bySeverity.low} ·{" "}
-      {folder.files} files
+      {pluralize(folder.files, "file")}
     </p>
     <ul className="mt-1 space-y-0.5 font-mono">
       {topFiles(folder).map((file) => (

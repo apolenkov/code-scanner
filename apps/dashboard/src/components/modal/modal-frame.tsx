@@ -121,7 +121,7 @@ export const ModalFrame = ({
       aria-modal="true"
       aria-label={label}
       tabIndex={-1}
-      className="fixed inset-0 z-20 flex items-start justify-center overflow-y-auto overscroll-contain wrap-anywhere bg-bg/80 pt-24 [&_:focus]:outline-2 [&_:focus]:outline-offset-2 [&_:focus]:outline-(--focus)"
+      className="fixed inset-0 z-20 flex items-start justify-center overflow-y-auto overscroll-contain wrap-anywhere bg-bg/80 pt-3 sm:pt-24 [&_:focus]:outline-2 [&_:focus]:outline-offset-2 [&_:focus]:outline-(--focus)"
     >
       {children}
     </div>,

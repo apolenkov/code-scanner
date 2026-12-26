@@ -10,7 +10,7 @@ export const FormHeader = ({
   readonly onCancel: () => void;
 }): React.JSX.Element => (
   <div className="flex items-baseline gap-4 border-b border-rule pb-2">
-    <h1 className="text-[15px] text-ink">{resuming ? "Resume scan" : "New scan"}</h1>
+    <h1 className="text-base text-ink">{resuming ? "Resume scan" : "New scan"}</h1>
     <button
       type="button"
       className="ml-auto inline-flex min-h-6 items-center px-1 text-xs text-ink-2 underline underline-offset-2"

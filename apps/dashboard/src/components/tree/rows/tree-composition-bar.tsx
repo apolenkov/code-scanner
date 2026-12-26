@@ -13,7 +13,7 @@ const compositionLabel = (node: FileTreeNode): string => {
     { count: node.bySeverity.medium, label: "medium" },
     { count: node.bySeverity.low, label: "low" },
     { count: node.clean, label: "clean" },
-    { count: node.errors, label: "errors" },
+    { count: node.errors, label: node.errors === 1 ? "error" : "errors" },
     { count: node.skipped, label: "skipped" },
   ].filter((part) => part.count > 0);
   return parts.length > 0

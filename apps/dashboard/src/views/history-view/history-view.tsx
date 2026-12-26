@@ -159,7 +159,7 @@ export const HistoryView = ({
   return (
     <section aria-label="history" className="py-3">
       <div className="flex flex-wrap items-baseline gap-x-4 border-b border-rule pb-2">
-        <h1 className="text-[15px] text-ink">Scan history</h1>
+        <h1 className="text-base text-ink">Scan history</h1>
         {pages.total > 0 && (
           <span className="font-mono text-xs text-ink-2">{pluralize(pages.total, "scan")}</span>
         )}

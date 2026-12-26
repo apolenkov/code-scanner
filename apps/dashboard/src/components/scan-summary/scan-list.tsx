@@ -75,7 +75,7 @@ const ScanLink = ({ scan, order, onOpen }: ScanLinkProps) => (
       event.preventDefault();
       onOpen(scan.id);
     }}
-    className="block min-w-0 flex-1 space-y-1.5 py-1 wrap-anywhere max-sm:basis-full hover:bg-surface"
+    className="block min-w-0 flex-1 space-y-1.5 py-1 wrap-anywhere max-sm:basis-full max-sm:pb-0 hover:bg-surface"
   >
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span className="text-sm text-ink">{scan.repoName}</span>
@@ -110,7 +110,7 @@ const ScanRow = ({
   readonly onOpen: (scanId: string) => void;
   readonly onResume?: (scanId: string) => void;
 }) => (
-  <li className="flex flex-wrap items-center gap-3 border-b border-rule px-1 py-2">
+  <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-rule px-1 py-2">
     <ScanLink scan={scan} order={order} onOpen={onOpen} />
     <CopyPath path={scan.targetDir} />
     {(isResumableStatus(scan.status) || scan.interrupted === true) && onResume !== undefined && (

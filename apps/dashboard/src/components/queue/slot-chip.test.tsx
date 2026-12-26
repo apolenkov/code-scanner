@@ -107,6 +107,7 @@ const testCase1 = async (): Promise<void> => {
   source.emit("progress", progress);
   expect(await screen.findByText(/43%/)).toBeDefined();
   expect(link.textContent).toBe("● sample-app 43% · 2 queued");
+  expect(link.getAttribute("aria-label")).toBe("Running: sample-app 43% · 2 queued");
 };
 
 const testCase2 = async (): Promise<void> => {
@@ -127,6 +128,7 @@ const testCase3 = async (): Promise<void> => {
   const { api } = queueApi(snapshot);
   renderChip(api);
   const link = await screen.findByRole("link");
+  expect(link.getAttribute("aria-label")).toBe("Running: sample-app · 2 queued");
   const details = within(link).getByText(/2 queued/);
   expect(details.className).toContain("hidden");
   expect(details.className).toContain("sm:inline");

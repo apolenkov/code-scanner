@@ -264,3 +264,18 @@ finish/resume and restart; the diagnostic write MUST stay non-fatal and fenced.
 - GIVEN history holds a true marker and earlier counters
 - WHEN the scan resumes or finishes
 - THEN only the separately checked boolean survives; stale terminal fields are cleared on resume, and arbitrary text in place of the marker is not carried over.
+
+### Requirement: Readable headings and scan counts
+
+Dashboard and report headings MUST scale with the root font and remain at least as large as adjacent body text.
+Dashboard tool and severity labels MUST scale with the file name. Visible and spoken counts MUST use singular nouns for one item.
+
+#### Scenario: A single file on a phone
+
+- WHEN one tool completes a scan of one file at a viewport width of 360 CSS pixels
+- THEN the headline includes "1 tool checked 1 file" and the main navigation and theme control share one row at the default font size with no active scan.
+
+#### Scenario: Enlarged text
+
+- WHEN the root font size increases from 16 to 32 CSS pixels
+- THEN the file tree labels and section headings grow with the text and remain readable.

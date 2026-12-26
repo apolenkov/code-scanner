@@ -8,7 +8,7 @@ import { makeScanDetail } from "../../test-utils/fixtures.js";
 import { RunningPanel } from "./running-panel.js";
 
 const coverage = {
-  agw: { checked: 1, skipped: 0, errors: 0 },
+  agw: { checked: 1, skipped: 0, errors: 1 },
   oss: { checked: 1, skipped: 0, errors: 0 },
 };
 
@@ -53,11 +53,12 @@ const testCase1 = async (): Promise<void> => {
     />,
   );
   expect(screen.getByText(/checked by all 0 \(unique files\)/u)).toBeDefined();
+  expect(screen.getByText(/!1 error ·/u)).toBeDefined();
   const next = await waitFor(() => handlers.promise);
   act(() => {
     next.onProgress(progress);
   });
-  expect(screen.getByText(/checked by all 1 \(unique files\)/u)).toBeDefined();
+  expect(screen.getByText(/checked by all 1 \(unique file\)/u)).toBeDefined();
   act(() => {
     next.onProgress(legacy);
   });

@@ -61,12 +61,12 @@ const SpotGroupRow = ({
   readonly setUrl: (patch: Partial<UrlState>, mode: NavMode) => void;
 }) => (
   <li className="space-y-1">
-    <p className="text-[13px] text-ink">{group.headline}</p>
+    <p className="text-sm text-ink">{group.headline}</p>
     <p className="text-xs text-ink-2">
       {group.words.why}. {group.words.fix}
     </p>
     <p>
-      <code className="rounded-[2px] bg-surface px-1 font-mono text-[11px] text-ink-2">
+      <code className="rounded-[2px] bg-surface px-1 font-mono text-xs text-ink-2">
         {group.code}
       </code>
     </p>
@@ -128,7 +128,7 @@ export const ProblemSpots = (props: ProblemSpotsProps): React.JSX.Element | null
   }
   return (
     <section aria-label="problem spots" className="border-b border-rule py-3">
-      <h2 className="text-[15px] text-ink">Problem spots</h2>
+      <h2 className="text-base text-ink">Problem spots</h2>
       <SpotGroupList groups={groups} setUrl={props.setUrl} />
       <p className="mt-2 font-mono text-xs text-ink-2">
         <a
