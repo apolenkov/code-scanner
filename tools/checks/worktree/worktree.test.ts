@@ -348,6 +348,7 @@ describe("check:push hidden tracked changes", { timeout: 30_000 }, () => {
         expect(await runScoreProbe(root, refs)).toEqual({ code: 1, ran: false });
         expect(error).toHaveBeenCalledWith(expect.stringContaining("index flags"));
         expect(error).toHaveBeenCalledWith(expect.stringContaining(SCORE_PATH));
+        expect(error).not.toHaveBeenCalledWith(expect.stringContaining("fix Git access"));
       } finally {
         cleanupErrorProbe(root, error);
       }

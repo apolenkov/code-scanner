@@ -12,8 +12,29 @@ const positionsByKey = (identifiers: readonly string[]): ReadonlyMap<string, rea
   return positions;
 };
 
-const WORD = /[\p{L}\p{N}\p{M}]+(?:[-_./ ]+[\p{L}\p{N}\p{M}]+)*/gu;
-const ALNUM_RUN = /[\p{L}\p{N}\p{M}]+/gu;
+interface WordBoundary {
+  readonly word: RegExp;
+  readonly part: RegExp;
+  readonly acceptsKey: (key: string) => boolean;
+}
+
+const ASCII_KEY = /^[a-z0-9]+$/u;
+
+// A Latin name is also searched by ASCII boundaries: letters of another script glued to it,
+// such as an inflected ending, form one Unicode word with the name and would hide it.
+const WORD_BOUNDARIES: readonly WordBoundary[] = [
+  {
+    word: /[\p{L}\p{N}\p{M}]+(?:[-_./ ]+[\p{L}\p{N}\p{M}]+)*/gu,
+    part: /[\p{L}\p{N}\p{M}]+/gu,
+    acceptsKey: () => true,
+  },
+  {
+    word: /[a-z0-9]+(?:[-_./ ]+[a-z0-9]+)*/gu,
+    part: /[a-z0-9]+/gu,
+    acceptsKey: (key) => ASCII_KEY.test(key),
+  },
+];
+
 const REDACTED = "<redacted>";
 
 const normalizeText = (text: string): string =>
@@ -31,12 +52,12 @@ interface MatchRange {
 }
 
 /** Remove allowed separators, retaining original offsets at whole-part boundaries. */
-const indexWord = (word: string, offset: number): WordIndex => {
+const indexWord = (word: string, offset: number, partPattern: RegExp): WordIndex => {
   const starts = new Map<number, number>();
   const ends = new Map<number, number>();
   const parts: string[] = [];
   let length = 0;
-  for (const part of word.matchAll(ALNUM_RUN)) {
+  for (const part of word.matchAll(partPattern)) {
     starts.set(length, offset + part.index);
     parts.push(part[0]);
     length += part[0].length;
@@ -59,14 +80,19 @@ const keyRanges = (word: WordIndex, key: string): readonly MatchRange[] => {
   return ranges;
 };
 
-const matchWord = (
-  word: string,
+const positionsWithin = (
+  text: string,
   byKey: ReadonlyMap<string, readonly number[]>,
+  { word, part, acceptsKey }: WordBoundary,
 ): readonly number[] => {
-  const indexed = indexWord(word, 0);
-  return [...byKey.entries()].flatMap(([key, positions]) =>
-    keyRanges(indexed, key).length === 0 ? [] : positions,
-  );
+  const entries = [...byKey].filter(([key]) => acceptsKey(key));
+  const words = new Set([...text.matchAll(word)].map(([found]) => found));
+  return [...words].flatMap((found) => {
+    const indexed = indexWord(found, 0, part);
+    return entries.flatMap(([key, positions]) =>
+      keyRanges(indexed, key).length === 0 ? [] : positions,
+    );
+  });
 };
 
 /** One-based positions in the identifier list that occur in the text. */
@@ -75,8 +101,10 @@ export const findPrivateIdentifierPositions = (
   identifiers: readonly string[],
 ): readonly number[] => {
   const byKey = positionsByKey(identifiers);
-  const words = new Set(normalizeText(text).match(WORD) ?? []);
-  const positions = new Set([...words].flatMap((word) => matchWord(word, byKey)));
+  const normalized = normalizeText(text);
+  const positions = new Set(
+    WORD_BOUNDARIES.flatMap((boundary) => positionsWithin(normalized, byKey, boundary)),
+  );
   return [...positions].toSorted((left, right) => left - right);
 };
 
@@ -124,10 +152,14 @@ const privateMatchRanges = (
   text: string,
   identifiers: readonly string[],
 ): readonly MatchRange[] => {
-  const keys = [...positionsByKey(identifiers).keys()];
-  return [...normalizeText(text).matchAll(WORD)].flatMap((match) => {
-    const indexed = indexWord(match[0], match.index);
-    return keys.flatMap((key) => keyRanges(indexed, key));
+  const allKeys = [...positionsByKey(identifiers).keys()];
+  const normalized = normalizeText(text);
+  return WORD_BOUNDARIES.flatMap(({ word, part, acceptsKey }) => {
+    const keys = allKeys.filter((key) => acceptsKey(key));
+    return [...normalized.matchAll(word)].flatMap((match) => {
+      const indexed = indexWord(match[0], match.index, part);
+      return keys.flatMap((key) => keyRanges(indexed, key));
+    });
   });
 };
 

@@ -264,8 +264,8 @@ export const withPrivateIdentifiers = (
 const OUTSIDE_PUSH_STEPS = new Set(["mutation"]);
 // After the build, test:ci runs alone before the other checks in the main phase.
 // The runner also isolates typecheck and lint from the ordinary worker pool.
-// The measured scale-smoke gets its own phase, and docs:diagrams runs last
-// because it rewrites files that earlier steps read.
+// The measured scale-smoke gets its own phase, and docs:diagrams runs alone in the
+// last one: it renders in headless browsers into a temporary folder.
 const PUSH_MAIN_PHASE = 3;
 const PUSH_SCALE_PHASE = 4;
 const PUSH_DOCS_PHASE = 5;

@@ -20,8 +20,14 @@ export interface WorktreeStatus {
   readonly untracked: readonly string[];
 }
 
-export type WorktreeStatusResult =
-  ({ readonly ok: true } & WorktreeStatus) | { readonly ok: false; readonly error: string };
+interface WorktreeStatusFailure {
+  readonly ok: false;
+  readonly error: string;
+  /** Git answered, but index flags hide tracked files; the error already says what to do. */
+  readonly hiddenByFlags?: true;
+}
+
+export type WorktreeStatusResult = ({ readonly ok: true } & WorktreeStatus) | WorktreeStatusFailure;
 
 const GIT_BIN = "/usr/bin/git";
 const GIT_GREP_NO_MATCH = 1;
@@ -98,13 +104,15 @@ const verifyTrackedContents = (root: string, commit: string): ChangedFilesResult
   }
 };
 
-const indexFlagProblem = (root: string): string | undefined => {
+const indexFlagProblem = (root: string): WorktreeStatusFailure | undefined => {
   const hidden = hiddenIndexPaths(root);
-  if (!hidden.ok) return hidden.error ?? "cannot read index flags";
-  if (hidden.files.length > 0) {
-    return `index flags (assume-unchanged or skip-worktree): ${hidden.files.join(", ")}; remove those flags and restore the tracked files`;
-  }
-  return undefined;
+  if (!hidden.ok) return { ok: false, error: hidden.error ?? "cannot read index flags" };
+  if (hidden.files.length === 0) return undefined;
+  return {
+    ok: false,
+    error: `index flags (assume-unchanged or skip-worktree): ${hidden.files.join(", ")}; remove those flags and restore the tracked files`,
+    hiddenByFlags: true,
+  };
 };
 
 const compareWorktree = (root: string, commit: string): WorktreeStatusResult => {
@@ -125,8 +133,7 @@ const compareWorktree = (root: string, commit: string): WorktreeStatusResult => 
 };
 
 export const readWorktreeStatus = (root: string, commit = "HEAD"): WorktreeStatusResult => {
-  const problem = indexFlagProblem(root);
-  return problem === undefined ? compareWorktree(root, commit) : { ok: false, error: problem };
+  return indexFlagProblem(root) ?? compareWorktree(root, commit);
 };
 
 /**

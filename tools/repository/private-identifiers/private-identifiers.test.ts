@@ -458,3 +458,19 @@ it("matches canonical equivalents and withholds paths whose offsets would change
     "private identifier #1 in <redacted>",
   ]);
 });
+
+it.each([
+  ["acme", "acmeый", "<redacted>ый"],
+  ["acme", "серверacme", "сервер<redacted>"],
+  ["acme", "серверacme-corp", "сервер<redacted>-corp"],
+  ["acme-corp", "на acmecorpе", "на <redacted>е"],
+])("finds and redacts the Latin name %s glued to other letters in %s", (name, text, redacted) => {
+  expect(findPrivateIdentifierPositions(text, [name])).toEqual([1]);
+  expect(redactPrivateIdentifiers(text, [name])).toBe(redacted);
+});
+
+it("keeps Latin word boundaries and reports a name once", () => {
+  expect(findPrivateIdentifierPositions("acmeologyый", ["acme"])).toEqual([]);
+  expect(findPrivateIdentifierPositions("acme acmeый", ["acme"])).toEqual([1]);
+  expect(redactPrivateIdentifiers("acme/acmeый", ["acme"])).toBe("<redacted>/<redacted>ый");
+});

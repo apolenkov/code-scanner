@@ -117,11 +117,14 @@ const privateIdentifiersPath = (): string | undefined => {
   return location.explicit || shouldRequirePrivateIdentifiers() ? location.path : undefined;
 };
 
+const comparisonFailure = (error: string, hiddenByFlags: boolean): string => {
+  const advice = hiddenByFlags ? "" : "; fix Git access before pushing";
+  return `cannot compare the working tree and index with HEAD: ${error}${advice}`;
+};
+
 const worktreeProblem = (root: string, commit: string): string | undefined => {
   const state = readWorktreeStatus(root, commit);
-  if (!state.ok) {
-    return `cannot compare the working tree and index with HEAD: ${state.error}; fix Git access before pushing`;
-  }
+  if (!state.ok) return comparisonFailure(state.error, state.hiddenByFlags === true);
   const sections: string[] = [];
   if (state.staged.length > 0) sections.push(`staged: ${state.staged.join(", ")}`);
   if (state.unstaged.length > 0) sections.push(`unstaged: ${state.unstaged.join(", ")}`);

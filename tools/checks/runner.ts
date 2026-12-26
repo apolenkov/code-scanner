@@ -69,7 +69,7 @@ const runPool = async (steps: readonly CheckStep[]): Promise<StepResult[]> => {
   return (await Promise.all(workers)).flat();
 };
 
-// These steps start their own worker pools or rewrite documents that tests read.
+// These steps start their own worker pools, compilers or headless browsers.
 // Drain the ordinary pool before starting one, without changing the phase's failure boundary.
 const EXCLUSIVE_STEPS: ReadonlySet<string> = new Set([
   "typecheck",

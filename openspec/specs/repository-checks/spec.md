@@ -163,12 +163,14 @@ runner pool.
 
 For `main`, a missing `origin/main` and other fallback reasons, pre-push MUST run every
 `pnpm check:full` check except mutation. The static checks run once, inside `check:push`
-itself, in the same parallel pool as the other steps.
+itself. Within a phase `typecheck`, `lint`, `test:ci` and `docs:diagrams` MUST each run alone;
+the other steps share the parallel pool.
 
 #### Scenario: Fallback to the full set
 
 - **WHEN** pre-push received a fallback reason from `tools/checks/selection.ts`
-- **THEN** all steps of `pnpm check:full` except mutation run in parallel, each in its phase
+- **THEN** all steps of `pnpm check:full` except mutation run, each in its phase: `typecheck`,
+  `lint`, `test:ci` and `docs:diagrams` one at a time, the others in parallel
 
 ### Requirement: License and GitHub files
 

@@ -97,7 +97,8 @@ path outside the packages' `src/**` that is neither a document nor an image
 image that a test reads, or that lies in a test data folder (`fixtures`, `testdata`,
 snapshots, the `examples/demo-repo` and `examples/demo-fixes` corpora), is not a
 document: outside the packages' `src/**` it gives the full set, inside it selects its
-package. The push set is the full set's steps in parallel, without mutation: the
+package. The push set is the full set's steps without mutation. `typecheck`, `lint`,
+`test:ci` and `docs:diagrams` run one at a time, the other steps in parallel. The
 whole-repository static checks (`standards:verify`, `ls-lint`, `format`, `spell`,
 `copies`, `layers`, `unused`, the whole `typecheck` and `lint`) are steps of this set
 and not of the hook itself. The full set of checks stays one separate command,
