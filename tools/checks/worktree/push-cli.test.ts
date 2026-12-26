@@ -15,8 +15,14 @@ const run = (cwd: string, env: NodeJS.ProcessEnv, args = ["--push-refs", ""]) =>
     encoding: "utf8",
   });
 
+// An empty push has nothing to check, so the redirects are tried with a commit on its way out.
+const outgoing = (sha: string): string[] => [
+  "--push-refs",
+  `refs/heads/main ${sha} refs/heads/main ${"0".repeat(40)}`,
+];
+
 test("rejects a core.worktree redirect shared by both Git contexts", () => {
-  const { root } = createGitRepo("push-local-", [["sub/file", "local"]]);
+  const { root, base } = createGitRepo("push-local-", [["sub/file", "local"]]);
   const { root: other } = createGitRepo("push-other-", [["file", "other"]]);
   try {
     writeFile(other, "config", `[core]\nworktree = ${other}\n`);
@@ -25,7 +31,7 @@ test("rejects a core.worktree redirect shared by both Git contexts", () => {
     // Set the same value locally so the redirect always takes effect.
     git(root, ["config", "core.worktree", other]);
     for (const variable of ["GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_CONFIG"]) {
-      const result = run(root, { [variable]: join(other, "config") });
+      const result = run(root, { [variable]: join(other, "config") }, outgoing(base));
       expect(result.status).toBe(1);
       expect(result.stderr).toMatch(/^check:push: Git context differs[^\n]*\n$/u);
     }
@@ -36,10 +42,10 @@ test("rejects a core.worktree redirect shared by both Git contexts", () => {
 });
 
 test("a foreign Git directory produces one diagnostic without a stack", () => {
-  const { root } = createGitRepo("push-local-", [["file", "local"]]);
+  const { root, base } = createGitRepo("push-local-", [["file", "local"]]);
   const { root: other } = createGitRepo("push-other-", [["file", "other"]]);
   try {
-    const result = run(root, { GIT_DIR: join(other, ".git") });
+    const result = run(root, { GIT_DIR: join(other, ".git") }, outgoing(base));
     expect(result.status).toBe(1);
     expect(result.stderr).toMatch(/^check:push: Git context differs[^\n]*\n$/u);
   } finally {

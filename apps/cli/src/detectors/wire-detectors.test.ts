@@ -118,7 +118,7 @@ describe("buildDetectors", () => {
     const built = buildDetectors(detectorInput(["fio"]));
 
     expect(built.detectors[0]?.id).toBe("oss");
-    expect(built.detectors[0]?.version).toBe("oss@0.5.2");
+    expect(built.detectors[0]?.version).toBe("oss@0.5.3");
     await built.close();
   });
 
@@ -135,7 +135,7 @@ describe("buildDetectors", () => {
     const built = buildDetectors(detectorInput());
 
     expect(built.detectors[0]?.id).toBe("oss");
-    expect(built.detectors[0]?.version).toMatch(/^oss@0\.5\.2\+gl:/);
+    expect(built.detectors[0]?.version).toMatch(/^oss@0\.5\.3\+gl:/);
     await built.close();
   });
 

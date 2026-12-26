@@ -13,7 +13,7 @@ const clampSettled = (settled: number, total: number): number =>
     : Math.min(total, Math.max(0, settled));
 
 /** Overall settled = the minimum settled count across streams,
- * clamped to [0, total]. A finished oss (26/26) with a failed AGW
+ * clamped to [0, total]. A finished oss (26/26) with a failed gateway
  * still reports 26 settled instead of 0. */
 export const settledOverall = (
   perStream: Readonly<Record<string, StreamCoverage>>,
