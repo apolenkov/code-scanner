@@ -3,6 +3,8 @@
 // survives reopenScan, so an ordinary resume keeps skipping those
 // streams until a finish-skipped clears them.
 
+import { isOssTool, streamKeyOf } from "@codescan/core";
+
 import { inWriteTransaction } from "../database/run-lock.js";
 import type { HistoryStore } from "../history-store.js";
 import { encodeStreamState } from "../json-columns/stream-state-json.js";
@@ -33,8 +35,12 @@ export const clearOpenedStream = (
   ctx: ScanRunsCtx,
   input: { readonly scanId: string; readonly streamKey: string },
 ): void => {
-  const skipped = ctx.requireScan(input.scanId).streamState?.skipped ?? [];
-  const stream = input.streamKey.startsWith("oss:") ? "oss" : input.streamKey;
+  const scan = ctx.requireScan(input.scanId);
+  const skipped = scan.streamState?.skipped ?? [];
+  const tools = scan.request?.ossTools;
+  // A later addition cannot discharge the original skipped selection.
+  const original = tools?.every(isOssTool) === true ? streamKeyOf("oss", tools) : "oss";
+  const stream = input.streamKey === original ? "oss" : input.streamKey;
   if (skipped.includes(stream)) {
     const state = encodeStreamState({ skipped: skipped.filter((id) => id !== stream) });
     ctx.stmts.setStreamState.run(state, input.scanId);

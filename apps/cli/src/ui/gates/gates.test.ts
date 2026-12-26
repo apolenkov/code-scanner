@@ -4,6 +4,7 @@
 import type { DetectorId } from "@codescan/core";
 import { sha256Hex } from "@codescan/core";
 import type { HistoryFileRow, ScanRecord } from "@codescan/history";
+import { type HistoryStore, openHistory } from "@codescan/history";
 import { expect, it } from "vitest";
 
 import { ossScanRecord } from "../../test-utils/ui/oss-scan-record.fixture.js";
@@ -384,4 +385,69 @@ it.each(cases)("resolves $original then $added ($status)", ({ original, added, s
   runs.push({ ...run, status: "completed" });
   expect(gate()).toBe("ok");
   expect(unfinishedTools(runs)).toEqual([]);
+});
+
+type Selection = (typeof selections)[number];
+interface Step {
+  readonly key: Selection;
+  readonly status: "completed" | "stopped-manual";
+}
+
+const steps = selections.flatMap((key) =>
+  (["completed", "stopped-manual"] as const).map((status) => ({ key, status })),
+);
+const traces = (depth: number): readonly (readonly Step[])[] =>
+  depth === 0
+    ? [[]]
+    : [[], ...steps.flatMap((step) => traces(depth - 1).map((rest) => [step, ...rest]))];
+
+const replay = (store: HistoryStore, original: Selection, trace: readonly Step[]) => {
+  const scan = ossScanRecord({ ossTools: selectionTools[original] });
+  const id = JSON.stringify([original, trace]);
+  if (scan.request === undefined || scan.headSha === undefined)
+    throw new Error("missing scan inputs");
+  store.openScan({ ...scan, id, total: 1, headSha: scan.headSha, request: scan.request });
+  store.setStreamSkipped(id, ["oss"]);
+  store.finishScan(id, "completed", {}, 2);
+  trace.forEach(({ key, status }) => {
+    const run = store.openStreamRun(id, key, "oss@1", "cfg");
+    store.finishScanRun(run, { status });
+  });
+  return { runs: store.scanRuns(id), skipped: store.getScan(id)?.streamState?.skipped ?? [] };
+};
+
+const expectedState = (original: Selection, trace: readonly Step[]) => {
+  // A skipped full selection requires a full run even after separate subset runs.
+  if (original === "oss" && !trace.some(({ key }) => key === "oss")) return "awaiting-finish";
+  const selected = [original, ...trace.map((step) => step.key)].flatMap(
+    (key) => selectionTools[key],
+  );
+  const finished = selected.every(
+    (tool) =>
+      trace.findLast(({ key }) => selectionTools[key].some((item) => item === tool))?.status ===
+      "completed",
+  );
+  return finished ? "ok" : "awaiting-finish";
+};
+
+it.each(selections)("tracks skipped %s across additions, stops and retries", (original) => {
+  const store = openHistory(":memory:");
+  try {
+    traces(3).forEach((trace) => {
+      const files = [row("a.ts", { oss: "checked" })];
+      const expected = expectedState(original, trace);
+      const runs = trace.map(({ key, status }) => ({
+        ...runningStreamRun(),
+        streamKey: key,
+        status,
+      }));
+      const skipped = trace.some(({ key }) => key === "oss" || key === original) ? [] : ["oss"];
+      const label = JSON.stringify(trace);
+      expect(computeGates(input({ files, runs, skipped })).oss?.state, label).toBe(expected);
+      const saved = replay(store, original, trace);
+      expect(computeGates(input({ files, ...saved })).oss?.state, label).toBe(expected);
+    });
+  } finally {
+    store.close();
+  }
 });

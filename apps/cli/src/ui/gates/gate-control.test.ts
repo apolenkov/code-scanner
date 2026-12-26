@@ -349,7 +349,7 @@ const skipGitleaks = async (withPi: boolean) => {
   setField(controls, "oss", retry);
   setField(controls, "pi", holdControl());
   const finish = () => post(port, `${path}/finish-skipped`, {});
-  return { finish, retry, store, id, manager };
+  return { finish, retry, store, id, manager, port };
 };
 
 it.each([false, true])(
@@ -378,6 +378,52 @@ it.each([false, true])(
     const checked = (file: HistoryFileRow) =>
       streams.every((stream) => file.streams.get(stream) === "checked");
     expect(store.files(id).filter(checked)).toHaveLength(2);
+  },
+  SCAN_TIMEOUT_MS,
+);
+
+const addFio = async (scenario: Awaited<ReturnType<typeof skipGitleaks>>, stop: boolean) => {
+  const { manager, store, id, retry, finish } = scenario;
+  await manager.addStream(id, { detectorId: "oss", ossTools: ["fio"] });
+  await waitFor(
+    "fio held",
+    () => retry.calls.includes("b.ts") || store.scanRuns(id).at(-1)?.status !== "running",
+  );
+  expect(retry.calls).toContain("b.ts");
+  if (stop) {
+    await manager.stop(id);
+    await waitFor("fio stopped", () => store.scanRuns(id).at(-1)?.status === "stopped-manual");
+    retry.release();
+    expect((await finish()).status).toBe(202);
+  } else {
+    retry.release();
+  }
+  await waitFor("fio done", () => store.scanRuns(id).at(-1)?.status !== "running");
+  expect(store.scanRuns(id).at(-1)?.status).toBe("completed");
+  expect(store.scanRuns(id).at(-1)?.streamKey).toBe("oss:fio");
+};
+
+it.each([false, true])(
+  "keeps skipped gitleaks pending after adding fio (stop: %s)",
+  async (stop) => {
+    const scenario = await skipGitleaks(false);
+    const { finish, retry, store, id, port } = scenario;
+    const detail = async () =>
+      (await (await get(port, `/api/scans/${id}`)).json()) as ApiScanDetail;
+    const gitleaks = () => store.scanRuns(id).filter((run) => run.streamKey === "oss:gitleaks");
+    await addFio(scenario, stop);
+    expect(gitleaks()).toHaveLength(0);
+    const beforeFinish = retry.calls.length;
+    expect((await detail()).gates?.oss?.state).toBe("awaiting-finish");
+    expect((await finish()).status).toBe(202);
+    await waitFor("gitleaks done", () => store.scanRuns(id).at(-1)?.status !== "running");
+    expect(store.scanRuns(id).at(-1)).toMatchObject({
+      streamKey: "oss:gitleaks",
+      status: "completed",
+    });
+    expect(gitleaks()).toHaveLength(1);
+    expect(retry.calls.slice(beforeFinish).toSorted()).toEqual(["a.ts", "b.ts"]);
+    expect((await detail()).gates?.oss?.state).toBe("ok");
   },
   SCAN_TIMEOUT_MS,
 );

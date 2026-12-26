@@ -222,6 +222,8 @@ export interface AddedScanDepsInput {
 export const createAddedScanDeps = (input: AddedScanDepsInput): ScanDeps => {
   const skipped = input.store.getScan(input.scanId)?.streamState?.skipped ?? [];
   skipped.forEach((stream) => {
+    // After opening an OSS job, a remaining OSS flag belongs to a different selection.
+    if (stream === "oss" && input.config.streams.includes("oss")) return;
     input.job.skippedStreams.add(stream);
   });
   return createUiScanDeps({
