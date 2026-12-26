@@ -145,10 +145,18 @@ interface LiveSectionProps {
   readonly announcement?: string;
 }
 
+// During preflight the new job owns the stream but has no run row yet.
+const subscriptionKey = (scan: ApiScanDetail) => {
+  const last = scan.runs.at(-1);
+  return scan.activeJob !== null && last?.status !== "running"
+    ? `after-${String(last?.runId)}`
+    : last?.runId;
+};
+
 const LiveRunning = ({ scan, api, detail, openStream, announcement = "" }: LiveSectionProps) => (
   // Each chained job owns a fresh progress subscription, terminal flag and ETA.
   <RunningPanel
-    key={detail.pendingJobId ?? scan.runs.at(-1)?.runId}
+    key={detail.pendingJobId ?? subscriptionKey(scan)}
     scan={scan}
     api={api}
     stopRequest={detail.stopRequest}

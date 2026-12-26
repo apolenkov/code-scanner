@@ -303,11 +303,33 @@ describe("useScanDetail export", () => {
   it("clears the previous artefact path when a new export starts", testCase2);
 });
 
+const refreshActiveJob = async () => {
+  vi.useFakeTimers();
+  const api = makeApi();
+  const settled = makeScanDetail({ id: "s1", status: "completed" });
+  const active = { done: 0, total: 0, perStream: {}, phase: { name: "preflight" }, at: 6 };
+  vi.mocked(api.scan)
+    .mockResolvedValueOnce({ ...settled, activeJob: active })
+    .mockResolvedValueOnce({ ...settled, activeJob: { ...active, at: 7 } })
+    .mockResolvedValue(settled);
+  const { result } = renderDetail(api);
+  await advance(0);
+  expect(result.current.showLive).toBe(true);
+  await advance(2000);
+  expect(result.current.scanResource.data?.activeJob?.at).toBe(7);
+  await advance(2000);
+  expect(result.current.showLive).toBe(false);
+  await advance(5000);
+  expect(api.scan).toHaveBeenCalledTimes(3);
+};
+
 describe("useScanDetail live catalog", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
+
+  it("refreshes an active job until it finishes even without another event", refreshActiveJob);
 
   it("reloads files every 5 s while the scan is live", testCase6);
 

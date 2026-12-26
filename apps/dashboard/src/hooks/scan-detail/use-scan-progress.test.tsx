@@ -200,6 +200,7 @@ const testCase7 = async (): Promise<void> => {
   const { factory, streams } = makeStreamFactory();
   const detail = makeScanDetail({
     status: "running",
+    gates: { oss: { state: "skipped", errors: 0, pendingFiles: 45 } },
     progress: { done: 55, total: 100 },
     coverage: { oss: { checked: 55, skipped: 0, errors: 0 } },
   });
@@ -213,6 +214,7 @@ const testCase7 = async (): Promise<void> => {
     await vi.advanceTimersByTimeAsync(POLL_MS);
   });
   expect(api.scan).toHaveBeenCalledWith("s1");
+  expect(result.current.progress?.gates?.oss?.state).toBe("skipped");
   expect(result.current.progress?.done).toBe(55);
   expect(result.current.progress?.perStream.oss?.checked).toBe(55);
 };
@@ -268,6 +270,7 @@ const testCase9 = async (): Promise<void> => {
 const stoppedWithJob = () =>
   makeScanDetail({
     status: "stopped-deadline",
+    gates: { agw: { state: "skipped", errors: 0, pendingFiles: 80 } },
     activeJob: {
       done: 20,
       total: 100,
@@ -289,6 +292,7 @@ const testCase10 = async (): Promise<void> => {
     await Promise.resolve();
   });
   expect(result.current.terminal).toBeNull();
+  expect(result.current.progress?.gates?.agw?.state).toBe("skipped");
   await act(async () => {
     await vi.advanceTimersByTimeAsync(POLL_MS);
   });

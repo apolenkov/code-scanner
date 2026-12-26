@@ -129,7 +129,13 @@ const chainedProgress = () => {
   return { first, second, open };
 };
 
-const finishFirst = async () => {
+const betweenJobs = (): ApiScanDetail => ({
+  ...twoStreams(),
+  runs: [{ runId: 5, detectorId: "agw", kind: "stream", status: "completed", startedAt: 5 }],
+  activeJob: { done: 0, total: 0, perStream: {}, at: 6, phase: { name: "preflight" } },
+});
+
+const finishFirst = async (preflight: boolean) => {
   const { first, second, open } = chainedProgress();
   const api = makeApi(twoStreams());
   renderDetail(api, open);
@@ -140,6 +146,7 @@ const finishFirst = async () => {
   await waitFor(() => {
     expect(api.scan).toHaveBeenCalledTimes(2);
   });
+  if (preflight) vi.mocked(api.scan).mockResolvedValueOnce(betweenJobs());
   vi.mocked(api.scan).mockResolvedValue(activeTail("oss", 6));
   act(() => {
     agw.onDone({ status: "completed", at: 6 });
@@ -150,22 +157,25 @@ const finishFirst = async () => {
   return { api, oss: await second.promise };
 };
 
-it("follows both jobs after one Finish skipped click", async () => {
-  const { api, oss } = await finishFirst();
-  const checked = { checked: 2, skipped: 0, errors: 0 };
-  vi.mocked(api.scan).mockResolvedValue(
-    makeScanDetail({
-      ...twoStreams(),
-      gates: {},
-      coverage: { agw: checked, oss: checked },
-    }),
-  );
-  act(() => {
-    oss.onDone({ status: "completed", at: 7 });
-  });
-  expect(await screen.findByText("✓ Completed — 2 tools checked 2 files")).toBeDefined();
-  expect(screen.queryByLabelText("live progress")).toBeNull();
-  expect(screen.queryByRole("button", { name: /Finish skipped/ })).toBeNull();
-  expect(api.finishSkipped).toHaveBeenCalledTimes(1);
-  vi.restoreAllMocks();
-});
+it.each([true, false])(
+  "follows both jobs after one Finish skipped click (preflight: %s)",
+  async (preflight) => {
+    const { api, oss } = await finishFirst(preflight);
+    const checked = { checked: 2, skipped: 0, errors: 0 };
+    vi.mocked(api.scan).mockResolvedValue(
+      makeScanDetail({
+        ...twoStreams(),
+        gates: {},
+        coverage: { agw: checked, oss: checked },
+      }),
+    );
+    act(() => {
+      oss.onDone({ status: "completed", at: 7 });
+    });
+    expect(await screen.findByText("✓ Completed — 2 tools checked 2 files")).toBeDefined();
+    expect(screen.queryByLabelText("live progress")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Finish skipped/ })).toBeNull();
+    expect(api.finishSkipped).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
+  },
+);

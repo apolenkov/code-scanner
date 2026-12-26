@@ -23,8 +23,20 @@ const isLive = (scan: ApiScanDetail | undefined, pendingJobId: number | undefine
 const toError = (value: unknown): Error =>
   value instanceof Error ? value : new Error(String(value));
 
-const useScanResource = (api: DashboardApi, scanId: string) =>
-  useResource(useCallback(() => api.scan(scanId), [api, scanId]));
+const JOB_REFRESH_MS = 2000;
+
+const useScanResource = (api: DashboardApi, scanId: string) => {
+  const resource = useResource(useCallback(() => api.scan(scanId), [api, scanId]));
+  const { data, reload } = resource;
+  useEffect(() => {
+    if (data === undefined || data.activeJob === null) return;
+    const timer = setTimeout(reload, JOB_REFRESH_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [data, reload]);
+  return resource;
+};
 
 /** Live catalog refresh: one reload per tick while the scan runs. */
 const LIVE_RELOAD_MS = 5000;

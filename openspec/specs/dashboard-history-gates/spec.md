@@ -297,3 +297,10 @@ A terminal event ends one run, not the whole chain.
 - GIVEN two streams awaiting completion
 - WHEN the operator chooses Finish skipped once and both runs succeed
 - THEN the second run receives live progress and the final outcome replaces the controls without a reload.
+
+#### Scenario: The next job starts before its run appears
+
+- GIVEN the first job sent `done` and its completed run is still the last row
+- WHEN scan detail reports an active job in preflight
+- THEN the panel subscribes again and refreshes detail while the job is active
+- AND if the stream disconnects, polling reflects the latest gates and removes Skip for a skipped stream.

@@ -141,7 +141,7 @@ const reduce = (state: ReducerState, action: ProgressAction): ReducerState => {
   }
 };
 
-const detailToProgress = (detail: ApiScanDetail): ProgressDto =>
+const detailCounters = (detail: ApiScanDetail): ProgressDto =>
   detail.activeJob ?? {
     done: detail.progress.done,
     total: detail.progress.total,
@@ -150,6 +150,11 @@ const detailToProgress = (detail: ApiScanDetail): ProgressDto =>
     phase: { name: detail.status },
     at: detail.finishedAt ?? detail.startedAt,
   };
+
+const detailToProgress = (detail: ApiScanDetail): ProgressDto => ({
+  ...detailCounters(detail),
+  ...(detail.gates === undefined ? {} : { gates: detail.gates }),
+});
 
 const detailToDone = (detail: ApiScanDetail): DoneDto => ({
   status: detail.status,
