@@ -41,7 +41,7 @@ export { reportControl };
 
 export const roots = createMutableArray<string>();
 
-export const configOf = (streams: readonly string[] = ["pi", "laya"]): ResolvedScanConfig => ({
+export const configOf = (streams: readonly string[] = ["pi", "agw"]): ResolvedScanConfig => ({
   streams,
   maxFileBytes: 1024,
   concurrency: { files: 1, agw: 1, pi: 1, oss: 1 },

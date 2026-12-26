@@ -181,6 +181,8 @@ export interface HistoryStore extends RunLockOperations {
    * an incomplete scan, while an empty array is a complete empty
    * snapshot. An optional limit bounds the sorted rows read from storage. */
   readonly manifest: (scanId: string, limit?: number) => readonly ScanManifestEntry[] | undefined;
+  /** Count without loading paths. An absent manifest has no size. */
+  readonly manifestSize: (scanId: string) => number | undefined;
   /** Point lookup in the manifest: undefined = no complete manifest,
    * null = complete manifest without `path`. */
   readonly manifestEntry: (scanId: string, path: string) => ScanManifestEntry | null | undefined;

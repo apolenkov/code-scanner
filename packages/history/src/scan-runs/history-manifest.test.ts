@@ -77,10 +77,13 @@ const runEmptyManifest = (): void => {
   store.openScan(scanInput("empty"));
 
   expect(store.manifest("missing")).toBeUndefined();
+  expect(store.manifestSize("missing")).toBeUndefined();
+  expect(store.manifestSize("empty")).toBeUndefined();
   expect(store.manifest("empty")).toBeUndefined();
   store.recordManifest("empty", []);
 
   expect(store.manifest("empty")).toEqual([]);
+  expect(store.manifestSize("empty")).toBe(0);
   expect(store.files("empty")).toEqual([]);
   const raw = new DatabaseSync(path);
   expect(raw.prepare("SELECT manifest_complete FROM scans WHERE id = 'empty'").get()).toEqual({
@@ -140,6 +143,7 @@ const runStoredPaths = (): void => {
     { path: "src/a.ts", mode: REGULAR_MODE },
     { path: "submodule", mode: GITLINK_MODE },
   ]);
+  expect(store.manifestSize("scan-1")).toBe(4);
   expect(store.manifest("scan-1", 2)).toEqual([
     { path: "bin/tool", mode: EXECUTABLE_MODE },
     { path: "links/current", mode: SYMLINK_MODE },

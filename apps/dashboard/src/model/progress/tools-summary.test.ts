@@ -241,3 +241,20 @@ it.each(["skipped", "awaiting-finish", "retrying"] as const)(
     expect(summary.lane("pi")).toMatchObject({ settled: 16, remaining: 44, skipped: 0 });
   },
 );
+
+it("excludes a skipped stream while another advances", () => {
+  const summary = summarizeTools({
+    perStream: {
+      oss: { checked: 0, skipped: 200, errors: 0 },
+      pi: { checked: 40, skipped: 0, errors: 0 },
+    },
+    gates: { oss: { state: "skipped", pendingFiles: 200, errors: 0 } },
+    selected: ["oss", "pi"],
+    now: NOW,
+    status: "running",
+    sinceAt: NOW,
+    totalFiles: 200,
+  });
+  expect(summary.settled).toBe(40);
+  expect(summary.lane("oss")?.word).toBe("skipped");
+});

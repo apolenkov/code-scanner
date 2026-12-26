@@ -30,6 +30,7 @@ interface ToolsPanelProps {
 const ERROR_TONE = "text-sev-medium";
 
 const LANE_GLYPH_CLASSES: Readonly<Record<ToolLane["status"], string>> = {
+  skipped: "text-ink-2",
   waiting: "text-ink-2",
   running: "text-run",
   stalled: "text-run",

@@ -65,8 +65,10 @@ const PanelSections = ({ props, model }: PanelSectionsProps) => (
 /** Live scan panel: settled scale, Tools, summary and phase log. */
 export const RunningPanel = (props: RunningPanelProps): React.JSX.Element => {
   const model = usePanelModel(props);
+  const outcome = model.derived.live?.outcome ?? model.scan.outcome;
   return (
     <section aria-label="live progress" className="border-b border-rule py-3">
+      {outcome !== undefined && <p className="sr-only">{outcome.headline}</p>}
       <PanelSections props={props} model={model} />
     </section>
   );

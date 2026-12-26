@@ -299,6 +299,31 @@ const testCase10 = async (): Promise<void> => {
   expect(result.current.terminal?.status).toBe("stopped-deadline");
 };
 
+const foreignRetry = async () => {
+  const { factory, streams } = makeStreamFactory();
+  const api = makeApi();
+  const outcome = {
+    kind: "running",
+    glyph: "●",
+    label: "Running — gitleaks",
+    headline: "● Running — gitleaks",
+  } as const;
+  vi.mocked(api.scan)
+    .mockResolvedValueOnce(makeScanDetail({ status: "completed", activeJob: null, outcome }))
+    .mockResolvedValueOnce(makeScanDetail({ status: "completed" }));
+  const { result } = renderProgress(api, factory);
+  act(() => streams.at(0)?.handlers.onError());
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(result.current.terminal).toBeNull();
+  expect(result.current.progress?.outcome).toEqual(outcome);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(POLL_MS);
+  });
+  expect(result.current.terminal?.status).toBe("completed");
+};
+
 describe("useScanProgress", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -315,6 +340,7 @@ describe("useScanProgress", () => {
   it("falls back to polling when the stream errors", testCase7);
   it("stops polling on a terminal scan status", testCase8);
   it("treats a running scan with a dead lease as terminal", testCase9);
+  it("keeps polling while a foreign retry owns a completed scan", foreignRetry);
   it("keeps polling a terminal scan while an add-stream job is active", testCase10);
 });
 

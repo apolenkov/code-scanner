@@ -279,3 +279,39 @@ it("does not count waiting skipped files as settled while running", () => {
     "● Running — 0 of 60 settled",
   );
 });
+
+it("names a live tool even when another already settled the files", () => {
+  expect(
+    resolveRunOutcome({
+      status: "completed",
+      coverage: {},
+      totalFiles: 1,
+      gates: {
+        oss: {
+          state: "ok",
+          activeRetry: true,
+          pendingTool: "gitleaks",
+          pendingFiles: 0,
+          errors: 0,
+        },
+      },
+    }).headline,
+  ).toBe("● Running — gitleaks");
+});
+
+it("names the selected stream with no verdicts rather than inventing errors", () => {
+  const result = resolveRunOutcome({
+    status: "completed",
+    totalFiles: 2,
+    selected: ["agw", "oss"],
+    coverage: {
+      oss: { checked: 2, errors: 0, skipped: 0 },
+      agw: { checked: 0, errors: 0, skipped: 0 },
+    },
+    gates: { agw: { state: "retrying", errors: 0, pendingFiles: 2 } },
+  });
+  expect(result.waiting).toBe(true);
+  expect(result.headline).toContain("agw");
+  expect(result.headline).toContain("2 files waiting");
+  expect(result.headline).not.toContain("errors");
+});

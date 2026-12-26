@@ -1,5 +1,5 @@
 // Builds the deterministic summary.json document for a scan report.
-import type { Finding, PiReportData, ScanOutcome } from "@codescan/core";
+import { type Finding, type PiReportData, type RunOutcome, type ScanOutcome } from "@codescan/core";
 
 export type SummaryExcerptMode = "masked" | "revealed" | "not-stored";
 
@@ -10,12 +10,12 @@ export type SummaryExcerptMode = "masked" | "revealed" | "not-stored";
 export interface SummaryInput {
   readonly target: string;
   readonly generatedAt: string;
-  readonly exitReason: "completed" | "aborted" | "failed";
+  readonly assessment: RunOutcome;
   readonly reveal: boolean;
   readonly excerptMode?: SummaryExcerptMode;
   readonly configHash: string;
   readonly detectorVersions: readonly string[];
-  readonly outcome: ScanOutcome;
+  readonly outcome: Omit<ScanOutcome, "status" | "progress">;
   /** Complete Pi report block (spec "summary.json") — required, never
    * synthesized: `piProvenance` is null only for a Pi-disabled run. */
   readonly pi: PiReportData;
@@ -30,10 +30,11 @@ const countBy = <T extends string>(values: readonly T[]): Record<T, number> => {
 
 const verdictOf = (file: { readonly verdict: string }): string => file.verdict;
 
-const buildSummaryDocument = (input: SummaryInput) => ({
+const buildSummaryDocument = (input: SummaryInput, outcome: RunOutcome) => ({
   target: input.target,
   generatedAt: input.generatedAt,
-  exitReason: input.exitReason,
+  outcome,
+  exitReason: reportExitReason(outcome),
   reveal: input.reveal,
   excerptMode: input.excerptMode ?? (input.reveal ? "revealed" : "masked"),
   configHash: input.configHash,
@@ -58,5 +59,10 @@ const buildSummaryDocument = (input: SummaryInput) => ({
   piProvenance: input.pi.piProvenance,
 });
 
+const reportExitReason = (outcome: RunOutcome): "completed" | "failed" | "aborted" => {
+  if (outcome.kind === "completed") return "completed";
+  return outcome.kind === "failed" || outcome.kind === "nothing-checked" ? "failed" : "aborted";
+};
+
 export const buildSummary = (input: SummaryInput): ReturnType<typeof buildSummaryDocument> =>
-  buildSummaryDocument(input);
+  buildSummaryDocument(input, input.assessment);

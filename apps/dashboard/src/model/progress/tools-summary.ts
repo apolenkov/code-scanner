@@ -1,3 +1,5 @@
+import { activeCoverage, settledCoverage } from "@codescan/core";
+
 import type {
   ApiFileRow,
   ApiScanDetail,
@@ -102,6 +104,7 @@ const DONE_WITH_ERRORS = "done-with-errors" as const;
 const STOPPED_SHORT = "stopped-short" as const;
 
 const WORDS: Readonly<Record<LaneStatus, (errors: number) => string>> = {
+  skipped: () => "skipped",
   waiting: () => "waiting",
   running: () => "running",
   stalled: () => "stalled",
@@ -113,6 +116,7 @@ const WORDS: Readonly<Record<LaneStatus, (errors: number) => string>> = {
 };
 
 const GLYPHS: Readonly<Record<LaneStatus, string>> = {
+  skipped: "⊘",
   waiting: "…",
   running: "●",
   stalled: "●",
@@ -171,12 +175,14 @@ const buildLane = ({ input, stream, total, stalled }: BuildLaneArgs): ToolLane =
   const counts = coverageOf(input, stream);
   const settled = settledForStream(coverage, total);
   const isStalled = stalled.has(stream) && hasPendingWork(input.gates?.[stream], settled, total);
+  const gate = input.gates?.[stream];
   const status = laneStatusOf({
     ...counts,
     settled,
     total,
     stalled: isStalled,
     terminal: input.status !== "running",
+    gate,
   });
   const last = input.streamActivity?.[stream];
   const idle = idleOf({ last, sinceAt: input.sinceAt, now: input.now, stalled: isStalled });
@@ -201,21 +207,6 @@ const isProblemLane = (lane: ToolLane): boolean =>
   lane.status === STOPPED_SHORT ||
   lane.status === DONE_WITH_ERRORS;
 
-/** Old skip rows may still be present while the retry owns those files.
- * Remove only the overlap, preserving ordinary detector skips and errors. */
-const settledCoverage = (input: ToolsInput, total: number): ApiScanDetail["coverage"] => {
-  if (input.gates === undefined) return input.perStream;
-  return Object.fromEntries(
-    Object.entries(input.perStream).map(([stream, counts]) => {
-      const gate = input.gates?.[stream];
-      if (gate === undefined || counts.skipped === 0) return [stream, counts];
-      const pending = Math.max(0, gate.pendingFiles - gate.errors);
-      const room = Math.max(0, total - pending - counts.checked - counts.errors);
-      return [stream, { ...counts, skipped: Math.min(room, counts.skipped) }];
-    }),
-  );
-};
-
 /** Lanes plus the overall settled counters for the Tools panel. */
 export const summarizeTools = (source: ToolsInput): ToolsSummary => {
   const total = laneTotal(source);
@@ -235,7 +226,7 @@ export const summarizeTools = (source: ToolsInput): ToolsSummary => {
   return {
     lanes,
     perStream: input.perStream,
-    settled: settledOverall(input.perStream, total),
+    settled: settledOverall(activeCoverage(input.perStream, input.gates), total),
     total,
     checkedByAll: input.checkedByAll,
     hasStalledOrFailed: lanes.some(isProblemLane),

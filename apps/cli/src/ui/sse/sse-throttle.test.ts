@@ -98,6 +98,7 @@ describe("SSE progress coalescing — shared tab gates", () => {
     tabs.forEach((res) => {
       expect(progressWrites(res).at(-1)).toContain('"done":5');
       expect(progressWrites(res).at(-1)).toContain('"gates"');
+      expect(progressWrites(res).at(-1)).toContain('"outcome"');
     });
     tabs.forEach((res) => {
       res.emit("close");

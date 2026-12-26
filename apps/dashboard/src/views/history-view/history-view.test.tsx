@@ -283,7 +283,14 @@ it("distinguishes a skipped stream from a completed history row", async () => {
     gates: { agw: { state: "awaiting-finish", errors: 0, pendingFiles: 2 } },
   });
   const read = vi.fn<DashboardApi["scan"]>().mockResolvedValue(detail);
-  renderHistory({ ...apiWith([page([row], 1)]), scan: read });
+  const outcome = {
+    kind: "skipped",
+    glyph: "⊘",
+    label: "Completed — agw skipped",
+    headline: "⊘ Completed — agw skipped (2 files waiting)",
+  } as const;
+  renderHistory({ ...apiWith([page([{ ...row, outcome }], 1)]), scan: read });
   expect(await screen.findByText("Completed — agw skipped")).toBeDefined();
   expect(screen.queryByText("✓")).toBeNull();
+  expect(read).not.toHaveBeenCalled();
 });

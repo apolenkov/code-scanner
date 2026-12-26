@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DashboardApi } from "../../api/contract/dashboard-api.js";
 import type { ApiScanDetail, StreamOption, StreamOptions } from "../../api/types.js";
 import { toViewerFileVerdicts } from "../../model/files/file-adapter.js";
-import { activeRetry } from "../../model/progress/gate-lanes.js";
+import { hasLiveJob } from "../../model/scan/scan-status.js";
 import { findMissingStreams } from "../../model/scan/stream-options.js";
 import type { UrlState } from "../../model/url-state.js";
 import type { CatalogData, CatalogFiles } from "../catalog/use-catalog-resource.js";
@@ -16,10 +16,7 @@ import { useStopRequest } from "./streams/use-stop-request.js";
  * options resources, the add-stream job bookkeeping and report export. */
 
 const isLive = (scan: ApiScanDetail | undefined, pendingJobId: number | undefined): boolean =>
-  scan !== undefined &&
-  ((scan.status === "running" && scan.interrupted !== true) ||
-    scan.activeJob !== null ||
-    pendingJobId !== undefined);
+  scan !== undefined && (hasLiveJob(scan) || pendingJobId !== undefined);
 
 const toError = (value: unknown): Error =>
   value instanceof Error ? value : new Error(String(value));
@@ -27,11 +24,9 @@ const toError = (value: unknown): Error =>
 const JOB_REFRESH_MS = 2000;
 
 // A fresh snapshot schedules another poll after a transient failure.
-const needsRefresh = (scan: ApiScanDetail): boolean =>
-  scan.activeJob !== null || activeRetry(scan.gates) !== undefined;
 
 const recoverJob = (scan: ApiScanDetail): ApiScanDetail | undefined =>
-  needsRefresh(scan) ? { ...scan } : undefined;
+  hasLiveJob(scan) ? { ...scan } : undefined;
 
 const useScanResource = (api: DashboardApi, scanId: string) => {
   const resource = useResource(
@@ -40,7 +35,7 @@ const useScanResource = (api: DashboardApi, scanId: string) => {
   );
   const { data, reload } = resource;
   useEffect(() => {
-    if (data === undefined || !needsRefresh(data)) return;
+    if (data === undefined || !hasLiveJob(data)) return;
     const timer = setTimeout(reload, JOB_REFRESH_MS);
     return () => {
       clearTimeout(timer);

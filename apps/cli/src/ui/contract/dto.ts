@@ -9,7 +9,6 @@
 //
 // NOTE: the contract types have their own file because the max-lines(250)
 // gate cannot hold contract, logic and transport in one file.
-
 import type {
   ApiFileRow,
   ApiScanSummaryBase,
@@ -27,6 +26,8 @@ import type {
   StreamCoverage,
 } from "@codescan/core";
 import { DETECTOR_IDS, OSS_TOOLS } from "@codescan/core";
+
+import type { RunManager } from "../run-manager/run-operations.js";
 
 export type { ApiFileRow, DriftInfo, ProgressDto };
 import type {
@@ -192,12 +193,17 @@ export interface UiReadStore {
   /** Scan-time tracked-file inventory (path, git mode, content sha256);
    * undefined for records written before the manifest existed. */
   readonly manifest: (scanId: string) => readonly ScanManifestEntry[] | undefined;
+  /** Count without loading paths. An absent manifest has no size. */
+  readonly manifestSize?: (scanId: string) => number | undefined;
   /** Point lookup: undefined = no complete manifest, null = path absent. */
   readonly manifestEntry: (scanId: string, path: string) => ScanManifestEntry | null | undefined;
   readonly consolidatedFindings: (scanId: string) => readonly Finding[];
   readonly consolidatedFiles: (scanId: string) => readonly ConsolidatedFileRow[];
   readonly scanCounts: (scanId: string) => ApiScanCounts;
-  readonly scanCard: (record: ScanRecord) => Pick<ApiScanSummary, "counts" | "coverage">;
+  readonly scanCard: (
+    record: ScanRecord,
+    manager?: RunManager,
+  ) => Pick<ApiScanSummary, "counts" | "coverage" | "outcome" | "interrupted">;
   readonly scanRuns: (scanId: string) => readonly ScanRunRecord[];
   readonly staleFindingsCount: (scanId: string) => number;
   readonly lockState: (scanId: string) => RunLockSnapshot | undefined;

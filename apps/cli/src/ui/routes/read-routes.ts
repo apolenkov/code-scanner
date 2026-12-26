@@ -10,7 +10,6 @@ import {
   buildScanDetail,
   filterApiFiles,
   filterApiFindings,
-  scanInterrupted,
   selectedOssTools,
   toApiFileRow,
   toApiScanSummary,
@@ -43,11 +42,8 @@ export const listScans = (ctx: UiRouteContext, res: ServerResponse, url: URL): v
   const page = ctx.store.listScans(parseScanListQuery(url));
   sendJson(res, HTTP_OK, {
     scans: page.items.map((record) => {
-      const card = ctx.store.scanCard(record);
-      return toApiScanSummary(record, card.counts, {
-        interrupted: scanInterrupted(ctx.store, record),
-        coverage: card.coverage,
-      });
+      const card = ctx.store.scanCard(record, ctx.runManager);
+      return { ...toApiScanSummary(record, card.counts, card), outcome: card.outcome };
     }),
     total: page.total,
   });

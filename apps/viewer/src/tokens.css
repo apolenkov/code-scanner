@@ -136,11 +136,17 @@ body {
 
 /* Shared touch targets for the dashboard and the standalone report. */
 @media (width < 40rem) {
-  :is(button, a, input, select, textarea, summary):not(.sr-only, .skip-link) {
+  :is(button, a, input, select, textarea, summary):not(.sr-only, .skip-link, [type="checkbox"]) {
     min-height: 44px;
     min-width: 44px;
     max-width: 100%;
     overflow-wrap: anywhere;
+  }
+
+  label:has(input[type="checkbox"]) {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
   }
 
   label:has(input:not([type="checkbox"]), select) {

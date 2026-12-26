@@ -27,6 +27,10 @@ interface ScanListProps {
   readonly onClearFilter?: () => void;
 }
 
+const progressLabel = (scan: ApiScanSummary): string => {
+  const counts = scan.outcome === undefined ? scan.progress : scan.outcome.progress;
+  return counts === undefined ? "" : ` · ${formatPercent(counts.done, counts.total)}`;
+};
 const timeLabel = (scan: ApiScanSummary): string => formatDayTime(scan.startedAt);
 
 /** Order among rows with the same target, null when the target is unique. */
@@ -83,7 +87,8 @@ const ScanLink = ({ scan, order, onOpen }: ScanLinkProps) => (
       <span className="font-mono text-xs text-ink-2">{scan.targetDir}</span>
       <HistoryBadge scan={scan} />
       <span className="font-mono text-xs text-ink-2">
-        {timeLabel(scan)} · {formatPercent(scan.progress.done, scan.progress.total)}
+        {timeLabel(scan)}
+        {progressLabel(scan)}
       </span>
     </span>
     <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">

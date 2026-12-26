@@ -294,3 +294,18 @@ describe("main: scan flag overrides and config errors", () => {
     REAL_SCAN_TIMEOUT_MS,
   );
 });
+
+it("fails a short stream even when a sibling checked the file", async () => {
+  const result = outcome([], [{ path: "a.ts", verdict: "clean", findingIds: [] }], {
+    ...coverageOf(),
+    oss: { checked: 1, skipped: 0, errors: 0 },
+    agw: { checked: 0, skipped: 0, errors: 0 },
+  });
+  expect(
+    await exitCodeFor(config({ streams: ["oss", "agw"] }), result, {
+      baseline: undefined,
+      suppressed: 0,
+      io: ioOf(),
+    }),
+  ).toBe(3);
+});

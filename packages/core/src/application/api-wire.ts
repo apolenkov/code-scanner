@@ -25,6 +25,7 @@ export interface SeverityCounts {
 
 /** Fields common to every scan summary in the UI API. */
 export interface ApiScanSummaryBase {
+  readonly outcome?: RunOutcome;
   readonly id: string;
   readonly targetDir: string;
   readonly repoName: string;
@@ -93,6 +94,7 @@ export interface ProgressPhase {
 
 /** Live progress payload — counters and phase only, never paths/excerpts. */
 export interface ProgressDto {
+  readonly outcome?: RunOutcome;
   /** Exact full-ledger path intersection; absent on older servers. */
   readonly checkedByAll?: number;
   readonly done: number;
@@ -117,3 +119,37 @@ export type QueueTicket =
       readonly state: "failed";
       readonly error: { readonly code: string; readonly message: string };
     };
+
+export type RunOutcomeKind =
+  | "waiting"
+  | "unverified"
+  | "completed"
+  | "completed-with-errors"
+  | "nothing-checked"
+  | "skipped"
+  | "stopped"
+  | "failed"
+  | "running";
+
+export interface RunOutcomeInput {
+  readonly legacySummary?: boolean;
+  readonly status: ScanLifecycleStatus;
+  readonly coverage: Readonly<Record<string, StreamCoverage>>;
+  readonly totalFiles: number;
+  readonly selected?: readonly string[];
+  readonly stopReason?: "manual" | "deadline";
+  readonly interrupted?: boolean;
+  readonly primaryError?: string;
+  /** Server gate lanes; a skipped lane keeps the scan from reading Completed. */
+  readonly gates?: Readonly<Record<string, GateDto>>;
+}
+
+export interface RunOutcome {
+  readonly kind: RunOutcomeKind;
+  readonly glyph: string;
+  readonly label: string;
+  readonly headline: string;
+  readonly reason?: string;
+  readonly waiting?: boolean;
+  readonly progress?: { readonly done: number; readonly total: number };
+}

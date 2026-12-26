@@ -1,11 +1,11 @@
 import { useEffect, useReducer } from "react";
 
 import type { DashboardApi } from "../../api/contract/dashboard-api.js";
-import { isTerminalStatus } from "../../api/contract/dashboard-api.js";
 import { asDone, asProgress } from "../../api/http-api/sse-guards.js";
 import type { ApiScanDetail, DoneDto, PhaseEntry, ProgressDto } from "../../api/types.js";
 import type { EtaSample } from "../../model/progress/run/eta.js";
 import { pushEtaSample } from "../../model/progress/run/eta.js";
+import { hasLiveJob } from "../../model/scan/scan-status.js";
 import { isAborted, waitForDelay } from "../common/poll-delay.js";
 
 /** Live progress channel for one scan: SSE on /api/scans/:id/progress, with a
@@ -153,6 +153,7 @@ const detailCounters = (detail: ApiScanDetail): ProgressDto =>
 
 const detailToProgress = (detail: ApiScanDetail): ProgressDto => ({
   ...detailCounters(detail),
+  ...(detail.outcome === undefined ? {} : { outcome: detail.outcome }),
   ...(detail.gates === undefined ? {} : { gates: detail.gates }),
 });
 
@@ -183,10 +184,7 @@ const pollOnce = async ({ api, scanId, signal, dispatch }: PollOnceArgs): Promis
       return;
     }
     dispatch({ type: "progress", scanId, progress: detailToProgress(detail) });
-    if (
-      detail.activeJob === null &&
-      (isTerminalStatus(detail.status) || detail.interrupted === true)
-    ) {
+    if (!hasLiveJob(detail)) {
       dispatch({ type: "done", scanId, done: detailToDone(detail) });
     }
   } catch {

@@ -19,6 +19,7 @@ export * from "./scan-control/scan-stop-controller.js";
 export * from "./scan-orchestrator/scan-orchestrator.js";
 export * from "./scan-progress/scan-progress.js";
 export * from "./scan-progress/scan-resume-keys.js";
+export * from "./scan-result/run-outcome.js";
 export * from "./shared/compare.js";
 export * from "./shared/semaphore.js";
 export * from "./stream-config/stream-config-hash.js";

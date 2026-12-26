@@ -1,4 +1,5 @@
 // Root component of the portable report viewer.
+import { resolveRunOutcome } from "@codescan/core";
 import { useMemo, useState } from "react";
 
 import { FilesPane } from "../files/files-pane.js";
@@ -46,38 +47,49 @@ interface SummaryLineProps {
   readonly report: ReturnType<typeof loadReport>;
 }
 
-const coverageNotice = ({ files, summary, piCoverage }: SummaryLineProps["report"]): string => {
+// Legacy documents lack gate evidence. Their flag is scoped to file verdicts.
+const legacyNotice = ({ files, summary, piCoverage }: SummaryLineProps["report"]) => {
   const checked = files.filter(checkedVerdict).length;
-  if (checked === 0) {
+  if (checked === 0)
     return files.some((file) => file.verdict === "skipped")
       ? "No files fully checked"
       : "No files checked";
-  }
   if (checked < files.length) return `${String(checked)} of ${String(files.length)} files checked`;
-  const incomplete = Object.values(summary?.coverage ?? {}).some(
-    (stream) => stream.errors > 0 || stream.skipped > 0 || stream.checked === 0,
+  const gap = files.some((file) => file.piStatus === "technical-skip" || file.piStatus === "error");
+  const errors = (piCoverage?.errors ?? 0) + (piCoverage?.technicalSkipped ?? 0) + Number(gap);
+  const coverage = summary?.coverage ?? {};
+  const verdict = resolveRunOutcome({
+    status: "completed",
+    totalFiles: files.length,
+    coverage: { ...coverage, files: { checked, errors, skipped: 0 } },
+  });
+  return verdict.kind === "completed" ? "" : "Incomplete coverage";
+};
+
+const ReportStatus = ({ report, flagged }: SummaryLineProps & { readonly flagged: number }) => {
+  const { summary, findings } = report;
+  const outcome = summary?.outcome;
+  if (outcome !== undefined) return <span>{outcome.headline} · </span>;
+  const notice = legacyNotice(report);
+  const clean = notice === "" && flagged === 0 && findings.length === 0;
+  return (
+    <>
+      <span className={clean ? "text-ok" : "text-sev-high"}>{clean ? "✓" : "▲"}</span>{" "}
+      {notice !== "" && `${notice} · `}
+    </>
   );
-  const piGap = files.some(
-    (file) => file.piStatus === "error" || file.piStatus === "technical-skip",
-  );
-  return incomplete || piGap || (piCoverage?.errors ?? 0) + (piCoverage?.technicalSkipped ?? 0) > 0
-    ? "Incomplete coverage"
-    : "";
 };
 
 const SummaryLine = ({ report }: SummaryLineProps): React.JSX.Element => {
   const { files, findings, summary } = report;
   const flagged = files.filter((f) => f.verdict === "flagged").length;
   const headline = flaggedHeadline(files, flagged);
-  const notice = coverageNotice(report);
-  const clean = notice === "" && flagged === 0 && findings.length === 0;
   return (
     <header className="border-b border-zinc-800 px-4 py-3 wrap-anywhere">
       <p className="font-mono text-xs text-zinc-400">code-scanner report</p>
       <h1 className="text-xl font-semibold text-zinc-100">{repoNameOf(summary?.target)}</h1>
       <p className="mt-1 text-base text-zinc-100">
-        <span className={clean ? "text-ok" : "text-sev-high"}>{clean ? "✓" : "▲"}</span>{" "}
-        {notice !== "" && `${notice} · `}
+        <ReportStatus report={report} flagged={flagged} />
         {headline} · {findingCountLabel(findings.length)}
       </p>
       <p className="mt-1 font-mono text-xs text-zinc-400">

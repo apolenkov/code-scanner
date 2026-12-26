@@ -12,8 +12,9 @@ import type { RunManager } from "../run-manager/run-operations.js";
 import {
   eligibleSkip,
   neverRead,
-  pendingOssTool,
+  retryDetails,
   retryRunActive,
+  selectedStreams,
   stoppedStreams,
   waitingStreams,
 } from "./stopped-streams.js";
@@ -184,15 +185,6 @@ interface GateForInput {
   readonly pendingStreams: readonly string[];
 }
 
-const retryDetails = (input: GatesInput, stream: string, pending: number) => {
-  const latest = input.runs.slice(-1);
-  if (input.live && retryRunActive(latest, stream)) return { activeRetry: true };
-  if (stream !== "oss" || pending > 0) return {};
-  const original = input.skipped.includes(stream) ? input.ossTools : undefined;
-  const tool = pendingOssTool(input.runs, input.live, original);
-  return tool === undefined ? {} : { pendingTool: tool };
-};
-
 const gateFor = (args: GateForInput): GateDto => {
   const { input, stream, runningScan, liveRetry, pendingStreams } = args;
   const { errors, retryable, lastError } = tallyFor(input.files, stream);
@@ -228,9 +220,11 @@ const gateFor = (args: GateForInput): GateDto => {
  * Derives one gate lane per stream: record streams first, then any
  * additionally skipped stream. */
 export const computeGates = (source: GatesInput): Record<string, GateDto> => {
+  const streamsWithRuns = selectedStreams(source);
   const input = {
     ...source,
-    skipped: waitingStreams(source),
+    streams: streamsWithRuns,
+    skipped: waitingStreams({ ...source, streams: streamsWithRuns }),
   };
   const runningScan = input.status === "running";
   const liveRetry = input.live && !runningScan;
@@ -255,6 +249,7 @@ interface GatesStore {
   readonly lockState?: (id: string) => { readonly live: boolean } | undefined;
   readonly consolidatedFiles: (scanId: string) => readonly HistoryFileRow[];
   readonly scanRuns: (scanId: string) => readonly ScanRunRecord[];
+  readonly manifestSize?: (scanId: string) => number | undefined;
   readonly manifest?: (scanId: string) => readonly { readonly path: string }[] | undefined;
 }
 
@@ -278,6 +273,8 @@ export interface GatesForScanInput {
   };
 }
 
+const manifestSize = (store: GatesStore, id: string) =>
+  store.manifestSize === undefined ? store.manifest?.(id)?.length : store.manifestSize(id);
 export const gatesForScan = ({
   store,
   manager,
@@ -286,17 +283,19 @@ export const gatesForScan = ({
 }: GatesForScanInput): Record<string, GateDto> => {
   const live = manager?.progress(record.id);
   const attempts = manager?.retryAttempts?.(record.id);
-  const manifest = store.manifest?.(record.id);
+  const manifest = manifestSize(store, record.id);
+  const runs = preloaded?.runs ?? store.scanRuns(record.id);
+  const running = runs.at(-1)?.status === "running";
   return computeGates({
     files: preloaded?.files ?? store.consolidatedFiles(record.id),
     streams: record.streams,
-    runs: preloaded?.runs ?? store.scanRuns(record.id),
+    runs,
     status: record.status,
     ossTools: record.request?.ossTools,
     skipped: record.streamState?.skipped ?? [],
-    live: live !== undefined || store.lockState?.(record.id)?.live === true,
+    live: live !== undefined || (running && store.lockState?.(record.id)?.live === true),
     ...(manager?.retryMaxAttempts === undefined ? {} : { maxAttempts: manager.retryMaxAttempts }),
     ...(attempts === undefined ? {} : { retryAttempts: attempts }),
-    ...(manifest === undefined ? {} : { manifestTotal: manifest.length }),
+    ...(manifest === undefined ? {} : { manifestTotal: manifest }),
   });
 };

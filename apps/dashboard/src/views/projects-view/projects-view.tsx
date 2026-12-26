@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import type { DashboardApi } from "../../api/contract/dashboard-api.js";
 import { CopyPath } from "../../components/copy-path/copy-path.js";
 import { QueueSection, useQueue } from "../../components/queue/queue-section.js";
-import { HistoryBadge, ReadScan } from "../../components/scan-summary/history-badge.js";
+import { HistoryBadge } from "../../components/scan-summary/history-badge.js";
 import { PagingError } from "../../components/scan-summary/paging-error.js";
 import type { NavMode } from "../../hooks/common/use-url-state.js";
 import { useScanPages } from "../../hooks/scan-detail/use-scan-pages.js";
@@ -196,9 +196,7 @@ export const ProjectsView = ({
       <QueueSection queue={queue} setUrl={setUrl} />
       {pages.loading && <p className="py-8 text-sm text-ink-2">loading…</p>}
       {pages.error !== undefined && pages.scans.length === 0 ? null : (
-        <ReadScan value={api.scan}>
-          <ProjectGrid groups={groups} busy={busy} queuedDirs={queuedDirs} setUrl={setUrl} />
-        </ReadScan>
+        <ProjectGrid groups={groups} busy={busy} queuedDirs={queuedDirs} setUrl={setUrl} />
       )}
       <PagingError pages={pages} />
       {!pages.loading && groups.length === 0 && pages.error === undefined && (

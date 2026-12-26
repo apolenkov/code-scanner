@@ -220,7 +220,10 @@ export const warnBaselineInsideTree = async (args: ScanArgs, io: Io): Promise<vo
   );
 };
 
+import { assessCommand, requiresFailure } from "../run-report/assessment.js";
+
 interface RecordBaselineInput {
+  readonly complete: boolean;
   readonly path: string | undefined;
   readonly digest: KeyDigest | undefined;
   readonly outcome: Pick<ScanOutcome, "findings" | "status">;
@@ -233,11 +236,12 @@ interface RecordBaselineInput {
 const recordBaseline = async ({
   path,
   digest,
+  complete,
   outcome,
   io,
 }: RecordBaselineInput): Promise<boolean> => {
   if (path === undefined || digest === undefined) return true;
-  if (outcome.status !== "completed") {
+  if (!complete) {
     io.err("warning: baseline not written, the scan did not complete\n");
     return true;
   }
@@ -255,6 +259,7 @@ const recordBaseline = async ({
 };
 
 interface ExitCodeInput {
+  readonly assessment?: ReturnType<typeof assessCommand>;
   readonly baseline: Pick<BaselineOptions, "digest" | "writePath"> | undefined;
   readonly suppressed: number;
   readonly io: Io;
@@ -270,7 +275,7 @@ interface ExitCodeInput {
 export const exitCodeFor = async (
   config: ResolvedScanConfig,
   outcome: Pick<ScanOutcome, "findings" | "status" | "files" | "coverage">,
-  { baseline, suppressed, io }: ExitCodeInput,
+  { baseline, suppressed, io, assessment = assessCommand(config.streams, outcome) }: ExitCodeInput,
 ): Promise<number> => {
   const findings = outcome.findings.map((finding) =>
     maskedForBaseline(finding, config.reveal, config.maskEdge),
@@ -279,6 +284,10 @@ export const exitCodeFor = async (
   const skipped = warnSkippedFiles(outcome.coverage, config.failOnSkip, io);
   if (
     !(await recordBaseline({
+      complete:
+        assessment.kind === "completed" ||
+        assessment.kind === "completed-with-errors" ||
+        assessment.kind === "nothing-checked",
       path: baseline?.writePath,
       digest: baseline?.digest,
       outcome: { ...outcome, findings },
@@ -289,8 +298,7 @@ export const exitCodeFor = async (
   }
   const open = findings.length > suppressed;
   if (open && !config.noFail) return EXIT_FINDINGS;
-  const unchecked =
-    outcome.status !== "completed" ||
-    (!config.allowCheckErrors && outcome.files.some((file) => file.verdict === "error"));
+  const fileError = outcome.files.some((file) => file.verdict === "error");
+  const unchecked = requiresFailure(assessment, config.allowCheckErrors, fileError);
   return unchecked || skipped ? EXIT_CHECK_ERRORS : EXIT_CLEAN;
 };

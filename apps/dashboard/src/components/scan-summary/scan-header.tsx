@@ -3,7 +3,7 @@ import { streamTag } from "@codescan/viewer";
 import type { ApiScanDetail } from "../../api/types.js";
 import { formatDayTime, pluralize } from "../../model/format.js";
 import { resolveRunOutcome } from "../../model/progress/run/run-outcome.js";
-import { isResumableStatus } from "../../model/scan/scan-status.js";
+import { hasLiveJob, isResumableStatus } from "../../model/scan/scan-status.js";
 import { CopyPath } from "../copy-path/copy-path.js";
 import { OutcomeBadge } from "./badges.js";
 import { EngineTags, FlaggedRatio, SeverityCounts } from "./scan-facts.js";
@@ -43,13 +43,17 @@ const outcomeProgress = (scan: ApiScanDetail) => {
 };
 
 const outcomeOf = (scan: ApiScanDetail, primaryError?: string) => {
-  return resolveRunOutcome({
-    ...outcomeProgress(scan),
-    selected: scan.request?.streams ?? scan.streams,
-    ...(scan.gates === undefined ? {} : { gates: scan.gates }),
-    ...(scan.stopReason === undefined ? {} : { stopReason: scan.stopReason }),
-    ...(primaryError === undefined ? {} : { primaryError }),
-  });
+  return (
+    scan.outcome ??
+    resolveRunOutcome({
+      ...outcomeProgress(scan),
+      legacySummary: scan.gates === undefined,
+      selected: scan.request?.streams ?? scan.streams,
+      ...(scan.gates === undefined ? {} : { gates: scan.gates }),
+      ...(scan.stopReason === undefined ? {} : { stopReason: scan.stopReason }),
+      ...(primaryError === undefined ? {} : { primaryError }),
+    })
+  );
 };
 
 const TitleRow = ({
@@ -140,7 +144,7 @@ const ScanActions = ({
 const headerState = (
   scan: ApiScanDetail,
 ): { readonly jobAlive: boolean; readonly resumable: boolean } => ({
-  jobAlive: scan.activeJob !== null || (scan.status === "running" && scan.interrupted !== true),
+  jobAlive: hasLiveJob(scan),
   resumable: isResumableStatus(scan.status) || scan.interrupted === true,
 });
 

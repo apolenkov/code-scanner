@@ -18,6 +18,7 @@ import {
   summarizeTools,
   type ToolsSummary,
 } from "../../model/progress/tools-summary.js";
+import { hasLiveJob } from "../../model/scan/scan-status.js";
 import { useNow } from "../common/use-now.js";
 import type { StopRequest } from "./streams/use-stop-request.js";
 import { useJobBaseline } from "./use-job-baseline.js";
@@ -189,8 +190,7 @@ const panelStatus = (
   terminal: DoneDto | null,
   pendingJobId: number | undefined,
 ): ApiScanDetail["status"] =>
-  terminal?.status ??
-  (scan.activeJob !== null || pendingJobId !== undefined ? "running" : scan.status);
+  terminal?.status ?? (hasLiveJob(scan) || pendingJobId !== undefined ? "running" : scan.status);
 
 /** Whole view-model behind the live panel: feed, summary, live text. */
 export const usePanelModel = (props: PanelModelProps): PanelModel => {

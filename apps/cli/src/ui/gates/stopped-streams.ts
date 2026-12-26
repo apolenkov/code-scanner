@@ -1,6 +1,11 @@
+import type { DetectorId, GateDto } from "@codescan/core";
 import type { OssTool } from "@codescan/core";
 import { isOssTool, OSS_TOOLS, sha256Hex } from "@codescan/core";
 import type { HistoryFileRow, HistoryScanStatus, ScanRunRecord } from "@codescan/history";
+
+import { isOssStreamKey } from "../contract/dto.js";
+import { isSafeDetectorId } from "../read/read-snapshot.js";
+import type { GatesInput } from "./gates.js";
 
 const EMPTY_FILE = sha256Hex("");
 const stopped = (status: string): boolean =>
@@ -74,7 +79,8 @@ export const waitingStreams = ({
         ? unfinishedTools(runs, live).length > 0 &&
           (files.length === 0 || files.some((row) => eligibleSkip(row, stream)))
         : unfinished(runs, stream, live) &&
-          files.some((row) => row.streams.get(stream) === "skipped" && eligibleSkip(row, stream))),
+          (files.length === 0 ||
+            files.some((row) => row.streams.get(stream) !== "error" && eligibleSkip(row, stream)))),
   ),
 ];
 
@@ -87,7 +93,7 @@ export const retryRunActive = (runs: readonly ScanRunRecord[], stream: string): 
   );
 
 /** A skipped original selection has no separate stream run until its first retry. */
-export const pendingOssTool = (
+const pendingOssTool = (
   runs: readonly ScanRunRecord[],
   live: boolean,
   original: readonly string[] | undefined,
@@ -96,4 +102,35 @@ export const pendingOssTool = (
   const selection = unfinishedSelection.length > 0 ? unfinishedSelection : original;
   const tool = selection?.[0];
   return selection?.length === 1 && tool !== undefined && isOssTool(tool) ? tool : undefined;
+};
+
+const liveDetails = (key: string | undefined) => {
+  return isOssStreamKey(key)
+    ? { activeRetry: true, pendingTool: key.slice("oss:".length) }
+    : { activeRetry: true };
+};
+export const retryDetails = (
+  input: GatesInput,
+  stream: string,
+  pending: number,
+): Pick<GateDto, "pendingTool" | "activeRetry"> => {
+  const latest = input.runs.slice(-1);
+  if (input.live && retryRunActive(latest, stream)) {
+    return liveDetails(latest[0]?.streamKey);
+  }
+  if (stream !== "oss" || pending > 0) return {};
+  const original = input.skipped.includes(stream) ? input.ossTools : undefined;
+  const tool = pendingOssTool(input.runs, input.live, original);
+  return tool === undefined ? {} : { pendingTool: tool };
+};
+
+export const selectedStreams = (source: GatesInput): readonly DetectorId[] => {
+  const additions = source.runs.flatMap((run) =>
+    run.kind === "stream" ? streamOf(run.streamKey) : [],
+  );
+  return [...new Set([...source.streams, ...additions])];
+};
+const streamOf = (key: string | undefined): string[] => {
+  if (isOssStreamKey(key)) return ["oss"];
+  return isSafeDetectorId(key) ? [key] : [];
 };

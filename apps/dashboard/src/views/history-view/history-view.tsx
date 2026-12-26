@@ -1,6 +1,5 @@
 import type { DashboardApi } from "../../api/contract/dashboard-api.js";
 import type { ApiScanSummary } from "../../api/types.js";
-import { ReadScan } from "../../components/scan-summary/history-badge.js";
 import { PagingError } from "../../components/scan-summary/paging-error.js";
 import { ScanList } from "../../components/scan-summary/scan-list.js";
 import { ScanPagination } from "../../components/scan-summary/scan-pagination.js";
@@ -166,9 +165,8 @@ export const HistoryView = ({
         <RepoFilter repo={url.repo} setUrl={setUrl} />
       </div>
       <PagingError pages={pages} />
-      <ReadScan value={api.scan}>
-        <HistoryBody pages={pages} repo={url.repo} setUrl={setUrl} />
-      </ReadScan>
+
+      <HistoryBody pages={pages} repo={url.repo} setUrl={setUrl} />
     </section>
   );
 };

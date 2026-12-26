@@ -1,3 +1,5 @@
+import { waitingNames } from "@codescan/core";
+export { activeRetry } from "@codescan/core";
 /** Words and button rules for the server gate lanes (ADR 0017).
  * Pure: the component owns mutation state, the outcome owns the headline. */
 
@@ -124,16 +126,6 @@ export const canSkipStream = ({
   !interrupted &&
   hasPendingGateWork(gate) &&
   (gate.state === STATE.running || stalled);
-
-export const activeRetry = (
-  gates: Readonly<Record<string, GateDto>> | undefined,
-): readonly [string, GateDto] | undefined =>
-  Object.entries(gates ?? {}).find(([, gate]) => gate.activeRetry === true);
-
-export const waitingNames = (
-  waiting: readonly string[],
-  gates: Readonly<Record<string, GateDto>>,
-): string => waiting.map((stream) => gates[stream]?.pendingTool ?? stream).join(", ");
 
 /** Scan-level finish button, or undefined when nothing waits for it. */
 export const finishSkippedLabel = (

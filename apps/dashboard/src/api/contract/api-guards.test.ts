@@ -509,3 +509,8 @@ it.each([{ pendingTool: 1 }, { activeRetry: "false" }])(
     expect(() => asScanDetail({ ...makeScanDetail(), gates: { pi } })).toThrow();
   },
 );
+
+it("rejects an unknown outcome kind", () => {
+  const outcome = { kind: "unknown", label: "Unknown", glyph: "?", headline: "Unknown" };
+  expect(() => asScanDetail({ ...makeScanDetail(), outcome })).toThrow();
+});

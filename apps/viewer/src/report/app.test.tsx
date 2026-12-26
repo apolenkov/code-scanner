@@ -568,3 +568,23 @@ it("keeps findings visible when a second file failed", () => {
   expect(banner).toContain("1 of 2 files flagged");
   expect(banner).toContain("1 of 2 files checked");
 });
+
+it("keeps a pending tool visible even when every file is clean", () => {
+  setReport({
+    ...report,
+    findings: [],
+    files: [clean],
+    summary: {
+      outcome: {
+        kind: "skipped",
+        glyph: "⊘",
+        label: "Skipped",
+        headline: "⊘ Completed — gitleaks skipped",
+      },
+    },
+  });
+  render(<App />);
+  const banner = screen.getByRole("banner").textContent;
+  expect(banner).toContain("gitleaks skipped");
+  expect(banner).not.toContain("✓");
+});
