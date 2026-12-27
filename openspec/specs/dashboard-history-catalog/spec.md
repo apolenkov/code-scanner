@@ -170,10 +170,13 @@ show the raw status. The outcome logic MUST NOT be duplicated.
 ### Requirement: The finding table is collapsed by default
 
 The findings table on the scan page MUST live in a `<details>` block headed
-"All findings (table)", closed by default. The block MUST be
-open when the address sets `kind`, `detector`, `severity`, `verdict`,
+"All findings (table)", closed by default. The block MUST
+open when the address first sets `kind`, `detector`, `severity`, `verdict`,
 `q`, or `file`, or when `group` or `sort` differ from their defaults.
 The table's content and controls MUST NOT change.
+
+Only the user may close the block via its summary. Clearing the last
+parameter MUST leave an open table visible and MUST NOT interrupt typing.
 
 #### Scenario: A page with no filters
 
@@ -186,6 +189,18 @@ The table's content and controls MUST NOT change.
 - GIVEN the address carries `severity=high`
 - WHEN the page opens
 - THEN the "All findings (table)" block is open and shows the filtered table
+
+#### Scenario: Clearing the search
+
+- GIVEN the search field has focus and contains one character
+- WHEN the user deletes that character
+- THEN the table stays open and the search field keeps focus
+
+#### Scenario: Manual close with a filter
+
+- GIVEN the user closed the table with a filter active
+- WHEN the file tree updates without changing the filter
+- THEN the table stays closed
 
 ### Requirement: Finished OSS tools in the catalog
 
