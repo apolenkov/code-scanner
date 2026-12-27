@@ -12,6 +12,7 @@ const testCase1 = (): void => {
 
 const testCase2 = (): void => {
   expect(folderPercent(63, 100)).toBe(63);
+  expect(folderPercent(999, 1000)).toBe(99);
 };
 
 const testCase3 = (): void => {
@@ -27,4 +28,10 @@ describe("folderPercent", () => {
   it("divides verdict files by planned files", testCase2);
 
   it("stays null without a usable plan", testCase3);
+});
+
+it("counts byte names under their displayed folder", () => {
+  const counts = countPlannedByFolder([".git/[bytes:7372632f636166e92e7473]", "src/a.ts"]);
+  expect(counts.get("src")).toBe(2);
+  expect(counts.has(".git")).toBe(false);
 });

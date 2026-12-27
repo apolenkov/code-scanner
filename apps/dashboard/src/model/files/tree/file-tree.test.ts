@@ -102,10 +102,10 @@ const testCase6 = (): void => {
   expect(src?.skipped).toBe(1);
   expect(src?.clean).toBe(1);
   expect(src?.files).toBe(4);
-  expect(src?.checked).toBe(3);
+  expect(src?.checked).toBe(2);
   expect(src?.worst).toBe("error");
   expect(root.worst).toBe("error");
-  expect(root.checked).toBe(3);
+  expect(root.checked).toBe(2);
 };
 
 const testCase7 = (): void => {
@@ -230,4 +230,21 @@ describe("buildFileTree", () => {
   it("marks an untouched heuristic on clean and skipped leaves", testCase10);
 
   it("builds folders and files named like Object.prototype members", testCase11);
+});
+
+it("places byte names in their real folder without merging a literal escape", () => {
+  const key = ".git/[bytes:7372632f636166e92e7473]";
+  const literal = "src/caf\\xE9.ts";
+  const tree = buildFileTree(
+    toTreeEntries(
+      [key, literal].map((path) => file({ path, verdict: "error" })),
+      [],
+    ),
+  );
+  expect(tree.children).toHaveLength(1);
+  expect(tree.children[0]?.name).toBe("src");
+  expect(tree.children[0]?.children).toContainEqual(
+    expect.objectContaining({ path: key, name: "caf\\xE9.ts" }),
+  );
+  expect(tree.children[0]?.children).toHaveLength(2);
 });

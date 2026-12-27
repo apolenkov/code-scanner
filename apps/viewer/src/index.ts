@@ -14,6 +14,13 @@ export {
   streamTag,
 } from "./findings/finding/finding-labels.js";
 export { FindingsTable } from "./findings/findings-table.js";
+export { displayPath } from "./model/display-path.js";
+export {
+  errorSentence,
+  errorSubject,
+  type ErrorWords,
+  errorWordsFor,
+} from "./model/error-words.js";
 export * from "./model/model.js";
 export { isSafePiReason, piReasonLabel } from "./model/pi-reason.js";
 export { isSafePiReviewReason, piReviewReasonLabel } from "./model/pi-reason.js";

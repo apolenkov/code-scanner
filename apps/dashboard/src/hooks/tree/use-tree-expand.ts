@@ -2,6 +2,7 @@
  * `useTreeState` needs to reveal a selected path. Split from
  * use-tree-state.ts for the lint budget. */
 
+import { displayPath } from "@codescan/viewer";
 import { type Dispatch, type SetStateAction, useCallback, useState } from "react";
 
 import type { FileTreeNode } from "../../model/files/tree/file-tree.js";
@@ -15,7 +16,9 @@ interface AncestorExpand {
 
 /** Parent folders of a file or folder path, excluding the path itself. */
 const ancestorsOf = (path: string): readonly string[] => {
-  const parts = path.split("/").filter((part) => part.length > 0);
+  const parts = displayPath(path)
+    .split("/")
+    .filter((part) => part.length > 0);
   return parts.slice(0, -1).map((_, index) => parts.slice(0, index + 1).join("/"));
 };
 
@@ -29,8 +32,9 @@ const ensureNodeVisible = (node: FileTreeNode, deps: EnsureVisibleDeps): void =>
   if (node.isFile) {
     return;
   }
+  const label = displayPath(deps.target);
   const index = node.children.findIndex(
-    (child) => deps.target === child.path || deps.target.startsWith(`${child.path}/`),
+    (child) => deps.target === child.path || (!child.isFile && label.startsWith(`${child.path}/`)),
   );
   if (index === -1) {
     return;

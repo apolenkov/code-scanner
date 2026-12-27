@@ -14,7 +14,7 @@
 
 import { resolve } from "node:path";
 
-import type { DiscoveredEntry } from "../../application/ports/discovery.port.js";
+import { BYTE_PATH_PREFIX, type DiscoveredEntry } from "../../application/ports/discovery.port.js";
 import type { ExecFileFn } from "./git-exec.js";
 import {
   LS_FILES_INVOCATION,
@@ -79,13 +79,23 @@ export const listTrackedFiles = async (
     args: LS_FILES_ARGS,
     invocation: LS_FILES_INVOCATION,
   });
-  const records = output.stdout
+  // Latin-1 keeps each byte distinct while splitting and grouping stages.
+  const records = (output.raw ?? Buffer.from(output.stdout))
+    .toString("latin1")
     .split(RECORD_SEPARATOR)
     .filter((record) => record.length > 0)
     .map(parseRecord);
-  return [...Map.groupBy(records, (record) => record.path)].map(([path, group]) => ({
-    path,
-    absPath: resolve(repoRoot, path),
-    mode: chosenMode(group),
-  }));
+  return Array.from(
+    Map.groupBy(records, (record) => record.path),
+    ([key, group]) => {
+      const bytes = Buffer.from(key, "latin1");
+      const decoded = bytes.toString();
+      // Git forbids a tracked .git component. The reserved label therefore
+      // survives path-only manifests without aliasing any tracked file.
+      const path = bytes.equals(Buffer.from(decoded))
+        ? decoded
+        : `${BYTE_PATH_PREFIX}${bytes.toString("hex")}]`;
+      return { path, absPath: resolve(repoRoot, path), mode: chosenMode(group) };
+    },
+  );
 };

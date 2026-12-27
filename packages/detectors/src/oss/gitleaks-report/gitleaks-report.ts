@@ -78,9 +78,9 @@ const toFileFinding = (
 ): GitleaksFileFinding => ({
   kind: kindForRule(entry.RuleID),
   ...(isFindingRuleId(entry.RuleID) ? { ruleId: entry.RuleID } : {}),
-  // The domain rule captures the host without its surrounding punctuation.
+  // Both corporate rules capture the value without its surrounding punctuation.
   excerpt:
-    entry.RuleID === "corp-internal-domain"
+    entry.RuleID === "corp-internal-domain" || entry.RuleID === "corp-confidentiality-marker"
       ? (entry.Secret ?? entry.Match ?? "")
       : (entry.Match ?? entry.Secret ?? ""),
   startLine: entry.StartLine,

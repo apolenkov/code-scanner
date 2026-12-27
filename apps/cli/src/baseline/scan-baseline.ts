@@ -285,7 +285,7 @@ export const exitCodeFor = async (
     maskedForBaseline(finding, config.reveal, config.maskEdge),
   );
   warnCheckErrors(outcome.files, io);
-  const skipped = warnSkippedFiles(outcome.coverage, config.failOnSkip, io);
+  const skipped = warnSkippedFiles(outcome, config.failOnSkip, io);
   if (
     !(await recordBaseline({
       complete: canWriteBaseline(assessment),

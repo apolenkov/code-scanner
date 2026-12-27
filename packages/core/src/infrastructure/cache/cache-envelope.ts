@@ -4,6 +4,7 @@
 // vocabularies — anything else reads as a miss instead of leaking into
 // fusion, history or a re-persisted envelope.
 
+import { isSafeDiagnosticCode } from "../../application/detector-outcome/safe-diagnostic-codes.js";
 import type { StoredDetectorResult } from "../../application/ports/detector.port.js";
 import type { Finding } from "../../domain/finding/finding.js";
 import {
@@ -25,13 +26,18 @@ export const CACHE_SCHEMA_VERSION = 4;
 
 export interface CacheFileEnvelope {
   readonly schemaVersion: number;
+  readonly diagnosticCodes?: readonly string[];
   readonly findings: readonly Finding[];
 }
 
 const hasOnlyKeys = (value: Record<string, unknown>, keys: ReadonlySet<string>): boolean =>
   Object.keys(value).every((key) => keys.has(key));
 
-const ENVELOPE_KEYS: ReadonlySet<string> = new Set(["schemaVersion", "findings"]);
+const ENVELOPE_KEYS: ReadonlySet<string> = new Set([
+  "schemaVersion",
+  "findings",
+  "diagnosticCodes",
+]);
 const FINDING_KEYS: ReadonlySet<string> = new Set([
   "id",
   "paths",
@@ -101,6 +107,11 @@ const isCacheEnvelope = (value: unknown): value is CacheFileEnvelope =>
   isRecord(value) &&
   hasOnlyKeys(value, ENVELOPE_KEYS) &&
   value.schemaVersion === CACHE_SCHEMA_VERSION &&
+  (value.diagnosticCodes === undefined ||
+    (Array.isArray(value.diagnosticCodes) &&
+      value.diagnosticCodes.every(
+        (code) => typeof code === "string" && isSafeDiagnosticCode(code),
+      ))) &&
   Array.isArray(value.findings) &&
   value.findings.every(isFindingShaped);
 
@@ -109,5 +120,8 @@ export const parseEnvelope = (raw: string): StoredDetectorResult | undefined => 
   if (!isCacheEnvelope(parsed)) {
     return undefined;
   }
-  return { findings: parsed.findings };
+  return {
+    findings: parsed.findings,
+    ...(parsed.diagnosticCodes === undefined ? {} : { diagnosticCodes: parsed.diagnosticCodes }),
+  };
 };

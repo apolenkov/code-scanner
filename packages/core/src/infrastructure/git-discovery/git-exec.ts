@@ -28,6 +28,7 @@ const NOT_A_REPOSITORY_PATTERN = /not a git repository/i;
 /** Minimal slice of the promisified execFile result. */
 export interface ExecOutput {
   readonly stdout: string;
+  readonly raw?: Buffer;
   readonly stderr: string;
 }
 
@@ -103,14 +104,14 @@ const execFileAsync = promisify(execFile);
 export const nodeExecFile: ExecFileFn = async (file, args, options) => {
   const output = await execFileAsync(file, [...args], {
     cwd: options.cwd,
-    encoding: "utf8",
+    encoding: "buffer",
     maxBuffer: options.maxBuffer,
     timeout: options.timeout,
     killSignal: "SIGKILL",
     // Pin the C locale: the not-a-repository check matches English stderr.
     env: { ...safeChildEnv(), LC_ALL: "C" },
   });
-  return { stdout: output.stdout, stderr: output.stderr };
+  return { stdout: output.stdout.toString(), raw: output.stdout, stderr: output.stderr.toString() };
 };
 
 const errorFields = (error: unknown): Record<string, unknown> =>
@@ -136,8 +137,8 @@ export const HEAD_SHA_INVOCATION: GitInvocation = {
 };
 
 const stderrOf = (fields: Record<string, unknown>): string =>
-  typeof fields.stderr === "string"
-    ? fields.stderr.trim().slice(0, MAX_STDERR_DIAGNOSTIC_CHARS)
+  typeof fields.stderr === "string" || Buffer.isBuffer(fields.stderr)
+    ? fields.stderr.toString().trim().slice(0, MAX_STDERR_DIAGNOSTIC_CHARS)
     : "";
 
 // Node rejects a maxBuffer overflow with ERR_CHILD_PROCESS_STDIO_MAXBUFFER;

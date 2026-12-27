@@ -117,6 +117,9 @@ describe("buildGitleaksConfig literal contracts", () => {
       "do not distribute",
       "proprietary and confidential",
       "trade secret",
+      "trade secrets",
+      "конфиденциального характера",
+      "конфиденциальной информации",
     ]);
   });
 
@@ -141,7 +144,7 @@ describe("buildGitleaksConfig emitted regexes", () => {
     expect(domain).toBe(
       String.raw`(?im)(?:\b|^|[^\p{L}\p{M}\p{N}_])((?:[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*\.)*(?:ok\.ru)(?::\d+)?)(?:\b|$|[^\p{L}\p{M}\p{N}_])`,
     );
-    expect(marker).toBe("(?i)(?:a\\s+b)");
+    expect(marker).toBe(String.raw`(?im)(a\s+b)(?:$|[^\p{L}\p{M}])`);
   });
 });
 
@@ -261,7 +264,7 @@ describe("buildGitleaksConfig — real gitleaks binary: quotes and control chara
     const report = await probe([], ["bad\x07marker", "a\tb"], "bad\x07marker!\na\tb tab\n");
     const matches = report
       .filter((entry) => entry.RuleID === "corp-confidentiality-marker")
-      .map((entry) => entry.Match);
+      .map((entry) => entry.Secret);
     expect(matches).toContain("bad\x07marker");
     expect(matches).toContain("a\tb");
   }, 90_000);
@@ -326,3 +329,64 @@ it("captures every whole host in a list on one line", async () => {
     "team.example",
   ]);
 });
+
+it("matches marker endings in every default phrase", () => {
+  const pattern = new RegExp(
+    (regexesOf(buildGitleaksConfig([], DEFAULT_MARKERS))[0] ?? "").replace(/^\(\?im?\)/, ""),
+    "imu",
+  );
+  DEFAULT_MARKERS.forEach((marker) => {
+    expect(pattern.test(`«${marker.toUpperCase().replaceAll(" ", "  ")}»`)).toBe(true);
+  });
+  expect(pattern.test("Политика конфиденциальности")).toBe(false);
+  expect(pattern.test("неконфиденциально")).toBe(true);
+});
+
+it("excludes the confidentiality noun in the installed scanner", async () => {
+  const matches = await probe(
+    [],
+    DEFAULT_MARKERS,
+    "Политика конфиденциальности\n«КОНФИДЕНЦИАЛЬНО»\nСтрого  конфиденциально!\n",
+  );
+  expect(
+    matches
+      .filter((entry) => entry.RuleID === "corp-confidentiality-marker")
+      .map((entry) => entry.Secret),
+  ).toEqual(["КОНФИДЕНЦИАЛЬНО", "Строго  конфиденциально"]);
+}, 90_000);
+
+const decoratedLines = (mark: string): readonly string[] => [
+  `_${mark}_`,
+  `__${mark}__`,
+  `${mark}_2026`,
+  `договор_${mark}.docx`,
+  String.raw`\n${mark}\n`,
+  String.raw`\t${mark}`,
+  `1${mark}`,
+  "Contains trade secrets of ACME",
+  "TRADE SECRETS",
+  `${mark} Для служебного пользования`,
+  `${mark}|Коммерческая тайна`,
+  "Конфиденциального характера",
+  "Конфиденциальной информации",
+  "конфиденциальность конфиденциальности конфиденциальностью",
+];
+
+it("keeps decorated and adjacent marks in the installed scanner", async () => {
+  const mark = "Конфиденциально";
+  const lines = decoratedLines(mark);
+  const hits = await probe([], DEFAULT_MARKERS, lines.join("\n"));
+  expect(
+    hits.filter((hit) => hit.RuleID === "corp-confidentiality-marker").map((hit) => hit.Secret),
+  ).toEqual([
+    ...Array<string>(7).fill(mark),
+    "trade secrets",
+    "TRADE SECRETS",
+    mark,
+    "Для служебного пользования",
+    mark,
+    "Коммерческая тайна",
+    "Конфиденциального характера",
+    "Конфиденциальной информации",
+  ]);
+}, 90_000);

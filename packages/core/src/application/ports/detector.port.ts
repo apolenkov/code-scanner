@@ -108,6 +108,7 @@ export interface DetectorError {
  * means the stream never completed (skipped/error/cancelled work never
  * produces a stored result). */
 export interface StoredDetectorResult {
+  readonly diagnosticCodes?: readonly string[];
   readonly findings: readonly Finding[];
   readonly piReviews?: readonly PiFindingReview[];
   readonly piReviewProvenance?: PiReviewProvenance;

@@ -1,11 +1,9 @@
 /** File header for the inspector: path, per-tool chips, plain-word
  * error explanation and the raw stream states line. */
 
-import { piReasonLabel } from "@codescan/viewer";
+import { displayPath, errorSentence, piReasonLabel } from "@codescan/viewer";
 
 import type { ApiFileRow } from "../../../api/types.js";
-import { errorStreamOf, errorWordsFor } from "../../../model/errors/error-words.js";
-import { streamLabel } from "../../../model/scan/stream-labels.js";
 import { ToolChips } from "../../tree/rows/tool-chips.js";
 
 const STREAM_GLYPHS: Readonly<Record<string, string>> = {
@@ -21,11 +19,10 @@ const WhatItMeans = ({ row }: { readonly row: ApiFileRow }) => {
   if (row.errorCode === undefined) {
     return null;
   }
-  const words = errorWordsFor(row.errorCode);
   return (
     <p className="mt-1 text-xs text-ink">
-      What it means: {streamLabel(errorStreamOf(row.streams, row.errorCode))} {words.what} —{" "}
-      {words.why}. {words.fix} <code className="font-mono text-xs text-ink-2">{row.errorCode}</code>
+      What it means: {errorSentence(row.errorCode)}{" "}
+      <code className="font-mono text-xs text-ink-2">{row.errorCode}</code>
     </p>
   );
 };
@@ -74,7 +71,7 @@ export const FileHeader = ({
   ossTools,
 }: FileHeaderProps): React.JSX.Element => (
   <div className="border-b border-rule pb-2 wrap-anywhere">
-    <h3 className="font-mono text-sm text-ink">{path}</h3>
+    <h3 className="font-mono text-sm text-ink">{displayPath(path)}</h3>
     {row !== undefined && (
       <RowChips row={row} selectedStreams={selectedStreams} ossTools={ossTools} />
     )}

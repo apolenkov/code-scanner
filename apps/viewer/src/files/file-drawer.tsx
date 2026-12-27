@@ -4,6 +4,8 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { ExcerptMode } from "../findings/finding/finding-details.js";
 import { piStatusLabel } from "../findings/finding/finding-labels.js";
 import { FindingsTable } from "../findings/findings-table.js";
+import { displayPath } from "../model/display-path.js";
+import { errorSentence, hasErrorWords } from "../model/error-words.js";
 import type { ViewerFile, ViewerFinding } from "../model/model.js";
 import { piReasonLabel } from "../model/pi-reason.js";
 import { VerdictBadge } from "../report/severity-badge.js";
@@ -20,24 +22,6 @@ const SKIP_LABELS: Readonly<Record<string, string>> = {
   untracked: "File is not tracked by Git",
 };
 
-const GITLEAKS_FAILED = "Gitleaks could not check this file";
-
-const ERROR_LABELS: Readonly<Record<string, string>> = {
-  "oss-fio-timeout": "The name check ran out of time on this file",
-  "oss-fio-worker": "The name check failed on this file",
-  "oss-gitleaks-spawn": GITLEAKS_FAILED,
-  "oss-gitleaks-exit": GITLEAKS_FAILED,
-  "oss-gitleaks-report-parse": GITLEAKS_FAILED,
-  "oss-gitleaks-staging": GITLEAKS_FAILED,
-  "oss-gitleaks-stage-collision": GITLEAKS_FAILED,
-  "oss-tmp-inside-tree": "The temporary directory is inside the scanned tree",
-  "file-read-failed": "File could not be read",
-  "file-stat-failed": "File metadata could not be read",
-  "file-changed": "File changed during the scan",
-  "detector-error": "A detector could not check this file",
-  "pi-context-exceeded": "A window of this file exceeds the model's context window",
-};
-
 const labelFor = (
   labels: Readonly<Record<string, string>>,
   key: string,
@@ -47,7 +31,10 @@ const labelFor = (
 /** Never display arbitrary report text as an outcome explanation. */
 const outcomeReason = (file: ViewerFile): string | null => {
   if (file.verdict === "skipped") return labelFor(SKIP_LABELS, file.reason, "Unknown skip reason");
-  if (file.verdict === "error") return labelFor(ERROR_LABELS, file.code, "Unknown failure reason");
+  if (file.verdict === "error") {
+    if (!hasErrorWords(file.code)) return "Unknown failure reason";
+    return errorSentence(file.code);
+  }
   return null;
 };
 
@@ -65,7 +52,7 @@ const FileIdentity = ({
 }) => (
   <div className="flex flex-wrap items-center gap-3">
     <span className="min-w-0 break-all font-mono text-xs text-zinc-200 max-sm:w-full">
-      {file.path}
+      {displayPath(file.path)}
     </span>
     <VerdictBadge verdict={file.verdict} />
     {file.piStatus !== undefined && <VerdictBadge verdict={piStatusLabel(file.piStatus)} />}
@@ -139,7 +126,7 @@ export const FileDrawer = (props: FileDrawerProps): React.JSX.Element => {
       onKeyDown={(event) => {
         handleDrawerKeyDown(event, onClose);
       }}
-      aria-label={`findings for ${file.path}`}
+      aria-label={`findings for ${displayPath(file.path)}`}
       className="border-t border-zinc-800 px-4 py-3 scroll-mt-16"
     >
       <FileIdentity file={file} onClose={onClose} />

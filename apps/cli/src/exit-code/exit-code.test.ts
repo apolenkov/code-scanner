@@ -59,7 +59,7 @@ const skipFlagRows = [
   { findings: true, noFail: false, allow: false, skipped: 1, code: 1 },
   { findings: true, noFail: true, allow: true, skipped: 1, code: 3 },
   { findings: true, noFail: true, allow: false, skipped: 1, code: 3 },
-  { findings: false, noFail: false, allow: false, skipped: 0, code: 0 },
+  { findings: false, noFail: false, allow: false, skipped: 0, code: 3 },
 ] as const;
 
 describe("exitCodeFor: findings x check errors x flags", () => {
@@ -92,7 +92,9 @@ describe("exitCodeFor: fail-on-skip flags", () => {
       );
       expect(code).toBe(row.code);
       expect(io.stderr).toEqual(
-        row.skipped === 0 ? [] : [`warning: files were skipped (oss: ${String(row.skipped)})\n`],
+        row.skipped === 0
+          ? ["warning: no files were checked\n"]
+          : [`warning: files were skipped (oss: ${String(row.skipped)})\n`],
       );
     },
   );
@@ -308,4 +310,14 @@ it("fails a short stream even when a sibling checked the file", async () => {
       io: ioOf(),
     }),
   ).toBe(3);
+});
+
+it.each([true, false])("handles an empty scan with failOnSkip=%s", async (failOnSkip) => {
+  expect(
+    await exitCodeFor(config({ failOnSkip }), outcome([], []), {
+      baseline: undefined,
+      suppressed: 0,
+      io: ioOf(),
+    }),
+  ).toBe(failOnSkip ? 3 : 0);
 });

@@ -5,6 +5,7 @@
 // Logs never carry file content or secrets.
 
 import { access } from "node:fs/promises";
+import { setTimeout as delay } from "node:timers/promises";
 
 import { AGW_BASE_URL_ENV, piProfileDir, removeLiveTempDirsSync } from "@codescan/detectors";
 import { defaultHistoryPath } from "@codescan/history";
@@ -19,6 +20,7 @@ import {
   EXIT_CLEAN,
   EXIT_ERROR,
   EXIT_SIGNAL_FORCED,
+  isStopRequested,
   requestStop,
   STOP_SIGNAL_EXIT,
   STOP_SIGNALS,
@@ -40,18 +42,19 @@ import { resolveInput } from "./scan-input.js";
 const PROBE_ATTEMPTS = 3;
 const PROBE_RETRY_MS = 1500;
 
-const probeDelay = (): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, PROBE_RETRY_MS));
-
 /** Health probes flap with the network — a single dropped probe must not
  * fail preflight, so the GET repeats within a small fixed budget. */
-const httpProbe = async (url: string, attemptsLeft = PROBE_ATTEMPTS): Promise<HttpProbe> => {
-  const probe = await httpProbeOnce(url);
-  if (probe.ok || attemptsLeft === 1) {
+const httpProbe = async (
+  url: string,
+  signal: AbortSignal,
+  attemptsLeft = PROBE_ATTEMPTS,
+): Promise<HttpProbe> => {
+  const probe = await httpProbeOnce(url, undefined, signal);
+  if (signal.aborted || probe.ok || attemptsLeft === 1) {
     return probe;
   }
-  await probeDelay();
-  return httpProbe(url, attemptsLeft - 1);
+  await delay(PROBE_RETRY_MS, undefined, { signal }).catch(() => undefined);
+  return httpProbe(url, signal, attemptsLeft - 1);
 };
 
 const existsProbe = async (path: string): Promise<boolean> =>
@@ -87,10 +90,10 @@ const preflightInputOf = (input: ResolvedInput, io: Io) => ({
   ...piPreflightFields(input.config),
 });
 
-const preflightDepsOf = (io: Io) => ({
-  exec: execProbe(io.env),
+const preflightDepsOf = (io: Io, signal: AbortSignal) => ({
+  exec: execProbe(io.env, undefined, signal),
   env: io.env,
-  probeUrl: httpProbe,
+  probeUrl: (url: string) => httpProbe(url, signal),
   exists: existsProbe,
 });
 
@@ -113,8 +116,13 @@ const printPreflightLines = async (
   });
 };
 
-const printPreflight = async (input: ResolvedInput, io: Io): Promise<number> => {
-  const preflight = await runPreflight(preflightInputOf(input, io), preflightDepsOf(io));
+const printPreflight = async (
+  input: ResolvedInput,
+  io: Io,
+  signal: AbortSignal,
+): Promise<number> => {
+  const preflight = await runPreflight(preflightInputOf(input, io), preflightDepsOf(io, signal));
+  if (signal.aborted) return EXIT_ERROR;
   await printPreflightLines(input, preflight, io);
   return preflight.issues.length === 0 ? EXIT_CLEAN : EXIT_ERROR;
 };
@@ -135,13 +143,15 @@ const prepareScan = async (
   resolved.inputNotices.forEach((notice) => {
     io.err(`${notice}\n`);
   });
-  const preflightCode = await printPreflight(resolved, io);
-  if (preflightCode !== EXIT_CLEAN) {
-    return { exitCode: preflightCode };
-  }
+  const preflightCode = await printPreflight(resolved, io, controller.signal);
   if (controller.signal.aborted) {
     io.err("scan stopped before detector creation\n");
-    return { exitCode: EXIT_ERROR };
+    // The outer handler maps an actual stop to the first signal's code.
+    // A lost history lease also aborts this controller and remains fatal.
+    return { exitCode: isStopRequested() ? STOP_SIGNAL_EXIT.SIGINT : EXIT_ERROR };
+  }
+  if (preflightCode !== EXIT_CLEAN) {
+    return { exitCode: preflightCode };
   }
   return { input: resolved };
 };

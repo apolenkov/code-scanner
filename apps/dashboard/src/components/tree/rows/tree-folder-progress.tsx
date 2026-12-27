@@ -1,5 +1,5 @@
-/** Folder scan progress: verdict files over planned files (`◐ 63%` plus
- * a mini-bar while scanning, percent plus a full bar once done). Without
+/** Folder scan progress: checked files over planned files (`◐ 63%` plus
+ * a mini-bar while scanning, percent plus a bar once done). Without
  * a usable plan the row keeps the plain "N checked" label. */
 
 import type { FileTreeNode } from "../../../model/files/tree/file-tree.js";
@@ -7,8 +7,8 @@ import { folderPercent } from "../../../model/files/tree/folder-progress.js";
 
 const FULL_PERCENT = 100;
 
-/** Folder scan progress: verdict files over planned files (`◐ 63%` plus
- * a mini-bar while scanning, percent plus a full bar once done). Without
+/** Folder scan progress: checked files over planned files (`◐ 63%` plus
+ * a mini-bar while scanning, percent plus a bar once done). Without
  * a usable plan the row keeps the plain "N checked" label. */
 export const FolderProgress = ({
   node,

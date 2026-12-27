@@ -1,3 +1,4 @@
+import { displayPath } from "@codescan/viewer";
 import { useEffect } from "react";
 
 import type { ApiFileRow } from "../../api/types.js";
@@ -29,7 +30,7 @@ const FileButton = ({
       }}
       className="break-all rounded-[2px] text-left text-ink hover:text-accent"
     >
-      {row.path}
+      {displayPath(row.path)}
     </button>
   </li>
 );

@@ -43,6 +43,19 @@ checking streams and the known concrete engines.
 - THEN the first shows verdict `clean`, the second shows the reason as the text
   "Not selected for Pi review".
 
+#### Scenario: File errors in a portable report
+
+- GIVEN a file with a known error code
+- WHEN the user opens the file in the report or dashboard
+- THEN both views MUST name the tool from the code and give the same explanation.
+  Generic file and detector errors MUST use a complete sentence without blaming a specific tool.
+
+#### Scenario: A Git path contains a byte outside UTF-8
+
+- GIVEN a tracked file with byte E9 between `src/caf` and `.ts`
+- WHEN the report or dashboard lists the file
+- THEN it MUST show `src/caf\xE9.ts` under `src` and keep the original unique key for selection.
+
 ### Requirement: Keyboard access to finding details
 
 Details MUST open from the keyboard and show the path, line, severity level, confidence

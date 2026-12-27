@@ -416,7 +416,7 @@ const versionChangeTest = async (): Promise<void> => {
     depsFor(files, [previous], cache),
   );
   expect(first.findings).toEqual([]);
-  expect([...values.get().values()]).toEqual([{ findings: [] }]);
+  expect([...values.get().values()]).toEqual([{ findings: [], diagnosticCodes: [] }]);
 
   const currentBase = detectorStub("oss", () =>
     okResult([rawFinding("internal-domain", 1, "oss@0.1.1")]),

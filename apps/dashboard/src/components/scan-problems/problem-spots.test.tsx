@@ -139,3 +139,12 @@ describe("ProblemSpots", () => {
 
   it("links to the failed files in the tree", testCase7);
 });
+
+it("names the tool and opens a readable byte path by its original key", () => {
+  const path = ".git/[bytes:7372632f636166e92e7473]";
+  const setUrl = vi.fn<SpotProps["setUrl"]>();
+  renderSpots({ files: [errorFile(path, "oss-gitleaks-staging")], totalFiles: 1, setUrl });
+  expect(screen.getByText(/Gitleaks hit an internal error/u)).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "src/caf\\xE9.ts" }));
+  expect(setUrl).toHaveBeenCalledWith({ file: path }, "push");
+});

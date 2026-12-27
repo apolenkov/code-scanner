@@ -44,6 +44,9 @@ export const DEFAULT_MARKERS: readonly string[] = [
   "do not distribute",
   "proprietary and confidential",
   "trade secret",
+  "trade secrets",
+  "конфиденциального характера",
+  "конфиденциальной информации",
 ];
 
 const domainRegex = (domains: readonly string[]): string => {
@@ -55,7 +58,7 @@ const domainRegex = (domains: readonly string[]): string => {
 };
 
 const markerRegex = (markers: readonly string[]): string =>
-  `(?i)(?:${markers.map(escapePhrase).join("|")})`;
+  String.raw`(?im)(${markers.map(escapePhrase).join("|")})(?:$|[^\p{L}\p{M}])`;
 
 /** Only empty/whitespace values are dropped — they degenerate the
  * alternation to "match everywhere". Everything else survives through
@@ -70,7 +73,7 @@ const ruleSection = (id: string, description: string, regex: string): readonly s
   "[[rules]]",
   `id = ${JSON.stringify(id)}`,
   `description = ${JSON.stringify(description)}`,
-  ...(id === DOMAIN_RULE_ID ? ["secretGroup = 1"] : []),
+  "secretGroup = 1",
   `regex = ${tomlBasicString(regex)}`,
 ];
 

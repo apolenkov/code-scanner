@@ -396,3 +396,30 @@ describe("symlink-vs-regular unmerged stages (real git)", { timeout: REAL_GIT_TI
     unmergedSymlinkTest,
   );
 });
+
+it("keeps distinct non-UTF-8 paths and refuses a lossy read", async () => {
+  const raw = Buffer.from(
+    [255, 254]
+      .map((byte) => `${record("100644", sha("a"), 0, String.fromCharCode(byte))}\0`)
+      .join(""),
+    "latin1",
+  );
+  const extended = Buffer.concat([
+    raw,
+    Buffer.from(`${record("100644", sha("a"), 0, "[bytes:ff]")}\0`),
+  ]);
+  const entries = await listTrackedFiles(REPO_ROOT, () =>
+    Promise.resolve({ stdout: extended.toString(), raw: extended, stderr: "" }),
+  );
+  expect(entries.map((item) => item.path)).toEqual([
+    ".git/[bytes:ff]",
+    ".git/[bytes:fe]",
+    "[bytes:ff]",
+  ]);
+  const first = entries[0];
+  if (!first) throw new Error("missing entry");
+  expect(await readFileItem(first, { maxFileBytes: 1024, rootDir: REPO_ROOT })).toMatchObject({
+    ok: false,
+    error: { code: "file-path-encoding" },
+  });
+});

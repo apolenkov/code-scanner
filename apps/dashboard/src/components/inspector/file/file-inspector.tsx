@@ -3,7 +3,7 @@
  * (j/k/c/Esc) live on the list container, never on `document`, so the
  * catalog's `g`-prefix map stays untouched. */
 
-import type { ViewerFinding } from "@codescan/viewer";
+import { displayPath, type ViewerFinding } from "@codescan/viewer";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { DashboardApi } from "../../../api/contract/dashboard-api.js";
@@ -76,7 +76,7 @@ const FolderSummary = ({ folder, onExpandProblems }: FolderSummaryProps) => (
     <ul className="mt-1 space-y-0.5 font-mono">
       {topFiles(folder).map((file) => (
         <li key={file.path}>
-          {file.path} · {file.findings} {file.findings === 1 ? "finding" : "findings"}
+          {displayPath(file.path)} · {file.findings} {file.findings === 1 ? "finding" : "findings"}
         </li>
       ))}
     </ul>

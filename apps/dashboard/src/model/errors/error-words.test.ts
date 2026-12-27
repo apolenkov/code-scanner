@@ -4,14 +4,14 @@ import {
   AGW_AUTH_WHY,
   listSafeDiagnosticCodes,
 } from "@codescan/core";
+import { FileDrawer } from "@codescan/viewer";
+import { render } from "@testing-library/react";
+import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 
-import {
-  errorCodeMatchesStream,
-  errorStreamOf,
-  errorWordsFor,
-  hasErrorWords,
-} from "./error-words.js";
+import { hasErrorWords } from "../../../../viewer/src/model/error-words.js";
+import { FileHeader } from "../../components/inspector/file/file-header.js";
+import { errorCodeMatchesStream, errorStreamOf, errorWordsFor } from "./error-words.js";
 
 const coversAllowlist = (): void => {
   const codes = listSafeDiagnosticCodes();
@@ -98,3 +98,51 @@ describe("errorWordsFor", () => {
   it("matches codes to their own stream, families to any stream", matchesStreams);
   it("blames the code's stream instead of the first error", blamesCodeStream);
 });
+
+const subjects = [
+  ["agw-", "Anonymization gateway"],
+  ["pi-", "Pi"],
+  ["oss-gitleaks-", "Gitleaks"],
+  ["oss-fio-", "FIO"],
+  ["oss-", "OSS"],
+  ["custom-", "The custom tool"],
+  ["detector-", "A detector"],
+] as const;
+
+const renderHeader = (code: string) =>
+  render(
+    createElement(FileHeader, {
+      path: "sample.ts",
+      row: {
+        sha256: "",
+        path: "sample.ts",
+        verdict: "error",
+        errorCode: code,
+        streams: { pi: "error" },
+      },
+    }),
+  );
+
+it.each(listSafeDiagnosticCodes())(
+  "renders the same explanation in the portable report for %s",
+  (code) => {
+    const view = render(
+      createElement(FileDrawer, {
+        file: { path: "sample.ts", verdict: "error", findingIds: [], code },
+        findings: [],
+        excerptMode: "masked",
+        onClose: () => undefined,
+      }),
+    );
+    const words = errorWordsFor(code);
+    const subject = subjects.find(([prefix]) => code.startsWith(prefix))?.[1] ?? "The scanner";
+    const sentence = `${subject} ${words.what} — ${words.why}. ${words.fix}`;
+    expect(view.container.textContent).toContain(sentence);
+    const header = renderHeader(code);
+    expect(header.container.textContent).toContain(sentence);
+    header.unmount();
+    expect(view.container.textContent).toContain(words.why);
+    expect(view.container.textContent).toContain(words.fix);
+    view.unmount();
+  },
+);

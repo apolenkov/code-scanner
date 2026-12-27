@@ -161,3 +161,15 @@ describe("probe guards", () => {
     });
   });
 });
+
+it("cancels a running preflight child", async () => {
+  const controller = new AbortController();
+  const pending = execProbe({ PATH: "" }, undefined, controller.signal)(
+    process.execPath,
+    ["-e", "setTimeout(() => {}, 10000)"],
+    tmpdir(),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  controller.abort();
+  await expect(pending).resolves.toMatchObject({ ok: false });
+}, 3000);

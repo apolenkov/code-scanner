@@ -1,6 +1,7 @@
 // Pure viewer report model: filters, groupings and report loading.
 import type { FindingSortBy } from "../findings/finding/finding-sort.js";
 import { compareFindings, compareText, sortFindings } from "../findings/finding/finding-sort.js";
+import { displayPath } from "./display-path.js";
 import type { ReportData, ViewerFile, ViewerFinding } from "./report-data.js";
 
 export type { FindingSortBy } from "../findings/finding/finding-sort.js";
@@ -38,7 +39,8 @@ export const loadReport = (): ReportData =>
     : window.__SCAN_REPORT__;
 
 /** Top-level directory of a path ("src/a.ts" → "src"; "a.ts" → "."). */
-export const directoryOf = (path: string): string => {
+export const directoryOf = (key: string): string => {
+  const path = displayPath(key);
   const slash = path.indexOf("/");
   return slash === -1 ? "." : path.slice(0, slash);
 };
@@ -243,7 +245,8 @@ const fileGroupFor = (
     ),
     context.sortBy,
   );
-  const pathHit = context.query !== "" && file.path.toLowerCase().includes(context.query);
+  const pathHit =
+    context.query !== "" && displayPath(file.path).toLowerCase().includes(context.query);
   if (items.length === 0 && context.findingFiltered && !pathHit) return [];
   return [{ key: file.path, file, items }];
 };

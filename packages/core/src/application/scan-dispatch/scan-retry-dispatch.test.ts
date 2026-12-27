@@ -134,3 +134,19 @@ describe("retry stop", () => {
     expect(result.status).toBe("stopped-deadline");
   });
 });
+
+it("isolates one bad file out of eight when only one retry is allowed", async () => {
+  const batches = createCollector<number>();
+  const { detector, peak } = service("agw-server-error", batches);
+  const result = await runScan(
+    { ...BASE_CONFIG, streams: ["agw"], concurrency: { ...BASE_CONFIG.concurrency, agw: 2 } },
+    { ...depsFor(files, [detector]), streamRetry: { maxAttempts: 1 } },
+  );
+  expect(result.coverage.agw).toEqual({ checked: 7, errors: 1, skipped: 0 });
+  expect(result.files.filter((file) => file.verdict === "error").map((file) => file.path)).toEqual([
+    "f3.ts",
+  ]);
+  expect(result.findings.map((finding) => finding.paths)).toEqual([["f6.ts"]]);
+  expect(batches.items()).toEqual([8]);
+  expect(peak.get()).toBe(2);
+});
