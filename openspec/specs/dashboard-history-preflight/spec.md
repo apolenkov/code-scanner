@@ -141,7 +141,8 @@ StreamOption[]}`.
   `X-Codescan-Request: 1` header
 - WHEN `GET /api/streams?check=1&fresh=1` is requested
 - THEN the answer is 403, with no probes and no AGW calls; with the header the answer is
-  the usual one.
+  the usual one. The guard reads the path with the router's own function, so this holds
+  for every path that reaches the route.
 
 ### Requirement: The state, reason, and checkedAt fields
 

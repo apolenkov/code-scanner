@@ -3,7 +3,12 @@ import type { DedupeGroup, GroupScan, ScanConfig } from "../scan-result/scan-typ
 import { compareStrings } from "../shared/compare.js";
 import type { DispatchScope } from "./scan-dispatch.js";
 import { emitIfFresh, runGroups } from "./scan-dispatch.js";
-import { mergeSelections, PI_STREAM_ID, type PiGroupSelection } from "./scan-two-phase-merge.js";
+import {
+  mergePiScan,
+  mergeSelections,
+  PI_STREAM_ID,
+  type PiGroupSelection,
+} from "./scan-two-phase-merge.js";
 
 const emptyGroupScan = (group: DedupeGroup): GroupScan => ({
   group,
@@ -58,39 +63,48 @@ const runFirstPhase = async (
 ): Promise<GroupScan[]> =>
   detectors.length === 0
     ? groups.map(emptyGroupScan)
-    : runGroups(groups, { ...scope, enabled: detectors });
+    : runGroups(groups, { ...scope, enabled: detectors }, (scan) => {
+        emitIfFresh(scan.group, scan, scope);
+      });
 
 const finishGroups = (
   firstPass: GroupScan[],
-  firstPhaseDetectors: readonly Detector[],
+  alreadyRecorded: ReadonlySet<string>,
   scope: DispatchScope,
 ): GroupScan[] => {
-  if (firstPhaseDetectors.length === 0) {
-    firstPass.forEach((scan) => {
-      scope.tracker.complete(scan);
-      emitIfFresh(scan.group, scan, scope);
-    });
-  }
+  firstPass.forEach((scan) => {
+    if (alreadyRecorded.has(scan.group.canonical.path)) return;
+    scope.tracker.complete(scan);
+    emitIfFresh(scan.group, scan, scope);
+  });
   if (scope.hasSinkFailed()) throw scope.sinkFailure.get();
   return firstPass;
 };
 
 const runPiPhase = async (
-  selected: readonly PiGroupSelection[],
+  {
+    selected,
+    firstPass,
+  }: { readonly selected: readonly PiGroupSelection[]; readonly firstPass: readonly GroupScan[] },
   piDetector: Detector,
   scope: DispatchScope,
-): Promise<GroupScan[]> =>
-  selected.length === 0 || scope.stop.check() !== undefined
-    ? []
-    : runGroups(
-        selected.map((selection) => selection.group),
-        {
-          ...scope,
-          config: withoutPiCap(scope.config),
-          enabled: [piDetector],
-        },
-        { persistCompleted: false },
-      );
+): Promise<GroupScan[]> => {
+  if (selected.length === 0 || scope.stop.check() !== undefined) return [];
+  const prior = new Map(firstPass.map((scan) => [scan.group.canonical.path, scan]));
+  const choices = new Map(selected.map((choice) => [choice.group.canonical.path, choice]));
+  return runGroups(
+    selected.map((selection) => selection.group),
+    { ...scope, config: withoutPiCap(scope.config), enabled: [piDetector] },
+    (scan) => {
+      const path = scan.group.canonical.path;
+      const first = prior.get(path);
+      const choice = choices.get(path);
+      if (first === undefined || choice === undefined)
+        throw new Error("Pi group has no first pass");
+      emitIfFresh(scan.group, mergePiScan(first, scan, choice), scope);
+    },
+  );
+};
 
 // A Pi-only first pass is a selection scaffold, not dispatched work.
 // Once stopped, retain groups admitted by the real Pi pass and read-phase
@@ -119,11 +133,12 @@ export const runTwoPhaseGroups = async (
   const firstPass = await runFirstPhase(groups, scope, firstPhaseDetectors);
   const piDetector = scope.enabled.find((detector) => detector.id === PI_STREAM_ID);
   if (piDetector === undefined) {
-    return finishGroups(firstPass, firstPhaseDetectors, scope);
+    if (firstPhaseDetectors.length === 0) return finishGroups(firstPass, new Set(), scope);
+    return firstPass;
   }
   const selections = selectPiGroups(firstPass, scope.config);
   const selected = selections.filter((selection) => selection.dispatch);
-  const piScans = await runPiPhase(selected, piDetector, scope);
+  const piScans = await runPiPhase({ selected, firstPass }, piDetector, scope);
   const processedFirstPass = completedFirstPass({
     firstPass,
     piScans,
@@ -131,6 +146,5 @@ export const runTwoPhaseGroups = async (
     scope,
   });
   const completed = mergeSelections(processedFirstPass, selections, piScans);
-  finishGroups(completed, [], scope);
-  return completed;
+  return finishGroups(completed, new Set(piScans.map((scan) => scan.group.canonical.path)), scope);
 };

@@ -6,7 +6,7 @@
 import { mkdir, realpath } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 
-import type { CacheStore, ScanOutcome } from "@codescan/core";
+import type { CacheStore } from "@codescan/core";
 import {
   createFileCacheStore,
   createNullCacheStore,
@@ -208,16 +208,8 @@ const openRunSession = async ({
 
 /** A completed full scan with endpoint pins is the insurance ADR 0023 asks
  * for: remember when it happened, never fail the run over the bookkeeping. */
-const recordFullScan = async (
-  resolved: ResolvedInput,
-  io: Io,
-  status: ScanOutcome["status"],
-): Promise<void> => {
-  if (
-    status !== "completed" ||
-    resolved.piPinSource !== "endpoint" ||
-    resolved.config.cacheEnabled
-  ) {
+const recordFullScan = async (resolved: ResolvedInput, io: Io): Promise<void> => {
+  if (resolved.piPinSource !== "endpoint" || resolved.config.cacheEnabled) {
     return;
   }
   await writeFullScanMark(fullScanDir(io.env), Date.now()).catch((error: unknown) => {
@@ -240,7 +232,11 @@ const executeSession = async (
   const { config } = resolved;
   // Pins taken from the endpoint: cache writes wait for the end-of-run probe.
   const pinned = pinnedCacheOf(resolved.piPinGuard, cacheFor(config, io));
-  const { outcome, suppressed = 0 } = await executeScan({
+  const {
+    outcome,
+    assessment,
+    suppressed = 0,
+  } = await executeScan({
     targetDir: session.plan.targetDir,
     config,
     built: session.plan.built,
@@ -255,12 +251,8 @@ const executeSession = async (
     ...(baseline === undefined ? {} : { baseline }),
   });
   await pinned?.settle(io);
-  await recordFullScan(resolved, io, outcome.status);
-  return exitCodeFor(config, outcome, {
-    baseline,
-    suppressed,
-    io,
-  });
+  if (assessment.kind === "completed") await recordFullScan(resolved, io);
+  return exitCodeFor(config, outcome, { assessment, baseline, suppressed, io });
 };
 
 /** Runs a fully-resolved scan; owns its resources for the call duration. */

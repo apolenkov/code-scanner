@@ -80,6 +80,7 @@ export interface BatchDetectorOptions {
   readonly id?: Detector["id"];
   readonly itemBytes?: number;
   readonly batchBytes?: number;
+  readonly maxMembers?: number;
   readonly provenance?: Detector["piReviewProvenance"];
   readonly batch?: (inputs: readonly DetectorInput[]) => Promise<readonly DetectorResult[]>;
 }
@@ -98,6 +99,7 @@ const probeDetector = (
   batching: {
     maxItemBytes: options.itemBytes ?? MAX_ITEM,
     maxBatchBytes: options.batchBytes ?? MAX_BATCH,
+    ...(options.maxMembers === undefined ? {} : { maxMembers: options.maxMembers }),
     scanBatch: async (inputs) => {
       beginBatch(
         cell,

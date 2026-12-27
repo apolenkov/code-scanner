@@ -53,7 +53,7 @@ const TargetInput = ({
   onChange,
   onBrowse,
 }: TargetInputProps) => (
-  <span className="flex gap-2">
+  <span className="flex flex-wrap gap-2">
     <input
       ref={setInput}
       id="target-directory"
@@ -61,7 +61,7 @@ const TargetInput = ({
       name="target-directory"
       aria-invalid={invalid || undefined}
       aria-describedby={invalid ? TARGET_ERROR_ID : undefined}
-      className={`${INPUT_CLASS} min-w-0 flex-1`}
+      className={`${INPUT_CLASS} min-w-0 flex-1 max-sm:basis-full`}
       autoComplete="off"
       spellCheck={false}
       list={recentTargets.length === 0 ? undefined : RECENT_TARGETS_ID}

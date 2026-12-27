@@ -31,7 +31,8 @@ const hasFreshOutcome = (
  * stream already persisted, no new key) has nothing to add and stays
  * silent. */
 export const emitIfFresh = (group: DedupeGroup, scan: GroupScan, scope: RetryScope): void => {
-  const piProvenance = scope.enabled.find((detector) => detector.id === "pi")?.piReviewProvenance;
+  const pi = scope.enabled.find((detector) => detector.id === "pi");
+  const piProvenance = pi?.piReviewProvenance;
   const piReusable = canReusePiResult(piProvenance);
   const resumeKeys = newResumeKeys({
     scan,
@@ -45,11 +46,14 @@ export const emitIfFresh = (group: DedupeGroup, scan: GroupScan, scope: RetrySco
     ),
   });
   if (!hasFreshOutcome(scan, piReusable, resumeKeys)) return;
+  // Mark pending Pi only in history, after filtering out fully resumed groups.
+  const pending = pi !== undefined && scan.piStatus === undefined && !scan.perStream.has("pi");
   scope.callSink(() =>
     scope.deps.onGroupCompleted?.({
+      ...(scope.runDeps.signal?.aborted === true ? { interrupted: true } : {}),
       sha256: group.canonical.sha256,
       paths: group.paths,
-      scan,
+      scan: pending ? { ...scan, perStream: new Map(scan.perStream).set("pi", "skipped") } : scan,
       resumeKeys,
     }),
   );
@@ -59,7 +63,7 @@ export const emitIfFresh = (group: DedupeGroup, scan: GroupScan, scope: RetrySco
 export interface GroupCommit {
   readonly piEligible: ReadonlySet<string>;
   readonly noteComplete: () => void;
-  readonly persist: boolean;
+  readonly persist: (scan: GroupScan) => void;
   readonly filesSem: Semaphore;
 }
 
@@ -74,9 +78,9 @@ interface FinishedGroupRequest extends CommitContext {
 }
 
 const commitFinishedGroup = (request: FinishedGroupRequest): GroupScan => {
-  const { group, scan, scope, commit } = request;
+  const { scan, scope, commit } = request;
   scope.tracker.complete(scan);
-  if (commit.persist) emitIfFresh(group, scan, scope);
+  commit.persist(scan);
   commit.noteComplete();
   return scan;
 };

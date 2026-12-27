@@ -501,3 +501,16 @@ describe("gate lanes guards", () => {
 
   it("accepts a skip acknowledgement and rejects a malformed one", testCase31);
 });
+
+it.each([{ pendingTool: 1 }, { activeRetry: "false" }])(
+  "rejects invalid retry metadata %j",
+  (extra) => {
+    const pi = { ...gates.pi, ...extra };
+    expect(() => asScanDetail({ ...makeScanDetail(), gates: { pi } })).toThrow();
+  },
+);
+
+it("rejects an unknown outcome kind", () => {
+  const outcome = { kind: "unknown", label: "Unknown", glyph: "?", headline: "Unknown" };
+  expect(() => asScanDetail({ ...makeScanDetail(), outcome })).toThrow();
+});

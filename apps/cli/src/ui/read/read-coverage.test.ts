@@ -1,4 +1,4 @@
-import type { GroupCompleted } from "@codescan/core";
+import { type GroupCompleted, settledCoverage } from "@codescan/core";
 import type { HistoryStore } from "@codescan/history";
 import { openHistory } from "@codescan/history";
 import { afterEach, beforeEach, expect, it } from "vitest";
@@ -97,5 +97,24 @@ it("counts an unreadable file as an error but a symlink as skipped", () => {
     checked: 0,
     skipped: 1,
     errors: 1,
+  });
+});
+
+it("counts waiting files in coverage and keeps settled progress at zero after a stop", () => {
+  const file = {
+    path: "a.ts",
+    sha256: "hash",
+    verdict: "skipped" as const,
+    skipReason: undefined,
+    errorCode: undefined,
+    streams: new Map([["oss", "skipped"]] as const),
+  };
+  const perStream = coverageFromFiles([file]);
+  expect(perStream.oss).toEqual({ checked: 0, skipped: 1, errors: 0 });
+  const gates = { oss: { state: "awaiting-finish", pendingFiles: 1, errors: 0 } } as const;
+  expect(settledCoverage({ perStream, gates }, 1).oss).toEqual({
+    checked: 0,
+    skipped: 0,
+    errors: 0,
   });
 });

@@ -10,6 +10,7 @@ import type { ApiHealth, DriftProbe, UiReadStore } from "../contract/dto.js";
 import { listUiDirectories } from "../fs/fs.js";
 import { dispatchQueueRoute } from "../queue/queue-routes.js";
 import { UiApiError } from "../requests/api.js";
+import { pathSegments } from "../requests/api-path.js";
 import type { RunManager } from "../run-manager/run-operations.js";
 import { sendUiJson } from "../session/security.js";
 import type { StreamChecker } from "../stream-check/stream-check.js";
@@ -17,7 +18,6 @@ import { listScans, scanDetail, streamOptions } from "./read-routes.js";
 import { dispatchScanSubRoute, dispatchStreamRoute, startScan } from "./write-routes.js";
 
 const HTTP_OK = 200;
-const MALFORMED_SEGMENT_MESSAGE = "malformed path segment";
 const METHOD_NOT_ALLOWED_CODE = "method-not-allowed";
 const METHOD_NOT_ALLOWED_MESSAGE = "method not allowed";
 const API_COLLECTION_SEGMENTS = 2;
@@ -50,22 +50,6 @@ export interface RouteExchange {
   readonly res: ServerResponse;
   readonly url: URL;
 }
-
-const decodeSegment = (segment: string): string => {
-  const decoded = ((): string => {
-    try {
-      return decodeURIComponent(segment);
-    } catch {
-      throw new UiApiError("invalid-request", MALFORMED_SEGMENT_MESSAGE);
-    }
-  })();
-  // The path was split before decoding, so an encoded separator would smuggle
-  // a slash (or a NUL) into a single segment.
-  if (/[/\\\0]/.test(decoded)) {
-    throw new UiApiError("invalid-request", MALFORMED_SEGMENT_MESSAGE);
-  }
-  return decoded;
-};
 
 export const requireScan = (ctx: UiRouteContext, scanId: string): ScanRecord => {
   const record = ctx.store.getScan(scanId);
@@ -101,10 +85,7 @@ const dispatchScansCollection = async ({ ctx, req, res, url }: RouteExchange): P
 };
 
 const apiSegments = (url: URL): readonly string[] => {
-  const segments = url.pathname
-    .split("/")
-    .filter((segment) => segment !== "")
-    .map(decodeSegment);
+  const segments = pathSegments(url);
   if (segments[0] !== "api") {
     throw new UiApiError("not-found", "not found");
   }

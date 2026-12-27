@@ -86,7 +86,8 @@ The decision and its limits are fixed in [ADR 0017](../adr/0017-gate-control.md)
 `GET /api/streams?check=1[&fresh=1]` — the same authorized route under the shared guard
 as all of `/api`, and with a required `X-Codescan-Request: 1` header: under `--no-auth`
 a simple cross-site GET carries no Origin, and without the header it would start the
-probes and an AGW call with the user's key. The response is `{options}` with live
+probes and an AGW call with the user's key. The guard and the router read the path
+with one function. The response is `{options}` with live
 `preflight`/`toolPreflight` verdicts (`state` ok/unavailable/unknown + one human
 sentence + `checkedAt`). Streams are checked in parallel under a shared ~20 s ceiling,
 at most one check in flight, the result is cached for 5 minutes in process memory, and

@@ -123,8 +123,8 @@ describe("resolveOssTools", () => {
 });
 
 describe("OSS detector cache version", () => {
-  it("changes after tracked-only Gitleaks behavior is corrected", () => {
-    expect(OSS_DETECTOR_VERSION).toBe("oss@0.5.1");
+  it("changes when Unicode domain matching changes", () => {
+    expect(OSS_DETECTOR_VERSION).toBe("oss@0.5.3");
   });
 });
 

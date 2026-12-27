@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 export * from "./pi-run/pi-run.js";
 
-import type { PiProviderConfig, PiThinkingLevel } from "@codescan/core";
+import { type PiProviderConfig, type PiThinkingLevel, validPiBaseUrl } from "@codescan/core";
 
 const PI_FIXED_ARGS = [
   "--mode",
@@ -70,7 +70,7 @@ const asJson = (value: unknown): Json =>
   typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Json) : {};
 
 /** The bundled profile files are templates (one provider, one model, the key
- * variable as `$API_KEY_ENV`); the configured provider id, model id and key
+ * variable as `$API_KEY_ENV`); the configured base URL, provider id, model id and key
  * variable are substituted here and nowhere else. Never throws on shape:
  * a template without the expected provider/model stays as it is. */
 const renderTemplateModels = (
@@ -85,11 +85,19 @@ const renderTemplateModels = (
   );
 };
 
+const checkedAddress = (provider: PiProviderConfig): string => {
+  if (!validPiBaseUrl(provider.baseUrl)) {
+    throw new Error("Set the Pi model address in pi.baseUrl in the trusted --config");
+  }
+  return provider.baseUrl;
+};
+
 export const renderPiProfile = (
   settings: unknown,
   models: unknown,
   provider: PiProviderConfig,
 ): { readonly settings: Json; readonly models: Json } => {
+  const baseUrl = checkedAddress(provider);
   const renderedSettings: Json = {
     ...asJson(settings),
     defaultProvider: provider.providerId,
@@ -106,6 +114,7 @@ export const renderPiProfile = (
         [provider.providerId]: {
           ...templateModels,
           name: provider.providerId,
+          baseUrl,
           apiKey: `$${provider.apiKeyEnv}`,
           models: renderTemplateModels(templateModels, provider),
         },

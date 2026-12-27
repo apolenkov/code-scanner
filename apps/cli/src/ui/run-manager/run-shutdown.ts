@@ -33,8 +33,8 @@ export const createShutdown =
     await waitForJobs(0);
     if (deps.jobs.size > 0) {
       throw new Error(
-        `ui shutdown timed out with ${String(deps.jobs.size)} scan(s) still running; ` +
-          "their leases may still be held",
+        `ui shutdown timed out with ${String(deps.jobs.size)} ${deps.jobs.size === 1 ? "scan" : "scans"} still running; ` +
+          "scan leases may still be held",
       );
     }
   };

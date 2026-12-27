@@ -74,9 +74,9 @@ Part of the [architecture](../architecture/architecture.md): a checklist for rev
   not the key, and reads no env. The key is not part of `ScanConfig`, the configuration
   hash, the request fingerprint, history, the report, `summary.json`, stdout/stderr or
   error texts; it is never passed to child processes (their environment is an
-  allowlist, and custom detectors' `headersEnv` cannot reference `CODESCAN_*` or
-  `CODE_SCANNER_*`). The key and the baseline file are checked before the central
-  history opens. A baseline with another key suppresses nothing.
+  allowlist, and custom detectors' `headersEnv` and `pi.apiKeyEnv` cannot reference
+  `CODESCAN_*` or `CODE_SCANNER_*`). The key and the baseline file are checked before
+  the central history opens. A baseline with another key suppresses nothing.
 - The directory and queue APIs pass the shared Host/Origin/token control; `ui` listens
   on `127.0.0.1` only.
 - The directory browser's trust root is the canonical `$HOME` from the injected

@@ -1,4 +1,4 @@
-import { HistoryOwnershipError } from "@codescan/history";
+import { streamKeyOf } from "@codescan/core";
 
 import type { CentralRun } from "../../central/history.js";
 import { createStateCell, type StateCell } from "../../state/state-cell.js";
@@ -15,7 +15,7 @@ import {
 import { launchAddedStream, type StreamLaunchOptions } from "./add-stream-launch.js";
 import type { UiAddStreamOperationOptions } from "./add-stream-prepare.js";
 import { prepareAddStream } from "./add-stream-prepare.js";
-import type { AddStreamMode } from "./add-stream-validate.js";
+import { type AddStreamMode, retrySelection } from "./add-stream-validate.js";
 import { createPendingBuilds, type PendingBuilds } from "./stream-input.js";
 import { completedResultsForAdd, completedResultsForRetry } from "./stream-retry.js";
 
@@ -27,38 +27,6 @@ const openAddJob = (dependencies: UiAddStreamOperationOptions, scanId: string) =
   job.setOwnerToken(central.owner);
   dependencies.jobs.set(scanId, job);
   return { job, central };
-};
-
-interface ClearSkippedInput {
-  readonly dependencies: UiAddStreamOperationOptions;
-  readonly prepared: PreparedAddStream;
-  readonly request: AddStreamRequest;
-  readonly central: CentralRun;
-}
-
-/** Clears the stream's skipped flag before its retry job opens — a
- * cleared flag with no job still recovers correctly (the next ordinary
- * resume picks the stream up with its stored tails). */
-const clearSkippedForRetry = ({
-  dependencies,
-  prepared,
-  request,
-  central,
-}: ClearSkippedInput): void => {
-  const skipped = prepared.scan.streamState?.skipped ?? [];
-  if (!skipped.includes(request.detectorId)) return;
-  try {
-    dependencies.options.store.setStreamSkipped(
-      prepared.scan.id,
-      skipped.filter((stream) => stream !== request.detectorId),
-      central.owner,
-    );
-  } catch (error) {
-    if (error instanceof HistoryOwnershipError) {
-      throwBusy();
-    }
-    throw error;
-  }
 };
 
 interface LaunchOptionsInput {
@@ -77,18 +45,24 @@ const launchOptionsFor = ({
   const { store } = dependencies.options;
   const { scan, runs, savedRequest } = prepared;
   const scanId = scan.id;
-  if (mode === "add") {
+  if (mode !== "retry") {
     const completedFor = completedResultsForAdd({ store, scanId, runs });
     return { tools: request.ossTools, completedFor, silent: false };
   }
+  const tools = request.detectorId === "oss" ? retrySelection(scan, runs, store) : undefined;
+  // Separate additions can leave both tools in error without ever
+  // creating a full OSS fingerprint. Only reuse an exact selection.
+  const key = streamKeyOf(request.detectorId, tools);
+  const original =
+    savedRequest.streams.includes(request.detectorId) &&
+    key === streamKeyOf(request.detectorId, ossToolsOf(savedRequest.ossTools));
+  const added = runs.some((run) => run.streamKey === key);
   const savedDetectors = savedRequest.detectors;
-  // A tail retry re-runs the saved tool subset — a different subset
-  // would key another stream and resume nothing.
-  return {
-    tools: ossToolsOf(savedRequest.ossTools),
-    completedFor: completedResultsForRetry({ store, scanId, scan, savedDetectors, runs }),
-    silent: true,
-  };
+  const completedFor =
+    original || added
+      ? completedResultsForRetry({ store, scanId, scan, savedDetectors, runs })
+      : completedResultsForAdd({ store, scanId, runs });
+  return { tools, completedFor, silent: true };
 };
 
 interface StreamJobRun {
@@ -116,9 +90,6 @@ const prepareAndLaunch = ({
   mode,
 }: PrepareAndLaunchInput): Promise<{ readonly jobId: number; readonly done: Promise<void> }> =>
   prepareAddStream({ dependencies, scanId, request, mode }).then((prepared) => {
-    if (mode === "retry") {
-      clearSkippedForRetry({ dependencies, prepared, request, central });
-    }
     return launchAddedStream({
       deps: dependencies,
       prepared,

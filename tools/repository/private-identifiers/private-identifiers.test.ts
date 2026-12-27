@@ -458,3 +458,29 @@ it("matches canonical equivalents and withholds paths whose offsets would change
     "private identifier #1 in <redacted>",
   ]);
 });
+
+it.each([
+  "sample'widget",
+  "sample@example.test",
+  "sample & widget",
+  "sample,widget",
+  "-_./",
+  "sample\nwidget",
+])("rejects an unmatchable list entry without disclosing it (case %#)", (entry) => {
+  withTemporaryDirectory((directory) => {
+    const path = writeList(directory, JSON.stringify(["first", entry]));
+    const message = expectHiddenFailure(() => readPrivateIdentifiers(path, true), entry);
+    expect(message).toContain("item 2");
+    expect(message).toContain("invalid format");
+    expect(message).not.toContain(path);
+  });
+});
+
+it("loads supported separators and matches the name in a tracked path", () => {
+  withTemporaryDirectory((directory) => {
+    const path = writeList(directory, JSON.stringify(["Sample-Unit_One.Two/Three Four"]));
+    const state = readPrivateIdentifiers(path, true);
+    if (state.status !== "ready") throw new Error("expected a ready list");
+    expect(findPrivateIdentifierPositions("sampleunitonetwothreefour", state.names)).toEqual([1]);
+  });
+});

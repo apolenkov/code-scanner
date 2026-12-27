@@ -7,14 +7,14 @@
 import { toolChipsFor } from "../../../model/files/tool-chips.js";
 
 const CHIP_BASE =
-  "inline-flex items-center gap-px rounded-[2px] border px-1 font-mono text-[10px] leading-4";
+  "inline-flex items-center gap-px max-w-full wrap-anywhere rounded-[2px] border px-1 font-mono text-xs leading-4";
 
 const CHIP_STATE_CLASSES: Readonly<Record<string, string>> = {
   checked: "border-rule text-ok",
   error: "border-sev-medium text-sev-medium",
   waiting: "border-rule text-run",
   skipped: "border-rule text-ink-2",
-  unselected: "border-rule text-ink-2 opacity-60",
+  unselected: "border-control border-dashed text-ink-2",
 };
 
 const chipClasses = (state: string): string =>
@@ -58,7 +58,7 @@ export const ToolChips = (props: ToolChipsProps): React.JSX.Element => (
   <span
     role="group"
     aria-label="tool states"
-    className="flex min-w-0 flex-wrap items-center gap-0.5 max-[479px]:order-last max-[479px]:col-[3/-1]"
+    className="flex min-w-0 flex-wrap items-center gap-0.5 max-[479px]:[.grid>&]:-ml-4 max-[479px]:order-last max-[479px]:col-[3/-1]"
   >
     {toolChipsFor({
       streams: props.streams,

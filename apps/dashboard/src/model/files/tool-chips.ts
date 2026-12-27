@@ -2,9 +2,9 @@ import { errorCodeMatchesStream, errorWordsFor } from "../errors/error-words.js"
 
 /** Per-file tool chips in fixed order: AGW · Pi · gitleaks · FIO.
  * Servers with `ApiFileRow.tools` give each oss tool its own state;
- * older rows fall back to the oss stream state with a "via oss" note. */
+ * a shared checked mark cannot identify the successful subtool. */
 
-type ToolChipState = "checked" | "error" | "waiting" | "skipped" | "unselected";
+type ToolChipState = "unknown" | "checked" | "error" | "waiting" | "skipped" | "unselected";
 
 type ChipTool = "agw" | "pi" | "gitleaks" | "fio";
 
@@ -54,6 +54,7 @@ const CHIP_TOOLS: readonly {
 ];
 
 const GLYPHS: Readonly<Record<ToolChipState, string>> = {
+  unknown: "?",
   checked: "✓",
   error: "!",
   waiting: "…",
@@ -62,6 +63,7 @@ const GLYPHS: Readonly<Record<ToolChipState, string>> = {
 };
 
 const WORDS: Readonly<Record<ToolChipState, string>> = {
+  unknown: "unknown",
   checked: "checked",
   error: "couldn't check",
   waiting: "waiting",
@@ -102,6 +104,8 @@ const errorTitle = ({ name, stream, errorCode, via }: ErrorTitleArgs): string =>
 const titleOf = ({ name, state, stream, errorCode, viaOss }: TitleArgs): string => {
   const via = viaOss ? " (via oss)" : "";
   switch (state) {
+    case "unknown":
+      return `${name} status unknown${via}`;
     case "checked":
       return `${name} checked this file${via}`;
     case "error":
@@ -145,8 +149,7 @@ const chipFromTools = (
   errorCode: string | undefined,
 ): ToolChip => {
   const raw = chip.subtool === undefined ? undefined : tools[chip.subtool];
-  const state =
-    raw === "checked" || raw === "error" || raw === "skipped" ? raw : ("unselected" as const);
+  const state = raw === "waiting" || raw === "unknown" ? raw : stateOf(raw, false);
   return chipOf(chip, state, { viaOss: false, errorCode });
 };
 
@@ -168,7 +171,8 @@ const chipFromStreams = (chip: ChipDef, args: StreamsArgs): ToolChip => {
     chip.subtool !== undefined && !isPicked
       ? ("unselected" as const)
       : stateOf(streams[stream], isPicked);
-  return chipOf(chip, state, { viaOss: chip.viaOss, errorCode });
+  const ambiguous = chip.viaOss && state === "checked" && ossTools?.length !== 1;
+  return chipOf(chip, ambiguous ? "unknown" : state, { viaOss: chip.viaOss, errorCode });
 };
 
 export interface ToolChipInput {

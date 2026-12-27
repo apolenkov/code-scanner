@@ -1,3 +1,5 @@
+import { activeCoverage, settledCoverage } from "@codescan/core";
+
 import type {
   ApiFileRow,
   ApiScanDetail,
@@ -32,6 +34,7 @@ export interface ToolLane {
 }
 
 export interface ToolsSummary {
+  readonly perStream: ApiScanDetail["coverage"];
   readonly lanes: readonly ToolLane[];
   readonly settled: number;
   readonly total: number;
@@ -101,6 +104,7 @@ const DONE_WITH_ERRORS = "done-with-errors" as const;
 const STOPPED_SHORT = "stopped-short" as const;
 
 const WORDS: Readonly<Record<LaneStatus, (errors: number) => string>> = {
+  skipped: () => "skipped",
   waiting: () => "waiting",
   running: () => "running",
   stalled: () => "stalled",
@@ -112,6 +116,7 @@ const WORDS: Readonly<Record<LaneStatus, (errors: number) => string>> = {
 };
 
 const GLYPHS: Readonly<Record<LaneStatus, string>> = {
+  skipped: "⊘",
   waiting: "…",
   running: "●",
   stalled: "●",
@@ -170,12 +175,14 @@ const buildLane = ({ input, stream, total, stalled }: BuildLaneArgs): ToolLane =
   const counts = coverageOf(input, stream);
   const settled = settledForStream(coverage, total);
   const isStalled = stalled.has(stream) && hasPendingWork(input.gates?.[stream], settled, total);
+  const gate = input.gates?.[stream];
   const status = laneStatusOf({
     ...counts,
     settled,
     total,
     stalled: isStalled,
     terminal: input.status !== "running",
+    gate,
   });
   const last = input.streamActivity?.[stream];
   const idle = idleOf({ last, sinceAt: input.sinceAt, now: input.now, stalled: isStalled });
@@ -201,8 +208,9 @@ const isProblemLane = (lane: ToolLane): boolean =>
   lane.status === DONE_WITH_ERRORS;
 
 /** Lanes plus the overall settled counters for the Tools panel. */
-export const summarizeTools = (input: ToolsInput): ToolsSummary => {
-  const total = laneTotal(input);
+export const summarizeTools = (source: ToolsInput): ToolsSummary => {
+  const total = laneTotal(source);
+  const input = { ...source, perStream: settledCoverage(source, total) };
   const names = orderGateStreams(input.perStream, input.selected);
   const stalled = new Set(
     stalledStreams({
@@ -217,7 +225,8 @@ export const summarizeTools = (input: ToolsInput): ToolsSummary => {
   const byStream = new Map(lanes.map((lane) => [lane.stream, lane]));
   return {
     lanes,
-    settled: settledOverall(input.perStream, total),
+    perStream: input.perStream,
+    settled: settledOverall(activeCoverage(input.perStream, input.gates), total),
     total,
     checkedByAll: input.checkedByAll,
     hasStalledOrFailed: lanes.some(isProblemLane),

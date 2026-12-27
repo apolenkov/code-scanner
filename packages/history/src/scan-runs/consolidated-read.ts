@@ -50,7 +50,7 @@ const prepareFindingViews = (db: DatabaseSync) => ({
 const prepareRowViews = (db: DatabaseSync) => ({
   filesWithFindings: db.prepare(
     `SELECT fl.path, fl.sha256, fl.verdict, fl.skip_reason, fl.error_code,
-       fl.streams_json, fl.pi_status, fl.pi_reason, fl.pi_selection_reason, (
+       fl.streams_json, fl.oss_states_json, fl.pi_status, fl.pi_reason, fl.pi_selection_reason, (
          SELECT json_group_array(f.finding_id)
          FROM findings AS f, json_each(f.paths_json) AS p
          WHERE f.scan_id = fl.scan_id AND p.value = fl.path

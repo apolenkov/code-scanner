@@ -6,6 +6,8 @@ import { findPrivateIdentifierPositions, redactPrivateIdentifiers } from "./iden
 
 it.each([
   ["acme", "acmeый", "<redacted>ый"],
+  ["acme", "ACMEый", "<redacted>ый"],
+  ["acme", "docs(acmeый)", "docs(<redacted>ый)"],
   ["acme", "серверacme", "сервер<redacted>"],
   ["acme", "серверacme-corp", "сервер<redacted>-corp"],
   ["acme-corp", "на acmecorpе", "на <redacted>е"],
@@ -58,3 +60,9 @@ it.each(["acmeology", "preacme", "preacmeый", "серверacmeology", "acро
     expect(redactPrivateIdentifiers(word, ["acme"])).toBe(word);
   },
 );
+
+it("finds and redacts both names separated by a single non-Latin letter", () => {
+  const identifiers = ["acme", "corp"];
+  expect(findPrivateIdentifierPositions("acmeйcorp", identifiers)).toEqual([1, 2]);
+  expect(redactPrivateIdentifiers("acmeйcorp", identifiers)).toBe("<redacted>й<redacted>");
+});

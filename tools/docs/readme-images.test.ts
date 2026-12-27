@@ -159,3 +159,14 @@ describe.each(READMES)("$file overview", ({ file, quickStart }) => {
     expect(duration).toBeLessThanOrEqual(MAX_DURATION_MS);
   });
 });
+
+it("keeps the phone overview square and under 150 KB", async () => {
+  const bytes = await readFile(new URL(OVERVIEW, ROOT));
+  const widthOffset = 6;
+  const heightOffset = 8;
+  const side = 720;
+  const maxBytes = 150_000;
+  expect(bytes.readUInt16LE(widthOffset)).toBe(side);
+  expect(bytes.readUInt16LE(heightOffset)).toBe(side);
+  expect(bytes.length).toBeLessThan(maxBytes);
+});

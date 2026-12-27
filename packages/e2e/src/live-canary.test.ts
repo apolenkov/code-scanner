@@ -4,7 +4,7 @@
 // skipped unless LIVE=1 and the stream's credentials are exported; never runs
 // in CI or the default `pnpm test` lane.
 //
-//   LIVE=1 AGW_API_KEY=… AGW_USER_ID=… LIVE_PI_PROVIDER_ID=… LIVE_PI_API_KEY_ENV=… LIVE_PI_MODEL_ID=… \
+//   LIVE=1 AGW_API_KEY=… AGW_USER_ID=… LIVE_PI_BASE_URL=… LIVE_PI_PROVIDER_ID=… LIVE_PI_API_KEY_ENV=… LIVE_PI_MODEL_ID=… \
 //     pnpm --filter @codescan/e2e test:live
 //
 // The canary text is synthetic (no real secrets, no real employee names —
@@ -21,8 +21,9 @@ const LIVE = process.env.LIVE === "1";
 const AGW_KEY = process.env.AGW_API_KEY;
 const AGW_BASE_URL = process.env.AGW_BASE_URL;
 const AGW_USER = process.env.AGW_USER_ID;
-// Live pi provider: LIVE_PI_PROVIDER_ID, LIVE_PI_API_KEY_ENV (the name of the
+// Live pi provider: LIVE_PI_BASE_URL, LIVE_PI_PROVIDER_ID, LIVE_PI_API_KEY_ENV (the name of the
 // variable that holds the key) and LIVE_PI_MODEL_ID — no defaults.
+const PI_BASE_URL = process.env.LIVE_PI_BASE_URL ?? "";
 const PI_PROVIDER_ID = process.env.LIVE_PI_PROVIDER_ID;
 const PI_API_KEY_ENV = process.env.LIVE_PI_API_KEY_ENV;
 const PI_MODEL_ID = process.env.LIVE_PI_MODEL_ID;
@@ -100,6 +101,7 @@ const agwDenseScan = async (): Promise<void> => {
 const piCanaryScan = async (): Promise<void> => {
   const detector = createPiDetector({
     provider: {
+      baseUrl: PI_BASE_URL,
       providerId: PI_PROVIDER_ID ?? "",
       apiKeyEnv: PI_API_KEY_ENV ?? "",
       modelId: PI_MODEL_ID ?? "",

@@ -10,18 +10,10 @@ afterEach(() => {
 });
 
 describe("onOutputError", () => {
-  it("ends quietly with 0 when the reader closes the pipe", () => {
-    const exit = vi.fn();
-    onOutputError(errno("EPIPE"), exit);
-    expect(exit).toHaveBeenCalledExactlyOnceWith(0);
-  });
-
-  it("rethrows other stream errors", () => {
-    const exit = vi.fn();
-    expect(() => {
-      onOutputError(errno("EIO"), exit);
-    }).toThrow("EIO");
-    expect(exit).not.toHaveBeenCalled();
+  it.each(["EPIPE", "EIO", "ENOSPC"])("records %s as an output failure", (code) => {
+    const record = vi.fn();
+    onOutputError(errno(code), record);
+    expect(record).toHaveBeenCalledExactlyOnceWith(2);
   });
 
   it.each(["EPIPE", "EIO"])(

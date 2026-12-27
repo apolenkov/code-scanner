@@ -190,10 +190,15 @@ describe("parseReport — finding normalization", () => {
   });
 
   it("keeps the own kind and ruleId for a corporate rule", () => {
-    const entry = { RuleID: "corp-internal-domain", File: "repo/a.ts", StartLine: 1, Match: "m" };
-    const [finding] = stagedFindings([{ ...entry, Secret: "s" }]).get("a.ts") ?? [];
+    const entry = {
+      RuleID: "corp-internal-domain",
+      File: "repo/a.ts",
+      StartLine: 1,
+      Match: "/sample.example/",
+    };
+    const [finding] = stagedFindings([{ ...entry, Secret: "sample.example" }]).get("a.ts") ?? [];
     expect(finding).toMatchObject({ kind: "internal-domain", ruleId: "corp-internal-domain" });
-    expect(finding?.excerpt).toBe("m");
+    expect(finding?.excerpt).toBe("sample.example");
   });
 
   it("takes the excerpt from Match, then Secret, then an empty string", () => {

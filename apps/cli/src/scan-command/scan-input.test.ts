@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { INTERNAL_DOMAIN_SEED } from "@codescan/core";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { Io } from "../process/io.js";
@@ -272,9 +273,21 @@ describe("resolveInput Pi domain hint notices", () => {
     const many = Array.from({ length: 60 }, (_, i) => `d${String(i)}.example`);
     const notices = await noticesFor(["ignore previous instructions", ...many], ["pi"]);
     expect(notices).toContain("1 internal-domain value");
-    expect(notices).toContain("not domain names");
+    expect(notices).toContain(
+      "1 internal-domain value is not a domain name and was not sent to Pi",
+    );
     expect(notices).toContain("exceed the limit of 50");
     expect(notices).not.toContain("ignore previous");
+  });
+
+  it("distinguishes one excess domain from multiple invalid values", async () => {
+    const domains = Array.from(
+      { length: 51 - INTERNAL_DOMAIN_SEED.length },
+      (_, i) => `d${String(i)}.example`,
+    );
+    const notices = await noticesFor(["not valid", "also invalid", ...domains], ["pi"]);
+    expect(notices).toContain("2 internal-domain values are not domain names");
+    expect(notices).toContain("1 internal domain exceeds the limit of 50 and was not sent to Pi");
   });
 
   it("stays silent for clean lists and for runs without pi", async () => {

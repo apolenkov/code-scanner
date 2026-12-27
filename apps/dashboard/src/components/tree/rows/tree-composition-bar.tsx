@@ -13,7 +13,7 @@ const compositionLabel = (node: FileTreeNode): string => {
     { count: node.bySeverity.medium, label: "medium" },
     { count: node.bySeverity.low, label: "low" },
     { count: node.clean, label: "clean" },
-    { count: node.errors, label: "errors" },
+    { count: node.errors, label: node.errors === 1 ? "error" : "errors" },
     { count: node.skipped, label: "skipped" },
   ].filter((part) => part.count > 0);
   return parts.length > 0
@@ -46,7 +46,7 @@ export const CompositionBar = ({ node }: { readonly node: FileTreeNode }): React
     <span
       role="img"
       aria-label={compositionLabel(node)}
-      className="flex h-1.5 w-14 overflow-hidden rounded-full"
+      className="flex h-1.5 w-[56px] overflow-hidden rounded-full"
     >
       {segments.map((segment) =>
         segment.count > 0 ? (

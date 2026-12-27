@@ -177,7 +177,7 @@ const buildPi = (input: DetectorsInput): Detector => {
   const provider = input.piProvider;
   if (provider === undefined) {
     throw new Error(
-      'stream "pi" needs the "pi" section (providerId, apiKeyEnv, modelId) in the trusted --config',
+      'stream "pi" needs the "pi" section (providerId, apiKeyEnv, modelId, baseUrl) in the trusted --config',
     );
   }
   const detector = createPiDetector(piDetectorOptions(input, provider));

@@ -90,6 +90,8 @@ export interface ScanProgress {
  * already persisted, no new resumeKey) has nothing to add and emits
  * nothing; a group never dispatched after a stop emits nothing either. */
 export interface GroupCompleted {
+  /** A stop interrupted dispatch. Its skips do not resolve earlier errors. */
+  readonly interrupted?: boolean;
   /** Content hash of the dedupe group ("" for path-only pseudo-groups). */
   readonly sha256: string;
   readonly paths: readonly string[];
@@ -255,6 +257,8 @@ export interface PiReportData {
 }
 
 export interface ScanOutcome {
+  /** Paths skipped by any stream, including paths flagged by another. */
+  readonly skippedFiles?: number;
   /** Fused findings of the groups completed in this run. */
   readonly findings: readonly Finding[];
   /** Verdicts of completed groups + read-phase skipped files; groups

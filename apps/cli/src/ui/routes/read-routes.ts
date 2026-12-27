@@ -10,11 +10,10 @@ import {
   buildScanDetail,
   filterApiFiles,
   filterApiFindings,
-  scanInterrupted,
-  selectedOssTools,
   toApiFileRow,
   toApiScanSummary,
 } from "../read/read.js";
+import { coveredFiles } from "../read/read-tools.js";
 import {
   parseFilesQuery,
   parseFindingsQuery,
@@ -43,11 +42,8 @@ export const listScans = (ctx: UiRouteContext, res: ServerResponse, url: URL): v
   const page = ctx.store.listScans(parseScanListQuery(url));
   sendJson(res, HTTP_OK, {
     scans: page.items.map((record) => {
-      const card = ctx.store.scanCard(record);
-      return toApiScanSummary(record, card.counts, {
-        interrupted: scanInterrupted(ctx.store, record),
-        coverage: card.coverage,
-      });
+      const card = ctx.store.scanCard(record, ctx.runManager);
+      return { ...toApiScanSummary(record, card.counts, card), outcome: card.outcome };
     }),
     total: page.total,
   });
@@ -76,13 +72,11 @@ export const scanFiles = (
 ): void => {
   const { ctx, res, url } = exchange;
   const query = parseFilesQuery(url);
-  requireScan(ctx, scanId);
-  const filtered = filterApiFiles(ctx.store.consolidatedFiles(scanId), query);
+  const record = requireScan(ctx, scanId);
+  const rows = coveredFiles(ctx.store, record, ctx.store.scanRuns(scanId));
+  const filtered = filterApiFiles(rows, query);
   const page = filtered.slice(query.offset, query.offset + query.limit);
-  const tools = selectedOssTools(ctx.store, scanId);
-  const items = page.map((row) =>
-    tools === undefined ? toApiFileRow(row) : toApiFileRow(row, tools),
-  );
+  const items = page.map((row) => toApiFileRow(row));
   sendJson(res, HTTP_OK, {
     items,
     total: filtered.length,

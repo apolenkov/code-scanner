@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,12 +7,14 @@ import { join } from "node:path";
 import { openHistory } from "@codescan/history";
 
 import type { BuiltDetectors, DetectorsInput } from "../../../detectors/wire-detectors.js";
+import { TEST_PI_PROVIDER } from "../../../pi/provider.fixture.js";
 import {
   createMutableArray,
   createMutableSet,
   type MutableArray,
   type MutableSet,
 } from "../../../state/mutable-collections.js";
+import { forEachSequential } from "../../../test-utils/scan/async-fixture.js";
 import { setField } from "../../../test-utils/scan/mutable-fixture.js";
 import { createUiHttpClient } from "../../../test-utils/ui/ui-http.fixture.js";
 import { uiReadStoreFrom } from "../../read/read.js";
@@ -32,23 +34,39 @@ const httpClient = createUiHttpClient(TOKEN);
 export const AUTH_HEADERS = httpClient.authHeaders;
 export const { get, post } = httpClient;
 
-export const roots = createMutableArray<string>();
+const roots = createMutableArray<string>();
 
-export const stores = createMutableArray<ReturnType<typeof openHistory>>();
+const stores = createMutableArray<ReturnType<typeof openHistory>>();
 
-export const managers = createMutableArray<ReturnType<typeof createUiRunManager>>();
+const managers = createMutableArray<ReturnType<typeof createUiRunManager>>();
 
-export const handles = createMutableArray<Awaited<ReturnType<typeof createUiServer>>>();
+const handles = createMutableArray<Awaited<ReturnType<typeof createUiServer>>>();
+
+export const closeHarness = async (): Promise<void> => {
+  await forEachSequential(handles.splice(0), async (handle) => {
+    await handle.close();
+  });
+  await forEachSequential(managers.splice(0), async (manager) => {
+    await manager.shutdown().catch(() => undefined);
+  });
+  stores.splice(0).forEach((store) => {
+    store.close();
+  });
+  roots.splice(0).forEach((root) => {
+    rmSync(root, { recursive: true, force: true });
+  });
+};
 
 const git = (cwd: string, args: readonly string[]): void => {
   execFileSync(GIT_COMMAND, [...args], { cwd, stdio: "ignore" });
 };
 
-const makeRepo = async (root: string): Promise<string> => {
+const makeRepo = async (root: string, extra: readonly string[] = []): Promise<string> => {
   const repo = join(root, "repo");
   await mkdir(repo, { recursive: true });
   await writeFile(join(repo, "a.ts"), "export const a = 1;\n");
   await writeFile(join(repo, "b.ts"), "export const b = 2;\n");
+  for (const path of extra) await writeFile(join(repo, path), `// ${path}\n`);
   git(repo, ["init", "--quiet"]);
   git(repo, ["config", "user.email", "test@example.invalid"]);
   git(repo, ["config", "user.name", "Test"]);
@@ -113,12 +131,20 @@ const aborted = (signal: AbortSignal): Promise<void> =>
       );
   });
 
+interface BuildHooks {
+  readonly extraPaths?: readonly string[];
+  readonly version?: string;
+  readonly close?: () => Promise<void>;
+}
 const stubBuilders =
-  (controls: Readonly<Record<string, StubControl>>): ((input: DetectorsInput) => BuiltDetectors) =>
+  (
+    controls: Readonly<Record<string, StubControl>>,
+    hooks: BuildHooks,
+  ): ((input: DetectorsInput) => BuiltDetectors) =>
   (input) => ({
     detectors: input.streams.map((id) => ({
       id,
-      version: `${id}@test-v1`,
+      version: hooks.version ?? `${id}@test-v1`,
       scan: (call: { item: { path: string }; signal: AbortSignal }) => {
         const control = controls[id];
         control?.calls.push(call.item.path);
@@ -136,7 +162,7 @@ const stubBuilders =
         return Promise.resolve(okResult);
       },
     })),
-    close: () => Promise.resolve(),
+    close: hooks.close ?? (() => Promise.resolve()),
   });
 
 const preflightDeps = {
@@ -149,11 +175,12 @@ const env = (over: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => ({
   AGW_BASE_URL: "https://agw.example.invalid/v1",
   AGW_API_KEY: "sentinel-agw-key",
   AGW_USER_ID: "sentinel-agw-user",
-  LLM_API_KEY: "sentinel-pi-key",
+  TEST_PI_API_KEY: "sentinel-pi-key",
   ...over,
 });
 
 export interface Harness {
+  readonly dbPath: string;
   readonly repo: string;
   readonly store: ReturnType<typeof openHistory>;
   readonly manager: ReturnType<typeof createUiRunManager>;
@@ -182,23 +209,27 @@ const startUiServer = async (
 export const harness = async (
   controls: Readonly<Record<string, StubControl>>,
   managerEnv: NodeJS.ProcessEnv = {},
+  hooks: BuildHooks = {},
 ): Promise<Harness> => {
   const root = mkdtempSync(join(tmpdir(), "code-scanner-gates-"));
   roots.push(root);
-  const repo = await makeRepo(root);
+  const repo = await makeRepo(root, hooks.extraPaths);
   const dbPath = join(root, "history.db");
   const store = openHistory(dbPath);
   stores.push(store);
+  const configPath = join(root, "operator.json");
+  await writeFile(configPath, JSON.stringify({ pi: TEST_PI_PROVIDER }));
   const manager = createUiRunManager({
+    inputDeps: { configPath },
     store,
     historyPath: dbPath,
     env: { ...env(), ...managerEnv },
     preflightDeps,
-    buildDetectors: stubBuilders(controls),
+    buildDetectors: stubBuilders(controls, hooks),
   });
   managers.push(manager);
   const port = await startUiServer(root, manager, store);
-  return { repo, store, manager, port };
+  return { repo, store, manager, port, dbPath };
 };
 
 export const waitFor = async (what: string, check: () => boolean): Promise<void> => {

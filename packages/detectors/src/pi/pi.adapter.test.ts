@@ -271,9 +271,12 @@ const renderTest = (): void => {
     const before = readFileSync(join(piProfileDir(), "models.json"), "utf8");
     const rendered = await loadPiProfile(piProfileDir(), {
       providerId: "other",
+      baseUrl: "http://127.0.0.1:8080/v1",
       apiKeyEnv: "OTHER_KEY",
       modelId: "vendor/other-2",
     });
+    expect(JSON.stringify(rendered)).toContain("http://127.0.0.1:8080/v1");
+    expect(JSON.stringify(rendered)).not.toContain("llm.example.com");
     expect(JSON.stringify(rendered)).toContain("$OTHER_KEY");
     expect(JSON.stringify(rendered)).not.toContain("TEST_PI_API_KEY");
     expect(readFileSync(join(piProfileDir(), "models.json"), "utf8")).toBe(before);

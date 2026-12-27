@@ -14,6 +14,9 @@
   of its `.gitignore`.
 - An explicit `latest` or `unknown` route fingerprint no longer counts as pinned,
   so Pi results of such a run are not reused.
+- The dashboard started with `--no-auth` requires the request marker for every
+  path that reaches the live stream check.
+- `pi.apiKeyEnv` no longer accepts the scanner's own `CODESCAN_*` variables.
 
 ## 0.4.0 — 2026-12-10
 

@@ -357,3 +357,19 @@ describe("recordGroup", () => {
   recheckCoreTests();
   recheckEdgeTests();
 });
+
+it("retains a legacy OSS error when the first retry is interrupted", () => {
+  const store = openStore(dbPathIn(tempDir()));
+  store.openScan(scanInput({ streams: ["oss"] }));
+  store.recordGroup(
+    "scan-1",
+    completedGroup({ perStream: [["oss", "error"]], errorCode: "oss-boom", resumeKeys: [] }),
+  );
+  const before = store.files("scan-1");
+  expect(before[0]?.ossStates).toBeUndefined();
+  const runId = store.openStreamRun("scan-1", "oss", "oss@1", "cfg-1");
+  const group = completedGroup({ perStream: [["oss", "skipped"]], resumeKeys: [] });
+  store.recordGroup("scan-1", { ...group, interrupted: true }, { runId });
+  store.finishScanRun(runId, { status: "stopped-manual" });
+  expect(store.files("scan-1")).toEqual(before);
+});

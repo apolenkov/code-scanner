@@ -52,6 +52,9 @@ const prepareManifestStatements = (db: DatabaseSync) => ({
     `UPDATE scan_manifest SET sha256 = ?
      WHERE scan_id = ? AND path = ? AND sha256 IS NULL`,
   ),
+  size: db.prepare(
+    "SELECT (SELECT COUNT(*) FROM scan_manifest WHERE scan_id=s.id) AS size FROM scans s WHERE id=? AND manifest_complete=1",
+  ),
   readManifestEntry: db.prepare(
     `SELECT s.manifest_complete, m.path, m.mode, m.sha256
      FROM scans AS s
@@ -157,10 +160,17 @@ const readManifestEntry = (
   return entryFromRow(row) ?? null;
 };
 
+const manifestSize = (ctx: ManifestCtx, scanId: string) => {
+  const row = ctx.stmts.size.get(scanId);
+  return row === undefined ? undefined : Number(row.size);
+};
 export const createManifestStore = (
   db: DatabaseSync,
   lock: RunLock,
-): Pick<HistoryStore, "recordManifest" | "recordManifestHashes" | "manifest" | "manifestEntry"> => {
+): Pick<
+  HistoryStore,
+  "recordManifest" | "recordManifestHashes" | "manifest" | "manifestSize" | "manifestEntry"
+> => {
   const ctx: ManifestCtx = {
     db,
     stmts: prepareManifestStatements(db),
@@ -177,6 +187,7 @@ export const createManifestStore = (
         fencedRecordManifestHashes(ctx, { scanId, hashes, owner });
       });
     },
+    manifestSize: (scanId) => manifestSize(ctx, scanId),
     manifest: (scanId, limit) => readManifestEntries(ctx, scanId, limit),
     manifestEntry: (scanId, path) => readManifestEntry(ctx, scanId, path),
   };

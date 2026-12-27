@@ -23,7 +23,7 @@ const testCase2 = (): void => {
   pane();
   fireEvent.click(screen.getByRole("button", { name: "Collapse all" }));
   expect(items()).toHaveLength(2);
-  expect(screen.getByText("0 of 1 folders open")).toBeDefined();
+  expect(screen.getByText("0 of 1 folder open")).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "Expand problems" }));
   expect(named("bad.ts")).toBeDefined();
 };
@@ -233,6 +233,7 @@ const testCase19 = (): void => {
   const folder = named("src");
   expect(within(folder).getByLabelText("1 high")).toBeDefined();
   expect(within(folder).getByLabelText("1 error")).toBeDefined();
+  expect(within(folder).getByRole("img", { name: "1 high, 1 error" })).toBeDefined();
 };
 
 const testCase20 = (): void => {

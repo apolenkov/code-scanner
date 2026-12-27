@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import type { DashboardApi } from "../../api/contract/dashboard-api.js";
 import { CopyPath } from "../../components/copy-path/copy-path.js";
 import { QueueSection, useQueue } from "../../components/queue/queue-section.js";
-import { StatusBadge } from "../../components/scan-summary/badges.js";
+import { HistoryBadge } from "../../components/scan-summary/history-badge.js";
 import { PagingError } from "../../components/scan-summary/paging-error.js";
 import type { NavMode } from "../../hooks/common/use-url-state.js";
 import { useScanPages } from "../../hooks/scan-detail/use-scan-pages.js";
@@ -36,7 +36,7 @@ const Sparkline = ({ values }: { readonly values: readonly number[] }) => {
       width={SPARK_WIDTH}
       height={SPARK_HEIGHT}
       role="img"
-      aria-label={`findings over the last ${String(values.length)} scans: ${values.join(", ")}`}
+      aria-label={`findings over the last ${pluralize(values.length, "scan")}: ${values.join(", ")}`}
       className="text-ink-2"
     >
       <polyline points={points} fill="none" stroke="currentColor" strokeWidth={1.5} />
@@ -61,7 +61,7 @@ const ACTION_BUTTON =
   "min-h-8 rounded-[2px] border border-control px-2 py-1 text-xs text-ink hover:bg-bg";
 
 const CardActions = ({ group, busy, setUrl }: CardActionsProps) => (
-  <div className="mt-2 flex gap-2">
+  <div className="mt-2 flex flex-wrap gap-2">
     <button
       type="button"
       onClick={() => {
@@ -96,7 +96,7 @@ const ProjectSummary = ({ group, queued }: Pick<ProjectCardProps, "group" | "que
     <>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h2 className="text-sm text-ink">{group.repoName}</h2>
-        <StatusBadge status={group.latest.status} />
+        <HistoryBadge scan={group.latest} />
         {queued && <span className="text-xs text-ink-2">queued</span>}
         <span className="font-mono text-xs text-ink-2">
           {formatDayTime(group.latest.startedAt)} ·{" "}
@@ -171,7 +171,7 @@ const ProjectsHeader = ({
   readonly projects: number;
 }) => (
   <div className="flex flex-wrap items-baseline gap-x-4 border-b border-rule pb-2">
-    <h1 className="text-[15px] text-ink">Projects</h1>
+    <h1 className="text-base text-ink">Projects</h1>
     {total > 0 && (
       <span className="font-mono text-xs text-ink-2">{pluralize(projects, "project")}</span>
     )}

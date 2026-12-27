@@ -30,8 +30,7 @@ Completed (`✓`, every chosen stream has `errors = 0` and settled equals total)
 
 While the scan is `running`, show the sentence "N of M settled" instead of a percent. Skips
 (`⊘`) do not spoil the outcome. Old scans with empty coverage MUST get just "Completed", with
-no claims about tools. The history list (`ApiScanSummary`) carries no coverage — its badge MUST
-stay a raw status until the server sends an outcome.
+no claims about tools. Lists MUST use coverage when present and raw status otherwise.
 
 #### Scenario: A failed AGW does not paint the scan green
 
@@ -123,3 +122,14 @@ after later progress.
 - WHEN a tool moves to stalled or failed
 - THEN the live area announces the new state at once; later ordinary progress
   without a state change waits for the 10 s throttle.
+
+### Requirement: Recover from a failed job refresh
+
+The dashboard SHALL keep the last active job visible and retry a failed
+background read. A failure on the first read SHALL remain visible.
+
+#### Scenario: The server recovers
+
+- GIVEN a job is active
+- WHEN a poll fails and the next succeeds
+- THEN the page shows the updated job and continues polling until it finishes.

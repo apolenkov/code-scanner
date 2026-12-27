@@ -22,5 +22,5 @@ const noNodeBuiltins: Plugin = {
 // must NOT be inlined into a single HTML file.
 export default defineConfig({
   plugins: [noNodeBuiltins, react(), tailwindcss()],
-  resolve: { conditions: ["source"] },
+  resolve: { conditions: ["browser", "source"] },
 });

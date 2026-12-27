@@ -4,7 +4,7 @@ import { mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { PiReportData } from "@codescan/core";
+import { type PiReportData, resolveRunOutcome } from "@codescan/core";
 import { afterEach, onTestFinished, vi } from "vitest";
 
 import type { buildSummary } from "../render/summary.js";
@@ -61,6 +61,7 @@ export const makeSummary = (pi: PiReportData = PI_DISABLED): ReturnType<typeof b
   target: "/repo",
   generatedAt: "2026-09-22T00:00:00Z",
   exitReason: "completed",
+  outcome: resolveRunOutcome({ status: "completed", coverage: emptyCoverage(), totalFiles: 0 }),
   reveal: false,
   excerptMode: "masked",
   configHash: "cfg",

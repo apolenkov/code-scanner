@@ -4,9 +4,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 
 import { createHistorySchema, HISTORY_SCHEMA_VERSION } from "./history-schema.js";
 
-/** The schema of a new database. Stored databases carry exactly this shape
- * under the same version, so a change here needs a new version and a
- * migration. */
+/** The v12 schema includes optional tool marks that earlier readers ignore. */
 const EXPECTED = {
   files: {
     columns: [
@@ -20,6 +18,7 @@ const EXPECTED = {
       "pi_status TEXT",
       "pi_reason TEXT",
       "pi_selection_reason TEXT",
+      "oss_states_json TEXT",
     ],
     foreignKeys: ["scan_id -> scans.id"],
     indexes: [
@@ -284,9 +283,8 @@ const expectedShapeTest = (): void => {
     expect(versionOf(db)).toBe(HISTORY_SCHEMA_VERSION);
     expect(HISTORY_SCHEMA_VERSION).toBe(12);
     expect(
-      db.prepare("SELECT COUNT(*) AS n FROM sqlite_schema WHERE type IN ('view', 'trigger')").get()
-        ?.n,
-    ).toBe(0);
+      db.prepare("SELECT type, name FROM sqlite_schema WHERE type IN ('view', 'trigger')").all(),
+    ).toEqual([{ type: "trigger", name: "clear_oss_states" }]);
   });
 };
 

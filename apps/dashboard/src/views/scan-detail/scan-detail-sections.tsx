@@ -9,6 +9,7 @@ import { CatalogView } from "../../components/catalog/catalog-view.js";
 import { GateLanes } from "../../components/gate-lanes/gate-lanes.js";
 import { ModalFrame } from "../../components/modal/modal-frame.js";
 import { RunningPanel } from "../../components/running-panel/running-panel.js";
+import { FileTotals } from "../../components/scan-summary/scan-facts.js";
 import { ScanHeader } from "../../components/scan-summary/scan-header.js";
 import type { CatalogData, CatalogFiles } from "../../hooks/catalog/use-catalog-resource.js";
 import type { NavMode } from "../../hooks/common/use-url-state.js";
@@ -145,8 +146,18 @@ interface LiveSectionProps {
   readonly announcement?: string;
 }
 
+// During preflight the new job owns the stream but has no run row yet.
+const subscriptionKey = (scan: ApiScanDetail) => {
+  const last = scan.runs.at(-1);
+  return scan.activeJob !== null && last?.status !== "running"
+    ? `after-${String(last?.runId)}`
+    : last?.runId;
+};
+
 const LiveRunning = ({ scan, api, detail, openStream, announcement = "" }: LiveSectionProps) => (
+  // Each chained job owns a fresh progress subscription, terminal flag and ETA.
   <RunningPanel
+    key={detail.pendingJobId ?? subscriptionKey(scan)}
     scan={scan}
     api={api}
     stopRequest={detail.stopRequest}
@@ -166,6 +177,7 @@ const SettledGates = ({ scan, api, detail, announcement = "" }: LiveSectionProps
   // controls — and clipboard feedback still needs its announcement
   // region, which stays mounted (empty is fine).
   <>
+    <FileTotals rows={detail.catalogResource.data?.fileRows} total={scan.counts.files} />
     {scan.gates !== undefined && (
       <GateLanes
         scanId={scan.id}

@@ -62,6 +62,19 @@ test("detects both changes to owner execute permission without a byte change", (
   expect(compareTrackedContents(root, [entry("tool", EXECUTABLE)])).toEqual(["tool"]);
 });
 
+test("without file modes still detects changed bytes and a replaced file type", () => {
+  const root = fixture();
+  const file = join(root, "tool");
+  const options = { fileMode: false };
+  writeFileSync(file, BODY);
+  chmodSync(file, MODE_EXEC);
+  symlinkSync("tool", join(root, "link"));
+  expect(compareTrackedContents(root, [entry("tool")], options)).toEqual([]);
+  expect(compareTrackedContents(root, [entry("link")], options)).toEqual(["link"]);
+  writeFileSync(file, "edit");
+  expect(compareTrackedContents(root, [entry("tool")], options)).toEqual(["tool"]);
+});
+
 test("compares link text, never the bytes at the target or a substituted file", () => {
   const root = fixture();
   writeFileSync(join(root, BODY), "different");

@@ -2,12 +2,34 @@
 // the store lock/run state is the shared truth — polled so a second ui still
 // sees progress. Local jobs (run-manager.ts) get precise progress instead.
 
-import type { HistoryStore, ScanRecord } from "@codescan/history";
+import type { HistoryFileRow, HistoryStore, ScanRecord } from "@codescan/history";
 
 import { createStateCell } from "../../state/state-cell.js";
 import type { ProgressDto, UiProgressEvent } from "../contract/dto.js";
 import { gatesForScan } from "../gates/gates.js";
-import { checkedByAllFromFiles } from "../read/read-coverage.js";
+import { checkedByAllFromFiles, coverageFromFiles } from "../read/read-coverage.js";
+import { coveredFiles } from "../read/read-tools.js";
+
+// The ledger may have advanced since the last persisted progress tick.
+export const reconcileProgress = (
+  data: ProgressDto,
+  files: readonly HistoryFileRow[],
+): ProgressDto => {
+  const saved = coverageFromFiles(files);
+  const perStream = Object.fromEntries(
+    Object.entries(data.perStream).map(([name, counts]) => {
+      const recovered = Math.min(
+        counts.skipped,
+        Math.max(0, (saved[name]?.checked ?? 0) - counts.checked),
+      );
+      return [
+        name,
+        { ...counts, checked: counts.checked + recovered, skipped: counts.skipped - recovered },
+      ];
+    }),
+  );
+  return { ...data, perStream };
+};
 
 const EMPTY_COVERAGE = {} as const;
 
@@ -93,11 +115,12 @@ export const historyProgress = (
     return undefined;
   }
   const progress = scanProgressDto(scan, now());
-  const files = store.consolidatedFiles(scanId);
+  const runs = store.scanRuns(scanId);
+  const files = coveredFiles(store, scan, runs);
   return {
-    ...progress,
-    checkedByAll: checkedByAllFromFiles(files, scan.streams, progress.perStream),
-    gates: gatesForScan({ store, manager: undefined, record: scan, preloaded: { files } }),
+    ...reconcileProgress(progress, files),
+    checkedByAll: checkedByAllFromFiles(files, { streams: scan.streams, runs }, progress.perStream),
+    gates: gatesForScan({ store, manager: undefined, record: scan, preloaded: { files, runs } }),
   };
 };
 

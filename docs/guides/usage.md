@@ -16,15 +16,20 @@
 - Env: `AGW_BASE_URL`, `AGW_API_KEY`, `AGW_USER_ID` (`agw` stream), and for the `pi`
   stream the `pi` section of a trusted `--config` plus the key variable named by
   `pi.apiKeyEnv` (see below). There is no AGW address in the code: `AGW_BASE_URL`
-  sets it (https; http is allowed only on loopback). The `pi` model address lives in
-  `packages/detectors/pi-profile/models.json` and stays a placeholder in the copy;
-  the provider, model and key variable come from the configuration into the profile
-  template on every run.
+  sets it (https; http is allowed only on loopback).
 - The default stream set is `oss`: it works without network and keys. External
   streams are enabled explicitly; without their configuration the preflight ends the
   run with an error and names the missing variable.
 
-### The `pi` section and tool variables
+### Set the Pi model address
+
+Set `pi.baseUrl` in a trusted JSON file outside the scanned repository and
+pass its path with `--config`. Use the HTTPS API root supplied by your model
+operator, including any version prefix. Omit `/chat/completions`, credentials,
+query parameters and fragments. Only choose a service you trust with the key
+and file contents. HTTP is allowed only on loopback (`127.0.0.1` or `[::1]`).
+The example assumes a local service on port 8080. Replace the address and
+model settings with yours. There is no need to edit the bundled profile.
 
 The `pi` stream starts only with a full `pi` section in the trusted `--config`; there
 are no defaults, and the preflight names the missing fields. The names below are an
@@ -32,7 +37,9 @@ example, not a requirement:
 
 ```json
 {
+  "schemaVersion": 1,
   "pi": {
+    "baseUrl": "http://127.0.0.1:8080/v1",
     "providerId": "my-provider",
     "apiKeyEnv": "MY_PI_API_KEY",
     "modelId": "vendor/model-1"
@@ -42,9 +49,9 @@ example, not a requirement:
 
 `apiKeyEnv` is the name of the environment variable holding the key:
 `[A-Z][A-Z0-9_]*`, not an operator variable (`PATH`, `HOME`, `NODE_*` and the like)
-and not another stream's key (`AGW_*`, `CODE_SCANNER_*`, your detectors'
-`headersEnv`). The provider and model are part of the verdict's provenance and the
-request fingerprint. To choose Pi in the dashboard, run
+and not another stream's key or the scanner's own variable (`AGW_*`, `CODESCAN_*`,
+`CODE_SCANNER_*`, your detectors' `headersEnv`). The provider and model are part of
+the verdict's provenance and the request fingerprint. To choose Pi in the dashboard, run
 `code-scanner ui --config <path>`. When resuming or adding a stream, pass the dashboard
 the same configuration the scan was created with. The operator picks the path on the
 command line. The dashboard keeps Pi's batch mode even when the file says
@@ -53,10 +60,10 @@ command line. The dashboard keeps Pi's batch mode even when the file says
 Developer tools take the same set from their own environment; everything in them is
 synthetic data:
 
-| Variables                                                                       | Where set             | For                                                                                                   |
-| ------------------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------- |
-| `DEMO_CONFIG_PATH`                                                              | environment or `.env` | `pnpm demo`: path to a trusted config with a `pi` section; the key is the variable in its `apiKeyEnv` |
-| `LIVE_PI_PROVIDER_ID`, `LIVE_PI_API_KEY_ENV`, `LIVE_PI_MODEL_ID` (and `LIVE=1`) | environment           | live Pi measurement (`recall:live`, `live-canary`): paid per token, not in CI                         |
+| Variables                                                                                           | Where set             | For                                                                                                   |
+| --------------------------------------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------- |
+| `DEMO_CONFIG_PATH`                                                                                  | environment or `.env` | `pnpm demo`: path to a trusted config with a `pi` section; the key is the variable in its `apiKeyEnv` |
+| `LIVE_PI_PROVIDER_ID`, `LIVE_PI_API_KEY_ENV`, `LIVE_PI_BASE_URL`, `LIVE_PI_MODEL_ID` (and `LIVE=1`) | environment           | live Pi measurement (`recall:live`, `live-canary`): paid per token, not in CI                         |
 
 ## Running from a clone
 
@@ -120,6 +127,10 @@ additional stream and export the report. Export from the dashboard by default cr
 `code-scanner-report-<id>` next to the target repository and shows the exact path in
 the interface.
 
+Read the coverage warning in the report header before interpreting zero findings.
+The check mark requires a nonempty set of clean files and complete checks.
+If any files failed or were skipped, open **Files** to see why.
+
 A database with another schema version (the central `~/.code-scanner/history.db` or
 `findings.db` from the `--out` directory) is rejected and left unchanged. Move it
 together with the `-wal` and `-shm` files if they exist.
@@ -147,13 +158,15 @@ Exit codes: `0`: the run reached the end with no findings and no check errors; `
 there are findings (`--no-fail` turns this off; baseline findings do not count); `3`:
 no findings affect the code, but at least one file could not be checked (or was skipped
 with `--fail-on-skip`); `2`: a startup, configuration or environment error (including
-a bad argument, a missing `--config` file and a failed preflight); `130` — Ctrl+C
+a bad argument, a missing `--config` file, a failed preflight or a write failure on stdout or stderr); `130` — Ctrl+C
 (SIGINT) that stopped `scan`, or a repeated signal to `scan` or `ui` while they are
 shutting down (both delete their temporary directories before exiting); `143` — SIGTERM
 (`kill`, `timeout`, job cancellation) that stopped `scan`; `129` — SIGHUP (closed
 terminal or ssh session) that stopped `scan`: a repository that was not fully scanned
 never gives code `0`. For background work you need `setsid` or `tmux`: `nohup` does not
 protect (Node resets SIG_IGN for SIGHUP).
+
+If the output pipe closes during a scan, the scanner finishes the report and releases the history lock before returning code `2`. A stop signal takes precedence.
 
 A check error: a file could not be read (no permission, I/O error) or a detector
 returned no answer. It also covers an archive containing archives nested deeper
@@ -191,7 +204,7 @@ Flags of `scan`:
 - `--out <dir>` — the report directory;
 - `--streams <list>` — comma-separated streams: `agw`, `pi`, `oss` or the
   `customDetectors` identifiers;
-- `--domains-file <path>` — extra internal domains (the `pi` stream receives them
+- `--domains-file <path>` — extra internal domains, including Unicode names (the `pi` stream receives them
   too, up to 50; values that are not domain-shaped are dropped, and `scan` warns with
   the count);
 - `--names-file <path>` — the person-name list (surname, given name,

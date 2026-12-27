@@ -73,9 +73,14 @@ earlier are not signed; installation is in `ONBOARDING.md`.
 - commit-msg — commitlint (`commitlint.config.ts`): Conventional Commits (plus
   `merge:` and `Merge branch …`), a scope from the list, a title up to 100
   characters;
-- pre-push — `pnpm check:push`, and nothing else. A normal branch checks secrets and
-  commitlint for the new commits `origin/main..HEAD`, the types of the touched packages
-  and of the packages that depend on them (`typecheck:changed`), the linter over the
+- pre-push — `pnpm check:push`, and nothing else. Pushes scan `origin/main..HEAD`
+  (all of `HEAD` if `origin/main` is missing) because commits in `origin/main` are
+  already published and only `pnpm check:full` rescans the entire history.
+  Git applies local settings inside `.git` that can hide findings, so the check
+  cannot guarantee coverage in their presence. The branch checks also cover
+  commitlint for `origin/main..HEAD`, the types of the touched packages
+  and of the packages that depend on them (`typecheck:changed`), `typecheck:tools` and `layers`
+  when a package is touched, the linter over the
   files
   the branch changed (both ESLint passes), the tests of the touched packages and their
   dependents, and the whole `tools/repository` folder (`stop-list`, `internal-ids`,
@@ -97,17 +102,19 @@ path outside the packages' `src/**` that is neither a document nor an image
 image that a test reads, or that lies in a test data folder (`fixtures`, `testdata`,
 snapshots, the `examples/demo-repo` and `examples/demo-fixes` corpora), is not a
 document: outside the packages' `src/**` it gives the full set, inside it selects its
-package. The push set is the full set's steps without mutation. `typecheck`, `lint`,
+package. The push set is the full set with the push commit range and without mutation. `typecheck`, `lint`,
 `test:ci` and `docs:diagrams` run one at a time, the other steps in parallel. The
-whole-repository static checks (`standards:verify`, `ls-lint`, `format`, `spell`,
-`copies`, `layers`, `unused`, the whole `typecheck` and `lint`) are steps of this set
+other whole-repository static checks (`standards:verify`, `ls-lint`, `format`, `spell`,
+`copies`, `unused`, the whole `typecheck` and `lint`) are steps of this set
 and not of the hook itself. The full set of checks stays one separate command,
 `pnpm check:full`, and it stays required before a merge. Before a push or manual push/full check, the actual tracked file contents and
 index must match the checked `HEAD` commit. The checker refuses assume-unchanged
 or skip-worktree flags and untracked non-ignored files instead of checking another
 copy. Without `origin/main`, commitlint checks the
 last commit. The commit being pushed must match `HEAD` (tags are dereferenced); a
-deletion-only push runs no checks. There are no skips via `CI` or agent
+deletion-only push or an empty hook input runs no checks. Linked worktrees are
+supported. The checker compares the ordinary index and original Git objects,
+ignoring local replacement refs. There are no skips via `CI` or agent
 variables.
 
 The hooks install into the shared git directory and work in every working tree
@@ -119,7 +126,10 @@ The test `tools/repository/stop-list.test.ts` compares tracked files against a n
 list. The path comes from `CODESCAN_PRIVATE_IDENTIFIERS` (spaces and a symbolic link
 are allowed), otherwise `~/.config/code-scanner/private-identifiers.json`; a file
 inside the repository is forbidden. The format is a JSON array of non-empty strings
-with no extra fields. A broken list, an empty or unreadable file fails the test;
+with no extra fields. Use letters, digits and combining marks. The supported
+separators are spaces, hyphens, underscores, dots and slashes. Each entry must
+match its own text. An unsupported entry stops the check and the error identifies
+the item by number only. A broken list, an empty or unreadable file fails the test;
 with an explicit path, a missing file also fails it without printing content in the
 message. Without the variable and the file, the test reports a skip in one line;
 `CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS=1` requires the file. The hooks pass the path

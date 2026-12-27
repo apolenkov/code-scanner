@@ -1,97 +1,16 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { DashboardApi } from "../../api/contract/dashboard-api.js";
-import type { QueueSnapshot } from "../../api/types.js";
+import {
+  created,
+  FakeSource,
+  lastSource,
+  progress,
+  queueApi,
+  renderChip,
+  snapshot,
+} from "./slot-chip.fixture.js";
 import { SlotChip } from "./slot-chip.js";
-
-const snapshot: QueueSnapshot = {
-  items: [
-    {
-      ticketId: "t1",
-      targetDir: "/home/op/a",
-      repoName: "a",
-      position: 1,
-      enqueuedAt: 7,
-    },
-    {
-      ticketId: "t2",
-      targetDir: "/home/op/b",
-      repoName: "b",
-      position: 2,
-      enqueuedAt: 8,
-    },
-  ],
-  active: { scanId: "s1", targetDir: "/home/op/w", repoName: "sample-app" },
-};
-
-type Listener = (event: { readonly data: string }) => void;
-
-interface FakeSourceInstance {
-  readonly url: string;
-  readonly addEventListener: (type: string, listener: Listener) => void;
-  readonly close: () => void;
-  readonly emit: (type: string, data: unknown) => void;
-}
-
-const created = vi.fn<(source: FakeSourceInstance) => void>();
-
-const FakeSource = function fakeSourceCtor(url: string): FakeSourceInstance {
-  const listeners = vi.fn<(type: string, listener: Listener) => void>();
-  const source: FakeSourceInstance = {
-    url,
-    addEventListener: (type, listener) => {
-      listeners(type, listener);
-    },
-    close: vi.fn(),
-    emit: (type, data) => {
-      listeners.mock.calls
-        .filter(([kind]) => kind === type)
-        .forEach(([, listener]) => {
-          listener({ data: JSON.stringify(data) });
-        });
-    },
-  };
-  created(source);
-  return source;
-};
-
-const lastSource = (): FakeSourceInstance => {
-  const source = created.mock.calls.at(-1)?.[0];
-  if (source === undefined) {
-    throw new TypeError("expected the progress stream");
-  }
-  return source;
-};
-
-const progress = {
-  done: 43,
-  total: 100,
-  perStream: {},
-  phase: { name: "scan" },
-  at: 7,
-};
-
-const renderChip = (api: DashboardApi) => {
-  const openScan = vi.fn<(scanId: string) => void>();
-  render(
-    <SlotChip
-      api={api}
-      openScan={(scanId: string) => () => {
-        openScan(scanId);
-      }}
-    />,
-  );
-  return { openScan };
-};
-
-const queueApi = (queueSnapshot: QueueSnapshot | null) => {
-  const queue = vi
-    .fn<DashboardApi["queue"]>()
-    .mockResolvedValue(queueSnapshot ?? { items: [], active: null });
-  return { queue, api: { queue } as unknown as DashboardApi };
-};
-
 const testCase1 = async (): Promise<void> => {
   vi.stubGlobal("EventSource", FakeSource);
   const { api } = queueApi(snapshot);
@@ -107,6 +26,7 @@ const testCase1 = async (): Promise<void> => {
   source.emit("progress", progress);
   expect(await screen.findByText(/43%/)).toBeDefined();
   expect(link.textContent).toBe("● sample-app 43% · 2 queued");
+  expect(link.getAttribute("aria-label")).toBe("Running: sample-app 43% · 2 queued");
 };
 
 const testCase2 = async (): Promise<void> => {
@@ -127,6 +47,7 @@ const testCase3 = async (): Promise<void> => {
   const { api } = queueApi(snapshot);
   renderChip(api);
   const link = await screen.findByRole("link");
+  expect(link.getAttribute("aria-label")).toBe("Running: sample-app · 2 queued");
   const details = within(link).getByText(/2 queued/);
   expect(details.className).toContain("hidden");
   expect(details.className).toContain("sm:inline");

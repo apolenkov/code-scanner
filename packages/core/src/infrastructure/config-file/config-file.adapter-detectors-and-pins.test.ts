@@ -237,6 +237,28 @@ describe("parseConfigFile — pi deployment pins (part 4)", () => {
   });
 });
 
+describe("Pi model address", () => {
+  it("accepts a trusted loopback model URL and rejects unsafe or placeholder addresses", () => {
+    const baseUrl = "http://127.0.0.1:8080/v1";
+    expect(parseConfigFile(JSON.stringify({ pi: { baseUrl } }), CONFIG_NAME).piProvider).toEqual({
+      baseUrl,
+    });
+    [
+      "https://llm.example.com/v1",
+      "http://localhost/v1",
+      "https://user@host/v1",
+      "https://host/v1?key=x",
+      "https://host/v1#fragment",
+      "file:///tmp",
+      "",
+    ].forEach((address) => {
+      expect(parseErrorOf(JSON.stringify({ pi: { baseUrl: address } }))).toMatchObject({
+        key: "pi.baseUrl",
+      });
+    });
+  });
+});
+
 describe("parseConfigFile — pi deployment pins (part 5)", () => {
   it("rejects unsafe provider and model ids", () => {
     [

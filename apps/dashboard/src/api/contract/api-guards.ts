@@ -1,4 +1,4 @@
-import type { FindingSpan, ScanUsage } from "@codescan/core";
+import type { FindingSpan, RunOutcomeKind, ScanUsage } from "@codescan/core";
 import type { ViewerFinding } from "@codescan/viewer";
 
 import {
@@ -55,11 +55,34 @@ const isCoverageMap = (value: unknown): value is Readonly<Record<string, StreamC
       isNumber(coverage.errors),
   );
 
+const outcomeKinds: ReadonlySet<string> = new Set<RunOutcomeKind>([
+  "waiting",
+  "unverified",
+  "running",
+  "stopped",
+  "skipped",
+  "nothing-checked",
+  "failed",
+  "completed",
+  "completed-with-errors",
+]);
+const isOutcome = (v: unknown): boolean =>
+  isRecord(v) &&
+  isString(v.kind) &&
+  outcomeKinds.has(v.kind) &&
+  isString(v.label) &&
+  isString(v.headline) &&
+  (v.progress === undefined ||
+    (isRecord(v.progress) && isNumber(v.progress.done) && isNumber(v.progress.total))) &&
+  isString(v.glyph) &&
+  opt(v.waiting, isBoolean) &&
+  opt(v.reason, isString);
 const isScanSummary = (v: unknown): v is ApiScanSummary =>
   isRecord(v) &&
   isString(v.id) &&
   isString(v.targetDir) &&
   isString(v.repoName) &&
+  (v.outcome === undefined || isOutcome(v.outcome)) &&
   opt(v.head, isString) &&
   isNumber(v.startedAt) &&
   opt(v.finishedAt, isNumber) &&
@@ -100,6 +123,7 @@ const isScanRequest = (v: unknown): v is ScanRequest =>
 
 export const isProgress = (v: unknown): v is ProgressDto =>
   isRecord(v) &&
+  (v.outcome === undefined || isOutcome(v.outcome)) &&
   [v.done, v.total].every(isNumber) &&
   isCoverageMap(v.perStream) &&
   (v.streamActivity === undefined ||

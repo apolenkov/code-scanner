@@ -10,7 +10,12 @@ import { runTwoPhaseGroups } from "../scan-dispatch/scan-two-phase.js";
 import { streamLimit } from "../scan-group/scan-pipeline.js";
 import { readEntries, withPiSkip } from "../scan-group/scan-read.js";
 import { createProgressTracker } from "../scan-progress/scan-progress.js";
-import { buildVerdicts, sumCoverage, sumUsage } from "../scan-result/scan-aggregation.js";
+import {
+  buildVerdicts,
+  skippedFileCount,
+  sumCoverage,
+  sumUsage,
+} from "../scan-result/scan-aggregation.js";
 import type {
   DedupeGroup,
   GroupScan,
@@ -235,6 +240,7 @@ const assembleOutcome = (
     findings: fused,
     files: buildVerdicts(scans, readSkipped, fused),
     coverage: sumCoverage(scans, scope.config.streams, skipped),
+    skippedFiles: skippedFileCount(scans, scope.config.streams, skipped),
     diagnostics: scans.flatMap((s) => s.diagnostics),
     usage: sumUsage(scans),
     ...piData,

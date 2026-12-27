@@ -1,11 +1,12 @@
 // Root component of the portable report viewer.
+import { resolveRunOutcome } from "@codescan/core";
 import { useMemo, useState } from "react";
 
 import { FilesPane } from "../files/files-pane.js";
 import { findingCountLabel } from "../findings/finding/finding-labels.js";
 import { FindingsPane } from "../findings/panes.js";
 import type { ViewerFile } from "../model/model.js";
-import { loadReport } from "../model/model.js";
+import { checkedVerdict, loadReport } from "../model/model.js";
 import { readHash, useHashState } from "./hash-state.js";
 
 type Tab = "findings" | "files";
@@ -46,9 +47,48 @@ interface SummaryLineProps {
   readonly report: ReturnType<typeof loadReport>;
 }
 
-const SummaryLine = ({
-  report: { files, findings, summary },
-}: SummaryLineProps): React.JSX.Element => {
+// File coverage is independent of the run headline.
+const coverageNotice = ({ files, summary, piCoverage }: SummaryLineProps["report"]) => {
+  const checked = files.filter(checkedVerdict).length;
+  if (checked === 0)
+    return files.some((file) => file.verdict === "skipped")
+      ? "No files fully checked"
+      : "No files checked";
+  if (checked < files.length)
+    return `${String(checked)} of ${String(files.length)} files fully checked`;
+  const gap = files.some((file) => file.piStatus === "technical-skip" || file.piStatus === "error");
+  const errors = (piCoverage?.errors ?? 0) + (piCoverage?.technicalSkipped ?? 0) + Number(gap);
+  const coverage = summary?.coverage ?? {};
+  const verdict = resolveRunOutcome({
+    status: "completed",
+    totalFiles: files.length,
+    coverage: { ...coverage, files: { checked, errors, skipped: 0 } },
+  });
+  return verdict.kind === "completed" ? "" : "Incomplete coverage";
+};
+
+const ReportStatus = ({ report, flagged }: SummaryLineProps & { readonly flagged: number }) => {
+  const { summary, findings } = report;
+  const outcome = summary?.outcome;
+  const words = outcome?.headline.replace(/^\S+ /u, "");
+  const notice =
+    flagged > 0 && outcome?.waiting === true ? "Incomplete coverage" : coverageNotice(report);
+  const clean =
+    (outcome === undefined || outcome.kind === "completed") &&
+    notice === "" &&
+    flagged === 0 &&
+    findings.length === 0;
+  return (
+    <>
+      <span className={clean ? "text-ok" : "text-sev-high"}>{clean ? "✓" : "▲"}</span>{" "}
+      {words !== undefined && <span>{words} · </span>}
+      {notice !== "" && `${notice} · `}
+    </>
+  );
+};
+
+const SummaryLine = ({ report }: SummaryLineProps): React.JSX.Element => {
+  const { files, findings, summary } = report;
   const flagged = files.filter((f) => f.verdict === "flagged").length;
   const headline = flaggedHeadline(files, flagged);
   return (
@@ -56,9 +96,7 @@ const SummaryLine = ({
       <p className="font-mono text-xs text-zinc-400">code-scanner report</p>
       <h1 className="text-xl font-semibold text-zinc-100">{repoNameOf(summary?.target)}</h1>
       <p className="mt-1 text-base text-zinc-100">
-        <span className={flagged === 0 ? "text-ok" : "text-sev-high"}>
-          {flagged === 0 ? "✓" : "▲"}
-        </span>{" "}
+        <ReportStatus report={report} flagged={flagged} />
         {headline} · {findingCountLabel(findings.length)}
       </p>
       <p className="mt-1 font-mono text-xs text-zinc-400">
@@ -107,7 +145,7 @@ const TabBar = ({ tab, onTab }: { readonly tab: Tab; readonly onTab: (tab: Tab) 
   <div
     role="tablist"
     aria-label="Report sections"
-    className="flex gap-1 border-b border-zinc-800 px-4 py-2"
+    className="flex flex-wrap gap-2 border-b border-zinc-800 px-4 py-2"
   >
     {TABS.map((item, index) => (
       <button

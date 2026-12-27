@@ -54,7 +54,7 @@ const CardSummary = ({ finding }: { readonly finding: ViewerFinding }) => (
     className="flex cursor-pointer flex-wrap items-center gap-x-2 gap-y-1"
   >
     <SeverityBadge severity={finding.severity} />
-    <span className="text-xs font-medium text-ink">{findingKindLabel(finding.kind)}</span>
+    <span className="text-sm font-medium text-ink">{findingKindLabel(finding.kind)}</span>
     <span className="font-mono text-xs text-ink-2">{lineLabel(finding)}</span>
     <span className="rounded-full border border-rule px-1.5 py-px text-xs text-ink-2">
       {finding.confidence} confidence
@@ -81,7 +81,7 @@ const CopyPathLineButton = ({
   <button
     type="button"
     onClick={() => void copyPathLine(finding, selectedPath, onCopied)}
-    className="mt-1 min-h-6 rounded-[2px] border border-control px-2 py-0.5 font-mono text-xs text-ink hover:bg-surface"
+    className="mt-2 min-h-6 rounded-[2px] border border-control px-2 py-0.5 font-mono text-xs text-ink hover:bg-surface"
   >
     Copy path:line
   </button>
@@ -175,7 +175,7 @@ const CardContent = ({ finding, selectedPath, context, open, onCopied }: CardCon
   return (
     <>
       <CardSummary finding={finding} />
-      <p className="mt-1 text-[13px] text-ink">{explained.why}</p>
+      <p className="mt-1 text-sm text-ink">{explained.why}</p>
       {context !== undefined && lineOf(finding) !== undefined ? (
         <CardContext finding={finding} selectedPath={selectedPath} context={context} open={open} />
       ) : (

@@ -14,7 +14,7 @@ import { MoreRow } from "./tree-more-row.js";
 const INDENT_PX = 16;
 
 const ROW_GRID_CLASSES =
-  "grid cursor-pointer grid-cols-[16px_16px_minmax(0,1fr)_auto_auto_56px] items-center max-[479px]:grid-cols-[16px_16px_minmax(0,1fr)_auto_56px] gap-x-1 rounded-[2px] py-0.5 font-mono text-xs tabular-nums focus-visible:outline-2 focus-visible:outline-accent";
+  "grid cursor-pointer grid-cols-[16px_16px_minmax(0,1fr)_auto_auto_56px] items-center max-sm:grid-cols-[44px_1em_minmax(0,1fr)_auto_auto_56px] max-[479px]:grid-cols-[44px_1em_minmax(0,1fr)_auto_56px] max-sm:min-h-[44px] max-sm:py-1 gap-x-1 rounded-[2px] py-0.5 font-mono text-xs tabular-nums focus-visible:outline-2 focus-visible:outline-accent";
 
 const ROW_SELECTED_CLASSES = "bg-code-hit outline-2 outline-accent";
 
@@ -39,7 +39,7 @@ const badge = (glyph: Glyph, count: number, noun: string) =>
   ) : null;
 
 const Badges = ({ node }: { readonly node: FileTreeNode }) => (
-  <span className="flex items-center gap-1 font-mono text-[11px]">
+  <span className="flex flex-wrap items-center gap-1 max-[479px]:col-[3/5] font-mono text-xs">
     {badge(TREE_GLYPHS.high, node.bySeverity.high, "high")}
     {badge(TREE_GLYPHS.medium, node.bySeverity.medium, "medium")}
     {badge(TREE_GLYPHS.low, node.bySeverity.low, "low")}
@@ -90,7 +90,9 @@ const RowName = ({
   readonly scanning: boolean;
   readonly planned: number | undefined;
 }) => (
-  <span className={`truncate ${node.worst === "clean" ? "text-ink-2" : "text-ink"}`}>
+  <span
+    className={`sm:truncate max-sm:wrap-anywhere max-[479px]:col-[3/-1] ${node.worst === "clean" ? "text-ink-2" : "text-ink"}`}
+  >
     <HighlightedName name={node.name} query={query} />
     {!node.isFile && <FolderProgress node={node} planned={planned} scanning={scanning} />}
   </span>

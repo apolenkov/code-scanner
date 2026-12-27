@@ -171,13 +171,16 @@ const piKeyIssues = (input: PreflightInput, deps: PreflightDeps): readonly strin
     : [];
 };
 
+const piConfigHint = (missing: readonly string[]): string =>
+  missing.includes("baseUrl")
+    ? "The model address is not set. Set pi.baseUrl in the trusted --config"
+    : 'Supply the full "pi" section in the trusted --config';
+
 const piCheck = async (input: PreflightInput, deps: PreflightDeps): Promise<readonly string[]> => {
   const missing = missingPiProviderFields(input.piProvider);
   if (input.piProviderDeferred !== true && missing.length > 0) {
-    // Nothing runs and nothing is probed until the configuration is whole.
-    return [
-      `preflight: stream "pi" needs the "pi" section of the trusted --config with providerId, apiKeyEnv and modelId — missing: ${missing.join(", ")}`,
-    ];
+    const hint = piConfigHint(missing);
+    return [`preflight: stream "pi" — ${hint} — missing: ${missing.join(", ")}`];
   }
   const probe = await deps.exec("pi", ["--version"]);
   const probeIssues = probe.ok

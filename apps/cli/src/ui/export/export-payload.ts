@@ -4,6 +4,7 @@ import type {
   DetectorId,
   FileVerdict,
   Finding,
+  RunOutcome,
   ScanOutcome,
   ScanTimings,
   StreamCoverage,
@@ -14,7 +15,9 @@ import { decodeScanSummary, openHistory } from "@codescan/history";
 import { buildSummary } from "@codescan/report";
 
 import { applyJudgmentOverlay, historicJevFingerprint } from "../../judge/judge-overlay.js";
-import { coverageFromFiles } from "../read/read.js";
+import { scanAssessment } from "../gates/assessment.js";
+import { scanInterrupted } from "../read/read.js";
+import { coveredFiles } from "../read/read-tools.js";
 import { ReportExportError } from "./export-db.js";
 import { reportPiData } from "./export-pi.js";
 import { verdictsOf } from "./export-verdicts.js";
@@ -35,18 +38,6 @@ const persistedOf = (scan: ScanRecord): Record<string, unknown> =>
 
 const safeNumber = (value: unknown): number | undefined =>
   typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined;
-
-const outcomeStatus = (status: ScanRecord["status"]): ScanOutcome["status"] => {
-  if (status === "completed") return "completed";
-  if (status === "stopped-deadline") return "stopped-deadline";
-  return "stopped-manual";
-};
-
-const exitReason = (status: ScanRecord["status"]): "completed" | "failed" | "aborted" => {
-  if (status === "completed") return "completed";
-  if (status === "failed") return "failed";
-  return "aborted";
-};
 
 interface FindingsOfInput {
   readonly findings: readonly Finding[];
@@ -81,7 +72,7 @@ const outcomeOf = ({
   timings,
   findings,
   fileVerdicts,
-}: OutcomeOfInput): ScanOutcome => {
+}: OutcomeOfInput): Omit<ScanOutcome, "status" | "progress"> => {
   const end = scan.finishedAt ?? Date.now();
   const durationMs = safeNumber(persisted.durationMs) ?? Math.max(0, end - scan.startedAt);
   return {
@@ -92,14 +83,6 @@ const outcomeOf = ({
     usage,
     timings,
     durationMs,
-    status: outcomeStatus(scan.status),
-    progress: {
-      done: scan.progressDone,
-      total: scan.progressTotal,
-      pending: Math.max(0, scan.progressTotal - scan.progressDone),
-      perStream: coverage,
-      phase: scan.status === "running" ? "scan" : "done",
-    },
   };
 };
 
@@ -111,6 +94,7 @@ const detectorVersionsOf = (scan: ScanRecord, findings: readonly Finding[]): rea
       );
 
 interface SummaryOfInput {
+  readonly assessment: RunOutcome;
   readonly scan: ScanRecord;
   readonly findings: readonly Finding[];
   readonly files: readonly FileVerdict[];
@@ -120,11 +104,20 @@ interface SummaryOfInput {
   readonly pi: ReturnType<typeof reportPiData>["pi"];
 }
 
-const summaryOf = ({ scan, findings, files, coverage, usage, timings, pi }: SummaryOfInput) =>
+const summaryOf = ({
+  scan,
+  findings,
+  files,
+  coverage,
+  usage,
+  timings,
+  pi,
+  assessment,
+}: SummaryOfInput) =>
   buildSummary({
     target: scan.targetDir,
     generatedAt: new Date(scan.finishedAt ?? scan.startedAt).toISOString(),
-    exitReason: exitReason(scan.status),
+    assessment,
     reveal: scan.reveal,
     excerptMode: scan.reveal ? "not-stored" : "masked",
     configHash: scan.configHash,
@@ -145,7 +138,7 @@ interface FindingsAndVerdictsInput {
   readonly store: ReturnType<typeof openHistory>;
   readonly scanId: string;
   readonly scan: ScanRecord;
-  readonly files: readonly ConsolidatedFileRow[];
+  readonly files: ReturnType<typeof portableRows>["files"];
 }
 
 const findingsAndVerdicts = ({
@@ -163,7 +156,26 @@ const findingsAndVerdicts = ({
     scan,
     judgments: store.judgments(scanId),
   });
-  return { findings, fileVerdicts: verdictsOf(files, findings) };
+  const fileVerdicts = verdictsOf(files, findings).map((file, index) => {
+    const tools = files[index]?.tools;
+    return tools === undefined ? file : { ...file, tools };
+  });
+  return { findings, fileVerdicts };
+};
+
+const portableRows = (store: ReturnType<typeof openHistory>, scan: ScanRecord) => {
+  const rawRuns = store.scanRuns(scan.id);
+  const files = coveredFiles(store, scan, rawRuns);
+  const { coverage, outcome } = scanAssessment({
+    store,
+    manager: undefined,
+    record: scan,
+    files,
+    rawRuns,
+    activeJob: null,
+    interrupted: scanInterrupted(store, scan),
+  });
+  return { files, coverage, outcome };
 };
 
 const buildPortableSummary = (store: ReturnType<typeof openHistory>, scanId: string) => {
@@ -173,11 +185,12 @@ const buildPortableSummary = (store: ReturnType<typeof openHistory>, scanId: str
   }
   const persisted = persistedOf(scan);
   const usage = validatedUsage(persisted);
-  const files = store.consolidatedFiles(scanId);
-  const coverage = coverageFromFiles(files) as Readonly<Record<DetectorId, StreamCoverage>>;
+  const { files, coverage, outcome } = portableRows(store, scan);
   const { findings, fileVerdicts } = findingsAndVerdicts({ store, scanId, scan, files });
   const { pi, timings } = reportPiData({ scan, summary: persisted, files, findings, usage });
+
   const summary = summaryOf({
+    assessment: outcome,
     scan,
     findings,
     files: fileVerdicts,

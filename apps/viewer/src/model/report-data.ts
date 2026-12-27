@@ -1,3 +1,4 @@
+import type { RunOutcome } from "@codescan/core";
 // Types shared by the portable report and the viewer model.
 import type { FileVerdict, Finding, PiCoverageSummary, StreamCoverage } from "@codescan/core";
 
@@ -35,6 +36,7 @@ export type ViewerFinding = Finding & {
 };
 
 export type ViewerFile = FileVerdict & {
+  readonly tools?: Readonly<Record<string, string>>;
   readonly sha256?: string;
   readonly piStatus?: PiFileStatus;
   readonly piReason?: string;
@@ -47,6 +49,7 @@ export interface ReportData {
   readonly piCoverage?: PiCoverageSummary;
   readonly piProvenance?: PiProvenanceSummary | null;
   readonly summary?: {
+    readonly outcome?: RunOutcome;
     readonly target?: string;
     readonly generatedAt?: string;
     readonly reveal?: boolean;

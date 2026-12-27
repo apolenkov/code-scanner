@@ -3,7 +3,7 @@ import { streamTag } from "@codescan/viewer";
 import type { ApiScanDetail } from "../../api/types.js";
 import { formatDayTime, pluralize } from "../../model/format.js";
 import { resolveRunOutcome } from "../../model/progress/run/run-outcome.js";
-import { isResumableStatus } from "../../model/scan/scan-status.js";
+import { hasLiveJob, isResumableStatus } from "../../model/scan/scan-status.js";
 import { CopyPath } from "../copy-path/copy-path.js";
 import { OutcomeBadge } from "./badges.js";
 import { EngineTags, FlaggedRatio, SeverityCounts } from "./scan-facts.js";
@@ -25,20 +25,35 @@ const consolidatedStreams = (scan: ApiScanDetail): readonly string[] => [
   ),
 ];
 
-const outcomeOf = (scan: ApiScanDetail, primaryError?: string) => {
-  const running = scan.status === "running";
-  return resolveRunOutcome({
+const outcomeProgress = (scan: ApiScanDetail) => {
+  const job = scan.activeJob;
+  if (job !== null) {
+    return {
+      status: "running" as const,
+      coverage: job.perStream,
+      totalFiles: job.files ?? job.total,
+    };
+  }
+  return {
     status: scan.status,
     coverage: scan.coverage,
-    totalFiles: running
-      ? (scan.activeJob?.files ?? scan.activeJob?.total ?? scan.progress.total)
-      : scan.counts.files,
-    selected: scan.request?.streams ?? scan.streams,
-    ...(scan.gates === undefined ? {} : { gates: scan.gates }),
-    ...(scan.stopReason === undefined ? {} : { stopReason: scan.stopReason }),
+    totalFiles: scan.status === "running" ? scan.progress.total : scan.counts.files,
     ...(scan.interrupted === true ? { interrupted: true as const } : {}),
-    ...(primaryError === undefined ? {} : { primaryError }),
-  });
+  };
+};
+
+const outcomeOf = (scan: ApiScanDetail, primaryError?: string) => {
+  return (
+    scan.outcome ??
+    resolveRunOutcome({
+      ...outcomeProgress(scan),
+      legacySummary: scan.gates === undefined,
+      selected: scan.request?.streams ?? scan.streams,
+      ...(scan.gates === undefined ? {} : { gates: scan.gates }),
+      ...(scan.stopReason === undefined ? {} : { stopReason: scan.stopReason }),
+      ...(primaryError === undefined ? {} : { primaryError }),
+    })
+  );
 };
 
 const TitleRow = ({
@@ -49,7 +64,7 @@ const TitleRow = ({
   readonly primaryError?: string;
 }) => (
   <>
-    <h1 className="font-mono text-[15px] text-ink">
+    <h1 className="font-mono text-base text-ink">
       {scan.repoName}
       <span className="ml-2 text-xs text-ink-2">{scan.targetDir}</span>
     </h1>
@@ -113,7 +128,7 @@ const ScanActions = ({
   readonly onAddStream: () => void;
   readonly onExport: () => void;
 }) => (
-  <span className="ml-auto flex gap-2">
+  <span className="ml-auto flex flex-wrap gap-2">
     {resumable && <ActionButton onClick={onResume}>Resume scan</ActionButton>}
     <ActionButton onClick={onAddStream}>Add stream</ActionButton>
     {!jobAlive && (
@@ -129,7 +144,7 @@ const ScanActions = ({
 const headerState = (
   scan: ApiScanDetail,
 ): { readonly jobAlive: boolean; readonly resumable: boolean } => ({
-  jobAlive: scan.activeJob !== null || (scan.status === "running" && scan.interrupted !== true),
+  jobAlive: hasLiveJob(scan),
   resumable: isResumableStatus(scan.status) || scan.interrupted === true,
 });
 
@@ -185,7 +200,7 @@ export const ScanHeader = ({
   const { jobAlive, resumable } = headerState(scan);
   return (
     <header className="border-b border-rule py-3 wrap-anywhere">
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
         <TitleRow scan={scan} {...(primaryError === undefined ? {} : { primaryError })} />
         <ScanActions
           resumable={resumable}

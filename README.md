@@ -9,19 +9,14 @@ masks the matched text by default.
 
 [Russian version](README.ru.md)
 
-![Animation in four beats. The first states the purpose: finds secrets and
-personal data before you publish — over the files of a synthetic repository of
-26 Git-tracked files, looking for secrets, personal names, internal domains
-and confidentiality markers. Then the scan reports 22 masked findings in 13 of
-26 files, among them a credential; after one round of fixes 8 findings remain
-in 5 files and no secret. The last frame says “8 left, no secrets — ready for
-review” and lists the report of every run: index.html, findings.json,
-findings.sarif, findings.db and remediation-plan.md.](docs/gif/overview.gif)
+![Code Scanner finds 22 issues in 13 of 26 Git-tracked files, including one
+credential. After fixes, 8 findings remain in 5 files and no secrets are
+detected. Review them in index.html, findings.json, findings.sarif, findings.db
+or remediation-plan.md.](docs/gif/overview.gif)
 
-The animation shows the `pnpm demo:local` run on the synthetic fixture from
-`examples/`: why the scan exists, what it finds (masked), what fixes change
-and the final verdict with the report files. The same run on the real report
-page, before and after a fixed set of edits:
+Run `pnpm demo:local` to reproduce the scan on the synthetic repository in
+`examples/`. The report masks matched text by default. Here is the HTML report
+before and after the same fixes.
 
 ![Code Scanner HTML report on a synthetic repository: before fixes, 22 findings in 13 of 26 files including a secret; after fixes, 8 findings in 5 files and no secret](docs/images/demo-report.gif)
 
@@ -54,6 +49,8 @@ You need Node.js 26, pnpm 12.12.0, Git and Gitleaks 8.27 or newer.
 Node 26 does not include Corepack; see the [installation steps](ONBOARDING.md#requirements)
 if you do not already have the pinned pnpm version.
 
+For the optional `pi` stream, [set the Pi model address](docs/guides/usage.md#set-the-pi-model-address) before scanning.
+
 ```sh
 git clone https://github.com/apolenkov/code-scanner.git
 cd code-scanner
@@ -84,14 +81,15 @@ report directory; keep reports where access suits their content.
 - Local hooks are scoped: pre-commit runs a Gitleaks secret scan, Prettier, both
   ESLint passes and spell check on staged changes, file names, types of the affected
   packages, plus commitlint. Pre-push runs only `pnpm check:push`. A branch push runs
-  the types of the changed packages and their dependents, the linter over the changed
+  the types of the changed packages and their dependents, for a touched package also
+  the types of `tools` and the layer rules, the linter over the changed
   files, the tests of the changed packages and their dependents, and looks
   for secrets in new commits since `origin/main`; a document or an image
   selects a package only inside its `src`. The `tools/repository` tests run on every
   push, and a push that changes documents or images additionally runs
   `spec:check`, `repo:lint`, the offline link check, the diagram browser preflight (`docs:diagrams --check`, without rendering) and
-  the tests that read documents. The whole-repository static checks (formatting,
-  both ESLint passes, types, layers, copies, unused code, spelling and
+  the tests that read documents. The other whole-repository static checks (formatting,
+  both ESLint passes, all types, copies, unused code, spelling and
   file names) are not part of a fast branch push: they are steps of the push set,
   which a push to `main`, a missing `origin/main` and
   any changed path outside package `src/**` that is neither a document nor an

@@ -18,6 +18,8 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
+import { pathSegments } from "../requests/api-path.js";
+
 /** CSP emitted on dashboard HTML/static — no inline script, no framing. */
 export const UI_CSP =
   "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; img-src 'self' data:";
@@ -164,13 +166,16 @@ const authenticated = (req: GateRequest, options: UiGateOptions): boolean => {
   );
 };
 
-/** `GET /api/streams?check=1` — the only read that probes live services. */
+/** `GET /api/streams?check=1` — the only read that probes live services.
+ * The path is parsed by the router's own function, never compared as text. */
 const isProbingRead = (url: string | undefined): boolean => {
   try {
     const parsed = new URL(url ?? "/", "http://localhost");
-    return parsed.pathname === "/api/streams" && parsed.searchParams.get("check") === "1";
+    return (
+      pathSegments(parsed).join("/") === "api/streams" && parsed.searchParams.get("check") === "1"
+    );
   } catch {
-    // Unparsable target: the router rejects it, nothing is probed.
+    // Unparsable target or segment: the router rejects it, nothing is probed.
     return false;
   }
 };

@@ -254,3 +254,23 @@ describe("historyProgress snapshot", () => {
 
   it("includes perStream and streamActivity in the change key", testIncludesChangeKeyFields);
 });
+
+it("keeps checked ledger rows checked under a live lease with stale skips", () => {
+  const store = fakeStore({
+    getScan: () => ({
+      ...runningScan,
+      streams: ["pi"],
+      progress: { perStream: { pi: { checked: 0, skipped: 1, errors: 0 } } },
+    }),
+  });
+  Object.assign(store, {
+    consolidatedFiles: () => [
+      { path: "a.ts", verdict: "clean", streams: new Map([["pi", "checked"]]) },
+    ],
+  });
+  expect(historyProgress(store, "s1", { now: () => 0, staleMs: 45_000 })?.perStream.pi).toEqual({
+    checked: 1,
+    skipped: 0,
+    errors: 0,
+  });
+});

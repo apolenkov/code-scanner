@@ -106,24 +106,27 @@ it("runs unpinned with one reason line when the endpoint gives no stable pin", a
   ]);
 });
 
-it("does not probe with another stream's credential as the key", async () => {
-  const probe = vi.fn();
-  const input = inputOf({ pinFromEndpoint: true });
-  const resolved = await resolveEndpointPin(
-    {
-      ...input,
-      config: {
-        ...input.config,
-        piProvider: { ...TEST_PI_PROVIDER, apiKeyEnv: "AGW_API_KEY" },
-        customDetectors: [],
+it.each(["AGW_API_KEY", "CODESCAN_BASELINE_KEY"])(
+  "does not probe with the foreign credential %s as the key",
+  async (apiKeyEnv) => {
+    const probe = vi.fn();
+    const input = inputOf({ pinFromEndpoint: true });
+    const resolved = await resolveEndpointPin(
+      {
+        ...input,
+        config: {
+          ...input.config,
+          piProvider: { ...TEST_PI_PROVIDER, apiKeyEnv },
+          customDetectors: [],
+        },
       },
-    },
-    ioOf(),
-    probe,
-  );
-  expect(resolved.config.pi).toBeUndefined();
-  expect(probe).not.toHaveBeenCalled();
-});
+      ioOf(),
+      probe,
+    );
+    expect(resolved.config.pi).toBeUndefined();
+    expect(probe).not.toHaveBeenCalled();
+  },
+);
 
 it("does not probe with a custom detector's header variable as the key", async () => {
   const probe = vi.fn();

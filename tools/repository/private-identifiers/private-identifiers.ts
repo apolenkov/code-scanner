@@ -6,6 +6,8 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { findPrivateIdentifierPositions } from "./identifier-findings.ts";
+
 export const PRIVATE_IDENTIFIERS_ENV = "CODESCAN_PRIVATE_IDENTIFIERS";
 export const REQUIRE_PRIVATE_IDENTIFIERS_ENV = "CODESCAN_REQUIRE_PRIVATE_IDENTIFIERS";
 const DEFAULT_PATH = [".config", "code-scanner", "private-identifiers.json"] as const;
@@ -87,6 +89,12 @@ const parseJson = (raw: string): unknown => {
 const parseEntry = (value: unknown, index: number): string => {
   if (typeof value !== "string" || value.trim() === "") {
     throw formatError(`item ${String(index + 1)} must be a non-empty string`);
+  }
+  // Validate with the matcher itself so the two grammars cannot drift.
+  if (findPrivateIdentifierPositions(value, [value]).length === 0) {
+    throw formatError(
+      `item ${String(index + 1)} cannot be matched; use letters, numbers and supported separators`,
+    );
   }
   return value.toLowerCase();
 };

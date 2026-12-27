@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DashboardApi } from "../../api/contract/dashboard-api.js";
 import type { ApiScanDetail, StreamOption, StreamOptions } from "../../api/types.js";
 import { toViewerFileVerdicts } from "../../model/files/file-adapter.js";
+import { hasLiveJob } from "../../model/scan/scan-status.js";
 import { findMissingStreams } from "../../model/scan/stream-options.js";
 import type { UrlState } from "../../model/url-state.js";
 import type { CatalogData, CatalogFiles } from "../catalog/use-catalog-resource.js";
@@ -15,16 +16,33 @@ import { useStopRequest } from "./streams/use-stop-request.js";
  * options resources, the add-stream job bookkeeping and report export. */
 
 const isLive = (scan: ApiScanDetail | undefined, pendingJobId: number | undefined): boolean =>
-  scan !== undefined &&
-  ((scan.status === "running" && scan.interrupted !== true) ||
-    scan.activeJob !== null ||
-    pendingJobId !== undefined);
+  scan !== undefined && (hasLiveJob(scan) || pendingJobId !== undefined);
 
 const toError = (value: unknown): Error =>
   value instanceof Error ? value : new Error(String(value));
 
-const useScanResource = (api: DashboardApi, scanId: string) =>
-  useResource(useCallback(() => api.scan(scanId), [api, scanId]));
+const JOB_REFRESH_MS = 2000;
+
+// A fresh snapshot schedules another poll after a transient failure.
+
+const recoverJob = (scan: ApiScanDetail): ApiScanDetail | undefined =>
+  hasLiveJob(scan) ? { ...scan } : undefined;
+
+const useScanResource = (api: DashboardApi, scanId: string) => {
+  const resource = useResource(
+    useCallback(() => api.scan(scanId), [api, scanId]),
+    recoverJob,
+  );
+  const { data, reload } = resource;
+  useEffect(() => {
+    if (data === undefined || !hasLiveJob(data)) return;
+    const timer = setTimeout(reload, JOB_REFRESH_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [data, reload]);
+  return resource;
+};
 
 /** Live catalog refresh: one reload per tick while the scan runs. */
 const LIVE_RELOAD_MS = 5000;

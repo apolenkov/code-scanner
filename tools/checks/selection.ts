@@ -1,5 +1,6 @@
 import {
   type CheckStep,
+  commitScanStep,
   documentCheckSteps,
   lintChangedSteps,
   REPOSITORY_TESTS_STEP,
@@ -146,20 +147,7 @@ const withSkip = (step: CheckStep, skipReason: string | undefined): CheckStep =>
   skipReason === undefined ? step : { ...step, skipReason };
 
 const commitSteps = (): readonly CheckStep[] => [
-  {
-    id: "secrets:commits",
-    command: "gitleaks",
-    args: [
-      "git",
-      ".",
-      "--no-banner",
-      "--redact",
-      "--exit-code",
-      "1",
-      "--log-opts=origin/main..HEAD",
-    ],
-    phase: 2,
-  },
+  commitScanStep(true),
   {
     id: "commitlint:commits",
     command: "pnpm",

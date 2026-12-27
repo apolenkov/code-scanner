@@ -286,3 +286,96 @@ gates from the shared computation: they recompute.
 - GIVEN tab A cached gates with status "running" less than a second ago, and tab B's socket buffer is full and holds a deferred snapshot
 - WHEN the buffer frees before `done`
 - THEN that snapshot's gates are recomputed from the current history, not taken from the cache.
+
+### Requirement: Follow chained jobs on the same scan
+
+After Finish skipped the live panel MUST follow each successive run on the same scan.
+A terminal event ends one run, not the whole chain.
+While a job is active, the header and badge MUST show Running using current job progress, even if the scan still reports completed.
+
+#### Scenario: Two skipped streams finish in sequence
+
+- GIVEN two streams awaiting completion
+- WHEN the operator chooses Finish skipped once and both runs succeed
+- THEN the second run receives live progress and the final outcome replaces the controls without a reload.
+
+#### Scenario: The next job starts before its run appears
+
+- GIVEN the first job sent `done` and its completed run is still the last row
+- WHEN scan detail reports an active job in preflight
+- THEN the panel subscribes again and refreshes detail while the job is active
+- AND if the stream disconnects, polling reflects the latest gates and removes Skip for a skipped stream.
+
+### Requirement: Unchecked files after a stop
+
+The dashboard SHALL exclude unfinished work from settled counts and offer
+Finish skipped for a stopped stream job. Known file exclusions and selection
+rules SHALL stay settled. Ordinary stops SHALL retain Resume scan.
+
+#### Scenario: Another tool finishes
+
+- GIVEN a stopped stream checked 16 of 60 files
+- WHEN another stream finishes
+- THEN the first still shows 44 waiting and can finish those files.
+
+### Requirement: Recover unfinished retries
+
+The server SHALL clear a skip only in the transaction opening its run. Failed or abandoned retries with eligible files SHALL remain available to Finish skipped and prevent a completed export. Only the latest running job can hold the live lease. OSS tools SHALL settle independently. Empty files SHALL NOT wait for Pi.
+
+#### Scenario: Startup refused
+
+- **WHEN** inputs changed or Stop arrived before launch
+- **THEN** Finish skipped can retry the same streams after the cause is removed
+
+#### Scenario: A different tool finishes
+
+- **WHEN** fio finishes after gitleaks stopped
+- **THEN** the OSS gate still offers completion of gitleaks
+
+### Requirement: Explain remaining work
+
+The dashboard SHALL name an unfinished OSS tool without a zero count, identify the current live stream and remaining files during a retry, and exclude waiting skipped files from running progress. A missing target folder SHALL return 422 not-a-repo without the saved path.
+
+#### Scenario: A retry runs under a completed scan
+
+- **WHEN** Pi still has 45 files pending on its live retry
+- **THEN** the header shows Pi running with 45 files remaining until the next snapshot
+
+### Requirement: Current file evidence across tool runs
+
+A success mark SHALL require every selected tool to have checked every file's current content.
+An interruption SHALL preserve prior errors until a new result replaces them. A retry SHALL
+target the unfinished tool. The catalogue, its filters and the report SHALL agree on file
+verdicts, and the report SHALL count waiting files as incomplete checks.
+
+#### Scenario: A successful sibling does not clear an error
+
+- **GIVEN** gitleaks failed on one file and FIO then checked all files
+- **WHEN** the operator retries OSS
+- **THEN** gitleaks checks the failed file and the error remains visible if that retry stops
+
+#### Scenario: The content changes
+
+- **GIVEN** only AGW has checked the new content of a file previously checked by OSS
+- **WHEN** the operator filters the catalogue or exports the report
+- **THEN** the file waits for OSS and is excluded from clean files
+
+### Requirement: Counts during retries and after routine skips
+
+During a retry the panel SHALL retain the stored error count until results replace it.
+Completed scans with routine skips SHALL count each affected path once across all streams.
+An empty scan SHALL use the skipped outcome.
+
+#### Scenario: A retry has just started
+
+- **GIVEN** one file has an error
+- **WHEN** a retry starts with zero new errors
+- **THEN** the panel still shows one error until the file is checked again
+
+#### Scenario: Routine skips count paths once
+
+- **GIVEN** a completed scan with 2000 files and no errors or waiting streams
+- **WHEN** two streams skip the same image and check all other files
+- **THEN** the headline reads "⊘ Completed — 1 of 2000 files skipped".
+- **WHEN** a repository has no files
+- **THEN** the outcome uses ⊘.

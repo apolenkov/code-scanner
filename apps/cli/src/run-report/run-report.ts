@@ -28,6 +28,7 @@ import type { Io } from "../process/io.js";
 import type { createProgressPrinter } from "../terminal/progress.js";
 import { stripTerminalControl } from "../terminal/terminal-safe.js";
 import { loadHtmlTemplate } from "../viewer-template.js";
+import { assessCommand, commandStatus } from "./assessment.js";
 import { isInsideDir } from "./report-paths.js";
 import { piReportDataFrom } from "./run-report-pi.js";
 
@@ -153,6 +154,7 @@ const scanDepsFrom = (input: ExecuteScanInput): ScanDeps => ({
 
 /** The outcome plus the findings `--baseline` covered (absent without it). */
 export interface ExecutedScan {
+  readonly assessment: ReturnType<typeof assessCommand>;
   readonly outcome: ScanOutcome;
   readonly suppressed?: number;
 }
@@ -166,7 +168,9 @@ export const executeScan = async (input: ExecuteScanInput): Promise<ExecutedScan
     io,
     ...(config.maskEdge === undefined ? {} : { maskEdge: config.maskEdge }),
   });
+  const assessment = assessCommand(config.streams, outcome);
   await writeRunReport({
+    assessment,
     outDir: input.outDir,
     targetDir: input.targetDir,
     findings: outcome.findings,
@@ -178,10 +182,11 @@ export const executeScan = async (input: ExecuteScanInput): Promise<ExecutedScan
     io,
     ...(suppressed === undefined ? {} : { suppressed }),
   });
-  return suppressed === undefined ? { outcome } : { outcome, suppressed };
+  return { outcome, assessment, ...(suppressed === undefined ? {} : { suppressed }) };
 };
 
 interface WriteRunReportInput {
+  readonly assessment: ReturnType<typeof assessCommand>;
   readonly outDir: string;
   readonly targetDir: string;
   readonly findings: readonly Finding[];
@@ -227,7 +232,7 @@ const writeRunReport = async (input: WriteRunReportInput): Promise<void> => {
   const summary = buildSummary({
     target: input.targetDir,
     generatedAt: new Date().toISOString(),
-    exitReason: input.outcome.status === "completed" ? "completed" : "aborted",
+    assessment: input.assessment,
     reveal: input.config.reveal,
     configHash: input.configHash,
     detectorVersions: input.detectorVersions,
@@ -249,6 +254,6 @@ const writeRunReport = async (input: WriteRunReportInput): Promise<void> => {
       ? ""
       : `, ${countOf(input.suppressed, "finding")} suppressed by baseline`;
   input.io.out(
-    `scan ${input.outcome.status}: ${countOf(input.findings.length, "finding")} in ${countOf(input.outcome.files.length, "file")} (${String(input.outcome.durationMs)}ms)${suppressed} → ${input.outDir}\n`,
+    `scan ${stripTerminalControl(commandStatus(input.assessment))}: ${countOf(input.findings.length, "finding")} in ${countOf(input.outcome.files.length, "file")} (${String(input.outcome.durationMs)}ms)${suppressed} → ${input.outDir}\n`,
   );
 };

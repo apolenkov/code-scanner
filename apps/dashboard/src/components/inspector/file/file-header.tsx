@@ -25,8 +25,7 @@ const WhatItMeans = ({ row }: { readonly row: ApiFileRow }) => {
   return (
     <p className="mt-1 text-xs text-ink">
       What it means: {streamLabel(errorStreamOf(row.streams, row.errorCode))} {words.what} —{" "}
-      {words.why}. {words.fix}{" "}
-      <code className="font-mono text-[11px] text-ink-2">{row.errorCode}</code>
+      {words.why}. {words.fix} <code className="font-mono text-xs text-ink-2">{row.errorCode}</code>
     </p>
   );
 };
@@ -75,7 +74,7 @@ export const FileHeader = ({
   ossTools,
 }: FileHeaderProps): React.JSX.Element => (
   <div className="border-b border-rule pb-2 wrap-anywhere">
-    <h3 className="font-mono text-xs text-ink">{path}</h3>
+    <h3 className="font-mono text-sm text-ink">{path}</h3>
     {row !== undefined && (
       <RowChips row={row} selectedStreams={selectedStreams} ossTools={ossTools} />
     )}

@@ -256,3 +256,38 @@ describe("ScanList", () => {
 
   it("numbers rows with the same target", testCase11);
 });
+
+it("does not show a stale 100 percent next to a live retry", () => {
+  installIntersectionObserver();
+  const row = makeScanSummary({
+    outcome: {
+      kind: "running",
+      label: "Running — gitleaks",
+      glyph: "●",
+      headline: "● Running — gitleaks",
+    },
+  });
+  render(
+    <ScanList
+      scans={[row]}
+      hasMore={false}
+      onLoadMore={() => undefined}
+      onOpen={() => undefined}
+    />,
+  );
+  expect(screen.queryByText(/100%/u)).toBeNull();
+});
+
+it("does not certify aggregate-only legacy history", () => {
+  installIntersectionObserver();
+  const row = makeScanSummary({ coverage: { oss: { checked: 1284, skipped: 0, errors: 0 } } });
+  render(
+    <ScanList
+      scans={[row]}
+      hasMore={false}
+      onLoadMore={() => undefined}
+      onOpen={() => undefined}
+    />,
+  );
+  expect(screen.queryByText("✓")).toBeNull();
+});

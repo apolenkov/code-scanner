@@ -231,3 +231,87 @@ describe("resolveRunOutcome gate lanes", () => {
 
   it("keeps clean Completed when every gate is ok", testCase15);
 });
+
+it("shows the unchecked count when a stopped stream still waits", () => {
+  const outcome = resolveRunOutcome({
+    status: "stopped-manual",
+    totalFiles: 60,
+    coverage: { acme: { checked: 16, skipped: 44, errors: 0 } },
+    gates: { acme: { state: "retrying", pendingFiles: 44, errors: 0 } },
+  });
+  expect(outcome.headline).toContain("16 of 60 settled");
+  expect(outcome.headline).toContain("44 unchecked");
+});
+
+it("uses singular nouns for a single tool and file", () => {
+  expect(
+    resolveRunOutcome({
+      status: "completed",
+      coverage: { oss: { checked: 1, skipped: 0, errors: 0 } },
+      totalFiles: 1,
+    }).headline,
+  ).toBe("✓ Completed — 1 tool checked 1 file");
+});
+
+it("names a pending tool without counting settled files", () => {
+  const gates = {
+    oss: { state: "awaiting-finish", pendingTool: "gitleaks", pendingFiles: 0, errors: 0 },
+  } as const;
+  expect(
+    resolveRunOutcome({ status: "completed", coverage: {}, totalFiles: 1, gates }).headline,
+  ).toBe("⊘ Completed — gitleaks skipped");
+});
+
+it("reports live retry work even when the original scan completed", () => {
+  const gates = {
+    pi: { state: "retrying", activeRetry: true, pendingFiles: 45, errors: 0 },
+  } as const;
+  const coverage = { pi: { checked: 15, skipped: 0, errors: 0 } };
+  expect(resolveRunOutcome({ status: "completed", coverage, totalFiles: 60, gates }).headline).toBe(
+    "● Running — pi: 45 files remaining",
+  );
+});
+
+it("does not count waiting skipped files as settled while running", () => {
+  const gates = { pi: { state: "skipped", pendingFiles: 60, errors: 0 } } as const;
+  const coverage = { pi: { checked: 0, skipped: 60, errors: 0 } };
+  expect(resolveRunOutcome({ status: "running", coverage, totalFiles: 60, gates }).headline).toBe(
+    "● Running — 0 of 60 settled",
+  );
+});
+
+it("names a live tool even when another already settled the files", () => {
+  expect(
+    resolveRunOutcome({
+      status: "completed",
+      coverage: {},
+      totalFiles: 1,
+      gates: {
+        oss: {
+          state: "ok",
+          activeRetry: true,
+          pendingTool: "gitleaks",
+          pendingFiles: 0,
+          errors: 0,
+        },
+      },
+    }).headline,
+  ).toBe("● Running — gitleaks");
+});
+
+it("names the selected stream with no verdicts rather than inventing errors", () => {
+  const result = resolveRunOutcome({
+    status: "completed",
+    totalFiles: 2,
+    selected: ["agw", "oss"],
+    coverage: {
+      oss: { checked: 2, errors: 0, skipped: 0 },
+      agw: { checked: 0, errors: 0, skipped: 0 },
+    },
+    gates: { agw: { state: "retrying", errors: 0, pendingFiles: 2 } },
+  });
+  expect(result.waiting).toBe(true);
+  expect(result.headline).toContain("agw");
+  expect(result.headline).toContain("2 files waiting");
+  expect(result.headline).not.toContain("errors");
+});

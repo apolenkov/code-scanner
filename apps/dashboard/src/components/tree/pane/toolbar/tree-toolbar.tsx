@@ -2,6 +2,7 @@
  * the All/Problems/Errors/Skipped filter and the tree search field. */
 
 import type { FailedTool, TreeFilter } from "../../../../model/files/tree/tree-visible.js";
+import { pluralize } from "../../../../model/format.js";
 
 const FILTERS: readonly {
   readonly value: TreeFilter;
@@ -69,7 +70,7 @@ const ToolbarActions = ({
       Expand problems
     </button>
     <span className="font-mono text-xs text-ink-2">
-      {openCount} of {folderCount} folders open
+      {openCount} of {pluralize(folderCount, "folder")} open
     </span>
   </div>
 );
@@ -88,7 +89,7 @@ const ExpandConfirm = ({
 }: ExpandConfirm) =>
   confirmExpand ? (
     <p className="flex flex-wrap items-center gap-2 text-xs text-ink">
-      <span>Expand {folderCount} folders? This mounts every row at once.</span>
+      <span>Expand {pluralize(folderCount, "folder")}? This mounts every row at once.</span>
       <button type="button" onClick={onConfirmExpandAll} className={buttonClasses}>
         Expand
       </button>
@@ -135,7 +136,7 @@ interface FilterGroupProps {
 }
 
 const FilterGroup = (props: FilterGroupProps) => (
-  <div role="group" aria-label="Tree filter" className="flex flex-wrap gap-1">
+  <div role="group" aria-label="Tree filter" className="flex flex-wrap gap-2">
     {FILTERS.map((item) => (
       <button
         key={item.value}

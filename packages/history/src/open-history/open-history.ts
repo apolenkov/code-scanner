@@ -20,7 +20,7 @@ import { backup, DatabaseSync } from "node:sqlite";
 
 import type { HistoryOpenPlan } from "../database/history-preflight.js";
 import { BUSY_TIMEOUT_MS, preflightHistoryDatabase } from "../database/history-preflight.js";
-import { createHistorySchema } from "../database/history-schema.js";
+import { createHistorySchema, ensureToolColumn } from "../database/history-schema.js";
 import { pinHistoryFile, repinSidecars, validateHistoryPath } from "../database/pin-history.js";
 import type { RunLock } from "../database/run-lock.js";
 import { createRunLock } from "../database/run-lock.js";
@@ -67,6 +67,7 @@ const configureDb = (db: DatabaseSync, dbPath: string, plan: HistoryOpenPlan): v
     db.exec("PRAGMA journal_mode = WAL");
     db.exec(`PRAGMA busy_timeout = ${String(BUSY_TIMEOUT_MS)}`);
     if (plan === "fresh") createHistorySchema(db);
+    else ensureToolColumn(db);
     if (dbPath !== MEMORY_DB) {
       repinSidecars(dbPath);
     }
@@ -94,7 +95,7 @@ const prepareScanRowStatements = (db: DatabaseSync) => ({
      FROM findings WHERE scan_id = ? ORDER BY finding_id`,
   ),
   fileRows: db.prepare(
-    `SELECT path, sha256, verdict, skip_reason, error_code, streams_json,
+    `SELECT path, sha256, verdict, skip_reason, error_code, streams_json, oss_states_json,
        pi_status, pi_reason, pi_selection_reason
      FROM files WHERE scan_id = ? ORDER BY path`,
   ),

@@ -140,3 +140,23 @@ describe("ScanHeader", () => {
 
   it("leaves the percent to the outcome line", testCase4);
 });
+
+it("withholds export while a remote tool retry owns the lease", () => {
+  const scan = makeScanDetail({
+    outcome: {
+      kind: "running",
+      label: "Running — gitleaks",
+      glyph: "●",
+      headline: "● Running — gitleaks",
+    },
+  });
+  render(
+    <ScanHeader
+      scan={scan}
+      onResume={() => undefined}
+      onAddStream={() => undefined}
+      onExport={() => undefined}
+    />,
+  );
+  expect(screen.queryByRole("button", { name: "Export report" })).toBeNull();
+});

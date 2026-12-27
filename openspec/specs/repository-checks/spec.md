@@ -87,6 +87,12 @@ exact checked commit for tracked files, including for manual `check:full` withou
 Assume-unchanged and skip-worktree index flags MUST stop the check rather than hide a difference. Staged or unstaged differences, a Git error and untracked non-ignored files MUST
 stop the push with a list and the advice to commit or stash; the rule also holds for the full set.
 
+#### Scenario: Alternate Git context
+
+- **WHEN** an update uses a different index or worktree, or an intent-to-add entry
+- **THEN** the comparison MUST reject the update, accept equivalent linked worktree paths
+  and compare original objects even if replacement refs exist
+
 #### Scenario: A fix outside a commit
 
 - **WHEN** HEAD fails a test while the fix is only on disk or in the index
@@ -97,6 +103,12 @@ stop the push with a list and the advice to commit or stash; the rule also holds
 - **WHEN** a tracked file differs from the checked commit, including with no push refs, or an
   assume-unchanged or skip-worktree flag is present
 - **THEN** the check stops before running checks and explains the dirty file or index flag
+
+#### Scenario: A clone without file modes
+
+- **WHEN** `core.fileMode` is `false` and only the execute permission on disk differs from the commit
+- **THEN** the file counts as unchanged, as in `git status`; a changed index mode, file type or
+  bytes still stop the push
 
 #### Scenario: An untracked file
 
@@ -119,8 +131,14 @@ The pushed commit MUST match the checked `HEAD`; annotated tags MUST be derefere
 otherwise pre-push MUST stop the push. On a push of only branch deletions `check:push` MUST finish
 successfully without its checks. On any push the hook runs `check:push` and nothing else
 before it.
-An empty file list and an empty stdin MUST NOT disable the hook, and stdin MUST be read without
-waiting.
+An empty file list MUST NOT disable the hook. The hook MUST read stdin without waiting and
+pass empty stdin explicitly to the runner as no outgoing updates.
+
+#### Scenario: No outgoing updates
+
+- **WHEN** the hook explicitly passes empty input or only deletions
+- **THEN** the runner MUST return success even with untracked files, while manual checks
+  without hook input MUST still compare the index and working tree
 
 #### Scenario: Commit mismatch
 
@@ -229,6 +247,18 @@ contributor.
 - **WHEN** the file is missing at an explicit path, unreadable, empty, not JSON, not an array,
   contains an empty string, is an empty array or has extra fields
 - **THEN** the test fails without the file content in the message
+
+### Requirement: Validate private names before scanning
+
+Every entry MUST match its own text under the same normalization and boundary
+rules as the repository check. The loader MUST reject the entire list if an
+entry cannot match, identifying its one-based position without disclosing its
+value or the list path.
+
+#### Scenario: Unsupported punctuation
+
+- **WHEN** the second entry contains an unsupported separator
+- **THEN** the list fails validation at item 2 before any files are checked
 
 ### Requirement: Skipping the check without an identifier list
 

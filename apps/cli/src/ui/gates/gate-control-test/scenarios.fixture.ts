@@ -10,6 +10,8 @@ import {
   AUTH_HEADERS,
   get,
   type Harness,
+  harness,
+  holdControl,
   post,
   type StubControl,
   waitFor,
@@ -288,4 +290,33 @@ export const expectLiveGateProgress = async ({
   setField(slow, "released", true);
   slow.release();
   await waitForTerminal(store, id);
+};
+
+export const expectResumeKeepsGitleaks = async (): Promise<void> => {
+  const pi = holdControl();
+  const oss = holdControl();
+  pi.holdPaths.add("b.ts");
+  oss.holdPaths.add("b.ts");
+  const { repo, manager, store, port } = await harness({ oss, pi });
+  const request = { targetDir: repo, streams: ["pi"] };
+  const { id } = await manager.start(request);
+  await waitFor("pi held", () => pi.calls.includes("b.ts"));
+  await manager.stop(id);
+  await waitForTerminal(store, id);
+  pi.release();
+  await manager.addStream(id, { detectorId: "oss", ossTools: ["gitleaks"] });
+  await waitFor("gitleaks held", () => oss.calls.includes("b.ts"));
+  await manager.stop(id);
+  await waitFor("gitleaks stopped", () => store.scanRuns(id).at(-1)?.status === "stopped-manual");
+  oss.release();
+  await manager.addStream(id, { detectorId: "oss", ossTools: ["fio"] });
+  await waitFor("fio done", () => store.scanRuns(id).at(-1)?.status === "completed");
+  await manager.start({ ...request, resumeFrom: id });
+  await waitForTerminal(store, id);
+  const path = `/api/scans/${id}`;
+  const detail = (await (await get(port, path)).json()) as ApiScanDetail;
+  expect(detail.gates?.oss?.pendingTool).toBe("gitleaks");
+  expect((await post(port, `${path}/finish-skipped`, {})).status).toBe(HTTP_STATUS.accepted);
+  await waitFor("finished", () => store.scanRuns(id).at(-1)?.status === "completed");
+  expect(store.scanRuns(id).at(-1)?.streamKey).toBe("oss:gitleaks");
 };

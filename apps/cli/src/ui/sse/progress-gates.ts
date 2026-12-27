@@ -3,11 +3,12 @@
 import { createMutableMap, type MutableMap } from "../../state/mutable-collections.js";
 import type { ProgressDto } from "../contract/dto.js";
 import { progressChangeKey } from "../export/foreign-run.js";
-import { gatesForScan } from "../gates/gates.js";
+import { scanAssessment } from "../gates/assessment.js";
 import { checkedByAllFromFiles } from "../read/read-coverage.js";
+import { coveredFiles } from "../read/read-tools.js";
 import type { UiRouteContext } from "../routes/routes.js";
 
-type GateExtras = Pick<ProgressDto, "checkedByAll" | "gates">;
+type GateExtras = Pick<ProgressDto, "checkedByAll" | "gates" | "outcome">;
 
 /** Gates are shared by every tab of a scan: N subscribers on one snapshot
  * would otherwise read the file table N times. Only periodic progress may
@@ -51,6 +52,28 @@ const gatesCacheKey = ({ ctx, record, runs, data }: GatesCacheKeyInput): string 
     runs.map((run) => [run.id, run.status, run.finishedAt, run.doneAtEnd]),
   ]);
 
+const gateExtras = ({ ctx, record, runs, data }: GatesCacheKeyInput): GateExtras => {
+  const files = coveredFiles(ctx.store, record, runs);
+  const active =
+    record.status === "running" ||
+    (runs.at(-1)?.status === "running" &&
+      (ctx.store.lockState(record.id)?.live === true ||
+        ctx.runManager?.progress(record.id) !== undefined));
+  const { gates, outcome } = scanAssessment({
+    store: ctx.store,
+    manager: ctx.runManager,
+    record,
+    files,
+    rawRuns: runs,
+    activeJob: active ? data : null,
+    interrupted: false,
+  });
+  return {
+    checkedByAll: checkedByAllFromFiles(files, { streams: record.streams, runs }, data.perStream),
+    gates,
+    outcome,
+  };
+};
 interface WithGatesInput {
   readonly ctx: UiRouteContext;
   readonly scanId: string;
@@ -73,16 +96,7 @@ export const withGates = ({ ctx, scanId, data, reuse }: WithGatesInput): Progres
   Array.from(cache.entries()).forEach(([other, entry]) => {
     if (!fresh(entry.at)) cache.delete(other);
   });
-  const files = ctx.store.consolidatedFiles(scanId);
-  const extras: GateExtras = {
-    checkedByAll: checkedByAllFromFiles(files, record.streams, data.perStream),
-    gates: gatesForScan({
-      store: ctx.store,
-      manager: ctx.runManager,
-      record,
-      preloaded: { files, runs },
-    }),
-  };
+  const extras = gateExtras({ ctx, record, runs, data });
   cache.set(key, { at: now, extras });
   return { ...data, ...extras };
 };

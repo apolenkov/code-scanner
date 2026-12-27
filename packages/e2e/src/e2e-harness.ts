@@ -21,7 +21,12 @@ import type {
   ScanOutcome,
   ScanPhase,
 } from "@codescan/core";
-import { DEFAULT_MAX_FILE_BYTES, piDisabledReport, runScan } from "@codescan/core";
+import {
+  DEFAULT_MAX_FILE_BYTES,
+  piDisabledReport,
+  resolveRunOutcome,
+  runScan,
+} from "@codescan/core";
 import { buildSummary, writeReport } from "@codescan/report";
 
 import { defaultScanConcurrency, defaultScanRuntime } from "./recall/scan-defaults.js";
@@ -205,7 +210,12 @@ export const writeScanReport = async (
     summary: buildSummary({
       target: run.config.targetDir,
       generatedAt: E2E_GENERATED_AT,
-      exitReason: run.outcome.status === "completed" ? "completed" : "aborted",
+      assessment: resolveRunOutcome({
+        status: run.outcome.status,
+        coverage: run.outcome.coverage,
+        selected: run.config.streams,
+        totalFiles: run.outcome.files.length,
+      }),
       reveal: run.config.reveal,
       configHash: run.config.configHash,
       detectorVersions: E2E_STREAMS.map((id) => `${id}@${E2E_DETECTOR_VERSION}`),

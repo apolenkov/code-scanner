@@ -71,7 +71,8 @@ const testCase4 = async (): Promise<void> => {
 const testCase5 = async (): Promise<void> => {
   renderDetail(makeApi());
   expect(await screen.findByText("erp-monolith")).toBeDefined();
-  expect(screen.getByText("Completed")).toBeDefined();
+  // Without recorded coverage the header does not promise a clean result.
+  expect(screen.getByText("Completed · coverage unknown")).toBeDefined();
   expect(await screen.findByText(/no coverage recorded/)).toBeDefined();
   // catalog rows appear once findings/files pages load
   const locations = await screen.findAllByText("a.ts");

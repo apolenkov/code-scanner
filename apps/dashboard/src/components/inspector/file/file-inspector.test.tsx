@@ -60,10 +60,10 @@ const testCase3 = (): void => {
         children: [],
         bySeverity: { high: 3, medium: 1, low: 0 },
         skipped: 0,
-        clean: 5,
-        files: 9,
+        clean: 0,
+        files: 1,
         worst: "high",
-        checked: 9,
+        checked: 1,
         streams: {},
       }}
       findings={[]}
@@ -71,6 +71,7 @@ const testCase3 = (): void => {
       onExpandProblems={vi.fn()}
     />,
   );
+  expect(screen.getByText(/· 1 file$/u)).toBeDefined();
   expect(screen.getByText(/Expand problems here/)).toBeDefined();
 };
 
@@ -185,6 +186,7 @@ const testCase8 = async (): Promise<void> => {
   expect(context).toHaveBeenCalledWith("s1", "src/a.ts", { line: 10 });
   await waitFor(() => {
     expect(screen.getByText("line text 10")).toBeDefined();
+    expect(screen.getByText("Context loaded, 1 line")).toBeDefined();
   });
 };
 
@@ -303,4 +305,44 @@ describe("FileInspector findings keys", () => {
   it("keeps auto-loaded context hidden after Escape", testCase9);
 
   it("closes loaded context with Escape and keeps focus on the button", testCase10);
+});
+
+describe("File inspection without findings", () => {
+  it.each(["error", "skipped", "clean"] as const)("explains a %s row", (verdict) => {
+    const path = "src/empty.ts";
+    const checked = verdict === "clean";
+    const status = checked ? "checked" : verdict;
+    render(
+      <FileInspector
+        path={path}
+        row={{ path, sha256: "abc", verdict, streams: { oss: status } }}
+        findings={[]}
+        onCopied={noop}
+      />,
+    );
+    expect(screen.queryByText(/The streams checked it/) !== null).toBe(checked);
+    if (!checked) expect(screen.getByText(/not fully checked/i)).toBeDefined();
+  });
+});
+
+describe("Missing check evidence", () => {
+  it("does not infer a check from a missing catalog row", () => {
+    render(<FileInspector path="unknown.ts" findings={[]} onCopied={noop} />);
+    expect(screen.queryByText(/The streams checked it/)).toBeNull();
+    expect(screen.getByText(/check status unavailable/i)).toBeDefined();
+  });
+
+  it("does not claim every selected stream checked a partial file", () => {
+    const path = "src/partial.ts";
+    render(
+      <FileInspector
+        path={path}
+        row={{ path, sha256: "abc", verdict: "clean", streams: { oss: "checked" } }}
+        findings={[]}
+        selectedStreams={["oss", "agw"]}
+        onCopied={noop}
+      />,
+    );
+    expect(screen.queryByText(/The streams checked it/)).toBeNull();
+  });
 });

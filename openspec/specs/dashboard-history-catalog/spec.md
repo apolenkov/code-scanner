@@ -262,3 +262,15 @@ ids; `NULL` means no rule attribution.
   the default `severity` and walks through history
 - THEN the order over the same data is the same, the choice is recorded in the address, and an old
   finding's table row shows only the stream, with no engine.
+
+### Requirement: Consistent project and history outcomes
+
+Project cards and history rows MUST use the same coverage and interruption evidence.
+When a completed row may include a skipped stream, the dashboard MUST distinguish a
+pending gate from file exclusions before showing a successful check.
+
+#### Scenario: A stream is waiting for the operator
+
+- GIVEN one stream checked all files and another awaits Finish skipped
+- WHEN the operator opens Projects or History
+- THEN the badge names the skipped stream without a green check.

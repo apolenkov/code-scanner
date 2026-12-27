@@ -27,6 +27,7 @@ import { hasUsage, mergeSummaryUsage, usageOnlySummary } from "../json-columns/u
 import { createCacheWarningApi } from "./cache-warning-store.js";
 import type { ScanRunStatements } from "./scan-run-statements.js";
 import { insertScanRun, INTERRUPTED_DETAIL_JSON } from "./scan-run-statements.js";
+import { clearOpenedStream } from "./stream-state-store.js";
 
 /** Collaborators one method body needs. */
 export interface ScanRunsDeps {
@@ -101,7 +102,7 @@ interface OpenStreamRunInput {
 
 const fencedOpenStreamRun = (ctx: ScanRunsCtx, input: OpenStreamRunInput): number => {
   ctx.lock.assertOwner(input.o.owner, input.scanId);
-  ctx.requireScan(input.scanId);
+  clearOpenedStream(ctx, input);
   return insertScanRun({
     stmts: ctx.stmts,
     scanId: input.scanId,

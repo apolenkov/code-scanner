@@ -27,6 +27,12 @@ const toolCounts = (
   };
 };
 
+const pendingText = (state: string | undefined) => (state === undefined ? "" : ` · ${state}`);
+const toolName = (tool: string) => (tool === "gitleaks" ? "gitleaks" : "fio names");
+const pendingState = (rows: readonly ApiFileRow[] | undefined, tool: string) =>
+  rows?.find((row) => row.tools?.[tool] === "waiting" || row.tools?.[tool] === "unknown")?.tools?.[
+    tool
+  ];
 const SubtoolLine = ({
   tool,
   lane,
@@ -37,7 +43,9 @@ const SubtoolLine = ({
   readonly fileRows?: readonly ApiFileRow[];
 }) => {
   const counts = toolCounts(fileRows, tool);
-  const name = tool === "gitleaks" ? "gitleaks" : "fio names";
+  const name = toolName(tool);
+  const state = pendingState(fileRows, tool);
+  if (state !== undefined && counts === undefined) return <p>{`${name} — ${state}`}</p>;
   if (counts === undefined) {
     return (
       <p>
@@ -50,6 +58,7 @@ const SubtoolLine = ({
     <p>
       {name} — ✓{formatCount(counts.checked)} ⊘{formatCount(counts.skipped)} !
       {formatCount(counts.errors)}
+      {pendingText(state)}
     </p>
   );
 };
@@ -63,7 +72,8 @@ export const OssSubtools = ({
   readonly ossTools?: readonly string[];
   readonly fileRows?: readonly ApiFileRow[];
 }): React.JSX.Element | null => {
-  const names = (ossTools ?? ["gitleaks", "fio"]).filter(
+  const recorded = fileRows?.flatMap((row) => Object.keys(row.tools ?? {})) ?? [];
+  const names = [...new Set([...(ossTools ?? ["gitleaks", "fio"]), ...recorded])].filter(
     (tool) => tool === "gitleaks" || tool === "fio",
   );
   if (names.length === 0) return null;

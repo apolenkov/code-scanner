@@ -1,11 +1,12 @@
-import { type DetectorId, type GroupCompleted, reportedStatus } from "@codescan/core";
+import type { DetectorId, GroupCompleted, OssTool } from "@codescan/core";
 
 import type { GroupStreamStatus, HistoryFileRow } from "../history-store.js";
 import { fileVerdictParts } from "../rows/history-rows.js";
 import type { FileWritesCtx } from "./file-writes-context.js";
 import { fileState, storedFlagged } from "./file-writes-context.js";
 import { insertFindings, supersedeCheckedStreams } from "./finding-writes.js";
-import { piFieldsForGroup, piStreamStatusOf } from "./pi-file-state.js";
+import { groupOutcomes, runTools } from "./group-outcomes.js";
+import { piFieldsForGroup } from "./pi-file-state.js";
 import { persistResumeKeys } from "./resume-key-writes.js";
 
 interface RunReference {
@@ -14,11 +15,11 @@ interface RunReference {
   readonly runId: number | undefined;
 }
 
-const assertActiveRun = (ctx: FileWritesCtx, input: RunReference): void => {
+const assertActiveRun = (ctx: FileWritesCtx, input: RunReference): string | undefined => {
   if (input.owner !== undefined && input.runId === undefined) {
     throw new Error("history: fenced recordGroup requires runId");
   }
-  if (input.runId === undefined) return;
+  if (input.runId === undefined) return undefined;
   const run = ctx.stmts.activeRunById.get(input.runId);
   if (
     run === undefined ||
@@ -27,10 +28,12 @@ const assertActiveRun = (ctx: FileWritesCtx, input: RunReference): void => {
   ) {
     throw new Error("history: recordGroup runId must be an active run of this scan");
   }
+  return typeof run.detector_id === "string" ? run.detector_id : undefined;
 };
 
 /** What one group emission did to the findings table. */
 interface Emission {
+  readonly tools: readonly OssTool[];
   readonly findingPaths: ReadonlySet<string>;
   readonly superseded: ReadonlySet<string>;
 }
@@ -80,32 +83,14 @@ interface RecordFileInput {
   readonly path: string;
 }
 
-const groupStreamUpdates = (
-  group: GroupCompleted,
-): readonly (readonly [DetectorId, GroupStreamStatus])[] => {
-  const perStream = [...group.scan.perStream].map(
-    ([id, status]) =>
-      [id, reportedStatus(group.scan.group, status)] as readonly [DetectorId, GroupStreamStatus],
-  );
-  const piStatus = piStreamStatusOf(group);
-  if (piStatus === undefined) return perStream;
-  return [...perStream, ["pi", reportedStatus(group.scan.group, piStatus)] as const];
-};
-
-const mergedGroupStreams = (
-  ctx: FileWritesCtx,
-  input: RecordFileInput,
-): {
-  readonly prior: HistoryFileRow | undefined;
-  readonly streams: ReadonlyMap<DetectorId, GroupStreamStatus>;
-} => {
+const mergedGroupStreams = (ctx: FileWritesCtx, input: RecordFileInput) => {
   const base = fileState(ctx, {
     scanId: input.scanId,
     path: input.path,
     groupSha256: input.group.sha256,
   });
-  const updates = groupStreamUpdates(input.group);
-  return { prior: base.prior, streams: new Map([...base.streams.entries(), ...updates]) };
+  const marks = groupOutcomes({ ...base, tools: input.emission.tools }, input.group);
+  return { prior: base.prior, ...marks };
 };
 
 interface GroupFileVerdictInput extends RecordFileInput {
@@ -135,7 +120,7 @@ const groupFileVerdict = (ctx: FileWritesCtx, input: GroupFileVerdictInput) => {
 
 /** Merge one group's stream results with prior rows for the same bytes. */
 const recordFile = (ctx: FileWritesCtx, input: RecordFileInput): void => {
-  const { prior, streams } = mergedGroupStreams(ctx, input);
+  const { prior, streams, ossStates } = mergedGroupStreams(ctx, input);
   const { verdict, skipReason, errorCode, pi } = groupFileVerdict(ctx, {
     ...input,
     prior,
@@ -153,6 +138,13 @@ const recordFile = (ctx: FileWritesCtx, input: RecordFileInput): void => {
     pi.reason ?? null,
     pi.selection ?? null,
   );
+  if (ossStates !== undefined) {
+    ctx.stmts.setToolMarks.run(
+      JSON.stringify(Object.fromEntries(ossStates)),
+      input.scanId,
+      input.path,
+    );
+  }
 };
 
 export interface RecordGroupInput {
@@ -184,7 +176,8 @@ export const fencedRecordGroup = (ctx: FileWritesCtx, input: RecordGroupInput): 
   // ownership check — a fenced-out caller learns only ownership loss,
   // never whether the scan id exists.
   const scan = ctx.requireScan(scanId);
-  assertActiveRun(ctx, { scanId, owner, runId });
+  const key = assertActiveRun(ctx, { scanId, owner, runId });
+  const tools = runId === undefined ? [] : runTools(scan, key);
   const superseded = supersedeCheckedStreams(ctx, scanId, group);
   insertFindings(ctx, { scanId, group, reveal: scan.reveal, runId });
   // "This emission flags this path": the re-attributed paths are
@@ -192,6 +185,6 @@ export const fencedRecordGroup = (ctx: FileWritesCtx, input: RecordGroupInput): 
   // every row decide coverage without re-reading the findings
   // table. See fileVerdictParts for the verdict precedence.
   const findingPaths = new Set(group.scan.findings.flatMap((f) => f.paths));
-  recordGroupPaths(ctx, input, { findingPaths, superseded });
-  persistResumeKeys({ statements: ctx.stmts, scanId, group, runId });
+  recordGroupPaths(ctx, input, { findingPaths, superseded, tools });
+  persistResumeKeys({ statements: ctx.stmts, scanId, group, runId, tools });
 };

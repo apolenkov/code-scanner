@@ -52,13 +52,7 @@ const parseArgs = (args: readonly string[]): CliOptions => {
 
 const readRepoContext = (root: string): RepoContext => {
   const branch = runGit(root, ["rev-parse", "--abbrev-ref", "HEAD"]).stdout;
-  const originMain = runGit(root, [
-    "rev-parse",
-    "--verify",
-    "--quiet",
-    "refs/remotes/origin/main^{commit}",
-  ]);
-  if (!originMain.ok) {
+  if (!hasOriginMain(root)) {
     return { branch, changedFiles: [], originMainAvailable: false };
   }
   const diff = readChangedFiles(root, "origin/main");
@@ -77,8 +71,8 @@ const readRepoContext = (root: string): RepoContext => {
   };
 };
 
-const preparePlan = (root: string, fullRequested: boolean, targetIsMain: boolean): PlanResult => {
-  if (fullRequested) {
+const preparePlan = (root: string, options: CliOptions, targetIsMain: boolean): PlanResult => {
+  if (options.fullRequested) {
     return { plan: { kind: "full", reason: "check:full requested" }, changedCount: 0 };
   }
   const context = readRepoContext(root);
@@ -192,8 +186,24 @@ const stepsForPlan = (
   const required = shouldRequirePrivateIdentifiers();
   const path = privateIdentifiersPath();
   if (plan.kind !== "full") return withPrivateIdentifiers(plan.steps, required, path);
-  const full = fullCheckSteps(required, hasOriginMain(root), path);
-  return fullRequested ? full : pushCheckSteps(full);
+  const available = hasOriginMain(root);
+  const full = fullCheckSteps(required, available, path);
+  return fullRequested ? full : pushCheckSteps(full, available);
+};
+
+// Only the hook supplies an explicit empty value. A manual invocation still checks HEAD.
+const emptyHookInput = (args: readonly string[]): boolean =>
+  args.length === 2 && args[0] === "--push-refs" && args[1] === "";
+
+const noUpdates = (decision: PushRefDecision, args: readonly string[]): boolean =>
+  decision.kind === "deletions-only" || emptyHookInput(args);
+
+const logNoUpdates = (decision: PushRefDecision): void => {
+  console.log(
+    decision.kind === "deletions-only"
+      ? "check:push: push contains only branch deletions; no checks required"
+      : "check:push: no outgoing refs; no checks required",
+  );
 };
 
 export const runPushChecks = async (
@@ -207,23 +217,47 @@ export const runPushChecks = async (
   const headSha = runGit(root, ["rev-parse", "HEAD"]).stdout;
   const decision = decidePushRefs(parsedRefs.refs, headSha, (sha) => resolveCommit(root, sha));
   if (decision.kind === "reject") return rejectPush(decision.reason ?? "push rejected");
-  if (decision.kind === "deletions-only") {
-    console.log("check:push: push contains only branch deletions; no checks required");
+  if (noUpdates(decision, args)) {
+    logNoUpdates(decision);
     return 0;
   }
   const dirty = rejectDirtyPush(root, headSha);
   if (dirty !== undefined) return dirty;
   const targetIsMain = targetIsMainFor(root, parsedRefs.refs.length > 0, decision);
-  const { plan, changedCount } = preparePlan(root, options.fullRequested, targetIsMain);
+  const { plan, changedCount } = preparePlan(root, options, targetIsMain);
   logPlan(plan, changedCount, options.fullRequested);
-  const code = logSummary(await deps.run(stepsForPlan(root, plan, options.fullRequested)));
+  const steps = stepsForPlan(root, plan, options.fullRequested);
+  const code = logSummary(await deps.run(steps));
   if (code !== 0) return code;
   return rejectMovedPush(root, headSha) ?? code;
 };
 
+// A new repository may have no index until its first update.
+const skipEmptyPush = (args: readonly string[]): boolean => {
+  const parsed = parsePushRefs(parseArgs(args).pushRefs);
+  if (parsed.error !== undefined || parsed.refs.some((ref) => !/^0+$/u.test(ref.localSha)))
+    return false;
+  const decision = decidePushRefs(parsed.refs, "", () => undefined);
+  if (!noUpdates(decision, args)) return false;
+  logNoUpdates(decision);
+  return true;
+};
+
 const main = async (): Promise<number> => {
-  const root = findRoot();
-  process.chdir(root);
+  if (skipEmptyPush(process.argv.slice(2))) return 0;
+  let root: string;
+  try {
+    root = findRoot();
+    process.chdir(root);
+  } catch (error) {
+    return rejectPush(errorMessage(error));
+  }
+  // Validate the inherited context before clearing Git's local paths for child repositories.
+  const local = runGit(root, ["rev-parse", "--local-env-vars"]);
+  if (!local.ok) return rejectPush("cannot isolate child Git repositories");
+  for (const name of local.stdout.split("\n")) Reflect.deleteProperty(process.env, name);
+  // Child checks must see the same original objects as the outgoing tree comparison.
+  process.env.GIT_NO_REPLACE_OBJECTS = "1";
   return runPushChecks(root, process.argv.slice(2));
 };
 

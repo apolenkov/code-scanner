@@ -43,6 +43,18 @@ interface FileRowProps {
   readonly showPiStatus: boolean;
 }
 
+const FileStatus = ({ file }: { readonly file: ViewerFile }) => (
+  <>
+    {" "}
+    <VerdictBadge verdict={file.verdict} />
+    {Object.entries(file.tools ?? {}).map(([tool, status]) => (
+      <span key={tool} className="block text-xs text-zinc-300">
+        {tool}: {status}
+      </span>
+    ))}
+  </>
+);
+
 const FileRow = ({
   file,
   onSelect,
@@ -63,7 +75,7 @@ const FileRow = ({
       {directoryOf(file.path)}
     </td>
     <td className="px-4 py-1.5 max-sm:order-2 max-sm:p-0">
-      <VerdictBadge verdict={file.verdict} />
+      <FileStatus file={file} />
     </td>
     {showPiStatus && <PiStatusCell file={file} />}
     <td className="px-4 py-1.5 text-right font-mono text-xs text-zinc-300 max-sm:order-3 max-sm:p-0">

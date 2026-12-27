@@ -8,7 +8,7 @@
 // Pi is stochastic, the numbers go to docs/evidence/recall-pi.md by hand.
 // The only hard check is that the scan finished and Pi really answered.
 //
-//   LIVE=1 LIVE_PI_PROVIDER_ID=… LIVE_PI_API_KEY_ENV=… LIVE_PI_MODEL_ID=… \
+//   LIVE=1 LIVE_PI_BASE_URL=… LIVE_PI_PROVIDER_ID=… LIVE_PI_API_KEY_ENV=… LIVE_PI_MODEL_ID=… \
 //   <key variable>=… pnpm --filter @codescan/e2e recall:live
 //
 // The corpus is synthetic; only its `repo/` tree is handed to the CLI.
@@ -36,8 +36,9 @@ import { missedLabelLines, reportMarkdown } from "./recall-metrics/recall-report
 const execFileAsync = promisify(execFile);
 
 const LIVE = process.env.LIVE === "1";
-// Live pi provider: LIVE_PI_PROVIDER_ID, LIVE_PI_API_KEY_ENV (the name of the
+// Live pi provider: LIVE_PI_BASE_URL, LIVE_PI_PROVIDER_ID, LIVE_PI_API_KEY_ENV (the name of the
 // variable that holds the key) and LIVE_PI_MODEL_ID — no defaults.
+const PI_BASE_URL = process.env.LIVE_PI_BASE_URL ?? "";
 const PI_PROVIDER_ID = process.env.LIVE_PI_PROVIDER_ID ?? "";
 const PI_API_KEY_ENV = process.env.LIVE_PI_API_KEY_ENV ?? "";
 const PI_MODEL_ID = process.env.LIVE_PI_MODEL_ID ?? "";
@@ -72,7 +73,12 @@ const setupLive = async (): Promise<LiveContext> => {
   const configFile = join(corpus.root, "pi.config.json");
   await writeFile(domainsFile, `${CORPUS_DOMAINS.join("\n")}\n`, "utf8");
   const piConfig = {
-    pi: { providerId: PI_PROVIDER_ID, apiKeyEnv: PI_API_KEY_ENV, modelId: PI_MODEL_ID },
+    pi: {
+      baseUrl: PI_BASE_URL,
+      providerId: PI_PROVIDER_ID,
+      apiKeyEnv: PI_API_KEY_ENV,
+      modelId: PI_MODEL_ID,
+    },
   };
   await writeFile(configFile, JSON.stringify(piConfig), "utf8");
   return { corpus, domainsFile, historyPath, configFile };

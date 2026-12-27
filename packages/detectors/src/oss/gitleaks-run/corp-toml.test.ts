@@ -36,7 +36,7 @@ describe("buildGitleaksConfig", () => {
 
   it("escapes domain metacharacters in the regex", () => {
     expect(regexesOf(buildGitleaksConfig(["a.b+c"], []))).toContain(
-      String.raw`(?i)\b(?:[a-z0-9-]+\.)*(?:a\.b\+c)(?::\d+)?\b`,
+      String.raw`(?im)(?:\b|^|[^\p{L}\p{M}\p{N}_])((?:[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*\.)*(?:a\.b\+c)(?::\d+)?)(?:\b|$|[^\p{L}\p{M}\p{N}_])`,
     );
   });
 });
@@ -138,7 +138,9 @@ describe("buildGitleaksConfig emitted regexes", () => {
     const [domain, marker] = regexesOf(buildGitleaksConfig(["  ", "ok.ru", ""], ["a  b"]));
     // Whitespace-only values never reach the alternation, and a run of
     // spaces collapses into a single \s+.
-    expect(domain).toBe(String.raw`(?i)\b(?:[a-z0-9-]+\.)*(?:ok\.ru)(?::\d+)?\b`);
+    expect(domain).toBe(
+      String.raw`(?im)(?:\b|^|[^\p{L}\p{M}\p{N}_])((?:[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*\.)*(?:ok\.ru)(?::\d+)?)(?:\b|$|[^\p{L}\p{M}\p{N}_])`,
+    );
     expect(marker).toBe("(?i)(?:a\\s+b)");
   });
 });
@@ -202,7 +204,7 @@ const probe = async (
   domains: readonly string[],
   markers: readonly string[],
   text: string,
-): Promise<readonly { RuleID?: string; Match?: string }[]> => {
+): Promise<readonly { RuleID?: string; Match?: string; Secret?: string }[]> => {
   const dir = mkdtempSync(join(tmpdir(), "corp-toml-it-"));
   writeFileSync(join(dir, "corp.toml"), buildGitleaksConfig(domains, markers));
   mkdirSync(join(dir, "scan"));
@@ -263,4 +265,64 @@ describe("buildGitleaksConfig — real gitleaks binary: quotes and control chara
     expect(matches).toContain("bad\x07marker");
     expect(matches).toContain("a\tb");
   }, 90_000);
+});
+
+describe("domain boundaries in the installed gitleaks binary", () => {
+  it("recognizes a Unicode host and port without matching parts of longer names", async () => {
+    const report = await probe(
+      ["Корп.РФ", "sample.example"],
+      [],
+      "https://портал.корп.рф/login\nкорп.рф:443\nнекорп.рф\nкорп.рфс\ndb.sample.example:5432\n",
+    );
+    expect(report.filter((entry) => entry.RuleID === "corp-internal-domain")).toHaveLength(3);
+  });
+});
+
+it.each([
+  ["corp.example", "corp.example"],
+  ['"corp.example"', "corp.example"],
+  [`HOST="\${GITLAB_HOST:-gitlab.corp.example}"`, "gitlab.corp.example"],
+  ["--corp.example--", "corp.example"],
+  ["my-corp.example", "corp.example"],
+  ["corp.example-backup", "corp.example"],
+  [":corp.example", "corp.example"],
+  ["/corp.example/", "corp.example"],
+  ["@corp.example", "corp.example"],
+  ["_corp.example", undefined],
+  ["corp.example_", undefined],
+  ["(corp.example)", "corp.example"],
+  ["db.corp.example:443", "db.corp.example:443"],
+  ["портал.корп.рф", "портал.корп.рф"],
+  ["скорп.рф", undefined],
+  ["корп.рфя", undefined],
+  ["notcorp.example", undefined],
+  ["corp.examples", undefined],
+  // A Latin host glued to another script still counts: a spare finding is safer than a missed one.
+  ["corp.exampleя", "corp.example"],
+  ["яcorp.example", "corp.example"],
+  ["корп.рф1", "корп.рф"],
+  ["aкорп.рф", "корп.рф"],
+])("captures the configured host in %s", async (input, expected) => {
+  const report = await probe(["corp.example", "Корп.РФ"], [], input);
+  expect(
+    report.filter((entry) => entry.RuleID === "corp-internal-domain").map((entry) => entry.Secret),
+  ).toEqual(expected === undefined ? [] : [expected]);
+});
+
+it("captures every whole host in a list on one line", async () => {
+  const report = await probe(
+    ["corp.example", "team.example", "корп.рф"],
+    [],
+    "db.corp.example,api.corp.example team.example,corp.example корп.рф,team.example",
+  );
+  expect(
+    report.filter((entry) => entry.RuleID === "corp-internal-domain").map((entry) => entry.Secret),
+  ).toEqual([
+    "db.corp.example",
+    "api.corp.example",
+    "team.example",
+    "corp.example",
+    "корп.рф",
+    "team.example",
+  ]);
 });

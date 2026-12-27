@@ -68,9 +68,11 @@ const scan = (overrides: Partial<GroupScan> = {}): GroupScan => ({
 const scopeFor = (
   completed: ReadonlyMap<string, StoredDetectorResult>,
   onGroupCompleted: (event: GroupCompleted) => void,
+  signal?: AbortSignal,
 ): DispatchScope =>
   ({
     config: {},
+    runDeps: { signal },
     deps: {
       resume: { completed },
       onGroupCompleted,
@@ -121,4 +123,15 @@ describe("emitIfFresh (part 2)", () => {
     expect(events.items()).toHaveLength(1);
     expect(events.items()[0]?.resumeKeys).toEqual([resumeKey(GROUP, streamKeyOf("pi"))]);
   });
+});
+
+it("distinguishes a stopped emission from a routine skip", () => {
+  const events: Collector<GroupCompleted> = createCollector();
+  const skipped = scan({ perStream: new Map([["oss", "skipped"]]) });
+  const control = new AbortController();
+  const scope = scopeFor(new Map(), events.add, control.signal);
+  emitIfFresh(GROUP, skipped, scope);
+  control.abort();
+  emitIfFresh(GROUP, skipped, scope);
+  expect(events.items().map((event) => event.interrupted)).toEqual([undefined, true]);
 });

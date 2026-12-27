@@ -18,7 +18,7 @@ const DEFAULT_API = createHttpApi();
 const THEME_ORDER = ["system", "light", "dark"] as const;
 
 const themeGlyph = (choice: ReturnType<typeof useTheme>["choice"]): string =>
-  choice === "light" ? "☀ Theme" : "☾ Theme";
+  choice === "light" ? "☀" : "☾";
 
 /** One cycle button: system → light → dark. The label names the current
  * choice so the state is visible without opening anything. */
@@ -37,9 +37,10 @@ const ThemeCycle = ({
       onClick={() => {
         theme.setChoice(next);
       }}
-      className="min-h-8 rounded-[2px] border border-transparent px-2.5 text-xs text-ink-2 hover:bg-surface"
+      className="min-h-8 rounded-[2px] border border-transparent max-sm:text-base sm:px-2.5 sm:text-xs text-ink-2 hover:bg-surface"
     >
       {themeGlyph(theme.choice)}
+      <span className="max-sm:sr-only"> Theme</span>
     </button>
   );
 };
@@ -71,7 +72,7 @@ const NavLink = ({
     href={href}
     {...(active ? { "aria-current": "page" as const } : {})}
     onClick={navigate(patch, "push")}
-    className={`inline-flex min-h-8 items-center whitespace-nowrap rounded-[2px] px-2 py-1 text-ink hover:bg-surface ${keepNarrow === true ? "shrink-0" : ""}`}
+    className={`inline-flex min-h-8 items-center whitespace-nowrap rounded-[2px] sm:px-2 py-1 text-ink hover:bg-surface ${keepNarrow === true ? "shrink-0" : ""}`}
   >
     {children}
   </a>
@@ -93,7 +94,10 @@ const MainNav = ({ state, navigate }: MainNavProps) => {
     { href: "?view=new", view: "new", label: "New scan", narrow: true },
   ] as const;
   return (
-    <nav aria-label="Main" className="flex items-center gap-x-1 text-xs">
+    <nav
+      aria-label="Main"
+      className="@max-[20rem]:order-last flex flex-wrap items-center gap-2 text-xs"
+    >
       {links.map((link) => (
         <NavLink
           key={link.href}
@@ -131,16 +135,16 @@ interface HeaderProps {
 const Header = ({ api, theme, state, setUrl }: HeaderProps): React.JSX.Element => {
   const navigate = navigationFor(setUrl);
   return (
-    <header className="flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 border-b border-rule py-1 sm:gap-x-5">
+    <header className="@container group flex min-h-12 flex-wrap items-center gap-2 border-b border-rule py-1 sm:gap-x-5">
       <a
         href="/"
-        className="whitespace-nowrap font-mono text-sm text-ink"
+        className="inline-flex items-center whitespace-nowrap font-mono text-sm max-sm:tracking-tight @max-[20rem]:group-has-[span>a]:text-xs max-sm:@min-[20rem]:group-has-[span>a]:hidden text-ink"
         onClick={navigate({ view: "history", scan: null }, "push")}
       >
         code-scanner
       </a>
       <MainNav state={state} navigate={navigate} />
-      <span className="ml-auto inline-flex items-center gap-1">
+      <span className="ml-auto inline-flex flex-wrap items-center gap-2">
         <SlotChip api={api} openScan={(scanId) => navigate({ scan: scanId }, "push")} />
         <ThemeCycle theme={theme} />
       </span>
@@ -193,7 +197,7 @@ export const App = ({ api = DEFAULT_API }: { readonly api?: DashboardApi }): Rea
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <div className="mx-auto max-w-[1440px] px-5">
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-5">
         <Header api={api} theme={theme} state={state} setUrl={setUrl} />
         <main id="main" tabIndex={-1}>
           <ViewBody api={api} state={state} setUrl={setUrl} />

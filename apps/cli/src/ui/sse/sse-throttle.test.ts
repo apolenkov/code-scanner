@@ -98,6 +98,7 @@ describe("SSE progress coalescing — shared tab gates", () => {
     tabs.forEach((res) => {
       expect(progressWrites(res).at(-1)).toContain('"done":5');
       expect(progressWrites(res).at(-1)).toContain('"gates"');
+      expect(progressWrites(res).at(-1)).toContain('"outcome"');
     });
     tabs.forEach((res) => {
       res.emit("close");
@@ -283,4 +284,35 @@ describe("SSE polling", () => {
     res.emit("close");
     expect(vi.getTimerCount()).toBe(0);
   });
+});
+
+it("flushes the saved outcome instead of zero settled before done", () => {
+  const { ctx, job, scan } = harness();
+  const res = fakeRes();
+  uiScanProgress(ctx, res, scan.id);
+  Object.assign(scan, {
+    status: "completed",
+    streams: ["oss", "pi"],
+    streamState: { skipped: ["pi"] },
+  });
+  job.listeners.forEach((listener) => {
+    listener({
+      type: "progress",
+      data: {
+        ...job.progress,
+        total: 10,
+        done: 10,
+        perStream: {
+          oss: { checked: 10, errors: 0, skipped: 0 },
+          pi: { checked: 0, errors: 0, skipped: 0 },
+        },
+      },
+    });
+  });
+  emitDoneToSubscribers(job, 1);
+  res.emit("close");
+  const last = progressWrites(res).at(-1);
+  expect(last).toContain('"kind":"skipped"');
+  expect(last).toContain("pi skipped");
+  expect(last).not.toContain("0 of 10 settled");
 });

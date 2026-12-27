@@ -56,6 +56,9 @@ export const ALL_FILES: FileFilter = {
   verdict: null,
 };
 
+export const checkedVerdict = (file: ViewerFile): boolean =>
+  file.verdict === "flagged" || file.verdict === "clean";
+
 const fileFlagged = (file: ViewerFile): boolean => file.verdict === "flagged";
 
 export const filterFiles = (

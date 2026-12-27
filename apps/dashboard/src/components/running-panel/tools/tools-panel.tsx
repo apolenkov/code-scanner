@@ -4,12 +4,13 @@
  * empty until the server offers them. */
 
 import type { ApiFileRow, ApiScanDetail, ProgressDto } from "../../../api/types.js";
-import { formatClock, formatCount } from "../../../model/format.js";
+import { formatClock, formatCount, pluralize } from "../../../model/format.js";
 import {
   summarizeTools,
   type ToolLane,
   type ToolsSummary,
 } from "../../../model/progress/tools-summary.js";
+import { FileTotals } from "../../scan-summary/scan-facts.js";
 import { OssSubtools } from "./tools-oss-subtools.js";
 
 interface ToolsPanelProps {
@@ -30,6 +31,7 @@ interface ToolsPanelProps {
 const ERROR_TONE = "text-sev-medium";
 
 const LANE_GLYPH_CLASSES: Readonly<Record<ToolLane["status"], string>> = {
+  skipped: "text-ink-2",
   waiting: "text-ink-2",
   running: "text-run",
   stalled: "text-run",
@@ -51,7 +53,7 @@ const LaneBar = ({ lane }: { readonly lane: ToolLane }) => {
   return (
     <span
       role="img"
-      aria-label={`${lane.stream}: ${formatCount(lane.checked)} checked, ${formatCount(lane.skipped)} skipped, ${formatCount(lane.errors)} errors`}
+      aria-label={`${lane.stream}: ${formatCount(lane.checked)} checked, ${formatCount(lane.skipped)} skipped, ${pluralize(lane.errors, "error")}`}
       className="flex h-2 w-full overflow-hidden rounded-full border border-rule"
     >
       {lane.checked > 0 && <span style={{ flexGrow: lane.checked }} className="basis-0 bg-ok" />}
@@ -152,7 +154,8 @@ export const ToolsPanel = (props: ToolsPanelProps): React.JSX.Element => {
   const summary = summaryOf(props);
   return (
     <section aria-label="tools" className="mt-2 font-mono text-xs">
-      <h2 className="text-[15px] text-ink">Tools</h2>
+      <h2 className="text-base text-ink">Tools</h2>
+      <FileTotals rows={props.fileRows} total={summary.total} />
       <ul aria-label="tool states" className="mt-1 space-y-2">
         {summary.lanes.map((lane) => (
           <ToolRow

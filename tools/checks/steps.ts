@@ -271,7 +271,7 @@ const PUSH_SCALE_PHASE = 4;
 const PUSH_DOCS_PHASE = 5;
 const PUSH_EARLY_PHASES = new Map([
   [DIAGRAMS_PREFLIGHT, 1],
-  ["secrets:full", 1],
+  ["secrets:commits", 1],
   [COMMITS_STEP, 1],
   [BUILD_STEP, 2],
   [SCALE_SMOKE_STEP, PUSH_SCALE_PHASE],
@@ -283,10 +283,30 @@ const forPush = (step: CheckStep): CheckStep => ({
   phase: PUSH_EARLY_PHASES.get(step.id) ?? PUSH_MAIN_PHASE,
 });
 
-export const pushCheckSteps = (full: readonly CheckStep[]): readonly CheckStep[] =>
+export const commitScanStep = (available: boolean): CheckStep => ({
+  id: "secrets:commits",
+  command: "node",
+  args: [
+    "tools/checks/secret-scan.ts",
+    "--commits",
+    "git",
+    ".",
+    "--no-banner",
+    "--redact",
+    "--exit-code",
+    "1",
+    available ? "--log-opts=origin/main..HEAD" : "--log-opts=HEAD",
+  ],
+  phase: 2,
+});
+
+export const pushCheckSteps = (
+  full: readonly CheckStep[],
+  available = true,
+): readonly CheckStep[] =>
   full
     .filter((step) => !OUTSIDE_PUSH_STEPS.has(step.id))
-    .map(forPush)
+    .map((step) => forPush(step.id === "secrets:full" ? commitScanStep(available) : step))
     // Put the exclusive test:ci step first in its phase, before the first pool batch.
     .toSorted(
       (left, right) =>

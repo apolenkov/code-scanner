@@ -7,10 +7,9 @@ import {
   formatPercent,
   formatShortCommit,
 } from "../../model/format.js";
-import { resolveRunOutcome } from "../../model/progress/run/run-outcome.js";
 import { isResumableStatus } from "../../model/scan/scan-status.js";
 import { CopyPath } from "../copy-path/copy-path.js";
-import { OutcomeBadge, StatusBadge } from "./badges.js";
+import { HistoryBadge } from "./history-badge.js";
 import { EngineTags, FlaggedRatio, SeverityCounts } from "./scan-facts.js";
 import { ScanPagination } from "./scan-pagination.js";
 
@@ -28,6 +27,10 @@ interface ScanListProps {
   readonly onClearFilter?: () => void;
 }
 
+const progressLabel = (scan: ApiScanSummary): string => {
+  const counts = scan.outcome === undefined ? scan.progress : scan.outcome.progress;
+  return counts === undefined ? "" : ` · ${formatPercent(counts.done, counts.total)}`;
+};
 const timeLabel = (scan: ApiScanSummary): string => formatDayTime(scan.startedAt);
 
 /** Order among rows with the same target, null when the target is unique. */
@@ -60,26 +63,6 @@ const ScanIdentity = ({
   );
 };
 
-const HistoryBadge = ({ scan }: { readonly scan: ApiScanSummary }) => {
-  if (scan.coverage === undefined) {
-    return (
-      <StatusBadge
-        status={scan.status}
-        {...(scan.interrupted === true ? { interrupted: true } : {})}
-      />
-    );
-  }
-  const outcome = resolveRunOutcome({
-    status: scan.status,
-    coverage: scan.coverage,
-    totalFiles: scan.counts.files,
-    selected: scan.streams,
-    ...(scan.stopReason === undefined ? {} : { stopReason: scan.stopReason }),
-    ...(scan.interrupted === true ? { interrupted: true as const } : {}),
-  });
-  return <OutcomeBadge outcome={outcome} />;
-};
-
 interface ScanLinkProps {
   readonly scan: ApiScanSummary;
   readonly order: number | null;
@@ -96,7 +79,7 @@ const ScanLink = ({ scan, order, onOpen }: ScanLinkProps) => (
       event.preventDefault();
       onOpen(scan.id);
     }}
-    className="block min-w-0 flex-1 space-y-1.5 py-1 hover:bg-surface"
+    className="block min-w-0 flex-1 space-y-1.5 py-1 wrap-anywhere max-sm:basis-full max-sm:pb-0 hover:bg-surface"
   >
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span className="text-sm text-ink">{scan.repoName}</span>
@@ -104,7 +87,8 @@ const ScanLink = ({ scan, order, onOpen }: ScanLinkProps) => (
       <span className="font-mono text-xs text-ink-2">{scan.targetDir}</span>
       <HistoryBadge scan={scan} />
       <span className="font-mono text-xs text-ink-2">
-        {timeLabel(scan)} · {formatPercent(scan.progress.done, scan.progress.total)}
+        {timeLabel(scan)}
+        {progressLabel(scan)}
       </span>
     </span>
     <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
@@ -131,7 +115,7 @@ const ScanRow = ({
   readonly onOpen: (scanId: string) => void;
   readonly onResume?: (scanId: string) => void;
 }) => (
-  <li className="flex items-center gap-3 border-b border-rule px-1 py-2">
+  <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-rule px-1 py-2">
     <ScanLink scan={scan} order={order} onOpen={onOpen} />
     <CopyPath path={scan.targetDir} />
     {(isResumableStatus(scan.status) || scan.interrupted === true) && onResume !== undefined && (

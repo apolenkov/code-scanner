@@ -6,7 +6,7 @@ pre-commit:
       run: pnpm run standards:verify
     - name: secrets
       # Staged changes only; the tree and the history are scanned on push.
-      run: gitleaks git --pre-commit --staged --no-banner --redact
+      run: node tools/checks/secrets/staged-scan.ts staged git --pre-commit --staged
     - name: format
       run: pnpm run format:staged {staged_files}
     # Every staged file: the folder structure rule also covers documents and settings.
@@ -42,11 +42,11 @@ commit-msg:
 pre-push:
   # One job runs the whole push: `pnpm check:push` checks a normal branch over the touched
   # parts (secrets and commitlint of the new commits, the types of the touched packages and
-  # their dependents, the linter over the changed files, the tests) and runs every
-  # `check:full` step but mutation with a fallback reason. The whole-repository static
-  # checks (standards, ls-lint, format, spell, copies, layers, unused, full typecheck and
-  # lint) live in that fallback set and in `pnpm check:full`, not in this hook: the first
-  # failing step stops the push either way.
+  # their dependents, the types of `tools` and the layers for a touched package, the linter
+  # over the changed files, the tests) and runs every `check:full` step but mutation with a
+  # fallback reason. The other whole-repository static checks (standards, ls-lint, format,
+  # spell, copies, unused, full typecheck and lint) live in that fallback set and in
+  # `pnpm check:full`, not in this hook: the first failing step stops the push either way.
   jobs:
     - name: check
       # A constant file keeps the job enabled when lefthook sees no push files (an empty
@@ -55,16 +55,10 @@ pre-push:
       use_stdin: true
       run: |
         set -eu
-        # Test repositories must not inherit the pushing worktree's Git context.
-        unset $(git rev-parse --local-env-vars)
         : {files}
         if [ -t 0 ]; then
           push_refs=""
         else
           push_refs="$(cat)"
         fi
-        if [ -n "$push_refs" ]; then
-          pnpm check:push --push-refs "$push_refs"
-        else
-          pnpm check:push
-        fi
+        pnpm check:push --push-refs "$push_refs"

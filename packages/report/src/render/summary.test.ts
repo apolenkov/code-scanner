@@ -1,6 +1,6 @@
 // Tests for summary.json construction, counts and Pi metadata passthrough.
 import type { FileVerdict, PiCoverageSummary, ScanOutcome } from "@codescan/core";
-import { normalizeFinding, piDisabledReport } from "@codescan/core";
+import { normalizeFinding, piDisabledReport, resolveRunOutcome } from "@codescan/core";
 import { describe, expect, it } from "vitest";
 
 import { buildSummary, type SummaryInput } from "./summary.js";
@@ -86,7 +86,11 @@ const piProvenance = {
 const summaryInput = (overrides: Partial<SummaryInput> = {}): SummaryInput => ({
   target: "/repo",
   generatedAt: "2026-09-23T00:00:00Z",
-  exitReason: "completed",
+  assessment: resolveRunOutcome({
+    status: outcome.status,
+    totalFiles: outcome.files.length,
+    coverage,
+  }),
   reveal: false,
   configHash: "cfg",
   detectorVersions: [],
@@ -174,4 +178,16 @@ describe("buildSummary", () => {
   countingTest();
   piCoverageTest();
   nullProvenanceTest();
+});
+
+it.each([
+  { checked: 1, errors: 1, skipped: 0 },
+  { checked: 0, errors: 2, skipped: 0 },
+  { checked: 0, errors: 0, skipped: 2 },
+])("keeps the terminal exit reason with %j", (oss) => {
+  const assessment = resolveRunOutcome({ status: "completed", coverage: { oss }, totalFiles: 2 });
+  expect(buildSummary(summaryInput({ assessment }))).toMatchObject({
+    exitReason: "completed",
+    outcome: assessment,
+  });
 });

@@ -80,7 +80,7 @@ const piStatusAndReason = (
   };
 };
 
-const mergePiScan = (
+export const mergePiScan = (
   firstPass: GroupScan,
   piScan: GroupScan,
   selection: PiGroupSelection,

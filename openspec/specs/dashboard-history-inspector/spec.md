@@ -265,3 +265,14 @@ isolated". Short values (8 characters or fewer) MUST stay fully hidden.
 - WHEN the Found line renders after the window loads
 - THEN the value is not shown: the mask appears with the note
   "exact value not isolated".
+
+### Requirement: Evidence for the empty file inspector
+
+The inspector MUST only say that streams checked a file when the matching catalog
+row is clean and every selected stream confirms the check.
+
+#### Scenario: No row or an incomplete row
+
+- GIVEN an absent, failed, skipped or partially checked file with no findings
+- WHEN the operator opens it
+- THEN the inspector distinguishes unavailable evidence from incomplete checks.

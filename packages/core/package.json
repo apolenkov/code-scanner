@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     ".": {
+      "browser": "./src/application/scan-result/run-outcome.ts",
       "source": "./src/index.ts",
       "default": "./dist/index.js"
     }

@@ -22,12 +22,13 @@ import type {
   UiReadStore,
 } from "../contract/dto.js";
 import { isOssStreamKey } from "../contract/dto.js";
-import { gatesForScan } from "../gates/gates.js";
+import { scanAssessment } from "../gates/assessment.js";
 import type { FilesQuery, FindingsQuery } from "../requests/api.js";
-import { checkedByAllFromFiles, countsFromRows, coverageFromFiles } from "./read-coverage.js";
+import { checkedByAllFromFiles, countsFromRows } from "./read-coverage.js";
 
-export { coverageFromFiles };
-import { snapshotActiveJob } from "../export/foreign-run.js";
+/** @testOnly Coverage contract. */
+export { coverageFromFiles } from "./read-coverage.js";
+import { reconcileProgress, snapshotActiveJob } from "../export/foreign-run.js";
 import type { RunManager } from "../run-manager/run-operations.js";
 import { listApiScans } from "./list.js";
 import {
@@ -37,6 +38,7 @@ import {
   requestFromSnapshot,
   usageFromSummary,
 } from "./read-snapshot.js";
+import { coveredFiles } from "./read-tools.js";
 
 // ── Mappers and filters ──
 
@@ -76,10 +78,12 @@ export const toApiScanSummary = (
 /** A row marked running with no live lease is crash residue: the lock
  * outlives a run, so its absence or staleness means the writer is dead.
  * Read-only observation — recovery happens on resume, not here. */
-export const scanInterrupted = (store: UiReadStore, record: ScanRecord): boolean =>
-  record.status === "running" && store.lockState(record.id)?.live !== true;
+export const scanInterrupted = (
+  store: Pick<UiReadStore, "lockState">,
+  record: ScanRecord,
+): boolean => record.status === "running" && store.lockState(record.id)?.live !== true;
 
-export { selectedOssTools, toApiFileRow } from "./read-tools.js";
+export { toApiFileRow } from "./read-tools.js";
 
 const scanRunDto = (run: ScanRunRecord): ApiScanRun => {
   const key = run.streamKey;
@@ -112,27 +116,16 @@ const addedStreamsFrom = (
       : [],
   );
 
-const coverageForRecord = (
-  record: ScanRecord,
-  files: readonly HistoryFileRow[],
-): Readonly<Record<string, ApiStreamCoverage>> => {
-  const coverage = coverageFromFiles(files);
-  return Object.assign(
-    Object.create(null) as Record<string, ApiStreamCoverage>,
-    Object.fromEntries(
-      record.streams.map(
-        (stream) => [stream, coverage[stream] ?? { checked: 0, skipped: 0, errors: 0 }] as const,
-      ),
-    ),
-  );
-};
-
 const activeJobOf = (
   runManager: RunManager | undefined,
   record: ScanRecord,
-  interrupted: boolean,
-): ApiScanDetail["activeJob"] =>
-  runManager?.progress(record.id) ?? snapshotActiveJob(record, interrupted, Date.now()) ?? null;
+  { interrupted, files }: Pick<ScanDetailParts, "interrupted" | "files">,
+): ApiScanDetail["activeJob"] => {
+  const local = runManager?.progress(record.id);
+  if (local !== undefined) return local;
+  const snapshot = snapshotActiveJob(record, interrupted, Date.now());
+  return snapshot === undefined ? null : reconcileProgress(snapshot, files);
+};
 
 interface ScanDetailParts {
   readonly files: readonly HistoryFileRow[];
@@ -149,13 +142,13 @@ const detailPartsOf = (
   runManager: RunManager | undefined,
   record: ScanRecord,
 ): ScanDetailParts => {
-  const files = store.consolidatedFiles(record.id);
+  const rawRuns = store.scanRuns(record.id);
+  const files = coveredFiles(store, record, rawRuns);
   const findings = store.consolidatedFindings(record.id);
   const counts = countsFromRows(findings, files);
-  const rawRuns = store.scanRuns(record.id);
   const runs = runDtos(rawRuns);
   const interrupted = scanInterrupted(store, record);
-  const activeJob = activeJobOf(runManager, record, interrupted);
+  const activeJob = activeJobOf(runManager, record, { interrupted, files });
   return {
     files,
     rawRuns,
@@ -163,7 +156,11 @@ const detailPartsOf = (
     counts,
     interrupted,
     activeJob,
-    checkedByAll: checkedByAllFromFiles(files, record.streams, activeJob?.perStream),
+    checkedByAll: checkedByAllFromFiles(
+      files,
+      { streams: record.streams, runs: rawRuns },
+      activeJob?.perStream,
+    ),
   };
 };
 
@@ -178,7 +175,7 @@ export const buildScanDetail = (
   return {
     ...cacheWarningFromSummary(record.summary),
     ...toApiScanSummary(record, parts.counts, { interrupted: parts.interrupted }),
-    coverage: coverageForRecord(record, parts.files),
+    ...scanAssessment({ store, manager: runManager, record, ...parts }),
     checkedByAll,
     usage: usageFromSummary(record.summary),
     ...piEvidenceFromSummary(record.summary),
@@ -189,12 +186,6 @@ export const buildScanDetail = (
     runs: parts.runs,
     activeJob: activeJob === null ? null : { ...activeJob, checkedByAll },
     staleFindings: store.staleFindingsCount(record.id),
-    gates: gatesForScan({
-      store,
-      manager: runManager,
-      record,
-      preloaded: { files: parts.files, runs: parts.rawRuns },
-    }),
   };
 };
 
@@ -225,10 +216,10 @@ const dirOf = (path: string): string => {
   return cut <= 0 ? "" : path.slice(0, cut);
 };
 
-export const filterApiFiles = (
-  rows: readonly HistoryFileRow[],
+export const filterApiFiles = <T extends HistoryFileRow>(
+  rows: readonly T[],
   f: Pick<FilesQuery, "verdict" | "directory">,
-): readonly HistoryFileRow[] =>
+): readonly T[] =>
   rows.filter(
     (row) =>
       (f.verdict === undefined || row.verdict === f.verdict) &&
@@ -252,6 +243,32 @@ const consolidatedJudgedFindings = (
   });
 };
 
+const cardFor =
+  (store: HistoryStore): UiReadStore["scanCard"] =>
+  (record, manager) => {
+    // One consolidated-files load feeds judged findings, counts and
+    // coverage together — the list path must not re-read rows per scan.
+    const rawRuns = store.scanRuns(record.id);
+    const files = coveredFiles(store, record, rawRuns);
+    const interrupted = scanInterrupted(store, record);
+    const activeJob = activeJobOf(manager, record, { interrupted, files });
+    const { coverage, outcome } = scanAssessment({
+      store,
+      manager,
+      record,
+      files,
+      rawRuns,
+      interrupted,
+      activeJob,
+    });
+    return {
+      interrupted,
+      outcome,
+      counts: countsFromRows(consolidatedJudgedFindings(store, record.id, files), files),
+      coverage,
+    };
+  };
+
 /** HistoryStore returns pages but has no repo-substring/count query; the
  * list adapter fills that part of the contract. */
 export const uiReadStoreFrom = (store: HistoryStore): UiReadStore => ({
@@ -259,22 +276,16 @@ export const uiReadStoreFrom = (store: HistoryStore): UiReadStore => ({
   getScan: (scanId) => store.getScan(scanId),
   consolidatedFindings: (scanId) => consolidatedJudgedFindings(store, scanId),
   consolidatedFiles: (scanId) => store.consolidatedFiles(scanId),
+  completedKeys: (scanId) => store.completedKeys(scanId),
   scanCounts: (scanId) => {
     const files = store.consolidatedFiles(scanId);
     return countsFromRows(consolidatedJudgedFindings(store, scanId, files), files);
   },
-  scanCard: (record) => {
-    // One consolidated-files load feeds judged findings, counts and
-    // coverage together — the list path must not re-read rows per scan.
-    const files = store.consolidatedFiles(record.id);
-    return {
-      counts: countsFromRows(consolidatedJudgedFindings(store, record.id, files), files),
-      coverage: coverageForRecord(record, files),
-    };
-  },
+  scanCard: cardFor(store),
   scanRuns: (scanId) => store.scanRuns(scanId),
   staleFindingsCount: (scanId) => store.staleFindingsCount(scanId),
   lockState: (scanId) => store.lockState(scanId),
+  manifestSize: (scanId) => store.manifestSize(scanId),
   manifest: (scanId) => store.manifest(scanId),
   manifestEntry: (scanId, path) => store.manifestEntry(scanId, path),
 });

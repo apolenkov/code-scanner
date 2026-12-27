@@ -43,7 +43,7 @@ export const GroupByRow = ({
 }): React.JSX.Element => (
   <div className="flex flex-wrap items-center gap-4 border-b border-rule py-2">
     <span className="text-xs text-ink-2">Group By</span>
-    <div role="group" aria-label="grouping" className="flex max-w-full flex-wrap gap-1">
+    <div role="group" aria-label="grouping" className="flex max-w-full flex-wrap gap-2">
       {GROUP_OPTIONS.map((option) => (
         <button
           key={option.value}

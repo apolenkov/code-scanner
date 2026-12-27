@@ -93,7 +93,12 @@ const expectPreSkipped = (input: PreSkipOutcome): void => {
   input.events.items().forEach((event) => {
     expect(event.resumeKeys.filter((key) => key.endsWith("|pi"))).toEqual([]);
   });
-  const merged = input.events.items().filter((event) => event.scan.perStream.has("pi"));
+  const pending = input.events.items().filter((event) => event.scan.piStatus === undefined);
+  expect(pending).toHaveLength(2);
+  pending.forEach((event) => {
+    expect(event.scan.perStream.get("pi")).toBe("skipped");
+  });
+  const merged = input.events.items().filter((event) => event.scan.piStatus === "technical-skip");
   expect(merged).toHaveLength(2);
   merged.forEach((event) => {
     expect(event.scan.perStream.get("pi")).toBe("skipped");

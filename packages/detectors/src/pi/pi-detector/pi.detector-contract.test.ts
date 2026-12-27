@@ -60,6 +60,7 @@ const three = (tag: string) => [
 const filesLimitCase = async (): Promise<void> => {
   const spawn = spawnFor();
   const d = detector({ batch: true, batchMaxFiles: 2, spawnImpl: spawn });
+  expect(d.batching?.maxMembers).toBe(2);
   expect(d.version).toMatch(/\+batch$/);
   const results = await d.batching?.scanBatch(three("files"));
   expect(results).toHaveLength(3);

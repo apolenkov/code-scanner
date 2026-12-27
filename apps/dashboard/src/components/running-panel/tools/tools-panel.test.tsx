@@ -43,7 +43,7 @@ const testCase2 = (): void => {
     <ToolsPanel
       perStream={{
         oss: { checked: 26, skipped: 0, errors: 0 },
-        pi: { checked: 1, skipped: 0, errors: 0 },
+        pi: { checked: 1, skipped: 0, errors: 1 },
         agw: { checked: 0, skipped: 0, errors: 26 },
       }}
       selected={["oss", "pi", "agw"]}
@@ -60,6 +60,7 @@ const testCase2 = (): void => {
   const head = items.map((item) => item.textContent);
   expect(head[0]).toContain("Anonymization gateway");
   expect(head[2]).toContain("oss");
+  expect(screen.getByRole("img", { name: /pi: 1 checked, 0 skipped, 1 error$/u })).toBeDefined();
   expect(screen.getByText(/may have been removed/)).toBeDefined();
   expect(screen.getByText(/live via poll/)).toBeDefined();
 };

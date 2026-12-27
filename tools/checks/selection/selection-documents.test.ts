@@ -227,7 +227,9 @@ const outsidePush = new Set(["mutation"]);
 
 test("the push set is the full set without mutation, the build alone before the rest", () => {
   const steps = pushCheckSteps(FULL_CHECK_STEPS);
-  const expected = FULL_CHECK_STEPS.map((step) => step.id).filter((id) => !outsidePush.has(id));
+  const expected = FULL_CHECK_STEPS.map((step) =>
+    step.id === "secrets:full" ? "secrets:commits" : step.id,
+  ).filter((id) => !outsidePush.has(id));
   expect(steps.map((step) => step.id).toSorted()).toEqual(expected.toSorted());
   // The static checks live in this set, not in the hook: the push keeps their cover.
   for (const id of STATIC_CHECK_SCRIPTS) expect(steps.map((step) => step.id)).toContain(id);
@@ -235,12 +237,19 @@ test("the push set is the full set without mutation, the build alone before the 
   expect(steps.find((step) => step.phase === 3)?.id).toBe("test:ci");
 });
 
-test("the push set runs each step as check:full does, only in parallel", () => {
+test("pushes restrict the history scan and keep the other full checks", () => {
   const steps = pushCheckSteps(FULL_CHECK_STEPS);
   for (const full of FULL_CHECK_STEPS.filter((step) => !outsidePush.has(step.id))) {
-    const pushed = steps.find((step) => step.id === full.id);
-    expect(pushed).toMatchObject({ command: full.command, args: full.args });
-    expect(pushed?.env).toEqual(full.env);
+    if (full.id === "secrets:full") {
+      expect(steps.find((step) => step.id === "secrets:commits")?.args).toContain(
+        "--log-opts=origin/main..HEAD",
+      );
+      expect(full.args).toEqual(["tools/checks/secret-scan.ts"]);
+    } else {
+      const pushed = steps.find((step) => step.id === full.id);
+      expect(pushed).toMatchObject({ command: full.command, args: full.args });
+      expect(pushed?.env).toEqual(full.env);
+    }
   }
 });
 
@@ -346,7 +355,14 @@ test("package scripts share the runner and lefthook routes pushes through it", (
   const hook = readRepoText("lefthook.yml");
   expect(hook).toContain('pnpm check:push --push-refs "$push_refs"');
   expect(hook).toContain("use_stdin: true");
-  expect(hook).toContain("run: gitleaks git --pre-commit --staged --no-banner --redact");
+  expect(hook).toContain(
+    "node tools/checks/secrets/staged-scan.ts staged git --pre-commit --staged",
+  );
+  const scan = readRepoText("tools/checks/secrets/staged-scan.ts");
+  expect(scan).toContain("color.diff=false");
+  expect(scan).toContain("stderr is not empty");
+  expect(scan).toContain("--redact=100");
+  expect(scan).not.toContain("--verbose");
   expect(hook).toContain('files: "echo lefthook.yml"');
 });
 

@@ -16,6 +16,8 @@ import { hasStreamTails } from "../resume/resume.js";
 import type { RunManager } from "../run-manager/run-operations.js";
 import type { LocalJob } from "../run-manager/run-operations.js";
 import { uiRunError } from "../run-manager/run-operations.js";
+import { retryPlan } from "./retry-plan.js";
+import { selectedStreams, waitingStreams } from "./stopped-streams.js";
 
 interface GateOps {
   readonly retryOne: (
@@ -26,13 +28,12 @@ interface GateOps {
 
 export const createUiStreamRetryOperation = (
   dependencies: UiAddStreamOperationOptions,
-): {
-  readonly retryOne: (
-    scanId: string,
-    request: AddStreamRequest,
-  ) => Promise<{ readonly jobId: number; readonly done: Promise<void> }>;
-} => ({
-  retryOne: (scanId, request) => runStreamJob({ dependencies, scanId, request, mode: "retry" }),
+): GateOps => ({
+  retryOne: (scanId, request) => {
+    const { store } = dependencies.options;
+    const plan = retryPlan(requireScan(store, scanId), store.scanRuns(scanId), request);
+    return runStreamJob({ dependencies, scanId, ...plan });
+  },
 });
 
 interface GateOpsDeps {
@@ -126,7 +127,14 @@ export const createFinishSkipped =
   (deps: GateOpsDeps): RunManager["finishSkipped"] =>
   async (scanId) => {
     const record = requireScan(deps.store, scanId);
-    const skipped = record.streamState?.skipped ?? [];
+    const runs = deps.store.scanRuns(scanId);
+    const skipped = waitingStreams({
+      request: record.request,
+      skipped: record.streamState?.skipped ?? [],
+      streams: selectedStreams({ ...record, runs }),
+      runs,
+      files: deps.store.consolidatedFiles(scanId),
+    });
     const first = firstSkipped(skipped);
     const rest = skipped.slice(1);
     if (deps.jobs.has(scanId)) {

@@ -220,3 +220,32 @@ describe("pi stream batching (part 4)", () => {
     expect(seen.items().toSorted()).toEqual([...files.keys()]);
   });
 });
+
+it("commits completed Pi groups before the last tiny-file batch returns", async () => {
+  const tiny = new Map([...small(200)].map(([path, text]) => [path, text.padEnd(50, ".")]));
+  const savedBeforeLast = createCollector<number>();
+  const completed = createCollector<string>();
+  const pi = batchDetector({
+    id: "pi",
+    maxMembers: 5,
+    itemBytes: 100,
+    batchBytes: 100_000,
+    batch: (inputs) => {
+      if (inputs.some((input) => input.item.path === "f199.txt")) {
+        savedBeforeLast.add(completed.items().length);
+      }
+      return Promise.resolve(inputs.map((input) => hasSecret(input.item.text)));
+    },
+  });
+  await runScan(
+    PI_CONFIG,
+    depsFor(tiny, pi.detector, {
+      onGroupCompleted: (group) => {
+        completed.add(group.sha256);
+      },
+    }),
+  );
+  expect(savedBeforeLast.items()).toEqual([expect.any(Number)]);
+  expect(savedBeforeLast.items()[0]).toBeGreaterThan(0);
+  expect(pi.batches).toHaveLength(40);
+});

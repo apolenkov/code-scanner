@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 import { isApiError } from "../../../api/http-api/http-api.js";
 import type { ContextResponse } from "../../../api/types.js";
 import type { ContextFailure } from "../../../hooks/catalog/use-finding-context.js";
+import { pluralize } from "../../../model/format.js";
 import { ContextBlock } from "./context-block.js";
 
 const CONTEXT_RADIUS = 3;
@@ -70,7 +71,7 @@ const buttonLabel = (status: ContextButtonProps["status"]): string => {
 
 const ContextLoadedNote = ({ lineCount }: { readonly lineCount: number }) => (
   <p role="status" className="mt-0.5 text-xs text-ink-2">
-    Context loaded, {lineCount} lines
+    Context loaded, {pluralize(lineCount, "line")}
   </p>
 );
 

@@ -7,13 +7,25 @@
 import type { DetectorId, GateDto } from "@codescan/core";
 import type { HistoryFileRow, HistoryScanStatus, ScanRunRecord } from "@codescan/history";
 
-import { neverRead, statusForCoverage } from "../read/read-coverage.js";
+import { statusForCoverage } from "../read/read-coverage.js";
 import type { RunManager } from "../run-manager/run-operations.js";
+import {
+  eligibleSkip,
+  neverRead,
+  type OriginalSelection,
+  retryDetails,
+  retryRunActive,
+  selectedStreams,
+  stoppedStreams,
+  waitingStreams,
+} from "./stopped-streams.js";
 
 export type { GateDto };
 
 /** Lane input shape. */
 export interface GatesInput {
+  readonly request?: OriginalSelection | undefined;
+  readonly ossTools?: readonly string[] | undefined;
   readonly files: readonly HistoryFileRow[];
   /** All ever-enabled streams (scans.streams_json only grows). */
   readonly streams: readonly DetectorId[];
@@ -84,7 +96,7 @@ const isTailRow = (row: HistoryFileRow, stream: string, skipped: readonly string
   const status = row.streams.get(stream);
   if (status === undefined) return true;
   if (status === "error") return true;
-  if (status === "skipped") return skipped.includes(stream);
+  if (status === "skipped") return skipped.includes(stream) && eligibleSkip(row, stream);
   return false;
 };
 
@@ -100,14 +112,6 @@ const pendingFor = ({ files, stream, skipped, manifestTotal }: PendingForInput):
   const total = manifestTotal ?? files.length;
   return tails + Math.max(0, total - files.length);
 };
-
-const retryRunActive = (runs: readonly ScanRunRecord[], stream: string): boolean =>
-  runs.some(
-    (run) =>
-      run.kind === "stream" &&
-      run.status === "running" &&
-      (run.streamKey === stream || (stream === "oss" && run.streamKey?.startsWith("oss") === true)),
-  );
 
 interface GateStateArgs {
   readonly skipped: boolean;
@@ -180,14 +184,16 @@ interface GateForInput {
   readonly stream: string;
   readonly runningScan: boolean;
   readonly liveRetry: boolean;
+  readonly pendingStreams: readonly string[];
 }
 
-const gateFor = ({ input, stream, runningScan, liveRetry }: GateForInput): GateDto => {
+const gateFor = (args: GateForInput): GateDto => {
+  const { input, stream, runningScan, liveRetry, pendingStreams } = args;
   const { errors, retryable, lastError } = tallyFor(input.files, stream);
   const pendingFiles = pendingFor({
     files: input.files,
     stream,
-    skipped: input.skipped,
+    skipped: pendingStreams,
     manifestTotal: input.manifestTotal,
   });
   return {
@@ -201,6 +207,7 @@ const gateFor = ({ input, stream, runningScan, liveRetry }: GateForInput): GateD
     }),
     errors,
     pendingFiles,
+    ...retryDetails(input, stream),
     ...gateAttempt({
       stream,
       errors: retryable,
@@ -214,15 +221,25 @@ const gateFor = ({ input, stream, runningScan, liveRetry }: GateForInput): GateD
 /** @testOnly Gate-lane unit contour.
  * Derives one gate lane per stream: record streams first, then any
  * additionally skipped stream. */
-export const computeGates = (input: GatesInput): Record<string, GateDto> => {
+export const computeGates = (source: GatesInput): Record<string, GateDto> => {
+  const streamsWithRuns = selectedStreams(source);
+  const input = {
+    ...source,
+    streams: streamsWithRuns,
+    skipped: waitingStreams({ ...source, streams: streamsWithRuns }),
+  };
   const runningScan = input.status === "running";
   const liveRetry = input.live && !runningScan;
+  const pendingStreams = [...input.skipped, ...stoppedStreams(input, input.runs)];
   const streams = [...new Set([...input.streams, ...input.skipped])];
   // Null prototype: a custom detector id can be `__proto__`.
   return Object.assign(
     Object.create(null) as Record<string, GateDto>,
     Object.fromEntries(
-      streams.map((stream) => [stream, gateFor({ input, stream, runningScan, liveRetry })]),
+      streams.map((stream) => [
+        stream,
+        gateFor({ input, stream, runningScan, liveRetry, pendingStreams }),
+      ]),
     ),
   );
 };
@@ -231,14 +248,17 @@ export const computeGates = (input: GatesInput): Record<string, GateDto> => {
  * RunManager and ScanRecord satisfies it, so detail and progress share
  * this single entry point. */
 interface GatesStore {
+  readonly lockState?: (id: string) => { readonly live: boolean } | undefined;
   readonly consolidatedFiles: (scanId: string) => readonly HistoryFileRow[];
   readonly scanRuns: (scanId: string) => readonly ScanRunRecord[];
+  readonly manifestSize?: (scanId: string) => number | undefined;
   readonly manifest?: (scanId: string) => readonly { readonly path: string }[] | undefined;
 }
 
 type GatesManager = Pick<RunManager, "progress" | "retryAttempts" | "retryMaxAttempts">;
 
 interface GatesRecord {
+  readonly request?: OriginalSelection | undefined;
   readonly id: string;
   readonly streams: readonly DetectorId[];
   readonly status: HistoryScanStatus;
@@ -255,6 +275,8 @@ export interface GatesForScanInput {
   };
 }
 
+const manifestSize = (store: GatesStore, id: string) =>
+  store.manifestSize === undefined ? store.manifest?.(id)?.length : store.manifestSize(id);
 export const gatesForScan = ({
   store,
   manager,
@@ -263,16 +285,20 @@ export const gatesForScan = ({
 }: GatesForScanInput): Record<string, GateDto> => {
   const live = manager?.progress(record.id);
   const attempts = manager?.retryAttempts?.(record.id);
-  const manifest = store.manifest?.(record.id);
+  const manifest = manifestSize(store, record.id);
+  const runs = preloaded?.runs ?? store.scanRuns(record.id);
+  const running = runs.at(-1)?.status === "running";
   return computeGates({
     files: preloaded?.files ?? store.consolidatedFiles(record.id),
     streams: record.streams,
-    runs: preloaded?.runs ?? store.scanRuns(record.id),
+    runs,
     status: record.status,
+    request: record.request,
+    ossTools: record.request?.ossTools,
     skipped: record.streamState?.skipped ?? [],
-    live: live !== undefined,
+    live: live !== undefined || (running && store.lockState?.(record.id)?.live === true),
     ...(manager?.retryMaxAttempts === undefined ? {} : { maxAttempts: manager.retryMaxAttempts }),
     ...(attempts === undefined ? {} : { retryAttempts: attempts }),
-    ...(manifest === undefined ? {} : { manifestTotal: manifest.length }),
+    ...(manifest === undefined ? {} : { manifestTotal: manifest }),
   });
 };

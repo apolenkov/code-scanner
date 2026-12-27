@@ -78,7 +78,8 @@ describe("executeScan report bridge", () => {
     async ({ findingCount, fileCount, expected }) => {
       const outcome = outcomeForNounCase(findingCount, fileCount);
       const { root, lines } = await run(configOf(["oss"]), outcome);
-      expect(lines.join("")).toBe(`scan completed: ${expected} (14ms) → ${join(root, "report")}\n`);
+      const status = fileCount === 0 ? "⊘ Skipped — 0 files skipped" : "completed";
+      expect(lines.join("")).toBe(`scan ${status}: ${expected} (14ms) → ${join(root, "report")}\n`);
     },
   );
 });

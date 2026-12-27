@@ -8,7 +8,7 @@ import { ScanDetailBody } from "./scan-detail-body.js";
 
 const PendingScan = ({ error }: { readonly error?: string }) => (
   <section className="py-2">
-    <h1 className="text-[15px] text-ink">Scan Details</h1>
+    <h1 className="text-base text-ink">Scan Details</h1>
     <p
       role={error === undefined ? undefined : "alert"}
       className={`py-8 ${error === undefined ? "text-sm text-ink-2" : "text-xs text-accent"}`}

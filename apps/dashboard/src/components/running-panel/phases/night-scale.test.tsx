@@ -105,3 +105,10 @@ describe("NightScale", () => {
 
   it("treats an unparseable deadline as absent instead of crashing", testCase8);
 });
+
+it("names one file in the progress bar", () => {
+  render(<NightScale {...base} done={1} total={1} />);
+  expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBe(
+    "1 of 1 file, 100 percent",
+  );
+});

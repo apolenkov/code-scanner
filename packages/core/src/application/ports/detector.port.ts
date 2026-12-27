@@ -128,6 +128,8 @@ export interface DetectorBatching {
   readonly maxItemBytes: number;
   /** Total bytes of one batch handed to `scanBatch`. */
   readonly maxBatchBytes: number;
+  /** Limit dispatch to one detector request so completed batches can be persisted. */
+  readonly maxMembers?: number;
   /** Never throws (like `scan`); a wrong result count is treated by the
    * orchestrator as `detector-unhandled` for every input. */
   scanBatch(inputs: readonly DetectorInput[]): Promise<readonly DetectorResult[]>;

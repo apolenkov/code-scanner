@@ -118,7 +118,7 @@ describe("buildDetectors", () => {
     const built = buildDetectors(detectorInput(["fio"]));
 
     expect(built.detectors[0]?.id).toBe("oss");
-    expect(built.detectors[0]?.version).toBe("oss@0.5.1");
+    expect(built.detectors[0]?.version).toBe("oss@0.5.3");
     await built.close();
   });
 
@@ -135,7 +135,7 @@ describe("buildDetectors", () => {
     const built = buildDetectors(detectorInput());
 
     expect(built.detectors[0]?.id).toBe("oss");
-    expect(built.detectors[0]?.version).toMatch(/^oss@0\.5\.1\+gl:/);
+    expect(built.detectors[0]?.version).toMatch(/^oss@0\.5\.3\+gl:/);
     await built.close();
   });
 
@@ -167,6 +167,7 @@ describe("buildDetectors pi provider provenance", () => {
       piProvider: {
         providerId: "gateway",
         apiKeyEnv: "LLM_API_KEY",
+        baseUrl: "http://127.0.0.1:8080/v1",
         modelId: "model-a",
       },
     });

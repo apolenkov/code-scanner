@@ -5,6 +5,7 @@ import type { Finding } from "@codescan/core";
 import type { GroupStreamStatus, HistoryFileRow } from "@codescan/history";
 
 import type { ApiScanCounts, ApiStreamCoverage } from "../contract/dto.js";
+import { neverRead, selectedStreams } from "../gates/stopped-streams.js";
 
 export const countsFromRows = (
   findings: readonly Finding[],
@@ -32,14 +33,6 @@ const coverageAfterStatus = (
   errors: current.errors + Number(status === "error"),
 });
 
-/** The first read could not open the file, so no stream received it. A row
- * where some stream already holds "error" failed on a later read: its
- * skipped streams were skipped on their own. */
-export const neverRead = (row: HistoryFileRow): boolean =>
-  row.verdict === "error" &&
-  (row.errorCode === "file-stat-failed" || row.errorCode === "file-read-failed") &&
-  ![...row.streams.values()].includes("error");
-
 /** Such a file stores "skipped" per stream; coverage and gates count it as
  * an error (spec dashboard-history-gates). */
 export const statusForCoverage = (
@@ -47,11 +40,13 @@ export const statusForCoverage = (
   status: GroupStreamStatus,
 ): GroupStreamStatus => (status === "skipped" && neverRead(row) ? "error" : status);
 
+/** Stored skips include waiting files. Only progress subtracts those
+ * via settledCoverage, never the catalogue or portable report. */
 export const coverageFromFiles = (
   files: readonly HistoryFileRow[],
 ): Record<string, ApiStreamCoverage> => {
   const pairs = files.flatMap((row) =>
-    [...row.streams].map(([stream, status]) => [stream, statusForCoverage(row, status)] as const),
+    [...row.streams].map(([stream, stored]) => [stream, statusForCoverage(row, stored)] as const),
   );
   const tallies = Array.from(
     Map.groupBy(pairs, ([stream]) => stream),
@@ -77,11 +72,11 @@ export const coverageFromFiles = (
  * The caller supplies the same complete ledger snapshot used by gates. */
 export const checkedByAllFromFiles = (
   files: readonly HistoryFileRow[],
-  selected: readonly string[],
+  selected: Parameters<typeof selectedStreams>[0],
   live: Readonly<Record<string, ApiStreamCoverage>> = {},
 ): number => {
   const streams = new Set([
-    ...selected,
+    ...selectedStreams(selected),
     ...Object.keys(live),
     ...files.flatMap((row) => [...row.streams.keys()]),
   ]);

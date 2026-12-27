@@ -6,7 +6,7 @@ export const PaneShell = ({
   readonly children: React.ReactNode;
 }): React.JSX.Element => (
   <section aria-label="Files" id="file-tree" className="border-b border-rule py-3">
-    <h2 className="text-[15px] text-ink">Files</h2>
+    <h2 className="text-base text-ink">Files</h2>
     {children}
   </section>
 );

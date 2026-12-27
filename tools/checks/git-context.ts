@@ -1,6 +1,8 @@
 import { spawnSync } from "node:child_process";
+import { realpathSync } from "node:fs";
 
-import { compareTrackedContents } from "./worktree/worktree-content.ts";
+import { checkedGitRoot } from "./worktree/git-worktree-context.ts";
+import { compareTrackedContents, compareTrackedIndex } from "./worktree/worktree-content.ts";
 
 export interface GitResult {
   readonly ok: boolean;
@@ -36,8 +38,12 @@ const NUL = "\0";
 const FILE_ACCESS_PATTERN = String.raw`from ['"](node:)?fs(/promises)?['"]|import\.meta\.glob`;
 const TEST_CODE = /\.test\.[cm]?tsx?$|\.fixtures?\.ts$|\/(?:tests|test-utils|test-support)\//u;
 
+const gitArgs = (root: string): string[] => ["--no-replace-objects", "-C", root];
+
 export const runGit = (root: string, args: readonly string[]): GitResult => {
-  const result = spawnSync(GIT_BIN, ["-C", root, ...args], { encoding: "utf8" });
+  const result = spawnSync(GIT_BIN, [...gitArgs(root), ...args], {
+    encoding: "utf8",
+  });
   return {
     ok: result.status === 0,
     stdout: result.stdout.trim(),
@@ -45,16 +51,16 @@ export const runGit = (root: string, args: readonly string[]): GitResult => {
   };
 };
 
-export const findRoot = (): string => {
-  const result = spawnSync(GIT_BIN, ["rev-parse", "--show-toplevel"], { encoding: "utf8" });
-  if (result.status !== 0) throw new Error(result.stderr.trim());
-  return result.stdout.trim();
-};
+export const findRoot = (): string => checkedGitRoot(process.cwd());
 
 export const readChangedFiles = (root: string, baseRef: string): ChangedFilesResult => {
-  const result = spawnSync(GIT_BIN, ["-C", root, "diff", ...DIFF_PATH_ARGS, `${baseRef}...HEAD`], {
-    encoding: "utf8",
-  });
+  const result = spawnSync(
+    GIT_BIN,
+    [...gitArgs(root), "diff", ...DIFF_PATH_ARGS, `${baseRef}...HEAD`],
+    {
+      encoding: "utf8",
+    },
+  );
   if (result.status !== 0) {
     return { ok: false, files: [], error: result.stderr.trim() || "git diff failed" };
   }
@@ -70,7 +76,9 @@ export const hasOriginMain = (root: string): boolean =>
   runGit(root, ["rev-parse", "--verify", "--quiet", "refs/remotes/origin/main^{commit}"]).ok;
 
 const readGitPaths = (root: string, args: readonly string[]): ChangedFilesResult => {
-  const result = spawnSync(GIT_BIN, ["-C", root, ...args], { encoding: "utf8" });
+  const result = spawnSync(GIT_BIN, [...gitArgs(root), ...args], {
+    encoding: "utf8",
+  });
   if (result.status !== 0) {
     return { ok: false, files: [], error: result.stderr.trim() || "git failed" };
   }
@@ -90,16 +98,14 @@ const hiddenIndexPaths = (root: string): ChangedFilesResult => {
   return { ok: true, files };
 };
 
-const verifyTrackedContents = (root: string, commit: string): ChangedFilesResult => {
-  const listed = readGitPaths(root, ["ls-tree", "-r", "-z", commit]);
-  if (!listed.ok) return listed;
+const worktreeContextProblem = (root: string): WorktreeStatusFailure | undefined => {
   try {
-    return { ok: true, files: compareTrackedContents(root, listed.files) };
+    if (checkedGitRoot(root) === realpathSync(root)) return undefined;
+    return { ok: false, error: "not the ordinary Git worktree root" };
   } catch (error) {
     return {
       ok: false,
-      files: [],
-      error: error instanceof Error ? error.message : "cannot read tracked blobs",
+      error: error instanceof Error ? error.message : "cannot verify Git context",
     };
   }
 };
@@ -115,25 +121,42 @@ const indexFlagProblem = (root: string): WorktreeStatusFailure | undefined => {
   };
 };
 
+// Git compares the execute permission on disk unless core.fileMode is false.
+const usesFileMode = (root: string): boolean =>
+  runGit(root, ["config", "--type=bool", "--get", "core.fileMode"]).stdout !== "false";
+
 const compareWorktree = (root: string, commit: string): WorktreeStatusResult => {
-  const staged = readGitPaths(root, ["diff", ...DIFF_PATH_ARGS, "--cached", commit]);
-  if (!staged.ok) return { ok: false, error: staged.error ?? "git diff --cached failed" };
+  const tree = readGitPaths(root, ["ls-tree", "-r", "-z", commit]);
+  if (!tree.ok) return { ok: false, error: tree.error ?? "cannot read tracked tree" };
+  const index = readGitPaths(root, ["ls-files", "--stage", "-z"]);
+  if (!index.ok) return { ok: false, error: index.error ?? "cannot read tracked index" };
+  const staged = compareTrackedIndex(tree.files, index.files);
   const unstaged = readGitPaths(root, ["diff", ...DIFF_PATH_ARGS]);
   if (!unstaged.ok) return { ok: false, error: unstaged.error ?? "git diff failed" };
   const untracked = readUntracked(root);
   if (!untracked.ok) return { ok: false, error: untracked.error ?? "git ls-files failed" };
   const sources = untracked.files;
   // Already-dirty trees are refused without reading tracked content a second time.
-  if ([staged.files, unstaged.files, sources].some((files) => files.length > 0)) {
-    return { ok: true, staged: staged.files, unstaged: unstaged.files, untracked: sources };
+  if ([staged, unstaged.files, sources].some((files) => files.length > 0)) {
+    return { ok: true, staged, unstaged: unstaged.files, untracked: sources };
   }
-  const actual = verifyTrackedContents(root, commit);
-  if (!actual.ok) return { ok: false, error: actual.error ?? "cannot compare tracked contents" };
-  return { ok: true, staged: [], unstaged: actual.files, untracked: [] };
+  return {
+    ok: true,
+    staged: [],
+    unstaged: compareTrackedContents(root, tree.files, { fileMode: usesFileMode(root) }),
+    untracked: [],
+  };
 };
 
 export const readWorktreeStatus = (root: string, commit = "HEAD"): WorktreeStatusResult => {
-  return indexFlagProblem(root) ?? compareWorktree(root, commit);
+  try {
+    return worktreeContextProblem(root) ?? indexFlagProblem(root) ?? compareWorktree(root, commit);
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : "cannot read tracked blobs",
+    };
+  }
 };
 
 /**
@@ -143,7 +166,16 @@ export const readWorktreeStatus = (root: string, commit = "HEAD"): WorktreeStatu
 export const readFileReadingTests = (root: string, packageDir: string): readonly string[] => {
   const result = spawnSync(
     GIT_BIN,
-    ["-C", root, "grep", "-lzE", FILE_ACCESS_PATTERN, "--", `${packageDir}/src`],
+    [
+      "--no-replace-objects",
+      "-C",
+      root,
+      "grep",
+      "-lzE",
+      FILE_ACCESS_PATTERN,
+      "--",
+      `${packageDir}/src`,
+    ],
     { encoding: "utf8" },
   );
   if (result.status !== 0 && result.status !== GIT_GREP_NO_MATCH) {

@@ -6,6 +6,7 @@ import { baseConfig } from "../../vitest.base.config.ts";
 export default mergeConfig(
   baseConfig,
   defineConfig({
+    resolve: { conditions: ["browser", "source"] },
     test: {
       environment: "jsdom",
       coverage: {

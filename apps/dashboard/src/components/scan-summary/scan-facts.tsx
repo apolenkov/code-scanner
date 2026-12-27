@@ -1,6 +1,6 @@
 import { SeverityBadge, StreamTag } from "@codescan/viewer";
 
-import type { ScanCounts } from "../../api/types.js";
+import type { ApiFileRow, ScanCounts } from "../../api/types.js";
 import { formatCount, pluralize } from "../../model/format.js";
 
 /** Structured scan facts shared by history rows and the detail header:
@@ -55,3 +55,22 @@ export const FlaggedRatio = ({ counts }: { readonly counts: ScanCounts }): React
     {formatCount(counts.flagged)}/{pluralize(counts.files, "file")} flagged
   </span>
 );
+
+// A truncated catalogue cannot establish totals for the entire scan.
+export const FileTotals = ({
+  rows,
+  total,
+}: {
+  readonly rows: readonly ApiFileRow[] | undefined;
+  readonly total: number;
+}): React.JSX.Element | null => {
+  if (rows?.length !== total || total === 0) return null;
+  const count = (verdict: ApiFileRow["verdict"]) =>
+    rows.filter((row) => row.verdict === verdict).length;
+  return (
+    <p className="font-mono text-xs tabular-nums text-ink-2">
+      Files · {formatCount(count("clean"))} clean · {formatCount(count("skipped"))} skipped ·{" "}
+      {pluralize(count("error"), "error")} · {formatCount(count("flagged"))} flagged
+    </p>
+  );
+};

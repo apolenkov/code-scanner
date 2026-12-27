@@ -8,15 +8,9 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { findRoot, runGit } from "./git-context.ts";
+import { runGitleaks } from "./secrets/staged-scan.ts";
 
-const GITLEAKS_FLAGS = ["--no-banner", "--redact", "--exit-code", "1"] as const;
 const TAR_BIN = "/usr/bin/tar";
-const ENV_BIN = "/usr/bin/env";
-
-const runGitleaks = (args: readonly string[], cwd: string): number => {
-  const result = spawnSync(ENV_BIN, ["gitleaks", ...args], { cwd, stdio: "inherit" });
-  return result.status ?? 1;
-};
 
 const extractHead = (root: string, tempRoot: string): string | undefined => {
   const archive = join(tempRoot, "source.tar");
@@ -38,7 +32,7 @@ const extractHead = (root: string, tempRoot: string): string | undefined => {
 const scanTree = (root: string, tempRoot: string): number => {
   const tree = extractHead(root, tempRoot);
   if (tree === undefined) return 1;
-  return runGitleaks(["dir", ".", ...GITLEAKS_FLAGS], tree);
+  return runGitleaks(["dir", "."], tree);
 };
 
 const scanHistory = (root: string): number => {
@@ -50,7 +44,7 @@ const scanHistory = (root: string): number => {
       return 1;
     }
   }
-  return runGitleaks(["git", ".", ...GITLEAKS_FLAGS], root);
+  return runGitleaks(["git", "."], root);
 };
 
 export const runFullSecretScan = (root: string): number => {
@@ -65,6 +59,8 @@ export const runFullSecretScan = (root: string): number => {
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const code = runFullSecretScan(findRoot());
+  const root = findRoot();
+  const [, , mode, ...args] = process.argv;
+  const code = mode === "--commits" ? runGitleaks(args, root) : runFullSecretScan(root);
   if (code !== 0) process.exit(code);
 }

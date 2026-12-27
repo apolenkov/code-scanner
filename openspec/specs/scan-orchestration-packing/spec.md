@@ -29,7 +29,7 @@ small files: the request count must grow with the total volume, not with the fil
 The orchestrator MUST support several `batching` streams at once and MUST keep all rules:
 
 ```text
-- batches (units) are planned before the start, deterministically: groups go in list order, a unit closes on the combined limits of all batching streams — the min over `maxBatchBytes` (the sum of `sizeBytes`, the upper estimate of length in UTF-16 units) and the min over `maxItemBytes` — and the orchestrator's built-in member cap; a unit takes only groups whose `sizeBytes` is at least 1 and at most the min `maxItemBytes` and whose fresh check at least one batching stream needs;
+- batches (units) are planned before the start, deterministically: groups go in list order, a unit closes on the combined limits of all batching streams — the min over `maxBatchBytes` (the sum of `sizeBytes`, the upper estimate of length in UTF-16 units) and the min over `maxItemBytes` — and the smallest declared `maxMembers`, subject to the built-in member cap; a unit takes only groups whose `sizeBytes` is at least 1 and at most the min `maxItemBytes` and whose fresh check at least one batching stream needs;
 ```
 
 #### Scenario: The shared batch is bounded by the strictest stream
@@ -37,7 +37,7 @@ The orchestrator MUST support several `batching` streams at once and MUST keep a
 - GIVEN two batch-mode streams with different byte limits
 - WHEN the orchestrator plans batches
 - THEN batches go in list order and close on the smaller `maxBatchBytes` (or on the
-  1000-member cap), groups bigger than the smaller `maxItemBytes` go alone and do not
+  smaller of the declared member limits and 1000), groups bigger than the smaller `maxItemBytes` go alone and do not
   close an open batch; a repeat run gives the same batches.
 
 ### Requirement: When a group needs a fresh check

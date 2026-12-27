@@ -92,7 +92,7 @@ const SourceList = <T extends string>({
 const PiReviews = ({ finding }: { readonly finding: ViewerFinding }) =>
   finding.piReviews === undefined || finding.piReviews.length === 0 ? null : (
     <div className="mt-2 border-t border-zinc-800 pt-2">
-      <h3 className="text-xs font-medium text-zinc-200">Pi Reviews</h3>
+      <h3 className="text-sm font-medium text-zinc-200">Pi Reviews</h3>
       <ul className="mt-1 space-y-2">
         {finding.piReviews.map((review) => (
           <li key={`${review.findingId}:${review.sourceId}`} className="text-xs text-zinc-300">

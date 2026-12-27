@@ -11,7 +11,7 @@ const RecentSelect = ({
   readonly onGo: (path: string) => void;
 }) =>
   recentTargets.length === 0 ? null : (
-    <label className="flex items-center gap-1 text-xs text-ink-2">
+    <label className="flex items-center gap-2 text-xs text-ink-2">
       Recent
       <select
         aria-label="Recent folders"
@@ -76,7 +76,7 @@ export const BrowserControls = ({
   readonly onGo: (path: string) => void;
 }): React.JSX.Element => (
   <div className="flex flex-wrap items-center gap-3">
-    <label className="flex items-center gap-1 text-xs text-ink-2">
+    <label className="flex items-center gap-2 text-xs text-ink-2">
       <input
         type="checkbox"
         checked={hidden}

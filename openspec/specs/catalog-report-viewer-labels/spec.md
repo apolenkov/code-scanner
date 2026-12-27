@@ -187,3 +187,27 @@ invalid identities MUST show the existing warning that results are not reused.
 - GIVEN the provenance contains latest in at least one identity
 - WHEN the report summary is displayed
 - THEN the banner says Pi is not pinned and results are not reused.
+
+### Requirement: Coverage in the report banner
+
+The banner MUST reserve the success mark for a nonempty report with only clean
+file verdicts, no findings and no recorded errors or skips. It MUST keep the
+flagged and finding counts visible alongside a coverage warning.
+
+#### Scenario: No files checked
+
+- GIVEN an empty report or only error verdicts
+- WHEN the recipient opens the report
+- THEN the banner says "No files checked" without a success mark.
+
+#### Scenario: Skipped work across streams
+
+- GIVEN no fully checked files and at least one skipped file
+- WHEN the recipient opens the report
+- THEN the banner says "No files fully checked" without a success mark.
+
+#### Scenario: Mixed file outcomes
+
+- GIVEN one clean file, one skipped file and one file with an error
+- WHEN the recipient opens the report
+- THEN the banner says "1 of 3 files fully checked" without a success mark.

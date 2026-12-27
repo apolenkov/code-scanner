@@ -14,6 +14,13 @@ export const piFieldsForGroup = (
   readonly selection: HistoryFileRow["piSelectionReason"];
 } => {
   const same = prior?.sha256 === group.sha256 ? prior : undefined;
+  if (
+    group.interrupted === true &&
+    same?.piStatus === "error" &&
+    streamStatusOf(group.scan, "pi") === "skipped"
+  ) {
+    return { status: same.piStatus, reason: same.piReason, selection: same.piSelectionReason };
+  }
   return {
     status: group.scan.piStatus ?? same?.piStatus,
     reason: group.scan.piReason ?? same?.piReason,

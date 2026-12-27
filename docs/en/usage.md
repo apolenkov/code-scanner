@@ -48,14 +48,14 @@ enable external streams and cannot set the `pi` section or the batch options, so
 Settings that send file text anywhere come from the command line, the
 environment or a file you pass with `--config`.
 
-| Variable                                     | Used for                                                                                                 |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `AGW_BASE_URL`, `AGW_API_KEY`, `AGW_USER_ID` | The `agw` stream. The address must be https; http is accepted on loopback only                           |
-| the variable named in `pi.apiKeyEnv`         | The `pi` stream key. The `pi` section of the trusted config sets `providerId`, `apiKeyEnv` and `modelId` |
-| `CODESCAN_BASELINE_KEY`                      | Secret for baseline files, at least 16 characters                                                        |
-| `CODESCAN_UI_TOKEN`                          | Fixed access token for `ui` and `serve` instead of a random one                                          |
-| `CODESCAN_HISTORY_PATH`                      | A separate history database and cache, for example for experiments                                       |
-| `CODE_SCANNER_RETRY_ATTEMPTS`                | Retry attempts for dashboard gate control                                                                |
+| Variable                                     | Used for                                                                                                                                                           |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `AGW_BASE_URL`, `AGW_API_KEY`, `AGW_USER_ID` | The `agw` stream. The address must be https; http is accepted on loopback only                                                                                     |
+| the variable named in `pi.apiKeyEnv`         | The `pi` stream key. The `pi` section of the trusted config sets `providerId`, `apiKeyEnv`, `modelId` and [`baseUrl`](../guides/usage.md#set-the-pi-model-address) |
+| `CODESCAN_BASELINE_KEY`                      | Secret for baseline files, at least 16 characters                                                                                                                  |
+| `CODESCAN_UI_TOKEN`                          | Fixed access token for `ui` and `serve` instead of a random one                                                                                                    |
+| `CODESCAN_HISTORY_PATH`                      | A separate history database and cache, for example for experiments                                                                                                 |
+| `CODE_SCANNER_RETRY_ATTEMPTS`                | Retry attempts for dashboard gate control                                                                                                                          |
 
 ## Flags
 
@@ -153,6 +153,10 @@ A scan writes a report directory (default `code-scanner-report-<timestamp>`):
 | `findings.db`         | Portable SQLite snapshot of the run                                                      |
 | `remediation-plan.md` | Checklist grouped by kind of finding, never plaintext                                    |
 | `fix-request.md`      | A self-contained prompt for an agent that fixes the findings, never plaintext            |
+
+Read the coverage warning in the report header before interpreting zero findings.
+The check mark requires a nonempty set of clean files and complete checks.
+If any files failed or were skipped, open **Files** to see why.
 
 Excerpts are masked by default, for example `gh…r8 [40]`. Treat the report
 directory as sensitive even when masked: keep it under owner-only permissions

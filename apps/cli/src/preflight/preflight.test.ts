@@ -275,23 +275,23 @@ it("names every missing pi provider field and runs and probes nothing", async ()
   expect(none.issues[0]).toContain("providerId, apiKeyEnv, modelId");
   const partial = await runPreflight({ ...noSection, piProvider: { providerId: "p" } }, deps);
   expect(partial.issues).toHaveLength(1);
-  expect(partial.issues[0]).toMatch(/missing: apiKeyEnv, modelId$/u);
+  expect(partial.issues[0]).toMatch(/missing: apiKeyEnv, modelId, baseUrl$/u);
   expect(commands.filter((cmd) => cmd === "pi")).toEqual([]);
   expect(urls).toEqual([]);
 });
 
-it("refuses a key variable that belongs to another stream", async () => {
-  const report = await runPreflight(
-    baseInput({
-      streams: ["pi"],
-      piProvider: { ...TEST_PI_PROVIDER, apiKeyEnv: "AGW_API_KEY" },
-    }),
-    baseDeps({ env: { AGW_API_KEY: "agw-secret" } }),
-  );
-  expect(report.issues).toHaveLength(1);
-  expect(report.issues[0]).toContain("belongs to another stream");
-  expect(report.issues[0]).not.toContain("agw-secret");
-});
+it.each(["AGW_API_KEY", "CODESCAN_BASELINE_KEY", "CODESCAN_UI_TOKEN"])(
+  "refuses the key variable %s of another stream or of the scanner",
+  async (apiKeyEnv) => {
+    const report = await runPreflight(
+      baseInput({ streams: ["pi"], piProvider: { ...TEST_PI_PROVIDER, apiKeyEnv } }),
+      baseDeps({ env: { [apiKeyEnv]: "foreign-secret" } }),
+    );
+    expect(report.issues).toHaveLength(1);
+    expect(report.issues[0]).toContain("belongs to another stream");
+    expect(report.issues[0]).not.toContain("foreign-secret");
+  },
+);
 
 it("checks only the executable and profile while the provider is deferred", async () => {
   const { piProvider, ...noSection } = baseInput({ streams: ["pi"] });
@@ -380,4 +380,17 @@ it("passes cleanly when everything is available", async () => {
   const report = await runPreflight(baseInput(), baseDeps());
   expect(report.issues).toEqual([]);
   expect(report.notes).toEqual(["internal domains: 3 (seed + --domains-file + NO_PROXY)"]);
+});
+
+it("rejects a missing Pi address before invoking Pi or probing a model", async () => {
+  const commands = createMutableArray<string>();
+  const urls = createMutableArray<string>();
+  const { providerId, apiKeyEnv, modelId } = TEST_PI_PROVIDER;
+  const result = await runPreflight(
+    baseInput({ streams: ["pi"], piProvider: { providerId, apiKeyEnv, modelId } }),
+    recordingDeps(commands, urls),
+  );
+  expect(result.issues).toEqual([expect.stringContaining("baseUrl")]);
+  expect(commands).not.toContain("pi");
+  expect(urls).toEqual([]);
 });

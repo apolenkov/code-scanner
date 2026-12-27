@@ -224,3 +224,37 @@ describe("summarizeTools settled lane aging", () => {
     expect(summary.lane("agw")?.idleMinutes).toBeUndefined();
   });
 });
+
+it.each(["skipped", "awaiting-finish", "retrying"] as const)(
+  "keeps pending skips out of the panel and lane totals while %s",
+  (state) => {
+    const summary = summarizeTools({
+      perStream: { pi: { checked: 16, skipped: 44, errors: 0 } },
+      gates: { pi: { state, pendingFiles: 44, errors: 0 } },
+      selected: ["pi"],
+      now: NOW,
+      status: "running",
+      sinceAt: NOW,
+      totalFiles: 60,
+    });
+    expect(summary.settled).toBe(16);
+    expect(summary.lane("pi")).toMatchObject({ settled: 16, remaining: 44, skipped: 0 });
+  },
+);
+
+it("excludes a skipped stream while another advances", () => {
+  const summary = summarizeTools({
+    perStream: {
+      oss: { checked: 0, skipped: 200, errors: 0 },
+      pi: { checked: 40, skipped: 0, errors: 0 },
+    },
+    gates: { oss: { state: "skipped", pendingFiles: 200, errors: 0 } },
+    selected: ["oss", "pi"],
+    now: NOW,
+    status: "running",
+    sinceAt: NOW,
+    totalFiles: 200,
+  });
+  expect(summary.settled).toBe(40);
+  expect(summary.lane("oss")?.word).toBe("skipped");
+});
