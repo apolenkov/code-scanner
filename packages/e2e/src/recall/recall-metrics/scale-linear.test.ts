@@ -13,7 +13,7 @@ import { zipStore } from "../recall-corpus/recall-zip.js";
 const SMALL_COUNT = 4000;
 const LARGE_COUNT = 16_000;
 const WARMUP_COUNT = 1000;
-const RUNS = 5;
+const ROUNDS = 25;
 const MAX_GROWTH = 8;
 const MIN_DIVISOR = 0.01;
 
@@ -34,16 +34,21 @@ const timedZip = (entries: readonly Entry[]): number => {
   return performance.now() - started;
 };
 
-const fastestZip = (entries: readonly Entry[]): number =>
-  Math.min(...Array.from({ length: RUNS }, () => timedZip(entries)));
+// The sizes take turns, so a busy moment on the machine cannot hit only one of them.
+const fastestZips = (small: readonly Entry[], large: readonly Entry[]) => {
+  const rounds = Array.from({ length: ROUNDS }, () => [timedZip(small), timedZip(large)] as const);
+  return {
+    small: Math.min(...rounds.map(([time]) => time)),
+    large: Math.min(...rounds.map(([, time]) => time)),
+  };
+};
 
 const zipGrowthTest = (): void => {
   it("keeps zipStore growth linear in the number of entries", () => {
     const smallEntries = entriesOf(SMALL_COUNT);
     const largeEntries = entriesOf(LARGE_COUNT);
     zipStore(entriesOf(WARMUP_COUNT));
-    const small = fastestZip(smallEntries);
-    const large = fastestZip(largeEntries);
+    const { small, large } = fastestZips(smallEntries, largeEntries);
     const growth = large / Math.max(small, MIN_DIVISOR);
     expect(
       growth,
