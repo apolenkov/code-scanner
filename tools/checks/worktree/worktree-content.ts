@@ -1,6 +1,14 @@
 // Compare the files used by the checks with the immutable commit blobs, not Git's stat cache.
 import { createHash } from "node:crypto";
-import { lstatSync, readFileSync, readlinkSync, realpathSync } from "node:fs";
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  openSync,
+  readFileSync,
+  readlinkSync,
+  realpathSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 
 const TREE_ENTRY = /^(100644|100755|120000) blob ([0-9a-f]{40}|[0-9a-f]{64})\t([\s\S]+)$/u;
@@ -37,14 +45,18 @@ const modeMatches = (diskMode: number, treeMode: string): boolean =>
   ((diskMode & USER_EXECUTABLE) !== 0) === (treeMode === "100755");
 
 const readBlob = (path: string, mode: string, options: CompareOptions): Buffer | undefined => {
-  const info = lstatSync(path);
-  if (mode === "120000") {
-    return info.isSymbolicLink() ? readlinkSync(path, { encoding: "buffer" }) : undefined;
+  if (mode === "120000") return readlinkSync(path, { encoding: "buffer" });
+  // A FIFO substituted for a tracked file must not block the check.
+  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const info = fstatSync(fd);
+    if (!info.isFile() || (options.fileMode && !modeMatches(info.mode, mode))) {
+      return undefined;
+    }
+    return readFileSync(fd);
+  } finally {
+    closeSync(fd);
   }
-  if (!info.isFile() || (options.fileMode && !modeMatches(info.mode, mode))) {
-    return undefined;
-  }
-  return readFileSync(path);
 };
 
 const blobMatches = (root: string, blob: TrackedBlob, options: CompareOptions): boolean => {
