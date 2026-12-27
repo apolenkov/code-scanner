@@ -610,14 +610,21 @@ it("does not count a finding as full coverage while a stream waits", () => {
   expect(banner).not.toContain("1 of 2 files fully checked");
 });
 
-it("renders the injected build label in its banner", () => {
+it("reuses the banner service row with a compact narrow build label", () => {
   vi.stubEnv("VITE_BUILD_LABEL", "Build abc1234 · 2026-12-27 12:34 UTC dirty");
   try {
     render(<App />);
     const label = within(screen.getByRole("banner")).getByText(
       "Build abc1234 · 2026-12-27 12:34 UTC dirty",
     );
-    expect(label.classList.contains("wrap-anywhere")).toBe(true);
+    const service = label.closest("p");
+    expect(service?.classList.contains("truncate")).toBe(true);
+    expect(service?.title).toContain("Build abc1234 · 2026-12-27 12:34 UTC dirty");
+    expect(service?.textContent).toContain("code-scanner report");
+    const compact = within(screen.getByRole("banner")).getByText("Build abc1234 dirty");
+    expect(compact.closest("p")).toBe(service);
+    expect(compact.classList.contains("lg:hidden")).toBe(true);
+    expect(label.classList.contains("max-lg:sr-only")).toBe(true);
   } finally {
     vi.unstubAllEnvs();
   }
@@ -627,7 +634,7 @@ it("shows an explicit unknown build when metadata is missing", () => {
   vi.stubEnv("VITE_BUILD_LABEL", undefined);
   try {
     render(<App />);
-    expect(within(screen.getByRole("banner")).getByText("Build unknown")).toBeDefined();
+    expect(within(screen.getByRole("banner")).getByTitle("Build unknown")).toBeDefined();
   } finally {
     vi.unstubAllEnvs();
   }

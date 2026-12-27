@@ -87,18 +87,37 @@ const ReportStatus = ({ report, flagged }: SummaryLineProps & { readonly flagged
   );
 };
 
+// Keep the existing single service row. On a narrow screen the revision and
+// dirty marker stay visible, while the complete timestamp is still accessible.
+const BuildServiceLine = (): React.JSX.Element => {
+  const label =
+    typeof import.meta.env.VITE_BUILD_LABEL === "string"
+      ? import.meta.env.VITE_BUILD_LABEL
+      : "Build unknown";
+  const short = label.split(" · ")[0] ?? label;
+  const compact = label.endsWith(" dirty") ? `${short} dirty` : short;
+  return (
+    <p className="truncate font-mono text-xs text-zinc-400" title={label}>
+      <span className="max-lg:sr-only">code-scanner report</span>
+      <span className="max-lg:sr-only" aria-hidden="true">
+        {" "}
+        ·{" "}
+      </span>
+      <span className="max-lg:sr-only">{label}</span>
+      <span className="lg:hidden" aria-hidden="true">
+        {compact}
+      </span>
+    </p>
+  );
+};
+
 const SummaryLine = ({ report }: SummaryLineProps): React.JSX.Element => {
   const { files, findings, summary } = report;
   const flagged = files.filter((f) => f.verdict === "flagged").length;
   const headline = flaggedHeadline(files, flagged);
   return (
     <header className="border-b border-zinc-800 px-4 py-3 wrap-anywhere">
-      <p className="font-mono text-xs text-zinc-400">code-scanner report</p>
-      <p className="wrap-anywhere text-xs text-zinc-400">
-        {typeof import.meta.env.VITE_BUILD_LABEL === "string"
-          ? import.meta.env.VITE_BUILD_LABEL
-          : "Build unknown"}
-      </p>
+      <BuildServiceLine />
       <h1 className="text-xl font-semibold text-zinc-100">{repoNameOf(summary?.target)}</h1>
       <p className="mt-1 text-base text-zinc-100">
         <ReportStatus report={report} flagged={flagged} />
