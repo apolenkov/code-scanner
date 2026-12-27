@@ -78,6 +78,9 @@ const writeEntry = async (cacheDir: string, entry: WriteBatchEntry): Promise<voi
   const envelope: CacheFileEnvelope = {
     schemaVersion: CACHE_SCHEMA_VERSION,
     findings: entry.result.findings,
+    ...(entry.result.diagnosticCodes === undefined
+      ? {}
+      : { diagnosticCodes: entry.result.diagnosticCodes }),
   };
   await writeJsonAtomic(fileFor(cacheDir, entry.key), envelope);
 };

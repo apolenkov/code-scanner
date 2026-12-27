@@ -67,7 +67,7 @@ const errorCount = (entry: FileTreeEntry): number => (entry.hasError ? 1 : 0);
 const skippedCount = (entry: FileTreeEntry): number => (entry.skipped ? 1 : 0);
 const cleanCount = (entry: FileTreeEntry): number =>
   !entry.hasError && !entry.skipped && entry.findings === 0 ? 1 : 0;
-const checkedCount = (entry: FileTreeEntry): number => (entry.skipped ? 0 : 1);
+const checkedCount = (entry: FileTreeEntry): number => (entry.hasError || entry.skipped ? 0 : 1);
 
 const foldEntry = (aggregate: Aggregate, entry: FileTreeEntry): Aggregate => ({
   findings: aggregate.findings + entry.findings,

@@ -533,3 +533,18 @@ it("does not create a file through a dangling cache ignore link", async () => {
   await store.flush();
   expect(readdirSync(dir)).not.toContain("absent");
 });
+
+it("replays only safe warning codes across cache instances", async () => {
+  const dir = tempDir();
+  const scan = vi.fn<Detector["scan"]>().mockResolvedValue({
+    status: "ok",
+    findings: [],
+    diagnostics: [{ code: "oss-gitleaks-incomplete", message: "private" }],
+  });
+  const first = await runScan(retryConfig, retryDeps(dir, scan));
+  const second = await runScan(retryConfig, retryDeps(dir, scan));
+  expect(scan).toHaveBeenCalledTimes(1);
+  expect(first.diagnostics).toHaveLength(1);
+  expect(second.diagnostics).toEqual(first.diagnostics);
+  expect(JSON.stringify(second.diagnostics)).not.toContain("private");
+});

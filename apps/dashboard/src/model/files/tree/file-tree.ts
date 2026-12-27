@@ -29,8 +29,7 @@ export interface FileTreeEntry {
 }
 
 /** A directory or a file; `children` is empty for files. `checked`
- * counts files with a scan verdict under the node (everything except
- * skipped) — the future per-folder progress numerator. File nodes carry
+ * counts clean and flagged files under the node. File nodes carry
  * the row's per-tool states and error code for the tool chips. */
 export interface FileTreeNode {
   readonly name: string;

@@ -279,10 +279,11 @@ describe("stream retry (part 6)", () => {
 const retryingCorpus = (
   detectors: readonly Detector[],
   retrying: ReturnType<typeof createStateCell<boolean>>,
+  maxAttempts = 1,
 ): ScanDeps => ({
   ...retryDeps({
     detectors,
-    maxAttempts: 1,
+    maxAttempts,
     pauses: createCollector<number>(),
     attempts: createCollector<StreamRetryAttempt>(),
   }),
@@ -297,7 +298,7 @@ const retryingCorpus = (
       ),
   },
   streamRetry: {
-    maxAttempts: 1,
+    maxAttempts,
     onRetryAttempt: () => {
       retrying.set(true);
     },
@@ -360,7 +361,7 @@ describe("retry pack membership", () => {
     const oss: Detector = { id: "oss", version: "oss@test", scan };
     const result = await runScan(
       { ...BASE_CONFIG, streams: ["agw", "oss"] },
-      retryingCorpus([agw, oss], retrying),
+      retryingCorpus([agw, oss], retrying, 2),
     );
     expect(result.coverage.agw).toEqual({ checked: 8, skipped: 0, errors: 0 });
     expect(result.coverage.oss).toEqual({ checked: 8, skipped: 0, errors: 0 });

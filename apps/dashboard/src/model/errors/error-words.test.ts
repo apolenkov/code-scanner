@@ -4,14 +4,13 @@ import {
   AGW_AUTH_WHY,
   listSafeDiagnosticCodes,
 } from "@codescan/core";
+import { FileDrawer } from "@codescan/viewer";
+import { render } from "@testing-library/react";
+import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 
-import {
-  errorCodeMatchesStream,
-  errorStreamOf,
-  errorWordsFor,
-  hasErrorWords,
-} from "./error-words.js";
+import { hasErrorWords } from "../../../../viewer/src/model/error-words.js";
+import { errorCodeMatchesStream, errorStreamOf, errorWordsFor } from "./error-words.js";
 
 const coversAllowlist = (): void => {
   const codes = listSafeDiagnosticCodes();
@@ -98,3 +97,23 @@ describe("errorWordsFor", () => {
   it("matches codes to their own stream, families to any stream", matchesStreams);
   it("blames the code's stream instead of the first error", blamesCodeStream);
 });
+
+it.each(listSafeDiagnosticCodes())(
+  "renders the same explanation in the portable report for %s",
+  (code) => {
+    const view = render(
+      createElement(FileDrawer, {
+        file: { path: "sample.ts", verdict: "error", findingIds: [], code },
+        findings: [],
+        excerptMode: "masked",
+        onClose: () => undefined,
+      }),
+    );
+    const section = view.container;
+    const words = errorWordsFor(code);
+    expect(section.textContent).toContain(words.what);
+    expect(section.textContent).toContain(words.why);
+    expect(section.textContent).toContain(words.fix);
+    view.unmount();
+  },
+);

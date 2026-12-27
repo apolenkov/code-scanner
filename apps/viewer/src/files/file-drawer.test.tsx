@@ -35,23 +35,24 @@ const OUTCOMES = [
   },
   {
     outcome: { verdict: "error", code: "file-read-failed" },
-    label: "File could not be read",
+    label: "hit an internal error — the file could not be read. Rerun the scan.",
   },
   {
     outcome: { verdict: "error", code: "oss-fio-timeout" },
-    label: "The name check ran out of time on this file",
+    label: "names check hung on this file — fio hit the 30 s limit. Skip this file.",
   },
   {
     outcome: { verdict: "error", code: "oss-fio-worker" },
-    label: "The name check failed on this file",
+    label: "names check hung on this file — fio hit the 30 s limit. Skip this file.",
   },
   {
     outcome: { verdict: "error", code: "oss-gitleaks-exit" },
-    label: "Gitleaks could not check this file",
+    label: "gitleaks failed — gitleaks exited with an error. Install gitleaks and see the log.",
   },
   {
     outcome: { verdict: "error", code: "oss-tmp-inside-tree" },
-    label: "The temporary directory is inside the scanned tree",
+    label:
+      "is misconfigured — its temp dir sits inside the scanned tree. Move the temp dir outside the tree.",
   },
   {
     outcome: { verdict: "error", code: "token=synthetic-secret" },
@@ -166,4 +167,16 @@ describe("FileDrawer", () => {
   it("takes focus, closes on Escape and returns focus to its opener", takesFocusAndRestores);
 
   it("keeps the original opener when the path changes while focus is inside", keepsOriginalOpener);
+});
+
+it.each(["agw-auth", "pi-timeout"])("explains safe failure %s", (code) => {
+  const view = render(
+    <FileDrawer
+      file={{ ...file, verdict: "error", code }}
+      findings={[]}
+      excerptMode="masked"
+      onClose={vi.fn()}
+    />,
+  );
+  expect(view.container.textContent).not.toContain("Unknown failure reason");
 });

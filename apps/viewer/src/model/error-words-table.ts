@@ -176,6 +176,18 @@ const TABLE: Readonly<Record<string, Entry>> = {
   "custom-line-invalid": broken("its line number was invalid"),
   "custom-entity-invalid": broken("its entity was invalid"),
   "detector-unhandled": broken(INTERNAL_WHY),
+  "file-path-encoding": fileSkip(
+    "could not read the file",
+    "the path is not valid UTF-8",
+    "Rename the file using UTF-8 and rerun the scan.",
+  ),
+  "cache-warnings-unavailable": fileSkip(
+    "used an older cache entry",
+    "warnings were not recorded",
+    "Rerun without the cache.",
+  ),
+  "detector-error": broken("a detector could not check this file"),
+  "detector-diagnostic": broken("a detector reported a warning"),
   "file-stat-failed": broken("the file could not be read"),
   "file-read-failed": broken("the file could not be read"),
   "file-changed": broken("the file changed mid-scan"),

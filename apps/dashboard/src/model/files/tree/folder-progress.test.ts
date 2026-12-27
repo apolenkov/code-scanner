@@ -12,6 +12,7 @@ const testCase1 = (): void => {
 
 const testCase2 = (): void => {
   expect(folderPercent(63, 100)).toBe(63);
+  expect(folderPercent(999, 1000)).toBe(99);
 };
 
 const testCase3 = (): void => {

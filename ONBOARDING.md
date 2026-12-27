@@ -1,7 +1,6 @@
 # ONBOARDING — code-scanner
 
-The entry point for new contributors: installation, the first run and a walkthrough
-of connecting one more open-source detector.
+Install the scanner, run it locally and find the guide to adding a detector.
 
 ## Quick start
 
@@ -132,6 +131,7 @@ scan that had already started needs a separate resume after a crash. A
 cache-permissions warning appears in stderr and in the scan details; check the
 directory permissions.
 
+Run `pnpm demo:local` to build the scanner and scan the sample repository.
 The demo scan does not write to the shared history: each run uses its own
 `history.db`. To open the last run's history in the dashboard:
 

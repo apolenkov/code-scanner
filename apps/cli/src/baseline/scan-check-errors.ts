@@ -32,7 +32,7 @@ export const warnCheckErrors = (files: readonly FileVerdict[], io: Io): void => 
  * returns whether the strict exit code applies. Counts stay per stream:
  * streams may skip different files, so one total would be wrong. */
 export const warnSkippedFiles = (
-  coverage: ScanOutcome["coverage"],
+  { coverage, files }: Pick<ScanOutcome, "coverage" | "files">,
   failOnSkip: boolean,
   io: Io,
 ): boolean => {
@@ -41,7 +41,11 @@ export const warnSkippedFiles = (
     .filter(([, stream]) => stream.skipped > 0)
     .sort(([left], [right]) => compareStrings(left, right))
     .map(([id, stream]) => `${id}: ${String(stream.skipped)}`);
-  if (counts.length === 0) return false;
+  if (counts.length === 0) {
+    if (files.some((file) => file.verdict === "clean" || file.verdict === "flagged")) return false;
+    io.err("warning: no files were checked\n");
+    return true;
+  }
   io.err(`warning: files were skipped (${counts.join(", ")})\n`);
   return true;
 };

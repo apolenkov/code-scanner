@@ -334,3 +334,23 @@ const assertManifestFailure = async (outDir: string, failAt: string): Promise<vo
     central.close();
   }
 };
+
+it(
+  "returns 130 on SIGINT during preflight",
+  async () => {
+    const { root, repo } = await makeRepo();
+    setHistoryPath(repo);
+    setField(preflightGate, "bypass", true);
+    setField(preflightGate, "wait", () => {
+      process.emit("SIGINT");
+      return Promise.resolve();
+    });
+    try {
+      expect(await runScanCommand(scanArgs(repo, join(root, "out")), ioOf())).toBe(130);
+    } finally {
+      clearStopRequest();
+      setField(preflightGate, "wait", undefined);
+    }
+  },
+  REAL_SCAN_TIMEOUT_MS,
+);

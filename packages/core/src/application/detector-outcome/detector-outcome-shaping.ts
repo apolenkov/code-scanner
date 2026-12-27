@@ -81,7 +81,9 @@ export const storedOutcome = (
   detector: Detector,
 ): DetectorOutcome => ({
   findings: stored.findings.map((finding) => reattribute(finding, group, detector.id)),
-  diagnostics: [],
+  diagnostics: sanitizeDiagnostics(
+    stored.diagnosticCodes?.map((code) => ({ code, message: code })),
+  ),
   usage: undefined,
   called: false,
   status: "checked",

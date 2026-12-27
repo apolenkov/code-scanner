@@ -4,7 +4,11 @@
 import type { FileItem, SkipReason } from "../../domain/verdict/file-item.js";
 import type { DiscoveredEntry } from "./discovery.port.js";
 
-export const FILE_SOURCE_ERROR_CODES = ["file-stat-failed", "file-read-failed"] as const;
+export const FILE_SOURCE_ERROR_CODES = [
+  "file-path-encoding",
+  "file-stat-failed",
+  "file-read-failed",
+] as const;
 
 export type FileSourceErrorCode = (typeof FILE_SOURCE_ERROR_CODES)[number];
 

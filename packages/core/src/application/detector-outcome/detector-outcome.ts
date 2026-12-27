@@ -71,7 +71,10 @@ const checkedOutcome = (
 ): DetectorOutcome => {
   const storedFindings = evidence.normalized.findings;
   if (options.key !== undefined) {
-    options.call.deps.cache.set(options.key, { findings: storedFindings });
+    options.call.deps.cache.set(options.key, {
+      findings: storedFindings,
+      diagnosticCodes: evidence.diagnostics.map((entry) => entry.code),
+    });
   }
   return normalizedOutcome({
     result,
@@ -155,7 +158,11 @@ export const scanWithCache = async (call: DetectorCall): Promise<DetectorOutcome
       : undefined;
   const cached = key === undefined ? undefined : deps.cache.get(key);
   if (cached !== undefined) {
-    return storedOutcome(cached, group, detector);
+    return storedOutcome(
+      { ...cached, diagnosticCodes: cached.diagnosticCodes ?? ["cache-warnings-unavailable"] },
+      group,
+      detector,
+    );
   }
   const { result, callDurationMs } = await guardedScan(call);
   return { ...freshOutcome(result, key, call), callDurationMs };

@@ -8,7 +8,7 @@
 import { createHash } from "node:crypto";
 import { lstat, open, realpath } from "node:fs/promises";
 
-import type { DiscoveredEntry } from "../../application/ports/discovery.port.js";
+import { BYTE_PATH_PREFIX, type DiscoveredEntry } from "../../application/ports/discovery.port.js";
 import type { FileItemResult } from "../../application/ports/file-source.port.js";
 import type { ReadFileItemOptions } from "../../application/ports/file-source.port.js";
 import { decodeFile } from "./encoding.adapter.js";
@@ -69,6 +69,8 @@ export const readFileItem = async (
   opts: ReadFileItemOptions,
   deps: FileSourceDeps = nodeDeps,
 ): Promise<FileItemResult> => {
+  if (entry.path.startsWith(BYTE_PATH_PREFIX))
+    return { ok: false, error: { code: "file-path-encoding", message: "Path is not UTF-8" } };
   const fileType = entry.mode & FILE_TYPE_MASK;
   if (fileType === SYMLINK_MODE) {
     return { ok: false, reason: "symlink" };

@@ -29,8 +29,8 @@ const SAFE_DIAGNOSTIC_CODES: ReadonlySet<string> = new Set(
     "custom-response-overflow custom-response-malformed custom-unexpected",
     "custom-excerpt-dropped custom-kind-unmapped custom-line-invalid custom-entity-invalid",
     "detector-unhandled",
-    "file-stat-failed file-read-failed file-changed",
-    "finding-invalid cache-flush-failed",
+    "file-path-encoding file-stat-failed file-read-failed file-changed",
+    "finding-invalid cache-flush-failed cache-warnings-unavailable detector-error detector-diagnostic",
   ].flatMap((family) => family.split(" ")),
 );
 
@@ -42,7 +42,7 @@ export const listSafeDiagnosticCodes = (): readonly string[] =>
 export const GENERIC_DIAGNOSTIC_CODE = "detector-diagnostic";
 export const GENERIC_ERROR_CODE = "detector-error";
 
-const isSafeDiagnosticCode = (code: string): boolean => SAFE_DIAGNOSTIC_CODES.has(code);
+export const isSafeDiagnosticCode = (code: string): boolean => SAFE_DIAGNOSTIC_CODES.has(code);
 
 /** `fallback` is a compile-time project literal at every call site (see
  * detector-outcome-shaping / scan-pipeline), never adapter

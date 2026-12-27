@@ -141,7 +141,7 @@ describe("buildGitleaksConfig emitted regexes", () => {
     expect(domain).toBe(
       String.raw`(?im)(?:\b|^|[^\p{L}\p{M}\p{N}_])((?:[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*\.)*(?:ok\.ru)(?::\d+)?)(?:\b|$|[^\p{L}\p{M}\p{N}_])`,
     );
-    expect(marker).toBe("(?i)(?:a\\s+b)");
+    expect(marker).toBe(String.raw`(?im)(?:^|[^\p{L}\p{M}\p{N}_])(a\s+b)(?:$|[^\p{L}\p{M}\p{N}_])`);
   });
 });
 
@@ -261,7 +261,7 @@ describe("buildGitleaksConfig — real gitleaks binary: quotes and control chara
     const report = await probe([], ["bad\x07marker", "a\tb"], "bad\x07marker!\na\tb tab\n");
     const matches = report
       .filter((entry) => entry.RuleID === "corp-confidentiality-marker")
-      .map((entry) => entry.Match);
+      .map((entry) => entry.Secret);
     expect(matches).toContain("bad\x07marker");
     expect(matches).toContain("a\tb");
   }, 90_000);
@@ -326,3 +326,28 @@ it("captures every whole host in a list on one line", async () => {
     "team.example",
   ]);
 });
+
+it("matches complete marker words in every default phrase", () => {
+  const pattern = new RegExp(
+    (regexesOf(buildGitleaksConfig([], DEFAULT_MARKERS))[0] ?? "").replace(/^\(\?im?\)/, ""),
+    "imu",
+  );
+  DEFAULT_MARKERS.forEach((marker) => {
+    expect(pattern.test(`«${marker.toUpperCase().replaceAll(" ", "  ")}»`)).toBe(true);
+  });
+  expect(pattern.test("Политика конфиденциальности")).toBe(false);
+  expect(pattern.test("неконфиденциально")).toBe(false);
+});
+
+it("keeps only complete confidentiality markers in the installed scanner", async () => {
+  const matches = await probe(
+    [],
+    DEFAULT_MARKERS,
+    "Политика конфиденциальности\n«КОНФИДЕНЦИАЛЬНО»\nСтрого  конфиденциально!\n",
+  );
+  expect(
+    matches
+      .filter((entry) => entry.RuleID === "corp-confidentiality-marker")
+      .map((entry) => entry.Secret),
+  ).toEqual(["КОНФИДЕНЦИАЛЬНО", "Строго  конфиденциально"]);
+}, 90_000);

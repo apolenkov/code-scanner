@@ -67,7 +67,9 @@ const lastStreamStopped = (
  * skipped streams were skipped on their own. */
 export const neverRead = (row: HistoryFileRow): boolean =>
   row.verdict === "error" &&
-  (row.errorCode === "file-stat-failed" || row.errorCode === "file-read-failed") &&
+  (row.errorCode === "file-path-encoding" ||
+    row.errorCode === "file-stat-failed" ||
+    row.errorCode === "file-read-failed") &&
   ![...row.streams.values()].includes("error");
 
 export const eligibleSkip = (row: HistoryFileRow, stream: string): boolean => {

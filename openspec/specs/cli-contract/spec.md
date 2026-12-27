@@ -271,11 +271,10 @@ network calls or run `pi`, and the exit code SHALL be determined by the findings
 
 ### Requirement: Strict skip mode
 
-A CLI user and CI MUST get code `3` with the `--fail-on-skip` flag when the run did not get code
-`1` or `2` and the coverage of at least one stream has `skipped` above zero. Without the flag,
-skips MUST NOT change the code. `--no-fail` and `--allow-check-errors` MUST NOT disable this code.
-The flag MUST be set only on the command line. With this code, `scan` MUST write to stderr one
-line with the number of skipped files per stream, without paths.
+With the CLI-only flag `--fail-on-skip`, a scan MUST exit with code `3` if any stream skipped a file
+or no file was fully checked, unless code `1` or `2` takes priority. Neither `--no-fail` nor
+`--allow-check-errors` disables this rule. Without the flag, skips MUST NOT change the code.
+For code `3` due to skips, stderr MUST list skip counts per stream on one line without paths.
 
 #### Scenario: a skip in strict mode
 
@@ -288,3 +287,9 @@ line with the number of skipped files per stream, without paths.
 - **GIVEN** a repository with a finding and a binary file
 - **WHEN** `scan . --fail-on-skip`
 - **THEN** code `1`, and with `--no-fail` code `3`.
+
+#### Scenario: empty scan scope
+
+- **GIVEN** a repository with no tracked files
+- **WHEN** `scan . --fail-on-skip`
+- **THEN** exit code `3` with a warning that no files were checked, or `0` without the flag.

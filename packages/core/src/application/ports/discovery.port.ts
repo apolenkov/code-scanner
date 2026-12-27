@@ -3,6 +3,10 @@
 // not in the adapter — the orchestrator cannot import infrastructure/
 // (boundaries).
 
+/** Only a display label. Git forbids .git as a tracked component, so
+ * this prefix remains unambiguous in old path-and-mode manifests. */
+export const BYTE_PATH_PREFIX = ".git/[bytes:";
+
 /** A tracked file from the git index with its mode. */
 export interface DiscoveredEntry {
   /** Repo-relative POSIX path, as in git output. */

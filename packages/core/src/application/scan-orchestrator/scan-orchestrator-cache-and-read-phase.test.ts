@@ -297,3 +297,35 @@ const disposeOnSinkThrowTest = async (): Promise<void> => {
 describe("runScan (part 7)", () => {
   it("a throwing onReadPhaseVerdicts still disposes the stop controller", disposeOnSinkThrowTest);
 });
+
+it("replays safe warnings on a cache hit", async () => {
+  const cache = storedCache(createStateCell<ReadonlyMap<string, StoredDetectorResult>>(new Map()));
+  const oss = detectorStub("oss", () => ({
+    ...okResult([]),
+    diagnostics: [{ code: "oss-gitleaks-incomplete", message: "private" }],
+  }));
+  const scan = () =>
+    runScan(
+      { ...BASE_CONFIG, streams: ["oss"] },
+      depsFor(new Map([["a.ts", { text: "t" }]]), [oss], cache),
+    );
+  const first = await scan();
+  expect(first.diagnostics).toHaveLength(1);
+  expect((await scan()).diagnostics).toEqual(first.diagnostics);
+});
+
+it("discloses missing warning history on legacy cache hits", async () => {
+  const cache: CacheStore = {
+    get: () => ({ findings: [] }),
+    set: vi.fn(),
+    flush: () => Promise.resolve(),
+  };
+  const oss = detectorStub("oss", () => okResult([]));
+  const result = await runScan(
+    { ...BASE_CONFIG, streams: ["oss"] },
+    depsFor(new Map([["old.ts", { text: "t" }]]), [oss], cache),
+  );
+  expect(result.diagnostics).toContainEqual(
+    expect.objectContaining({ code: "cache-warnings-unavailable" }),
+  );
+});

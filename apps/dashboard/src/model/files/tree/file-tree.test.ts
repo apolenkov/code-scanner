@@ -102,10 +102,10 @@ const testCase6 = (): void => {
   expect(src?.skipped).toBe(1);
   expect(src?.clean).toBe(1);
   expect(src?.files).toBe(4);
-  expect(src?.checked).toBe(3);
+  expect(src?.checked).toBe(2);
   expect(src?.worst).toBe("error");
   expect(root.worst).toBe("error");
-  expect(root.checked).toBe(3);
+  expect(root.checked).toBe(2);
 };
 
 const testCase7 = (): void => {
