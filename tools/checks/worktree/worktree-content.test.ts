@@ -1,7 +1,8 @@
-import {
+import fs, {
   chmodSync,
   mkdirSync,
   mkdtempDisposableSync,
+  readFileSync,
   renameSync,
   statSync,
   symlinkSync,
@@ -11,9 +12,14 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { expect, onTestFinished, test } from "vitest";
+import { expect, onTestFinished, test, vi } from "vitest";
 
 import { compareTrackedContents } from "./worktree-content.ts";
+
+vi.mock("node:fs", async (original) => {
+  const actual = await original<typeof fs>();
+  return { ...actual, readFileSync: vi.fn(actual.readFileSync) };
+});
 
 // Git blob IDs for the four bytes "body", without a trailing newline.
 const SHA1 = "fb4c35e739d53994aba7d3e0416a1082f11bfbba";
@@ -42,13 +48,34 @@ test.each([SHA1, SHA256])("compares bytes even when size and mtime match for %s"
   const entries = [entry("file", REGULAR, id)];
   writeFileSync(file, BODY);
   utimesSync(file, time, time);
-  const before = statSync(file);
+  const expected = { size: BODY.length, mtimeMs: time.getTime() };
+  expect(statSync(file)).toMatchObject(expected);
   expect(compareTrackedContents(root, entries)).toEqual([]);
 
-  writeFileSync(file, "edit");
+  const replacement = join(root, "replacement");
+  writeFileSync(replacement, "edit");
+  renameSync(replacement, file);
   utimesSync(file, time, time);
-  expect(statSync(file)).toMatchObject({ size: before.size, mtimeMs: before.mtimeMs });
+  expect(statSync(file)).toMatchObject(expected);
   expect(compareTrackedContents(root, entries)).toEqual(["file"]);
+});
+
+test("reads the opened file even if a matching link replaces it before reading", () => {
+  const root = fixture();
+  const file = join(root, "file");
+  const link = join(root, "link");
+  writeFileSync(file, "edit");
+  writeFileSync(join(root, "target"), BODY);
+  symlinkSync("target", link);
+  const spy = vi
+    .mocked(readFileSync)
+    .mockClear()
+    .mockImplementationOnce((source) => {
+      renameSync(link, file);
+      return fs.readFileSync(source);
+    });
+  expect(compareTrackedContents(root, [entry("file")])).toEqual(["file"]);
+  expect(spy).toHaveBeenCalledWith(expect.any(Number));
 });
 
 test("detects both changes to owner execute permission without a byte change", () => {
