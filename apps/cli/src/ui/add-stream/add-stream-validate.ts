@@ -3,8 +3,8 @@
 // requested stream either uncovered (add) or covered with tails or a
 // skipped flag (retry).
 
-import type { OssTool } from "@codescan/core";
-import type { ScanRecord } from "@codescan/history";
+import { isOssTool, type OssTool } from "@codescan/core";
+import type { ScanRecord, ScanRunRecord } from "@codescan/history";
 
 import type { AddStreamRequest } from "../contract/dto.js";
 import { waitingStreams } from "../gates/stopped-streams.js";
@@ -18,9 +18,9 @@ const SAVED_INPUTS_UNAVAILABLE = "saved scan inputs are unavailable";
 
 const INVALID_REQUEST = "invalid-request";
 
-/** Add-stream mode: a brand-new stream, or a tail retry of an
- * already-covered one (skip/finish-skipped completion pass). */
-export type AddStreamMode = "add" | "retry";
+/** A new stream, a retry of a covered stream, or completion of an
+ * interrupted addition that has a run but no original scan ledger. */
+export type AddStreamMode = "add" | "retry" | "finish-add";
 
 /** Only the original request has a scan ledger to resume. */
 export const ossJobMode = (scan: ScanRecord, ossTools: readonly OssTool[]): AddStreamMode =>
@@ -29,7 +29,7 @@ export const ossJobMode = (scan: ScanRecord, ossTools: readonly OssTool[]): AddS
 const RECEIVABLE_STATUSES = new Set(["completed", "stopped-manual", "stopped-deadline"]);
 
 const receivableStatus = (scan: ScanRecord, mode: AddStreamMode): boolean => {
-  if (mode === "retry" && scan.status === "failed") return true;
+  if (mode !== "add" && scan.status === "failed") return true;
   return RECEIVABLE_STATUSES.has(scan.status);
 };
 
@@ -104,7 +104,7 @@ const assertRetryStream = (input: StreamRequestCheckInput): void => {
       scan,
       runs,
       detectorId: request.detectorId,
-      ossTools: ossToolsOf(scan.request?.ossTools),
+      ossTools: retrySelection(scan, runs),
     })
   ) {
     throw uiRunError(INVALID_REQUEST, "the selected stream is not part of this scan");
@@ -125,9 +125,24 @@ export const assertStreamRequest = (input: StreamRequestCheckInput): void => {
   if (input.request.detectorId === "jev") {
     throw uiRunError("unknown-stream", "Jev is not a scan stream");
   }
-  if (input.mode === "add") {
+  if (input.mode !== "retry") {
     assertAddStream(input.scan, input.runs, input.request);
     return;
   }
   assertRetryStream(input);
+};
+
+// An added subset has its own ledger, independent of the original request.
+export const retrySelection = (
+  scan: ScanRecord,
+  runs: readonly ScanRunRecord[],
+): readonly OssTool[] | undefined => {
+  if (scan.request?.streams.includes("oss") === true) return ossToolsOf(scan.request.ossTools);
+  const last = runs.findLast(
+    (run) =>
+      run.status === "completed" &&
+      (run.streamKey === "oss" || run.streamKey?.startsWith("oss:") === true),
+  );
+  const tool = last?.streamKey?.slice("oss:".length);
+  return tool !== undefined && isOssTool(tool) ? [tool] : undefined;
 };

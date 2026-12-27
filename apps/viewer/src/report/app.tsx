@@ -54,7 +54,8 @@ const coverageNotice = ({ files, summary, piCoverage }: SummaryLineProps["report
     return files.some((file) => file.verdict === "skipped")
       ? "No files fully checked"
       : "No files checked";
-  if (checked < files.length) return `${String(checked)} of ${String(files.length)} files checked`;
+  if (checked < files.length)
+    return `${String(checked)} of ${String(files.length)} files fully checked`;
   const gap = files.some((file) => file.piStatus === "technical-skip" || file.piStatus === "error");
   const errors = (piCoverage?.errors ?? 0) + (piCoverage?.technicalSkipped ?? 0) + Number(gap);
   const coverage = summary?.coverage ?? {};
@@ -70,7 +71,8 @@ const ReportStatus = ({ report, flagged }: SummaryLineProps & { readonly flagged
   const { summary, findings } = report;
   const outcome = summary?.outcome;
   const words = outcome?.headline.replace(/^\S+ /u, "");
-  const notice = coverageNotice(report);
+  const notice =
+    flagged > 0 && outcome?.waiting === true ? "Incomplete coverage" : coverageNotice(report);
   const clean =
     (outcome === undefined || outcome.kind === "completed") &&
     notice === "" &&

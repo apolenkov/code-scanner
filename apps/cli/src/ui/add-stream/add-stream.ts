@@ -1,7 +1,6 @@
 import type { CentralRun } from "../../central/history.js";
 import { createStateCell, type StateCell } from "../../state/state-cell.js";
 import type { AddStreamRequest } from "../contract/dto.js";
-import { ossToolsOf } from "../resume/resume.js";
 import type { RunManager } from "../run-manager/run-operations.js";
 import type { LocalJob, PreparedAddStream } from "../run-manager/run-operations.js";
 import {
@@ -13,7 +12,7 @@ import {
 import { launchAddedStream, type StreamLaunchOptions } from "./add-stream-launch.js";
 import type { UiAddStreamOperationOptions } from "./add-stream-prepare.js";
 import { prepareAddStream } from "./add-stream-prepare.js";
-import type { AddStreamMode } from "./add-stream-validate.js";
+import { type AddStreamMode, retrySelection } from "./add-stream-validate.js";
 import { createPendingBuilds, type PendingBuilds } from "./stream-input.js";
 import { completedResultsForAdd, completedResultsForRetry } from "./stream-retry.js";
 
@@ -43,7 +42,7 @@ const launchOptionsFor = ({
   const { store } = dependencies.options;
   const { scan, runs, savedRequest } = prepared;
   const scanId = scan.id;
-  if (mode === "add") {
+  if (mode !== "retry") {
     const completedFor = completedResultsForAdd({ store, scanId, runs });
     return { tools: request.ossTools, completedFor, silent: false };
   }
@@ -51,7 +50,7 @@ const launchOptionsFor = ({
   // A tail retry re-runs the saved tool subset — a different subset
   // would key another stream and resume nothing.
   return {
-    tools: ossToolsOf(savedRequest.ossTools),
+    tools: retrySelection(scan, runs),
     completedFor: completedResultsForRetry({ store, scanId, scan, savedDetectors, runs }),
     silent: true,
   };

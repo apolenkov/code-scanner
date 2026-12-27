@@ -25,17 +25,23 @@ const inScan = (key: string, request?: OriginalSelection): boolean => {
   );
 };
 
-const unfinished = (
+export const latestSelectionRun = (
   runs: readonly ScanRunRecord[],
   key: string,
-  { live, request }: Pick<GatesInput, "live" | "request">,
-): boolean => {
-  const run = runs.findLast(
+  request?: OriginalSelection,
+): ScanRunRecord | undefined =>
+  runs.findLast(
     (entry) =>
       (entry.kind === "scan" && inScan(key, request)) ||
       entry.streamKey === key ||
       (key.startsWith("oss:") && entry.streamKey === "oss"),
   );
+const unfinished = (
+  runs: readonly ScanRunRecord[],
+  key: string,
+  { live, request }: Pick<GatesInput, "live" | "request">,
+): boolean => {
+  const run = latestSelectionRun(runs, key, request);
   if (run?.kind !== "stream" || run.status === "completed") return false;
   return !(live && run === runs.at(-1) && run.status === "running");
 };

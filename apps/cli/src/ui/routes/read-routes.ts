@@ -14,6 +14,7 @@ import {
   toApiFileRow,
   toApiScanSummary,
 } from "../read/read.js";
+import { fileWithCoverage } from "../read/read-tools.js";
 import {
   parseFilesQuery,
   parseFindingsQuery,
@@ -73,9 +74,13 @@ export const scanFiles = (
   const { ctx, res, url } = exchange;
   const query = parseFilesQuery(url);
   requireScan(ctx, scanId);
-  const filtered = filterApiFiles(ctx.store.consolidatedFiles(scanId), query);
-  const page = filtered.slice(query.offset, query.offset + query.limit);
   const tools = selectedOssTools(ctx.store, scanId);
+  const rows = ctx.store.consolidatedFiles(scanId);
+  const filtered = filterApiFiles(
+    query.verdict === undefined ? rows : rows.map((row) => fileWithCoverage(row, tools(row))),
+    query,
+  );
+  const page = filtered.slice(query.offset, query.offset + query.limit);
   const items = page.map((row) => toApiFileRow(row, tools));
   sendJson(res, HTTP_OK, {
     items,

@@ -1,7 +1,9 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
+import { sha256Hex } from "@codescan/core";
 import { type GroupStreamStatus, type HistoryStore, openHistory } from "@codescan/history";
 
 import { exitCodeFor } from "../../../baseline/scan-baseline.js";
@@ -13,7 +15,12 @@ import { createUiHttpClient } from "../../../test-utils/ui/ui-http.fixture.js";
 import { requestSnapshot } from "../../../test-utils/ui/ui-read.fixture.js";
 import { fakeManager } from "../../../test-utils/ui/ui-server.fixture.js";
 import { assertStreamRequest, requireStoredScan } from "../../add-stream/add-stream-validate.js";
-import type { ApiFileRow, ApiScanDetail, ApiScanSummary } from "../../contract/dto.js";
+import type {
+  AddStreamRequest,
+  ApiFileRow,
+  ApiScanDetail,
+  ApiScanSummary,
+} from "../../contract/dto.js";
 import { readPortablePayload } from "../../export/export-payload.js";
 import { uiReadStoreFrom } from "../../read/read.js";
 import { createUiServer } from "../../server/server.js";
@@ -40,12 +47,13 @@ const eventOutcome = (store: HistoryStore, detail: ApiScanDetail) => {
 };
 
 const stopped = "stopped-manual";
+const deadline = "stopped-deadline";
 const states = [
   "absent",
   "skipped",
   "failed",
   stopped,
-  "stopped-deadline",
+  deadline,
   "expired",
   "live",
   "added",
@@ -57,7 +65,7 @@ type State = (typeof states)[number];
 const finished = (value: State) => value === "completed" || value === "added";
 const live = (value: State) => value === "running" || value === "live";
 const streamCases = states.flatMap((left) => states.map((right) => ({ left, right })));
-const terminal = ["completed", "failed", stopped, "stopped-deadline"] as const;
+const terminal = ["completed", "failed", stopped, deadline] as const;
 export const matrix = [
   ...[false, true].flatMap((parts) =>
     streamCases.map((pair) => ({ ...pair, parts, scan: undefined })),
@@ -195,7 +203,11 @@ const trace = (store: HistoryStore, id: string, action: Trace): void => {
 };
 
 const prepareRow =
-  (store: HistoryStore, db: string) => (scenario: Scenario | Trace, id: string) => {
+  (store: HistoryStore, db: string) => (scenario: Scenario | Trace | PartialRun, id: string) => {
+    if (typeof scenario !== "string" && "partial" in scenario) {
+      partialRun({ store, id, db }, scenario);
+      return undefined;
+    }
     if (typeof scenario !== "string")
       return record(store, id, scenario) ?? expiredLease(db, id, scenario);
     trace(store, id, scenario);
@@ -204,33 +216,40 @@ const prepareRow =
 
 // Exercise the route, selection and validation. The separate gate-control
 // suite runs actual jobs in temporary repositories.
-const actionManager = (store: HistoryStore) =>
-  fakeManager({
+const actionManager = (store: HistoryStore) => {
+  const retryOne = (scanId: string, request: AddStreamRequest) => {
+    const runs = store.scanRuns(scanId);
+    const plan = retryPlan(requireScan(store, scanId), runs, request);
+    const scan = requireStoredScan(store, scanId, plan.mode);
+    assertStreamRequest({ store, scanId, scan, runs, ...plan });
+    return Promise.resolve({ jobId: 1, done: Promise.resolve() });
+  };
+  return fakeManager({
+    retryStream: retryOne,
     finishSkipped: createFinishSkipped({
       store,
       lifecycle: createStateCell(true),
       jobs: new Map(),
-      retry: {
-        retryOne: (scanId, request) => {
-          const runs = store.scanRuns(scanId);
-          const plan = retryPlan(requireScan(store, scanId), runs, request);
-          const scan = requireStoredScan(store, scanId, plan.mode);
-          assertStreamRequest({ store, scanId, scan, runs, ...plan });
-          return Promise.resolve({ jobId: 1, done: Promise.resolve() });
-        },
-      },
+      retry: { retryOne },
     }),
   });
-
+};
 const client = createUiHttpClient("synthetic-fixture");
 const readAt =
   (port: number) =>
   async (path: string): Promise<unknown> =>
     (await client.get(port, `/api/scans${path}`)).json();
+const matrixCode = (portable: ReturnType<typeof readPortablePayload>) =>
+  exitCodeFor(config(), outcome([], portable.files, portable.summary.coverage), {
+    assessment: portable.summary.outcome,
+    baseline: undefined,
+    suppressed: 0,
+    io: ioOf(),
+  });
 const checkWith = (store: HistoryStore, db: string, port: number) => {
   const read = readAt(port);
   const prepare = prepareRow(store, db);
-  return async (scenario: Scenario | Trace, index: number) => {
+  return async (scenario: Scenario | Trace | PartialRun, index: number) => {
     const id = `row-${String(index)}-`;
     const lease = prepare(scenario, id);
     const detail = (await read(`/${id}`)) as ApiScanDetail;
@@ -239,13 +258,12 @@ const checkWith = (store: HistoryStore, db: string, port: number) => {
     const event = eventOutcome(store, detail);
     const portable = readPortablePayload(db, id);
     if (lease !== undefined) store.releaseRun(lease);
-    const code = await exitCodeFor(
-      config(),
-      outcome([], portable.files, portable.summary.coverage),
-      { assessment: portable.summary.outcome, baseline: undefined, suppressed: 0, io: ioOf() },
-    );
+    const code = await matrixCode(portable);
     return {
+      retry: (stream: string) => client.post(port, `/api/scans/${id}/streams/${stream}/retry`, {}),
       finish: () => client.post(port, `/api/scans/${id}/finish-skipped`, {}),
+      rows: catalogue.items,
+      stored: store.consolidatedFiles(id),
       file: catalogue.items[0],
       event,
       detail,
@@ -280,4 +298,57 @@ export const matrixServer = async (): Promise<MatrixServer> => {
       rmSync(root, { recursive: true, force: true });
     },
   };
+};
+
+const scanStates = [...terminal, "interrupted"] as const;
+const tails = ["error", "skipped", "addition"] as const;
+export const partialMatrix = scanStates.flatMap((scan) =>
+  tails.flatMap((tail) =>
+    [false, true].flatMap((partial) =>
+      ([stopped, "failed", deadline, "expired"] as const).map((runStatus) => ({
+        scan,
+        tail,
+        partial,
+        runStatus,
+      })),
+    ),
+  ),
+);
+type PartialRun = (typeof partialMatrix)[number];
+const staleRow = (db: string, id: string) => {
+  // Model a stale running row with exportable timing metadata.
+  const connection = new DatabaseSync(db);
+  try {
+    connection
+      .prepare("UPDATE scans SET status = 'running', finished_at = NULL WHERE id = ?")
+      .run(id);
+  } finally {
+    connection.close();
+  }
+};
+
+const checkedDigit = (partial: boolean, digit: string) => partial && digit !== "4";
+const partialGroup = (digit: string, { tail, partial }: PartialRun) => {
+  const status = checkedDigit(partial, digit) ? "checked" : tail;
+  const perStream: [string, GroupStreamStatus][] = [
+    ["oss", status === "addition" ? "checked" : status],
+  ];
+  if (tail === "addition") perStream.push(["pi", status === "checked" ? "checked" : "skipped"]);
+
+  return completedGroup({ paths: [`${digit}.ts`], sha256: sha256Hex(digit), perStream });
+};
+const partialRun = (
+  { store, id, db }: { readonly store: HistoryStore; readonly id: string; readonly db: string },
+  scenario: PartialRun,
+) => {
+  const { scan, tail } = scenario;
+  const streams = ["oss"];
+  const request = requestSnapshot({ streams, ossTools: ["fio", "gitleaks"] });
+  store.openScan(scanInput({ id, total: 4, targetDir: `/repo/${id}`, streams, request }));
+  for (const digit of ["1", "2", "3", "4"]) {
+    store.recordGroup(id, partialGroup(digit, scenario));
+  }
+  store.finishScan(id, scan === "interrupted" ? stopped : scan, savedSummary, finishedAt);
+  if (scan === "interrupted") staleRow(db, id);
+  run(store, id, [tail === "addition" ? "pi" : "oss", scenario.runStatus]);
 };

@@ -4,7 +4,7 @@ import { isOssTool, OSS_TOOLS, type OssTool, parseContentResumeKey } from "@code
 import type { HistoryFileRow, ScanRecord, ScanRunRecord } from "@codescan/history";
 
 import type { ApiFileRow, UiReadStore } from "../contract/dto.js";
-import { unfinishedTools } from "../gates/stopped-streams.js";
+import { latestSelectionRun, unfinishedTools } from "../gates/stopped-streams.js";
 
 type ToolStates = Readonly<Record<string, string>>;
 type ToolReader = (row: HistoryFileRow) => ToolStates | undefined;
@@ -35,12 +35,10 @@ const requestedTools = (scan: ScanRecord): readonly OssTool[] => {
 const toolEvidence = (keys: ReadonlySet<string>) => {
   const content = Array.from(keys, parseContentResumeKey).filter((entry) => entry !== undefined);
   const byHash = Map.groupBy(content, (entry) => entry.sha256);
-  return (row: HistoryFileRow, tool: OssTool) => {
+  return (row: HistoryFileRow, key: string) => {
     const matches = byHash.get(row.sha256) ?? [];
     return (
-      matches.some(({ streamKey }) => streamKey === "oss" || streamKey === `oss:${tool}`) ||
-      keys.has(`path:${row.path}|oss`) ||
-      keys.has(`path:${row.path}|oss:${tool}`)
+      matches.some(({ streamKey }) => streamKey === key) || keys.has(`path:${row.path}|${key}`)
     );
   };
 };
@@ -48,13 +46,19 @@ const toolEvidence = (keys: ReadonlySet<string>) => {
 interface Selection {
   readonly selected: ReadonlySet<OssTool>;
   readonly waiting: ReadonlySet<OssTool>;
+  readonly whole: ReadonlySet<OssTool>;
   readonly proven: ReturnType<typeof toolEvidence>;
 }
 
+const evidenceStatus = (proven: boolean) => (proven ? "checked" : "unknown");
+const wholeResult = (status: string | undefined, whole: boolean) =>
+  status === "error" || (status === "checked" && whole);
 const statusForTool = (row: HistoryFileRow, tool: OssTool, selection: Selection) => {
   const status = row.streams.get("oss");
-  if (selection.waiting.has(tool)) return "waiting";
-  if (status === "checked" && !selection.proven(row, tool)) return "unknown";
+  const whole = selection.proven(row, "oss");
+  const confirmed = selection.whole.has(tool) && wholeResult(status, whole);
+  if (!confirmed && selection.waiting.has(tool)) return "waiting";
+  if (status === "checked") return evidenceStatus(whole || selection.proven(row, `oss:${tool}`));
   return status ?? "unknown";
 };
 
@@ -77,7 +81,12 @@ export const selectedOssTools = (store: ToolStore, scanId: string): ToolReader =
   const skipped = scan.streamState?.skipped.includes("oss") === true ? original : [];
   const waiting = new Set([...skipped, ...unfinishedTools(runs, false, scan.request)]);
   const keys = selected.size === 0 ? undefined : store.completedKeys?.(scanId);
-  return statesFor({ selected, waiting, proven: toolEvidence(keys ?? new Set()) });
+  const whole = new Set(
+    [...waiting].filter(
+      (tool) => latestSelectionRun(runs, `oss:${tool}`, scan.request)?.streamKey === "oss",
+    ),
+  );
+  return statesFor({ selected, waiting, whole, proven: toolEvidence(keys ?? new Set()) });
 };
 
 const optionalStreamFields = (row: HistoryFileRow) => ({
@@ -101,13 +110,26 @@ export const toApiFileRow = (
   selected?: readonly string[] | ToolReader,
 ): ApiFileRow => {
   const tools = typeof selected === "function" ? selected(row) : toolsForRow(row, selected);
+  const file = fileWithCoverage(row, tools);
   return {
     path: row.path,
     sha256: row.sha256,
-    verdict: row.verdict,
-    ...optionalStreamFields(row),
+    verdict: file.verdict,
+    ...optionalStreamFields(file),
     streams: Object.fromEntries(row.streams),
     ...optionalTools(tools),
     ...optionalPiFields(row),
   };
 };
+
+export const incompleteOss = (row: HistoryFileRow, tools: ToolStates | undefined): boolean =>
+  row.streams.get("oss") === "checked" &&
+  Object.values(tools ?? {}).some((state) => state !== "checked");
+
+export const fileWithCoverage = <T extends HistoryFileRow>(
+  row: T,
+  tools: ToolStates | undefined,
+): T =>
+  row.verdict === "clean" && incompleteOss(row, tools)
+    ? { ...row, verdict: "skipped" as const, skipReason: "detector-skip" as const }
+    : row;

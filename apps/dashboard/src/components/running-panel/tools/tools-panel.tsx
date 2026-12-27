@@ -10,6 +10,7 @@ import {
   type ToolLane,
   type ToolsSummary,
 } from "../../../model/progress/tools-summary.js";
+import { FileTotals } from "../../scan-summary/scan-facts.js";
 import { OssSubtools } from "./tools-oss-subtools.js";
 
 interface ToolsPanelProps {
@@ -154,6 +155,7 @@ export const ToolsPanel = (props: ToolsPanelProps): React.JSX.Element => {
   return (
     <section aria-label="tools" className="mt-2 font-mono text-xs">
       <h2 className="text-base text-ink">Tools</h2>
+      <FileTotals rows={props.fileRows} total={summary.total} />
       <ul aria-label="tool states" className="mt-1 space-y-2">
         {summary.lanes.map((lane) => (
           <ToolRow

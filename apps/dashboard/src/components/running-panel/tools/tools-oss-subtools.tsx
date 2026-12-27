@@ -27,6 +27,12 @@ const toolCounts = (
   };
 };
 
+const pendingText = (state: string | undefined) => (state === undefined ? "" : ` · ${state}`);
+const toolName = (tool: string) => (tool === "gitleaks" ? "gitleaks" : "fio names");
+const pendingState = (rows: readonly ApiFileRow[] | undefined, tool: string) =>
+  rows?.find((row) => row.tools?.[tool] === "waiting" || row.tools?.[tool] === "unknown")?.tools?.[
+    tool
+  ];
 const SubtoolLine = ({
   tool,
   lane,
@@ -37,11 +43,9 @@ const SubtoolLine = ({
   readonly fileRows?: readonly ApiFileRow[];
 }) => {
   const counts = toolCounts(fileRows, tool);
-  const name = tool === "gitleaks" ? "gitleaks" : "fio names";
-  const state = fileRows?.find(
-    (row) => row.tools?.[tool] === "waiting" || row.tools?.[tool] === "unknown",
-  )?.tools?.[tool];
-  if (state !== undefined) return <p>{`${name} — ${state}`}</p>;
+  const name = toolName(tool);
+  const state = pendingState(fileRows, tool);
+  if (state !== undefined && counts === undefined) return <p>{`${name} — ${state}`}</p>;
   if (counts === undefined) {
     return (
       <p>
@@ -54,6 +58,7 @@ const SubtoolLine = ({
     <p>
       {name} — ✓{formatCount(counts.checked)} ⊘{formatCount(counts.skipped)} !
       {formatCount(counts.errors)}
+      {pendingText(state)}
     </p>
   );
 };

@@ -524,7 +524,7 @@ describe("report coverage in the banner", () => {
     { files: [failed], label: "No files checked" },
     { files: [skipped], label: "No files fully checked" },
     { files: [], label: "No files checked" },
-    { files: [clean, failed, skipped], label: "1 of 3 files checked" },
+    { files: [clean, failed, skipped], label: "1 of 3 files fully checked" },
   ])("warns when coverage is incomplete: $label", ({ files, label }) => {
     setReport({ ...report, findings: [], files });
     render(<App />);
@@ -566,7 +566,7 @@ it("keeps findings visible when a second file failed", () => {
   render(<App />);
   const banner = screen.getByRole("banner").textContent;
   expect(banner).toContain("1 of 2 files flagged");
-  expect(banner).toContain("1 of 2 files checked");
+  expect(banner).toContain("1 of 2 files fully checked");
 });
 
 it("keeps a pending tool visible even when every file is clean", () => {
@@ -587,4 +587,25 @@ it("keeps a pending tool visible even when every file is clean", () => {
   const banner = screen.getByRole("banner").textContent;
   expect(banner).toContain("gitleaks skipped");
   expect(banner).not.toContain("✓");
+});
+
+it("does not count a finding as full coverage while a stream waits", () => {
+  setReport({
+    ...report,
+    files: [...report.files.slice(0, 1), skipped],
+    summary: {
+      outcome: {
+        kind: "skipped",
+        glyph: "⊘",
+        label: "Skipped",
+        headline: "⊘ Completed — agw skipped",
+        waiting: true,
+      },
+    },
+  });
+  render(<App />);
+  const banner = screen.getByRole("banner").textContent;
+  expect(banner).toContain("1 of 2 files flagged");
+  expect(banner).toContain("Incomplete coverage");
+  expect(banner).not.toContain("1 of 2 files fully checked");
 });

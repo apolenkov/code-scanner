@@ -7,12 +7,13 @@ import { reconcileProgress } from "../../../../cli/src/ui/export/foreign-run.js"
 import {
   matrix,
   matrixServer,
+  partialMatrix,
 } from "../../../../cli/src/ui/gates/gate-control-test/outcome-matrix.fixture.js";
 import { FilesTable } from "../../../../viewer/src/files/files-table.js";
 import { App } from "../../../../viewer/src/report/app.js";
 import { asScanDetail, asScanListPage } from "../../api/contract/api-guards.js";
 import type { DashboardApi } from "../../api/contract/dashboard-api.js";
-import { finishSkippedLabel } from "../../model/progress/gate-lanes.js";
+import { finishSkippedLabel, gateLaneOf } from "../../model/progress/gate-lanes.js";
 import { created, progress, slotWithProgress } from "../queue/slot-chip.fixture.js";
 import { RunningPanel } from "../running-panel/running-panel.js";
 import { ToolsPanel } from "../running-panel/tools/tools-panel.js";
@@ -88,6 +89,10 @@ const assertRendered = (result: Row, success: boolean, label: string) => {
   });
 };
 const checkFinish = async (result: Row, label: string) => {
+  for (const [stream, gate] of Object.entries(result.detail.gates ?? {})) {
+    if (gateLaneOf(stream, gate, result.detail.status).canRetry)
+      expect((await result.retry(stream)).status, label).toBe(202);
+  }
   if (finishSkippedLabel(result.detail.gates ?? {}) === undefined) return;
   expect((await result.finish()).status, label).toBe(202);
 };
@@ -124,9 +129,12 @@ const flaggedFile = { path: "hit.ts", verdict: "flagged", findingIds: ["hit"] } 
 it.each([
   {
     files: [cleanFile, { ...cleanFile, path: "b.ts" }, omitted, { ...omitted, path: "gone" }],
-    label: "2 of 4 files checked",
+    label: "2 of 4 files fully checked",
   },
-  { files: [cleanFile, omitted, { ...omitted, path: "gone" }], label: "1 of 3 files checked" },
+  {
+    files: [cleanFile, omitted, { ...omitted, path: "gone" }],
+    label: "1 of 3 files fully checked",
+  },
   { files: [], label: "No files checked" },
   { files: [cleanFile, flaggedFile], label: "1 of 2 files flagged" },
   {
@@ -134,7 +142,7 @@ it.each([
       cleanFile,
       { path: "bad", verdict: "error", code: "agw-auth", findingIds: [] } as const,
     ],
-    label: "1 of 2 files checked",
+    label: "1 of 2 files fully checked",
   },
 ])("separates completed runs from report coverage: $label", ({ files, label }) => {
   window.__SCAN_REPORT__ = {
@@ -235,6 +243,7 @@ it.each(["completed", "running"] as const)(
       expect.soft(html).toContain(right === "completed" ? "FIO ✓" : "FIO …");
       if (right === "completed") {
         ossSurfaces(result);
+        expect.soft(result.file.verdict).toBe("skipped");
         expect.soft(result.portable.summary.coverage.oss).toMatchObject({ checked: 0, skipped: 1 });
         expect.soft(result.portable.files[0]?.verdict).toBe("skipped");
         rendered(result);
@@ -253,7 +262,11 @@ const runningFields = {
   progress: { done: 0, total: 60 },
   streams: ["agw", "acme"],
 };
-const checkPercent = async (live: NonNullable<Row["detail"]["activeJob"]>, percent: string) => {
+const checkPercent = async (
+  live: NonNullable<Row["detail"]["activeJob"]>,
+  percent: string,
+  listText = percent,
+) => {
   const server = await matrixServer();
   try {
     const { detail } = await server.check(
@@ -264,7 +277,7 @@ const checkPercent = async (live: NonNullable<Row["detail"]["activeJob"]>, perce
     const list = renderToStaticMarkup(
       <ScanList scans={[scan]} hasMore={false} onLoadMore={noop} onOpen={noop} />,
     );
-    expect(list).toContain(percent);
+    expect.soft(list).toContain(listText);
     const panel = renderToStaticMarkup(
       <RunningPanel
         scan={scan}
@@ -371,3 +384,94 @@ it.each(["resume", "add-stop", "routine-skip", "unknown"] as const)(
     }
   },
 );
+
+const totals = (rows: readonly { readonly verdict: string }[]) =>
+  ["clean", "skipped", "error"].map((v) => rows.filter((row) => row.verdict === v).length);
+it.each(partialMatrix)(
+  "matches stored files and actions for $scan $tail $runStatus partial=$partial",
+  async (scenario) => {
+    const server = await matrixServer();
+    try {
+      const result = await server.check(scenario, 0);
+      expect(result.detail.interrupted === true).toBe(scenario.scan === "interrupted");
+      const expected = totals(result.stored);
+      assertPanelCounts(result, scenario);
+      expect.soft(totals(result.rows)).toEqual(expected);
+      expect.soft(totals(result.portable.files)).toEqual(expected);
+      expect.soft(result.detail.coverage.oss).toEqual(result.portable.summary.coverage.oss);
+      if (scenario.tail === "error" && scenario.partial) expect.soft(expected).toEqual([3, 0, 1]);
+      await checkFinish(result, JSON.stringify(scenario));
+    } finally {
+      await server.close();
+    }
+  },
+);
+
+const assertPanelCounts = (result: Row, scenario: (typeof partialMatrix)[number]) => {
+  const { detail, rows } = result;
+  const stream = scenario.tail === "addition" ? "pi" : "oss";
+  const panel = renderToStaticMarkup(
+    <ToolsPanel
+      mode="poll"
+      perStream={detail.coverage}
+      gates={detail.gates}
+      selected={[stream]}
+      fileRows={rows}
+      now={1}
+      sinceAt={0}
+      totalFiles={4}
+      status={detail.status}
+    />,
+  );
+  const checked = scenario.partial ? 3 : 0;
+  const errors = scenario.tail === "error" ? 4 - checked : 0;
+  assertFileTotals(result, panel, { checked, errors });
+  expect.soft(detail.gates?.[stream]?.pendingFiles).toBe(4 - checked);
+  if (stream === "oss" && scenario.partial) expect.soft(panel).toContain("gitleaks — ✓3");
+};
+
+it("shows recovered progress while a different stream awaits finish", async () => {
+  const { perStream } = slotCounters(16);
+  const gates = {
+    agw: { state: "awaiting-finish" as const, errors: 0, pendingFiles: 60 },
+    acme: { state: "retrying" as const, activeRetry: true, pendingFiles: 44, errors: 0 },
+  };
+  const outcome = resolveRunOutcome({
+    status: "running",
+    coverage: perStream,
+    totalFiles: 60,
+    gates,
+  });
+  await checkPercent(
+    {
+      ...progress,
+      phase: { name: "scan" },
+      total: 60,
+      files: 60,
+      done: 0,
+      perStream,
+      gates,
+      outcome,
+    },
+    "27%",
+    "44 files remaining",
+  );
+});
+
+const assertFileTotals = (
+  result: Row,
+  panel: string,
+  { checked, errors }: { readonly checked: number; readonly errors: number },
+) => {
+  expect.soft(totals(result.stored)).toEqual([checked, 4 - checked - errors, errors]);
+  expect
+    .soft(panel)
+    .toContain(
+      `Files · ${String(checked)} clean · ${String(4 - checked - errors)} skipped · ${String(errors)} ${errors === 1 ? "error" : "errors"} · 0 flagged`,
+    );
+  expect
+    .soft(panel)
+    .toContain(
+      `✓${String(checked)} ⊘0 !${String(errors)} · settled ${String(checked + errors)} of 4`,
+    );
+};

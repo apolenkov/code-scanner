@@ -63,6 +63,8 @@ export const activeCoverage = (
   coverage: Readonly<Record<string, StreamCoverage>>,
   gates: Readonly<Record<string, GateDto>> | undefined,
 ): Readonly<Record<string, StreamCoverage>> => {
+  const retries = Object.entries(coverage).filter(([name]) => gates?.[name]?.activeRetry === true);
+  if (retries.length > 0) return Object.fromEntries(retries);
   const active = Object.entries(coverage).filter(([name]) => gates?.[name]?.state !== "skipped");
   return active.length === 0 ? coverage : Object.fromEntries(active);
 };

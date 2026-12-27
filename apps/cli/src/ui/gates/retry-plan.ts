@@ -22,11 +22,13 @@ export const retryPlan = (
   const tools = request.detectorId === "oss" ? retryTools(scan, runs) : [];
   if (tools.length > 0) {
     const mode = ossJobMode(scan, tools);
-    return { mode, request: mode === "retry" ? request : { ...request, ossTools: tools } };
+    return mode === "retry"
+      ? { mode, request }
+      : { mode: "finish-add", request: { ...request, ossTools: tools } };
   }
   const additions = selectedStreams({ ...scan, runs }).filter((id) => !scan.streams.includes(id));
   return {
     request,
-    mode: additions.includes(request.detectorId) ? "add" : "retry",
+    mode: additions.includes(request.detectorId) ? "finish-add" : "retry",
   };
 };
