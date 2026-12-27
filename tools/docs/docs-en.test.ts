@@ -150,7 +150,9 @@ describe("setup instructions", () => {
   it("documents the default file-size limit in help and both usage guides", () => {
     const files = ["apps/cli/src/args/args.ts", "docs/en/usage.md", "docs/guides/usage.md"];
     files.forEach((file) => {
-      expect(readRepositoryFile(file)).toMatch(/files over\s+1 MiB are skipped by default/u);
+      expect(readRepositoryFile(file)).toMatch(
+        /files over\s+1 MiB skip all checks except Gitleaks by default/u,
+      );
     });
   });
 

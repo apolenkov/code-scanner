@@ -4,6 +4,11 @@ import { configDefaults, defineConfig, mergeConfig } from "vitest/config";
 
 import { runResultReporter } from "./tools/test-run/reporter.ts";
 
+// Git tests use their own temporary repositories, not an inherited hook environment.
+for (const name of Object.keys(process.env)) {
+  if (name.startsWith("GIT_")) Reflect.deleteProperty(process.env, name);
+}
+
 // Shared coverage shell for every suite: the engine, the report formats and
 // where the report lands are a repo-wide decision, so they live in one place.
 // Package suites share coverage defaults. The core suite adds a domain floor.

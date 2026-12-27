@@ -211,7 +211,7 @@ Flags of `scan`:
   the count);
 - `--names-file <path>` — the person-name list (surname, given name,
   patronymic);
-- `--max-file-bytes <n>` — the file size limit; files over 1 MiB are skipped by default;
+- `--max-file-bytes <n>` — the file size limit; files over 1 MiB skip all checks except Gitleaks by default (if enabled; its own limits apply);
 - `--concurrency <n>` — overall concurrency (1–128);
 - `--pi-concurrency <n>` and `--agw-concurrency <n>` — the concurrency of the `pi`
   and `agw` streams (1–128);

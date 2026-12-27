@@ -110,6 +110,9 @@ describe("main: exit codes help and version", () => {
     const io = ioOf();
     expect(await main(["--help"], io)).toBe(0);
     expect(io.stdout.join("")).toContain("Usage:");
+    expect(io.stdout.join("")).toMatch(
+      /files over\s+1 MiB skip all checks except Gitleaks by default/u,
+    );
   });
 
   it("--version prints the package version and exits 0", async () => {
