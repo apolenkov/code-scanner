@@ -72,6 +72,7 @@ const scopeFor = (
 ): DispatchScope =>
   ({
     config: {},
+    stop: { check: () => undefined },
     runDeps: { signal },
     deps: {
       resume: { completed },
