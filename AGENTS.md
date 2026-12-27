@@ -39,7 +39,7 @@ what cannot be derived from the code lives here.
   release (`minimumReleaseAge` in `pnpm-workspace.yaml`); earlier only for a
   vulnerability fix, with one package in `minimumReleaseAgeExclude` and a reason.
   Staying below the maximum is allowed only when a check breaks; put the reason in
-  the commit. Dependabot opens grouped PRs, one branch each, on the 1st and 15th
+  the commit. Dependabot opens grouped PRs, one branch each, on the 1st of each month
   (`.github/dependabot.yml`); merging and all other updates are manual.
 - Do not print or commit secrets, `.env*`, `*.db`, `code-scanner-report-*`; tests
   use synthetic fixtures only.

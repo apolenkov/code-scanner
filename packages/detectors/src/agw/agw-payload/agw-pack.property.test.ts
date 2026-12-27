@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { packTexts, splitPackedEntities } from "./agw-pack.js";
@@ -46,13 +46,13 @@ const scaleTexts = Array.from({ length: 500 }, (_, index) => ({
 }));
 
 const packPropertiesTest = (): void => {
-  it("members slice back to their text, keep order, respect the limit", () => {
-    expect(() => {
+  it("members slice back to their text, keep order, respect the limit", async () => {
+    await expect(
       fc.assert(
         fc.property(items, (input) => holdsPackInvariants(input, LIMIT)),
         PARAMS,
-      );
-    }).not.toThrow();
+      ),
+    ).resolves.toBeUndefined();
     // the same invariants at scale, where packing must really split
     expect(packTexts(scaleTexts, SCALE_LIMIT).length).toBeGreaterThan(1);
     expect(holdsPackInvariants(scaleTexts, SCALE_LIMIT)).toBe(true);
@@ -105,13 +105,13 @@ const rebasePropertyInput = fc
   .map(([input, pickMember, a, b]) => ({ input, pickMember, a, b }));
 
 const rebaseTest = (): void => {
-  it("an entity inside one member is rebased to that member's text", () => {
-    expect(() => {
+  it("an entity inside one member is rebased to that member's text", async () => {
+    await expect(
       fc.assert(
         fc.property(rebasePropertyInput, (input) => holdsRebaseInvariant(input)),
         PARAMS,
-      );
-    }).not.toThrow();
+      ),
+    ).resolves.toBeUndefined();
   });
 };
 

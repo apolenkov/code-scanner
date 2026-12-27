@@ -1,5 +1,5 @@
 import type { DetectorResult } from "@codescan/core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 
 import { createAgwDetector } from "./agw.detector.js";
@@ -74,7 +74,7 @@ const expectShapedResult = (result: DetectorResult): void => {
 const contractTest = (): void => {
   it("resolves for any HTTP status, JSON body or rejected fetch", async () => {
     await fc.assert(
-      fc.asyncProperty(repliesArb, sourceArb, async (replies, source) => {
+      fc.property(repliesArb, sourceArb, async (replies, source) => {
         const result = await scanWithReplies(replies, source);
         expectShapedResult(result);
       }),

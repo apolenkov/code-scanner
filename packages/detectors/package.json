@@ -30,7 +30,7 @@
     "tinypool": "catalog:"
   },
   "devDependencies": {
-    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/core": "10.2.0",
     "@types/node": "catalog:",
     "fast-check": "catalog:"
   }
