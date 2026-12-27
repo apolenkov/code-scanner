@@ -56,12 +56,12 @@ text.
 
 ## Streams
 
-| Stream | Role                                                                                                                                               | Default |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `oss`  | Gitleaks plus local full-name rules. Offline                                                                                                       | on      |
-| `agw`  | Client of an anonymization gateway API                                                                                                             | off     |
-| `pi`   | LLM review through the `pi` CLI in an isolated temporary profile. Sees the text of each eligible file and the stage-one findings, and adds its own | off     |
-| custom | Detectors from `customDetectors`: a command (text on stdin) or an HTTP service (`{path, text}`)                                                    | off     |
+| Stream | Role                                                                                                                            | Default |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `oss`  | Gitleaks plus local full-name rules. Offline                                                                                    | on      |
+| `agw`  | Client of an anonymization gateway API                                                                                          | off     |
+| `pi`   | LLM review through the `pi` CLI in an isolated temporary profile. Sees the text of each eligible file and adds its own findings | off     |
+| custom | Detectors from `customDetectors`: a command (text on stdin) or an HTTP service (`{path, text}`)                                 | off     |
 
 Without an external stream the scanner prints "external check disabled" and does
 not touch the network.

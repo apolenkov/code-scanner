@@ -37,6 +37,10 @@
 
 ### Upgrade notes
 
+- Pi now requires `pi.baseUrl` in the trusted `--config` file. Add the model
+  address to the `pi` section (for example, `"baseUrl": "http://127.0.0.1:8080/v1"`
+  for a local model), replacing the address with your approved endpoint.
+  Preflight stops when it is missing.
 - Relative `domainsFile`, `namesFile` and `out` paths in a file selected with
   `--config` now start in that file's directory. For example, if you run
   with `--config conf/scan.json`, change `conf/domains.txt` in that file to

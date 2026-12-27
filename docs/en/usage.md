@@ -50,7 +50,7 @@ environment or a file you pass with `--config`.
 
 | Variable                                     | Used for                                                                                                                                                           |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `AGW_BASE_URL`, `AGW_API_KEY`, `AGW_USER_ID` | The `agw` stream. The address must be https; http is accepted on loopback only                                                                                     |
+| `AGW_BASE_URL`, `AGW_API_KEY`, `AGW_USER_ID` | The `agw` stream. Export the address in the shell, not in `.env`. It must be https; http is accepted on loopback only                                              |
 | the variable named in `pi.apiKeyEnv`         | The `pi` stream key. The `pi` section of the trusted config sets `providerId`, `apiKeyEnv`, `modelId` and [`baseUrl`](../guides/usage.md#set-the-pi-model-address) |
 | `CODESCAN_BASELINE_KEY`                      | Secret for baseline files, at least 16 characters                                                                                                                  |
 | `CODESCAN_UI_TOKEN`                          | Fixed access token for `ui` and `serve` instead of a random one                                                                                                    |
@@ -67,7 +67,7 @@ environment or a file you pass with `--config`.
 | `--streams <list>`                                                   | Streams to run: `oss`, `agw`, `pi` or ids from `customDetectors`                                                                                                                                                                        |
 | `--domains-file <path>`                                              | Extra internal domains, one per line. The `pi` stream also receives up to 50 of them                                                                                                                                                    |
 | `--names-file <path>`                                                | Roster of full names, one per line                                                                                                                                                                                                      |
-| `--max-file-bytes <n>`                                               | Per-file size cap                                                                                                                                                                                                                       |
+| `--max-file-bytes <n>`                                               | Per-file size cap; files over 1 MiB are skipped by default                                                                                                                                                                              |
 | `--concurrency <n>`, `--pi-concurrency <n>`, `--agw-concurrency <n>` | Parallelism, 1 to 128                                                                                                                                                                                                                   |
 | `--pi-max-files <n>`                                                 | File-count cap for `pi`                                                                                                                                                                                                                 |
 | `--pi-batch`, `--no-pi-batch`                                        | Batch several small files into one `pi` call. On by default                                                                                                                                                                             |
@@ -183,6 +183,9 @@ the drift and asks for confirmation. New files never enter an old scan.
 pnpm demo:local   # oss only, synthetic data, no external services
 pnpm demo         # agw + oss + pi, needs access to a gateway and a model
 ```
+
+For the full demo, export a non-empty `AGW_BASE_URL` in the shell. See the
+[other requirements](../guides/usage.md#demo).
 
 Each demo scans 26 synthetic files twice, before and after a fixed set of
 fixes. Every run writes `examples/.demo-work/run-<timestamp>-<id>/` with the

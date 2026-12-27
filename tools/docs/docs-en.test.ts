@@ -1,8 +1,10 @@
 // Tests for the English documentation layer gate.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { parseEnv } from "node:util";
 
+import { missingPiProviderFields, parseConfigFile } from "@codescan/core";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import {
@@ -131,5 +133,37 @@ describe("main help text", () => {
     const { root } = setupDocs();
     rmSync(join(root, "docs/en"), { recursive: true });
     expect(main(root, "")).toBe(1);
+  });
+});
+
+const readRepositoryFile = (path: string): string =>
+  readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
+
+describe("setup instructions", () => {
+  it("keeps the AGW endpoint outside the copied environment file", () => {
+    const template = readRepositoryFile(".env.example");
+    expect(parseEnv(template)).not.toHaveProperty("AGW_BASE_URL");
+    expect(template).toContain("the shell before enabling AGW");
+    expect(readRepositoryFile("docs/guides/usage.md")).toContain("shell-exported `AGW_BASE_URL`");
+  });
+
+  it("documents the default file-size limit in help and both usage guides", () => {
+    const files = ["apps/cli/src/args/args.ts", "docs/en/usage.md", "docs/guides/usage.md"];
+    files.forEach((file) => {
+      expect(readRepositoryFile(file)).toMatch(/files over\s+1 MiB are skipped by default/u);
+    });
+  });
+
+  it("documents the Pi model address and does not claim prior findings leave the scanner", () => {
+    const checks = readRepositoryFile("docs/guides/checks.md");
+    const example = /Example trusted config[^]*?```json\n([^]*?)\n```/u.exec(checks)?.[1];
+    expect(example).toBeDefined();
+    const config = parseConfigFile(example ?? "", "docs example");
+    expect(missingPiProviderFields(config.piProvider)).toEqual([]);
+    expect(readRepositoryFile("CHANGELOG.md")).toContain("Pi now requires `pi.baseUrl`");
+    expect(readRepositoryFile("docs/en/architecture.md")).not.toContain("stage-one findings");
+    expect(readRepositoryFile("docs/architecture/architecture-diagrams.md")).toContain(
+      "first stage's findings stay in the scanner",
+    );
   });
 });

@@ -27,7 +27,8 @@ Scan options:
                           streams agw,pi and custom detectors are opt-in)
   --domains-file <path>   extra internal domains, one per line
   --names-file <path>     FIO roster, one "Surname Name Patronymic" per line
-  --max-file-bytes <n>    per-file size cap (positive integer)
+  --max-file-bytes <n>    per-file size cap (positive integer); files over
+                          1 MiB are skipped by default
   --mask-edge <n>         characters kept visible at each edge of a masked
                           excerpt: 0, 1 or 2 (default 2; 0 hides the value
                           completely, "… [N]")

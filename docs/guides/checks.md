@@ -60,8 +60,10 @@ inside the same build is not caught by the cache, so a scheduled full scan with
 days. Until pins are set, `pi` results are not reused.
 
 Example trusted config for manually pinned Pi runs (it does not enable Pi by itself).
-Replace the illustrative provider, key-variable name and model with the chosen
-profile values, and both pins with the actual verified deployment identity.
+Replace the illustrative provider, key-variable name, model and address with the
+chosen profile values, and both pins with the actual verified deployment identity.
+The example assumes a local model service; for a remote service use its approved
+HTTPS address.
 If those pins are unknown, omit both fields; do not use the example values.
 
 ```json
@@ -71,6 +73,7 @@ If those pins are unknown, omit both fields; do not use the example values.
     "providerId": "example-provider",
     "apiKeyEnv": "EXAMPLE_API_KEY",
     "modelId": "example-model",
+    "baseUrl": "http://127.0.0.1:8080/v1",
     "modelRevision": "example-revision",
     "routeFingerprint": "example-route"
   }
