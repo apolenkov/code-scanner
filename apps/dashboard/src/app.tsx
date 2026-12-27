@@ -148,6 +148,11 @@ const Header = ({ api, theme, state, setUrl }: HeaderProps): React.JSX.Element =
         <SlotChip api={api} openScan={(scanId) => navigate({ scan: scanId }, "push")} />
         <ThemeCycle theme={theme} />
       </span>
+      <p className="order-last min-w-0 basis-full wrap-anywhere text-xs text-ink-2">
+        {typeof import.meta.env.VITE_BUILD_LABEL === "string"
+          ? import.meta.env.VITE_BUILD_LABEL
+          : "Build unknown"}
+      </p>
     </header>
   );
 };

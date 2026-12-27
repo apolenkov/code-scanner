@@ -94,6 +94,11 @@ const SummaryLine = ({ report }: SummaryLineProps): React.JSX.Element => {
   return (
     <header className="border-b border-zinc-800 px-4 py-3 wrap-anywhere">
       <p className="font-mono text-xs text-zinc-400">code-scanner report</p>
+      <p className="wrap-anywhere text-xs text-zinc-400">
+        {typeof import.meta.env.VITE_BUILD_LABEL === "string"
+          ? import.meta.env.VITE_BUILD_LABEL
+          : "Build unknown"}
+      </p>
       <h1 className="text-xl font-semibold text-zinc-100">{repoNameOf(summary?.target)}</h1>
       <p className="mt-1 text-base text-zinc-100">
         <ReportStatus report={report} flagged={flagged} />

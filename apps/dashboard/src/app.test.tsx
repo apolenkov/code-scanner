@@ -208,3 +208,26 @@ describe("App main nav", () => {
 
   it("cycles the theme through one button", testCase4);
 });
+
+it("renders the injected build label in its banner", () => {
+  vi.stubEnv("VITE_BUILD_LABEL", "Build abc1234 · 2026-12-27 12:34 UTC dirty");
+  try {
+    render(<App api={makeApi()} />);
+    const label = within(screen.getByRole("banner")).getByText(
+      "Build abc1234 · 2026-12-27 12:34 UTC dirty",
+    );
+    expect(label.classList.contains("wrap-anywhere")).toBe(true);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+it("shows an explicit unknown build when metadata is missing", () => {
+  vi.stubEnv("VITE_BUILD_LABEL", undefined);
+  try {
+    render(<App api={makeApi()} />);
+    expect(within(screen.getByRole("banner")).getByText("Build unknown")).toBeDefined();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
