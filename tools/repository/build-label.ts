@@ -2,12 +2,18 @@
 import { execFileSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 
+const GIT_TIMEOUT_MS = 10_000;
+const gitEnvironment = (): NodeJS.ProcessEnv =>
+  Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")));
+
 const git = (root: string, args: readonly string[]): string =>
   execFileSync(
     "/usr/bin/git",
     ["--no-replace-objects", "--no-optional-locks", "-C", root, ...args],
     {
       encoding: "utf8",
+      env: gitEnvironment(),
+      timeout: GIT_TIMEOUT_MS,
       stdio: ["ignore", "pipe", "ignore"],
     },
   ).trim();

@@ -60,3 +60,17 @@ test("does not imply a clean build with Git flags hiding tracked changes", () =>
     expect(buildLabel(root)).toBe(`${expected} dirty`);
   });
 });
+
+test("ignores foreign Git object and index environment overrides", () => {
+  const other = createGitRepo("build-label-other-", [["other.txt", "elsewhere\n"]]);
+  try {
+    withRepo((root, expected) => {
+      vi.stubEnv("GIT_DIR", join(other.root, ".git"));
+      vi.stubEnv("GIT_INDEX_FILE", join(other.root, ".git/index"));
+      vi.stubEnv("GIT_WORK_TREE", root);
+      expect(buildLabel(root)).toBe(expected);
+    });
+  } finally {
+    rmSync(other.root, { recursive: true, force: true });
+  }
+});
