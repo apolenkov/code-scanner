@@ -16,8 +16,22 @@ interface GroupBodyProps {
   readonly showId: boolean;
   readonly groupBy?: GroupBy;
   readonly excerptMode: ExcerptMode;
-  readonly onOpenInspector?: (finding: ViewerFinding) => void;
+  readonly onOpenInspector?: (finding: ViewerFinding, selectedPath?: string) => void;
 }
+
+const inspectorForGroup = (
+  group: FindingGroup,
+  open: GroupBodyProps["onOpenInspector"],
+): { readonly onOpenInspector?: (finding: ViewerFinding) => void } => {
+  if (open === undefined) return {};
+  if (group.file === undefined) return { onOpenInspector: open };
+  const path = group.file.path;
+  return {
+    onOpenInspector: (finding) => {
+      open(finding, path);
+    },
+  };
+};
 
 export const GroupBody = ({
   group,
@@ -44,7 +58,7 @@ export const GroupBody = ({
         finding={finding}
         showId={showId}
         excerptMode={excerptMode}
-        {...(onOpenInspector === undefined ? {} : { onOpenInspector })}
+        {...inspectorForGroup(group, onOpenInspector)}
       />
     ))}
   </tbody>

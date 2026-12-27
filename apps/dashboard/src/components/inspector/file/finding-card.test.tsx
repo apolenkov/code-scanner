@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { DashboardApi } from "../../../api/contract/dashboard-api.js";
@@ -246,6 +246,13 @@ const depsOf = (api: DashboardApi, available = true): FindingContextDeps => ({
 const apiWith = (impl: DashboardApi["context"]) =>
   ({ context: vi.fn(impl) }) as unknown as DashboardApi;
 
+const expectOtherPaths = (): void => {
+  const technical = screen.getByText("How it was found").closest("details");
+  if (technical === null) throw new Error("missing technical details");
+  expect(within(technical).getByText("src/a.ts")).toBeDefined();
+  expect(within(technical).queryByText("src/b.ts")).toBeNull();
+};
+
 const testCase9 = async (): Promise<void> => {
   const context = vi.fn(() => Promise.resolve(contextBody("line in b")));
   const writeText = vi.fn().mockResolvedValue(undefined);
@@ -273,6 +280,7 @@ const testCase9 = async (): Promise<void> => {
     expect(writeText).toHaveBeenCalledWith("src/b.ts:12");
   });
   expect(onCopied).toHaveBeenCalledWith("Copied");
+  expectOtherPaths();
 };
 
 const testCase10 = (): void => {

@@ -6,6 +6,7 @@ import type { DetectorId } from "../../domain/finding/finding-kind.js";
 import { canReusePiResult } from "../pi/pi-result-reuse.js";
 import type { Detector } from "../ports/detector.port.js";
 import { isStreamAborted } from "../scan-control/scan-stream-control.js";
+import type { RunMember } from "../scan-group/scan-pack.js";
 import { scanGroup } from "../scan-group/scan-pipeline.js";
 import { newResumeKeys } from "../scan-progress/scan-resume-keys.js";
 import type { StreamOutcome } from "../scan-result/scan-aggregation.js";
@@ -156,15 +157,40 @@ export const scanOneGroup = (request: ScanOneGroupRequest): Promise<GroupScan | 
 /** Builds the retry runner over explicit effects: re-runs carry no
  * progress or history side effects, the merged result is committed once
  * per group through the same path as the main pass. */
-export const createRetryRunner = (scope: RetryScope, commit: GroupCommit): RetryRunner => ({
-  runGroup: (group, detectors) => {
-    if (scope.hasFailed() || scope.hasSinkFailed() || scope.stop.check() !== undefined) {
-      return Promise.resolve(undefined);
-    }
-    return runGroupScan({ group, detectors, scope, commit }).catch((error: unknown) =>
-      throwGroupFailure(scope, error),
-    );
-  },
+export interface RetryDispatchRequest {
+  readonly groups: readonly DedupeGroup[];
+  readonly detectors: readonly Detector[];
+  readonly run: RunMember;
+}
+
+export type RetryDispatch = (request: RetryDispatchRequest) => Promise<void>;
+
+export const createRetryRunner = (
+  scope: RetryScope,
+  commit: GroupCommit,
+  dispatch: RetryDispatch,
+): RetryRunner => ({
+  runGroups: (groups, detectors, finish) =>
+    dispatch({
+      groups,
+      detectors,
+      run: (group, prescanned) => {
+        if (
+          scope.hasFailed() ||
+          scope.hasSinkFailed() ||
+          (scope.stop.check() !== undefined &&
+            !detectors.every((detector) => prescanned?.has(detector.id) === true))
+        ) {
+          return Promise.resolve(undefined);
+        }
+        return runGroupScan({ group, detectors, scope, commit, prescanned })
+          .then((scan) => {
+            if (scan !== undefined) finish(group, scan);
+            return scan;
+          })
+          .catch((error: unknown) => throwGroupFailure(scope, error));
+      },
+    }),
   finishGroup: (group, scan) => {
     commitFinishedGroup({ group, scan, scope, commit });
   },

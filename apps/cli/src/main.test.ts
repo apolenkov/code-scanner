@@ -191,6 +191,35 @@ describe("main: ui command validation", () => {
   });
 });
 
+describe("main: invalid explicit ui config", () => {
+  useSignalIsolation();
+
+  it.each([
+    [undefined, "config file not found"],
+    ["{", "not valid JSON"],
+    ['{"maxFileBytes":0}', "maxFileBytes"],
+  ])("rejects an invalid explicit config before opening history (%s)", async (text, expected) => {
+    const tmp = await mkdtemp(join(tmpdir(), "codescan-ui-invalid-config-"));
+    const port = await freePort();
+    const configPath = join(tmp, "operator.json");
+    const historyPath = join(tmp, "history.db");
+    try {
+      if (text !== undefined) await writeFile(configPath, text);
+      const io = ioOf({ CODESCAN_HISTORY_PATH: historyPath });
+      const code = await main(["ui", "--port", String(port), "--config", configPath], io);
+      expect(code).toBe(2);
+      expect(io.stderr.join("")).toContain(expected);
+      expect(existsSync(historyPath)).toBe(false);
+    } finally {
+      process.emit("SIGINT");
+      await vi.waitFor(async () => {
+        await expect(fetch(`http://127.0.0.1:${String(port)}/api/health`)).rejects.toThrow();
+      });
+      await rm(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("main: ui uses the argv config path", () => {
   useSignalIsolation();
 

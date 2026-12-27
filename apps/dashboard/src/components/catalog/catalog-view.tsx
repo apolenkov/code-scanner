@@ -93,8 +93,8 @@ const isFiltered = (url: UrlState): boolean =>
 
 const inspectorOpener =
   (setUrl: CatalogTableProps["setUrl"]) =>
-  (finding: ViewerFinding): void => {
-    const path = finding.paths[0];
+  (finding: ViewerFinding, selectedPath?: string): void => {
+    const path = selectedPath ?? finding.paths[0];
     if (path !== undefined) {
       setUrl({ file: path }, "push");
     }

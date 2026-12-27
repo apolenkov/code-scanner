@@ -158,7 +158,8 @@ dim folder + bold `file:line` → the mask as a chip → a stream tag; at 360 px
 ### Requirement: Finding actions follow the chosen file
 
 For a deduplicated finding with several paths, the context request and "Copy path:line"
-MUST use the path chosen in the inspector, not the finding's first path.
+MUST use the path chosen in the inspector, not the finding's first path. The table grouped by file MUST open the
+chosen group path, and the technical details list MUST omit the currently selected path.
 
 #### Scenario: Context and copy for the second path
 

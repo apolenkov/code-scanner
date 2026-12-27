@@ -107,6 +107,25 @@ path as finished. The consumers are the CLI progress and the dashboard live prog
 - WHEN the scan is finished
 - THEN progress contains done=2, total=2 and pending=0.
 
+### Requirement: Bounded post-pass retry dispatch
+
+Post-pass retry rounds MUST share the normal admission and per-stream concurrency bounds.
+Only groups with failed, non-skipped streams are retried. Groups with the same failed
+stream set MAY be packed within the normal detector packing budgets; successful members
+and streams MUST NOT be rerun. Pi keeps its per-file fallback contract.
+
+#### Scenario: Parallel recovery of failed groups
+
+- GIVEN several groups fail a stream that permits concurrent calls
+- WHEN the post-pass retry round begins
+- THEN calls use the configured stream limit without exceeding it, and successful streams are not called again.
+
+#### Scenario: A retry pack contains failed members only
+
+- GIVEN a batching stream fails some members, while other members succeed
+- WHEN the post-pass retry round begins
+- THEN only the failed members enter a new bounded pack.
+
 ### Requirement: Flushing post-pass retry results
 
 The successful post-pass retry results MUST be flushed from the cache buffer before

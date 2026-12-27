@@ -112,10 +112,11 @@ interface RetryControl {
 
 /** Group re-run without side effects plus the finished-group commit. */
 export interface RetryRunner {
-  readonly runGroup: (
-    group: DedupeGroup,
+  readonly runGroups: (
+    groups: readonly DedupeGroup[],
     detectors: readonly Detector[],
-  ) => Promise<GroupScan | undefined>;
+    finish: (group: DedupeGroup, scan: GroupScan) => void,
+  ) => Promise<void>;
   readonly finishGroup: (group: DedupeGroup, scan: GroupScan) => void;
 }
 
@@ -132,33 +133,61 @@ interface RoundRequest {
   readonly runner: RetryRunner;
 }
 
-const retryEntry = async (
+interface RetryCohort {
+  readonly detectors: readonly Detector[];
+  readonly indices: number[];
+}
+
+/** A pack can contain only groups that need the same streams retried. */
+const retryCohorts = (pending: RoundRequest["pending"]): readonly RetryCohort[] => {
+  const cohorts = new Map<string, RetryCohort>();
+  for (const [index, detectors] of pending) {
+    const key = JSON.stringify(
+      detectors.map((detector) => detector.id).toSorted((left, right) => left.localeCompare(right)),
+    );
+    const prior = cohorts.get(key);
+    if (prior === undefined) cohorts.set(key, { detectors, indices: [index] });
+    else prior.indices.push(index);
+  }
+  return [...cohorts.values()];
+};
+
+const retryCohort = async (
+  cohort: RetryCohort,
   request: RoundRequest,
-  entry: readonly [number, readonly Detector[]],
-  base: GroupScan | undefined,
-): Promise<GroupScan | undefined> => {
-  const [index, detectors] = entry;
-  const group = request.groups[index];
-  if (group === undefined || base === undefined) return undefined;
-  const partial = await request.runner.runGroup(group, detectors);
-  if (partial === undefined) return undefined;
-  const retried = new Set(detectors.map((detector) => detector.id));
-  const updated = mergeGroupScan(base, partial, retried);
-  request.runner.finishGroup(group, updated);
-  return updated;
+  scans: Map<number, GroupScan>,
+): Promise<void> => {
+  const indices = new Map<DedupeGroup, number>();
+  cohort.indices.forEach((index) => {
+    const group = request.groups[index];
+    if (group !== undefined && scans.has(index)) indices.set(group, index);
+  });
+  const retried = new Set(cohort.detectors.map((detector) => detector.id));
+  await request.runner.runGroups([...indices.keys()], cohort.detectors, (group, partial) => {
+    const index = indices.get(group);
+    if (index === undefined) return;
+    const base = scans.get(index);
+    if (base === undefined) return;
+    const updated = mergeGroupScan(base, partial, retried);
+    request.runner.finishGroup(group, updated);
+    scans.set(index, updated);
+  });
 };
 
 const runRound = async (
   merged: readonly GroupScan[],
   request: RoundRequest,
 ): Promise<GroupScan[]> => {
-  const scans = [...merged];
-  for (const entry of request.pending) {
-    if (isHalted(request.control)) break;
-    const updated = await retryEntry(request, entry, scans[entry[0]]);
-    if (updated !== undefined) scans[entry[0]] = updated;
-  }
-  return scans;
+  const scans = new Map(merged.map((scan, index) => [index, scan]));
+  if (isHalted(request.control)) return [...merged];
+  // Wait for all admitted work before surfacing a failure: no late round may
+  // keep writing history after the caller has handled the error.
+  const settled = await Promise.allSettled(
+    retryCohorts(request.pending).map((cohort) => retryCohort(cohort, request, scans)),
+  );
+  const rejected = settled.find((result) => result.status === "rejected");
+  if (rejected !== undefined) throw rejected.reason;
+  return merged.map((scan, index) => scans.get(index) ?? scan);
 };
 
 interface AttemptContext {

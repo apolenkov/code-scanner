@@ -157,6 +157,12 @@ piBatchMaxInputTokens > 0, piWindowTokens > 0, maskEdge 0..2) MUST give exit 2 n
   or `concurrency.pi=0` — exit 2 with the key name.
 - THEN without the flag the config-file value applies, with the flag the flag value, and with an invalid key or value — exit 2 with the key name.
 
+#### Scenario: the dashboard startup config is invalid
+
+- GIVEN `ui --config` names a missing, unreadable or invalid file
+- WHEN the dashboard starts
+- THEN it exits with code 2 and a configuration error before opening the history store or server.
+
 #### Scenario: batch bounds are validated
 
 - GIVEN `--config` points at a file with `piBatch:false`,
