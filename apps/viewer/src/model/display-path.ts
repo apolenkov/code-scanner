@@ -24,6 +24,11 @@ export const displayPath = (path: string): string => {
   );
 };
 
+export const directoryOptionLabel = (key: string): string => {
+  const label = displayPath(key);
+  return label === key ? key : `${label} (invalid UTF-8)`;
+};
+
 // A valid byte prefix uses the ordinary Git path. An invalid prefix keeps
 // the same reserved byte identity as git discovery, not its display label.
 const keyForBytes = (encoded: string): string => {
