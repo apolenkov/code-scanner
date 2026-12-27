@@ -40,11 +40,12 @@ const staysUnattributed = (
   return prior === "checked" && mark === "checked" && tools.length < OSS_TOOLS.length;
 };
 
-const toolMarks = (
-  prior: HistoryFileRow | undefined,
-  group: GroupCompleted,
-  tools: readonly OssTool[],
-) => {
+const legacyMarks = (row: HistoryFileRow | undefined, sibling: OssTool | undefined) =>
+  row?.verdict === "clean" && row.streams.get("oss") === "checked" && sibling !== undefined
+    ? [[sibling, "checked"] as const]
+    : [];
+
+const toolMarks = ({ prior, tools, checkedSibling }: GroupMarks, group: GroupCompleted) => {
   const same = prior?.sha256 === group.sha256 ? prior : undefined;
   const old = same?.ossStates;
   const mark = group.scan.perStream.get("oss");
@@ -55,10 +56,11 @@ const toolMarks = (
     return undefined;
   }
   const updates = tools.map((tool) => [tool, outcome(old?.get(tool), group, status)] as const);
-  return new Map([...(old ?? []), ...updates]);
+  return new Map([...(old ?? legacyMarks(same, checkedSibling)), ...updates]);
 };
 
 interface GroupMarks {
+  readonly checkedSibling: OssTool | undefined;
   readonly prior: HistoryFileRow | undefined;
   readonly streams: Marks;
   readonly tools: readonly OssTool[];
@@ -78,7 +80,7 @@ export const groupOutcomes = (
     return [id, outcome(base.streams.get(id), group, mark)] as const;
   });
   const streams = new Map([...base.streams, ...updates]);
-  const ossStates = toolMarks(base.prior, group, base.tools);
+  const ossStates = toolMarks(base, group);
   return {
     streams:
       ossStates === undefined

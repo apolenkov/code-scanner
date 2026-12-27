@@ -90,6 +90,28 @@ const refreshesQueue = async (): Promise<void> => {
   }
 };
 
+const keepsQueueOnError = async (): Promise<void> => {
+  vi.useFakeTimers();
+  try {
+    const { api, queue } = queueApi(snapshot, empty);
+    queue.mockRejectedValueOnce(new Error("offline"));
+    renderSection(api);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    const buttons = screen.getAllByRole("button", { name: "Cancel" });
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(screen.queryAllByRole("button", { name: "Cancel" })).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "w" })).toBeDefined();
+    expect(screen.getByRole("alert").textContent).toContain("refresh");
+    expect(screen.getAllByRole("button", { name: "Cancel" })[0]).toBe(buttons[0]);
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText("Nothing queued")).toBeDefined();
+    expect(queue).toHaveBeenCalledTimes(3);
+  } finally {
+    vi.useRealTimers();
+  }
+};
+
 const waitsForSlowRead = async (): Promise<void> => {
   vi.useFakeTimers();
   try {
@@ -178,6 +200,8 @@ describe("QueueSection", () => {
   it("refreshes the queue while Projects remains open and stops on unmount", refreshesQueue);
 
   it("does not stack polls when a queue read is slow", waitsForSlowRead);
+
+  it("keeps the active scan and Cancel buttons until polling recovers", keepsQueueOnError);
 
   it("reports a queue that cannot be loaded", testCase5);
 });

@@ -216,6 +216,14 @@ are refused without changing data.
 - **WHEN** the earlier scanner updates a file result, even for the same content
 - **THEN** the newer scanner discards obsolete tool evidence for that row.
 
+#### Scenario: Retry after adding a tool to an older scan
+
+- GIVEN a clean file with a checked OSS stream and no individual tool marks
+- WHEN an added tool stops or fails and its retry succeeds
+- THEN history MUST retain the previous tool's check for the same content only if
+  its resume key matches the latest applicable run and any recorded path set
+- AND an absent key or a later error MUST NOT count as a successful check.
+
 #### Scenario: A database of another version is refused untouched
 
 - GIVEN a history file whose `user_version` differs from 12 (lower or higher)

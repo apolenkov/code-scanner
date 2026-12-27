@@ -156,6 +156,16 @@ const prepareFileRows = (db: DatabaseSync) => ({
 });
 
 const prepareRunRows = (db: DatabaseSync) => ({
+  // Older writers could leave the key behind after a failed recheck.
+  // Only the latest run that could have checked this tool can prove it.
+  currentToolKey: db.prepare(
+    `SELECT 1 FROM groups_done g
+     WHERE g.scan_id = ? AND g.resume_key IN (?, ?)
+       AND g.run_id = (
+         SELECT MAX(id) FROM scan_runs
+         WHERE scan_id = g.scan_id AND (kind = 'scan' OR detector_id IN ('oss', ?))
+       )`,
+  ),
   // run_id attributes the key to the run that last completed it —
   // completedKeysForStream filters on the run's fingerprint.
   insertDone: db.prepare(

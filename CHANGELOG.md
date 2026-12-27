@@ -17,6 +17,34 @@
 - The dashboard started with `--no-auth` requires the request marker for every
   path that reaches the live stream check.
 - `pi.apiKeyEnv` no longer accepts the scanner's own `CODESCAN_*` variables.
+- The UTF-8 check now samples the first 8 KiB for control characters. Logs
+  with a few color escapes can pass, while files with more than 10% control
+  characters in the sample are skipped for encoding.
+- Projects refreshes the queue every 10 seconds. If a refresh fails, the
+  active scan and Cancel buttons stay visible with a warning. Retrying a
+  scan detail request after Stop no longer sends Stop again.
+- The scan list removes duplicates across pages. Time estimates round up
+  to the next hour at 60 minutes. Re-check keeps keyboard focus, and the
+  catalog accepts uppercase G for navigation.
+- History keeps the highest severity and confidence and the full line range
+  when checks report the same finding. A successful recheck of a single
+  skipped path no longer clears findings on other paths.
+- When you add FIO or Gitleaks to an older scan and retry after a stop or
+  failure, the first tool stays checked if history confirms its result.
+- Report exports return HTTP 409 for an occupied destination and 422 for
+  invalid scan metadata. The report viewer restores Files filters from the
+  URL, and SARIF reports link to the scanner repository.
+
+### Upgrade notes
+
+- Relative `domainsFile`, `namesFile` and `out` paths in a file selected with
+  `--config` now start in that file's directory. For example, if you run
+  with `--config conf/scan.json`, change `conf/domains.txt` in that file to
+  `domains.txt` to keep reading the same list. Check where reports will go.
+  Relative paths on the command line still start in the launch directory.
+- If an older retry already left a tool marked as waiting after both checks
+  finished, start a new scan. The scanner cannot safely infer missing results
+  from a partial record.
 
 ## 0.4.0 — 2026-12-10
 

@@ -176,6 +176,13 @@ The Projects queue MUST refresh every 10 seconds after a settled read without ov
 - **WHEN** the next queue read no longer contains that ticket
 - **THEN** its waiting row and Cancel control disappear without a page reload.
 
+#### Scenario: One failed queue poll
+
+- GIVEN Projects shows an active scan and a waiting ticket
+- WHEN a refresh fails
+- THEN the last active scan, tickets and Cancel controls MUST stay visible with an alert
+- AND the next successful read MUST replace the snapshot and clear the alert.
+
 ### Requirement: A queue chip in the dashboard header
 
 The header chip MUST look like `● sample-app 43% · 2 queued` and link to the active scan, its

@@ -1,4 +1,10 @@
-import type { DetectorId, GroupCompleted, OssTool } from "@codescan/core";
+import {
+  type DetectorId,
+  type GroupCompleted,
+  OSS_TOOLS,
+  type OssTool,
+  resumeKey,
+} from "@codescan/core";
 
 import type { GroupStreamStatus, HistoryFileRow } from "../history-store.js";
 import { fileVerdictParts } from "../rows/history-rows.js";
@@ -34,6 +40,7 @@ const assertActiveRun = (ctx: FileWritesCtx, input: RunReference): string | unde
 /** What one group emission did to the findings table. */
 interface Emission {
   readonly tools: readonly OssTool[];
+  readonly checkedSibling: OssTool | undefined;
   readonly findingPaths: ReadonlySet<string>;
   readonly superseded: ReadonlySet<string>;
 }
@@ -89,7 +96,8 @@ const mergedGroupStreams = (ctx: FileWritesCtx, input: RecordFileInput) => {
     path: input.path,
     groupSha256: input.group.sha256,
   });
-  const marks = groupOutcomes({ ...base, tools: input.emission.tools }, input.group);
+  const { tools, checkedSibling } = input.emission;
+  const marks = groupOutcomes({ ...base, tools, checkedSibling }, input.group);
   return { prior: base.prior, ...marks };
 };
 
@@ -154,6 +162,27 @@ export interface RecordGroupInput {
   readonly runId: number | undefined;
 }
 
+// Probe once per content group, before the unsuccessful write invalidates keys.
+const checkedSibling = (
+  ctx: FileWritesCtx,
+  { scanId, group }: RecordGroupInput,
+  tools: readonly OssTool[],
+): OssTool | undefined => {
+  const mark = group.scan.perStream.get("oss");
+  if (mark !== "error" && mark !== "skipped") return undefined;
+  if (tools.length !== 1 || group.sha256 === "" || group.scan.group.skippedReason !== undefined) {
+    return undefined;
+  }
+  const sibling = OSS_TOOLS.find((tool) => !tools.includes(tool));
+  if (sibling === undefined) return undefined;
+  const key = `oss:${sibling}`;
+  const plain = resumeKey(group.scan.group, key);
+  const scoped = resumeKey(group.scan.group, key, group.paths);
+  return ctx.stmts.currentToolKey.get(scanId, plain, scoped, key) === undefined
+    ? undefined
+    : sibling;
+};
+
 const recordGroupPaths = (
   ctx: FileWritesCtx,
   input: RecordGroupInput,
@@ -185,6 +214,11 @@ export const fencedRecordGroup = (ctx: FileWritesCtx, input: RecordGroupInput): 
   // every row decide coverage without re-reading the findings
   // table. See fileVerdictParts for the verdict precedence.
   const findingPaths = new Set(group.scan.findings.flatMap((f) => f.paths));
-  recordGroupPaths(ctx, input, { findingPaths, superseded, tools });
+  recordGroupPaths(ctx, input, {
+    findingPaths,
+    superseded,
+    tools,
+    checkedSibling: checkedSibling(ctx, input, tools),
+  });
   persistResumeKeys({ statements: ctx.stmts, scanId, group, runId, tools });
 };
