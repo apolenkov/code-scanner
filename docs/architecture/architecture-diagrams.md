@@ -32,8 +32,8 @@ flowchart LR
 The `pi` stream runs only in `full` mode (the `detector-pi-agent` spec): it
 runs after the first stage, where all groups are handled by the selected
 streams except `pi`, including user detectors. The model reads each eligible
-group within the limits, sees the raw text and the first stage's normalized
-findings, and adds its own findings. Paths excluded at the read stage
+group within the limits, sees the raw text, and adds its own findings. The
+first stage's findings stay in the scanner. Paths excluded at the read stage
 (binary, larger than `maxFileBytes`, unrecognized encoding, symlinks and
 other files cut off before the detectors) never enter selection: in the
 report and history they get `technical-skip` with reason `file-excluded` and

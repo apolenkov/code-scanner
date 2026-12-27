@@ -16,7 +16,8 @@
 - Env: `AGW_BASE_URL`, `AGW_API_KEY`, `AGW_USER_ID` (`agw` stream), and for the `pi`
   stream the `pi` section of a trusted `--config` plus the key variable named by
   `pi.apiKeyEnv` (see below). There is no AGW address in the code: `AGW_BASE_URL`
-  sets it (https; http is allowed only on loopback).
+  sets it (https; http is allowed only on loopback). Export it in the shell;
+  the CLI refuses that setting in `.env`.
 - The default stream set is `oss`: it works without network and keys. External
   streams are enabled explicitly; without their configuration the preflight ends the
   run with an error and names the missing variable.
@@ -98,7 +99,8 @@ in error — there is no automatic fallback to local mode.
 
 Before creating the run directory, the demo checks `git`, Gitleaks with `dir` support,
 Pi and AGW. The root `.env` loads with already-exported values taking priority. Runs
-with external streams need non-empty `AGW_API_KEY`, `AGW_USER_ID`, the pi key variable
+with external streams need a non-empty, shell-exported `AGW_BASE_URL`,
+`AGW_API_KEY`, `AGW_USER_ID`, the pi key variable
 (the name is set by `apiKeyEnv`) and `DEMO_CONFIG_PATH` — a trusted config with a `pi`
 section. How to verify the result is in [reviewing the demo report](demo.md). The
 synthetic fixture's text will be sent to the configured external services.
@@ -209,7 +211,7 @@ Flags of `scan`:
   the count);
 - `--names-file <path>` — the person-name list (surname, given name,
   patronymic);
-- `--max-file-bytes <n>` — the file size limit;
+- `--max-file-bytes <n>` — the file size limit; files over 1 MiB are skipped by default;
 - `--concurrency <n>` — overall concurrency (1–128);
 - `--pi-concurrency <n>` and `--agw-concurrency <n>` — the concurrency of the `pi`
   and `agw` streams (1–128);
