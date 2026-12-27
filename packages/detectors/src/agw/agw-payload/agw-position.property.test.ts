@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { recoverPositions } from "./agw-position.js";
@@ -52,13 +52,13 @@ const holdsPositionInvariants = ({ source, a, b, placeholders }: PositionCase): 
 };
 
 const positionsPropertyTest = (): void => {
-  it("every position slices back to the original or its whitespace variant", () => {
-    expect(() => {
+  it("every position slices back to the original or its whitespace variant", async () => {
+    await expect(
       fc.assert(
         fc.property(positionInput, (input) => holdsPositionInvariants(input)),
         PARAMS,
-      );
-    }).not.toThrow();
+      ),
+    ).resolves.toBeUndefined();
   });
 };
 

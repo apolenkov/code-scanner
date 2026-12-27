@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { parseReport } from "./gitleaks-report.js";
@@ -71,23 +71,23 @@ const arbitraryInput = fc.oneof(
 );
 
 const parseInputsTest = (): void => {
-  it("never throws anything but TypeError/SyntaxError on arbitrary input", () => {
-    expect(() => {
-      fc.assert(fc.property(arbitraryInput, parsesOrRejectsCleanly), RUN);
-    }).not.toThrow();
+  it("never throws anything but TypeError/SyntaxError on arbitrary input", async () => {
+    await expect(
+      fc.assert(fc.property(arbitraryInput, parsesOrRejectsCleanly), RUN),
+    ).resolves.toBeUndefined();
   });
 };
 
 const trackedPathsTest = (): void => {
-  it("returns only tracked non-empty paths with spans taken from the report", () => {
-    expect(() => {
+  it("returns only tracked non-empty paths with spans taken from the report", async () => {
+    await expect(
       fc.assert(
         fc.property(fc.array(validEntry, { maxLength: 8 }), (entries) =>
           holdsTrackedShape(entries),
         ),
         RUN,
-      );
-    }).not.toThrow();
+      ),
+    ).resolves.toBeUndefined();
   });
 };
 
@@ -106,15 +106,15 @@ const holdsEndLine = (start: number, extent: number): boolean => {
 };
 
 const endLineTest = (): void => {
-  it("defaults EndLine to StartLine and preserves an ordered span", () => {
-    expect(() => {
+  it("defaults EndLine to StartLine and preserves an ordered span", async () => {
+    await expect(
       fc.assert(
         fc.property(fc.integer({ min: 1, max: 1000 }), fc.nat({ max: 50 }), (start, extent) =>
           holdsEndLine(start, extent),
         ),
         RUN,
-      );
-    }).not.toThrow();
+      ),
+    ).resolves.toBeUndefined();
   });
 };
 

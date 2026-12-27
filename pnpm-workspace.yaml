@@ -19,7 +19,7 @@ catalog:
   iconv-lite: "^0.7.3"
   jsdom: "^31.3.0"
   tinypool: "^2.2.0"
-  fast-check: "^4.11.1"
+  fast-check: "^5.0.1"
   "@testing-library/react": "^16.3.3"
 
 # pnpm 11+ build script allowlist (native / postinstall tooling).
