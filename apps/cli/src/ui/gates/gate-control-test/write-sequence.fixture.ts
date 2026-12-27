@@ -1,3 +1,5 @@
+import { DatabaseSync } from "node:sqlite";
+
 import { sha256Hex } from "@codescan/core";
 import type { GroupStreamStatus, HistoryStore } from "@codescan/history";
 
@@ -10,6 +12,8 @@ const outcomes = ["success", "partial", "failure", "skip", "stop"] as const;
 const steps = keys.flatMap((key) => outcomes.map((outcome) => ({ key, outcome })));
 type Step = (typeof steps)[number];
 export interface Sequence {
+  /** The first step comes from an earlier version, which stores no tool marks. */
+  readonly earlier?: true;
   readonly steps: readonly Step[];
 }
 
@@ -96,7 +100,22 @@ const piSummary = ({ steps }: Sequence) => {
 };
 
 const finishedAt = 2000;
-export const writeSequence = (store: HistoryStore, id: string, sequence: Sequence): void => {
+const dropToolMarks = (db: string, id: string) => {
+  const connection = new DatabaseSync(db);
+  try {
+    connection.prepare("UPDATE files SET oss_states_json = NULL WHERE scan_id = ?").run(id);
+  } finally {
+    connection.close();
+  }
+};
+
+interface SequenceTarget {
+  readonly store: HistoryStore;
+  readonly db: string;
+  readonly id: string;
+}
+
+export const writeSequence = ({ store, db, id }: SequenceTarget, sequence: Sequence): void => {
   const request = requestSnapshot({ streams: [], detectors: [] });
   store.openScan(scanInput({ id, targetDir: `/repo/${id}`, total: 2, request, streams: [] }));
   store.finishScan(
@@ -109,7 +128,8 @@ export const writeSequence = (store: HistoryStore, id: string, sequence: Sequenc
     },
     finishedAt,
   );
-  sequence.steps.forEach((step) => {
+  sequence.steps.forEach((step, index) => {
     writeStep(store, id, step);
+    if (sequence.earlier === true && index === 0) dropToolMarks(db, id);
   });
 };

@@ -162,6 +162,42 @@ it.each(["skip", "stop"] as const)(
   },
 );
 
+it.each([
+  ["oss:gitleaks", "oss:fio"],
+  ["oss:fio", "oss:gitleaks"],
+] as const)("keeps %s clean from an earlier version when %s is added", async (first, second) => {
+  const server = await matrixServer();
+  try {
+    const steps = [
+      { key: first, outcome: "success" },
+      { key: second, outcome: "success" },
+    ] as const;
+    const result = await server.check({ earlier: true, steps }, 0);
+    checkFiles(result, { steps });
+  } finally {
+    await server.close();
+  }
+});
+
+it.each([
+  ["failure", "success"],
+  ["skip", "success"],
+  ["success", "failure"],
+] as const)("never calls %s from an earlier version, then %s, clean", async (first, second) => {
+  const server = await matrixServer();
+  try {
+    const steps = [
+      { key: "oss:gitleaks", outcome: first },
+      { key: "oss:fio", outcome: second },
+    ] as const;
+    const result = await server.check({ earlier: true, steps }, 0);
+    expect(result.detail.outcome?.glyph).not.toBe("✓");
+    expect(result.rows.map(({ verdict }) => verdict)).not.toContain("clean");
+  } finally {
+    await server.close();
+  }
+});
+
 it.each(["failure", "skip"] as const)(
   "keeps a subset %s beside a checked sibling",
   async (outcome) => {

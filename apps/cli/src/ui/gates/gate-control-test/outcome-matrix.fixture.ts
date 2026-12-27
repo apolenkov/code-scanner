@@ -212,7 +212,7 @@ const prepareRow =
   (store: HistoryStore, db: string) =>
   (scenario: Scenario | Trace | PartialRun | Sequence, id: string) => {
     if (typeof scenario !== "string" && "steps" in scenario) {
-      writeSequence(store, id, scenario);
+      writeSequence({ store, db, id }, scenario);
       return;
     }
     if (typeof scenario !== "string" && "partial" in scenario) {

@@ -279,7 +279,7 @@ it("keeps rejecting subset keys in a v12 detector map", () => {
   expect(() => openStore(path).files("scan-1")).toThrow(/invalid id/);
 });
 
-it("adds evidence to an earlier v12 database without replacing its rows", () => {
+it("keeps a clean row of an earlier v12 database when one tool is added", () => {
   const path = seededDb();
   runSql(path, "DROP TRIGGER clear_oss_states");
   runSql(path, "ALTER TABLE files DROP COLUMN oss_states_json");
@@ -290,7 +290,9 @@ it("adds evidence to an earlier v12 database without replacing its rows", () => 
   expect(before?.ossStates).toBeUndefined();
   const runId = store.openStreamRun("scan-1", "oss:fio", "oss@1", "cfg-1");
   store.recordGroup("scan-1", completedGroup({ resumeKeys: [] }), { runId });
-  expect(store.files("scan-1")[0]?.ossStates?.get("fio")).toBe("checked");
+  const [after] = store.files("scan-1");
+  expect(after?.streams.get("oss")).toBe("checked");
+  expect(after?.ossStates).toBeUndefined();
 });
 
 it("rejects an unknown tool in separate OSS evidence", () => {

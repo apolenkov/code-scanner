@@ -28,6 +28,18 @@ const outcome = (
   mark: GroupStreamStatus,
 ) => (group.interrupted === true && mark === "skipped" && prior === "error" ? prior : mark);
 
+// A row of an earlier version names no tools. Its error cannot be pinned on
+// one tool by an interruption. Its clean result is proved by resume keys: a
+// map with only the added tool would turn the others into unchecked ones.
+const staysUnattributed = (
+  prior: GroupStreamStatus | undefined,
+  mark: GroupStreamStatus,
+  { group, tools }: { readonly group: GroupCompleted; readonly tools: readonly OssTool[] },
+) => {
+  if (outcome(prior, group, mark) !== mark) return true;
+  return prior === "checked" && mark === "checked" && tools.length < OSS_TOOLS.length;
+};
+
 const toolMarks = (
   prior: HistoryFileRow | undefined,
   group: GroupCompleted,
@@ -39,9 +51,7 @@ const toolMarks = (
   if (mark === undefined) return old;
   if (tools.length === 0) return undefined;
   const status = reportedStatus(group.scan.group, mark);
-  // A legacy error has no tool attribution. Keep the aggregate until a
-  // real result arrives instead of assigning the interruption to each tool.
-  if (old === undefined && outcome(same?.streams.get("oss"), group, status) !== status) {
+  if (old === undefined && staysUnattributed(same?.streams.get("oss"), status, { group, tools })) {
     return undefined;
   }
   const updates = tools.map((tool) => [tool, outcome(old?.get(tool), group, status)] as const);
