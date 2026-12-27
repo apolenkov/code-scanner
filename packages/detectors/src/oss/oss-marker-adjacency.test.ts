@@ -3,8 +3,8 @@ import { join } from "node:path";
 
 import { expect, it } from "vitest";
 
-import { input, item, makeTmp } from "./detector-fixtures.fixture.js";
-import { createOssDetector } from "./oss.detector.js";
+import { input, item, makeTmp } from "./oss-detector/detector-fixtures.fixture.js";
+import { createOssDetector } from "./oss-detector/oss.detector.js";
 
 const markersIn = async (markers: readonly string[], text: string) => {
   const repo = makeTmp();
