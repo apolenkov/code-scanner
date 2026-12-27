@@ -51,8 +51,9 @@ half-typed prefix, and Escape MUST stay available.
 
 ### Requirement: Keyboard commands and composed input
 
-Commands MUST NOT fire while ctrl/meta/alt is held, during composed input, with focus in an
-editable element, or inside a dialog. Grouping MUST wrap without inner horizontal scrolling at
+Commands MUST NOT fire with ctrl/meta/alt held, composed input, editable focus, or inside a
+dialog. Both grouping letters MUST be case-insensitive.
+Grouping MUST wrap without inner horizontal scrolling at
 375 px width. There is one Stop button, in the feed; confirmation is inline (Stop
 / Keep running) before any request; cancelling MUST NOT send the request. A modal MUST make the
 background inert and restore its prior state before returning focus, without blocking its own container.

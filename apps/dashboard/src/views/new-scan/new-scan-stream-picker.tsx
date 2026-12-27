@@ -38,7 +38,9 @@ const RecheckButton = ({ form }: { readonly form: ScanForm }) => (
   <button
     type="button"
     className="ml-auto px-1 text-xs text-ink-2 underline underline-offset-2"
+    aria-disabled={form.streamOptions.loading}
     onClick={() => {
+      if (form.streamOptions.loading) return;
       form.clearError();
       form.streamOptions.reloadFresh();
     }}
@@ -54,6 +56,7 @@ const PresetBar = ({ form }: { readonly form: ScanForm }) => {
       <button
         type="button"
         className={PRESET_BUTTON}
+        disabled={form.streamOptions.loading}
         onClick={() => {
           applyLocal(form, options);
         }}
@@ -63,6 +66,7 @@ const PresetBar = ({ form }: { readonly form: ScanForm }) => {
       <button
         type="button"
         className={PRESET_BUTTON}
+        disabled={form.streamOptions.loading}
         onClick={() => {
           applyOssPi(form, options);
         }}
@@ -109,22 +113,23 @@ export const StreamPicker = ({
   readonly value: StreamSelection;
   readonly onChange: (selection: StreamSelection) => void;
 }): React.JSX.Element => {
-  if (form.streamOptions.loading) {
-    return (
-      <p aria-busy="true" aria-live="polite" className="text-xs text-ink-2">
-        Checking tools…
-      </p>
-    );
-  }
   return (
     <div className="space-y-2" aria-live="polite">
       <PresetBar form={form} />
-      <StreamCheckboxes
-        options={form.streamOptions.data?.options ?? []}
-        value={value}
-        onChange={onChange}
-      />
-      <StreamNotes form={form} />
+      {form.streamOptions.loading ? (
+        <p aria-busy="true" className="text-xs text-ink-2">
+          Checking tools…
+        </p>
+      ) : (
+        <>
+          <StreamCheckboxes
+            options={form.streamOptions.data?.options ?? []}
+            value={value}
+            onChange={onChange}
+          />
+          <StreamNotes form={form} />
+        </>
+      )}
     </div>
   );
 };

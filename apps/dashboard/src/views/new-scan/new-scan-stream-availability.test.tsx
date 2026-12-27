@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -268,6 +268,31 @@ const testCase13 = async (): Promise<void> => {
   });
 };
 
+const recheckKeepsFocus = async (): Promise<void> => {
+  const api = makeApi();
+  const fresh = Promise.withResolvers<Awaited<ReturnType<DashboardApi["streams"]>>>();
+  vi.mocked(api.streams)
+    .mockResolvedValueOnce({ options: OPTIONS })
+    .mockReturnValueOnce(fresh.promise);
+  renderNewScan(api);
+  await screen.findByRole("checkbox", { name: /AGW service/ });
+  const recheck = screen.getByRole("button", { name: /re-check/i });
+  recheck.focus();
+  fireEvent.click(recheck);
+  expect(await screen.findByText(/Checking tools/)).toBeDefined();
+  expect(document.activeElement).toBe(recheck);
+  expect(recheck.getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(recheck);
+  expect(api.streams).toHaveBeenCalledTimes(2);
+  await act(async () => {
+    fresh.resolve({ options: OPTIONS });
+    await fresh.promise;
+  });
+  expect(screen.getByRole("button", { name: /re-check/i })).toBe(recheck);
+  expect(document.activeElement).toBe(recheck);
+  expect(recheck.getAttribute("aria-disabled")).toBe("false");
+};
+
 const testCase14 = async (): Promise<void> => {
   const api = makeApi();
   vi.mocked(api.streams).mockResolvedValue({
@@ -350,6 +375,8 @@ describe("NewScanView stream availability", () => {
   it("keeps an unknown stream selectable with a warning", testCase12);
 
   it("re-checks with a fresh request", testCase13);
+
+  it("keeps keyboard focus on Re-check during and after a fresh request", recheckKeepsFocus);
 
   it("blocks Start with an explanation when nothing is runnable", testCase14);
 });

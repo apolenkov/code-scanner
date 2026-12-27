@@ -16,6 +16,9 @@ A run MUST write into the `--out` directory the files:
 the self-contained viewer `index.html` (opens over `file://` without a server), `findings.json`, `summary.json`, `remediation-plan.md`, `fix-request.md` (a portable prompt for a fixing agent — see spec fix-request), `findings.sarif` (SARIF 2.1.0 for handing results to CI; the `message` field carries only the masked excerpt) and `findings.db` (a SQLite snapshot with the tables `scans`, `files` and `findings`, readable without parsing JSON).
 ```
 
+The SARIF tool driver information URI MUST identify the code-scanner repository
+(`https://github.com/apolenkov/code-scanner`).
+
 By default `--out` MUST point at a directory next to the target
 (`<parent>/code-scanner-report-<ts>`). An explicit `--out` MUST resolve outside the canonical
 scanned tree. If the path equals the target or lies inside it, scan MUST fail before creating the

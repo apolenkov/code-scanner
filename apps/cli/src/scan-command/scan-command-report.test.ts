@@ -12,7 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { FileVerdict } from "@codescan/core";
+import type { FileVerdict, Finding, RawFindingInput } from "@codescan/core";
 import type { HistoryFileRow, HistoryStore, ScanRecord } from "@codescan/history";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -31,7 +31,9 @@ import {
 } from "../test-utils/scan/scan-command.fixture.js";
 import {
   detectorControls,
+  detectorFindings,
   historyControls,
+  historyPath,
   preflightGate,
   reportPathRace,
 } from "../test-utils/scan/scan-command-mocks.fixture.js";
@@ -399,3 +401,106 @@ const assertPiExclusionRows = async (outDir: string): Promise<void> => {
   });
   assertPiLinkRow(outDir, excluded);
 };
+
+const findingVariants: readonly RawFindingInput[] = [
+  {
+    kind: "person-name",
+    excerpt: "{{PERSON:1}}",
+    span: { startLine: 1, endLine: 1 },
+    confidence: "low",
+    detectorVersion: "oss@fixture",
+  },
+  {
+    kind: "person-name",
+    excerpt: "{{PERSON:1}}",
+    span: { startLine: 1, endLine: 3 },
+    confidence: "high",
+    detectorVersion: "oss@fixture",
+  },
+];
+
+const expectedFinding = {
+  kind: "person-name",
+  paths: ["src/a.ts"],
+  detectors: ["oss"],
+  severity: "high",
+  confidence: "high",
+  span: { startLine: 1, endLine: 3 },
+};
+
+const findingMetadata = ({
+  id,
+  paths,
+  kind,
+  detectors,
+  severity,
+  confidence,
+  span,
+  detectorVersion,
+}: Finding) => ({ id, paths, kind, detectors, severity, confidence, span, detectorVersion });
+
+const assertFindingParity = (doc: unknown, dbPath: string, scanId: string): void => {
+  const store = openHistory(dbPath);
+  try {
+    const findings = store.consolidatedFindings(scanId);
+    expect.soft(findings).toMatchObject([expectedFinding]);
+    expect.soft(doc).toMatchObject({ findings: findings.map(findingMetadata) });
+  } finally {
+    store.close();
+  }
+};
+
+const assertReportFindingParity = async (outDir: string): Promise<void> => {
+  const doc: unknown = JSON.parse(await readFile(join(outDir, "findings.json"), "utf8"));
+  expect.soft(doc).toMatchObject({ findings: [expectedFinding] });
+  const dbPath = join(outDir, "findings.db");
+  const store = openHistory(dbPath);
+  try {
+    const { id } = requireScanRow(store);
+    assertFindingParity(doc, dbPath, id);
+    assertFindingParity(doc, historyPath.value, id);
+  } finally {
+    store.close();
+  }
+};
+
+const runFindingParityScan = async (
+  repo: string,
+  outDir: string,
+  configPath: string,
+): Promise<void> => {
+  const args = scanArgs(repo, outDir);
+  const code = await runScanCommand(
+    {
+      ...args,
+      configPath,
+      flags: { ...args.flags, streams: ["oss"], noCache: false },
+    },
+    ioOf(),
+  );
+  expect(code).toBe(1);
+};
+
+describe("runScanCommand: report and history finding parity", () => {
+  it("keeps severity and range in both history stores on cold and cached runs", async () => {
+    const { root, repo } = await makeRepo();
+    setHistoryPath(repo);
+    setField(preflightGate, "bypass", true);
+    setField(detectorFindings, "value", findingVariants);
+    await writeFile(join(repo, "src/a.ts"), "one\ntwo\nthree\n");
+    git(repo, ["add", "src/a.ts"]);
+    const configPath = join(root, "trusted.json");
+    await writeFile(configPath, JSON.stringify({ cache: { dir: "cache" } }));
+    const cold = join(root, "cold");
+    const cached = join(root, "cached");
+    await runFindingParityScan(repo, cold, configPath);
+    const calls = [...detectorControls.calls].sort();
+    expect(calls).toEqual(["report/old.html", "report2/keep.txt", "src/a.ts"]);
+    const cacheEntries = await readdir(join(root, "cache"));
+    expect(cacheEntries.filter((path) => path.endsWith(".json"))).toHaveLength(3);
+    await runFindingParityScan(repo, cached, configPath);
+    expect([...detectorControls.calls].sort()).toEqual(calls);
+    await assertReportFindingParity(cold);
+    await assertReportFindingParity(cached);
+  });
+});

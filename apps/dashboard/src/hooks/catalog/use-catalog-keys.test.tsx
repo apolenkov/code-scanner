@@ -60,6 +60,13 @@ afterEach(() => {
 describe("useCatalogKeys scope", () => {
   it("groups on g then k outside the tree and cards", testCase1);
 
+  it("groups on G then F with Caps Lock", () => {
+    const { setUrl } = setup();
+    fireEvent.keyDown(document.body, { key: "G" });
+    fireEvent.keyDown(document.body, { key: "F" });
+    expect(setUrl).toHaveBeenCalledWith({ group: "file" }, "push");
+  });
+
   it("ignores grouping keys and slash inside the file tree", testCase2);
 
   it("ignores the g prefix inside a finding card", testCase3);

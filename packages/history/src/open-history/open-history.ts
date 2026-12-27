@@ -57,6 +57,34 @@ export interface OpenHistoryOptions {
   readonly now?: () => number;
 }
 
+const SQLITE_BUSY = 5;
+const WAL_RETRY_MS = 25;
+
+const tryEnableWal = (db: DatabaseSync): Error | undefined => {
+  try {
+    db.exec("PRAGMA journal_mode = WAL");
+    return undefined;
+  } catch (error) {
+    if (!(error instanceof Error) || Reflect.get(error, "errcode") !== SQLITE_BUSY) throw error;
+    return error;
+  }
+};
+
+/** A journal-mode transition can return SQLITE_BUSY without invoking its busy handler. */
+const enableWal = (db: DatabaseSync): void => {
+  const deadline = performance.now() + BUSY_TIMEOUT_MS;
+  const pause = new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT));
+  for (;;) {
+    const remaining = Math.max(1, Math.ceil(deadline - performance.now()));
+    db.exec(`PRAGMA busy_timeout = ${String(remaining)}`);
+    const busy = tryEnableWal(db);
+    if (busy === undefined) return;
+    const left = deadline - performance.now();
+    if (left <= 0) throw busy;
+    Atomics.wait(pause, 0, 0, Math.min(WAL_RETRY_MS, left));
+  }
+};
+
 /** Pragmas + schema of a new database, closing the handle on failure. WAL lets a
  * dashboard reader ignore a running scan's writes (live progress); on
  * ":memory:" it is a no-op. Sidecars re-pinned: a leftover from a dirty
@@ -64,7 +92,7 @@ export interface OpenHistoryOptions {
 const configureDb = (db: DatabaseSync, dbPath: string, plan: HistoryOpenPlan): void => {
   try {
     db.exec("PRAGMA foreign_keys = ON");
-    db.exec("PRAGMA journal_mode = WAL");
+    enableWal(db);
     db.exec(`PRAGMA busy_timeout = ${String(BUSY_TIMEOUT_MS)}`);
     if (plan === "fresh") createHistorySchema(db);
     else ensureToolColumn(db);

@@ -51,6 +51,21 @@ export type PinCheck = "same" | "changed" | { readonly unconfirmed: string };
 const resolveConfigPath = (args: ScanArgs, targetDir: string): string =>
   args.configPath === undefined ? resolve(targetDir, CONFIG_FILE_NAME) : resolve(args.configPath);
 
+/** Resolve only operator-selected file paths; CLI flags keep their launch-relative meaning. */
+const configPaths = (file: ScanFileConfig, configDir: string): ScanFileConfig => ({
+  ...file,
+  ...(file.domainsFile === undefined ? {} : { domainsFile: resolve(configDir, file.domainsFile) }),
+  ...(file.namesFile === undefined ? {} : { namesFile: resolve(configDir, file.namesFile) }),
+  ...(file.out === undefined ? {} : { out: resolve(configDir, file.out) }),
+});
+
+const resolveConfigPaths = (
+  file: ScanFileConfig | undefined,
+  configPath: string | undefined,
+  configDir: string,
+): ScanFileConfig | undefined =>
+  file !== undefined && configPath !== undefined ? configPaths(file, configDir) : file;
+
 const readLines = async (path: string): Promise<readonly string[]> =>
   (await readFile(path, "utf8"))
     .split("\n")
@@ -214,7 +229,8 @@ export const resolveInput = async (
   // fallback (the launch dir's parent) is never used as a command cwd.
   const configDir = dirname(resolve(args.configPath ?? "."));
   const trusted = deps?.trustedConfig ?? untrustedFileConfig(args, file, io);
-  const merged = mergeScanConfig(args, trusted, io);
+  const fileWithPaths = resolveConfigPaths(trusted, args.configPath, configDir);
+  const merged = mergeScanConfig(args, fileWithPaths, io);
   return "exitCode" in merged
     ? merged.exitCode
     : finishInput({

@@ -6,14 +6,9 @@ import type { SelectSpec } from "../findings/filters.js";
 import { FilterBar, FilterSelect, selectField } from "../findings/filters.js";
 import { excerptModeOf } from "../findings/finding/finding-details.js";
 import type { FileFilter, ReportData, ViewerFile } from "../model/model.js";
-import {
-  ALL_FILES,
-  distinct,
-  fileDirectories,
-  filterFiles,
-  findingsForFile,
-} from "../model/model.js";
+import { distinct, fileDirectories, filterFiles, findingsForFile } from "../model/model.js";
 import { ReportCatalogSummary } from "../report/catalog-summary.js";
+import { readHash, useHashState } from "../report/hash-state.js";
 import { FileDrawer } from "./file-drawer.js";
 import { FilesTable } from "./files-table.js";
 
@@ -94,8 +89,26 @@ const SelectedFileDrawer = ({
     />
   );
 
+const initialFileFilter = (report: ReportData): FileFilter => {
+  const hash = readHash();
+  return {
+    directory:
+      fileDirectories(report.files).find((directory) => directory === hash.fileDirectory) ?? null,
+    verdict:
+      distinct(report.files.map((file) => file.verdict)).find(
+        (verdict) => verdict === hash.fileVerdict,
+      ) ?? null,
+    flagged: hash.fileFlagged === "true" ? true : null,
+  };
+};
+
 export const FilesPane = ({ report }: { readonly report: ReportData }): React.JSX.Element => {
-  const [filter, setFilter] = useState<FileFilter>(ALL_FILES);
+  const [filter, setFilter] = useState<FileFilter>(() => initialFileFilter(report));
+  useHashState({
+    fileDirectory: filter.directory ?? "",
+    fileVerdict: filter.verdict ?? "",
+    fileFlagged: filter.flagged === true ? "true" : "",
+  });
   const [selected, setSelected] = useState<ViewerFile | null>(null);
   const files = filterFiles(report.files, filter);
   const onSelect = (file: ViewerFile): void => {

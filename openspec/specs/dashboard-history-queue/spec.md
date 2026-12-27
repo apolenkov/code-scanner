@@ -166,6 +166,16 @@ slot is free and "Queue scan" when it is busy.
 - THEN the queue block shows the ticket and its project card shows
   the waiting indicator.
 
+### Requirement: Projects queue refreshes while open
+
+The Projects queue MUST refresh every 10 seconds after a settled read without overlapping scheduled requests. The refresh MUST stop on unmount; the project cards MUST reflect the refreshed queue.
+
+#### Scenario: A waiting ticket starts while Projects remains open
+
+- **GIVEN** Projects shows a waiting ticket and the operator stays on the page
+- **WHEN** the next queue read no longer contains that ticket
+- **THEN** its waiting row and Cancel control disappear without a page reload.
+
 ### Requirement: A queue chip in the dashboard header
 
 The header chip MUST look like `● sample-app 43% · 2 queued` and link to the active scan, its

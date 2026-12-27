@@ -209,3 +209,16 @@ not found` before the scan starts.
 - GIVEN `--config` points at a missing file
 - WHEN `code-scanner scan .`
 - THEN exit 2, `config file not found` in stderr, the scan does not start.
+
+### Requirement: Operator-selected configuration paths
+
+Relative `domainsFile`, `namesFile`, `out` and `cache.dir` in an explicitly selected
+`--config` file MUST resolve against its directory. Relative CLI flags keep their
+launch-directory meaning and override file values. Repo-local untrusted path fields remain ignored.
+
+#### Scenario: A config outside the launch directory
+
+- GIVEN an explicit `--config` next to a relative domains file and names file
+- WHEN a scan is launched from another directory
+- THEN the scanner reads both files beside the config and places a relative `out` there,
+  while an explicit CLI output flag retains its launch-directory meaning.

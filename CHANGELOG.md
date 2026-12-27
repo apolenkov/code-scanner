@@ -60,7 +60,7 @@ Tagged commit: `393a2aec76668d91f7009e78e6e01044aff8f0ac`.
 - New release archives are signed by the `Release signature` GitHub Actions
   workflow with `cosign` in keyless mode: no owner login, long-lived key or
   secret is needed. `SECURITY.md` defines where the trusted signer identity and
-  issuer live; `docs/release.md` describes signing and verification.
+  issuer live; [the release guide](docs/release/release.md) describes signing and verification.
 
 ### Upgrade notes
 
@@ -68,3 +68,13 @@ Tagged commit: `393a2aec76668d91f7009e78e6e01044aff8f0ac`.
   does not reuse `oss` results cached by earlier versions.
 - An `ERR` line from Gitleaks can make a run exit with code `3`;
   `--allow-check-errors` keeps check errors from setting the exit code.
+
+## Earlier releases
+
+The original notes for the releases before 0.4.0 are on GitHub:
+
+- [0.3.1](https://github.com/apolenkov/code-scanner/releases/tag/v0.3.1)
+- [0.3.0](https://github.com/apolenkov/code-scanner/releases/tag/v0.3.0)
+- [0.2.0](https://github.com/apolenkov/code-scanner/releases/tag/v0.2.0)
+- [0.1.1](https://github.com/apolenkov/code-scanner/releases/tag/v0.1.1)
+- [0.1.0](https://github.com/apolenkov/code-scanner/releases/tag/v0.1.0)

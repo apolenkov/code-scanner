@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { DashboardApi } from "../../api/contract/dashboard-api.js";
@@ -65,6 +65,54 @@ const testCase5 = async (): Promise<void> => {
   expect(await screen.findByRole("alert")).toBeDefined();
 };
 
+const refreshesQueue = async (): Promise<void> => {
+  vi.useFakeTimers();
+  try {
+    const { api, queue } = queueApi(snapshot, empty);
+    const mounted = renderSection(api);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(2);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(screen.queryAllByRole("button", { name: "Cancel" })).toHaveLength(0);
+    expect(screen.getByText("Nothing queued")).toBeDefined();
+    expect(queue).toHaveBeenCalledTimes(2);
+    mounted.unmount();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(20_000);
+    });
+    expect(queue).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
+};
+
+const waitsForSlowRead = async (): Promise<void> => {
+  vi.useFakeTimers();
+  try {
+    const { api, queue } = queueApi(snapshot, empty);
+    const pending = Promise.withResolvers<QueueSnapshot>();
+    queue.mockReset().mockReturnValueOnce(pending.promise).mockResolvedValue(empty);
+    const mounted = renderSection(api);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    expect(queue).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      pending.resolve(snapshot);
+      await pending.promise;
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(queue).toHaveBeenCalledTimes(2);
+    mounted.unmount();
+  } finally {
+    vi.useRealTimers();
+  }
+};
+
 const snapshot: QueueSnapshot = {
   items: [
     {
@@ -112,8 +160,8 @@ const renderSection = (api: DashboardApi) => {
     const state = useQueue(api);
     return <QueueSection queue={state} setUrl={setUrl} />;
   };
-  render(<Harness />);
-  return { setUrl };
+  const { unmount } = render(<Harness />);
+  return { setUrl, unmount };
 };
 
 const section = async (): Promise<HTMLElement> => screen.findByRole("region", { name: "Queue" });
@@ -126,6 +174,10 @@ describe("QueueSection", () => {
   it("cancels a ticket and reloads the snapshot", testCase3);
 
   it("shows an empty queue without an active scan", testCase4);
+
+  it("refreshes the queue while Projects remains open and stops on unmount", refreshesQueue);
+
+  it("does not stack polls when a queue read is slow", waitsForSlowRead);
 
   it("reports a queue that cannot be loaded", testCase5);
 });

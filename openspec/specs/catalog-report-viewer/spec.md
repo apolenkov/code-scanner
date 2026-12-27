@@ -220,6 +220,8 @@ with role status (a finding with several paths counts once), not only for assist
 ### Requirement: Keeping viewer state across navigation
 
 The viewer MUST keep the selected directory without truncation after a reload or sharing the URL. The
+Files tab MUST keep its directory, verdict and Flagged Only filters in the URL hash independently
+of the Findings tab filters. Clearing a Files filter removes its hash key. The
 Skip to Results link MUST move focus to main and scroll to the results, keeping the tab and filters
 in the URL.
 

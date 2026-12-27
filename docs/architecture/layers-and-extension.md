@@ -62,26 +62,10 @@ and for `customDetectors` the main pipeline needs no change: it is bounded by
 the shared `concurrency.files` read limit, and the catalog counts it as a
 user stream.
 
-For a new **built-in** stream an adapter alone is not enough: `pi` is wired
-into the core pipeline's stages, and the stream list is closed. The checklist
-of edit points:
-
-1. `packages/core/src/domain/finding/finding-kind.ts` — `DETECTOR_IDS`;
-2. `packages/core/src/application/scan-result/scan-types.ts` — a field in `ScanConcurrency`
-   and a branch in `streamLimit` (`scan-pipeline.ts`); without it the stream
-   gets the `concurrency.files` limit;
-3. `apps/cli/src/detectors/wire-detectors.ts` — assembling the adapter (`buildOne`),
-   `apps/cli/src/scan-command/scan-input.ts` — input, and `apps/cli/src/preflight/preflight.ts` —
-   the stream check; the stream's configuration section, if it has one, goes
-   in `packages/core/src/infrastructure/config-file/config-file-parse.ts`;
-4. `apps/cli/src/ui/contract/dto.ts` — the label in the stream catalog
-   (`defaultStreamOptions`); otherwise the stream will be labeled `pi agent`;
-5. `apps/viewer/src/findings/finding/finding-labels.ts` — `BUILTIN_STREAMS`; otherwise the
-   stream shows up as a user stream;
-6. the `detector.id` branches in `packages/core/src/application/`
-   (`detector-outcome`, `scan-progress`, `scan-stream-resume` and others) —
-   check `git grep '"pi"'`.
-
+For a new **built-in** stream an adapter alone is not enough: the stream list
+is closed. Follow the built-in stream
+[checklist](../guides/add-detector.md#route-b--a-full-stream-in-packagesdetectors)
+for the composition root, pipeline settings, preflight, UI, report and contract.
 If you add only the adapter, the stream will not be selected and will not
 appear in the report.
 

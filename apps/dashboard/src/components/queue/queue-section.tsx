@@ -8,7 +8,8 @@ import type { UrlState } from "../../model/url-state.js";
 
 /** Queue block for the Projects view: the active scan plus waiting
  * tickets with positions and cancel. Tickets survive a closed page —
- * reopening Projects reads them back from `GET /api/queue`. */
+ * reopening Projects reads them back from `GET /api/queue`, and polls while open. */
+const QUEUE_POLL_MS = 10_000;
 
 /** A modified or non-primary click belongs to the browser (new tab, new
  * window): only a plain left click becomes an in-app navigation. */
@@ -25,7 +26,8 @@ export interface QueueResource {
 }
 
 export const useQueue = (api: DashboardApi): QueueResource => {
-  const snapshot = useResource(useCallback(() => api.queue(), [api]));
+  const readQueue = useCallback(() => api.queue(), [api]);
+  const snapshot = useResource(readQueue, undefined, QUEUE_POLL_MS);
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [cancelError, setCancelError] = useState<string | null>(null);
   const cancel = async (ticketId: string): Promise<void> => {

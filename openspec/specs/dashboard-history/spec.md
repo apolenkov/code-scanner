@@ -26,6 +26,18 @@ a separate single-page app that reuses the catalog's components.
 - WHEN `code-scanner ui --port <port>` runs
 - THEN it listens on `127.0.0.1` only, stdout prints the address with a `token`; without a token, 403.
 
+### Requirement: Scan details recover from a fetch failure
+
+If loading or refreshing a scan detail fails, the view MUST show the error and offer a retry of
+that detail request without repeating the action that triggered the refresh. During an active job,
+the last snapshot MUST stay visible and automatic polling MUST continue alongside manual retry.
+
+#### Scenario: A detail refresh fails after Stop
+
+- GIVEN Stop succeeds, but the next detail request fails
+- WHEN the operator selects Retry loading scan and the detail request succeeds
+- THEN the scan detail updates without sending Stop again.
+
 ### Requirement: The history database
 
 History MUST live in the central database `~/.code-scanner/history.db` (`node:sqlite`, the schema
@@ -79,7 +91,10 @@ field — a conflict MUST NOT be resolved by picking one value.
 ### Requirement: Where a finding comes from
 
 Rewriting a finding with the same stable id and content version MUST merge known engines and
-rule ids; a missing origin MUST NOT erase an already known one.
+rule ids; a missing origin MUST NOT erase an already known one. Severity and confidence MUST keep
+the highest known level, and the line range MUST cover both recorded ranges in either write order;
+a missing range MUST NOT erase a known range. A completed path-only recheck MUST supersede earlier
+findings of that stream for the same path only; incomplete checks and other paths MUST retain theirs.
 
 #### Scenario: A rewrite merges origins
 
@@ -228,7 +243,8 @@ are refused without changing data.
 
 The check for dangerous path objects MUST precede opening SQLite; the usual pinning of permissions
 for a fresh or supported database stays. The new database's schema MUST be created in one
-transaction. The `laya_assessments` table remains in the schema: new runs neither write it nor
+transaction. First opens MUST inspect one read-only schema snapshot and wait for transient WAL contention within
+the busy timeout. The `laya_assessments` table remains in the schema: new runs neither write it nor
 read it, and its rows in existing databases MUST NOT be deleted.
 
 #### Scenario: A symbolic link where the database sits is refused before opening
@@ -294,3 +310,14 @@ The report's portable `findings.db` MUST carry the same schema v12.
 
 - WHEN a report is exported from the dashboard
 - THEN the export holds a `findings.db` with history schema v12.
+
+### Requirement: Expected HTTP report export failures
+
+The report export HTTP endpoint MUST return the expected error code instead of an internal
+error: `export-destination-exists` (409), `export-metadata-invalid` (422), or `scan-not-found`
+(404). Unexpected errors retain the generic internal-error response.
+
+#### Scenario: An occupied destination or incomplete scan metadata
+
+- WHEN the report export returns an expected typed error
+- THEN the HTTP response preserves its code and corresponding status.

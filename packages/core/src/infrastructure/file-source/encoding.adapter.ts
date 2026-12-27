@@ -51,9 +51,16 @@ const isControlCharacter = (char: string): boolean => {
 /** UTF-16 content read as UTF-8 has no NULs to sniff (Cyrillic high byte
  * 0x04) and decodes as *valid* UTF-8 into control-laden garbage; a decoded
  * sample with mostly control characters is such a payload, not text. */
-const looksLikeGarbledUnicode = (text: string): boolean => {
-  const sample = Array.from(text.slice(0, SNIFF_WINDOW_KIB));
-  if (sample.length === 0) return false;
+const looksLikeGarbledUnicode = (buf: Buffer, text: string): boolean => {
+  // A byte window cannot contain more UTF-16 units than bytes. Most source files
+  // have no suspicious controls, so skip the exact byte sample and its allocations.
+  if (!/[^\t\n\r\u0020-\u{10FFFF}]/u.test(text.slice(0, BINARY_SNIFF_BYTES))) return false;
+  // The full buffer has decoded strictly. Streaming omits only a partial code point at the edge.
+  const sampleText = new TextDecoder(UTF8_ENCODING, { fatal: true }).decode(
+    buf.subarray(0, BINARY_SNIFF_BYTES),
+    { stream: true },
+  );
+  const sample = Array.from(sampleText);
   return sample.filter(isControlCharacter).length / sample.length > CONTROL_RATIO_LIMIT;
 };
 
@@ -64,7 +71,9 @@ export const decodeFile = (buf: Buffer): DecodeResult => {
   }
   try {
     const text = UTF8_STRICT_DECODER.decode(buf);
-    return looksLikeGarbledUnicode(text) ? { ok: false, reason: "encoding" } : { ok: true, text };
+    return looksLikeGarbledUnicode(buf, text)
+      ? { ok: false, reason: "encoding" }
+      : { ok: true, text };
   } catch {
     // Invalid UTF-8 — try cp1251 below.
   }

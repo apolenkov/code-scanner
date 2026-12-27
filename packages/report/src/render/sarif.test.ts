@@ -210,6 +210,9 @@ const fusedFindingTest = (): void => {
       doc.runs[0]?.results.map((r) => r.locations[0]?.physicalLocation.artifactLocation.uri),
     ).toEqual(["a.ts", "b.ts"]);
     expect(doc.runs[0]?.tool.driver.version).toBe(TOOL_VERSION);
+    expect(doc.runs[0]?.tool.driver.informationUri).toBe(
+      "https://github.com/apolenkov/code-scanner",
+    );
   });
 };
 

@@ -251,6 +251,8 @@ focus into the list on its own.
 ### Requirement: Pagination outside collapsed projects
 
 History MUST place the shared sentinel and Load more outside the collapsible project sections; loading the next pages MUST NOT require expanding the last project.
+Overlapping pages MUST show each scan id once and advance by server row positions, not by
+the number of distinct rows displayed.
 
 #### Scenario: The last project is collapsed
 

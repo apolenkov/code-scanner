@@ -49,7 +49,11 @@ export const preflightHistoryDatabase = (dbPath: string): HistoryOpenPlan => {
   }
   const db = openReadOnlyHistory(dbPath);
   try {
-    return planFor(db);
+    // Keep version and table checks on the same read-only snapshot.
+    db.exec("BEGIN");
+    const plan = planFor(db);
+    db.exec("COMMIT");
+    return plan;
   } finally {
     db.close();
   }

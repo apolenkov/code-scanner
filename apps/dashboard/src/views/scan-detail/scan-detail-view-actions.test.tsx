@@ -272,6 +272,24 @@ const testCase15 = async (): Promise<void> => {
   });
 };
 
+const testDetailRefreshRecovery = async (): Promise<void> => {
+  const api = makeApi();
+  vi.mocked(api.scan)
+    .mockResolvedValueOnce(runningWithJob())
+    .mockRejectedValueOnce(new Error("Scan Details fetch failed"))
+    .mockResolvedValue(interruptedScan());
+  renderDetail(api, {}, () => () => undefined);
+  const panel = await screen.findByLabelText("live progress");
+  fireEvent.click(within(panel).getByRole("button", { name: /stop scan/i }));
+  fireEvent.click(within(panel).getByRole("button", { name: "Stop" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("Scan Details fetch failed");
+  expect(screen.getByLabelText("live progress")).toBe(panel);
+  fireEvent.click(screen.getByRole("button", { name: "Retry loading scan" }));
+  expect(await screen.findByRole("button", { name: /resume scan/i })).toBeDefined();
+  expect(api.scan).toHaveBeenCalledTimes(3);
+  expect(api.stopScan).toHaveBeenCalledTimes(1);
+};
+
 describe("ScanDetailView", () => {
   beforeEach(() => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
@@ -311,4 +329,9 @@ describe("ScanDetailView", () => {
   it("announces clipboard feedback on a completed scan", testCase14);
 
   it("announces clipboard failure on a completed scan", testCase15);
+
+  it(
+    "recovers a failed detail refresh after Stop without repeating Stop",
+    testDetailRefreshRecovery,
+  );
 });

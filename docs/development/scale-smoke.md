@@ -20,7 +20,7 @@ fall between samples).
 
 ## Budget
 
-A scheduled run fails when the measurement exceeds the budget. The thresholds are
+A scale-smoke run fails when the measurement exceeds the budget. The thresholds are
 the named constants `SCALE_SMOKE_BUDGET` in `packages/e2e/src/scale-budget.ts`, and
 `checkBudget` does the check (its quick unit test `scale-budget.test.ts` is part of
 the regular `pnpm test`). In `check:full` the step runs in a phase of its own, after

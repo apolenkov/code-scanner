@@ -152,7 +152,7 @@ const buildSarifDocument = (input: SarifInput) => ({
         driver: {
           name: TOOL_NAME,
           version: input.toolVersion ?? TOOL_VERSION,
-          informationUri: "https://devin.ai",
+          informationUri: "https://github.com/apolenkov/code-scanner",
           rules: sarifRules(),
         },
       },

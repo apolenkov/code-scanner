@@ -46,6 +46,18 @@ own rules, and person names (FIO) are checked by a separate regex task.
 - THEN the file is decoded to UTF-8, and a `person-name` finding appears in the
   result.
 
+### Requirement: Control-character sampling
+
+The UTF-8 control-character check MUST sample only the first 8 KiB of input, ignoring an
+incomplete code point at the boundary. A sample with more than 10% control characters
+(excluding tab, LF and CR) gets `skipped(encoding)`.
+
+#### Scenario: An ANSI-colored log
+
+- GIVEN a long UTF-8 log starting with an ANSI color escape and ordinary text
+- WHEN scan
+- THEN the sparse controls do not prevent decoding.
+
 ### Requirement: Identical files are checked once
 
 Files with the same SHA-256 hash MUST be scanned once. The orchestrator MUST hash the
@@ -71,7 +83,7 @@ first: every stream, gitleaks included, gets the same content for all paths of t
 ### Requirement: Bounded parallelism across streams
 
 The orchestrator MUST bound the number of concurrent AGW HTTP requests (8 by default),
-`pi` processes (4) and regex worker threads (`min(cores-1, 4)`). A performance check MUST
+`pi` processes (8 by default) and regex worker threads (`min(cores-1, 4)`). A performance check MUST
 measure processing speed and peak memory use; the limits must not be exceeded.
 
 #### Scenario: The pi process cap holds
