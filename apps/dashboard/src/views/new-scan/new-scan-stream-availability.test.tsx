@@ -187,24 +187,33 @@ const testCase8 = async (): Promise<void> => {
 
 const testCase9 = async (): Promise<void> => {
   const api = makeApi();
-  vi.mocked(api.createScan).mockRejectedValue(
-    ApiError({
-      code: "preflight-failed",
-      message: "required scan prerequisites",
-      status: 422,
-      details: {
-        reason: "preflight-failed",
-        issues: ['stream "agw" requires AGW_API_KEY'],
-      },
-    }),
-  );
-  renderNewScan(api, { streams: ["pi"] });
-  await fillPath(api, "/repo/erp");
-  fireEvent.click(screen.getByRole("button", { name: /start scan/i }));
-  const alert = await screen.findByRole("alert");
-  await waitFor(() => {
-    expect(document.activeElement).toBe(alert);
+  const options = Promise.withResolvers<Awaited<ReturnType<DashboardApi["streams"]>>>();
+  const started = Promise.withResolvers<Awaited<ReturnType<DashboardApi["createScan"]>>>();
+  vi.mocked(api.streams).mockReturnValue(options.promise);
+  vi.mocked(api.createScan).mockReturnValue(started.promise);
+  renderNewScan(api, { streams: ["pi"], path: "/repo/erp" });
+  await act(async () => {
+    options.resolve({ options: OPTIONS });
+    await options.promise;
   });
+  const start = screen.getByRole("button", { name: /start scan/i });
+  start.focus();
+  fireEvent.click(start);
+  expect(api.createScan).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("alert")).toBeNull();
+  const failure = ApiError({
+    code: "preflight-failed",
+    message: "required scan prerequisites",
+    status: 422,
+    details: { reason: "preflight-failed", issues: ['stream "agw" requires AGW_API_KEY'] },
+  });
+  await act(async () => {
+    started.reject(failure);
+    await expect(started.promise).rejects.toBe(failure);
+  });
+  const alert = screen.getByRole("alert");
+  expect(alert.textContent).toContain("required scan prerequisites");
+  expect(document.activeElement).toBe(alert);
 };
 
 const testCase10 = async (): Promise<void> => {
