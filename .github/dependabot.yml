@@ -5,8 +5,8 @@ multi-ecosystem-groups:
   all:
     schedule:
       interval: "cron"
-      cronjob: "0 9 1,15 * *"
-    open-pull-requests-limit: 2
+      cronjob: "0 9 1 * *"
+    open-pull-requests-limit: 1
 
 updates:
   - package-ecosystem: "npm"
@@ -15,7 +15,7 @@ updates:
     multi-ecosystem-group: "all"
     schedule:
       interval: "cron"
-      cronjob: "0 9 1,15 * *"
+      cronjob: "0 9 1 * *"
     cooldown:
       default-days: 7
     ignore:
@@ -43,7 +43,7 @@ updates:
     multi-ecosystem-group: "all"
     schedule:
       interval: "cron"
-      cronjob: "0 9 1,15 * *"
+      cronjob: "0 9 1 * *"
     cooldown:
       default-days: 7
     groups:
