@@ -110,11 +110,16 @@ interface RetryControl {
   readonly hasSinkFailed: () => boolean;
 }
 
+export interface RetryBatch {
+  readonly groups: readonly DedupeGroup[];
+  readonly detectors: readonly Detector[];
+  readonly attempt: number;
+}
+
 /** Group re-run without side effects plus the finished-group commit. */
 export interface RetryRunner {
   readonly runGroups: (
-    groups: readonly DedupeGroup[],
-    detectors: readonly Detector[],
+    batch: RetryBatch,
     finish: (group: DedupeGroup, scan: GroupScan) => void,
   ) => Promise<void>;
   readonly finishGroup: (group: DedupeGroup, scan: GroupScan) => void;
@@ -127,6 +132,7 @@ const isHalted = (control: RetryControl): boolean =>
   control.stop.check() !== undefined;
 
 interface RoundRequest {
+  readonly attempt: number;
   readonly groups: readonly DedupeGroup[];
   readonly pending: ReadonlyMap<number, readonly Detector[]>;
   readonly control: RetryControl;
@@ -163,15 +169,18 @@ const retryCohort = async (
     if (group !== undefined && scans.has(index)) indices.set(group, index);
   });
   const retried = new Set(cohort.detectors.map((detector) => detector.id));
-  await request.runner.runGroups([...indices.keys()], cohort.detectors, (group, partial) => {
-    const index = indices.get(group);
-    if (index === undefined) return;
-    const base = scans.get(index);
-    if (base === undefined) return;
-    const updated = mergeGroupScan(base, partial, retried);
-    request.runner.finishGroup(group, updated);
-    scans.set(index, updated);
-  });
+  await request.runner.runGroups(
+    { groups: [...indices.keys()], detectors: cohort.detectors, attempt: request.attempt },
+    (group, partial) => {
+      const index = indices.get(group);
+      if (index === undefined) return;
+      const base = scans.get(index);
+      if (base === undefined) return;
+      const updated = mergeGroupScan(base, partial, retried);
+      request.runner.finishGroup(group, updated);
+      scans.set(index, updated);
+    },
+  );
 };
 
 const runRound = async (
@@ -220,6 +229,7 @@ const runAttempt = async (
     maxAttempts: context.maxAttempts,
   });
   const next = await runRound(merged, {
+    attempt,
     groups: context.groups,
     pending,
     control: context.control,

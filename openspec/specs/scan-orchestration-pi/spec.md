@@ -111,8 +111,10 @@ path as finished. The consumers are the CLI progress and the dashboard live prog
 
 Post-pass retry rounds MUST share the normal admission and per-stream concurrency bounds.
 Only groups with failed, non-skipped streams are retried. Groups with the same failed
-stream set MAY be packed within the normal detector packing budgets; successful members
-and streams MUST NOT be rerun. Pi keeps its per-file fallback contract.
+stream set MAY be packed within the normal detector packing budgets on the first retry.
+Later rounds MUST retry each remaining group separately so one failing file cannot
+hide findings in other files. Successful members and streams MUST NOT be rerun.
+Pi keeps its per-file fallback contract.
 
 #### Scenario: Parallel recovery of failed groups
 
@@ -125,6 +127,24 @@ and streams MUST NOT be rerun. Pi keeps its per-file fallback contract.
 - GIVEN a batching stream fails some members, while other members succeed
 - WHEN the post-pass retry round begins
 - THEN only the failed members enter a new bounded pack.
+
+#### Scenario: A persistent failure in a pack
+
+- GIVEN one of eight files causes a server error in both the original pack and the first retry
+- WHEN the second retry runs
+- THEN the other seven files are checked individually and their findings are retained.
+
+### Requirement: Retry deadline
+
+After the deadline, even a retry waiting
+for a stream slot MUST NOT start a new detector call. Calls already in flight
+MAY finish during the grace period and their results MUST count.
+
+#### Scenario: The deadline expires with queued retries
+
+- GIVEN four calls are running and four more are waiting for a stream slot
+- WHEN the deadline passes and the running calls succeed during grace
+- THEN the four answers count and no waiting call starts.
 
 ### Requirement: Flushing post-pass retry results
 

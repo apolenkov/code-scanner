@@ -69,10 +69,11 @@ export const abortedOutcome = (
   };
 };
 
-const scanInSemaphore = (call: DetectorCall, sem: Semaphore): Promise<StreamOutcome> =>
+const scanInSemaphore = ({ call, sem, stopped }: ScanStreamRequest): Promise<StreamOutcome> =>
   sem.run(async (): Promise<StreamOutcome> => {
     const { detector, deps } = call;
-    if (isStreamAborted(deps, detector.id)) {
+    // Grace protects calls already running, not work waiting for a slot.
+    if (stopped() || isStreamAborted(deps, detector.id)) {
       return { detector, outcome: undefined, status: "skipped" };
     }
     const outcome = await scanWithCache(call);
@@ -89,6 +90,7 @@ const scanInSemaphore = (call: DetectorCall, sem: Semaphore): Promise<StreamOutc
   });
 
 interface ScanStreamRequest {
+  readonly stopped: () => boolean;
   readonly call: DetectorCall;
   readonly sem: Semaphore;
   readonly piEligible: ReadonlySet<string>;
@@ -101,7 +103,7 @@ interface ScanStreamRequest {
  * it (only `checked` keys are persisted), and a detector that would hang
  * waiting for a fresh abort event never starts. */
 const scanStream = async (request: ScanStreamRequest): Promise<StreamOutcome> => {
-  const { call, sem, piEligible, readFailure } = request;
+  const { call, piEligible, readFailure } = request;
   const { detector, group, config, deps } = call;
   const skipped = skippedOutcome(call);
   if (skipped !== undefined) {
@@ -121,7 +123,7 @@ const scanStream = async (request: ScanStreamRequest): Promise<StreamOutcome> =>
       status: "error",
     };
   }
-  return scanInSemaphore(call, sem);
+  return scanInSemaphore(request);
 };
 
 interface BoundStream {
@@ -160,6 +162,7 @@ const readForGroup = (request: ReadForGroupRequest): ReturnType<typeof rereadGro
     : Promise.resolve({ item: undefined, failure: undefined });
 
 export interface ScanGroupRequest {
+  readonly stopped: () => boolean;
   readonly group: DedupeGroup;
   readonly detectors: readonly Detector[];
   readonly semaphores: SemMap;
@@ -195,7 +198,13 @@ export const scanGroup = async (request: ScanGroupRequest): Promise<GroupScan> =
     streams.map(({ detector, sem }) => {
       const pre = prescanned?.get(detector.id);
       return pre === undefined
-        ? scanStream({ call: { ...shared, detector }, sem, piEligible, readFailure: failure })
+        ? scanStream({
+            stopped: request.stopped,
+            call: { ...shared, detector },
+            sem,
+            piEligible,
+            readFailure: failure,
+          })
         : Promise.resolve(pre);
     }),
   );

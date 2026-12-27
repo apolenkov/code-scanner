@@ -7,9 +7,11 @@ import type { DispatchScope } from "./scan-dispatch.js";
 
 export const createRetryDispatch =
   (scope: DispatchScope, commit: GroupCommit, admission: Semaphore): RetryDispatch =>
-  async ({ groups, detectors, run }) => {
+  async ({ attempt, groups, detectors, run }) => {
     // Pi's batch contract falls back to the per-file path when a batch fails.
-    const streams = batchStreamsOf(detectors.filter((detector) => detector.id !== "pi"));
+    // Isolate persistent failures after one packed retry.
+    const streams =
+      attempt === 1 ? batchStreamsOf(detectors.filter((detector) => detector.id !== "pi")) : [];
     const units = planUnits({ groups, streams, piEligible: commit.piEligible, scope });
     const results = await Promise.all(
       units.map((indices) =>
