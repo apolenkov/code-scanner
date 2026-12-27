@@ -83,8 +83,8 @@ applies the allowlist by name.
 - WHEN Gitleaks checks the text
 - THEN a mark MAY start anywhere and MUST end before a character other than a letter or
   combining mark, or at the end of the text. A shared separator MUST preserve both marks.
-  The defaults include “trade secrets”, “конфиденциального характера” and
-  “конфиденциальной информации”. The noun “конфиденциальность” and its cases do not count.
+  The defaults include `trade secrets`, `конфиденциального характера` and
+  `конфиденциальной информации`. The noun `конфиденциальность` and its cases do not count.
 
 #### Scenario: Corp-TOML rules come from the run config
 
