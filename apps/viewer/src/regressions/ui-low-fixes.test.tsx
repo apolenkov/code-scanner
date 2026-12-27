@@ -369,8 +369,56 @@ describe("UI low-priority regressions coverage", () => {
   );
 });
 
+const applyFileFilters = (directory: string, verdict: string): void => {
+  fireEvent.change(screen.getByRole("combobox", { name: "Directory" }), {
+    target: { value: directory },
+  });
+  fireEvent.change(screen.getByRole("combobox", { name: "Verdict" }), {
+    target: { value: verdict },
+  });
+  fireEvent.click(screen.getByRole("checkbox", { name: "Flagged Only" }));
+};
+
+const expectRestoredFilterHash = (): void => {
+  const hash = new URLSearchParams(window.location.hash.slice(1));
+  expect(hash.get("directory")).toBe("other");
+  expect(hash.get("fileDirectory")).toBe("src");
+  expect(hash.get("fileVerdict")).toBe("flagged");
+  expect(hash.get("fileFlagged")).toBe("true");
+};
+
+const testRestoredFileFilters = (): void => {
+  setReport({
+    ...report,
+    files: [...report.files, { path: "docs/c.ts", verdict: "flagged", findingIds: [] }],
+  });
+  window.history.replaceState(null, "", "/#tab=files&directory=other");
+  const view = render(<App />);
+  applyFileFilters("src", "flagged");
+  expect(screen.getByRole("button", { name: "src/a.ts" })).toBeDefined();
+  expect(screen.queryByRole("button", { name: "src/b.ts" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "docs/c.ts" })).toBeNull();
+  view.unmount();
+  render(<App />);
+  expect(screen.getByRole("combobox", { name: "Directory" })).toHaveProperty("value", "src");
+  expect(screen.getByRole("combobox", { name: "Verdict" })).toHaveProperty("value", "flagged");
+  expect(screen.getByRole("checkbox", { name: "Flagged Only" })).toHaveProperty("checked", true);
+  expect(screen.queryByRole("button", { name: "src/b.ts" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "docs/c.ts" })).toBeNull();
+  expectRestoredFilterHash();
+  applyFileFilters("", "");
+  expect(screen.getByRole("button", { name: "docs/c.ts" })).toBeDefined();
+  expect(screen.getByRole("button", { name: "src/b.ts" })).toBeDefined();
+  expect(new URLSearchParams(window.location.hash.slice(1)).get("directory")).toBe("other");
+  expect(window.location.hash).not.toContain("fileDirectory");
+  expect(window.location.hash).not.toContain("fileVerdict");
+  expect(window.location.hash).not.toContain("fileFlagged");
+};
+
 describe("UI minor-review regressions", () => {
   it("shows the shown-findings count as visible text in the report", testShownCountVisible);
 
   it("does not tick an engine that checked nothing", testDoesNotTickZeroChecks);
+
+  it("restores and clears Files filters across a report reload", testRestoredFileFilters);
 });

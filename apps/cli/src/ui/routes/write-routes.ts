@@ -5,6 +5,7 @@ import type { ServerResponse } from "node:http";
 
 import type { DetectorId } from "@codescan/core";
 
+import { ReportExportError } from "../export/export-db.js";
 import { requireScan } from "../gates/gate-ops.js";
 import {
   parseAddStreamRequest,
@@ -70,8 +71,13 @@ const exportReport = async (exchange: RouteExchange, scanId: string): Promise<vo
   requireScan(ctx.store, scanId);
   const manager = requireManager(ctx);
   const { outDir } = parseExportRequest(await ctx.readJsonBody(req));
-  const result = await manager.exportReport(scanId, outDir);
-  sendJson(res, HTTP_CREATED, result);
+  try {
+    const result = await manager.exportReport(scanId, outDir);
+    sendJson(res, HTTP_CREATED, result);
+  } catch (error) {
+    if (error instanceof ReportExportError) throw new UiApiError(error.code, error.message);
+    throw error;
+  }
 };
 
 interface StreamRouteInput {

@@ -25,6 +25,29 @@ just a new adapter.
   `concurrency` (1..128), `timeoutMs`, `headersEnv` — header name → env variable name
   (secret values are never stored in the config).
 
+Example trusted configuration (save it outside the scanned repository).
+Replace the illustrative command with an installed tool that implements the wire
+format above; this example selects no external stream:
+
+```json
+{
+  "schemaVersion": 1,
+  "customDetectors": [
+    {
+      "id": "mytool",
+      "kind": "command",
+      "command": "example-lint",
+      "args": ["--jsonl"],
+      "concurrency": 2,
+      "timeoutMs": 30000
+    }
+  ]
+}
+```
+
+After verifying the command, enable it explicitly with
+`pnpm cli scan /path/to/repo --config /path/to/config.json --streams mytool`.
+
 Enabling is opt-in either way: the `--streams <id>` flag or the `streams` key in the
 trusted config (by default custom streams run in none of the sets). The preflight
 checks the endpoint/command availability and the presence of the `headersEnv`
@@ -67,10 +90,12 @@ The seams that still require code:
 
 - `DETECTOR_IDS` (`packages/core/src/domain/finding/finding-kind.ts`) — without an
   entry the id does not become a legal `--streams` value.
-- `buildDetectors` (`apps/cli/src/detectors/wire-detectors.ts`) — a switch on the id
-  creates the adapter.
-- `streamChecks` (`apps/cli/src/preflight/preflight.ts`) — binary, key and endpoint
-  checks for the new stream; `oss`/`pi`/`agw` are hardcoded there for now.
+- `buildDetectors` / `buildOne` (`apps/cli/src/detectors/wire-detectors.ts`) —
+  assemble the adapter; wire the input in `apps/cli/src/scan-command/scan-input.ts`
+  and any configuration section in
+  `packages/core/src/infrastructure/config-file/config-file-parse.ts`.
+- `runPreflight` (`apps/cli/src/preflight/preflight.ts`) — add binary, key and endpoint
+  checks for the new stream; built-in checks are dispatched explicitly.
 - The concurrency limit — `streamLimit` in `scan-pipeline.ts`: without a case the
   stream gets `Detector.concurrency` or the `files` fallback limit. A separate handle
   is `ScanConcurrency` (`scan-types.ts`), merged in `scan-config.ts` with a flag in
@@ -80,6 +105,11 @@ The seams that still require code:
   new stream would today get someone else's "pi agent" label. There is no automatic UI
   adaptation: the label and possible sub-engines (like `gitleaks`/`fio` for `oss`) are
   written in by hand.
+- The report viewer — `BUILTIN_STREAMS`
+  (`apps/viewer/src/findings/finding/finding-labels.ts`); otherwise the stream
+  appears as a user stream. Review the built-in id branches in
+  `packages/core/src/application/` (e.g. `detector-outcome`, `scan-progress`,
+  `scan-stream-resume`; search for the existing built-in ids).
 - The help text — `USAGE` in `apps/cli/src/args/args.ts` lists the streams.
 - `streamConfigHash` (`stream-config-hash.ts`) — if the stream has output-affecting
   settings, add them to `StreamHashInput`, or the cache will replay stale findings.

@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { DashboardApi } from "../../api/contract/dashboard-api.js";
+import { createHttpApi } from "../../api/http-api/http-api.js";
 import type { ScanListPage } from "../../api/types.js";
 import { makeScanSummary } from "../../test-utils/fixtures.js";
 import { useScanPages } from "./use-scan-pages.js";
@@ -208,7 +209,57 @@ const renderPages = (api: DashboardApi, repo: string) =>
 const scanIds = (result: { current: { scans: readonly { id: string }[] } }): readonly string[] =>
   result.current.scans.map((scan) => scan.id);
 
+const apiWithListScans = (listScans: DashboardApi["listScans"]): DashboardApi => ({
+  ...createHttpApi(() => Promise.reject(new Error("unexpected HTTP request"))),
+  listScans,
+});
+
+const overlappingPages = async (): Promise<void> => {
+  const listScans = vi
+    .fn<DashboardApi["listScans"]>()
+    .mockResolvedValueOnce(page(["a2", "a1"], 4))
+    .mockResolvedValueOnce(page(["a1", "a0"], 5))
+    .mockResolvedValueOnce(page(["a00"], 5));
+  const { result } = renderPages(apiWithListScans(listScans), "repo-a");
+
+  await expectScanIds(result, ["a2", "a1"]);
+  act(() => {
+    result.current.loadMore();
+  });
+  await expectScanIds(result, ["a2", "a1", "a0"]);
+  act(() => {
+    result.current.loadMore();
+  });
+  await expectScanIds(result, ["a2", "a1", "a0", "a00"]);
+  expect(listScans.mock.calls.map(([query]) => query.offset)).toEqual([0, 2, 4]);
+  expect(result.current.hasMore).toBe(false);
+};
+
+const emptyTail = async (): Promise<void> => {
+  const listScans = vi
+    .fn<DashboardApi["listScans"]>()
+    .mockResolvedValueOnce(page(["a1"], 2))
+    .mockResolvedValueOnce(page([], 2));
+  const { result } = renderPages(apiWithListScans(listScans), "repo-a");
+
+  await expectScanIds(result, ["a1"]);
+  act(() => {
+    result.current.loadMore();
+  });
+  await waitFor(() => {
+    expect(result.current.hasMore).toBe(false);
+  });
+  act(() => {
+    result.current.loadMore();
+  });
+  expect(listScans).toHaveBeenCalledTimes(2);
+};
+
 describe("useScanPages", () => {
+  it("deduplicates moving pages and advances past every returned position", overlappingPages);
+
+  it("stops on an empty page even if the total is stale", emptyTail);
+
   it("appends subsequent pages to the loaded history", testCase1);
 
   it("drops a late next-page response when the repo filter changed", testCase2);

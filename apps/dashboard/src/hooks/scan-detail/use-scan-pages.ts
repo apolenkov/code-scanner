@@ -23,6 +23,8 @@ interface ScanPagesState {
   readonly repo: string | null;
   readonly epoch: number;
   readonly scans: readonly ApiScanSummary[];
+  /** Offset into server rows, independent of overlaps in the displayed list. */
+  readonly nextOffset: number;
   readonly total: number;
   readonly loading: boolean;
   readonly loadingMore: boolean;
@@ -55,6 +57,7 @@ const INITIAL: ScanPagesState = {
   repo: null,
   epoch: 0,
   scans: [],
+  nextOffset: 0,
   total: 0,
   loading: true,
   loadingMore: false,
@@ -68,6 +71,7 @@ const restartState = (state: ScanPagesState, repo: string | null): ScanPagesStat
     repo,
     epoch,
     scans: [],
+    nextOffset: 0,
     total: 0,
     loading: true,
     loadingMore: false,
@@ -86,7 +90,8 @@ const moreState = (
     state.loading ||
     state.loadingMore ||
     state.request !== null ||
-    state.scans.length >= state.total
+    action.offset !== state.nextOffset ||
+    state.nextOffset >= state.total
   ) {
     return state;
   }
@@ -102,6 +107,13 @@ const moreState = (
   };
 };
 
+const mergeScans = (
+  previous: readonly ApiScanSummary[],
+  items: readonly ApiScanSummary[],
+): readonly ApiScanSummary[] => [
+  ...new Map([...previous, ...items].map((scan) => [scan.id, scan])).values(),
+];
+
 const settledState = (
   state: ScanPagesState,
   action: Extract<ScanPagesAction, { readonly type: "settled" }>,
@@ -109,9 +121,11 @@ const settledState = (
   if (action.epoch !== state.epoch) {
     return state;
   }
+  const offset = action.kind === "first" ? 0 : state.nextOffset;
   return {
     ...state,
-    scans: action.kind === "first" ? action.items : [...state.scans, ...action.items],
+    scans: mergeScans(action.kind === "first" ? [] : state.scans, action.items),
+    nextOffset: action.items.length === 0 ? action.total : offset + action.items.length,
     total: action.total,
     loading: false,
     loadingMore: false,
@@ -219,7 +233,7 @@ const visibleList = (
   repo: string | null,
 ): Pick<ScanPages, "scans" | "total" | "loading" | "loadingMore" | "hasMore" | "error"> => ({
   ...(state.repo === repo ? state : INITIAL),
-  hasMore: state.repo === repo && state.error === undefined && state.scans.length < state.total,
+  hasMore: state.repo === repo && state.error === undefined && state.nextOffset < state.total,
 });
 
 interface PageActions {
@@ -233,8 +247,8 @@ const usePageActions = (
   dispatch: (action: ScanPagesAction) => void,
 ): PageActions => {
   const loadMore = useCallback((): void => {
-    dispatch({ type: "more", epoch: state.epoch, repo, offset: state.scans.length });
-  }, [state.epoch, state.scans.length, repo, dispatch]);
+    dispatch({ type: "more", epoch: state.epoch, repo, offset: state.nextOffset });
+  }, [state.epoch, state.nextOffset, repo, dispatch]);
   const retry = useCallback((): void => {
     dispatch({ type: "restart", repo });
   }, [repo, dispatch]);

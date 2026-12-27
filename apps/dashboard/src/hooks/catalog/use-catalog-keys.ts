@@ -119,7 +119,7 @@ const slashRule: KeyRule = (event, context) => {
 };
 
 const prefixRule: KeyRule = (event, context) => {
-  if (event.key !== "g") {
+  if (event.key.toLowerCase() !== "g") {
     return false;
   }
   context.setPendingPrefix(!context.pendingPrefix);

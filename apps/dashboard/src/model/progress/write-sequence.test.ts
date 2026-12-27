@@ -180,6 +180,34 @@ it.each([
 });
 
 it.each([
+  ["oss:gitleaks", "oss:fio", "stop"],
+  ["oss:gitleaks", "oss:fio", "failure"],
+  ["oss:fio", "oss:gitleaks", "stop"],
+  ["oss:fio", "oss:gitleaks", "failure"],
+] as const)("keeps earlier %s when added %s succeeds after %s", async (first, second, outcome) => {
+  const server = await matrixServer();
+  try {
+    const steps = [
+      { key: first, outcome: "success" },
+      { key: second, outcome },
+    ] as const;
+    const interrupted = await server.check({ earlier: true, steps }, 0);
+    const retry = {
+      earlier: true,
+      steps: [...steps, { key: second, outcome: "success" }],
+    } as const;
+    checkFiles(await server.check(retry, 1), retry);
+    expect(interrupted.rows[1]?.tools).toMatchObject({
+      [first.slice(4)]: "checked",
+      [second.slice(4)]: outcome === "stop" ? "waiting" : "error",
+    });
+    expect(interrupted.detail.outcome?.glyph).not.toBe("✓");
+  } finally {
+    await server.close();
+  }
+});
+
+it.each([
   ["failure", "success"],
   ["skip", "success"],
   ["success", "failure"],

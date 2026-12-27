@@ -62,13 +62,13 @@ buttons MUST NOT be there. The footnote reads "live via stream/poll".
 
 The dictionary `model/error-words.ts` MUST give every code in `SAFE_DIAGNOSTIC_CODES` an entry
 `{what, why, fix, scope}` (`setup | transient | file | internal`) naming only environment variable
-names; a test MUST check coverage of every allowlist code (a copy of the allowlist is frozen in
-the test — the set from core is not exported). An unknown code MUST give a safe fallback text
+names; a test MUST check coverage of every code returned by core's exported
+`listSafeDiagnosticCodes()`. An unknown code MUST give a safe fallback text
 with the code name.
 
 #### Scenario: Every allowlist code has wording
 
-- GIVEN the allowlist copy in the dictionary test
+- GIVEN the allowlist returned by `listSafeDiagnosticCodes()`
 - WHEN the coverage test runs
 - THEN every code resolves to non-empty what/fix, and an unknown code
   resolves to fallback text carrying the code name.
@@ -260,6 +260,16 @@ MUST stay.
 - GIVEN statuses are shown
 - WHEN Re-check is pressed
 - THEN a cache-bypassing request goes out and the statuses update.
+
+### Requirement: Re-check preserves keyboard focus
+
+The Re-check button MUST remain mounted and focused during a fresh request or its result while it has keyboard focus. While checking, repeat activation and preset selection MUST be blocked.
+
+#### Scenario: Keyboard activation during a slow check
+
+- **GIVEN** Re-check has keyboard focus and the check request has not settled
+- **WHEN** Re-check is activated and then the request settles
+- **THEN** focus stays on Re-check, and no second request starts during the check.
 
 ### Requirement: details.issues in preflight-failed
 

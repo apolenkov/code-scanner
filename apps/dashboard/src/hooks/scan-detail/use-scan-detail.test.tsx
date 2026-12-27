@@ -318,9 +318,11 @@ const refreshActiveJob = async () => {
   expect(result.current.showLive).toBe(true);
   await advance(2000);
   expect(result.current.scanResource.error).toBeUndefined();
+  expect(result.current.scanResource.refreshError?.message).toBe("offline");
   expect(result.current.scanResource.data?.activeJob?.at).toBe(6);
   await advance(2000);
   expect(result.current.scanResource.data?.activeJob?.at).toBe(7);
+  expect(result.current.scanResource.refreshError).toBeUndefined();
   await advance(2000);
   expect(result.current.showLive).toBe(false);
   await advance(5000);

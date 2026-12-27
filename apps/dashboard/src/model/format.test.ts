@@ -109,6 +109,12 @@ describe("formatEta", () => {
   it("rounds minutes", testCase7);
 
   it("splits hours and minutes", testCase8);
+
+  it("carries rounded minutes into the next hour", () => {
+    expect(formatEta(59.8 * 60_000)).toBe("ETA ~1 h");
+    expect(formatEta(119.8 * 60_000)).toBe("ETA ~2 h");
+    expect(formatEta(119.4 * 60_000)).toBe("ETA ~1 h 59 min");
+  });
 });
 
 describe("formatPercent non-finite totals", () => {

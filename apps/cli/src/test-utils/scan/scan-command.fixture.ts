@@ -13,6 +13,7 @@ import { forEachSequential } from "./async-fixture.js";
 import { setField } from "./mutable-fixture.js";
 import {
   detectorControls,
+  detectorFindings,
   historyControls,
   historyPath,
   preflightGate,
@@ -40,6 +41,7 @@ export const cleanupFixtures = async (): Promise<void> => {
   historyControls.closedScopes.splice(0);
   historyControls.writesAfterClose.splice(0);
   detectorControls.calls.splice(0);
+  setField(detectorFindings, "value", undefined);
   setField(detectorControls, "stopAtPath", undefined);
   setField(detectorControls, "errorAtPath", undefined);
   setField(detectorControls, "signals", ["SIGINT"]);

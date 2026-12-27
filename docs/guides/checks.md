@@ -57,17 +57,29 @@ would say "checked" about a different model. The route hints from the response
 and deployment, not the weights. The owner accepted the residual risk: a weight swap
 inside the same build is not caught by the cache, so a scheduled full scan with
 `--no-cache` is needed; the preflight warns when no such scan ran for more than 35
-days. Until pins are set, `pi` results are not reused:
+days. Until pins are set, `pi` results are not reused.
+
+Example trusted config for manually pinned Pi runs (it does not enable Pi by itself).
+Replace the illustrative provider, key-variable name and model with the chosen
+profile values, and both pins with the actual verified deployment identity.
+If those pins are unknown, omit both fields; do not use the example values.
 
 ```json
 {
   "schemaVersion": 1,
   "pi": {
-    "modelRevision": "<weight revision>",
-    "routeFingerprint": "<route fingerprint>"
+    "providerId": "example-provider",
+    "apiKeyEnv": "EXAMPLE_API_KEY",
+    "modelId": "example-model",
+    "modelRevision": "example-revision",
+    "routeFingerprint": "example-route"
   }
 }
 ```
+
+Set the named key variable in the environment, not in the config, and select Pi
+explicitly with `--streams pi` and `--config`. See [installation](../../ONBOARDING.md)
+before running against an approved endpoint.
 
 To the route fingerprint the scanner itself adds the hash of the skills the run
 reads, so editing a skill resets the cache without a manual version bump. Without

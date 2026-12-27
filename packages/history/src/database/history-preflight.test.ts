@@ -3,9 +3,9 @@ import { once } from "node:events";
 import { lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { DatabaseSync, type StatementSync } from "node:sqlite";
 
-import { describe, expect, it, onTestFinished } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { preflightHistoryDatabase } from "./history-preflight.js";
 
@@ -102,8 +102,58 @@ const busyWriterTest = (): void => {
   });
 };
 
+const commitFreshSchema = (dbPath: string): void => {
+  const writer = new DatabaseSync(dbPath);
+  try {
+    writer.exec(
+      "BEGIN IMMEDIATE; CREATE TABLE sample (id INTEGER); PRAGMA user_version = 12; COMMIT",
+    );
+  } finally {
+    writer.close();
+  }
+};
+
+const commitAfterVersionRead = (dbPath: string): (() => void) => {
+  const original = Reflect.get(DatabaseSync.prototype, "prepare");
+  const prepared = new Proxy(original, {
+    apply: (target, receiver, args: [sql: string]): StatementSync => {
+      const statement: StatementSync = Reflect.apply(target, receiver, args);
+      if (args[0] !== "PRAGMA user_version") return statement;
+      return new Proxy(statement, {
+        get: (stmt, property) => {
+          const value: unknown = Reflect.get(stmt, property);
+          if (property !== "get" || typeof value !== "function") return value;
+          return (...getArgs: readonly unknown[]): unknown => {
+            const version: unknown = Reflect.apply(value, stmt, getArgs);
+            commitFreshSchema(dbPath);
+            return version;
+          };
+        },
+      });
+    },
+  });
+  const spy = vi.spyOn(DatabaseSync.prototype, "prepare").mockImplementation(prepared);
+  return () => {
+    spy.mockRestore();
+  };
+};
+
+const snapshotTest = (): void => {
+  it("uses one snapshot if another connection initializes the schema between reads", () => {
+    const dbPath = databaseWith("PRAGMA journal_mode = WAL");
+    const restore = commitAfterVersionRead(dbPath);
+    try {
+      expect(preflightHistoryDatabase(dbPath)).toBe("fresh");
+    } finally {
+      restore();
+    }
+    expect(preflightHistoryDatabase(dbPath)).toBe("current");
+  });
+};
+
 describe("history preflight", () => {
   busyWriterTest();
+  snapshotTest();
   missingOrEmptyTest();
   currentVersionTest();
   unsupportedVersionTest();

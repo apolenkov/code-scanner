@@ -26,6 +26,23 @@ const INSERT_FINDING_SQL = `INSERT INTO findings (scan_id, finding_id, kind, sev
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (scan_id, finding_id, group_sha256) DO UPDATE SET
        paths_json = excluded.paths_json,
+       severity = CASE
+         WHEN excluded.severity = 'high'
+           OR (excluded.severity = 'medium' AND findings.severity = 'low')
+         THEN excluded.severity ELSE findings.severity END,
+       confidence = CASE
+         WHEN excluded.confidence = 'high'
+           OR (excluded.confidence = 'medium' AND findings.confidence = 'low')
+         THEN excluded.confidence ELSE findings.confidence END,
+       span_json = CASE
+         WHEN findings.span_json IS NULL THEN excluded.span_json
+         WHEN excluded.span_json IS NULL THEN findings.span_json
+         ELSE json_object(
+           'startLine', MIN(json_extract(findings.span_json, '$.startLine'),
+             json_extract(excluded.span_json, '$.startLine')),
+           'endLine', MAX(json_extract(findings.span_json, '$.endLine'),
+             json_extract(excluded.span_json, '$.endLine'))
+         ) END,
        engines_json = (
          SELECT CASE WHEN COUNT(*) = 0 THEN NULL
            ELSE json_group_array(engine) END
@@ -82,7 +99,8 @@ const PATH_FLAGGED_SQL = `SELECT EXISTS (
 // an OSS subset. Unknown/mixed engines require a full OSS recheck.
 // Other streams' rows are untouched. RETURNING gives the affected paths.
 const SUPERSEDE_SQL = `UPDATE findings SET superseded = 1
-  WHERE scan_id = ? AND group_sha256 = ? AND superseded = 0 AND (
+  WHERE scan_id = ? AND group_sha256 = ? AND superseded = 0
+    AND (? IS NULL OR paths_json = ?) AND (
     stream_key = ? OR (stream_key IS NULL AND detector_ids_json = ? AND (
       ? IS NULL OR CASE WHEN json_valid(engines_json) THEN
         json_array_length(engines_json) = 1 AND json_extract(engines_json, '$[0]') = ?
@@ -138,6 +156,16 @@ const prepareFileRows = (db: DatabaseSync) => ({
 });
 
 const prepareRunRows = (db: DatabaseSync) => ({
+  // Older writers could leave the key behind after a failed recheck.
+  // Only the latest run that could have checked this tool can prove it.
+  currentToolKey: db.prepare(
+    `SELECT 1 FROM groups_done g
+     WHERE g.scan_id = ? AND g.resume_key IN (?, ?)
+       AND g.run_id = (
+         SELECT MAX(id) FROM scan_runs
+         WHERE scan_id = g.scan_id AND (kind = 'scan' OR detector_id IN ('oss', ?))
+       )`,
+  ),
   // run_id attributes the key to the run that last completed it —
   // completedKeysForStream filters on the run's fingerprint.
   insertDone: db.prepare(

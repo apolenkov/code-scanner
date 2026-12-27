@@ -1,3 +1,8 @@
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+
+import type { Detector } from "@codescan/core";
+import type { HistoryStore } from "@codescan/history";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { setField } from "../../test-utils/scan/mutable-fixture.js";
@@ -242,3 +247,114 @@ it("leaves history and export resumable after refusing drift", async () => {
   );
   expect(readPortablePayload(historyPath, id).summary.exitReason).toBe("completed");
 });
+
+const binaryFindingScan =
+  (repo: string): Detector["scan"] =>
+  async ({ item, skippedReason }) => {
+    expect(skippedReason).toBe("binary");
+    const bytes = await readFile(join(repo, item.path));
+    return {
+      status: "ok",
+      findings: bytes.includes(0x41)
+        ? [
+            {
+              kind: "credential-secret",
+              excerpt: "synthetic marker",
+              confidence: "high",
+              detectorVersion: "oss@test-v1",
+              engine: "gitleaks",
+            },
+          ]
+        : [],
+    };
+  };
+
+const waitForCompleted = async (store: HistoryStore, id: string, runs: number): Promise<void> => {
+  await vi.waitFor(
+    () => {
+      expect(store.scanRuns(id)).toHaveLength(runs);
+      expect(store.scanRuns(id).at(-1)?.status).toBe("completed");
+      expect(store.getScan(id)?.status).toBe("completed");
+      expect(store.lockState(id)).toBeUndefined();
+    },
+    { timeout: 5000 },
+  );
+};
+
+const assertBinaryFindings = (store: HistoryStore, id: string, paths: readonly string[]): void => {
+  expect.soft(store.getScan(id)?.summary).toMatchObject({
+    counts: { findings: paths.length, flagged: paths.length },
+  });
+  expect
+    .soft(
+      store
+        .consolidatedFindings(id)
+        .flatMap((finding) => finding.paths)
+        .sort(),
+    )
+    .toEqual(paths);
+  expect
+    .soft(
+      store
+        .files(id)
+        .filter((row) => row.verdict === "flagged")
+        .map((row) => row.path)
+        .sort(),
+    )
+    .toEqual(paths);
+};
+
+const CHANGED_BINARY = "a.bin";
+
+const startBinaryRun = async (paths: readonly string[]) => {
+  const { historyPath, repo, store } = await createRepo(paths);
+  await Promise.all(paths.map((path) => writeFile(join(repo, path), Buffer.from([0, 0x41]))));
+  const manager = createUiRunManager({
+    store,
+    historyPath,
+    env: env(),
+    preflightDeps,
+    buildDetectors: () => ({
+      detectors: [
+        { id: "oss", version: "oss@test-v1", scansSkipped: true, scan: binaryFindingScan(repo) },
+      ],
+      close: () => Promise.resolve(),
+    }),
+  });
+  const { id } = await manager.start({
+    targetDir: repo,
+    streams: ["oss"],
+    ossTools: ["gitleaks"],
+  });
+  await waitForCompleted(store, id, 1);
+  return { repo, store, manager, id };
+};
+
+it.each([{ paths: [CHANGED_BINARY] }, { paths: [CHANGED_BINARY, "b.bin"] }])(
+  "reconciles a changed binary on resume with the independent run summary ($paths)",
+  async ({ paths }) => {
+    const { repo, store, manager, id } = await startBinaryRun(paths);
+    assertBinaryFindings(store, id, paths);
+    await writeFile(join(repo, CHANGED_BINARY), Buffer.from([0, 0x42]));
+    await manager.start({
+      targetDir: repo,
+      streams: ["oss"],
+      resumeFrom: id,
+      acknowledgeDrift: true,
+    });
+    await waitForCompleted(store, id, 2);
+    const remaining = paths.filter((path) => path !== CHANGED_BINARY);
+    assertBinaryFindings(store, id, remaining);
+    expect(
+      store
+        .findings(id)
+        .flatMap((finding) => finding.paths)
+        .sort(),
+    ).toEqual(paths);
+    const exported = await manager.exportReport(id);
+    const report: unknown = JSON.parse(
+      await readFile(join(exported.outDir, "findings.json"), "utf8"),
+    );
+    expect.soft(report).toMatchObject({ findings: remaining.map((path) => ({ paths: [path] })) });
+  },
+);

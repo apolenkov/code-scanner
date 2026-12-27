@@ -239,7 +239,7 @@ classifier must not look like a normal full run.
   `--pi-batch`
 - WHEN detectors are built
 - THEN the `pi` detector declares `batching` and version
-  `pi@0.8.0:<modelId>+batch`; the explicit flag does not change behavior.
+  `pi@0.9.0:<modelId>+batch`; the explicit flag does not change behavior.
 
 ### Requirement: Port range
 

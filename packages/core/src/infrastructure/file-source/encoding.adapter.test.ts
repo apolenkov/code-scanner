@@ -67,3 +67,25 @@ describe("decodeFile UTF-16 payloads", () => {
     expect(result.ok ? result.text : result.reason).toBe("encoding");
   });
 });
+
+describe("decodeFile control-character sampling", () => {
+  it("keeps long UTF-8 logs with sparse ANSI control characters", () => {
+    const text = `\x1B[32mINFO\x1B[0m start\n${"line\n".repeat(1000)}`;
+    expect(decodeFile(utf8(text))).toEqual({ ok: true, text });
+  });
+
+  it("rejects dense controls later within the sniff window", () => {
+    const text = `plain text\n${"\x04A".repeat(1000)}${"line\n".repeat(1000)}`;
+    expect(decodeFile(utf8(text))).toEqual({ ok: false, reason: "encoding" });
+  });
+
+  it("decodes a code point split by the sniff boundary", () => {
+    const text = `${"a".repeat(BINARY_SNIFF_BYTES - 1)}é`;
+    expect(decodeFile(utf8(text))).toEqual({ ok: true, text });
+  });
+
+  it("does not sample control characters after the first 8 KiB", () => {
+    const text = "é".repeat(BINARY_SNIFF_BYTES / 2) + "\x04A".repeat(2000);
+    expect(decodeFile(utf8(text))).toEqual({ ok: true, text });
+  });
+});

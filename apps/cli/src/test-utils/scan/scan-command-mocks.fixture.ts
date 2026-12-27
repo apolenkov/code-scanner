@@ -1,3 +1,4 @@
+import type { RawFindingInput } from "@codescan/core";
 import type * as codescanDetectors from "@codescan/detectors";
 import type * as codescanHistory from "@codescan/history";
 import type { HistoryStore } from "@codescan/history";
@@ -31,6 +32,10 @@ export const detectorControls = {
   emergencyCleanups: createMutableArray<string>(),
 };
 
+export const detectorFindings: { value: readonly RawFindingInput[] | undefined } = {
+  value: undefined,
+};
+
 export const reportPathRace = {
   ancestor: undefined as string | undefined,
   target: undefined as string | undefined,
@@ -40,13 +45,7 @@ type OssScanResult =
   | { status: "error"; code: string }
   | {
       status: "ok";
-      findings: {
-        kind: "person-name";
-        excerpt: string;
-        span: { startLine: number; endLine: number };
-        confidence: "high";
-        detectorVersion: string;
-      }[];
+      findings: readonly RawFindingInput[];
     };
 
 const storeWriteHooks = (
@@ -124,7 +123,7 @@ const scanOssItem = (item: { readonly path: string }): Promise<OssScanResult> =>
     status: "ok" as const,
     findings:
       item.path === "src/a.ts"
-        ? [
+        ? (detectorFindings.value ?? [
             {
               kind: "person-name" as const,
               excerpt: "{{PERSON:1}}",
@@ -132,7 +131,7 @@ const scanOssItem = (item: { readonly path: string }): Promise<OssScanResult> =>
               confidence: "high" as const,
               detectorVersion: "oss@fixture",
             },
-          ]
+          ])
         : [],
   });
 };

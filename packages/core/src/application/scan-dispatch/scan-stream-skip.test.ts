@@ -157,7 +157,7 @@ const inFlightAbortTest = async (): Promise<void> => {
   const ossGate = Promise.withResolvers<undefined>();
   const oss = gatedOss(ossCalls, ossGate);
   const piCalls = createCollector<string>();
-  const { deps } = depsFor(["a.ts"], [oss, okDetector("pi", piCalls)]);
+  const { deps, events } = depsFor(["a.ts"], [oss, okDetector("pi", piCalls)]);
   const streamCtl = new AbortController();
   const outcomePromise = runScan(BASE_CONFIG, {
     ...deps,
@@ -175,6 +175,7 @@ const inFlightAbortTest = async (): Promise<void> => {
   expect(outcome.status).toBe("completed");
   expect(outcome.coverage.oss).toEqual({ checked: 0, skipped: 1, errors: 0 });
   expect(outcome.coverage.pi.checked).toBe(1);
+  expect(events.items()[0]?.interrupted).toBe(true);
 };
 
 describe("stream skip (part 2)", () => {

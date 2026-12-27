@@ -36,7 +36,8 @@ What was measured:
   tokens.
 - `thinking off` on the Pi path: ×2.1 on time (28.1 vs 13.1 s) and 3.8× fewer
   output tokens. No transport replacement is needed for that.
-- Concurrency 4 is already the product default (`DEFAULT_PI_CONCURRENCY`).
+- Concurrency 4 was the product default at the time of this measurement;
+  the current `DEFAULT_PI_CONCURRENCY` is 8.
 - The Kev gate: 33 s over 100 files, dearer than the review itself; the
   two-model cascade was never built: the skill returns no confidence.
 

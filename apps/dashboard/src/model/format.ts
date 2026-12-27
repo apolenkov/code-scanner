@@ -28,7 +28,6 @@ const SHORT_COMMIT_LENGTH = 7;
 
 const MINUTE_MS = 60_000;
 const MINUTES_PER_HOUR = 60;
-const HOUR_MS = MINUTES_PER_HOUR * MINUTE_MS;
 
 export const formatClock = (at: number): string => CLOCK.format(new Date(at));
 
@@ -56,11 +55,12 @@ export const formatEta = (remainingMs: number): string => {
   if (!Number.isFinite(remainingMs) || remainingMs < MINUTE_MS) {
     return "ETA < 1 min";
   }
-  if (remainingMs < HOUR_MS) {
-    return `ETA ~${String(Math.round(remainingMs / MINUTE_MS))} min`;
+  const roundedMinutes = Math.round(remainingMs / MINUTE_MS);
+  if (roundedMinutes < MINUTES_PER_HOUR) {
+    return `ETA ~${String(roundedMinutes)} min`;
   }
-  const hours = Math.floor(remainingMs / HOUR_MS);
-  const minutes = Math.round((remainingMs - hours * HOUR_MS) / MINUTE_MS);
+  const hours = Math.floor(roundedMinutes / MINUTES_PER_HOUR);
+  const minutes = roundedMinutes % MINUTES_PER_HOUR;
   return minutes === 0
     ? `ETA ~${String(hours)} h`
     : `ETA ~${String(hours)} h ${String(minutes)} min`;

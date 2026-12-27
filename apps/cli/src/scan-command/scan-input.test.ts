@@ -127,6 +127,31 @@ describe("resolveInput explicit config trust", () => {
   });
 });
 
+it("resolves trusted config paths beside the config while flags stay launch-relative", async () => {
+  const root = await makeTempRoot();
+  const configPath = join(root, "operator.json");
+  await writeFile(join(root, "domains.txt"), "synthetic.invalid\n");
+  await writeFile(join(root, "names.txt"), "Synthetic Person\n");
+  await writeFile(
+    configPath,
+    JSON.stringify({ domainsFile: "domains.txt", namesFile: "names.txt", out: "report" }),
+  );
+  const input = await resolveInput(scanArgs(root, configPath), ioOf());
+  expect(typeof input).not.toBe("number");
+  if (typeof input === "number") return;
+  expect(input.config.domainsFile).toBe(join(root, "domains.txt"));
+  expect(input.config.namesFile).toBe(join(root, "names.txt"));
+  expect(input.config.out).toBe(join(root, "report"));
+  expect(input.internalDomains).toContain("synthetic.invalid");
+  expect(input.roster).toEqual(["Synthetic Person"]);
+  const flagged = await resolveInput(
+    { ...scanArgs(root, configPath), flags: { out: "flag-report" } },
+    ioOf(),
+  );
+  expect(typeof flagged).not.toBe("number");
+  if (typeof flagged !== "number") expect(flagged.config.out).toBe("flag-report");
+});
+
 describe("resolveInput mask-edge precedence", () => {
   it("lets the --mask-edge flag beat a trusted config file", async () => {
     const root = await makeTempRoot();
@@ -343,10 +368,16 @@ const setupExplicitConfig = async (
   await mkdir(target, { recursive: true });
   await mkdir(operator, { recursive: true });
   const configPath = join(operator, "code-scanner.config.json");
+  const domainsFile = join(operator, "domains.txt");
+  const namesFile = join(operator, "names.txt");
+  await writeFile(domainsFile, "synthetic.invalid\n");
+  await writeFile(namesFile, "Synthetic Person\n");
   await writeFile(
     configPath,
     JSON.stringify({
       ...hostileConfig(root),
+      domainsFile,
+      namesFile,
       laya: undefined,
       piMode: undefined,
       piTriageThreshold: undefined,

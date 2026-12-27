@@ -5,6 +5,7 @@
 import type { DetectorId } from "../../domain/finding/finding-kind.js";
 import { canReusePiResult } from "../pi/pi-result-reuse.js";
 import type { Detector } from "../ports/detector.port.js";
+import { isStreamAborted } from "../scan-control/scan-stream-control.js";
 import { scanGroup } from "../scan-group/scan-pipeline.js";
 import { newResumeKeys } from "../scan-progress/scan-resume-keys.js";
 import type { StreamOutcome } from "../scan-result/scan-aggregation.js";
@@ -23,6 +24,22 @@ const hasFreshOutcome = (
   resumeKeys.length > 0 ||
   (scan.perStream.get("pi") === "checked" && !piReusable) ||
   [...scan.perStream.values()].some((status) => status !== "checked");
+
+const hasInterruptedSkip = (scan: GroupScan, scope: RetryScope): boolean => {
+  const interrupted = (id: DetectorId): boolean =>
+    isStreamAborted(scope.runDeps, id) || scope.stop.check() !== undefined;
+  // Two-phase Pi can report a technical skip outside the stream ledger.
+  return (
+    (scan.piStatus === "technical-skip" && interrupted("pi")) ||
+    [...scan.perStream].some(([id, status]) => status === "skipped" && interrupted(id))
+  );
+};
+
+// Mark pending Pi only in history, after filtering out fully resumed groups.
+const historyScan = (scan: GroupScan, pi: Detector | undefined): GroupScan => {
+  if (pi === undefined || scan.piStatus !== undefined || scan.perStream.has("pi")) return scan;
+  return { ...scan, perStream: new Map(scan.perStream).set("pi", "skipped") };
+};
 
 /** Emit onGroupCompleted only when the group produced a fresh outcome:
  * new checked keys, or any stream that ended skipped/error — its
@@ -46,14 +63,13 @@ export const emitIfFresh = (group: DedupeGroup, scan: GroupScan, scope: RetrySco
     ),
   });
   if (!hasFreshOutcome(scan, piReusable, resumeKeys)) return;
-  // Mark pending Pi only in history, after filtering out fully resumed groups.
-  const pending = pi !== undefined && scan.piStatus === undefined && !scan.perStream.has("pi");
+  const result = historyScan(scan, pi);
   scope.callSink(() =>
     scope.deps.onGroupCompleted?.({
-      ...(scope.runDeps.signal?.aborted === true ? { interrupted: true } : {}),
+      ...(hasInterruptedSkip(result, scope) ? { interrupted: true } : {}),
       sha256: group.canonical.sha256,
       paths: group.paths,
-      scan: pending ? { ...scan, perStream: new Map(scan.perStream).set("pi", "skipped") } : scan,
+      scan: result,
       resumeKeys,
     }),
   );

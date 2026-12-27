@@ -139,7 +139,8 @@ manager MUST keep serving full progress from memory without degradation.
 The dashboard MUST estimate the time remaining (ETA) from a window of the latest progress
 samples (~60 s) and MUST NOT show ETA at zero speed, with too few samples, at `done >= total`, or
 when any chosen stream has stalled (`stalled`) or failed (`failed`, `done with errors`): an
-average-rate estimate lies while one tool is silent.
+average-rate estimate lies while one tool is silent. Round remaining minutes before splitting into
+hours and minutes; a displayed hour MUST NOT contain 60 minutes.
 
 #### Scenario: ETA hidden at zero speed and too few samples
 

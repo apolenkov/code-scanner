@@ -3,7 +3,7 @@
 // recheck of the same content.
 
 import type { Finding, GroupCompleted } from "@codescan/core";
-import { isFindingRuleId, parseContentResumeKey } from "@codescan/core";
+import { isFindingRuleId, parseContentResumeKey, resumeKey } from "@codescan/core";
 
 import type { FileWriteStatements } from "./file-write-statements.js";
 
@@ -18,17 +18,34 @@ const OSS_SUBSET_ENGINES: Readonly<Record<string, string>> = {
 const ruleIdsJsonFor = (ruleId: string | undefined): string | null =>
   ruleId !== undefined && isFindingRuleId(ruleId) ? JSON.stringify([ruleId]) : null;
 
-/** Streams this emission brought to clean-or-flagged completion on this
- * content version — the head-matched `<sha>|<streamKey>` resume keys. */
-const checkedStreamKeys = (group: GroupCompleted): readonly string[] =>
-  group.resumeKeys
+/** A skipped path has no content hash. Its stored rows may be superseded only for this path. */
+const pathScope = (group: GroupCompleted): string | null =>
+  group.sha256 === "" &&
+  group.scan.group.skippedReason !== undefined &&
+  group.paths.length === 1 &&
+  group.paths[0] === group.scan.group.canonical.path
+    ? JSON.stringify(group.paths)
+    : null;
+
+/** Keys for streams this emission actually completed, scoped to content or a single skipped path. */
+const checkedStreamKeys = (group: GroupCompleted, scope: string | null): readonly string[] => {
+  if (scope !== null) {
+    const prefix = resumeKey(group.scan.group, "");
+    return group.resumeKeys.flatMap((key) => {
+      const stream = key.startsWith(prefix) ? key.slice(prefix.length) : "";
+      return stream.length > 0 && !stream.includes("|") ? [stream] : [];
+    });
+  }
+  return group.resumeKeys
     .map(parseContentResumeKey)
     .flatMap((parts) => (parts?.sha256 === group.sha256 ? [parts.streamKey] : []));
+};
 
 interface SupersedeInput {
   readonly scanId: string;
   readonly group: GroupCompleted;
   readonly streamKey: string;
+  readonly scope: string | null;
 }
 
 const supersedeForStream = (
@@ -38,7 +55,16 @@ const supersedeForStream = (
   const base = input.streamKey.split(":")[0] ?? input.streamKey;
   const engine = OSS_SUBSET_ENGINES[input.streamKey] ?? null;
   return ctx.stmts.supersedeFindings
-    .all(input.scanId, input.group.sha256, input.streamKey, JSON.stringify([base]), engine, engine)
+    .all(
+      input.scanId,
+      input.group.sha256,
+      input.scope,
+      input.scope,
+      input.streamKey,
+      JSON.stringify([base]),
+      engine,
+      engine,
+    )
     .flatMap((row) => JSON.parse(String(row.paths_json)) as string[]);
 };
 
@@ -49,12 +75,14 @@ export const supersedeCheckedStreams = (
   ctx: { readonly stmts: FileWriteStatements },
   scanId: string,
   group: GroupCompleted,
-): ReadonlySet<string> =>
-  new Set(
-    checkedStreamKeys(group).flatMap((streamKey) =>
-      supersedeForStream(ctx, { scanId, group, streamKey }),
+): ReadonlySet<string> => {
+  const scope = pathScope(group);
+  return new Set(
+    checkedStreamKeys(group, scope).flatMap((streamKey) =>
+      supersedeForStream(ctx, { scanId, group, streamKey, scope }),
     ),
   );
+};
 
 const runStreamKey = (
   ctx: { readonly stmts: FileWriteStatements },
