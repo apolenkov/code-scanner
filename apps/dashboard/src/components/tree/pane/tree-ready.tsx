@@ -14,6 +14,7 @@ interface LoadedPaneProps {
   readonly state: TreeState;
   readonly root: ReturnType<typeof buildFileTree>;
   readonly query: string;
+  readonly folder: string | undefined;
   readonly rawQuery: string;
   readonly onQueryChange: (query: string) => void;
   readonly filter: TreeFilter;
@@ -70,6 +71,7 @@ interface ReadyPaneProps {
   }[];
   readonly scanning: boolean;
   readonly query: string;
+  readonly folder: string | undefined;
   readonly onQueryChange: (query: string) => void;
   readonly selected: string | null;
   readonly onSelect: (path: string) => void;
@@ -99,6 +101,7 @@ export const ReadyPane = (props: ReadyPaneProps): React.JSX.Element => {
       state={props.state}
       root={props.root}
       query={deferredQuery}
+      folder={props.folder}
       rawQuery={props.query}
       onQueryChange={props.onQueryChange}
       selected={props.selected}

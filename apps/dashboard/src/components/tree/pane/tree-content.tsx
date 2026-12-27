@@ -13,6 +13,7 @@ interface TreeContentProps {
   readonly state: TreeState;
   readonly root: ReturnType<typeof buildFileTree>;
   readonly query: string;
+  readonly folder?: string | undefined;
   readonly filter: TreeFilter;
   readonly failedTool?: FailedTool | null | undefined;
   readonly ossTools?: readonly string[] | undefined;
@@ -33,16 +34,20 @@ const EmptyTreeContent = () => (
 
 const EmptyFilter = () => <p className="py-8 text-sm text-ink-2">No files match this filter.</p>;
 
-export const TreeContent = (props: TreeContentProps): React.JSX.Element => {
-  const rows = useVisibleRows({
+const useContentRows = (props: TreeContentProps) =>
+  useVisibleRows({
     root: props.root,
     open: props.state.open,
     filter: props.filter,
     query: props.query,
+    ...(props.folder === undefined ? {} : { folder: props.folder }),
     shown: props.state.shown,
     ...(props.failedTool === undefined ? {} : { failedTool: props.failedTool }),
     ...(props.ossTools === undefined ? {} : { ossTools: props.ossTools }),
   });
+
+export const TreeContent = (props: TreeContentProps): React.JSX.Element => {
+  const rows = useContentRows(props);
   if (props.empty) {
     return <EmptyTreeContent />;
   }

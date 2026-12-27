@@ -1,7 +1,7 @@
 // Pure viewer report model: filters, groupings and report loading.
 import type { FindingSortBy } from "../findings/finding/finding-sort.js";
 import { compareFindings, compareText, sortFindings } from "../findings/finding/finding-sort.js";
-import { displayPath } from "./display-path.js";
+import { displayPath, pathPrefixes } from "./display-path.js";
 import type { ReportData, ViewerFile, ViewerFinding } from "./report-data.js";
 
 export type { FindingSortBy } from "../findings/finding/finding-sort.js";
@@ -40,9 +40,8 @@ export const loadReport = (): ReportData =>
 
 /** Top-level directory of a path ("src/a.ts" → "src"; "a.ts" → "."). */
 export const directoryOf = (key: string): string => {
-  const path = displayPath(key);
-  const slash = path.indexOf("/");
-  return slash === -1 ? "." : path.slice(0, slash);
+  const prefixes = pathPrefixes(key);
+  return prefixes.length > 1 ? (prefixes[0] ?? ".") : ".";
 };
 
 export interface FileFilter {

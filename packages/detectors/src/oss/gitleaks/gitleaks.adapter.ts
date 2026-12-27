@@ -46,6 +46,7 @@ export type OssGitleaksErrorCode =
 interface GitleaksRunOptions {
   readonly repoRoot: string;
   readonly configToml: string;
+  readonly markers?: readonly string[];
   /** Git-tracked paths (repo-relative POSIX) to stage and accept findings for. */
   readonly trackedPaths: ReadonlySet<string>;
   /** Read-phase size cap: tracked files at or under it are staged as
@@ -107,9 +108,8 @@ const writeCorpToml = (
  * under the process umask ~0644), then read+parse. Any failure is the
  * report-parse code — distinct from staging and from the exit code. */
 const readReport = (
-  reportPath: string,
-  scanRoot: string,
-  stagedNames: ReadonlyMap<string, string>,
+  { reportPath, scanRoot, stagedNames }: Extract<PreparedScan, { ok: true }>,
+  markers?: readonly string[],
 ): GitleaksRunResult => {
   try {
     chmodSync(reportPath, TEMP_FILE_MODE);
@@ -118,6 +118,7 @@ const readReport = (
       scanRoot,
       stagedPaths: new Set(stagedNames.keys()),
       trackedOf: stagedNames,
+      ...(markers === undefined ? {} : { markers }),
     });
     return { ok: true, byFile: parsed.byFile, ...ambiguityNote(parsed.ambiguous.length) };
   } catch {
@@ -188,7 +189,7 @@ const scanInDir = async (
   if (!run.ok) {
     return { ok: false, code: run.code };
   }
-  const report = readReport(prepared.reportPath, prepared.scanRoot, prepared.stagedNames);
+  const report = readReport(prepared, options.markers);
   return report.ok ? { ...report, ...runExtras({ report, run, prepared, stagedPaths }) } : report;
 };
 

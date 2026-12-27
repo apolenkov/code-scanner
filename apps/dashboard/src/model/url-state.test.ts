@@ -133,3 +133,9 @@ describe("serializeUrlState", () => {
 
   it("omits default and empty values", testCase11);
 });
+
+it("round-trips an explicit byte folder and its readable query separately", () => {
+  const state = { ...DEFAULT_URL_STATE, tq: "caf\\xE9", treeFolder: ".git/[bytes:636166e9]" };
+  expect(parseUrlState(serializeUrlState(state))).toEqual(state);
+  expect(parseUrlState("?tq=src").treeFolder).toBeUndefined();
+});

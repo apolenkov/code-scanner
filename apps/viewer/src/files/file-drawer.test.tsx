@@ -43,7 +43,7 @@ const OUTCOMES = [
   },
   {
     outcome: { verdict: "error", code: "oss-fio-worker" },
-    label: "FIO hung on this file — fio hit the 30 s limit. Skip this file.",
+    label: "FIO failed on this file — the name-check worker failed. Retry the scan.",
   },
   {
     outcome: { verdict: "error", code: "oss-gitleaks-exit" },

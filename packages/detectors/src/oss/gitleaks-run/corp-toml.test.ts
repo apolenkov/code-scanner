@@ -207,7 +207,17 @@ const probe = async (
   domains: readonly string[],
   markers: readonly string[],
   text: string,
-): Promise<readonly { RuleID?: string; Match?: string; Secret?: string }[]> => {
+): Promise<
+  readonly {
+    RuleID?: string;
+    Match?: string;
+    Secret?: string;
+    StartLine?: number;
+    EndLine?: number;
+    StartColumn?: number;
+    EndColumn?: number;
+  }[]
+> => {
   const dir = mkdtempSync(join(tmpdir(), "corp-toml-it-"));
   writeFileSync(join(dir, "corp.toml"), buildGitleaksConfig(domains, markers));
   mkdirSync(join(dir, "scan"));
@@ -388,5 +398,18 @@ it("keeps decorated and adjacent marks in the installed scanner", async () => {
     "Коммерческая тайна",
     "Конфиденциального характера",
     "Конфиденциальной информации",
+  ]);
+}, 90_000);
+
+it("captures the real coordinates of an adjacent multiline run", async () => {
+  const hits = await probe([], ["alpha", "!beta"], "xx alpha\n!beta!beta\n");
+  expect(hits.filter((hit) => hit.RuleID === "corp-confidentiality-marker")).toEqual([
+    expect.objectContaining({
+      Secret: "alpha\n!beta!beta",
+      StartLine: 1,
+      EndLine: 2,
+      StartColumn: 4,
+      EndColumn: 11,
+    }),
   ]);
 }, 90_000);

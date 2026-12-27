@@ -86,6 +86,14 @@ applies the allowlist by name.
   The defaults include `trade secrets`, `конфиденциального характера` and
   `конфиденциальной информации`. The noun `конфиденциальность` and its cases do not count.
 
+#### Scenario: Adjacent custom confidentiality marks
+
+- GIVEN configured marks beginning with punctuation or sharing a separator, including repeated marks
+- WHEN Gitleaks checks the text
+- THEN every complete mark MUST be reported once with its own line span; the same Unicode
+  ending boundary applies, so neither a letter nor a combining mark can complete the boundary.
+  Prefer the longer valid mark at a shared start.
+
 #### Scenario: Corp-TOML rules come from the run config
 
 - GIVEN internal domains (`--domains-file`) over the seed (northwind.example,

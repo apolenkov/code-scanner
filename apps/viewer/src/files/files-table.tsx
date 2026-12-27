@@ -73,7 +73,7 @@ const FileRow = ({
   >
     <FilePathCell file={file} selectedPath={selectedPath} />
     <td className="px-4 py-1.5 font-mono text-xs text-zinc-300 max-sm:hidden">
-      {directoryOf(file.path)}
+      {displayPath(directoryOf(file.path))}
     </td>
     <td className="px-4 py-1.5 max-sm:order-2 max-sm:p-0">
       <FileStatus file={file} />

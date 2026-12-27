@@ -19,6 +19,8 @@ export interface UrlState {
   readonly verdict: string | null;
   readonly q: string | null;
   readonly tq: string | null;
+  /** Exact raw folder scope for the inspector action, not typed search. */
+  readonly treeFolder?: string | null;
   readonly file: string | null;
   readonly repo: string | null;
   readonly path: string | null;
@@ -72,6 +74,7 @@ export const parseUrlState = (search: string): UrlState => {
   const sortParam = params.get("sort");
   const deadlineParam = textParam(params, "deadline");
   const streamsParam = params.get("streams");
+  const treeFolder = textParam(params, "treeFolder");
   return {
     view: parseView(params),
     scan: textParam(params, "scan"),
@@ -83,6 +86,7 @@ export const parseUrlState = (search: string): UrlState => {
     verdict: textParam(params, "verdict"),
     q: textParam(params, "q"),
     tq: textParam(params, "tq"),
+    ...(treeFolder === null ? {} : { treeFolder }),
     file: textParam(params, "file"),
     repo: textParam(params, "repo"),
     path: textParam(params, "path"),
@@ -97,6 +101,11 @@ const setParam = (params: URLSearchParams, key: string, value: string | null): v
   if (value !== null && value !== "") {
     params.set(key, value);
   }
+};
+
+const setTreeParams = (params: URLSearchParams, state: UrlState): void => {
+  setParam(params, "tq", state.tq);
+  setParam(params, "treeFolder", state.treeFolder ?? null);
 };
 
 export const serializeUrlState = (state: UrlState): string => {
@@ -116,7 +125,7 @@ export const serializeUrlState = (state: UrlState): string => {
   setParam(params, "severity", state.severity);
   setParam(params, "verdict", state.verdict);
   setParam(params, "q", state.q);
-  setParam(params, "tq", state.tq);
+  setTreeParams(params, state);
   setParam(params, "file", state.file);
   setParam(params, "repo", state.repo);
   setParam(params, "path", state.path);

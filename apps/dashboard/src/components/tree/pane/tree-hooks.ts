@@ -39,6 +39,7 @@ interface VisibleRowsInput {
   readonly open: TreeState["open"];
   readonly filter: TreeFilter;
   readonly query: string;
+  readonly folder?: string;
   readonly shown: TreeState["shown"];
   readonly failedTool?: FailedTool | null;
   readonly ossTools?: readonly string[];
@@ -50,6 +51,7 @@ export const useVisibleRows = ({
   open,
   filter,
   query,
+  folder,
   shown,
   failedTool,
   ossTools,
@@ -62,10 +64,11 @@ export const useVisibleRows = ({
         filter,
         query,
         shown,
+        ...(folder === undefined ? {} : { folder }),
         ...(failedTool === undefined ? {} : { failedTool }),
         ...(ossTools === undefined ? {} : { ossTools }),
       }),
-    [root, open, filter, query, shown, failedTool, ossTools],
+    [root, open, filter, query, folder, shown, failedTool, ossTools],
   );
   return useDeferredValue(rows);
 };

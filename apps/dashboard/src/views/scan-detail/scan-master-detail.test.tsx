@@ -1,9 +1,13 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import type { DashboardApi } from "../../api/contract/dashboard-api.js";
 import { ApiError } from "../../api/http-api/http-api.js";
+import { useUrlState } from "../../hooks/common/use-url-state.js";
 import type { ScanDetail } from "../../hooks/scan-detail/use-scan-detail.js";
+import type { TreeFilter } from "../../model/files/tree/tree-visible.js";
+import { parseUrlState, serializeUrlState } from "../../model/url-state.js";
 import { makeApiFile, makeDefaultUrlState, makeScanDetail } from "../../test-utils/fixtures.js";
 import { MasterDetail } from "./scan-master-detail.js";
 
@@ -75,13 +79,13 @@ const finding = {
   detectorVersion: "pi@1",
 } as const;
 
-const detailOf = (findings: readonly unknown[]) =>
+const detailOf = (findings: readonly unknown[], fileRows = [makeApiFile({ path: "src/a.ts" })]) =>
   ({
     catalogResource: {
       loading: false,
       error: undefined,
       data: {
-        fileRows: [makeApiFile({ path: "src/a.ts" })],
+        fileRows,
         findings: [...findings],
       },
       reload: vi.fn(),
@@ -105,4 +109,89 @@ describe("MasterDetail context wiring", () => {
   it("reports an unknown commit instead of the worktree head", testCase1);
 
   it("hides context until health confirms it", testCase2);
+});
+
+const byteFolder = ".git/[bytes:636166e9]";
+const byteFile = ".git/[bytes:636166e92f612e7473]";
+const literalFile = "caf\\xE9/b.ts";
+
+const FolderActionHarness = () => {
+  const { state, setUrl } = useUrlState();
+  const [filter, changeFilter] = useState<TreeFilter>("all");
+  const detail = detailOf(
+    [],
+    [byteFile, literalFile].map((path) =>
+      makeApiFile({ path, verdict: "error", errorCode: "file-path-encoding" }),
+    ),
+  );
+  return (
+    <MasterDetail
+      api={apiOf(Promise.resolve({ ok: true }), () => Promise.reject(new Error("unused")))}
+      scan={makeScanDetail({ id: "byte-folder" })}
+      detail={detail}
+      url={state}
+      setUrl={setUrl}
+      treeFilter={filter}
+      onTreeFilterChange={changeFilter}
+      onCopied={vi.fn()}
+    />
+  );
+};
+
+const expectTreeFile = (visible: string, hidden: string): Promise<void> =>
+  waitFor(() => {
+    const tree = within(screen.getByRole("tree"));
+    expect(tree.getByText(visible)).toBeDefined();
+    expect(tree.queryByText(hidden)).toBeNull();
+  });
+
+const openFolderScope = () => {
+  fireEvent.click(screen.getByRole("button", { name: "Expand problems here" }));
+  const scoped = window.location.search;
+  expect(parseUrlState(scoped)).toMatchObject({ tq: "caf\\xE9", treeFolder: byteFolder });
+  const search = screen.getByRole<HTMLInputElement>("searchbox", { name: "Filter files" });
+  expect(search.value).toBe("caf\\xE9");
+  return { scoped, search };
+};
+
+const setupFolderAction = (): void => {
+  const original = window.location.href;
+  onTestFinished(() => {
+    window.history.replaceState({}, "", original);
+  });
+  const initial = serializeUrlState({ ...makeDefaultUrlState(), file: byteFolder });
+  window.history.replaceState({}, "", initial);
+  render(<FolderActionHarness />);
+};
+
+it("scopes the folder action by raw URL key and clears it on search edit or clear", async () => {
+  setupFolderAction();
+  const { search } = openFolderScope();
+  await expectTreeFile("a.ts", "b.ts");
+  fireEvent.change(search, { target: { value: "b.ts" } });
+  expect(parseUrlState(window.location.search).treeFolder).toBeUndefined();
+  await expectTreeFile("b.ts", "a.ts");
+  openFolderScope();
+  fireEvent.change(search, { target: { value: "" } });
+  expect(parseUrlState(window.location.search).treeFolder).toBeUndefined();
+  await waitFor(() => {
+    const tree = within(screen.getByRole("tree"));
+    expect(tree.getByText("a.ts")).toBeDefined();
+    expect(tree.getByText("b.ts")).toBeDefined();
+  });
+});
+
+it("restores exact folder scope through browser back and forward", async () => {
+  setupFolderAction();
+  const { scoped, search } = openFolderScope();
+  await expectTreeFile("a.ts", "b.ts");
+  window.history.pushState({}, "", scoped);
+  fireEvent.change(search, { target: { value: "b.ts" } });
+  await expectTreeFile("b.ts", "a.ts");
+  window.history.back();
+  await expectTreeFile("a.ts", "b.ts");
+  expect(parseUrlState(window.location.search).treeFolder).toBe(byteFolder);
+  window.history.forward();
+  await expectTreeFile("b.ts", "a.ts");
+  expect(parseUrlState(window.location.search).treeFolder).toBeUndefined();
 });

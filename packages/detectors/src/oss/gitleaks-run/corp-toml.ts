@@ -20,8 +20,8 @@ const escapeRegex = (literal: string): string =>
   literal.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
 /** Spaces in marker phrases become \s+ (markers with any indentation). */
-const escapePhrase = (literal: string): string =>
-  escapeRegex(literal).replaceAll(/ +/g, String.raw`\s+`);
+const escapePhrase = (literal: string, whitespace = String.raw`\s+`): string =>
+  escapeRegex(literal).replaceAll(/ +/g, whitespace);
 
 const DOMAIN_RULE_ID = "corp-internal-domain";
 const MARKER_RULE_ID = "corp-confidentiality-marker";
@@ -57,8 +57,34 @@ const domainRegex = (domains: readonly string[]): string => {
   return String.raw`(?im)(?:\b|^|[^\p{L}\p{M}\p{N}_])(${host})(?:\b|$|[^\p{L}\p{M}\p{N}_])`;
 };
 
-const markerRegex = (markers: readonly string[]): string =>
-  String.raw`(?im)(${markers.map(escapePhrase).join("|")})(?:$|[^\p{L}\p{M}])`;
+const markerAlternation = (markers: readonly string[], whitespace?: string): string =>
+  markers
+    .toSorted((left, right) => right.length - left.length)
+    .map((marker) => escapePhrase(marker, whitespace))
+    .join("|");
+
+const punctuationMarkers = (markers: readonly string[]): readonly string[] =>
+  markers.filter((marker) => /^[^\p{L}\p{M}]/u.test(marker));
+
+const markerRegex = (markers: readonly string[]): string => {
+  const all = markerAlternation(markers);
+  const punctuation = punctuationMarkers(markers);
+  if (punctuation.length === 0) return String.raw`(?im)(${all})(?:$|[^\p{L}\p{M}])`;
+  // RE2 has no lookahead. Capture a whole run of adjacent markers when
+  // the next marker itself begins with the current one's delimiter.
+  // The report splits the validated run without consuming delimiters.
+  const adjacent = String.raw`(?:${markerAlternation(punctuation)}|[^\p{L}\p{M}](?:${all}))*`;
+  return String.raw`(?im)((?:${all})${adjacent})(?:$|[^\p{L}\p{M}])`;
+};
+
+/** Same literal alternatives as RE2, with a non-consuming boundary.
+ * Go's \s spans only these ASCII whitespace characters. */
+export const adjacentMarkerMatcher = (markers: readonly string[]): RegExp | undefined => {
+  const nonempty = safeValues(markers);
+  if (punctuationMarkers(nonempty).length === 0) return undefined;
+  const all = markerAlternation(nonempty, String.raw`[\t\n\f\r ]+`);
+  return new RegExp(String.raw`(?:${all})(?=$|[^\p{L}\p{M}])`, "gimu");
+};
 
 /** Only empty/whitespace values are dropped — they degenerate the
  * alternation to "match everywhere". Everything else survives through

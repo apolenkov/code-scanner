@@ -9,11 +9,12 @@ import { relative, resolve, sep } from "node:path";
 import type { FindingKind, FindingRuleId, ScanDiagnostic } from "@codescan/core";
 import { isFindingRuleId } from "@codescan/core";
 
-import { GITLEAKS_RULE_KIND } from "../gitleaks-run/corp-toml.js";
+import { adjacentMarkerMatcher, GITLEAKS_RULE_KIND } from "../gitleaks-run/corp-toml.js";
 import { isPathWithinRoot, TREE_DIR } from "../gitleaks-stage/gitleaks-stage.adapter.js";
 import { TEXT_DIR } from "../gitleaks-stage/gitleaks-stage-names.js";
 import type { StagedPathResolver } from "./gitleaks-report-paths.js";
 import { stagedPathResolver } from "./gitleaks-report-paths.js";
+import { splitMarkerEntry } from "./marker-entries.js";
 
 /** Raw gitleaks JSON entry (before normalization; Secret/Match are
  * plaintext!).
@@ -230,6 +231,7 @@ export interface ParseReportInput {
   readonly scanRoot: string;
   readonly stagedPaths: ReadonlySet<string>;
   readonly trackedOf?: ReadonlyMap<string, string>;
+  readonly markers?: readonly string[];
 }
 
 export interface ParsedReport {
@@ -292,6 +294,7 @@ export const parseReportDetailed = ({
   scanRoot,
   stagedPaths,
   trackedOf = new Map(),
+  markers = [],
 }: ParseReportInput): ParsedReport => {
   const parsed: unknown = JSON.parse(readBoundedReport(reportPath));
   if (!Array.isArray(parsed)) {
@@ -299,10 +302,13 @@ export const parseReportDetailed = ({
   }
   const resolveStaged = stagedPathResolver(stagedPaths);
   const maxCuts = reportedCutLimit(stagedPaths, scanRoot);
-  const placed = reportEntries(parsed).map((entry) => ({
-    entry,
-    hit: matchReportedPath({ file: entry.File, scanRoot, resolveStaged, maxCuts }),
-  }));
+  const matcher = adjacentMarkerMatcher(markers);
+  const placed = reportEntries(parsed)
+    .flatMap((entry) => splitMarkerEntry(entry, matcher))
+    .map((entry) => ({
+      entry,
+      hit: matchReportedPath({ file: entry.File, scanRoot, resolveStaged, maxCuts }),
+    }));
   return {
     byFile: byFileOf(placed, trackedOf),
     ambiguous: placed.flatMap(({ hit }) => (hit?.ambiguous === true ? [hit.reported] : [])),

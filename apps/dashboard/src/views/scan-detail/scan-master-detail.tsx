@@ -1,6 +1,7 @@
 /** Tree + inspector master–detail: side by side on wide screens, the
  * inspector as a dialog below 1024 px. */
 
+import { displayPath } from "@codescan/viewer";
 import { useCallback } from "react";
 
 import type { DashboardApi } from "../../api/contract/dashboard-api.js";
@@ -29,6 +30,20 @@ type TreeBlockProps = Omit<MasterDetailProps, "onCopied" | "api"> & {
   readonly model: ReturnType<typeof useTreeModel>;
 };
 
+const treeSearchProps = ({ url, setUrl }: Pick<TreeBlockProps, "url" | "setUrl">) => ({
+  query: url.tq ?? "",
+  folder: url.treeFolder ?? undefined,
+  onQueryChange: (tq: string): void => {
+    setUrl(
+      {
+        tq: tq === "" ? null : tq,
+        ...(url.treeFolder === undefined || url.treeFolder === null ? {} : { treeFolder: null }),
+      },
+      "replace",
+    );
+  },
+});
+
 const TreeBlock = (props: TreeBlockProps) => (
   <TreePane
     scanId={props.scan.id}
@@ -38,10 +53,7 @@ const TreeBlock = (props: TreeBlockProps) => (
     files={props.detail.catalogResource.data?.fileRows ?? []}
     findings={props.detail.catalogResource.data?.findings ?? []}
     scanning={props.detail.showLive}
-    query={props.url.tq ?? ""}
-    onQueryChange={(tq) => {
-      props.setUrl({ tq: tq === "" ? null : tq }, "replace");
-    }}
+    {...treeSearchProps(props)}
     selected={props.url.file}
     onSelect={(path) => {
       props.setUrl({ file: path }, "push");
@@ -97,7 +109,7 @@ const InspectorBlock = (props: InspectorBlockProps) => {
       onCopied={props.onCopied}
       onExpandProblems={(path) => {
         props.onTreeFilterChange("problems");
-        props.setUrl({ tq: path }, "replace");
+        props.setUrl({ tq: displayPath(path), treeFolder: path }, "replace");
       }}
       {...context}
     />

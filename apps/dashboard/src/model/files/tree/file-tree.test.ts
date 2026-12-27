@@ -248,3 +248,22 @@ it("places byte names in their real folder without merging a literal escape", ()
   );
   expect(tree.children[0]?.children).toHaveLength(2);
 });
+
+it("keeps raw folder identities when escaped byte labels collide with literal names", () => {
+  const prefix = ".git/[bytes:7372632f636166e9]";
+  const invalid = ".git/[bytes:7372632f636166e92f612e7473]";
+  const literal = "src/caf\\xE9";
+  const tree = buildFileTree(
+    toTreeEntries(
+      [file({ path: literal, verdict: "clean" }), file({ path: invalid, verdict: "error" })],
+      [],
+    ),
+  );
+  const children = tree.children[0]?.children;
+  expect(children).toHaveLength(2);
+  const folder = children?.find((node) => node.path === prefix);
+  expect(folder).toMatchObject({ name: "caf\\xE9", isFile: false, files: 1, checked: 0 });
+  expect(folder?.children).toEqual([expect.objectContaining({ path: invalid, isFile: true })]);
+  const regular = children?.find((node) => node.path === literal);
+  expect(regular).toMatchObject({ isFile: true, files: 1, checked: 1, children: [] });
+});

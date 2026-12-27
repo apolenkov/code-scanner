@@ -35,3 +35,13 @@ it("counts byte names under their displayed folder", () => {
   expect(counts.get("src")).toBe(2);
   expect(counts.has(".git")).toBe(false);
 });
+
+it("counts literal and undecodable folders independently", () => {
+  const counts = countPlannedByFolder([
+    "src/caf\\xE9/b.ts",
+    ".git/[bytes:7372632f636166e92f612e7473]",
+  ]);
+  expect(counts.get("src")).toBe(2);
+  expect(counts.get("src/caf\\xE9")).toBe(1);
+  expect(counts.get(".git/[bytes:7372632f636166e9]")).toBe(1);
+});
