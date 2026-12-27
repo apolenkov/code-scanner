@@ -18,6 +18,7 @@ import type { RetryScope } from "../scan-retry/scan-retry-scope.js";
 import type { Semaphore } from "../shared/semaphore.js";
 import { createSemaphore } from "../shared/semaphore.js";
 import { createStateCell, type StateCell } from "../shared/state-cell.js";
+import { createRetryDispatch } from "./scan-retry-dispatch.js";
 
 /** Per-run dispatch scope — the slice of the orchestrator's RunScope
  * the dispatch machinery needs (no `started`: timing is assembled back
@@ -231,7 +232,11 @@ export const runGroups = async (
     scans,
     enabled: scope.enabled,
     control: scope,
-    runner: createRetryRunner(scope, setup.commit),
+    runner: createRetryRunner(
+      scope,
+      setup.commit,
+      createRetryDispatch(scope, setup.commit, setup.ctx.admission),
+    ),
   });
   if (retried.some((scan, index) => scan !== scans[index])) {
     await setup.flush.final().catch(() => {

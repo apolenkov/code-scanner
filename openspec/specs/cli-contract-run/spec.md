@@ -33,6 +33,13 @@ query or fragment planted in it MUST NOT end up in diagnostics.
 - WHEN the preflight message is read
 - THEN it contains the origin but no query or fragment.
 
+#### Scenario: an AGW health check fails
+
+- GIVEN the AGW health check returns an HTTP failure or cannot reach the endpoint
+- WHEN the preflight message is read
+- THEN it names the endpoint origin and the HTTP status if known, otherwise unreachable;
+  it never contains arbitrary transport details or the endpoint path.
+
 ### Requirement: Stopping `ui` by signal
 
 The `ui` command MUST, on SIGINT, SIGTERM or SIGHUP (a closed terminal or ssh session), interrupt

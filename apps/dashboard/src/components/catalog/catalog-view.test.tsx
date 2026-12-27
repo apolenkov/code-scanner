@@ -269,6 +269,7 @@ const testCase15 = (): void => {
 };
 
 const testCase16 = (): void => {
+  const setUrl = vi.fn();
   const multi = makeFinding({
     id: "m1",
     paths: ["src/a.ts", "src/b.ts"],
@@ -281,10 +282,14 @@ const testCase16 = (): void => {
         makeFile({ path: "src/b.ts", findingIds: ["m1"] }),
       ]}
       url={{ ...makeDefaultUrlState(), group: "file" }}
-      setUrl={vi.fn()}
+      setUrl={setUrl}
     />,
   );
   expect(screen.getByText(/of \d+ findings? shown/).textContent).toBe("1 of 1 finding shown");
+  const body = screen.getByRole("button", { name: "src/b.ts" }).closest("tbody");
+  if (body === null) throw new Error("missing file group");
+  fireEvent.click(within(body).getByRole("button", { name: "Open in inspector" }));
+  expect(setUrl).toHaveBeenCalledWith({ file: "src/b.ts" }, "push");
 };
 
 const testCase17 = (): void => {
@@ -407,7 +412,7 @@ describe("CatalogView filtering", () => {
 describe("CatalogView filtered state", () => {
   it("shows the result count and no Clear Filters button when unfiltered", testCase15);
 
-  it("counts a multi-path finding once when grouped by file", testCase16);
+  it("counts a multi-path finding once and opens its chosen file group", testCase16);
 
   it("shows a count and Clear Filters that resets the filter fields", testCase17);
 });

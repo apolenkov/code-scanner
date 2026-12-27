@@ -230,6 +230,23 @@ it("AGW health probe failure is an issue", async () => {
   expect(report.issues).toContainEqual(expect.stringContaining("AGW health check failed"));
 });
 
+it.each([
+  ["HTTP 503", "HTTP 503"],
+  ["SYNTHETIC_CAUSE https://example.invalid/private-path", "unreachable"],
+  [undefined, "unreachable"],
+])("reports an AGW origin and only safe probe detail (%s)", async (detail, expected) => {
+  const report = await runPreflight(
+    baseInput({ streams: ["agw"], agwBaseUrl: "http://127.0.0.1:9/v1" }),
+    baseDeps({
+      probeUrl: () => Promise.resolve(detail === undefined ? { ok: false } : { ok: false, detail }),
+    }),
+  );
+  expect(report.issues).toHaveLength(1);
+  expect(report.issues[0]).toContain(`http://127.0.0.1:9; ${expected}`);
+  expect(report.issues[0]).not.toContain("/v1");
+  expect(report.issues[0]).not.toContain("SYNTHETIC_CAUSE");
+});
+
 it("collects multiple issues at once", async () => {
   const report = await runPreflight(
     baseInput(),

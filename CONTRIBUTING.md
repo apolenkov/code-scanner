@@ -13,10 +13,21 @@ is outdated, update it through OpenSpec first.
 - `pnpm install` — everything else runs through the root scripts.
 - `pnpm build` builds the CLI, `apps/viewer` and `apps/dashboard`. After the build
   the dashboard starts with `pnpm cli ui`; no global install is needed.
-- `gitleaks` is needed for `pnpm test` and the `oss` stream. Every other external
-  binary belongs only to its own stream: `pi`. The default stream set is the local
-  `oss`; `agw` and `pi` are enabled explicitly through `--streams` or a file from
-  `--config`; configuration inside the scanned repository does not enable them.
+- Install [Gitleaks 8.30.1](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1)
+  for the pre-commit secret scan, tests and the `oss` stream (the version matches CI).
+  Choose the release archive for your OS and architecture, put the binary on `PATH`,
+  and check `gitleaks version`.
+- Even a documentation-only push needs
+  [lychee 0.24.2](https://github.com/lycheeverse/lychee/releases/tag/lychee-v0.24.2)
+  and a headless browser. Download the appropriate release archive, put `lychee` on
+  `PATH`, and check `lychee --version`. CI pins both Linux archive checksums in
+  [ci.yml](.github/workflows/ci.yml).
+- After `pnpm install`, run `pnpm exec puppeteer browsers install chrome-headless-shell`
+  (or set `PUPPETEER_EXECUTABLE_PATH` to an installed compatible Chrome or Chromium).
+  Check availability with `node tools/docs/docs-diagrams.ts --check`.
+- The optional `pi` binary belongs to its own external stream. The default stream
+  set is local `oss`; `agw` and `pi` are enabled explicitly through `--streams` or a
+  file from `--config`; configuration inside the scanned repository does not enable them.
 
 ## Local checks and pull requests
 
@@ -34,10 +45,8 @@ locally.
 The full set before a merge is `pnpm check:full` (Gitleaks over the tree and the
 history, commitlint, audit, formatting, the linter, `ls-lint`, `spell`, types,
 `layers`, `copies`, OpenSpec, `repo:lint`, build, CLI smoke, tests with coverage,
-mutation, links, diagrams, scale-smoke). It needs Gitleaks, lychee and a
-headless browser; install it with `pnpm exec puppeteer browsers install
-chrome-headless-shell` (or set `PUPPETEER_EXECUTABLE_PATH`), and the check for it
-is the first step.
+mutation, links, diagrams, scale-smoke). Install the tools in [Environment](#environment)
+before running it; the browser preflight is the first step.
 
 For local work use an SSH key or `gh auth login`. Do not put tokens in the remote
 URL, commands, files, discussions or PR descriptions.

@@ -182,7 +182,7 @@ const CardContent = ({ finding, selectedPath, context, open, onCopied }: CardCon
         <FoundLine finding={finding} value={null} loaded={false} />
       )}
       <DoLine text={explained.fix} />
-      <TechnicalDetails finding={finding} />
+      <TechnicalDetails finding={finding} selectedPath={selectedPath} />
       <CopyPathLineButton finding={finding} selectedPath={selectedPath} onCopied={onCopied} />
     </>
   );

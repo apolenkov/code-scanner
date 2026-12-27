@@ -70,49 +70,15 @@ report directory; keep reports where access suits their content.
 
 ## How the project is checked
 
-- Only the bug and vulnerability scan starts by itself once a week; pull
-  requests get no automatic checks.
-  The CI runs on manual dispatch (`gh workflow run ci.yml`): Gitleaks over the
-  tree and the full history, `pnpm audit`, formatting, ESLint with a guard
-  against suppressions, file names, spelling, types, OpenSpec validation, repository lint, offline
-  link check, build, a smoke test of the built CLI and tests with coverage
-  thresholds of 90% lines and 80% branches in every package except the
-  end-to-end suite.
-- Local hooks are scoped: pre-commit runs a Gitleaks secret scan, Prettier, both
-  ESLint passes and spell check on staged changes, file names, types of the affected
-  packages, plus commitlint. Pre-push runs only `pnpm check:push`. A branch push runs
-  the types of the changed packages and their dependents, for a touched package also
-  the types of `tools` and the layer rules, the linter over the changed
-  files, the tests of the changed packages and their dependents, and looks
-  for secrets in new commits since `origin/main`; a document or an image
-  selects a package only inside its `src`. The `tools/repository` tests run on every
-  push, and a push that changes documents or images additionally runs
-  `spec:check`, `repo:lint`, the offline link check, the diagram browser preflight (`docs:diagrams --check`, without rendering) and
-  the tests that read documents. The other whole-repository static checks (formatting,
-  both ESLint passes, all types, copies, unused code, spelling and
-  file names) are not part of a fast branch push: they are steps of the push set,
-  which a push to `main`, a missing `origin/main` and
-  any changed path outside package `src/**` that is neither a document nor an
-  image (configuration, lockfile, hooks, tools, CI) or is test data (the
-  `examples/` corpora) falls back to, with a printed reason. The push set is every
-  full check except mutation testing, which stays in `pnpm check:full`. Before any push or manual push/full check, the index and actual tracked
-  file contents must match the checked `HEAD` commit. Hidden index flags
-  (assume-unchanged and skip-worktree) and untracked non-ignored files
-  are refused; the checker stops with a reason instead of checking a different copy. Without `origin/main`, commitlint checks the
-  latest commit. `pnpm check:full` is required before merge and runs Gitleaks
-  over the tree and history, commitlint, audit, formatting, lint, file names,
-  spelling, types, layers, copies, OpenSpec validation, repository lint, build, CLI smoke,
-  tests with coverage, mutation testing of fusion and masking (Stryker, break
-  threshold 85%), offline and online link checks, architecture diagrams and
-  the scale smoke test.
-- Mutation testing (Stryker) runs in `pnpm check:full` and in CI on manual
-  dispatch (`gh workflow run mutation.yml`).
-- OpenSSF Scorecard and CodeQL run in the public repository on manual dispatch
-  (`gh workflow run codeql.yml` and `gh workflow run scorecard.yml`) and once a
-  week on their own.
-- Requirements live in [`openspec/specs`](openspec/specs), decisions with
-  their measurements in [24 ADRs](docs/adr), the threat model in
-  [SECURITY.md](SECURITY.md).
+- Local hooks check each commit and run `pnpm check:push` before a push.
+- Before a merge, run `pnpm check:full`: static checks, tests and coverage,
+  mutation testing, CLI smoke, links, diagrams and a synthetic scale test.
+- Pull requests do not start GitHub checks automatically; CI and mutation
+  workflows run by hand. The bug and vulnerability scan runs weekly.
+
+See [CONTRIBUTING](CONTRIBUTING.md) for tool requirements, exact check commands
+and the review process. Requirements live in [OpenSpec](openspec/specs), decisions
+with measurements in [ADRs](docs/adr), and the threat model in [SECURITY.md](SECURITY.md).
 
 ## How this project is built
 

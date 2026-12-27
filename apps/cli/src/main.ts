@@ -7,8 +7,10 @@
 // maps to 3 under either flag). Logs never carry file content or secrets.
 
 import { randomUUID } from "node:crypto";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { readConfigFile } from "@codescan/core";
 import { removeLiveTempDirsSync } from "@codescan/detectors";
 import { defaultHistoryPath, openHistory } from "@codescan/history";
 
@@ -148,10 +150,20 @@ const uiServerOptions = ({ parsed, store, runManager, token }: UiServerOptionsIn
   ...(token === undefined ? {} : { token }),
 });
 
+// An explicit operator config must be valid before the dashboard opens its store.
+const requireUiConfig = async (configPath: string | undefined): Promise<void> => {
+  if (configPath === undefined) return;
+  const path = resolve(configPath);
+  if ((await readConfigFile(path)) === undefined) {
+    throw new Error(`config file not found: ${path}`);
+  }
+};
+
 const uiCommand = async (
   parsed: Extract<ParsedArgs, { command: "ui" }>,
   io: Io,
 ): Promise<number> => {
+  await requireUiConfig(parsed.configPath);
   // CODESCAN_HISTORY_PATH overrides the central db for tests/dev.
   const historyPath = io.env.CODESCAN_HISTORY_PATH ?? defaultHistoryPath();
   const store = openHistory(historyPath);

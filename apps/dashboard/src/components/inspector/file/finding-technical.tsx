@@ -51,33 +51,41 @@ const piLabel = (finding: ViewerFinding): string => {
     .join("; ");
 };
 
+const AlsoIn = ({ paths }: { readonly paths: readonly string[] }) =>
+  paths.length === 0 ? null : (
+    <DetailRow label="Also in">
+      <ul className="font-mono">
+        {paths.map((path) => (
+          <li key={path}>{path}</li>
+        ))}
+      </ul>
+    </DetailRow>
+  );
+
 export const TechnicalDetails = ({
   finding,
+  selectedPath,
 }: {
   readonly finding: ViewerFinding;
-}): React.JSX.Element => (
-  <details className="mt-1 text-xs">
-    <summary className="cursor-pointer text-ink-2">How it was found</summary>
-    <dl className="mt-1 grid gap-x-3 gap-y-1 sm:grid-cols-[auto_1fr]">
-      <DetailRow label="Seen by">{seenByLabel(finding)}</DetailRow>
-      {finding.ruleId !== undefined && (
-        <DetailRow label="Rule">
-          <code>{finding.ruleId}</code>
+  readonly selectedPath?: string | undefined;
+}): React.JSX.Element => {
+  const otherPaths = finding.paths.filter((path) => path !== (selectedPath ?? finding.paths[0]));
+  return (
+    <details className="mt-1 text-xs">
+      <summary className="cursor-pointer text-ink-2">How it was found</summary>
+      <dl className="mt-1 grid gap-x-3 gap-y-1 sm:grid-cols-[auto_1fr]">
+        <DetailRow label="Seen by">{seenByLabel(finding)}</DetailRow>
+        {finding.ruleId !== undefined && (
+          <DetailRow label="Rule">
+            <code>{finding.ruleId}</code>
+          </DetailRow>
+        )}
+        <DetailRow label="Detector version">
+          <code>{finding.detectorVersion}</code>
         </DetailRow>
-      )}
-      <DetailRow label="Detector version">
-        <code>{finding.detectorVersion}</code>
-      </DetailRow>
-      <DetailRow label="Pi">{piLabel(finding)}</DetailRow>
-      {finding.paths.length > 1 && (
-        <DetailRow label="Also in">
-          <ul className="font-mono">
-            {finding.paths.slice(1).map((path) => (
-              <li key={path}>{path}</li>
-            ))}
-          </ul>
-        </DetailRow>
-      )}
-    </dl>
-  </details>
-);
+        <DetailRow label="Pi">{piLabel(finding)}</DetailRow>
+        <AlsoIn paths={otherPaths} />
+      </dl>
+    </details>
+  );
+};

@@ -110,6 +110,9 @@ describe("main: exit codes help and version", () => {
     const io = ioOf();
     expect(await main(["--help"], io)).toBe(0);
     expect(io.stdout.join("")).toContain("Usage:");
+    expect(io.stdout.join("")).toMatch(
+      /files over\s+1 MiB skip all checks except Gitleaks by default/u,
+    );
   });
 
   it("--version prints the package version and exits 0", async () => {
@@ -186,6 +189,35 @@ describe("main: ui command validation", () => {
       expect(io.stderr.join("")).toContain("already in use");
     } finally {
       blocker.close();
+      await rm(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("main: invalid explicit ui config", () => {
+  useSignalIsolation();
+
+  it.each([
+    [undefined, "config file not found"],
+    ["{", "not valid JSON"],
+    ['{"maxFileBytes":0}', "maxFileBytes"],
+  ])("rejects an invalid explicit config before opening history (%s)", async (text, expected) => {
+    const tmp = await mkdtemp(join(tmpdir(), "codescan-ui-invalid-config-"));
+    const port = await freePort();
+    const configPath = join(tmp, "operator.json");
+    const historyPath = join(tmp, "history.db");
+    try {
+      if (text !== undefined) await writeFile(configPath, text);
+      const io = ioOf({ CODESCAN_HISTORY_PATH: historyPath });
+      const code = await main(["ui", "--port", String(port), "--config", configPath], io);
+      expect(code).toBe(2);
+      expect(io.stderr.join("")).toContain(expected);
+      expect(existsSync(historyPath)).toBe(false);
+    } finally {
+      process.emit("SIGINT");
+      await vi.waitFor(async () => {
+        await expect(fetch(`http://127.0.0.1:${String(port)}/api/health`)).rejects.toThrow();
+      });
       await rm(tmp, { recursive: true, force: true });
     }
   });

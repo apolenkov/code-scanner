@@ -197,6 +197,10 @@ const piCheck = async (input: PreflightInput, deps: PreflightDeps): Promise<read
   return [...probeIssues, ...keyIssues, ...(await piProfileIssues(input, deps))];
 };
 
+// The probe may report an HTTP status; arbitrary transport text is not safe to log.
+const agwProbeDetail = (detail: string | undefined): string =>
+  detail !== undefined && /^HTTP [1-5]\d{2}$/u.test(detail) ? detail : "unreachable";
+
 const agwCheck = async (input: PreflightInput, deps: PreflightDeps): Promise<readonly string[]> => {
   const keyIssues = (["AGW_API_KEY", "AGW_USER_ID"] as const)
     .filter((envVar) => (deps.env[envVar] ?? "").trim() === "")
@@ -207,7 +211,7 @@ const agwCheck = async (input: PreflightInput, deps: PreflightDeps): Promise<rea
   const probeIssues = probe.ok
     ? []
     : [
-        `preflight: AGW health check failed for stream "agw" (${probe.detail === undefined ? "unreachable" : safeOrigin(probe.detail)}) — check connectivity to the AGW endpoint`,
+        `preflight: AGW health check failed for stream "agw" (${safeOrigin(url.healthUrl)}; ${agwProbeDetail(probe.detail)}) — check connectivity to the AGW endpoint`,
       ];
   return [...keyIssues, ...probeIssues];
 };

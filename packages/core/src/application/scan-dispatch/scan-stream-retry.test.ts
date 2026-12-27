@@ -275,3 +275,96 @@ const skippedStreamNotRetriedTest = async (): Promise<void> => {
 describe("stream retry (part 6)", () => {
   it("never retries a skipped stream", skippedStreamNotRetriedTest);
 });
+
+const retryingCorpus = (
+  detectors: readonly Detector[],
+  retrying: ReturnType<typeof createStateCell<boolean>>,
+): ScanDeps => ({
+  ...retryDeps({
+    detectors,
+    maxAttempts: 1,
+    pauses: createCollector<number>(),
+    attempts: createCollector<StreamRetryAttempt>(),
+  }),
+  discovery: {
+    list: () =>
+      Promise.resolve(
+        Array.from({ length: 8 }, (_, index) => ({
+          path: `file-${String(index)}.ts`,
+          absPath: `/repo/file-${String(index)}.ts`,
+          mode: 0o10_0644,
+        })),
+      ),
+  },
+  streamRetry: {
+    maxAttempts: 1,
+    onRetryAttempt: () => {
+      retrying.set(true);
+    },
+  },
+});
+
+describe("bounded retry dispatch", () => {
+  it("uses the configured detector concurrency during the retry round", async () => {
+    const retrying = createStateCell(false);
+    const active = createStateCell(0);
+    const peak = createStateCell(0);
+    const detector: Detector = {
+      id: "oss",
+      version: "oss@test",
+      scan: async () => {
+        if (!retrying.get()) return { status: "error", code: "flaky" };
+        active.set(active.get() + 1);
+        peak.set(Math.max(peak.get(), active.get()));
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        active.set(active.get() - 1);
+        return { status: "ok", findings: [] };
+      },
+    };
+    const outcome = await runScan(BASE_CONFIG, retryingCorpus([detector], retrying));
+    expect(outcome.coverage.oss).toEqual({ checked: 8, skipped: 0, errors: 0 });
+    expect(peak.get()).toBe(BASE_CONFIG.concurrency.oss);
+  });
+});
+
+const batchedRetryDetector = (
+  retrying: ReturnType<typeof createStateCell<boolean>>,
+  batches: Collector<readonly string[]>,
+): Detector => ({
+  id: "agw",
+  version: "agw@test",
+  scan: () => Promise.resolve({ status: "ok", findings: [] }),
+  batching: {
+    maxItemBytes: 100,
+    maxBatchBytes: 100,
+    maxMembers: 4,
+    scanBatch: (inputs) => {
+      if (retrying.get()) batches.add(inputs.map((input) => input.item.path));
+      return Promise.resolve(
+        inputs.map((input) =>
+          retrying.get() || !/file-[0246]\.ts$/u.test(input.item.path)
+            ? { status: "ok" as const, findings: [] }
+            : { status: "error" as const, code: "flaky" },
+        ),
+      );
+    },
+  },
+});
+
+describe("retry pack membership", () => {
+  it("packs only failed members and leaves the successful stream checked", async () => {
+    const retrying = createStateCell(false);
+    const batches = createCollector<readonly string[]>();
+    const agw = batchedRetryDetector(retrying, batches);
+    const scan = vi.fn(() => Promise.resolve({ status: "ok" as const, findings: [] }));
+    const oss: Detector = { id: "oss", version: "oss@test", scan };
+    const result = await runScan(
+      { ...BASE_CONFIG, streams: ["agw", "oss"] },
+      retryingCorpus([agw, oss], retrying),
+    );
+    expect(result.coverage.agw).toEqual({ checked: 8, skipped: 0, errors: 0 });
+    expect(result.coverage.oss).toEqual({ checked: 8, skipped: 0, errors: 0 });
+    expect(scan).toHaveBeenCalledTimes(8);
+    expect(batches.items()).toEqual([["file-0.ts", "file-2.ts", "file-4.ts", "file-6.ts"]]);
+  });
+});

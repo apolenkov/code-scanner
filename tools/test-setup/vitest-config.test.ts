@@ -1,4 +1,5 @@
 // Tests for shared Vitest source-condition resolution.
+import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -73,4 +74,20 @@ describe("shared test resolution", () => {
       });
     }, Promise.resolve());
   });
+});
+
+it("drops inherited Git variables without dropping ordinary test environment", () => {
+  const config = new URL("../../vitest.base.config.ts", import.meta.url).href;
+  const code = `import ${JSON.stringify(config)};
+    console.log(JSON.stringify([process.env.GIT_DIR, process.env.GIT_TEST_SENTINEL,
+      process.env.ORDINARY_TEST_SENTINEL]));`;
+  const output = execFileSync(process.execPath, ["--input-type=module", "-e", code], {
+    encoding: "utf8",
+    env: {
+      GIT_DIR: "synthetic-dir",
+      GIT_TEST_SENTINEL: "synthetic",
+      ORDINARY_TEST_SENTINEL: "kept",
+    },
+  });
+  expect(JSON.parse(output)).toEqual([null, null, "kept"]);
 });
