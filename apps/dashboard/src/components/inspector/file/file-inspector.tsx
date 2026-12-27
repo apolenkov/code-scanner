@@ -68,7 +68,7 @@ interface FolderSummaryProps {
 
 const FolderSummary = ({ folder, onExpandProblems }: FolderSummaryProps) => (
   <div className="py-2 text-xs text-ink-2">
-    <h3 className="font-mono text-sm text-ink">{folder.path}</h3>
+    <h3 className="font-mono text-sm text-ink">{displayPath(folder.path)}</h3>
     <p className="mt-1">
       ▲{folder.bySeverity.high} ◆{folder.bySeverity.medium} ○{folder.bySeverity.low} ·{" "}
       {pluralize(folder.files, "file")}

@@ -1,4 +1,4 @@
-import { displayPath } from "@codescan/viewer";
+import { displayPath, pathPrefixes } from "@codescan/viewer";
 
 import type { FileTreeEntry, FileTreeNode, SeverityCounts, TreeWorst } from "./file-tree.js";
 
@@ -115,28 +115,19 @@ const emptyDraft = (name: string, path: string): DraftNode => ({
   children: new Map(),
 });
 
-const childDraftOf = (parent: DraftNode, head: string): DraftNode => {
-  const existing = parent.children.get(head);
-  if (existing !== undefined) {
-    return existing;
-  }
-  const path = parent.path === "" ? head : `${parent.path}/${head}`;
-  const child = emptyDraft(head, path);
-  parent.children.set(head, child);
+const childDraftOf = (parent: DraftNode, path: string): DraftNode => {
+  const existing = parent.children.get(path);
+  if (existing !== undefined) return existing;
+  const name = displayPath(path).split("/").at(-1) ?? "";
+  const child = emptyDraft(name, path);
+  parent.children.set(path, child);
   return child;
 };
 
 const insertFile = (root: DraftNode, file: FileTreeEntry): void => {
-  const label = displayPath(file.path);
-  const parts = label.split("/").filter((part) => part.length > 0);
-  if (parts.length === 0) {
-    return;
-  }
-  const parent = parts.slice(0, -1).reduce(childDraftOf, root);
-  const name = parts.at(-1) ?? "";
-  // A literal escape in a valid name may look like an invalid byte.
-  const leaf = label === file.path ? childDraftOf(parent, name) : emptyDraft(name, file.path);
-  if (label !== file.path) parent.children.set(file.path, leaf);
+  const prefixes = pathPrefixes(file.path);
+  if (prefixes.length === 0) return;
+  const leaf = prefixes.reduce(childDraftOf, root);
   leaf.fileEntries.push(file);
 };
 

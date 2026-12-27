@@ -563,3 +563,18 @@ describe("loadReport", () => {
   it("returns the empty report when the payload is absent", testLoadReportEmpty);
   it("reads the embedded payload", testLoadReportEmbedded);
 });
+
+it("keeps byte and literal top-level directories separate in the file filter", () => {
+  const prefix = ".git/[bytes:636166e9]";
+  const invalid = ".git/[bytes:636166e92f612e7473]";
+  const literal = "caf\\xE9/b.ts";
+  const files: readonly FileVerdict[] = [
+    { path: invalid, verdict: "error", code: "file-path-encoding", findingIds: [] },
+    { path: literal, verdict: "clean", findingIds: [] },
+  ];
+  expect(fileDirectories(files)).toContain(prefix);
+  expect(fileDirectories(files)).toContain("caf\\xE9");
+  expect(filterFiles(files, { directory: prefix, flagged: null, verdict: null })).toEqual([
+    files[0],
+  ]);
+});

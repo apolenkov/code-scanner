@@ -49,12 +49,22 @@ checking streams and the known concrete engines.
 - WHEN the user opens the file in the report or dashboard
 - THEN both views MUST name the tool from the code and give the same explanation.
   Generic file and detector errors MUST use a complete sentence without blaming a specific tool.
+  A FIO worker failure MUST be distinguished from a task deadline.
 
 #### Scenario: A Git path contains a byte outside UTF-8
 
 - GIVEN a tracked file with byte E9 between `src/caf` and `.ts`
 - WHEN the report or dashboard lists the file
 - THEN it MUST show `src/caf\xE9.ts` under `src` and keep the original unique key for selection.
+
+#### Scenario: A displayed directory name collides with a valid literal name
+
+- GIVEN an undecodable directory and a valid file or directory whose literal name equals its
+  escaped display label
+- WHEN the report or dashboard builds the tree, counts planned files, reveals or scopes a folder
+- THEN every prefix MUST use its canonical raw path key, with the readable label used only for
+  presentation. The file and folder MUST stay separately selectable. Scoping the selected folder
+  MUST NOT change the ordinary typed substring search.
 
 ### Requirement: Keyboard access to finding details
 

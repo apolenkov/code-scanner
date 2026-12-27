@@ -1,7 +1,7 @@
 /** Flat visible rows over a FileTreeNode: filtering, search, the
  * 200-children cap and the default "expand problems" opening set. */
 
-import { displayPath } from "@codescan/viewer";
+import { displayPath, pathPrefixes } from "@codescan/viewer";
 
 import type { FileTreeNode } from "./file-tree.js";
 
@@ -30,6 +30,7 @@ const toolStreamOf = (tool: FailedTool): string =>
 interface MatchContext {
   readonly filter: TreeFilter;
   readonly query: string;
+  readonly folder: string | undefined;
   readonly failedTool: FailedTool | null | undefined;
   readonly ossTools: readonly string[] | undefined;
 }
@@ -71,11 +72,15 @@ const filterMatch = (node: FileTreeNode, context: MatchContext): boolean => {
 
 const queryOf = (query: string): string => query.trim().toLowerCase();
 
-/** Files shown under the active filter and query. */
+/** Selecting "expand problems here" uses the exact folder key. Free
+ * text search still uses readable paths. */
+const matchesQuery = (path: string, context: MatchContext): boolean =>
+  context.folder === undefined
+    ? context.query === "" || displayPath(path).toLowerCase().includes(context.query)
+    : pathPrefixes(path).slice(0, -1).includes(context.folder);
+
 const fileVisible = (node: FileTreeNode, context: MatchContext): boolean =>
-  node.isFile &&
-  filterMatch(node, context) &&
-  (context.query === "" || displayPath(node.path).toLowerCase().includes(context.query));
+  node.isFile && filterMatch(node, context) && matchesQuery(node.path, context);
 
 /** Folders shown: at least one visible descendant. A folder whose own
  * path matches the query but has no matching descendant stays hidden —
@@ -125,7 +130,11 @@ const openRows = (node: FileTreeNode, level: number, context: WalkContext): Visi
   if (node.isFile) {
     return [];
   }
-  if (context.match.query === "" && !context.open.has(node.path)) {
+  if (
+    context.match.query === "" &&
+    context.match.folder === undefined &&
+    !context.open.has(node.path)
+  ) {
     return [];
   }
   return childrenRows(node, level + 1, context);
@@ -136,10 +145,23 @@ export interface FlattenVisibleInput {
   readonly open: ReadonlySet<string>;
   readonly filter: TreeFilter;
   readonly query: string;
+  readonly folder?: string;
   readonly shown?: Readonly<Record<string, number>>;
   readonly failedTool?: FailedTool | null;
   readonly ossTools?: readonly string[];
 }
+
+const knownFolder = (root: FileTreeNode, key?: string): string | undefined => {
+  if (key === undefined || key === "") return undefined;
+  const pending = [root];
+  for (const node of pending) {
+    if (node.path === key) return key;
+    node.children.forEach((child) => {
+      if (!child.isFile) pending.push(child);
+    });
+  }
+  return undefined;
+};
 
 /** Flatten the visible rows: root children at level 1, open folders
  * recurse, search auto-expands every ancestor of a match. */
@@ -147,6 +169,7 @@ export const flattenVisible = (input: FlattenVisibleInput): VisibleRow[] => {
   const match: MatchContext = {
     filter: input.filter,
     query: queryOf(input.query),
+    folder: knownFolder(input.root, input.folder),
     failedTool: input.failedTool,
     ossTools: input.ossTools,
   };

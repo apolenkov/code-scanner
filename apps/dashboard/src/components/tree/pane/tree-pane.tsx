@@ -26,6 +26,7 @@ interface TreePaneProps {
   }[];
   readonly scanning: boolean;
   readonly query: string;
+  readonly folder?: string | undefined;
   readonly onQueryChange: (query: string) => void;
   readonly selected: string | null;
   readonly onSelect: (path: string) => void;
@@ -88,6 +89,7 @@ const ContentPane = (props: PaneRootProps) => (
     files={props.files}
     scanning={props.scanning}
     query={props.query}
+    folder={props.folder}
     onQueryChange={props.onQueryChange}
     selected={props.selected}
     onSelect={props.onSelect}

@@ -75,6 +75,18 @@ const testWrapsSummaryPath = (): void => {
   expect(within(header).getByText(target).classList.contains("break-all")).toBe(true);
 };
 
+const testDirectoryLabels = (Pane: typeof FilesPane): void => {
+  const literal = "caf\\xE9";
+  const paths = [".git/[bytes:636166e92f61]", `${literal}/b`];
+  const files = paths.map((path) => ({ path, verdict: "clean" as const, findingIds: [] }));
+  const findings = report.findings.map((finding) => ({ ...finding, paths }));
+  render(<Pane report={{ ...report, files, findings }} />);
+  const select = within(screen.getByRole("combobox", { name: "Directory" }));
+  const encoded = select.getByRole("option", { name: `${literal} (invalid UTF-8)` });
+  expect(encoded.getAttribute("value")).toBe(".git/[bytes:636166e9]");
+  expect(select.getByRole("option", { name: literal }).getAttribute("value")).toBe(literal);
+};
+
 const testTitleCaseControls = (): void => {
   render(<FindingsPane report={report} />);
   expect(screen.getByRole("searchbox", { name: "Search" })).toBeDefined();
@@ -323,6 +335,12 @@ const testDoesNotTickZeroChecks = (): void => {
 describe("UI low-priority regressions", () => {
   it("wraps the summary path without breaking timestamp digits", testWrapsSummaryPath);
 
+  it("labels directory options in files", () => {
+    testDirectoryLabels(FilesPane);
+  });
+  it("labels directory options in findings", () => {
+    testDirectoryLabels(FindingsPane);
+  });
   it("uses Title Case for viewer controls and table headers", testTitleCaseControls);
 
   it.each(closeWays)(

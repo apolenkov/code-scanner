@@ -204,3 +204,50 @@ describe("flattenVisible", () => {
 describe("problemPaths", () => {
   it("collects ancestors of error and high nodes only", collectsProblemPaths);
 });
+
+it("filters the exact raw folder instead of its displayed namesake", () => {
+  const prefix = ".git/[bytes:636166e9]";
+  const invalid = ".git/[bytes:636166e92f612e7473]";
+  const literal = "caf\\xE9/b.ts";
+  const root = treeOf([row(literal, "error"), row(invalid, "error")]);
+  const rows = flattenVisible({
+    root,
+    open: new Set(),
+    filter: "errors",
+    query: "caf\\xE9",
+    folder: prefix,
+  });
+  expect(rows.map((item) => item.node.path)).toEqual([prefix, invalid]);
+  const other = flattenVisible({
+    root,
+    open: new Set(),
+    filter: "errors",
+    query: "caf\\xE9",
+    folder: "caf\\xE9",
+  });
+  expect(other.map((item) => item.node.path)).toEqual(["caf\\xE9", literal]);
+});
+
+it("keeps ordinary search a substring even when it names a real folder", () => {
+  const root = treeOf([row("src/a.ts"), row("docs/src-helper.ts")]);
+  const rows = flattenVisible({ root, open: new Set(), filter: "all", query: "src" });
+  expect(rows.filter(({ node }) => node.isFile).map(({ node }) => node.path)).toEqual([
+    "docs/src-helper.ts",
+    "src/a.ts",
+  ]);
+});
+
+it("falls back to the readable query when a saved folder no longer exists", () => {
+  const root = treeOf([row("src/a.ts"), row("docs/src-helper.ts")]);
+  const rows = flattenVisible({
+    root,
+    open: new Set(),
+    filter: "all",
+    query: "src",
+    folder: "gone",
+  });
+  expect(rows.filter(({ node }) => node.isFile).map(({ node }) => node.path)).toEqual([
+    "docs/src-helper.ts",
+    "src/a.ts",
+  ]);
+});

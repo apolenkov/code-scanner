@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { SelectSpec } from "../findings/filters.js";
 import { FilterBar, FilterSelect, selectField } from "../findings/filters.js";
 import { excerptModeOf } from "../findings/finding/finding-details.js";
+import { directoryOptionLabel } from "../model/display-path.js";
 import type { FileFilter, ReportData, ViewerFile } from "../model/model.js";
 import { distinct, fileDirectories, filterFiles, findingsForFile } from "../model/model.js";
 import { ReportCatalogSummary } from "../report/catalog-summary.js";
@@ -29,6 +30,7 @@ const fileFilterSpecs = (
     label: "Directory",
     value: filter.directory,
     options: fileDirectories(report.files),
+    formatOption: directoryOptionLabel,
     onChange: (directory) => {
       onFilter({ ...filter, directory });
     },

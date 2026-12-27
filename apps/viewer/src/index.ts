@@ -14,7 +14,7 @@ export {
   streamTag,
 } from "./findings/finding/finding-labels.js";
 export { FindingsTable } from "./findings/findings-table.js";
-export { displayPath } from "./model/display-path.js";
+export { displayPath, pathPrefixes } from "./model/display-path.js";
 export {
   errorSentence,
   errorSubject,

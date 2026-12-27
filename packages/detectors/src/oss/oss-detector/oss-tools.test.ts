@@ -124,7 +124,7 @@ describe("resolveOssTools", () => {
 
 describe("OSS detector cache version", () => {
   it("changes when confidentiality marker matching changes", () => {
-    expect(OSS_DETECTOR_VERSION).toBe("oss@0.5.4");
+    expect(OSS_DETECTOR_VERSION).toBe("oss@0.5.5");
   });
 });
 

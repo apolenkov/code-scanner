@@ -10,7 +10,7 @@
 // binary is PATH-resolved once at construction, realpath'ed and SHA-256'd
 // — scans spawn that absolute path, so a mid-run PATH change cannot drift
 // the lookup under a stale name. The digest is encoded in
-// detector.version ("oss@0.5.4+gl:<hex>", "+gl:missing" when unresolved)
+// detector.version ("oss@0.5.5+gl:<hex>", "+gl:missing" when unresolved)
 // and flows into finding detectorVersion, the cache key and the resume
 // fingerprint.
 
@@ -43,8 +43,9 @@ import { resolveOssTools } from "./oss-tools.js";
  * archives unpacked to depth 2 and renamed containers/binaries; 0.5.0: the
  * findings of every path of identical files count): cached results computed
  * before must be re-checked. 0.5.1: yarn.lock staged under a text name.
- * 0.5.4: recheck marker endings and record warnings on fresh scans. */
-export const OSS_DETECTOR_VERSION = "oss@0.5.4";
+ * 0.5.4: recheck marker endings and record warnings on fresh scans.
+ * 0.5.5: retain adjacent custom markers. */
+export const OSS_DETECTOR_VERSION = "oss@0.5.5";
 
 /** Per-file FIO deadline — a task over it is aborted (Tinypool
  * terminates the worker) and the file reports `oss-fio-timeout`
@@ -116,6 +117,7 @@ const gitleaksRunInput = ({
     options.domains ?? INTERNAL_DOMAIN_SEED,
     options.markers ?? DEFAULT_MARKERS,
   ),
+  markers: options.markers ?? DEFAULT_MARKERS,
   trackedPaths: options.trackedPaths,
   binaryPath: binary.path,
   signal,

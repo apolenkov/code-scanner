@@ -1,6 +1,8 @@
 /** One file-tree row: chevron, state glyph, highlightable name,
  * severity badges and the folder composition bar. */
 
+import { displayPath } from "@codescan/viewer";
+
 import type { FileTreeNode } from "../../../model/files/tree/file-tree.js";
 import type { VisibleRow } from "../../../model/files/tree/tree-visible.js";
 import { FileToolChips } from "./tool-chips.js";
@@ -62,7 +64,7 @@ const RowMarkers = ({ node, expanded, glyph, onToggle }: RowMarkersProps) => (
       <button
         type="button"
         tabIndex={-1}
-        aria-label={`${expanded ? "Collapse" : "Expand"} ${node.path}`}
+        aria-label={`${expanded ? "Collapse" : "Expand"} ${displayPath(node.path)}`}
         onClick={(event) => {
           event.stopPropagation();
           onToggle();

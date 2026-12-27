@@ -238,3 +238,21 @@ describe("useTreeState", () => {
 
   it("expands ancestors without dropping other folders", testCase14);
 });
+
+it("reveals the raw byte folder without opening its literal namesake", () => {
+  const prefix = ".git/[bytes:7372632f636166e9]";
+  const invalid = ".git/[bytes:7372632f636166e92f612e7473]";
+  const literal = "src/caf\\xE9";
+  const root = rootOf([literal, invalid]);
+  const { result } = renderHook(() => useTreeState({ scanId: "s-byte-folder", root }));
+  act(() => {
+    result.current.collapseAll();
+  });
+  act(() => {
+    result.current.expandAncestors(invalid);
+  });
+  expect(result.current.open.has(prefix)).toBe(true);
+  expect(result.current.open.has(literal)).toBe(false);
+  const rows = flattenVisible({ root, open: result.current.open, filter: "all", query: "" });
+  expect(rows.map((row) => row.node.path)).toContain(invalid);
+});

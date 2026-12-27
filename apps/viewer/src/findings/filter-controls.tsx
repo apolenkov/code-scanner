@@ -1,5 +1,6 @@
 // Filter controls for the findings pane: select fields, sort, group and search.
 
+import { directoryOptionLabel } from "../model/display-path.js";
 import type { FindingFilter, FindingSortBy, GroupBy, ReportData } from "../model/model.js";
 import { distinct } from "../model/model.js";
 import type { SelectSpec } from "./filters.js";
@@ -53,6 +54,7 @@ const directorySpec = (input: FilterSpecInput): SelectSpec =>
     label: "Directory",
     value: input.filter.directory,
     options: input.directories,
+    formatOption: directoryOptionLabel,
     onChange: (directory) => {
       input.onFilter({ ...input.filter, directory });
     },

@@ -98,7 +98,7 @@ const GroupHeaderRow = ({
 const groupLabel = (group: FindingGroup, groupBy: GroupBy | undefined): string => {
   if (groupBy === "kind") return findingKindLabel(group.key);
   if (groupBy === "detector") return group.key.split("+").map(streamTag).join(" + ");
-  return group.key;
+  return groupBy === "directory" ? displayPath(group.key) : group.key;
 };
 
 interface DefaultGroupHeaderProps {

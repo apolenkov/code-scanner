@@ -142,7 +142,11 @@ const TABLE: Readonly<Record<string, Entry>> = {
     "its temp dir sits inside the scanned tree",
     "Move the temp dir outside the tree.",
   ),
-  "oss-fio-worker": fileSkip(FIO_HUNG, FIO_WHY),
+  "oss-fio-worker": transient(
+    "failed on this file",
+    "the name-check worker failed",
+    "Retry the scan.",
+  ),
   "oss-fio-timeout": fileSkip(FIO_HUNG, FIO_WHY),
   "oss-scan-aborted": transient("was aborted", "the oss run stopped early", "Retry the scan."),
   "custom-invalid-config": setup(
