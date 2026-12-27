@@ -202,6 +202,11 @@ export const App = ({ api = DEFAULT_API }: { readonly api?: DashboardApi }): Rea
         <main id="main" tabIndex={-1}>
           <ViewBody api={api} state={state} setUrl={setUrl} />
         </main>
+        <footer className="wrap-anywhere py-2 text-xs text-ink-2">
+          {typeof import.meta.env.VITE_BUILD_LABEL === "string"
+            ? import.meta.env.VITE_BUILD_LABEL
+            : "Build unknown"}
+        </footer>
       </div>
     </div>
   );
