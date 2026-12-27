@@ -1,0 +1,72 @@
+import {
+  type GroupCompleted,
+  isOssTool,
+  OSS_TOOLS,
+  type OssTool,
+  reportedStatus,
+} from "@codescan/core";
+
+import type { GroupStreamStatus, HistoryFileRow, ScanRecord } from "../history-store.js";
+import { piStreamStatusOf } from "./pi-file-state.js";
+
+type Marks = ReadonlyMap<string, GroupStreamStatus>;
+
+export const runTools = (scan: ScanRecord, key: string | undefined): readonly OssTool[] => {
+  if (key === undefined) return scan.request?.ossTools?.filter(isOssTool) ?? OSS_TOOLS;
+  if (key === "oss") return OSS_TOOLS;
+  return OSS_TOOLS.filter((tool) => key === `oss:${tool}`);
+};
+
+const combine = (states: readonly GroupStreamStatus[]): GroupStreamStatus => {
+  if (states.includes("error")) return "error";
+  return states.includes("skipped") ? "skipped" : "checked";
+};
+
+const outcome = (
+  prior: GroupStreamStatus | undefined,
+  group: GroupCompleted,
+  mark: GroupStreamStatus,
+) => (group.interrupted === true && mark === "skipped" && prior === "error" ? prior : mark);
+
+const toolMarks = (
+  prior: HistoryFileRow | undefined,
+  group: GroupCompleted,
+  tools: readonly OssTool[],
+) => {
+  const same = prior?.sha256 === group.sha256 ? prior : undefined;
+  const old = same?.ossStates;
+  const mark = group.scan.perStream.get("oss");
+  if (mark === undefined) return old;
+  if (tools.length === 0) return undefined;
+  const status = reportedStatus(group.scan.group, mark);
+  // A legacy error has no tool attribution. Keep the aggregate until a
+  // real result arrives instead of assigning the interruption to each tool.
+  if (old === undefined && outcome(same?.streams.get("oss"), group, status) !== status) {
+    return undefined;
+  }
+  const updates = tools.map((tool) => [tool, outcome(old?.get(tool), group, status)] as const);
+  return new Map([...(old ?? []), ...updates]);
+};
+
+interface GroupMarks {
+  readonly prior: HistoryFileRow | undefined;
+  readonly streams: Marks;
+  readonly tools: readonly OssTool[];
+}
+
+/** Merge only the selected tools. An unrelated emission cannot clear an
+ * error, and a changed content hash cannot inherit evidence. */
+export const groupOutcomes = (base: GroupMarks, group: GroupCompleted): Marks => {
+  const pi = piStreamStatusOf(group);
+  const entries = [...group.scan.perStream];
+  if (pi !== undefined) entries.push(["pi", pi]);
+  const updates = entries.map(([id, raw]) => {
+    const mark = reportedStatus(group.scan.group, raw);
+    return [id, outcome(base.streams.get(id), group, mark)] as const;
+  });
+  const streams = new Map([...base.streams, ...updates]);
+  const tools = toolMarks(base.prior, group, base.tools);
+  if (tools === undefined) return streams;
+  const marks = Array.from(tools, ([id, status]) => [`oss:${id}`, status] as const);
+  return new Map([...streams, ...marks, ["oss", combine([...tools.values()])]]);
+};

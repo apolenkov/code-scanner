@@ -5,6 +5,7 @@ import type { ProgressDto } from "../contract/dto.js";
 import { progressChangeKey } from "../export/foreign-run.js";
 import { scanAssessment } from "../gates/assessment.js";
 import { checkedByAllFromFiles } from "../read/read-coverage.js";
+import { coveredFiles } from "../read/read-tools.js";
 import type { UiRouteContext } from "../routes/routes.js";
 
 type GateExtras = Pick<ProgressDto, "checkedByAll" | "gates" | "outcome">;
@@ -52,7 +53,7 @@ const gatesCacheKey = ({ ctx, record, runs, data }: GatesCacheKeyInput): string 
   ]);
 
 const gateExtras = ({ ctx, record, runs, data }: GatesCacheKeyInput): GateExtras => {
-  const files = ctx.store.consolidatedFiles(record.id);
+  const files = coveredFiles(ctx.store, record, runs);
   const active =
     record.status === "running" ||
     (runs.at(-1)?.status === "running" &&
@@ -68,7 +69,7 @@ const gateExtras = ({ ctx, record, runs, data }: GatesCacheKeyInput): GateExtras
     interrupted: false,
   });
   return {
-    checkedByAll: checkedByAllFromFiles(files, record.streams, data.perStream),
+    checkedByAll: checkedByAllFromFiles(files, { streams: record.streams, runs }, data.perStream),
     gates,
     outcome,
   };

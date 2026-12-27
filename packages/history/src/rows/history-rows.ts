@@ -4,6 +4,7 @@
 import type { DetectorId, PiPathStatus, SkipReason, Verdict } from "@codescan/core";
 import {
   isDetectorId,
+  isOssTool,
   PI_PATH_REASONS,
   PI_PATH_STATUSES,
   PI_SELECTION_REASONS,
@@ -16,13 +17,18 @@ import { GROUP_STREAM_STATUSES } from "../history-store.js";
 import type { Row } from "./row-codecs.js";
 import { asString, asStringList, column, oneOf, optString, parseJson } from "./row-codecs.js";
 
-const parseStreamMap = (raw: string, ctx: string): ReadonlyMap<DetectorId, GroupStreamStatus> => {
+// A colon cannot occur in a detector id. Keep canonical subset keys in
+// the same atomic JSON record, separate from public stream counters.
+const parseStreamMap = (
+  raw: string,
+  ctx: string,
+): Pick<HistoryFileRow, "streams" | "ossStates"> => {
   const parsed = parseJson(raw, ctx);
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
     throw new Error(`history: ${ctx} is not an object`);
   }
   const entries = Object.entries(parsed as Record<string, unknown>).map(([id, status]) => {
-    if (!isDetectorId(id)) {
+    if (!(id.startsWith("oss:") && isOssTool(id.slice("oss:".length))) && !isDetectorId(id)) {
       throw new TypeError(`history: ${ctx} has an invalid id`);
     }
     return [
@@ -30,7 +36,12 @@ const parseStreamMap = (raw: string, ctx: string): ReadonlyMap<DetectorId, Group
       oneOf(typeof status === "string" ? status : "", GROUP_STREAM_STATUSES, ctx),
     ] as const;
   });
-  return new Map(entries);
+  const streams = new Map(entries.filter(([id]) => isDetectorId(id)));
+  const tools = entries.flatMap(([id, status]) => {
+    const tool = id.slice("oss:".length);
+    return id.startsWith("oss:") && isOssTool(tool) ? [[tool, status] as const] : [];
+  });
+  return tools.length === 0 ? { streams } : { streams, ossStates: new Map(tools) };
 };
 
 interface OptionalColumnSpec<T extends string> {
@@ -83,7 +94,7 @@ export const fileFromRow = (row: Row): HistoryFileRow => {
         ? undefined
         : oneOf<SkipReason>(skipReason, SKIP_REASONS, `${ctx}.skip_reason`),
     errorCode: optString(column(row, "error_code"), ctx),
-    streams: parseStreamMap(asString(column(row, "streams_json"), ctx), `${ctx}.streams_json`),
+    ...parseStreamMap(asString(column(row, "streams_json"), ctx), `${ctx}.streams_json`),
     ...piFieldsFromRow(row, ctx),
   };
 };

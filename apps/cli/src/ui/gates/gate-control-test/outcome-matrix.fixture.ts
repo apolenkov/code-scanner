@@ -28,6 +28,7 @@ import { withGates } from "../../sse/progress-gates.js";
 import { pollingContext } from "../../sse/sse-throttle-test/sse-progress-harness.fixture.js";
 import { createFinishSkipped, requireScan } from "../gate-ops.js";
 import { retryPlan } from "../retry-plan.js";
+import { type Sequence, writeSequence } from "./write-sequence.fixture.js";
 
 const eventOutcome = (store: HistoryStore, detail: ApiScanDetail) => {
   const ctx = pollingContext({ value: detail.status });
@@ -177,7 +178,7 @@ const expiredLease = (db: string, id: string, { left, right }: Scenario) => {
     writer.close();
   }
 };
-type Trace = "resume" | "add-stop" | "routine-skip" | "unknown";
+type Trace = "changed" | "resume" | "add-stop" | "routine-skip" | "unknown";
 const traceGroup = (action: Trace) => {
   const perStream: [string, GroupStreamStatus][] = [
     ["oss", action === "routine-skip" ? "skipped" : "checked"],
@@ -193,6 +194,11 @@ const trace = (store: HistoryStore, id: string, action: Trace): void => {
   store.openScan(scanInput({ id, total: 1, targetDir: `/repo/${id}`, streams, request }));
   store.recordGroup(id, traceGroup(action));
   store.finishScan(id, resume ? stopped : "completed", savedSummary, finishedAt);
+  if (action === "changed") {
+    const runId = store.openStreamRun(id, "agw", "agw@1", "cfg");
+    store.recordGroup(id, completedGroup({ paths: ["a.ts"], sha256: sha256Hex("new") }), { runId });
+    store.finishScanRun(runId, { status: "completed", markStream: "agw" });
+  }
   if (action === "add-stop") run(store, id, ["pi", stopped]);
   if (resume) {
     run(store, id, ["oss:gitleaks", stopped]);
@@ -203,7 +209,12 @@ const trace = (store: HistoryStore, id: string, action: Trace): void => {
 };
 
 const prepareRow =
-  (store: HistoryStore, db: string) => (scenario: Scenario | Trace | PartialRun, id: string) => {
+  (store: HistoryStore, db: string) =>
+  (scenario: Scenario | Trace | PartialRun | Sequence, id: string) => {
+    if (typeof scenario !== "string" && "steps" in scenario) {
+      writeSequence(store, id, scenario);
+      return;
+    }
     if (typeof scenario !== "string" && "partial" in scenario) {
       partialRun({ store, id, db }, scenario);
       return undefined;
@@ -248,29 +259,30 @@ const matrixCode = (portable: ReturnType<typeof readPortablePayload>) =>
   });
 const checkWith = (store: HistoryStore, db: string, port: number) => {
   const read = readAt(port);
-  const prepare = prepareRow(store, db);
-  return async (scenario: Scenario | Trace | PartialRun, index: number) => {
+  return async (scenario: Scenario | Trace | PartialRun | Sequence, index: number) => {
     const id = `row-${String(index)}-`;
-    const lease = prepare(scenario, id);
+    const lease = prepareRow(store, db)(scenario, id);
     const detail = (await read(`/${id}`)) as ApiScanDetail;
     const list = (await read(`?repo=${id}`)) as { scans: ApiScanSummary[] };
     const catalogue = (await read(`/${id}/files`)) as { items: ApiFileRow[] };
     const event = eventOutcome(store, detail);
     const portable = readPortablePayload(db, id);
     if (lease !== undefined) store.releaseRun(lease);
-    const code = await matrixCode(portable);
     return {
       retry: (stream: string) => client.post(port, `/api/scans/${id}/streams/${stream}/retry`, {}),
       finish: () => client.post(port, `/api/scans/${id}/finish-skipped`, {}),
+      filtered: async (verdict: string) =>
+        (await read(`/${id}/files?verdict=${verdict}`)) as { total: number; items: ApiFileRow[] },
       rows: catalogue.items,
       stored: store.consolidatedFiles(id),
+      keys: [...store.completedKeys(id)],
       file: catalogue.items[0],
       event,
       detail,
       list,
       card: list.scans[0],
       portable,
-      code,
+      code: await matrixCode(portable),
       consoleStatus: commandStatus(portable.summary.outcome),
     };
   };
@@ -341,14 +353,28 @@ const partialRun = (
   { store, id, db }: { readonly store: HistoryStore; readonly id: string; readonly db: string },
   scenario: PartialRun,
 ) => {
-  const { scan, tail } = scenario;
+  const { scan } = scenario;
   const streams = ["oss"];
   const request = requestSnapshot({ streams, ossTools: ["fio", "gitleaks"] });
-  store.openScan(scanInput({ id, total: 4, targetDir: `/repo/${id}`, streams, request }));
+  const scanRun = store.openScan(
+    scanInput({ id, total: 4, targetDir: `/repo/${id}`, streams, request }),
+  );
   for (const digit of ["1", "2", "3", "4"]) {
-    store.recordGroup(id, partialGroup(digit, scenario));
+    store.recordGroup(id, partialGroup(digit, scenario), { runId: scanRun });
   }
   store.finishScan(id, scan === "interrupted" ? stopped : scan, savedSummary, finishedAt);
   if (scan === "interrupted") staleRow(db, id);
-  run(store, id, [tail === "addition" ? "pi" : "oss", scenario.runStatus]);
+  interruptedRun(store, id, scenario);
+};
+const interruptedRun = (store: HistoryStore, id: string, scenario: PartialRun) => {
+  const key = scenario.tail === "addition" ? "pi" : "oss";
+  const runId = store.openStreamRun(id, key, "tool@1", "cfg");
+  if (scenario.runStatus === "stopped-manual" || scenario.runStatus === deadline) {
+    const interrupted = {
+      ...completedGroup({ paths: ["4.ts"], sha256: sha256Hex("4"), perStream: [[key, "skipped"]] }),
+      interrupted: true,
+    };
+    store.recordGroup(id, interrupted, { runId });
+  }
+  if (scenario.runStatus !== "expired") store.finishScanRun(runId, { status: scenario.runStatus });
 };

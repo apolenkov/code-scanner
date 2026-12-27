@@ -4,19 +4,24 @@ import type { HistoryFileRow, ScanRecord, ScanRunRecord } from "@codescan/histor
 import type { ApiScanDetail, ApiStreamCoverage } from "../contract/dto.js";
 import { coverageFromFiles } from "../read/read-coverage.js";
 import { gatesForScan, type GatesForScanInput } from "./gates.js";
-import { stoppedStreams } from "./stopped-streams.js";
+
+// A stored path without a result for a selected stream is incomplete.
+// Keep its gate pending, but include it in the report's skipped count.
+const includeMissing = (counts: ApiStreamCoverage | undefined, total: number) => {
+  const checked = counts?.checked ?? 0;
+  const errors = counts?.errors ?? 0;
+  return { checked, errors, skipped: total - checked - errors };
+};
+
 const coverageForRecord = (
-  record: ScanRecord,
-  { files, rawRuns: runs }: AssessmentInput,
+  files: readonly HistoryFileRow[],
   streams: readonly string[],
 ): Readonly<Record<string, ApiStreamCoverage>> => {
-  const coverage = coverageFromFiles(files, stoppedStreams(record, runs));
+  const coverage = coverageFromFiles(files);
   return Object.assign(
     Object.create(null) as Record<string, ApiStreamCoverage>,
     Object.fromEntries(
-      streams.map(
-        (stream) => [stream, coverage[stream] ?? { checked: 0, skipped: 0, errors: 0 }] as const,
-      ),
+      streams.map((stream) => [stream, includeMissing(coverage[stream], files.length)] as const),
     ),
   );
 };
@@ -34,7 +39,7 @@ export const scanAssessment = (
   const { store, manager, record } = parts;
   const { files, rawRuns, activeJob, interrupted } = parts;
   const gates = gatesForScan({ store, manager, record, preloaded: { files, runs: rawRuns } });
-  const coverage = coverageForRecord(record, parts, Object.keys(gates));
+  const coverage = coverageForRecord(files, Object.keys(gates));
   const outcome = resolveRunOutcome({
     status: activeJob === null ? record.status : "running",
     interrupted,

@@ -207,7 +207,7 @@ const gateFor = (args: GateForInput): GateDto => {
     }),
     errors,
     pendingFiles,
-    ...retryDetails(input, stream, pendingFiles),
+    ...retryDetails(input, stream),
     ...gateAttempt({
       stream,
       errors: retryable,

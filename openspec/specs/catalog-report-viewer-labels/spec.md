@@ -210,4 +210,4 @@ flagged and finding counts visible alongside a coverage warning.
 
 - GIVEN one clean file, one skipped file and one file with an error
 - WHEN the recipient opens the report
-- THEN the banner says "1 of 3 files checked" without a success mark.
+- THEN the banner says "1 of 3 files fully checked" without a success mark.

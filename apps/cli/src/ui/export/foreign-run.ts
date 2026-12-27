@@ -8,6 +8,7 @@ import { createStateCell } from "../../state/state-cell.js";
 import type { ProgressDto, UiProgressEvent } from "../contract/dto.js";
 import { gatesForScan } from "../gates/gates.js";
 import { checkedByAllFromFiles, coverageFromFiles } from "../read/read-coverage.js";
+import { coveredFiles } from "../read/read-tools.js";
 
 // The ledger may have advanced since the last persisted progress tick.
 export const reconcileProgress = (
@@ -114,11 +115,12 @@ export const historyProgress = (
     return undefined;
   }
   const progress = scanProgressDto(scan, now());
-  const files = store.consolidatedFiles(scanId);
+  const runs = store.scanRuns(scanId);
+  const files = coveredFiles(store, scan, runs);
   return {
     ...reconcileProgress(progress, files),
-    checkedByAll: checkedByAllFromFiles(files, scan.streams, progress.perStream),
-    gates: gatesForScan({ store, manager: undefined, record: scan, preloaded: { files } }),
+    checkedByAll: checkedByAllFromFiles(files, { streams: scan.streams, runs }, progress.perStream),
+    gates: gatesForScan({ store, manager: undefined, record: scan, preloaded: { files, runs } }),
   };
 };
 

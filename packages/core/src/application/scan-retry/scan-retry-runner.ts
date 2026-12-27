@@ -50,6 +50,7 @@ export const emitIfFresh = (group: DedupeGroup, scan: GroupScan, scope: RetrySco
   const pending = pi !== undefined && scan.piStatus === undefined && !scan.perStream.has("pi");
   scope.callSink(() =>
     scope.deps.onGroupCompleted?.({
+      ...(scope.runDeps.signal?.aborted === true ? { interrupted: true } : {}),
       sha256: group.canonical.sha256,
       paths: group.paths,
       scan: pending ? { ...scan, perStream: new Map(scan.perStream).set("pi", "skipped") } : scan,

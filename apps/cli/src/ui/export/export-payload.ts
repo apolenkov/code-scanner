@@ -16,8 +16,8 @@ import { buildSummary } from "@codescan/report";
 
 import { applyJudgmentOverlay, historicJevFingerprint } from "../../judge/judge-overlay.js";
 import { scanAssessment } from "../gates/assessment.js";
-import { scanInterrupted, selectedOssTools } from "../read/read.js";
-import { fileWithCoverage, incompleteOss } from "../read/read-tools.js";
+import { scanInterrupted } from "../read/read.js";
+import { coveredFiles } from "../read/read-tools.js";
 import { ReportExportError } from "./export-db.js";
 import { reportPiData } from "./export-pi.js";
 import { verdictsOf } from "./export-verdicts.js";
@@ -163,39 +163,19 @@ const findingsAndVerdicts = ({
   return { findings, fileVerdicts };
 };
 
-const storedAssessment = (
-  store: ReturnType<typeof openHistory>,
-  scan: ScanRecord,
-  files: readonly ConsolidatedFileRow[],
-) =>
-  scanAssessment({
+const portableRows = (store: ReturnType<typeof openHistory>, scan: ScanRecord) => {
+  const rawRuns = store.scanRuns(scan.id);
+  const files = coveredFiles(store, scan, rawRuns);
+  const { coverage, outcome } = scanAssessment({
     store,
     manager: undefined,
     record: scan,
     files,
-    rawRuns: store.scanRuns(scan.id),
+    rawRuns,
     activeJob: null,
     interrupted: scanInterrupted(store, scan),
   });
-
-const portableRows = (store: ReturnType<typeof openHistory>, scan: ScanRecord) => {
-  const raw = store.consolidatedFiles(scan.id);
-  const { coverage, outcome } = storedAssessment(store, scan, raw);
-  const readTools = selectedOssTools(store, scan.id);
-  const files = raw.map((file) => ({ ...file, tools: readTools(file) }));
-  const incomplete = files.filter((file) => incompleteOss(file, file.tools));
-  const oss = coverage.oss;
-  if (oss === undefined || incomplete.length === 0) return { files, coverage, outcome };
-  const adjusted = {
-    ...oss,
-    checked: oss.checked - incomplete.length,
-    skipped: oss.skipped + incomplete.length,
-  };
-  return {
-    outcome,
-    coverage: { ...coverage, oss: adjusted },
-    files: files.map((file) => fileWithCoverage(file, file.tools)),
-  };
+  return { files, coverage, outcome };
 };
 
 const buildPortableSummary = (store: ReturnType<typeof openHistory>, scanId: string) => {

@@ -12,6 +12,7 @@ export interface ContractScanDetail {
   readonly head?: string;
   readonly counts: { findings: number; flagged: number; files: number };
   readonly coverage: Record<string, unknown>;
+  readonly gates: Record<string, unknown>;
   readonly usage: unknown;
   readonly request: unknown;
   readonly addedStreams: readonly { detectorId: string; at: number }[];
@@ -38,9 +39,10 @@ export const expectContractScanOutcome = (
   expect(detail.counts).toMatchObject({ findings: 1, flagged: 1, files: 4 });
   expect(detail.coverage).toMatchObject({
     agw: { checked: 2, skipped: 1, errors: 1 },
-    // The deadline came before one file: it waits, so it is not among the skipped.
-    oss: { checked: 1, skipped: 1, errors: 1 },
+    // The symlink and the waiting file are both incomplete. Only the latter is pending.
+    oss: { checked: 1, skipped: 2, errors: 1 },
   });
+  expect(detail.gates.oss).toMatchObject({ pendingFiles: 1, errors: 1 });
 };
 
 export const expectContractScanReport = (

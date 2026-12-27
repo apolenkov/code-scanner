@@ -213,7 +213,7 @@ const settledOutcome = (input: RunOutcomeInput, checked: number, errors: number)
   if (checked === 0 && input.totalFiles > 0 && toolCount(input.coverage) > 0) {
     return zeroCheckedOutcome(input, errors);
   }
-  return completedClean(input);
+  return skippedTotal(input.coverage) > 0 ? skippedOutcome(input) : completedClean(input);
 };
 
 const completedOutcome = (input: RunOutcomeInput, checked: number, errors: number): RunOutcome =>

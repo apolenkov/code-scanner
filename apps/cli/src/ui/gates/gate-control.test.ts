@@ -1,6 +1,6 @@
 import { rmSync } from "node:fs";
 
-import type { DetectorId } from "@codescan/core";
+import { type DetectorId, settledCoverage } from "@codescan/core";
 import type * as codescanDetectors from "@codescan/detectors";
 import type { HistoryFileRow } from "@codescan/history";
 import { afterEach, expect, it, vi } from "vitest";
@@ -10,17 +10,14 @@ import { setField } from "../../test-utils/scan/mutable-fixture.js";
 import type { ApiScanDetail } from "../contract/dto.js";
 import { readPortablePayload } from "../export/export-payload.js";
 import {
+  closeHarness,
   get,
-  handles,
   type Harness,
   harness,
   holdControl,
   holdEveryFileWithFailure,
-  managers,
   post,
-  roots,
   SCAN_TIMEOUT_MS,
-  stores,
   TOKEN,
   waitFor,
   waitForTerminal,
@@ -43,20 +40,7 @@ vi.mock("@codescan/detectors", async (importOriginal) => ({
   defaultWorkerCount: () => 4,
 }));
 
-afterEach(async () => {
-  await forEachSequential(handles.splice(0), async (handle) => {
-    await handle.close();
-  });
-  await forEachSequential(managers.splice(0), async (manager) => {
-    await manager.shutdown().catch(() => undefined);
-  });
-  stores.splice(0).forEach((store) => {
-    store.close();
-  });
-  roots.splice(0).forEach((root) => {
-    rmSync(root, { recursive: true, force: true });
-  });
-});
+afterEach(closeHarness);
 
 it(
   "skips one stream live while the other completes",
@@ -192,6 +176,15 @@ it(
   SCAN_TIMEOUT_MS,
 );
 
+const expectWaitingFile = (detail: ApiScanDetail) => {
+  expect(detail.coverage.agw).toEqual({ checked: 1, skipped: 1, errors: 0 });
+  expect(settledCoverage({ perStream: detail.coverage, gates: detail.gates }, 2).agw).toEqual({
+    checked: 1,
+    skipped: 0,
+    errors: 0,
+  });
+};
+
 const bothChecked = ({ streams }: HistoryFileRow): boolean =>
   streams.get("agw") === "checked" && streams.get("oss") === "checked";
 
@@ -218,7 +211,7 @@ it(
     await waitFor("stopped", () => store.scanRuns(id).at(-1)?.status === "stopped-manual");
     const detail = (await (await get(port, `/api/scans/${id}`)).json()) as ApiScanDetail;
     expect(detail.gates?.agw).toMatchObject({ state: "awaiting-finish", pendingFiles: 1 });
-    expect(detail.coverage.agw).toMatchObject({ checked: 1, skipped: 0 });
+    expectWaitingFile(detail);
     expect(readPortablePayload(dbPath, id).summary.exitReason).toBe("aborted");
     await expectAbandonedRetry({ store, port, id, dbPath });
     retry.release();
@@ -245,7 +238,7 @@ it(
     const detail = (await (await get(port, `/api/scans/${id}`)).json()) as ApiScanDetail;
     expect(detail.status).toBe("stopped-manual");
     expect(detail.gates?.agw?.pendingFiles).toBe(1);
-    expect(detail.coverage.agw).toMatchObject({ checked: 1, skipped: 0 });
+    expectWaitingFile(detail);
     agw.release();
     await manager.start({ ...request, resumeFrom: id });
     await waitForTerminal(store, id);

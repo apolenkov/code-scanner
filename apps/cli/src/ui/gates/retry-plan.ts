@@ -21,7 +21,7 @@ export const retryPlan = (
 ): { readonly request: AddStreamRequest; readonly mode: AddStreamMode } => {
   const tools = request.detectorId === "oss" ? retryTools(scan, runs) : [];
   if (tools.length > 0) {
-    const mode = ossJobMode(scan, tools);
+    const mode = ossJobMode(scan, tools, runs);
     return mode === "retry"
       ? { mode, request }
       : { mode: "finish-add", request: { ...request, ossTools: tools } };

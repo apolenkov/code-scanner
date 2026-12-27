@@ -3,11 +3,11 @@
 // requested stream either uncovered (add) or covered with tails or a
 // skipped flag (retry).
 
-import { isOssTool, type OssTool } from "@codescan/core";
+import { isOssTool, OSS_TOOLS, type OssTool } from "@codescan/core";
 import type { ScanRecord, ScanRunRecord } from "@codescan/history";
 
 import type { AddStreamRequest } from "../contract/dto.js";
-import { waitingStreams } from "../gates/stopped-streams.js";
+import { unfinishedTools, waitingStreams } from "../gates/stopped-streams.js";
 import { coveredByScan, hasStreamTails, ossToolsOf } from "../resume/resume.js";
 import { assertNoRemovedFeatures } from "../resume/resume-fingerprint.js";
 import type { UiRunManagerOptions } from "../run-manager/run-operations.js";
@@ -22,9 +22,12 @@ const INVALID_REQUEST = "invalid-request";
  * interrupted addition that has a run but no original scan ledger. */
 export type AddStreamMode = "add" | "retry" | "finish-add";
 
-/** Only the original request has a scan ledger to resume. */
-export const ossJobMode = (scan: ScanRecord, ossTools: readonly OssTool[]): AddStreamMode =>
-  coveredByScan({ scan, runs: [], detectorId: "oss", ossTools }) ? "retry" : "add";
+/** A previously added selection may also have a completed ledger. */
+export const ossJobMode = (
+  scan: ScanRecord,
+  ossTools: readonly OssTool[],
+  runs: readonly ScanRunRecord[] = [],
+): AddStreamMode => (coveredByScan({ scan, runs, detectorId: "oss", ossTools }) ? "retry" : "add");
 
 const RECEIVABLE_STATUSES = new Set(["completed", "stopped-manual", "stopped-deadline"]);
 
@@ -84,14 +87,18 @@ export interface StreamRequestCheckInput {
   readonly mode: AddStreamMode;
 }
 
-const assertAddStream = (
-  scan: StreamRequestCheckInput["scan"],
-  runs: StreamRequestCheckInput["runs"],
-  request: AddStreamRequest,
-): void => {
-  if (coveredByScan({ scan, runs, detectorId: request.detectorId, ossTools: request.ossTools })) {
-    throw uiRunError("stream-present", "the selected stream is already covered");
-  }
+const assertAddStream = ({ scan, runs, request, store }: StreamRequestCheckInput): void => {
+  if (!coveredByScan({ scan, runs, detectorId: request.detectorId, ossTools: request.ossTools }))
+    return;
+  const tool = request.ossTools?.[0];
+  if (
+    request.detectorId === "oss" &&
+    request.ossTools?.length === 1 &&
+    tool !== undefined &&
+    store.consolidatedFiles(scan.id).some((row) => row.ossStates?.get(tool) === "error")
+  )
+    return;
+  throw uiRunError("stream-present", "the selected stream is already covered");
 };
 
 const assertRetryStream = (input: StreamRequestCheckInput): void => {
@@ -104,7 +111,7 @@ const assertRetryStream = (input: StreamRequestCheckInput): void => {
       scan,
       runs,
       detectorId: request.detectorId,
-      ossTools: retrySelection(scan, runs),
+      ossTools: request.detectorId === "oss" ? retrySelection(scan, runs, store) : undefined,
     })
   ) {
     throw uiRunError(INVALID_REQUEST, "the selected stream is not part of this scan");
@@ -126,7 +133,7 @@ export const assertStreamRequest = (input: StreamRequestCheckInput): void => {
     throw uiRunError("unknown-stream", "Jev is not a scan stream");
   }
   if (input.mode !== "retry") {
-    assertAddStream(input.scan, input.runs, input.request);
+    assertAddStream(input);
     return;
   }
   assertRetryStream(input);
@@ -136,8 +143,20 @@ export const assertStreamRequest = (input: StreamRequestCheckInput): void => {
 export const retrySelection = (
   scan: ScanRecord,
   runs: readonly ScanRunRecord[],
+  store: StreamRequestCheckInput["store"],
 ): readonly OssTool[] | undefined => {
+  const unfinished = unfinishedTools(runs, false, scan.request);
+  if (unfinished.length > 0) return unfinished;
+  if (scan.streamState?.skipped.includes("oss") === true) return ossToolsOf(scan.request?.ossTools);
+  const files = store.consolidatedFiles(scan.id);
+  const failed = OSS_TOOLS.filter((tool) =>
+    files.some((row) => row.ossStates?.get(tool) === "error"),
+  );
+  if (failed.length > 0) return failed;
   if (scan.request?.streams.includes("oss") === true) return ossToolsOf(scan.request.ossTools);
+  return lastAddedSelection(runs);
+};
+const lastAddedSelection = (runs: readonly ScanRunRecord[]) => {
   const last = runs.findLast(
     (run) =>
       run.status === "completed" &&

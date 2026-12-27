@@ -5,7 +5,7 @@ import type { Finding } from "@codescan/core";
 import type { GroupStreamStatus, HistoryFileRow } from "@codescan/history";
 
 import type { ApiScanCounts, ApiStreamCoverage } from "../contract/dto.js";
-import { eligibleSkip, neverRead } from "../gates/stopped-streams.js";
+import { neverRead, selectedStreams } from "../gates/stopped-streams.js";
 
 export const countsFromRows = (
   findings: readonly Finding[],
@@ -26,7 +26,7 @@ export const countsFromRows = (
  * summary yet). */
 const coverageAfterStatus = (
   current: ApiStreamCoverage = { checked: 0, skipped: 0, errors: 0 },
-  status: GroupStreamStatus | undefined,
+  status: GroupStreamStatus,
 ): ApiStreamCoverage => ({
   checked: current.checked + Number(status === "checked"),
   skipped: current.skipped + Number(status === "skipped"),
@@ -40,20 +40,14 @@ export const statusForCoverage = (
   status: GroupStreamStatus,
 ): GroupStreamStatus => (status === "skipped" && neverRead(row) ? "error" : status);
 
-const coveragePairs = (files: readonly HistoryFileRow[], stopped: readonly string[]) =>
-  files.flatMap((row) =>
-    [...row.streams].map(([stream, stored]) => {
-      const status = statusForCoverage(row, stored);
-      const pending = status === "skipped" && stopped.includes(stream) && eligibleSkip(row, stream);
-      return [stream, pending ? undefined : status] as const;
-    }),
-  );
-
+/** Stored skips include waiting files. Only progress subtracts those
+ * via settledCoverage, never the catalogue or portable report. */
 export const coverageFromFiles = (
   files: readonly HistoryFileRow[],
-  stopped: readonly string[] = [],
 ): Record<string, ApiStreamCoverage> => {
-  const pairs = coveragePairs(files, stopped);
+  const pairs = files.flatMap((row) =>
+    [...row.streams].map(([stream, stored]) => [stream, statusForCoverage(row, stored)] as const),
+  );
   const tallies = Array.from(
     Map.groupBy(pairs, ([stream]) => stream),
     ([stream, group]) =>
@@ -78,11 +72,11 @@ export const coverageFromFiles = (
  * The caller supplies the same complete ledger snapshot used by gates. */
 export const checkedByAllFromFiles = (
   files: readonly HistoryFileRow[],
-  selected: readonly string[],
+  selected: Parameters<typeof selectedStreams>[0],
   live: Readonly<Record<string, ApiStreamCoverage>> = {},
 ): number => {
   const streams = new Set([
-    ...selected,
+    ...selectedStreams(selected),
     ...Object.keys(live),
     ...files.flatMap((row) => [...row.streams.keys()]),
   ]);

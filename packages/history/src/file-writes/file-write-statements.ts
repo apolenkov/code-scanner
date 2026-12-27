@@ -152,7 +152,7 @@ const prepareRunRows = (db: DatabaseSync) => ({
        AND substr(resume_key, -length(?) - 1) = '|' || ?
        AND resume_key <> ?`,
   ),
-  activeRunById: db.prepare("SELECT scan_id, status FROM scan_runs WHERE id = ?"),
+  activeRunById: db.prepare("SELECT scan_id, status, detector_id FROM scan_runs WHERE id = ?"),
 });
 
 /** All statements createFileWrites' methods close over. */

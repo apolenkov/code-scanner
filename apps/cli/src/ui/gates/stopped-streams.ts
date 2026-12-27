@@ -94,6 +94,20 @@ export const stoppedStreams = (
     (stream) => stopped(record.status) || lastStreamStopped(runs, stream, record.request),
   );
 
+const hasWaitingFile = (
+  files: readonly HistoryFileRow[],
+  stream: string,
+  run: ScanRunRecord | undefined,
+) => {
+  const interrupted = run !== undefined && stopped(run.status);
+  return (
+    files.length === 0 ||
+    files.some((row) =>
+      row.streams.get(stream) === "error" ? interrupted : eligibleSkip(row, stream),
+    )
+  );
+};
+
 export const waitingStreams = ({
   live = false,
   request,
@@ -117,8 +131,7 @@ export const waitingStreams = ({
         ? unfinishedTools(runs, live, request).length > 0 &&
           (files.length === 0 || files.some((row) => eligibleSkip(row, stream)))
         : unfinished(runs, stream, { live, request }) &&
-          (files.length === 0 ||
-            files.some((row) => row.streams.get(stream) !== "error" && eligibleSkip(row, stream)))),
+          hasWaitingFile(files, stream, latestSelectionRun(runs, stream, request))),
   ),
 ];
 
@@ -150,13 +163,12 @@ const liveDetails = (input: GatesInput, key: string | undefined) => {
 export const retryDetails = (
   input: GatesInput,
   stream: string,
-  pending: number,
 ): Pick<GateDto, "pendingTool" | "activeRetry" | "activeTool"> => {
   const latest = input.runs.slice(-1);
   if (input.live && retryRunActive(latest, stream)) {
     return liveDetails(input, latest[0]?.streamKey);
   }
-  if (stream !== "oss" || pending > 0) return {};
+  if (stream !== "oss") return {};
   const original = input.skipped.includes(stream) ? input.ossTools : undefined;
   const tool = pendingOssTool(input, original);
   return tool === undefined ? {} : { pendingTool: tool };

@@ -1,10 +1,15 @@
-// OSS writes one stream mark. Split runs need both a finished run and
-// a matching per-file result before either subtool can claim success.
+// Current rows carry one mark per selected tool. For older histories only,
+// reconstruct the available evidence from stream runs and resume keys.
 import { isOssTool, OSS_TOOLS, type OssTool, parseContentResumeKey } from "@codescan/core";
-import type { HistoryFileRow, ScanRecord, ScanRunRecord } from "@codescan/history";
+import type {
+  ConsolidatedFileRow,
+  HistoryFileRow,
+  ScanRecord,
+  ScanRunRecord,
+} from "@codescan/history";
 
 import type { ApiFileRow, UiReadStore } from "../contract/dto.js";
-import { latestSelectionRun, unfinishedTools } from "../gates/stopped-streams.js";
+import { latestSelectionRun, selectedStreams, unfinishedTools } from "../gates/stopped-streams.js";
 
 type ToolStates = Readonly<Record<string, string>>;
 type ToolReader = (row: HistoryFileRow) => ToolStates | undefined;
@@ -55,6 +60,17 @@ const wholeResult = (status: string | undefined, whole: boolean) =>
   status === "error" || (status === "checked" && whole);
 const statusForTool = (row: HistoryFileRow, tool: OssTool, selection: Selection) => {
   const status = row.streams.get("oss");
+  if (row.ossStates !== undefined) {
+    const mark = row.ossStates.get(tool);
+    if (mark === "skipped" && selection.waiting.has(tool)) return "waiting";
+    return mark ?? "waiting";
+  }
+  if (status === undefined) return "waiting";
+  return legacyStatus(row, tool, selection);
+};
+
+const legacyStatus = (row: HistoryFileRow, tool: OssTool, selection: Selection) => {
+  const status = row.streams.get("oss");
   const whole = selection.proven(row, "oss");
   const confirmed = selection.whole.has(tool) && wholeResult(status, whole);
   if (!confirmed && selection.waiting.has(tool)) return "waiting";
@@ -71,16 +87,17 @@ const statesFor =
     );
   };
 
-type ToolStore = Pick<UiReadStore, "getScan" | "scanRuns" | "completedKeys">;
-export const selectedOssTools = (store: ToolStore, scanId: string): ToolReader => {
-  const scan = store.getScan(scanId);
-  if (scan === undefined) return () => undefined;
-  const runs = store.scanRuns(scanId);
+type ToolStore = Pick<UiReadStore, "consolidatedFiles" | "completedKeys">;
+
+const selectedOssTools = (
+  scan: ScanRecord,
+  runs: readonly ScanRunRecord[],
+  keys: ReadonlySet<string> | undefined,
+): ToolReader => {
   const original = requestedTools(scan);
   const selected = new Set([...original, ...runs.flatMap(runTools)]);
   const skipped = scan.streamState?.skipped.includes("oss") === true ? original : [];
   const waiting = new Set([...skipped, ...unfinishedTools(runs, false, scan.request)]);
-  const keys = selected.size === 0 ? undefined : store.completedKeys?.(scanId);
   const whole = new Set(
     [...waiting].filter(
       (tool) => latestSelectionRun(runs, `oss:${tool}`, scan.request)?.streamKey === "oss",
@@ -106,30 +123,51 @@ const optionalTools = (
   tools === undefined ? {} : { tools };
 
 export const toApiFileRow = (
-  row: HistoryFileRow,
-  selected?: readonly string[] | ToolReader,
+  row: HistoryFileRow & { readonly tools?: ToolStates | undefined },
+  selected?: readonly string[],
 ): ApiFileRow => {
-  const tools = typeof selected === "function" ? selected(row) : toolsForRow(row, selected);
-  const file = fileWithCoverage(row, tools);
+  const tools = "tools" in row ? row.tools : toolsForRow(row, selected);
   return {
     path: row.path,
     sha256: row.sha256,
-    verdict: file.verdict,
-    ...optionalStreamFields(file),
+    verdict: row.verdict,
+    ...optionalStreamFields(row),
     streams: Object.fromEntries(row.streams),
     ...optionalTools(tools),
     ...optionalPiFields(row),
   };
 };
 
-export const incompleteOss = (row: HistoryFileRow, tools: ToolStates | undefined): boolean =>
-  row.streams.get("oss") === "checked" &&
-  Object.values(tools ?? {}).some((state) => state !== "checked");
-
-export const fileWithCoverage = <T extends HistoryFileRow>(
+const fileWithCoverage = <T extends HistoryFileRow>(
   row: T,
   tools: ToolStates | undefined,
-): T =>
-  row.verdict === "clean" && incompleteOss(row, tools)
-    ? { ...row, verdict: "skipped" as const, skipReason: "detector-skip" as const }
-    : row;
+  selected: readonly string[],
+): T => {
+  const partial =
+    row.streams.get("oss") === "checked" &&
+    Object.values(tools ?? {}).some((state) => state !== "checked");
+  const missing = selected.some((id) => !row.streams.has(id));
+  if (!partial && !missing) return row;
+  const streams = partial ? new Map([...row.streams, ["oss", "skipped"] as const]) : row.streams;
+  if (row.verdict !== "clean") return { ...row, streams };
+  return { ...row, streams, verdict: "skipped", skipReason: "detector-skip" };
+};
+
+/** Use one snapshot for file verdicts, stream counters and retry gates.
+ * Avoid loading the resume ledger for rows with explicit tool evidence. */
+export const coveredFiles = (
+  store: ToolStore,
+  scan: ScanRecord,
+  runs: readonly ScanRunRecord[],
+): readonly (ConsolidatedFileRow & { readonly tools: ToolStates | undefined })[] => {
+  const rows = store.consolidatedFiles(scan.id);
+  const legacy = rows.some(
+    (row) => row.ossStates === undefined && row.streams.get("oss") === "checked",
+  );
+  const read = selectedOssTools(scan, runs, legacy ? store.completedKeys?.(scan.id) : undefined);
+  const selected = selectedStreams({ streams: scan.streams, runs });
+  return rows.map((row) => {
+    const tools = read(row);
+    return { ...fileWithCoverage(row, tools, selected), tools };
+  });
+};

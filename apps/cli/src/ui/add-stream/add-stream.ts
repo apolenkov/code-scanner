@@ -1,6 +1,9 @@
+import { streamKeyOf } from "@codescan/core";
+
 import type { CentralRun } from "../../central/history.js";
 import { createStateCell, type StateCell } from "../../state/state-cell.js";
 import type { AddStreamRequest } from "../contract/dto.js";
+import { ossToolsOf } from "../resume/resume.js";
 import type { RunManager } from "../run-manager/run-operations.js";
 import type { LocalJob, PreparedAddStream } from "../run-manager/run-operations.js";
 import {
@@ -46,14 +49,20 @@ const launchOptionsFor = ({
     const completedFor = completedResultsForAdd({ store, scanId, runs });
     return { tools: request.ossTools, completedFor, silent: false };
   }
+  const tools = request.detectorId === "oss" ? retrySelection(scan, runs, store) : undefined;
+  // Separate additions can leave both tools in error without ever
+  // creating a full OSS fingerprint. Only reuse an exact selection.
+  const key = streamKeyOf(request.detectorId, tools);
+  const original =
+    savedRequest.streams.includes(request.detectorId) &&
+    key === streamKeyOf(request.detectorId, ossToolsOf(savedRequest.ossTools));
+  const added = runs.some((run) => run.streamKey === key);
   const savedDetectors = savedRequest.detectors;
-  // A tail retry re-runs the saved tool subset — a different subset
-  // would key another stream and resume nothing.
-  return {
-    tools: retrySelection(scan, runs),
-    completedFor: completedResultsForRetry({ store, scanId, scan, savedDetectors, runs }),
-    silent: true,
-  };
+  const completedFor =
+    original || added
+      ? completedResultsForRetry({ store, scanId, scan, savedDetectors, runs })
+      : completedResultsForAdd({ store, scanId, runs });
+  return { tools, completedFor, silent: true };
 };
 
 interface StreamJobRun {

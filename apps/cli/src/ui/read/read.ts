@@ -38,6 +38,7 @@ import {
   requestFromSnapshot,
   usageFromSummary,
 } from "./read-snapshot.js";
+import { coveredFiles } from "./read-tools.js";
 
 // ── Mappers and filters ──
 
@@ -82,7 +83,7 @@ export const scanInterrupted = (
   record: ScanRecord,
 ): boolean => record.status === "running" && store.lockState(record.id)?.live !== true;
 
-export { selectedOssTools, toApiFileRow } from "./read-tools.js";
+export { toApiFileRow } from "./read-tools.js";
 
 const scanRunDto = (run: ScanRunRecord): ApiScanRun => {
   const key = run.streamKey;
@@ -141,10 +142,10 @@ const detailPartsOf = (
   runManager: RunManager | undefined,
   record: ScanRecord,
 ): ScanDetailParts => {
-  const files = store.consolidatedFiles(record.id);
+  const rawRuns = store.scanRuns(record.id);
+  const files = coveredFiles(store, record, rawRuns);
   const findings = store.consolidatedFindings(record.id);
   const counts = countsFromRows(findings, files);
-  const rawRuns = store.scanRuns(record.id);
   const runs = runDtos(rawRuns);
   const interrupted = scanInterrupted(store, record);
   const activeJob = activeJobOf(runManager, record, { interrupted, files });
@@ -155,7 +156,11 @@ const detailPartsOf = (
     counts,
     interrupted,
     activeJob,
-    checkedByAll: checkedByAllFromFiles(files, record.streams, activeJob?.perStream),
+    checkedByAll: checkedByAllFromFiles(
+      files,
+      { streams: record.streams, runs: rawRuns },
+      activeJob?.perStream,
+    ),
   };
 };
 
@@ -211,10 +216,10 @@ const dirOf = (path: string): string => {
   return cut <= 0 ? "" : path.slice(0, cut);
 };
 
-export const filterApiFiles = (
-  rows: readonly HistoryFileRow[],
+export const filterApiFiles = <T extends HistoryFileRow>(
+  rows: readonly T[],
   f: Pick<FilesQuery, "verdict" | "directory">,
-): readonly HistoryFileRow[] =>
+): readonly T[] =>
   rows.filter(
     (row) =>
       (f.verdict === undefined || row.verdict === f.verdict) &&
@@ -243,7 +248,8 @@ const cardFor =
   (record, manager) => {
     // One consolidated-files load feeds judged findings, counts and
     // coverage together — the list path must not re-read rows per scan.
-    const files = store.consolidatedFiles(record.id);
+    const rawRuns = store.scanRuns(record.id);
+    const files = coveredFiles(store, record, rawRuns);
     const interrupted = scanInterrupted(store, record);
     const activeJob = activeJobOf(manager, record, { interrupted, files });
     const { coverage, outcome } = scanAssessment({
@@ -251,7 +257,7 @@ const cardFor =
       manager,
       record,
       files,
-      rawRuns: store.scanRuns(record.id),
+      rawRuns,
       interrupted,
       activeJob,
     });

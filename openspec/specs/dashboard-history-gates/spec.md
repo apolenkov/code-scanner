@@ -340,3 +340,22 @@ The dashboard SHALL name an unfinished OSS tool without a zero count, identify t
 
 - **WHEN** Pi still has 45 files pending on its live retry
 - **THEN** the header shows Pi running with 45 files remaining until the next snapshot
+
+### Requirement: Current file evidence across tool runs
+
+A success mark SHALL require every selected tool to have checked every file's current content.
+An interruption SHALL preserve prior errors until a new result replaces them. A retry SHALL
+target the unfinished tool. The catalogue, its filters and the report SHALL agree on file
+verdicts, and the report SHALL count waiting files as incomplete checks.
+
+#### Scenario: A successful sibling does not clear an error
+
+- **GIVEN** gitleaks failed on one file and FIO then checked all files
+- **WHEN** the operator retries OSS
+- **THEN** gitleaks checks the failed file and the error remains visible if that retry stops
+
+#### Scenario: The content changes
+
+- **GIVEN** only AGW has checked the new content of a file previously checked by OSS
+- **WHEN** the operator filters the catalogue or exports the report
+- **THEN** the file waits for OSS and is excluded from clean files

@@ -7,6 +7,7 @@ import type {
   Confidence,
   DetectorId,
   GroupCompleted,
+  OssTool,
   PiPathReason,
   PiPathStatus,
   PiReviewProvenance,
@@ -225,6 +226,8 @@ export interface HistoryFileRow {
    * read-phase rows every enabled stream reads "skipped": the file never
    * reached detection. */
   readonly streams: ReadonlyMap<DetectorId, GroupStreamStatus>;
+  /** Per-tool marks for this content only. Absent on legacy rows. */
+  readonly ossStates?: ReadonlyMap<OssTool, GroupStreamStatus>;
   /** Pi review outcome is independent from the file-level verdict. */
   readonly piStatus?: PiPathStatus;
   readonly piReason?: PiPathReason;

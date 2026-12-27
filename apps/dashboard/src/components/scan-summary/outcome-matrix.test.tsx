@@ -373,6 +373,7 @@ it.each(["resume", "add-stop", "routine-skip", "unknown"] as const)(
         expect(result.code).toBe(0);
       } else {
         const waiting = action === "resume" ? "gitleaks" : "pi";
+        expect(detail.checkedByAll).toBe(0);
         expect(finishSkippedLabel(detail.gates ?? {})).toContain(waiting);
         expect(banner).toContain(waiting);
         expect((await result.finish()).status).toBe(202);
@@ -475,3 +476,26 @@ const assertFileTotals = (
       `✓${String(checked)} ⊘0 !${String(errors)} · settled ${String(checked + errors)} of 4`,
     );
 };
+
+it("counts the waiting file in the exported summary after a stopped retry", async () => {
+  const server = await matrixServer();
+  try {
+    const result = await server.check(
+      {
+        scan: "completed",
+        tail: "skipped",
+        partial: true,
+        runStatus: "stopped-manual",
+      },
+      0,
+    );
+    rendered(result);
+    const report = renderToStaticMarkup(<App />);
+    expect.soft(report).toMatch(/Incomplete Checks<\/dt><dd[^>]*>1</u);
+    expect.soft(report).toContain("skipped 1");
+    expect(result.portable.summary.coverage.oss).toEqual({ checked: 3, skipped: 1, errors: 0 });
+  } finally {
+    delete window.__SCAN_REPORT__;
+    await server.close();
+  }
+});
