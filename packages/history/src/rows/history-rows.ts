@@ -17,31 +17,35 @@ import { GROUP_STREAM_STATUSES } from "../history-store.js";
 import type { Row } from "./row-codecs.js";
 import { asString, asStringList, column, oneOf, optString, parseJson } from "./row-codecs.js";
 
-// A colon cannot occur in a detector id. Keep canonical subset keys in
-// the same atomic JSON record, separate from public stream counters.
-const parseStreamMap = (
+const parseMarks = <T extends string>(
   raw: string,
   ctx: string,
-): Pick<HistoryFileRow, "streams" | "ossStates"> => {
+  valid: (value: unknown) => value is T,
+): ReadonlyMap<T, GroupStreamStatus> => {
   const parsed = parseJson(raw, ctx);
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
     throw new Error(`history: ${ctx} is not an object`);
   }
   const entries = Object.entries(parsed as Record<string, unknown>).map(([id, status]) => {
-    if (!(id.startsWith("oss:") && isOssTool(id.slice("oss:".length))) && !isDetectorId(id)) {
-      throw new TypeError(`history: ${ctx} has an invalid id`);
-    }
+    if (!valid(id)) throw new TypeError(`history: ${ctx} has an invalid id`);
     return [
       id,
       oneOf(typeof status === "string" ? status : "", GROUP_STREAM_STATUSES, ctx),
     ] as const;
   });
-  const streams = new Map(entries.filter(([id]) => isDetectorId(id)));
-  const tools = entries.flatMap(([id, status]) => {
-    const tool = id.slice("oss:".length);
-    return id.startsWith("oss:") && isOssTool(tool) ? [[tool, status] as const] : [];
-  });
-  return tools.length === 0 ? { streams } : { streams, ossStates: new Map(tools) };
+  return new Map(entries);
+};
+
+const fileMarks = (row: Row): Pick<HistoryFileRow, "streams" | "ossStates"> => {
+  const streams = parseMarks(
+    asString(column(row, "streams_json"), "files"),
+    "files.streams_json",
+    isDetectorId,
+  );
+  const raw = optString(column(row, "oss_states_json"), "files");
+  return raw === undefined
+    ? { streams }
+    : { streams, ossStates: parseMarks(raw, "files.oss_states_json", isOssTool) };
 };
 
 interface OptionalColumnSpec<T extends string> {
@@ -94,7 +98,7 @@ export const fileFromRow = (row: Row): HistoryFileRow => {
         ? undefined
         : oneOf<SkipReason>(skipReason, SKIP_REASONS, `${ctx}.skip_reason`),
     errorCode: optString(column(row, "error_code"), ctx),
-    ...parseStreamMap(asString(column(row, "streams_json"), ctx), `${ctx}.streams_json`),
+    ...fileMarks(row),
     ...piFieldsFromRow(row, ctx),
   };
 };

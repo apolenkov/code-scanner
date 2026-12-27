@@ -133,6 +133,8 @@ export type RunOutcomeKind =
   | "running";
 
 export interface RunOutcomeInput {
+  /** Distinct paths skipped by at least one selected stream. */
+  readonly skippedFiles?: number;
   readonly legacySummary?: boolean;
   readonly status: ScanLifecycleStatus;
   readonly coverage: Readonly<Record<string, StreamCoverage>>;

@@ -107,6 +107,7 @@ const UPSERT_FILE_SQL = `INSERT INTO files (scan_id, path, sha256, verdict, skip
        skip_reason = excluded.skip_reason,
        error_code = excluded.error_code,
        streams_json = excluded.streams_json,
+       oss_states_json = NULL,
        pi_status = excluded.pi_status,
        pi_reason = excluded.pi_reason,
        pi_selection_reason = excluded.pi_selection_reason`;
@@ -120,11 +121,12 @@ const prepareFindings = (db: DatabaseSync) => ({
 
 const prepareFileRows = (db: DatabaseSync) => ({
   fileByPath: db.prepare(
-    `SELECT path, sha256, verdict, skip_reason, error_code, streams_json,
+    `SELECT path, sha256, verdict, skip_reason, error_code, streams_json, oss_states_json,
        pi_status, pi_reason, pi_selection_reason
      FROM files WHERE scan_id = ? AND path = ?`,
   ),
   upsertFile: db.prepare(UPSERT_FILE_SQL),
+  setToolMarks: db.prepare("UPDATE files SET oss_states_json = ? WHERE scan_id = ? AND path = ?"),
   // Stored paths missing from the current index: the new stream cannot
   // check them, so the merge records "skipped" per path. Verdict stays —
   // coverage bookkeeping only.

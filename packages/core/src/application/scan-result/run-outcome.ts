@@ -29,9 +29,6 @@ const checkedTotal = (coverage: Readonly<Record<string, StreamCoverage>>): numbe
 const errorTotal = (coverage: Readonly<Record<string, StreamCoverage>>): number =>
   Object.values(coverage).reduce((sum, entry) => sum + entry.errors, 0);
 
-const toolCount = (coverage: Readonly<Record<string, StreamCoverage>>): number =>
-  Object.keys(coverage).length;
-
 const settledOf = (entry: StreamCoverage): number => entry.checked + entry.skipped + entry.errors;
 
 const shortReason = (
@@ -68,17 +65,23 @@ const nothingChecked = (input: RunOutcomeInput): RunOutcome => {
   };
 };
 
-const skippedTotal = (coverage: Readonly<Record<string, StreamCoverage>>): number =>
-  Object.values(coverage).reduce((sum, entry) => sum + entry.skipped, 0);
+// Older callers have per-stream totals only. Without the paths the largest
+// single counter is the lower bound, since the streams can overlap.
+const skippedPaths = (input: RunOutcomeInput): number =>
+  Object.values(input.coverage).reduce(
+    (largest, entry) => Math.max(largest, entry.skipped),
+    input.skippedFiles ?? 0,
+  );
 
-const skippedOutcome = (input: RunOutcomeInput): RunOutcome => {
-  const skipped = skippedTotal(input.coverage);
-  const reason = `${String(skipped)} ${skipped === 1 ? "file" : "files"} skipped`;
+const skippedOutcome = (skipped: number, total?: number): RunOutcome => {
+  const label = total === undefined ? "Skipped" : "Completed";
+  const amount = total === undefined ? String(skipped) : `${String(skipped)} of ${String(total)}`;
+  const reason = `${amount} ${(total ?? skipped) === 1 ? "file" : "files"} skipped`;
   return {
     kind: "skipped",
     glyph: "⊘",
-    label: "Skipped",
-    headline: `⊘ Skipped — ${reason}`,
+    label,
+    headline: `⊘ ${label} — ${reason}`,
     reason,
   };
 };
@@ -103,7 +106,7 @@ const completedClean = (input: RunOutcomeInput): RunOutcome => {
       label: "Completed · coverage unknown",
       headline: "? Completed · coverage unknown",
     };
-  const tools = toolCount(input.coverage);
+  const tools = Object.keys(input.coverage).length;
   const detail =
     tools === 0
       ? ""
@@ -202,18 +205,17 @@ const shortOrErrorsOutcome = (
   return undefined;
 };
 
-const zeroCheckedOutcome = (input: RunOutcomeInput, errors: number): RunOutcome =>
-  errors > 0 ? nothingChecked(input) : skippedOutcome(input);
+const noChecks = (input: RunOutcomeInput, checked: number): boolean =>
+  input.totalFiles === 0 || (checked === 0 && Object.keys(input.coverage).length > 0);
 
 const settledOutcome = (input: RunOutcomeInput, checked: number, errors: number): RunOutcome => {
   const early = shortOrErrorsOutcome(input, checked, errors);
-  if (early !== undefined) {
-    return early;
+  if (early !== undefined) return early;
+  if (noChecks(input, checked)) {
+    return errors > 0 ? nothingChecked(input) : skippedOutcome(input.totalFiles);
   }
-  if (checked === 0 && input.totalFiles > 0 && toolCount(input.coverage) > 0) {
-    return zeroCheckedOutcome(input, errors);
-  }
-  return skippedTotal(input.coverage) > 0 ? skippedOutcome(input) : completedClean(input);
+  const skipped = skippedPaths(input);
+  return skipped > 0 ? skippedOutcome(skipped, input.totalFiles) : completedClean(input);
 };
 
 const completedOutcome = (input: RunOutcomeInput, checked: number, errors: number): RunOutcome =>

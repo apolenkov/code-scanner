@@ -39,11 +39,14 @@ export const scanAssessment = (
   const { store, manager, record } = parts;
   const { files, rawRuns, activeJob, interrupted } = parts;
   const gates = gatesForScan({ store, manager, record, preloaded: { files, runs: rawRuns } });
-  const coverage = coverageForRecord(files, Object.keys(gates));
+  const selected = Object.keys(gates);
+  const coverage = coverageForRecord(files, selected);
   const outcome = resolveRunOutcome({
     status: activeJob === null ? record.status : "running",
     interrupted,
-    selected: Object.keys(gates),
+    selected,
+    skippedFiles: files.filter((row) => selected.some((id) => row.streams.get(id) === "skipped"))
+      .length,
     coverage: activeJob?.perStream ?? coverage,
     totalFiles:
       activeJob?.files ??

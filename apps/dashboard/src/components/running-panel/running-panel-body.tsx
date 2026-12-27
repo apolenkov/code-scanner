@@ -6,6 +6,7 @@ import type { DashboardApi } from "../../api/contract/dashboard-api.js";
 import type { ApiFileRow, ApiScanDetail, ProgressDto } from "../../api/types.js";
 import type { PanelState } from "../../hooks/scan-detail/use-running-panel.js";
 import type { StampedPhase } from "../../hooks/scan-detail/use-scan-progress.js";
+import { activeRetry } from "../../model/progress/gate-lanes.js";
 import type { ToolsSummary } from "../../model/progress/tools-summary.js";
 import { GateLanes } from "../gate-lanes/gate-lanes.js";
 import { PhaseLog } from "./phases/phase-log.js";
@@ -99,7 +100,7 @@ export const PanelBody = (props: PanelBodyProps): React.JSX.Element => {
     <>
       <SummaryRow
         counts={scan.counts}
-        perStream={summary.perStream}
+        perStream={activeRetry(gates) === undefined ? summary.perStream : scan.coverage}
         done={summary.settled}
         total={summary.total}
         stopping={stopping}

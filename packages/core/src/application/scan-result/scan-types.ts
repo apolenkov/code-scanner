@@ -257,6 +257,8 @@ export interface PiReportData {
 }
 
 export interface ScanOutcome {
+  /** Paths skipped by any stream, including paths flagged by another. */
+  readonly skippedFiles?: number;
   /** Fused findings of the groups completed in this run. */
   readonly findings: readonly Finding[];
   /** Verdicts of completed groups + read-phase skipped files; groups

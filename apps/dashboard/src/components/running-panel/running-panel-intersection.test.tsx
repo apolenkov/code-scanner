@@ -1,5 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
-import { act } from "react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { DashboardApi } from "../../api/contract/dashboard-api.js";
@@ -78,4 +77,28 @@ describe("RunningPanel checked-by-all caption", () => {
     "uses snapshot and live exact counts, then exposes a legacy live count as unavailable",
     testCase1,
   );
+});
+
+it("keeps the stored error count while a retry is in flight", async () => {
+  const handlers = Promise.withResolvers<StreamHandlers>();
+  render(
+    <RunningPanel
+      scan={scan}
+      api={api}
+      stopRequest={stopRequest}
+      openStream={(_id, next) => {
+        handlers.resolve(next);
+        return () => undefined;
+      }}
+    />,
+  );
+  const next = await waitFor(() => handlers.promise);
+  act(() => {
+    next.onProgress({
+      ...progress,
+      perStream: { agw: { checked: 0, errors: 0, skipped: 0 } },
+      gates: { agw: { state: "running", pendingFiles: 1, errors: 1, activeRetry: true } },
+    });
+  });
+  expect(screen.getByText(/!1 error ·/u)).toBeDefined();
 });

@@ -8,6 +8,17 @@ import { inWriteTransaction } from "./run-lock.js";
 
 export const HISTORY_SCHEMA_VERSION = 12;
 
+// Every v12 result writer updates the base columns. Invalidate even on a
+// same-value rewrite: only a tool-aware writer restores the evidence, in
+// the same transaction and after writing the base result.
+const CLEAR_TOOL_MARKS = `CREATE TRIGGER IF NOT EXISTS clear_oss_states
+  AFTER UPDATE OF sha256, streams_json, verdict, error_code, skip_reason ON files
+  WHEN NEW.oss_states_json IS NOT NULL
+  BEGIN
+    UPDATE files SET oss_states_json = NULL
+      WHERE scan_id = NEW.scan_id AND path = NEW.path;
+  END`;
+
 const HISTORY_SCHEMA: readonly string[] = [
   // request_json: immutable snapshot of the run's non-secret inputs; sensitive
   // inputs are covered by config_hash only. progress_json: stream keys and
@@ -65,8 +76,10 @@ const HISTORY_SCHEMA: readonly string[] = [
         'first-phase-uncertain'
       )
     ),
+    oss_states_json TEXT,
     PRIMARY KEY (scan_id, path)
   )`,
+  CLEAR_TOOL_MARKS,
   // group_sha256 is the content version the finding was written under; it is
   // part of the key so a finding found again under changed bytes is not hidden.
   // stream_key names the stream run that wrote the row (NULL for scan runs);
@@ -176,6 +189,25 @@ const HISTORY_SCHEMA: readonly string[] = [
            (state != 'queued' AND request_json IS NULL))
   )`,
 ];
+
+const hasToolColumn = (db: DatabaseSync): boolean =>
+  db.prepare("SELECT 1 FROM pragma_table_info('files') WHERE name = 'oss_states_json'").get() !==
+  undefined;
+
+/** Extend an earlier v12 file without rewriting any stored results. */
+export const ensureToolColumn = (db: DatabaseSync): void => {
+  if (
+    hasToolColumn(db) &&
+    db
+      .prepare("SELECT 1 FROM sqlite_schema WHERE type = 'trigger' AND name = 'clear_oss_states'")
+      .get() !== undefined
+  )
+    return;
+  inWriteTransaction(db, () => {
+    if (!hasToolColumn(db)) db.exec("ALTER TABLE files ADD COLUMN oss_states_json TEXT");
+    db.exec(CLEAR_TOOL_MARKS);
+  });
+};
 
 export const readSchemaVersion = (db: DatabaseSync): number => {
   const value = db.prepare("PRAGMA user_version").get()?.user_version;

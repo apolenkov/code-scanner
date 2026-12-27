@@ -219,3 +219,82 @@ describe("strict row decoding", () => {
 describe("stream runs", () => {
   streamCoverageTest();
 });
+
+// Freeze the v12 reader contract independently of the new row decoder.
+const legacyStreamMap = (raw: string) => {
+  const parsed: unknown = JSON.parse(raw);
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error("invalid stream map");
+  }
+  return new Map(
+    Object.entries(parsed as Record<string, unknown>).map(([id, status]) => {
+      if (!/^[A-Za-z0-9_-]+$/u.test(id)) throw new TypeError("invalid detector id");
+      if (status !== "checked" && status !== "error" && status !== "skipped") {
+        throw new TypeError("invalid status");
+      }
+      return [id, status] as const;
+    }),
+  );
+};
+
+it("keeps separate OSS results readable by the earlier v12 stream decoder", () => {
+  const path = seededDb();
+  const db = new DatabaseSync(path, { readOnly: true });
+  try {
+    const rows = db.prepare("SELECT streams_json FROM files").all();
+    expect(rows.map((row) => legacyStreamMap(String(row.streams_json)))).toEqual([
+      new Map([["oss", "checked"]]),
+    ]);
+  } finally {
+    db.close();
+  }
+  const store = openStore(path);
+  expect(store.schemaVersion()).toBe(12);
+  expect(store.files("scan-1")[0]?.ossStates).toEqual(
+    new Map([
+      ["gitleaks", "checked"],
+      ["fio", "checked"],
+    ]),
+  );
+});
+
+it.each(["error", "checked"] as const)(
+  "invalidates tool evidence when an earlier v12 writer records %s for the same bytes",
+  (status) => {
+    const path = seededDb();
+    const store = openStore(path);
+    expect(store.files("scan-1")[0]?.ossStates?.get("fio")).toBe("checked");
+    const verdict = status === "error" ? "error" : "clean";
+    runSql(path, `UPDATE files SET streams_json = '{"oss":"${status}"}', verdict = '${verdict}'`);
+    const row = store.consolidatedFiles("scan-1")[0];
+    expect(row?.ossStates).toBeUndefined();
+    expect(row?.streams.get("oss")).toBe(status);
+    expect(row?.verdict).toBe(verdict);
+  },
+);
+
+it("keeps rejecting subset keys in a v12 detector map", () => {
+  const path = seededDb();
+  runSql(path, `UPDATE files SET streams_json = '{"oss:gitleaks":"checked"}'`);
+  expect(() => openStore(path).files("scan-1")).toThrow(/invalid id/);
+});
+
+it("adds evidence to an earlier v12 database without replacing its rows", () => {
+  const path = seededDb();
+  runSql(path, "DROP TRIGGER clear_oss_states");
+  runSql(path, "ALTER TABLE files DROP COLUMN oss_states_json");
+  const store = openStore(path);
+  expect(store.schemaVersion()).toBe(12);
+  const [before] = store.files("scan-1");
+  expect(before?.verdict).toBe("clean");
+  expect(before?.ossStates).toBeUndefined();
+  const runId = store.openStreamRun("scan-1", "oss:fio", "oss@1", "cfg-1");
+  store.recordGroup("scan-1", completedGroup({ resumeKeys: [] }), { runId });
+  expect(store.files("scan-1")[0]?.ossStates?.get("fio")).toBe("checked");
+});
+
+it("rejects an unknown tool in separate OSS evidence", () => {
+  const path = seededDb();
+  runSql(path, `UPDATE files SET oss_states_json = '{"unexpected":"checked"}'`);
+  expect(() => openStore(path).files("scan-1")).toThrow(/invalid id/);
+});

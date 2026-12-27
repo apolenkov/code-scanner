@@ -162,6 +162,23 @@ const scanDeltas = (
     }),
   );
 
+/** Count a skipped group once per path, even when another stream flags it. */
+export const skippedFileCount = (
+  scans: readonly GroupScan[],
+  streams: readonly DetectorId[],
+  preDetection: readonly FileVerdict[],
+): number =>
+  scans.reduce(
+    (count, scan) => {
+      const missed = streams.some((id) => {
+        const status = streamStatusOf(scan, id);
+        return status !== undefined && reportedStatus(scan.group, status) === "skipped";
+      });
+      return count + (missed ? scan.group.paths.length : 0);
+    },
+    preDetection.filter((file) => file.verdict === "skipped").length,
+  );
+
 export const sumCoverage = (
   scans: readonly GroupScan[],
   streams: readonly DetectorId[],

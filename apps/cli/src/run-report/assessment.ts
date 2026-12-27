@@ -2,7 +2,7 @@ import { resolveRunOutcome, type RunOutcome, type ScanOutcome } from "@codescan/
 
 export const assessCommand = (
   selected: readonly string[],
-  scan: Pick<ScanOutcome, "files" | "coverage" | "status">,
+  scan: Pick<ScanOutcome, "files" | "coverage" | "status" | "skippedFiles">,
 ): RunOutcome => {
   const coverage = Object.fromEntries(
     selected.map((stream) => [
@@ -13,6 +13,7 @@ export const assessCommand = (
   return resolveRunOutcome({
     status: scan.status,
     totalFiles: scan.files.length,
+    skippedFiles: scan.skippedFiles ?? scan.files.filter((row) => row.verdict === "skipped").length,
     selected,
     coverage,
   });
@@ -29,9 +30,9 @@ export const requiresFailure = (
   if (assessment.waiting === true) return true;
   switch (assessment.kind) {
     case "completed":
-      return fileError && !allow;
     case "skipped":
-      return false;
+      // Read errors are independent of skips, even with no enabled streams.
+      return fileError && !allow;
     case "nothing-checked":
     case "completed-with-errors":
       return !allow;

@@ -184,11 +184,22 @@ fails `pnpm typecheck` when a field is renamed, added, or retyped on one side on
 
 ### Requirement: Schema v12 and reading legacy data
 
-History MUST create schema v12 for a new database from one set of definitions and MUST open only
-a database with `user_version` 12 or an empty new one. Any other version, lower or higher, MUST be
+History MUST create v12 from one set of definitions and open only empty new databases or
+databases with `user_version` 12. Any other version MUST be
 refused with `history: schema vN is unsupported; no changes made`, leaving bytes, permissions, and
-schema untouched. There are no migrations and no database reset. A nonempty database without a
-version mark, symbolic links, and other dangerous path objects are refused without changing data.
+schema untouched. History MUST preserve all existing rows without a reset or a version change.
+A nonempty database without a version mark, symbolic links, and other dangerous path objects
+are refused without changing data.
+
+#### Scenario: A v12 scanner reads and rewrites a scan with OSS tool results
+
+- **GIVEN** a v12 database with or without the optional `files.oss_states_json` column
+- **WHEN** the current scanner opens it and writes a scan with separate OSS tool results
+- **THEN** the column and its invalidation trigger are present
+- **WHEN** an earlier v12 scanner reads the file rows
+- **THEN** the stream map contains only detector ids and the scanner can open the scan and write another scan.
+- **WHEN** the earlier scanner updates a file result, even for the same content
+- **THEN** the newer scanner discards obsolete tool evidence for that row.
 
 #### Scenario: A database of another version is refused untouched
 

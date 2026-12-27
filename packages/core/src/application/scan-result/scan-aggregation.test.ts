@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Finding } from "../../domain/finding/finding.js";
 import { piDisabledReport } from "../pi/pi-disabled-report.js";
-import { buildPiReportData, buildVerdicts } from "./scan-aggregation.js";
+import { buildPiReportData, buildVerdicts, skippedFileCount } from "./scan-aggregation.js";
 import type { DedupeGroup, GroupScan, ScanConfig } from "./scan-types.js";
 
 const group = (path: string, skippedReason?: DedupeGroup["skippedReason"]): DedupeGroup => {
@@ -256,4 +256,13 @@ describe("buildPiReportData", () => {
       calls: 1,
     });
   });
+});
+
+it("counts distinct skipped paths even when another stream flagged the file", () => {
+  const flagged = groupScan("hot.ts", { piStatus: "technical-skip" });
+  const binary = groupScan("image.png", { skippedReason: "binary", piStatus: "technical-skip" });
+  const scans = [flagged, binary, groupScan("checked.ts", { piStatus: "checked" })];
+  const files = buildVerdicts(scans, [], [fusedFinding("hot.ts")]);
+  expect(files.find((file) => file.path === "hot.ts")?.verdict).toBe("flagged");
+  expect(skippedFileCount(scans, ["oss", "agw", "pi"], [])).toBe(2);
 });

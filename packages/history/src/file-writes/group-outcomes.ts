@@ -56,7 +56,10 @@ interface GroupMarks {
 
 /** Merge only the selected tools. An unrelated emission cannot clear an
  * error, and a changed content hash cannot inherit evidence. */
-export const groupOutcomes = (base: GroupMarks, group: GroupCompleted): Marks => {
+export const groupOutcomes = (
+  base: GroupMarks,
+  group: GroupCompleted,
+): { readonly streams: Marks; readonly ossStates: HistoryFileRow["ossStates"] } => {
   const pi = piStreamStatusOf(group);
   const entries = [...group.scan.perStream];
   if (pi !== undefined) entries.push(["pi", pi]);
@@ -65,8 +68,12 @@ export const groupOutcomes = (base: GroupMarks, group: GroupCompleted): Marks =>
     return [id, outcome(base.streams.get(id), group, mark)] as const;
   });
   const streams = new Map([...base.streams, ...updates]);
-  const tools = toolMarks(base.prior, group, base.tools);
-  if (tools === undefined) return streams;
-  const marks = Array.from(tools, ([id, status]) => [`oss:${id}`, status] as const);
-  return new Map([...streams, ...marks, ["oss", combine([...tools.values()])]]);
+  const ossStates = toolMarks(base.prior, group, base.tools);
+  return {
+    streams:
+      ossStates === undefined
+        ? streams
+        : new Map([...streams, ["oss", combine([...ossStates.values()])] as const]),
+    ossStates,
+  };
 };

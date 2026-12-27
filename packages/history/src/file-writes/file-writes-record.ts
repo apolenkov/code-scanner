@@ -83,20 +83,14 @@ interface RecordFileInput {
   readonly path: string;
 }
 
-const mergedGroupStreams = (
-  ctx: FileWritesCtx,
-  input: RecordFileInput,
-): {
-  readonly prior: HistoryFileRow | undefined;
-  readonly streams: ReadonlyMap<DetectorId, GroupStreamStatus>;
-} => {
+const mergedGroupStreams = (ctx: FileWritesCtx, input: RecordFileInput) => {
   const base = fileState(ctx, {
     scanId: input.scanId,
     path: input.path,
     groupSha256: input.group.sha256,
   });
-  const streams = groupOutcomes({ ...base, tools: input.emission.tools }, input.group);
-  return { prior: base.prior, streams };
+  const marks = groupOutcomes({ ...base, tools: input.emission.tools }, input.group);
+  return { prior: base.prior, ...marks };
 };
 
 interface GroupFileVerdictInput extends RecordFileInput {
@@ -126,7 +120,7 @@ const groupFileVerdict = (ctx: FileWritesCtx, input: GroupFileVerdictInput) => {
 
 /** Merge one group's stream results with prior rows for the same bytes. */
 const recordFile = (ctx: FileWritesCtx, input: RecordFileInput): void => {
-  const { prior, streams } = mergedGroupStreams(ctx, input);
+  const { prior, streams, ossStates } = mergedGroupStreams(ctx, input);
   const { verdict, skipReason, errorCode, pi } = groupFileVerdict(ctx, {
     ...input,
     prior,
@@ -144,6 +138,13 @@ const recordFile = (ctx: FileWritesCtx, input: RecordFileInput): void => {
     pi.reason ?? null,
     pi.selection ?? null,
   );
+  if (ossStates !== undefined) {
+    ctx.stmts.setToolMarks.run(
+      JSON.stringify(Object.fromEntries(ossStates)),
+      input.scanId,
+      input.path,
+    );
+  }
 };
 
 export interface RecordGroupInput {

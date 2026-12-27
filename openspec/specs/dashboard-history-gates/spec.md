@@ -359,3 +359,23 @@ verdicts, and the report SHALL count waiting files as incomplete checks.
 - **GIVEN** only AGW has checked the new content of a file previously checked by OSS
 - **WHEN** the operator filters the catalogue or exports the report
 - **THEN** the file waits for OSS and is excluded from clean files
+
+### Requirement: Counts during retries and after routine skips
+
+During a retry the panel SHALL retain the stored error count until results replace it.
+Completed scans with routine skips SHALL count each affected path once across all streams.
+An empty scan SHALL use the skipped outcome.
+
+#### Scenario: A retry has just started
+
+- **GIVEN** one file has an error
+- **WHEN** a retry starts with zero new errors
+- **THEN** the panel still shows one error until the file is checked again
+
+#### Scenario: Routine skips count paths once
+
+- **GIVEN** a completed scan with 2000 files and no errors or waiting streams
+- **WHEN** two streams skip the same image and check all other files
+- **THEN** the headline reads "⊘ Completed — 1 of 2000 files skipped".
+- **WHEN** a repository has no files
+- **THEN** the outcome uses ⊘.
