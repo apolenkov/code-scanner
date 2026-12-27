@@ -86,3 +86,14 @@ describe("FilesTable", () => {
     labelsMobileRows,
   );
 });
+
+it("shows the original folder and selects the unchanged byte key", () => {
+  const raw = { ...file, path: ".git/[bytes:7372632f636166e92e7473]" };
+  const onSelect = vi.fn();
+  render(<FilesTable files={[raw]} onSelect={onSelect} selectedPath={raw.path} />);
+  const button = screen.getByRole("button", { name: "src/caf\\xE9.ts" });
+  expect(button.getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByText("src")).toBeDefined();
+  fireEvent.click(button);
+  expect(onSelect).toHaveBeenCalledWith(raw);
+});

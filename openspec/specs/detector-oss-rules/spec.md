@@ -77,6 +77,15 @@ applies the allowlist by name.
   in the same script. A name joined to another script or a digit (`корп.рф1`, `яcorp.example`) MAY match:
   a spare finding is safer than a missed host.
 
+#### Scenario: Decorated and adjacent confidentiality marks
+
+- GIVEN default marks in Markdown, file names or escaped strings
+- WHEN Gitleaks checks the text
+- THEN a mark MAY start anywhere and MUST end before a character other than a letter or
+  combining mark, or at the end of the text. A shared separator MUST preserve both marks.
+  The defaults include “trade secrets”, “конфиденциального характера” and
+  “конфиденциальной информации”. The noun “конфиденциальность” and its cases do not count.
+
 #### Scenario: Corp-TOML rules come from the run config
 
 - GIVEN internal domains (`--domains-file`) over the seed (northwind.example,

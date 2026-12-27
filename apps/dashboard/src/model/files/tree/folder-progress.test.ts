@@ -29,3 +29,9 @@ describe("folderPercent", () => {
 
   it("stays null without a usable plan", testCase3);
 });
+
+it("counts byte names under their displayed folder", () => {
+  const counts = countPlannedByFolder([".git/[bytes:7372632f636166e92e7473]", "src/a.ts"]);
+  expect(counts.get("src")).toBe(2);
+  expect(counts.has(".git")).toBe(false);
+});

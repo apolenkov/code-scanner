@@ -1,3 +1,5 @@
+import { displayPath } from "@codescan/viewer";
+
 import type { FileTreeEntry, FileTreeNode, SeverityCounts, TreeWorst } from "./file-tree.js";
 
 const WORST_RANK: Readonly<Record<TreeWorst, number>> = {
@@ -125,11 +127,16 @@ const childDraftOf = (parent: DraftNode, head: string): DraftNode => {
 };
 
 const insertFile = (root: DraftNode, file: FileTreeEntry): void => {
-  const parts = file.path.split("/").filter((part) => part.length > 0);
+  const label = displayPath(file.path);
+  const parts = label.split("/").filter((part) => part.length > 0);
   if (parts.length === 0) {
     return;
   }
-  const leaf = parts.reduce(childDraftOf, root);
+  const parent = parts.slice(0, -1).reduce(childDraftOf, root);
+  const name = parts.at(-1) ?? "";
+  // A literal escape in a valid name may look like an invalid byte.
+  const leaf = label === file.path ? childDraftOf(parent, name) : emptyDraft(name, file.path);
+  if (label !== file.path) parent.children.set(file.path, leaf);
   leaf.fileEntries.push(file);
 };
 

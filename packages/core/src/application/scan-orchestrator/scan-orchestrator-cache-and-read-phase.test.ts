@@ -329,3 +329,22 @@ it("discloses missing warning history on legacy cache hits", async () => {
     expect.objectContaining({ code: "cache-warnings-unavailable" }),
   );
 });
+
+it("leaves legacy warnings behind after one scan with a new detector version", async () => {
+  const stored = createStateCell<ReadonlyMap<string, StoredDetectorResult>>(new Map());
+  const cache = storedCache(stored);
+  const oss = detectorStub("oss", () => okResult([]));
+  const scan = (version: string) =>
+    runScan(
+      { ...BASE_CONFIG, streams: ["oss"] },
+      depsFor(new Map([["a.ts", { text: "t" }]]), [{ ...oss, version }], cache),
+    );
+  await scan("oss@0.5.3");
+  stored.set(new Map([...stored.get().keys()].map((key) => [key, { findings: [] }])));
+  expect((await scan("oss@0.5.3")).diagnostics).toContainEqual(
+    expect.objectContaining({ code: "cache-warnings-unavailable" }),
+  );
+  expect((await scan("oss@0.5.4")).diagnostics).toEqual([]);
+  expect((await scan("oss@0.5.4")).diagnostics).toEqual([]);
+  expect(oss.calls).toEqual(["a.ts", "a.ts"]);
+});

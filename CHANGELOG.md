@@ -9,9 +9,10 @@
   batch files, and only if another round remains. The final retry checks each
   file separately so one failure cannot hide its neighbors.
 - Folder progress excludes failed and skipped files. Portable reports explain
-  file errors in the same words as the dashboard.
-- Cached checks retain warnings. Git paths with invalid UTF-8 appear separately
-  as errors, and confidentiality markers match whole words.
+  file errors and name the same tool as the dashboard.
+- Cached checks retain warnings. Git paths with invalid UTF-8 show the
+  original folder and escape unreadable bytes as `\xNN`.
+- Decorated and adjacent marks are detected again. The noun “confidentiality” is not a mark.
 - An empty scan exits with code 3 under `--fail-on-skip`. Interrupting preflight
   with Ctrl+C exits with code 130.
 - Opening the history database while another process writes to it now waits up

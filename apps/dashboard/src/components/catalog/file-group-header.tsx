@@ -3,7 +3,7 @@
 // move focus across file buttons and Enter selects the focused one.
 
 import type { FindingGroup } from "@codescan/viewer";
-import { piStatusLabel, VerdictBadge } from "@codescan/viewer";
+import { displayPath, piStatusLabel, VerdictBadge } from "@codescan/viewer";
 import type { KeyboardEvent } from "react";
 
 import type { NavMode } from "../../hooks/common/use-url-state.js";
@@ -79,7 +79,7 @@ const FileGroupButton = ({ path, pressed, setUrl }: FileGroupButtonProps) => (
     onKeyDown={fileTableKeyDown(setUrl)}
     className="min-w-0 break-all rounded-[2px] text-left font-mono text-xs text-ink hover:text-accent max-sm:w-full"
   >
-    {path}
+    {displayPath(path)}
   </button>
 );
 

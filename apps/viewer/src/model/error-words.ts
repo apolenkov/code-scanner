@@ -27,3 +27,26 @@ export const errorWordsFor = (code: string): ErrorWords => {
   const [what, why, fix, scope] = entry;
   return { what, why, fix, scope };
 };
+
+// The portable report carries a code but no stream states. Both views
+// therefore name the subject from the code, even if several tools failed.
+const SUBJECTS: ReadonlyMap<string, string> = new Map([
+  ["agw", "Anonymization gateway"],
+  ["pi", "Pi"],
+  ["oss-gitleaks", "Gitleaks"],
+  ["oss-fio", "FIO"],
+  ["oss", "OSS"],
+  ["custom", "The custom tool"],
+  ["detector", "A detector"],
+]);
+
+export const errorSubject = (code: string): string => {
+  const [family = "", tool = ""] = code.split("-");
+  return SUBJECTS.get(`${family}-${tool}`) ?? SUBJECTS.get(family) ?? "The scanner";
+};
+
+export const errorSentence = (code: string): string => {
+  const subject = errorSubject(code);
+  const { what, why, fix } = errorWordsFor(code);
+  return `${subject} ${what} — ${why}. ${fix}`;
+};

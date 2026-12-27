@@ -10,6 +10,7 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 
 import { hasErrorWords } from "../../../../viewer/src/model/error-words.js";
+import { FileHeader } from "../../components/inspector/file/file-header.js";
 import { errorCodeMatchesStream, errorStreamOf, errorWordsFor } from "./error-words.js";
 
 const coversAllowlist = (): void => {
@@ -98,6 +99,30 @@ describe("errorWordsFor", () => {
   it("blames the code's stream instead of the first error", blamesCodeStream);
 });
 
+const subjects = [
+  ["agw-", "Anonymization gateway"],
+  ["pi-", "Pi"],
+  ["oss-gitleaks-", "Gitleaks"],
+  ["oss-fio-", "FIO"],
+  ["oss-", "OSS"],
+  ["custom-", "The custom tool"],
+  ["detector-", "A detector"],
+] as const;
+
+const renderHeader = (code: string) =>
+  render(
+    createElement(FileHeader, {
+      path: "sample.ts",
+      row: {
+        sha256: "",
+        path: "sample.ts",
+        verdict: "error",
+        errorCode: code,
+        streams: { pi: "error" },
+      },
+    }),
+  );
+
 it.each(listSafeDiagnosticCodes())(
   "renders the same explanation in the portable report for %s",
   (code) => {
@@ -109,11 +134,15 @@ it.each(listSafeDiagnosticCodes())(
         onClose: () => undefined,
       }),
     );
-    const section = view.container;
     const words = errorWordsFor(code);
-    expect(section.textContent).toContain(words.what);
-    expect(section.textContent).toContain(words.why);
-    expect(section.textContent).toContain(words.fix);
+    const subject = subjects.find(([prefix]) => code.startsWith(prefix))?.[1] ?? "The scanner";
+    const sentence = `${subject} ${words.what} — ${words.why}. ${words.fix}`;
+    expect(view.container.textContent).toContain(sentence);
+    const header = renderHeader(code);
+    expect(header.container.textContent).toContain(sentence);
+    header.unmount();
+    expect(view.container.textContent).toContain(words.why);
+    expect(view.container.textContent).toContain(words.fix);
     view.unmount();
   },
 );

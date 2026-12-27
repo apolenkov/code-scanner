@@ -15,9 +15,9 @@ const RETRY_LATER = "Retry later; resume re-checks the file.";
 const NOT_CONFIGURED = "is not configured";
 const REFUSED_FILE = "refused this file";
 const SKIPPED_FILE = "skipped this file";
-const GITLEAKS_FAILED = "gitleaks failed";
+const GITLEAKS_FAILED = "failed";
 const GITLEAKS_FIX = "Install gitleaks and see the log.";
-const FIO_HUNG = "names check hung on this file";
+const FIO_HUNG = "hung on this file";
 const FIO_WHY = "fio hit the 30 s limit";
 const PI_SILENT_WHY = "the model profile was unreachable or the run timed out";
 const PI_SILENT_FIX = "Check the model profile, then retry.";
@@ -133,7 +133,7 @@ const TABLE: Readonly<Record<string, Entry>> = {
   "oss-gitleaks-staging": broken("its staging area broke"),
   "oss-gitleaks-stage-collision": broken("its staging area collided"),
   "oss-gitleaks-incomplete": transient(
-    "gitleaks archive scan did not finish",
+    "did not finish the archive scan",
     "the fallback did not inspect the archive contents",
     "See the log and retry the scan.",
   ),

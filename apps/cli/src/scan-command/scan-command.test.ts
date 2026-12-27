@@ -14,6 +14,8 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { clearStopRequest, isStopRequested } from "../exit-code/exit-codes.js";
+import * as preflight from "../preflight/preflight.js";
+import * as probes from "../preflight/tool-probe.js";
 import { setField } from "../test-utils/scan/mutable-fixture.js";
 import {
   cleanupFixtures,
@@ -350,6 +352,32 @@ it(
     } finally {
       clearStopRequest();
       setField(preflightGate, "wait", undefined);
+    }
+  },
+  REAL_SCAN_TIMEOUT_MS,
+);
+
+it(
+  "passes the stop signal to both preflight probes",
+  async () => {
+    const { root, repo } = await makeRepo();
+    setHistoryPath(repo);
+    const exec = vi.spyOn(probes, "execProbe");
+    const http = vi.spyOn(probes, "httpProbeOnce").mockResolvedValue({ ok: true });
+    vi.spyOn(preflight, "runPreflight").mockImplementationOnce(async (_, deps) => {
+      await deps.probeUrl("https://example.invalid");
+      process.emit("SIGINT");
+      return { issues: [], notes: [], hints: [] };
+    });
+    try {
+      expect(await runScanCommand(scanArgs(repo, join(root, "out")), ioOf())).toBe(130);
+      const signal = exec.mock.calls[0]?.[2];
+      expect(signal).toBeInstanceOf(AbortSignal);
+      expect(http.mock.calls[0]?.[2]).toBe(signal);
+      expect(signal?.aborted).toBe(true);
+    } finally {
+      vi.restoreAllMocks();
+      clearStopRequest();
     }
   },
   REAL_SCAN_TIMEOUT_MS,

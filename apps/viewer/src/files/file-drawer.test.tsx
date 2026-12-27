@@ -35,24 +35,24 @@ const OUTCOMES = [
   },
   {
     outcome: { verdict: "error", code: "file-read-failed" },
-    label: "hit an internal error — the file could not be read. Rerun the scan.",
+    label: "The scanner hit an internal error — the file could not be read. Rerun the scan.",
   },
   {
     outcome: { verdict: "error", code: "oss-fio-timeout" },
-    label: "names check hung on this file — fio hit the 30 s limit. Skip this file.",
+    label: "FIO hung on this file — fio hit the 30 s limit. Skip this file.",
   },
   {
     outcome: { verdict: "error", code: "oss-fio-worker" },
-    label: "names check hung on this file — fio hit the 30 s limit. Skip this file.",
+    label: "FIO hung on this file — fio hit the 30 s limit. Skip this file.",
   },
   {
     outcome: { verdict: "error", code: "oss-gitleaks-exit" },
-    label: "gitleaks failed — gitleaks exited with an error. Install gitleaks and see the log.",
+    label: "Gitleaks failed — gitleaks exited with an error. Install gitleaks and see the log.",
   },
   {
     outcome: { verdict: "error", code: "oss-tmp-inside-tree" },
     label:
-      "is misconfigured — its temp dir sits inside the scanned tree. Move the temp dir outside the tree.",
+      "OSS is misconfigured — its temp dir sits inside the scanned tree. Move the temp dir outside the tree.",
   },
   {
     outcome: { verdict: "error", code: "token=synthetic-secret" },
@@ -179,4 +179,12 @@ it.each(["agw-auth", "pi-timeout"])("explains safe failure %s", (code) => {
     />,
   );
   expect(view.container.textContent).not.toContain("Unknown failure reason");
+});
+
+it("shows a byte path in its real directory", () => {
+  const path = ".git/[bytes:7372632f636166e92e7473]";
+  const view = render(
+    <FileDrawer file={{ ...file, path }} findings={[]} excerptMode="masked" onClose={vi.fn()} />,
+  );
+  expect(view.container.textContent).toContain("src/caf\\xE9.ts");
 });

@@ -1,5 +1,6 @@
+import { errorSubject } from "@codescan/viewer";
+
 import type { ApiFileRow } from "../../api/types.js";
-import { streamLabel } from "../scan/stream-labels.js";
 import { errorStreamOf, type ErrorWords, errorWordsFor } from "./error-words.js";
 
 /** One Problem-spots group: a (stream, code) pair with its files.
@@ -22,14 +23,14 @@ const SCOPE_ORDER: Readonly<Record<ErrorWords["scope"], number>> = {
 };
 
 interface HeadlineArgs {
-  readonly stream: string;
+  readonly code: string;
   readonly words: ErrorWords;
   readonly files: number;
   readonly total: number;
 }
 
-const headlineOf = ({ stream, words, files, total }: HeadlineArgs): string =>
-  `${streamLabel(stream)} ${words.what} — ${String(files)} of ${String(total)} ${total === 1 ? "file" : "files"}`;
+const headlineOf = ({ code, words, files, total }: HeadlineArgs): string =>
+  `${errorSubject(code)} ${words.what} — ${String(files)} of ${String(total)} ${total === 1 ? "file" : "files"}`;
 
 interface CodedRow {
   readonly row: ApiFileRow;
@@ -53,7 +54,7 @@ const groupFrom = (key: string, entries: readonly CodedRow[], totalFiles: number
     code,
     words,
     files: rows,
-    headline: headlineOf({ stream, words, files: rows.length, total: totalFiles }),
+    headline: headlineOf({ code, words, files: rows.length, total: totalFiles }),
   };
 };
 

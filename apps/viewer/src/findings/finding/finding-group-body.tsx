@@ -1,6 +1,7 @@
 // One group body: optional header row plus one row per finding.
 /** One group body: optional header row plus one row per finding. */
 
+import { displayPath } from "../../model/display-path.js";
 import type { ViewerFinding } from "../../model/model.js";
 import type { FindingGroup, GroupBy } from "../../model/model.js";
 import { VerdictBadge } from "../../report/severity-badge.js";
@@ -109,7 +110,7 @@ const DefaultGroupHeader = ({ group, groupBy }: DefaultGroupHeaderProps): React.
   if (group.file !== undefined) {
     return (
       <span className="flex flex-wrap items-center gap-2">
-        <span className="min-w-0 break-all text-zinc-200">{group.file.path}</span>
+        <span className="min-w-0 break-all text-zinc-200">{displayPath(group.file.path)}</span>
         <VerdictBadge verdict={group.file.verdict} />
         {group.file.piStatus !== undefined && (
           <VerdictBadge verdict={piStatusLabel(group.file.piStatus)} />

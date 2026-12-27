@@ -231,3 +231,20 @@ describe("buildFileTree", () => {
 
   it("builds folders and files named like Object.prototype members", testCase11);
 });
+
+it("places byte names in their real folder without merging a literal escape", () => {
+  const key = ".git/[bytes:7372632f636166e92e7473]";
+  const literal = "src/caf\\xE9.ts";
+  const tree = buildFileTree(
+    toTreeEntries(
+      [key, literal].map((path) => file({ path, verdict: "error" })),
+      [],
+    ),
+  );
+  expect(tree.children).toHaveLength(1);
+  expect(tree.children[0]?.name).toBe("src");
+  expect(tree.children[0]?.children).toContainEqual(
+    expect.objectContaining({ path: key, name: "caf\\xE9.ts" }),
+  );
+  expect(tree.children[0]?.children).toHaveLength(2);
+});

@@ -1,6 +1,8 @@
 /** Flat visible rows over a FileTreeNode: filtering, search, the
  * 200-children cap and the default "expand problems" opening set. */
 
+import { displayPath } from "@codescan/viewer";
+
 import type { FileTreeNode } from "./file-tree.js";
 
 /** Children shown per folder before the "show next" row appears. */
@@ -73,7 +75,7 @@ const queryOf = (query: string): string => query.trim().toLowerCase();
 const fileVisible = (node: FileTreeNode, context: MatchContext): boolean =>
   node.isFile &&
   filterMatch(node, context) &&
-  (context.query === "" || node.path.toLowerCase().includes(context.query));
+  (context.query === "" || displayPath(node.path).toLowerCase().includes(context.query));
 
 /** Folders shown: at least one visible descendant. A folder whose own
  * path matches the query but has no matching descendant stays hidden —

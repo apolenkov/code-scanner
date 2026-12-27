@@ -44,6 +44,9 @@ export const DEFAULT_MARKERS: readonly string[] = [
   "do not distribute",
   "proprietary and confidential",
   "trade secret",
+  "trade secrets",
+  "конфиденциального характера",
+  "конфиденциальной информации",
 ];
 
 const domainRegex = (domains: readonly string[]): string => {
@@ -55,7 +58,7 @@ const domainRegex = (domains: readonly string[]): string => {
 };
 
 const markerRegex = (markers: readonly string[]): string =>
-  String.raw`(?im)(?:^|[^\p{L}\p{M}\p{N}_])(${markers.map(escapePhrase).join("|")})(?:$|[^\p{L}\p{M}\p{N}_])`;
+  String.raw`(?im)(${markers.map(escapePhrase).join("|")})(?:$|[^\p{L}\p{M}])`;
 
 /** Only empty/whitespace values are dropped — they degenerate the
  * alternation to "match everywhere". Everything else survives through

@@ -2,11 +2,12 @@
  * Without a usable plan (absent, truncated, 404) there is no percent —
  * callers fall back to the plain "N checked" label. */
 
+import { displayPath } from "@codescan/viewer";
 const PERCENT_BASE = 100;
 
 /** Folder prefixes of a repo-relative path (`a/b/c.ts` → `a`, `a/b`). */
 const prefixes = (path: string): readonly string[] => {
-  const parts = path.split("/").slice(0, -1);
+  const parts = displayPath(path).split("/").slice(0, -1);
   return parts.map((_, index) => parts.slice(0, index + 1).join("/"));
 };
 

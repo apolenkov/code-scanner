@@ -1,5 +1,6 @@
 // File table with verdicts, directories and optional Pi status.
 import { piStatusLabel } from "../findings/finding/finding-labels.js";
+import { displayPath } from "../model/display-path.js";
 import type { ViewerFile } from "../model/model.js";
 import { directoryOf } from "../model/model.js";
 import { VerdictBadge } from "../report/severity-badge.js";
@@ -20,7 +21,7 @@ const FilePathCell = ({
       aria-pressed={selectedPath === file.path}
       className="w-full rounded text-left max-sm:min-h-6"
     >
-      {file.path}
+      {displayPath(file.path)}
     </button>
   </td>
 );
