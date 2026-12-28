@@ -513,6 +513,50 @@ describe("FindingCard", () => {
   it("removes context lines from the DOM when the card collapses", testCase21);
 });
 
+const renderRefusalCase = () => {
+  const pending = Promise.withResolvers<ContextResponse>();
+  const context = vi.fn(() => pending.promise);
+  const { container } = render(
+    <>
+      <button type="button">Other task</button>
+      <FindingCard
+        finding={finding}
+        onCopied={noop}
+        context={depsOf(apiWith(context))}
+        defaultOpen
+      />
+    </>,
+  );
+  return { pending, context, container };
+};
+
+it.each([false, true])(
+  "refusal returns focus only when the disappearing context control holds it (moveAway=%s)",
+  async (moveAway) => {
+    const { pending, context, container } = renderRefusalCase();
+    const show = screen.getByRole("button", { name: "Show in context" });
+    show.focus();
+    fireEvent.click(show);
+    const confirm = screen.getByRole("button", { name: "Show line" });
+    confirm.focus();
+    fireEvent.click(confirm);
+    const reading = await screen.findByRole("button", { name: "Reading…" });
+    expect(document.activeElement).toBe(reading);
+    const other = screen.getByRole("button", { name: "Other task" });
+    if (moveAway) other.focus();
+
+    pending.reject(ApiError({ code: "context-refused", message: "refused", status: 422 }));
+    await screen.findByText(/never displayed here/);
+
+    expect(context).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: /context/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(document.activeElement).toBe(
+      moveAway ? other : container.querySelector("[data-finding-summary]"),
+    );
+  },
+);
+
 describe("FindingCard found value", () => {
   it("shows the unique value in Found after load", testCase1);
 
