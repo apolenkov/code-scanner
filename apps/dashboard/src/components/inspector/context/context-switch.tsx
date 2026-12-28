@@ -2,7 +2,7 @@
  * code-window button. Split from context-part.tsx to stay in lint budget. */
 
 import type { ViewerFinding } from "@codescan/viewer";
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 
 import { isApiError } from "../../../api/http-api/http-api.js";
 import type { ContextResponse } from "../../../api/types.js";
@@ -172,29 +172,51 @@ const contextButtonPropsOf = (
   children: block,
 });
 
-const useRestoreContextButton = ({ gateOpen, onCancelGate, onConfirm }: ContextSwitchProps) => {
+// A focused control can disappear on refusal. Capture its own card before React
+// detaches the ref, but never reclaim focus from a control the operator moved to.
+const useContextButtonRef = (refused: boolean) => {
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const fallback = useRef<HTMLElement | null>(null);
+  const setButton = useCallback((button: HTMLButtonElement | null): void => {
+    const previous = buttonRef.current;
+    fallback.current =
+      button === null && previous !== null && document.activeElement === previous
+        ? (previous
+            .closest("[data-finding-card]")
+            ?.querySelector<HTMLElement>("[data-finding-summary]") ?? null)
+        : null;
+    buttonRef.current = button;
+  }, []);
+  useLayoutEffect(() => {
+    if (refused && document.activeElement === document.body) fallback.current?.focus();
+    if (refused) fallback.current = null;
+  }, [refused]);
+  return { buttonRef, setButton };
+};
+
+const useRestoreContextButton = (
+  { gateOpen, onCancelGate, onConfirm }: ContextSwitchProps,
+  refused: boolean,
+) => {
+  const { buttonRef, setButton } = useContextButtonRef(refused);
   const restore = useRef(false);
   useEffect(() => {
     if (!gateOpen && restore.current) {
       restore.current = false;
       buttonRef.current?.focus();
     }
-  }, [gateOpen]);
+  }, [buttonRef, gateOpen]);
   const withRestore = (action: () => void) => (): void => {
     restore.current = true;
     action();
-  };
-  const setButton = (button: HTMLButtonElement | null): void => {
-    buttonRef.current = button;
   };
   return { setButton, cancel: withRestore(onCancelGate), confirm: withRestore(onConfirm) };
 };
 
 export const ContextSwitch = (props: ContextSwitchProps): React.JSX.Element => {
   const { finding, path, headSha, line } = props;
-  const { setButton, cancel, confirm } = useRestoreContextButton(props);
   const refused = isRefused(props.error);
+  const { setButton, cancel, confirm } = useRestoreContextButton(props, refused);
   const opened = props.status === "idle" ? "loading" : props.status;
   const block = (
     <ContextBlock

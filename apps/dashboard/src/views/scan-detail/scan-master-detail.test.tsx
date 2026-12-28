@@ -357,6 +357,18 @@ it("restores the exact tree row after closing a file opened from the tree", () =
   expect(document.activeElement).toBe(row);
 });
 
+it("Escape on the selected file tree row closes the inspector and keeps row focus", () => {
+  setupCatalogInspector();
+  const row = screen.getByRole("treeitem", { name: /a\.ts/ });
+  row.focus();
+  fireEvent.click(row);
+  expect(parseUrlState(window.location.search).file).toBe(focusFile);
+  fireEvent.keyDown(row, { key: "Escape" });
+  expect(parseUrlState(window.location.search).file).toBeNull();
+  expect(screen.queryByRole("button", { name: "Close inspector" })).toBeNull();
+  expect(document.activeElement).toBe(row);
+});
+
 it("returns to the tree rather than a stale catalog opener", () => {
   const [first] = setupCatalogInspector();
   if (first === undefined) throw new Error("missing fixture");

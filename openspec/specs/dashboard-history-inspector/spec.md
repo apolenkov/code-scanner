@@ -286,6 +286,8 @@ request). A card closed before another request finishes MUST NOT send its own qu
 
 Escape MUST cancel the confirmation prompt without sending a context request or closing
 the inspector. Both cancellation and confirmation MUST return focus to the context button.
+If a context refusal removes the focused button, focus MUST return to that finding's summary;
+a refusal MUST NOT steal focus from another control.
 
 #### Scenario: Escape cancels the pending context confirmation first
 
@@ -299,6 +301,13 @@ the inspector. Both cancellation and confirmation MUST return focus to the conte
 - GIVEN the confirmation prompt is open
 - WHEN the operator presses "Show line"
 - THEN the context request starts and focus returns to its context button.
+
+#### Scenario: A refusal removes the focused context button
+
+- GIVEN the context button holds focus while its request is pending
+- WHEN the server returns a context refusal
+- THEN the button disappears and the same finding's summary receives focus.
+- AND if the operator moved focus to another control before the refusal, that focus is unchanged.
 
 ### Requirement: Found shows its value only for one lone candidate
 
