@@ -25,6 +25,11 @@ import {
 } from "../exit-code/exit-codes.js";
 import type { Io } from "../process/io.js";
 import { isInsideDir } from "../run-report/report-paths.js";
+import {
+  assessBaselineCoverage,
+  type BaselineCoverage,
+  noteBaselineExclusions,
+} from "./baseline-coverage.js";
 import { warnCheckErrors, warnSkippedFiles } from "./scan-check-errors.js";
 
 const KEY_ENV = "CODESCAN_BASELINE_KEY";
@@ -223,7 +228,7 @@ export const warnBaselineInsideTree = async (args: ScanArgs, io: Io): Promise<vo
 import { assessCommand, requiresFailure } from "../run-report/assessment.js";
 
 interface RecordBaselineInput {
-  readonly refusal: string | undefined;
+  readonly coverage: BaselineCoverage;
   readonly refusalCode: number;
   readonly path: string | undefined;
   readonly digest: KeyDigest | undefined;
@@ -238,12 +243,12 @@ const recordBaseline = async ({
   digest,
   outcome,
   io,
-  refusal,
+  coverage,
   refusalCode,
 }: RecordBaselineInput): Promise<number | undefined> => {
   if (path === undefined || digest === undefined) return undefined;
-  if (refusal !== undefined) {
-    io.err(`warning: baseline not written, ${refusal}\n`);
+  if (coverage.refusal !== undefined) {
+    io.err(`warning: baseline not written, ${coverage.refusal}\n`);
     return refusalCode;
   }
   try {
@@ -251,30 +256,13 @@ const recordBaseline = async ({
       path,
       outcome.findings.flatMap((finding) => baselineKeysOf(finding, digest)),
     );
+    noteBaselineExclusions(coverage.excluded, io);
     return undefined;
   } catch (error) {
     if (!(error instanceof BaselineFileError)) throw error;
     io.err(`${error.message}\n`);
     return EXIT_ERROR;
   }
-};
-
-/** Replacing accepted keys is safe only when every selected stream checked
- * every file. A partially covered run, even one with findings, cannot prove
- * that earlier accepted occurrences are gone. */
-const baselineRefusal = (
-  streams: ResolvedScanConfig["streams"],
-  { files, coverage }: Pick<ScanOutcome, "files" | "coverage">,
-  assessment: ReturnType<typeof assessCommand>,
-): string | undefined => {
-  if (files.length === 0) return "no files were checked";
-  if (assessment.kind !== "completed" || assessment.waiting === true)
-    return assessment.reason ?? assessment.label;
-  if (files.some(({ verdict }) => verdict !== "clean" && verdict !== "flagged"))
-    return "some files could not be checked";
-  if (streams.length === 0 || streams.some((stream) => coverage[stream]?.checked !== files.length))
-    return "not every selected stream checked every file";
-  return undefined;
 };
 
 interface ExitCodeInput {
@@ -302,7 +290,7 @@ export const exitCodeFor = async (
   warnCheckErrors(outcome.files, io);
   const skipped = warnSkippedFiles(outcome, config.failOnSkip, io);
   const baselineCode = await recordBaseline({
-    refusal: baselineRefusal(config.streams, outcome, assessment),
+    coverage: assessBaselineCoverage(config.streams, outcome, assessment),
     // A signal-stopped scan keeps the normal signal exit in runScanCommand.
     refusalCode: assessment.kind === "stopped" ? EXIT_CHECK_ERRORS : EXIT_ERROR,
     path: baseline?.writePath,

@@ -119,20 +119,21 @@ MUST NOT contain finding texts or the masked excerpt. The format MUST be
 
 ### Requirement: No baseline replacement without complete coverage
 
-A requested baseline write MUST be refused when no files were checked, any file was skipped or
-failed, or a selected stream did not check every file. The existing file MUST keep its bytes;
+A requested baseline write MUST be refused when no eligible files were checked, a scan failed or
+stopped, or a selected stream did not check every eligible file. Binary and size exclusions do not
+block the write; print their count once. The existing file MUST keep its bytes;
 a missing destination MUST stay absent. Refusal MUST explain the reason and return nonzero
 regardless of permissive exit flags; a signal stop keeps its signal exit.
 
 #### Scenario: Incomplete run cannot replace acceptance keys
 
 - GIVEN an existing baseline or a missing baseline destination
-- WHEN a scan stops, fails, skips a file, or checks no files and requests `--write-baseline`
+- WHEN a scan stops, fails, cannot check an eligible file, or checks no eligible files and requests `--write-baseline`
 - THEN the destination is unchanged or remains absent, the reason is printed, and the exit is nonzero.
 
 #### Scenario: Verified clean run can write an empty baseline
 
-- GIVEN every selected stream checked every tracked file successfully and found nothing
+- GIVEN every selected stream checked every eligible file successfully and found nothing
 - WHEN the operator requests `--write-baseline`
 - THEN the baseline has an empty key list and the exit is zero.
 
