@@ -126,7 +126,7 @@ describe("emitIfFresh (part 2)", () => {
   });
 });
 
-it("distinguishes a stopped emission from a routine skip", () => {
+it("does not reclassify a routine skip after an unrelated late stop", () => {
   const events: Collector<GroupCompleted> = createCollector();
   const skipped = scan({ perStream: new Map([["oss", "skipped"]]) });
   const control = new AbortController();
@@ -134,5 +134,32 @@ it("distinguishes a stopped emission from a routine skip", () => {
   emitIfFresh(GROUP, skipped, scope);
   control.abort();
   emitIfFresh(GROUP, skipped, scope);
-  expect(events.items().map((event) => event.interrupted)).toEqual([undefined, true]);
+  expect(events.items().map((event) => event.interruptedStreams)).toEqual([undefined, ["pi"]]);
+});
+
+it("lists only the interrupted stream, not the routine skip in the same group", () => {
+  const events: Collector<GroupCompleted> = createCollector();
+  const mixed = scan({
+    perStream: new Map([
+      ["oss", "skipped"],
+      ["agw", "skipped"],
+      ["pi", "checked"],
+    ]),
+    interruptedStreams: ["oss"],
+  });
+  emitIfFresh(GROUP, mixed, scopeFor(new Map(), events.add));
+  expect(events.items()).toEqual([expect.objectContaining({ interruptedStreams: ["oss"] })]);
+});
+
+it("does not count the Pi file cap as interruption after a late stop", () => {
+  const events: Collector<GroupCompleted> = createCollector();
+  const control = new AbortController();
+  const capped = scan({
+    piStatus: "technical-skip",
+    piReason: "pi-file-cap",
+    perStream: new Map([["oss", "skipped"]]),
+  });
+  control.abort();
+  emitIfFresh(GROUP, capped, scopeFor(new Map(), events.add, control.signal));
+  expect(events.items()[0]?.interruptedStreams).toBeUndefined();
 });

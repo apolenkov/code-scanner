@@ -75,3 +75,24 @@ describe("mergeGroupScan skipped retry (part 2)", () => {
     expect(merged.perStream.get("agw")).toBe("error");
   });
 });
+
+it("retains only interruption ids whose final stream remains skipped", () => {
+  const base = scanOf({
+    perStream: new Map([
+      ["oss", "skipped"],
+      ["agw", "error"],
+    ]),
+    interruptedStreams: ["oss"],
+  });
+  const stopped = scanOf({
+    perStream: new Map([["agw", "skipped"]]),
+    interruptedStreams: ["agw"],
+  });
+  const merged = mergeGroupScan(base, stopped, retried);
+  expect(merged.perStream.get("agw")).toBe("error");
+  expect(merged.interruptedStreams).toEqual(["oss"]);
+  const checked = scanOf({ perStream: new Map([["oss", "checked"]]) });
+  const finished = mergeGroupScan(merged, checked, new Set(["oss"]));
+  expect(finished.interruptedStreams).toBeUndefined();
+  expect(finished.perStream.get("oss")).toBe("checked");
+});

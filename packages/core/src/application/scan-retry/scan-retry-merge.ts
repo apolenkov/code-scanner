@@ -126,6 +126,17 @@ const mergedPiFields = (base: GroupScan, retry: GroupScan): PiMergeFields => {
   };
 };
 
+const interruptedFields = (
+  base: GroupScan,
+  retry: GroupScan,
+  perStream: GroupScan["perStream"],
+) => {
+  const ids = [
+    ...new Set([...(base.interruptedStreams ?? []), ...(retry.interruptedStreams ?? [])]),
+  ].filter((id) => perStream.get(id) === "skipped");
+  return ids.length === 0 ? {} : { interruptedStreams: ids };
+};
+
 export const mergeGroupScan = (
   base: GroupScan,
   retry: GroupScan,
@@ -140,5 +151,6 @@ export const mergeGroupScan = (
     ...(durations === undefined ? {} : { detectorCallMs: durations }),
     piCalled: base.piCalled || retry.piCalled,
     ...mergedPiFields(base, retry),
+    ...interruptedFields(base, retry, emissions.perStream),
   };
 };

@@ -15,7 +15,7 @@ export const piFieldsForGroup = (
 } => {
   const same = prior?.sha256 === group.sha256 ? prior : undefined;
   if (
-    group.interrupted === true &&
+    group.interruptedStreams?.includes("pi") === true &&
     same?.piStatus === "error" &&
     streamStatusOf(group.scan, "pi") === "skipped"
   ) {

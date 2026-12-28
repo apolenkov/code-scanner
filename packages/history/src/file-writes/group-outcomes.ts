@@ -24,24 +24,25 @@ const combine = (states: readonly GroupStreamStatus[]): GroupStreamStatus => {
 
 const outcome = (
   prior: GroupStreamStatus | undefined,
-  group: GroupCompleted,
   mark: GroupStreamStatus,
-) => (group.interrupted === true && mark === "skipped" && prior === "error" ? prior : mark);
+  interrupted: boolean,
+) => (interrupted && mark === "skipped" && prior === "error" ? prior : mark);
 
 // A row of an earlier version names no tools. Its error cannot be pinned on
-// one tool by an interruption. Its clean result is proved by resume keys: a
+// one tool by an interruption. Its checked coverage is proved by resume keys: a
 // map with only the added tool would turn the others into unchecked ones.
 const staysUnattributed = (
   prior: GroupStreamStatus | undefined,
   mark: GroupStreamStatus,
   { group, tools }: { readonly group: GroupCompleted; readonly tools: readonly OssTool[] },
 ) => {
-  if (outcome(prior, group, mark) !== mark) return true;
+  if (outcome(prior, mark, group.interruptedStreams?.includes("oss") === true) !== mark)
+    return true;
   return prior === "checked" && mark === "checked" && tools.length < OSS_TOOLS.length;
 };
 
 const legacyMarks = (row: HistoryFileRow | undefined, sibling: OssTool | undefined) =>
-  row?.verdict === "clean" && row.streams.get("oss") === "checked" && sibling !== undefined
+  row?.streams.get("oss") === "checked" && sibling !== undefined
     ? [[sibling, "checked"] as const]
     : [];
 
@@ -55,7 +56,13 @@ const toolMarks = ({ prior, tools, checkedSibling }: GroupMarks, group: GroupCom
   if (old === undefined && staysUnattributed(same?.streams.get("oss"), status, { group, tools })) {
     return undefined;
   }
-  const updates = tools.map((tool) => [tool, outcome(old?.get(tool), group, status)] as const);
+  const updates = tools.map(
+    (tool) =>
+      [
+        tool,
+        outcome(old?.get(tool), status, group.interruptedStreams?.includes("oss") === true),
+      ] as const,
+  );
   return new Map([...(old ?? legacyMarks(same, checkedSibling)), ...updates]);
 };
 
@@ -77,7 +84,10 @@ export const groupOutcomes = (
   if (pi !== undefined) entries.push(["pi", pi]);
   const updates = entries.map(([id, raw]) => {
     const mark = reportedStatus(group.scan.group, raw);
-    return [id, outcome(base.streams.get(id), group, mark)] as const;
+    return [
+      id,
+      outcome(base.streams.get(id), mark, group.interruptedStreams?.includes(id) === true),
+    ] as const;
   });
   const streams = new Map([...base.streams, ...updates]);
   const ossStates = toolMarks(base, group);

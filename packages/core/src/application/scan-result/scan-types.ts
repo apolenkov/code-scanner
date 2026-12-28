@@ -90,8 +90,8 @@ export interface ScanProgress {
  * already persisted, no new resumeKey) has nothing to add and emits
  * nothing; a group never dispatched after a stop emits nothing either. */
 export interface GroupCompleted {
-  /** A stop interrupted dispatch. Its skips do not resolve earlier errors. */
-  readonly interrupted?: boolean;
+  /** Only streams interrupted rather than answered; their skips do not resolve earlier errors. */
+  readonly interruptedStreams?: readonly DetectorId[];
   /** Content hash of the dedupe group ("" for path-only pseudo-groups). */
   readonly sha256: string;
   readonly paths: readonly string[];
@@ -322,6 +322,8 @@ export interface GroupScan {
   readonly piReason?: PiPathReason;
   readonly piSelectionReason?: PiSelectionReason;
   readonly perStream: ReadonlyMap<DetectorId, StreamStatus>;
+  /** Skips caused by a stop or stream abort, captured at the outcome. */
+  readonly interruptedStreams?: readonly DetectorId[];
 }
 
 /** Semaphores are built per run and passed as a parameter — no module
