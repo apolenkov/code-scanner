@@ -5,6 +5,11 @@ import { type GroupCompleted, streamStatusOf } from "@codescan/core";
 import type { GroupStreamStatus, HistoryFileRow } from "../history-store.js";
 
 /** Pi state of this emission, else the kept state of the same bytes. */
+export const preservesPiError = (group: GroupCompleted): boolean =>
+  group.piPending === true ||
+  group.interruptedStreams?.includes("pi") === true ||
+  (group.stopped === true && group.scan.piReason === "pi-file-cap");
+
 export const piFieldsForGroup = (
   group: GroupCompleted,
   prior: HistoryFileRow | undefined,
@@ -15,7 +20,7 @@ export const piFieldsForGroup = (
 } => {
   const same = prior?.sha256 === group.sha256 ? prior : undefined;
   if (
-    group.interruptedStreams?.includes("pi") === true &&
+    preservesPiError(group) &&
     same?.piStatus === "error" &&
     streamStatusOf(group.scan, "pi") === "skipped"
   ) {

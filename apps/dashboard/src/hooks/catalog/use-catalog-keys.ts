@@ -156,13 +156,8 @@ const handleKeyDown = (event: KeyboardEvent, context: KeyHandlerContext): void =
 };
 
 const handleEscape = (event: KeyboardEvent, drawerOpen: boolean, setUrl: SetUrl): void => {
-  if (drawerOpen) {
-    setUrl({ file: null }, "replace");
-    return;
-  }
-  if (isEditable(event.target) && event.target instanceof HTMLElement) {
-    event.target.blur();
-  }
+  if (isEditable(event.target)) return;
+  if (drawerOpen) setUrl({ file: null }, "replace");
 };
 
 const usePrefixTimeout = (

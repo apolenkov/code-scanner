@@ -57,6 +57,9 @@ interface Fixture {
   readonly calls: readonly OssTool[];
 }
 
+const failedAgw = (): Promise<DetectorResult> =>
+  Promise.resolve({ status: "error", code: "agw-auth" });
+
 const makeFixture = async (): Promise<Fixture> => {
   const source = await createRepo();
   const calls = createMutableArray<OssTool>();
@@ -66,11 +69,13 @@ const makeFixture = async (): Promise<Fixture> => {
     env: env(),
     warn: () => undefined,
     preflightDeps,
+    retryAttempts: 0,
     buildDetectors: (input) => ({
       detectors: input.streams.map((id) => ({
         id,
         version: "oss@test-v1",
         scan: ({ signal }) => {
+          if (id === "agw") return failedAgw();
           const tool = input.ossTools?.[0];
           if (tool === undefined) throw new Error("expected a selected tool");
           calls.push(tool);
@@ -98,18 +103,18 @@ const covered = ({ source }: Fixture, id: string) => {
   return coveredFiles(uiReadStoreFrom(source.store), record, source.store.scanRuns(id));
 };
 
-const startLegacyScan = async (fixture: Fixture): Promise<string> => {
+const startLegacyScan = async (fixture: Fixture, withError = false): Promise<string> => {
   const { source, manager } = fixture;
   const { id } = await manager.start({
     targetDir: source.repo,
-    streams: ["oss"],
+    streams: withError ? ["oss", "agw"] : ["oss"],
     ossTools: ["gitleaks"],
   });
   await waitForStatus(fixture, id, "completed");
   emulateLegacyRow(source.historyPath);
   const [row] = source.store.files(id);
   if (row === undefined) throw new Error("missing original row");
-  expect(row.verdict).toBe("flagged");
+  expect(row.verdict).toBe(withError ? "error" : "flagged");
   expect(row.ossStates).toBeUndefined();
   expect(source.store.completedKeys(id)).toContain(`${row.sha256}|oss:gitleaks`);
   return id;
@@ -192,6 +197,36 @@ it.each([
         }),
       ]);
       expect(covered(fixture, id)[0]?.streams.get("oss")).toBe("skipped");
+    } finally {
+      await fixture.manager.shutdown();
+    }
+  },
+  REAL_SCAN_TIMEOUT_MS,
+);
+
+it(
+  "keeps an unrelated legacy stream error and checked OSS witness through Stop and Retry",
+  async () => {
+    const fixture = await makeFixture();
+    try {
+      const { source } = fixture;
+      const id = await startLegacyScan(fixture, true);
+      const before = source.store.consolidatedFindings(id);
+      expect(before).toHaveLength(1);
+      await stopAndRetryFio(fixture, id);
+      expect(fixture.calls).toEqual(["gitleaks", "fio", "fio"]);
+      expect(source.store.consolidatedFindings(id)).toEqual(before);
+      expect(covered(fixture, id)).toEqual([
+        expect.objectContaining({
+          path: "source.ts",
+          verdict: "error",
+          errorCode: "agw-auth",
+          tools: { gitleaks: "checked", fio: "checked" },
+        }),
+      ]);
+      const row = covered(fixture, id)[0];
+      expect(row?.streams.get("oss")).toBe("checked");
+      expect(row?.streams.get("agw")).toBe("error");
     } finally {
       await fixture.manager.shutdown();
     }

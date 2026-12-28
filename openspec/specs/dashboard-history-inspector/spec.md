@@ -288,3 +288,20 @@ row is clean and every selected stream confirms the check.
 - GIVEN an absent, failed, skipped or partially checked file with no findings
 - WHEN the operator opens it
 - THEN the inspector distinguishes unavailable evidence from incomplete checks.
+
+#### Scenario: Returning from a file inspector preserves navigation focus
+
+- GIVEN a selected file opened from the tree, a direct link or a finding in the catalog
+- WHEN Close or Escape dismisses the inspector, or browser Back removes the file selection
+  while the inspector has focus
+- THEN focus returns to the exact tree row or the catalog control that opened the finding;
+  a later tree selection replaces the old catalog opener.
+- AND a catalog refresh does not take focus from another control; Escape in a search
+  input keeps the input focused and leaves the inspector selected.
+
+#### Scenario: Escape cancels the pending context confirmation first
+
+- GIVEN a confirmation prompt asking whether to show a line
+- WHEN Escape is pressed in the prompt
+- THEN the prompt closes, no context request is sent, and focus returns to "Show in context";
+  the inspector stays open.

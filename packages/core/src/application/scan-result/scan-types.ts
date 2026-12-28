@@ -90,6 +90,10 @@ export interface ScanProgress {
  * already persisted, no new resumeKey) has nothing to add and emits
  * nothing; a group never dispatched after a stop emits nothing either. */
 export interface GroupCompleted {
+  /** Pi placeholder emitted before its second phase writes a final outcome. */
+  readonly piPending?: true;
+  /** The run stopped before this emission; separate from individual interruptions. */
+  readonly stopped?: true;
   /** Only streams interrupted rather than answered; their skips do not resolve earlier errors. */
   readonly interruptedStreams?: readonly DetectorId[];
   /** Content hash of the dedupe group ("" for path-only pseudo-groups). */

@@ -100,6 +100,7 @@ type InspectorBlockProps = Pick<
 
 const InspectorBlock = (props: InspectorBlockProps) => {
   const context = useInspectorContext(props.api, props.scan);
+  const focus = useInspectorFocus();
   return (
     <InspectorPane
       selected={props.url.file}
@@ -109,6 +110,7 @@ const InspectorBlock = (props: InspectorBlockProps) => {
       rows={props.detail.catalogResource.data?.fileRows ?? []}
       findings={props.detail.catalogResource.data?.findings ?? []}
       onClose={() => {
+        focus?.closing();
         props.setUrl({ file: null }, "replace");
       }}
       onCopied={props.onCopied}

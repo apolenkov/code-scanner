@@ -221,17 +221,17 @@ const specMatches = (
   });
 };
 
-/**
- * Scans text for FIO. A roster hit → confidence high, otherwise low
- * (spec: regex-only → low, roster → high). Dedup on (start,end) —
- * patterns must not produce the same finding twice.
- */
 interface NameRules {
   readonly patterns: readonly RegexSpec[];
   readonly stoplist: ReadonlySet<string>;
   readonly rosterKeys?: ReadonlySet<string>;
 }
 
+/**
+ * Scans text for FIO. A roster hit → confidence high, otherwise low
+ * (spec: regex-only → low, roster → high). Dedup on (start,end) —
+ * patterns must not produce the same finding twice.
+ */
 export const scanNamesWithRules = (text: string, rules: NameRules): readonly FioMatch[] => {
   const context: MatchContext = {
     lineStarts: lineStartOffsets(text),

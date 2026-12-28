@@ -217,14 +217,38 @@ const focusApi = apiOf(Promise.resolve({ ok: true, context: false }), () =>
 const focusDetail = detailOf(focusFindings, [makeApiFile({ path: focusFile })]);
 const focusFiles = [makeFile({ path: focusFile, findingIds: focusFindings.map(({ id }) => id) })];
 
-const CatalogInspectorHarness = () => {
+const gateApi = apiOf(Promise.resolve({ ok: true, context: true }), () =>
+  Promise.reject(new Error("must not be called")),
+);
+const gateDetail = detailOf(
+  [
+    makeFinding({
+      kind: "credential-secret",
+      severity: "high",
+      paths: [focusFile],
+      span: { startLine: 10, endLine: 10 },
+    }),
+  ],
+  [makeApiFile({ path: focusFile })],
+);
+
+interface FocusHarnessProps {
+  readonly gate?: boolean;
+  readonly refresh?: boolean;
+}
+const focusDetailOf = (gate: boolean, refresh: boolean) => {
+  if (gate) return gateDetail;
+  return refresh ? detailOf([...focusFindings]) : focusDetail;
+};
+
+const CatalogInspectorHarness = ({ gate = false, refresh = false }: FocusHarnessProps) => {
   const { state, setUrl } = useUrlState();
   return (
     <InspectorFocusScope selected={state.file}>
       <MasterDetail
-        api={focusApi}
+        api={gate ? gateApi : focusApi}
         scan={makeScanDetail({ id: "focus" })}
-        detail={focusDetail}
+        detail={focusDetailOf(gate, refresh)}
         url={state}
         setUrl={setUrl}
         treeFilter="all"
@@ -236,7 +260,7 @@ const CatalogInspectorHarness = () => {
   );
 };
 
-const setupCatalogInspector = (): HTMLButtonElement[] => {
+const openHarness = (gate = false, file: string | null = null) => {
   const original = window.location.href;
   onTestFinished(() => {
     window.history.replaceState({}, "", original);
@@ -244,9 +268,13 @@ const setupCatalogInspector = (): HTMLButtonElement[] => {
   window.history.replaceState(
     {},
     "",
-    serializeUrlState({ ...makeDefaultUrlState(), group: "file" }),
+    serializeUrlState({ ...makeDefaultUrlState(), group: "file", file }),
   );
-  render(<CatalogInspectorHarness />);
+  return render(<CatalogInspectorHarness gate={gate} />);
+};
+
+const setupCatalogInspector = (gate = false): HTMLButtonElement[] => {
+  openHarness(gate);
   return screen.getAllByRole<HTMLButtonElement>("button", { name: "Open in inspector" });
 };
 
@@ -317,4 +345,133 @@ it("does not steal focus from a direct file selection or a reopened file", () =>
       .getByText("L20")
       .closest("details")?.open,
   ).toBe(false);
+});
+
+it("restores the exact tree row after closing a file opened from the tree", () => {
+  setupCatalogInspector();
+  const row = screen.getByRole("treeitem", { name: /a\.ts/ });
+  fireEvent.click(row);
+  const close = screen.getByRole("button", { name: "Close inspector" });
+  close.focus();
+  fireEvent.click(close);
+  expect(document.activeElement).toBe(row);
+});
+
+it("returns to the tree rather than a stale catalog opener", () => {
+  const [first] = setupCatalogInspector();
+  if (first === undefined) throw new Error("missing fixture");
+  openCard(first, 10);
+  const row = screen.getByRole("treeitem", { name: /a\.ts/ });
+  fireEvent.click(row);
+  const close = screen.getByRole("button", { name: "Close inspector" });
+  close.focus();
+  fireEvent.keyDown(close, { key: "Escape" });
+  expect(document.activeElement).toBe(row);
+});
+
+it("does not close the selected file on Escape in tree search", () => {
+  const [first] = setupCatalogInspector();
+  if (first === undefined) throw new Error("missing fixture");
+  openCard(first, 10);
+  const search = screen.getByRole("searchbox", { name: "Filter files" });
+  search.focus();
+  fireEvent.keyDown(search, { key: "Escape" });
+  expect(parseUrlState(window.location.search).file).toBe(focusFile);
+  expect(document.activeElement).toBe(search);
+});
+
+it("returns to the exact tree row when Back removes the file selection", async () => {
+  setupCatalogInspector();
+  const row = screen.getByRole("treeitem", { name: /a\.ts/ });
+  fireEvent.click(row);
+  const close = screen.getByRole("button", { name: "Close inspector" });
+  close.focus();
+  window.history.back();
+  await waitFor(() => {
+    expect(parseUrlState(window.location.search).file).toBeNull();
+    expect(document.activeElement).toBe(row);
+  });
+});
+
+const useNarrowViewport = (): void => {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn().mockReturnValue({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }),
+  );
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+};
+
+it.each([false, true])(
+  "Escape cancels the confirmation before closing (narrow=%s)",
+  async (narrow) => {
+    if (narrow) useNarrowViewport();
+    setupCatalogInspector(true);
+    vi.mocked(gateApi.context).mockClear();
+    const row = screen.getByRole("treeitem", { name: /a\.ts/ });
+    fireEvent.click(row);
+    const show = await screen.findByRole("button", { name: "Show in context" });
+    fireEvent.click(show);
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    fireEvent.keyDown(cancel, { key: "Escape" });
+    expect(screen.queryByText("Show it on screen?")).toBeNull();
+    expect(parseUrlState(window.location.search).file).toBe(focusFile);
+    const restored = screen.getByRole("button", { name: "Show in context" });
+    expect(document.activeElement).toBe(restored);
+    expect(gateApi.context).not.toHaveBeenCalled();
+    fireEvent.keyDown(restored, { key: "Escape" });
+    expect(parseUrlState(window.location.search).file).toBeNull();
+    expect(document.activeElement).toBe(row);
+  },
+);
+
+it("does not reclaim the opener on refresh while typing in the catalog", () => {
+  const view = openHarness();
+  const first = screen.getAllByRole<HTMLButtonElement>("button", { name: "Open in inspector" })[0];
+  if (first === undefined) throw new Error("missing fixture");
+  openCard(first, 10);
+  const search = screen.getByRole("searchbox", { name: "Search Findings" });
+  search.focus();
+  view.rerender(<CatalogInspectorHarness refresh />);
+  expect(document.activeElement).toBe(search);
+  fireEvent.keyDown(search, { key: "Escape" });
+  expect(parseUrlState(window.location.search).file).toBe(focusFile);
+  expect(document.activeElement).toBe(search);
+});
+
+it("returns a direct link to the exact row on explicit close", () => {
+  openHarness(false, focusFile);
+  const row = screen.getByRole("treeitem", { name: /a\.ts/ });
+  fireEvent.click(screen.getByRole("button", { name: "Close inspector" }));
+  expect(document.activeElement).toBe(row);
+});
+
+it("Back does not steal focus from a search outside the inspector", async () => {
+  const [first] = setupCatalogInspector();
+  if (first === undefined) throw new Error("missing fixture");
+  openCard(first, 10);
+  const search = screen.getByRole("searchbox", { name: "Filter files" });
+  search.focus();
+  window.history.back();
+  await waitFor(() => {
+    expect(parseUrlState(window.location.search).file).toBeNull();
+    expect(document.activeElement).toBe(search);
+  });
+});
+
+it("does not reclaim the finding after a refresh while another tree row has focus", () => {
+  const view = openHarness();
+  const first = screen.getAllByRole<HTMLButtonElement>("button", { name: "Open in inspector" })[0];
+  if (first === undefined) throw new Error("missing fixture");
+  openCard(first, 10);
+  const folder = screen.getAllByRole("treeitem").find((row) => row.dataset.path === "src");
+  if (folder === undefined) throw new Error("missing folder");
+  folder.focus();
+  view.rerender(<CatalogInspectorHarness refresh />);
+  expect(document.activeElement).toBe(folder);
 });

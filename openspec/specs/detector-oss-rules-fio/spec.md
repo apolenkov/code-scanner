@@ -15,7 +15,8 @@ In the `oss` stream the `person-name` check MUST run by regular expressions in a
 with first-name and patronymic initials), `И. О. Фамилия` ("F. P. Surname") and
 `Имя Фамилия` ("Name Surname") in the Cyrillic nominative case. A match on a pattern alone gets
 `confidence:"low"`; a match with the list from `--names-file` gets `confidence:"high"`. A
-list of frequent words that are not names MUST be applied.
+list of frequent words that are not names MUST be applied. The in-process and worker scans
+SHALL share one pure rule implementation, using the supplied patterns, stoplist and roster keys.
 
 #### Scenario: The roster raises confidence
 
@@ -23,6 +24,12 @@ list of frequent words that are not names MUST be applied.
   contains `Петров П. П.` (Petrov P. P.)
 - WHEN a scan runs
 - THEN the `person-name` finding has `confidence:"high"`.
+
+#### Scenario: Shared rule evaluation
+
+- GIVEN the same text, patterns, stoplist and roster keys
+- WHEN the in-process and worker scans evaluate the supplied rules
+- THEN both use one pure rule implementation and return the same matches.
 
 ### Requirement: Name pattern complexity and worker_threads
 
@@ -61,7 +68,7 @@ unusable for later dispatches.
 
 ### Requirement: Hyphenated surnames and scalable FIO positions
 
-The person-name detector SHALL keep hyphenated surnames when matching the roster and SHALL compute finding positions without going through the full line list again for each finding. The worker thread SHALL honor the same contract. The in-process and worker scans SHALL share one pure rule implementation, using the supplied patterns, stoplist and roster keys.
+The person-name detector SHALL keep hyphenated surnames when matching the roster and SHALL compute finding positions without going through the full line list again for each finding. The worker thread SHALL honor the same contract.
 
 #### Scenario: Confirmation and dense text
 
