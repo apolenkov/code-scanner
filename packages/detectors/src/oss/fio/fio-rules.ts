@@ -10,7 +10,7 @@
 
 import type { Confidence } from "@codescan/core";
 
-import { lineAt } from "../../shared/line-lookup.js";
+import { lineAt } from "../../shared/line-lookup.ts";
 
 /** Regex description for worker transfer (RegExp cannot be cloned into workerData). */
 export interface RegexSpec {
@@ -173,11 +173,9 @@ export const rosterKeysOf = (entry: string): readonly string[] => {
   return [...new Set(keys)];
 };
 
-const isStoplisted = (words: readonly string[]): boolean =>
-  words.some((word) => FIO_STOPLIST.includes(word));
-
 interface MatchContext {
   readonly lineStarts: readonly number[];
+  readonly stoplist: ReadonlySet<string>;
   readonly rosterKeys: ReadonlySet<string> | undefined;
 }
 
@@ -195,7 +193,7 @@ const toMatch = (found: RegExpMatchArray, context: MatchContext): SpanMatch | nu
   // One dedup key per match — a single expression behind has+add.
   const span = `${String(start)}:${String(start + excerpt.length)}`;
   const words = matchWords(excerpt);
-  if (isStoplisted(words)) {
+  if (words.some((word) => context.stoplist.has(word))) {
     return null;
   }
   const candidate = candidateKey(words);
@@ -228,13 +226,29 @@ const specMatches = (
  * (spec: regex-only → low, roster → high). Dedup on (start,end) —
  * patterns must not produce the same finding twice.
  */
-export const scanTextForNames = (text: string, options: ScanOptions = {}): readonly FioMatch[] => {
+interface NameRules {
+  readonly patterns: readonly RegexSpec[];
+  readonly stoplist: ReadonlySet<string>;
+  readonly rosterKeys?: ReadonlySet<string>;
+}
+
+export const scanNamesWithRules = (text: string, rules: NameRules): readonly FioMatch[] => {
   const context: MatchContext = {
     lineStarts: lineStartOffsets(text),
-    rosterKeys: options.rosterKeys,
+    stoplist: rules.stoplist,
+    rosterKeys: rules.rosterKeys,
   };
-  const candidates = FIO_PATTERNS.flatMap((spec) => specMatches(text, context, spec));
+  const candidates = rules.patterns.flatMap((spec) => specMatches(text, context, spec));
   return [...Map.groupBy(candidates, (item) => item.span).values()]
     .flatMap((group) => group.slice(0, 1))
     .map((item) => item.match);
 };
+
+const DEFAULT_STOPLIST = new Set(FIO_STOPLIST);
+
+export const scanTextForNames = (text: string, options: ScanOptions = {}): readonly FioMatch[] =>
+  scanNamesWithRules(text, {
+    patterns: FIO_PATTERNS,
+    stoplist: DEFAULT_STOPLIST,
+    ...options,
+  });
