@@ -36,6 +36,25 @@ report directory and any missing parent directories.
 - WHEN scan runs
 - THEN the report directory is created next to the scanned tree.
 
+### Requirement: Protect existing files in the output directory
+
+Existing report artifact names MUST NOT be replaced unless the destination contains a valid
+code-scanner findings document as its report marker. Refusal MUST precede local history writes,
+chmod and artifact writes, with a reason and a new-directory suggestion. Empty directories and
+directories without conflicting artifacts remain usable; a prior valid report may be replaced.
+
+#### Scenario: Foreign report-name collisions
+
+- GIVEN the destination contains an existing index.html or summary.json without the scanner report marker
+- WHEN scan uses it as `--out`
+- THEN the command fails, all original bytes and the directory mode remain unchanged, and no report artifacts are added.
+
+#### Scenario: Reusing a scanner report
+
+- GIVEN a previously generated code-scanner report with its valid findings document
+- WHEN scan writes a new report to the same directory
+- THEN the report is replaced normally, and unrelated files are left alone.
+
 ### Requirement: Symbolic-link checks of the report directory
 
 Existing parent symbolic links MUST be considered by the boundary check; an unresolvable

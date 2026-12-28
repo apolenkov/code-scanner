@@ -10,13 +10,14 @@ import { renderRemediationPlan } from "../render/remediation.js";
 import { renderSarif } from "../render/sarif.js";
 import type { buildSummary } from "../render/summary.js";
 import { stableStringify } from "./deterministic-json.js";
+import { assertReportDestination, FINDINGS_SCHEMA_VERSION } from "./report-destination.js";
 
 /** Report-directory writer (spec catalog-report: "report directory
  * contents"): deterministic findings.json, summary.json,
  * remediation-plan.md, fix-request.md, findings.sarif, index.html with
  * embedded data. */
 
-export const FINDINGS_SCHEMA_VERSION = 2;
+export { FINDINGS_SCHEMA_VERSION } from "./report-destination.js";
 
 /** Marker inside the viewer template where the report JSON is injected. */
 export const REPORT_JSON_MARKER = "__REPORT_JSON__";
@@ -157,8 +158,11 @@ export const writeReport = async (
   payload: ReportPayload,
 ): Promise<readonly string[]> => {
   assertPiMetadataMatchesSummary(payload);
+  await assertReportDestination(outDir);
   const docs = reportDocs(payload);
   await mkdir(outDir, { recursive: true, mode: REPORT_DIR_MODE });
+  // Recheck after mkdir: a foreign artifact may have appeared in the meantime.
+  await assertReportDestination(outDir);
   // mode at creation does not tighten an existing dir — chmod does.
   await chmod(outDir, REPORT_DIR_MODE);
   return Promise.all(docs.map((doc) => writeDoc(outDir, doc)));

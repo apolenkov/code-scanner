@@ -13,6 +13,7 @@ import {
   gitHeadSha,
   listTrackedFiles,
 } from "@codescan/core";
+import { assertReportDestination } from "@codescan/report";
 
 import type { BaselineOptions } from "../baseline/scan-baseline.js";
 import { exitCodeFor } from "../baseline/scan-baseline.js";
@@ -98,12 +99,15 @@ const createOutDir = async (targetDir: string, out: string | undefined): Promise
   const outPath = resolve(out ?? defaultOutDir(targetDir));
   // Validate the report destination before creating it. Canonical paths
   // keep symlink aliases from bypassing the target boundary.
-  requireOutsideTarget(targetDir, await canonicalizeReportPath(outPath));
+  const canonical = await canonicalizeReportPath(outPath);
+  requireOutsideTarget(targetDir, canonical);
+  await assertReportDestination(canonical, { includeHistory: true });
   await mkdir(outPath, { recursive: true });
   const outDir = await realpath(outPath);
   // Recheck the path used after mkdir in case an ancestor changed after the
   // pre-creation boundary check.
   requireOutsideTarget(targetDir, outDir);
+  await assertReportDestination(outDir, { includeHistory: true });
   return outDir;
 };
 
