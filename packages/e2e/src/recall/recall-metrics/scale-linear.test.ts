@@ -19,8 +19,8 @@ interface Work {
   bytes: number;
 }
 
-// Count array iteration (including spreads) and bytes passed to concatenation.
-// Instrument only this synchronous call, restoring both original functions
+// Count array iteration (including spreads), array copy lengths and bytes passed to concatenation.
+// Instrument only this synchronous call, restoring every original function
 // even if the zipper throws. Do not count construction of the synthetic input.
 /** Count actual requested slots.
  * @yields {unknown} Each original iterator value.
@@ -31,6 +31,31 @@ function* countSlots(source: Iterator<unknown>, count: () => void) {
     yield next.value;
   }
 }
+
+const copyCounter = (count: (slots: number) => void): (() => void) => {
+  const concat = Object.getOwnPropertyDescriptor(Array.prototype, "concat")
+    ?.value as (typeof Array.prototype)["concat"];
+  const slice = Object.getOwnPropertyDescriptor(Array.prototype, "slice")
+    ?.value as (typeof Array.prototype)["slice"];
+  Array.prototype.concat = new Proxy(concat, {
+    apply: (target, owner: unknown, args: unknown[]) => {
+      const copy = Reflect.apply(target, owner, args) as unknown[];
+      count(copy.length);
+      return copy;
+    },
+  });
+  Array.prototype.slice = new Proxy(slice, {
+    apply: (target, owner: unknown, args: unknown[]) => {
+      const copy = Reflect.apply(target, owner, args) as unknown[];
+      count(copy.length);
+      return copy;
+    },
+  });
+  return () => {
+    Array.prototype.concat = concat;
+    Array.prototype.slice = slice;
+  };
+};
 
 const measureZip = (entries: readonly ZipEntry[]): Work => {
   const work = { slots: 0, bytes: 0 };
@@ -43,6 +68,9 @@ const measureZip = (entries: readonly ZipEntry[]): Work => {
         work.slots += 1;
       }),
   });
+  const restoreCopies = copyCounter((slots) => {
+    work.slots += slots;
+  });
   Buffer.concat = (list, totalLength) => {
     work.bytes += list.reduce((sum, item) => sum + item.byteLength, 0);
     return concat(list, totalLength);
@@ -51,6 +79,7 @@ const measureZip = (entries: readonly ZipEntry[]): Work => {
     zipStore(entries);
     return work;
   } finally {
+    restoreCopies();
     Array.prototype[Symbol.iterator] = iterate;
     Buffer.concat = concat;
   }
