@@ -53,8 +53,7 @@ if you do not already have the pinned pnpm version.
 git clone https://github.com/apolenkov/code-scanner.git
 cd code-scanner
 pnpm install --frozen-lockfile
-pnpm build
-pnpm demo:local                     # synthetic before/after demo, no external services
+pnpm demo:local                     # builds, then a synthetic before/after demo
 ```
 
 The demo prints the report locations. See [how to review the demo](docs/guides/demo.md).
