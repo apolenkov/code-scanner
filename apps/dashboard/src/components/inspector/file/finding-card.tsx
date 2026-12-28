@@ -149,6 +149,7 @@ export const FindingCard = ({
         syncDetailsOpen(event, setOpen);
       }}
       data-finding-card
+      data-finding-id={finding.id}
       className="border-b border-rule py-2 last:border-b-0"
     >
       <CardContent

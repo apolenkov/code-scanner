@@ -88,7 +88,11 @@ interface FindingsTableProps {
   /** Empty-state action; omitted when no filter is active. */
   readonly onClearFilters?: () => void;
   /** When set, rows offer "Open in inspector" instead of inline details. */
-  readonly onOpenInspector?: (finding: ViewerFinding, selectedPath?: string) => void;
+  readonly onOpenInspector?: (
+    finding: ViewerFinding,
+    selectedPath: string | undefined,
+    opener: HTMLButtonElement,
+  ) => void;
 }
 
 interface GroupBodiesProps {
@@ -99,7 +103,11 @@ interface GroupBodiesProps {
   readonly showId: boolean;
   readonly groupBy?: GroupBy;
   readonly excerptMode: ExcerptMode;
-  readonly onOpenInspector?: (finding: ViewerFinding, selectedPath?: string) => void;
+  readonly onOpenInspector?: (
+    finding: ViewerFinding,
+    selectedPath: string | undefined,
+    opener: HTMLButtonElement,
+  ) => void;
 }
 
 /** One body per group; keys collapse the ungrouped table to one body. */

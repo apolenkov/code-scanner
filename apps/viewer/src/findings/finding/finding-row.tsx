@@ -35,10 +35,12 @@ const LocationCell = ({ finding }: { readonly finding: ViewerFinding }) => (
   </td>
 );
 
-const InspectorButton = ({ onOpen }: { readonly onOpen: () => void }) => (
+const InspectorButton = ({ onOpen }: { readonly onOpen: (opener: HTMLButtonElement) => void }) => (
   <button
     type="button"
-    onClick={onOpen}
+    onClick={(event) => {
+      onOpen(event.currentTarget);
+    }}
     className="mt-1 inline-flex min-h-6 w-fit cursor-pointer items-center rounded-sm px-1 text-xs text-zinc-300 underline decoration-dotted underline-offset-2"
   >
     Open in inspector
@@ -52,7 +54,7 @@ const ExcerptCell = ({
 }: {
   readonly finding: ViewerFinding;
   readonly excerptMode: ExcerptMode;
-  readonly onOpenInspector?: (finding: ViewerFinding) => void;
+  readonly onOpenInspector?: (finding: ViewerFinding, opener: HTMLButtonElement) => void;
 }) => (
   <td className="px-4 py-1.5 max-sm:order-3 max-sm:col-span-2 max-sm:p-0">
     {excerptMode === "not-stored" ? (
@@ -66,8 +68,8 @@ const ExcerptCell = ({
       <FindingDetails finding={finding} excerptMode={excerptMode} />
     ) : (
       <InspectorButton
-        onOpen={() => {
-          onOpenInspector(finding);
+        onOpen={(opener) => {
+          onOpenInspector(finding, opener);
         }}
       />
     )}
@@ -103,7 +105,7 @@ interface FindingRowProps {
   readonly finding: ViewerFinding;
   readonly showId: boolean;
   readonly excerptMode: ExcerptMode;
-  readonly onOpenInspector?: (finding: ViewerFinding) => void;
+  readonly onOpenInspector?: (finding: ViewerFinding, opener: HTMLButtonElement) => void;
 }
 
 export const FindingRow = ({

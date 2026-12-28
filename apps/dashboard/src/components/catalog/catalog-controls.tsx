@@ -81,7 +81,7 @@ const ShortcutList = () => (
       </li>
     ))}
     <li>
-      <kbd>Escape</kbd> Close File Drawer or Leave Input
+      <kbd>Escape</kbd> Close File Drawer (keeps search focused)
     </li>
   </ul>
 );

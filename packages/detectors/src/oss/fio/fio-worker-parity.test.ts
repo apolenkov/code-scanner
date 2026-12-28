@@ -1,10 +1,15 @@
 import { afterAll, describe, expect, it } from "vitest";
 
 import { createFioPool } from "./fio-pool.js";
-import { FIO_PATTERNS, FIO_STOPLIST, rosterKeysOf, scanTextForNames } from "./fio-rules.js";
+import {
+  FIO_PATTERNS,
+  FIO_STOPLIST,
+  rosterKeysOf,
+  scanNamesWithRules,
+  scanTextForNames,
+} from "./fio-rules.js";
 
-// fio.worker.ts keeps its own copy of the fio-rules.ts loop (the worker
-// imports only shared line lookup). Every case runs the same text through the worker
+// Every case runs the same text through the worker
 // pool and through scanTextForNames and demands identical output, plus an
 // explicit expectation so a shared regression cannot pass as "parity".
 
@@ -166,4 +171,26 @@ describe("fio worker ↔ fio-rules parity", () => {
   fioParityTest1();
   fioParityTest2();
   fioParityTest3();
+});
+
+it("shares injected rule data, including duplicate spans and stoplist, with a real worker", async () => {
+  const pattern = { source: String.raw`(Тестокод М\.)`, flags: "gu" };
+  const patterns = [pattern, pattern];
+  const rosterKeys = ["тестокод|м"];
+  const custom = createFioPool(1, { patterns, stoplist: [], rosterKeys });
+  try {
+    const text = "строка\nТестокод М.";
+    const expected = scanNamesWithRules(text, {
+      patterns,
+      stoplist: new Set(),
+      rosterKeys: new Set(rosterKeys),
+    });
+    expect(await custom.scan(text)).toEqual(expected);
+    expect(expected).toEqual([
+      { excerpt: "Тестокод М.", startLine: 2, endLine: 2, confidence: "high" },
+    ]);
+    expect(scanNamesWithRules(text, { patterns, stoplist: new Set(["тестокод"]) })).toEqual([]);
+  } finally {
+    await custom.close();
+  }
 });

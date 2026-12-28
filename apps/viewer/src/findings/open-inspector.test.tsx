@@ -31,6 +31,10 @@ describe("FindingsTable onOpenInspector", () => {
     expect(screen.queryByText("Details")).toBeNull();
     const button = screen.getByRole("button", { name: "Open in inspector" });
     fireEvent.click(button);
-    expect(onOpenInspector).toHaveBeenCalledWith(expect.objectContaining({ id: "f1" }));
+    expect(onOpenInspector).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "f1" }),
+      undefined,
+      button,
+    );
   });
 });

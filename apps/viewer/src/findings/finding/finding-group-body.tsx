@@ -17,19 +17,22 @@ interface GroupBodyProps {
   readonly showId: boolean;
   readonly groupBy?: GroupBy;
   readonly excerptMode: ExcerptMode;
-  readonly onOpenInspector?: (finding: ViewerFinding, selectedPath?: string) => void;
+  readonly onOpenInspector?: (
+    finding: ViewerFinding,
+    selectedPath: string | undefined,
+    opener: HTMLButtonElement,
+  ) => void;
 }
 
 const inspectorForGroup = (
   group: FindingGroup,
   open: GroupBodyProps["onOpenInspector"],
-): { readonly onOpenInspector?: (finding: ViewerFinding) => void } => {
+): { readonly onOpenInspector?: (finding: ViewerFinding, opener: HTMLButtonElement) => void } => {
   if (open === undefined) return {};
-  if (group.file === undefined) return { onOpenInspector: open };
-  const path = group.file.path;
+  const path = group.file?.path;
   return {
-    onOpenInspector: (finding) => {
-      open(finding, path);
+    onOpenInspector: (finding, opener) => {
+      open(finding, path, opener);
     },
   };
 };

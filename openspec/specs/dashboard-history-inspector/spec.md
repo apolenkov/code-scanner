@@ -90,6 +90,17 @@ Errors filter.
 - THEN a `ModalFrame` with a "← Files" button is open; closing returns focus
   to the tree row.
 
+On a wide screen, "Open in inspector" MUST open the exact selected finding card and focus its
+summary, even when that file is already selected. "Close inspector", or Escape not already
+handled by a finding context window, MUST close the inspector and return focus to the connected
+opening button. Tree selections and file-only deep links MUST NOT acquire a catalog opener.
+
+#### Scenario: A second finding in the same file
+
+- GIVEN a file with several findings and a wide screen
+- WHEN the user activates "Open in inspector" for the second finding and closes the inspector
+- THEN that finding's card opens and its summary receives focus; focus returns to the same opening button.
+
 ### Requirement: Folder progress from the planned-scope
 
 During a live scan a folder MUST show a `◐ 63%` segment and a mini bar from the `planned` scope; a
@@ -277,3 +288,20 @@ row is clean and every selected stream confirms the check.
 - GIVEN an absent, failed, skipped or partially checked file with no findings
 - WHEN the operator opens it
 - THEN the inspector distinguishes unavailable evidence from incomplete checks.
+
+#### Scenario: Returning from a file inspector preserves navigation focus
+
+- GIVEN a selected file opened from the tree, a direct link or a finding in the catalog
+- WHEN Close or Escape dismisses the inspector, or browser Back removes the file selection
+  while the inspector has focus
+- THEN focus returns to the exact tree row or the catalog control that opened the finding;
+  a later tree selection replaces the old catalog opener.
+- AND a catalog refresh does not take focus from another control; Escape in a search
+  input keeps the input focused and leaves the inspector selected.
+
+#### Scenario: Escape cancels the pending context confirmation first
+
+- GIVEN a confirmation prompt asking whether to show a line
+- WHEN Escape is pressed in the prompt
+- THEN the prompt closes, no context request is sent, and focus returns to "Show in context";
+  the inspector stays open.

@@ -39,6 +39,11 @@ const historyScan = (scan: GroupScan, pi: Detector | undefined, scope: RetryScop
   };
 };
 
+const emissionMarkers = (piPending: boolean, scope: RetryScope) => ({
+  ...(piPending ? { piPending: true as const } : {}),
+  ...(scope.stop.check() !== undefined ? { stopped: true as const } : {}),
+});
+
 /** Emit onGroupCompleted only when the group produced a fresh outcome:
  * new checked keys, or any stream that ended skipped/error — its
  * verdict row must match files[] in the report, but it persists no
@@ -64,6 +69,7 @@ export const emitIfFresh = (group: DedupeGroup, scan: GroupScan, scope: RetrySco
   const result = historyScan(scan, pi, scope);
   scope.callSink(() =>
     scope.deps.onGroupCompleted?.({
+      ...emissionMarkers(result !== scan, scope),
       ...(result.interruptedStreams === undefined
         ? {}
         : { interruptedStreams: result.interruptedStreams }),

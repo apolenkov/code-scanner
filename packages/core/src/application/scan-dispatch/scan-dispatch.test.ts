@@ -72,7 +72,7 @@ const scopeFor = (
 ): DispatchScope =>
   ({
     config: {},
-    stop: { check: () => undefined },
+    stop: { check: () => (signal?.aborted === true ? "stopped-manual" : undefined) },
     runDeps: { signal },
     deps: {
       resume: { completed },
@@ -135,6 +135,7 @@ it("does not reclassify a routine skip after an unrelated late stop", () => {
   control.abort();
   emitIfFresh(GROUP, skipped, scope);
   expect(events.items().map((event) => event.interruptedStreams)).toEqual([undefined, ["pi"]]);
+  expect(events.items().map((event) => event.piPending)).toEqual([true, true]);
 });
 
 it("lists only the interrupted stream, not the routine skip in the same group", () => {
@@ -162,4 +163,6 @@ it("does not count the Pi file cap as interruption after a late stop", () => {
   control.abort();
   emitIfFresh(GROUP, capped, scopeFor(new Map(), events.add, control.signal));
   expect(events.items()[0]?.interruptedStreams).toBeUndefined();
+  expect(events.items()[0]?.stopped).toBe(true);
+  expect(events.items()[0]?.piPending).toBeUndefined();
 });

@@ -7,7 +7,7 @@ import {
 } from "@codescan/core";
 
 import type { GroupStreamStatus, HistoryFileRow, ScanRecord } from "../history-store.js";
-import { piStreamStatusOf } from "./pi-file-state.js";
+import { piStreamStatusOf, preservesPiError } from "./pi-file-state.js";
 
 type Marks = ReadonlyMap<string, GroupStreamStatus>;
 
@@ -86,7 +86,11 @@ export const groupOutcomes = (
     const mark = reportedStatus(group.scan.group, raw);
     return [
       id,
-      outcome(base.streams.get(id), mark, group.interruptedStreams?.includes(id) === true),
+      outcome(
+        base.streams.get(id),
+        mark,
+        id === "pi" ? preservesPiError(group) : group.interruptedStreams?.includes(id) === true,
+      ),
     ] as const;
   });
   const streams = new Map([...base.streams, ...updates]);

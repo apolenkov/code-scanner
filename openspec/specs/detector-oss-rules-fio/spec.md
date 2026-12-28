@@ -24,6 +24,17 @@ list of frequent words that are not names MUST be applied.
 - WHEN a scan runs
 - THEN the `person-name` finding has `confidence:"high"`.
 
+### Requirement: One rule set for in-process and worker name search
+
+The in-process and worker scans SHALL share one pure rule implementation, using the supplied
+patterns, stoplist and roster keys.
+
+#### Scenario: Shared rule evaluation
+
+- GIVEN the same text, patterns, stoplist and roster keys
+- WHEN the in-process and worker scans evaluate the supplied rules
+- THEN both use one pure rule implementation and return the same matches.
+
 ### Requirement: Name pattern complexity and worker_threads
 
 The patterns MUST have bounded complexity and must not cause excessive backtracking during

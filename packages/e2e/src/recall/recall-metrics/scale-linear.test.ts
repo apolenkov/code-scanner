@@ -1,62 +1,68 @@
-// Fast scale guard: a linear pass over N entries must not turn into quadratic
-// accumulator copying (the regression class behind the B2 review finding).
-// The check compares growth between two sizes instead of absolute time, so a
-// slow machine does not make it flaky: linear growth is ~4x for 4x entries,
-// copying the placed array per entry grows ~16x.
-
-import { performance } from "node:perf_hooks";
-
+// Count actual copied work rather than elapsed time. A fourfold input grows
+// linear work fourfold, but repeatedly spreading the accumulator grows ~16x.
 import { describe, expect, it } from "vitest";
 
-import { zipStore } from "../recall-corpus/recall-zip.js";
+import { type ZipEntry, zipStore } from "../recall-corpus/recall-zip.js";
 
 const SMALL_COUNT = 4000;
 const LARGE_COUNT = 16_000;
-const WARMUP_COUNT = 1000;
-const ROUNDS = 25;
 const MAX_GROWTH = 8;
-const MIN_DIVISOR = 0.01;
 
-interface Entry {
-  readonly name: string;
-  readonly data: Buffer;
-}
-
-const entriesOf = (count: number): readonly Entry[] =>
+const entriesOf = (count: number): readonly ZipEntry[] =>
   Array.from({ length: count }, (_, index) => ({
-    name: `dir-${String(index % 100)}/file-${String(index)}.txt`,
-    data: Buffer.from(`payload-${String(index)}\n`),
+    name: `file-${String(index).padStart(5, "0")}.txt`,
+    data: Buffer.from("payload\n"),
   }));
 
-const timedZip = (entries: readonly Entry[]): number => {
-  const started = performance.now();
-  zipStore(entries);
-  return performance.now() - started;
-};
+interface Work {
+  slots: number;
+  bytes: number;
+}
 
-// The sizes take turns, so a busy moment on the machine cannot hit only one of them.
-const fastestZips = (small: readonly Entry[], large: readonly Entry[]) => {
-  const rounds = Array.from({ length: ROUNDS }, () => [timedZip(small), timedZip(large)] as const);
-  return {
-    small: Math.min(...rounds.map(([time]) => time)),
-    large: Math.min(...rounds.map(([, time]) => time)),
-  };
-};
+// Count array iteration (including spreads) and bytes passed to concatenation.
+// Instrument only this synchronous call, restoring both original functions
+// even if the zipper throws. Do not count construction of the synthetic input.
+/** Count actual requested slots.
+ * @yields {unknown} Each original iterator value.
+ */
+function* countSlots(source: Iterator<unknown>, count: () => void) {
+  for (let next = source.next(); !next.done; next = source.next()) {
+    count();
+    yield next.value;
+  }
+}
 
-const zipGrowthTest = (): void => {
-  it("keeps zipStore growth linear in the number of entries", () => {
-    const smallEntries = entriesOf(SMALL_COUNT);
-    const largeEntries = entriesOf(LARGE_COUNT);
-    zipStore(entriesOf(WARMUP_COUNT));
-    const { small, large } = fastestZips(smallEntries, largeEntries);
-    const growth = large / Math.max(small, MIN_DIVISOR);
-    expect(
-      growth,
-      `growth ${growth.toFixed(2)} (small ${small.toFixed(2)} ms, large ${large.toFixed(2)} ms)`,
-    ).toBeLessThan(MAX_GROWTH);
+const measureZip = (entries: readonly ZipEntry[]): Work => {
+  const work = { slots: 0, bytes: 0 };
+  const iterate = Object.getOwnPropertyDescriptor(Array.prototype, Symbol.iterator)
+    ?.value as (typeof Array.prototype)[typeof Symbol.iterator];
+  const concat = Object.getOwnPropertyDescriptor(Buffer, "concat")?.value as typeof Buffer.concat;
+  Array.prototype[Symbol.iterator] = new Proxy(iterate, {
+    apply: (target, owner: unknown) =>
+      countSlots(target.call(owner), () => {
+        work.slots += 1;
+      }),
   });
+  Buffer.concat = (list, totalLength) => {
+    work.bytes += list.reduce((sum, item) => sum + item.byteLength, 0);
+    return concat(list, totalLength);
+  };
+  try {
+    zipStore(entries);
+    return work;
+  } finally {
+    Array.prototype[Symbol.iterator] = iterate;
+    Buffer.concat = concat;
+  }
 };
 
 describe("linear scale", () => {
-  zipGrowthTest();
+  it("keeps zipStore growth linear in the number of entries", () => {
+    const small = measureZip(entriesOf(SMALL_COUNT));
+    const large = measureZip(entriesOf(LARGE_COUNT));
+    expect(small.slots).toBeGreaterThan(0);
+    expect(small.bytes).toBeGreaterThan(0);
+    expect(large.slots / small.slots).toBeLessThan(MAX_GROWTH);
+    expect(large.bytes / small.bytes).toBeLessThan(MAX_GROWTH);
+  });
 });
