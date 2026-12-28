@@ -90,6 +90,8 @@ Errors filter.
 - THEN a `ModalFrame` with a "← Files" button is open; closing returns focus
   to the tree row.
 
+### Requirement: Wide inspector finding focus
+
 On a wide screen, "Open in inspector" MUST open the exact selected finding card and focus its
 summary, even when that file is already selected. "Close inspector", or Escape not already
 handled by a finding context window, MUST close the inspector and return focus to the connected
@@ -100,6 +102,22 @@ opening button. Tree selections and file-only deep links MUST NOT acquire a cata
 - GIVEN a file with several findings and a wide screen
 - WHEN the user activates "Open in inspector" for the second finding and closes the inspector
 - THEN that finding's card opens and its summary receives focus; focus returns to the same opening button.
+
+### Requirement: Inspector dismissal and focus
+
+Closing a selected file, or Back while focus is in its inspector, MUST restore focus to its
+opening catalog control or exact tree row. A refresh MUST NOT steal focus. Escape outside
+the inspector MUST close a selected file, except while typing in a text field.
+
+#### Scenario: Returning from a file inspector preserves navigation focus
+
+- GIVEN a selected file opened from the tree, a direct link or a finding in the catalog
+- WHEN Close or Escape dismisses the inspector, or browser Back removes the file selection
+  while the inspector has focus
+- THEN focus returns to the exact tree row or the catalog control that opened the finding;
+  a later tree selection replaces the old catalog opener.
+- AND a catalog refresh does not take focus from another control; Escape in a search
+  input keeps the input focused and leaves the inspector selected.
 
 ### Requirement: Folder progress from the planned-scope
 
@@ -264,6 +282,24 @@ request). A card closed before another request finishes MUST NOT send its own qu
 - THEN the context is hidden and not reloaded, and focus stays on the
   "Show in context" button.
 
+### Requirement: Context confirmation focus
+
+Escape MUST cancel the confirmation prompt without sending a context request or closing
+the inspector. Both cancellation and confirmation MUST return focus to the context button.
+
+#### Scenario: Escape cancels the pending context confirmation first
+
+- GIVEN a confirmation prompt asking whether to show a line
+- WHEN Escape is pressed in the prompt
+- THEN the prompt closes, no context request is sent, and focus returns to "Show in context";
+  the inspector stays open.
+
+#### Scenario: Show restores context button focus
+
+- GIVEN the confirmation prompt is open
+- WHEN the operator presses "Show line"
+- THEN the context request starts and focus returns to its context button.
+
 ### Requirement: Found shows its value only for one lone candidate
 
 The Found line MUST show the value only when there is exactly one candidate for the mask across
@@ -288,20 +324,3 @@ row is clean and every selected stream confirms the check.
 - GIVEN an absent, failed, skipped or partially checked file with no findings
 - WHEN the operator opens it
 - THEN the inspector distinguishes unavailable evidence from incomplete checks.
-
-#### Scenario: Returning from a file inspector preserves navigation focus
-
-- GIVEN a selected file opened from the tree, a direct link or a finding in the catalog
-- WHEN Close or Escape dismisses the inspector, or browser Back removes the file selection
-  while the inspector has focus
-- THEN focus returns to the exact tree row or the catalog control that opened the finding;
-  a later tree selection replaces the old catalog opener.
-- AND a catalog refresh does not take focus from another control; Escape in a search
-  input keeps the input focused and leaves the inspector selected.
-
-#### Scenario: Escape cancels the pending context confirmation first
-
-- GIVEN a confirmation prompt asking whether to show a line
-- WHEN Escape is pressed in the prompt
-- THEN the prompt closes, no context request is sent, and focus returns to "Show in context";
-  the inspector stays open.

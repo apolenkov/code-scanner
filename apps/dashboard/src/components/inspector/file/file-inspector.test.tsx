@@ -233,11 +233,14 @@ const testCase10 = async (): Promise<void> => {
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Show in context" }));
-  fireEvent.click(screen.getByRole("button", { name: "Show line" }));
+  const confirm = screen.getByRole("button", { name: "Show line" });
+  confirm.focus();
+  fireEvent.click(confirm);
   await waitFor(() => {
     expect(screen.getByText("line text 10")).toBeDefined();
   });
   const hide = screen.getByRole("button", { name: "Hide context" });
+  expect(document.activeElement).toBe(hide);
   fireEvent.keyDown(hide, { key: "Escape" });
   await waitFor(() => {
     expect(screen.queryByText("line text 10")).toBeNull();

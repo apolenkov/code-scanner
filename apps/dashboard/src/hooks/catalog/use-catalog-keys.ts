@@ -1,13 +1,11 @@
+/** Catalog keyboard map: `/` focuses search, `g` + letter picks grouping.
+ * Escape closes the file inspector except while typing in a text field. */
 import type { GroupBy } from "@codescan/viewer";
 import type { RefObject } from "react";
 import { useEffect, useEffectEvent, useState } from "react";
 
 import type { UrlState } from "../../model/url-state.js";
 import type { NavMode } from "../common/use-url-state.js";
-
-/** Catalog keyboard map: `/` focuses search, `g` + letter picks
- * the grouping, Esc closes the file drawer. Keys inside editable elements are
- * left alone, except Esc which blurs. */
 
 export const GROUP_KEYS: Readonly<Record<string, GroupBy>> = {
   n: "none",
@@ -37,6 +35,14 @@ const isEditable = (target: EventTarget | null): boolean =>
     target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])') !==
       null);
 
+const TEXT_INPUT_TYPES = new Set(["text", "search", "email", "url", "tel", "password", "number"]);
+
+const isTextEditable = (target: EventTarget | null): boolean =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable ||
+    target.closest('textarea, [contenteditable]:not([contenteditable="false"])') !== null ||
+    (target instanceof HTMLInputElement && TEXT_INPUT_TYPES.has(target.type)));
+
 const isInDialog = (target: EventTarget | null): boolean =>
   target instanceof Element && target.closest('[role="dialog"], dialog') !== null;
 
@@ -52,7 +58,7 @@ const shouldIgnore = (event: KeyboardEvent): boolean =>
   event.repeat ||
   isInDialog(event.target) ||
   isInDialog(document.activeElement) ||
-  isInTreeOrCard(event.target);
+  (event.key !== "Escape" && isInTreeOrCard(event.target));
 
 const focusSearch = (search: HTMLInputElement | null): void => {
   const disclosure = search?.closest("details");
@@ -156,7 +162,7 @@ const handleKeyDown = (event: KeyboardEvent, context: KeyHandlerContext): void =
 };
 
 const handleEscape = (event: KeyboardEvent, drawerOpen: boolean, setUrl: SetUrl): void => {
-  if (isEditable(event.target)) return;
+  if (isTextEditable(event.target)) return;
   if (drawerOpen) setUrl({ file: null }, "replace");
 };
 

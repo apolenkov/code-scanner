@@ -85,12 +85,13 @@ expected signature is an error, not a reason to fall back to SHA-only checking.
    silent fallback to SHA-only checking. For `v0.3.1` and earlier the step is
    skipped because those releases are unsigned.
 
-4. Extract and run:
+4. Extract and run (replace `X.Y.Z` with the downloaded version and
+   `/path/to/repository` with your actual Git repository path):
 
    ```bash
    tar xzf "$archive"
    code-scanner-X.Y.Z/bin/code-scanner --version     # prints X.Y.Z
-   code-scanner-X.Y.Z/bin/code-scanner scan <path-to-repo> --streams oss
+   code-scanner-X.Y.Z/bin/code-scanner scan "/path/to/repository" --streams oss
    ```
 
 The version is in the `VERSION` file inside the directory and in the `--version`
@@ -107,7 +108,7 @@ git clone https://github.com/apolenkov/code-scanner.git
 cd code-scanner
 npm install -g corepack   # once: Node 26 has no Corepack
 corepack enable           # from now on only pnpm — it takes the version from packageManager
-pnpm install
+pnpm install --frozen-lockfile
 pnpm build
 ```
 

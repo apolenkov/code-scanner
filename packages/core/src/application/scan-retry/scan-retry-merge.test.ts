@@ -96,3 +96,20 @@ it("retains only interruption ids whose final stream remains skipped", () => {
   expect(finished.interruptedStreams).toBeUndefined();
   expect(finished.perStream.get("oss")).toBe("checked");
 });
+
+it("keeps findings across an errored retry until that stream actually checks", () => {
+  const base = scanOf({ findings: [finding], perStream: new Map([["agw", "error"]]) });
+  const failed = scanOf({
+    errorCode: diagnostic.code,
+    diagnostics: [diagnostic],
+    perStream: new Map([["agw", "error"]]),
+  });
+  const merged = mergeGroupScan(base, failed, retried);
+  expect(merged.findings).toEqual([finding]);
+  expect(merged.perStream.get("agw")).toBe("error");
+  expect(merged.errorCode).toBe(diagnostic.code);
+  const checked = scanOf({ perStream: new Map([["agw", "checked"]]) });
+  const finished = mergeGroupScan(merged, checked, retried);
+  expect(finished.findings).toEqual([]);
+  expect(finished.perStream.get("agw")).toBe("checked");
+});

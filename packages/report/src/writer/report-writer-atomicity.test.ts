@@ -275,3 +275,27 @@ describe("writeReport atomicity", () => {
   failedRenameTest();
   concurrentWritesTest();
 });
+
+it("never unlinks a foreign file at the actual exclusive-create collision path", async () => {
+  const dir = await tempDir();
+  await writeReport(dir, makePayload("/repo-old"));
+  const before = await snapshot(dir);
+  const collisions: Promise<string>[] = [];
+  vi.mocked(writeFile).mockImplementation((path, ...rest) => {
+    if (typeof path !== "string" || !path.endsWith(".tmp")) return realWriteFile(path, ...rest);
+    const written = realWriteFile(path, "FOREIGN-COLLISION", { flag: "wx" }).then(() => path);
+    collisions.push(written);
+    return written.then(() => {
+      throw Object.assign(new Error("tmp name already taken"), { code: "EEXIST" });
+    });
+  });
+  await expect(writeReport(dir, makePayload("/repo-new"))).rejects.toThrow(
+    "tmp name already taken",
+  );
+  const occupied = await Promise.all(collisions);
+  expect(occupied).toHaveLength(before.size);
+  await forEachSequential(occupied, async (path) => {
+    expect(await readFile(path, "utf8")).toBe("FOREIGN-COLLISION");
+  });
+  await assertSnapshotUnchanged(dir, before);
+});

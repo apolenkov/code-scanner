@@ -172,7 +172,7 @@ const contextButtonPropsOf = (
   children: block,
 });
 
-const useRestoreContextButton = ({ gateOpen, onCancelGate }: ContextSwitchProps) => {
+const useRestoreContextButton = ({ gateOpen, onCancelGate, onConfirm }: ContextSwitchProps) => {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const restore = useRef(false);
   useEffect(() => {
@@ -181,19 +181,19 @@ const useRestoreContextButton = ({ gateOpen, onCancelGate }: ContextSwitchProps)
       buttonRef.current?.focus();
     }
   }, [gateOpen]);
-  const cancel = (): void => {
+  const withRestore = (action: () => void) => (): void => {
     restore.current = true;
-    onCancelGate();
+    action();
   };
   const setButton = (button: HTMLButtonElement | null): void => {
     buttonRef.current = button;
   };
-  return { setButton, cancel };
+  return { setButton, cancel: withRestore(onCancelGate), confirm: withRestore(onConfirm) };
 };
 
 export const ContextSwitch = (props: ContextSwitchProps): React.JSX.Element => {
   const { finding, path, headSha, line } = props;
-  const { setButton, cancel } = useRestoreContextButton(props);
+  const { setButton, cancel, confirm } = useRestoreContextButton(props);
   const refused = isRefused(props.error);
   const opened = props.status === "idle" ? "loading" : props.status;
   const block = (
@@ -211,7 +211,7 @@ export const ContextSwitch = (props: ContextSwitchProps): React.JSX.Element => {
     return block;
   }
   if (props.gateOpen && !props.confirmed) {
-    return <ConfirmGate onShow={props.onConfirm} onCancel={cancel} />;
+    return <ConfirmGate onShow={confirm} onCancel={cancel} />;
   }
   return <ContextButton {...contextButtonPropsOf(props, block)} setButton={setButton} />;
 };

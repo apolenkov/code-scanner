@@ -45,21 +45,26 @@ HTML-отчёт до и после тех же правок.
 
 ## Быстрый старт
 
-Нужны Node.js 26, pnpm 12.12.0, Git и Gitleaks 8.27 или новее.
+Нужны Node.js 26 (версия в `.nvmrc`), pnpm 12.12.0, Git и Gitleaks 8.27 или новее.
 Node 26 больше не включает Corepack; если pnpm ещё не установлен, см.
 [инструкцию на английском](ONBOARDING.md#requirements).
-
-Если включаете поток `pi`, перед проверкой [задайте адрес модели](docs/guides/usage.md#set-the-pi-model-address).
 
 ```sh
 git clone https://github.com/apolenkov/code-scanner.git
 cd code-scanner
 pnpm install --frozen-lockfile
-pnpm build
-pnpm cli scan /path/to/repository   # локальный поток oss, маскированный отчет
-pnpm demo:local                     # синтетическое демо до и после правок
+pnpm demo:local                     # сборка и синтетическое демо до и после правок
+```
+
+Демо печатает, где лежат отчёты; [как их читать](docs/guides/demo.md), на английском.
+Чтобы проверить свой репозиторий, замените `/path/to/repository` на его путь.
+
+```sh
+pnpm cli scan "/path/to/repository" # локальный поток oss, маскированный отчет
 pnpm cli ui                         # локальный дашборд на 127.0.0.1:7070
 ```
+
+Если включаете поток `pi`, перед проверкой [задайте адрес модели](docs/guides/usage.md#set-the-pi-model-address).
 
 Откройте полный URL, который печатает `pnpm cli ui`, включая токен.
 Остановка дашборда — Ctrl+C.

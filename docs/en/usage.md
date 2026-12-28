@@ -16,15 +16,17 @@ Source of truth: `code-scanner --help`, the requirements in
 
 ## Run from a clone
 
+Replace `/path/to/repository` and `/path/to/report` with the actual Git repository and report directory paths.
+
 ```sh
 git clone https://github.com/apolenkov/code-scanner.git
 cd code-scanner
 pnpm install --frozen-lockfile
 pnpm build
-node apps/cli/dist/apps/cli/src/cli.js scan <path-to-repo>           # report directory
-node apps/cli/dist/apps/cli/src/cli.js scan <path-to-repo> --reveal  # plaintext excerpts, opt-in
+node apps/cli/dist/apps/cli/src/cli.js scan "/path/to/repository"           # report directory
+node apps/cli/dist/apps/cli/src/cli.js scan "/path/to/repository" --reveal  # plaintext excerpts, opt-in
 node apps/cli/dist/apps/cli/src/cli.js ui                            # dashboard, 127.0.0.1:7070
-node apps/cli/dist/apps/cli/src/cli.js serve <report-dir>            # report viewer, 127.0.0.1:8080
+node apps/cli/dist/apps/cli/src/cli.js serve "/path/to/report"            # report viewer, 127.0.0.1:8080
 ```
 
 For the dashboard, open the exact printed URL including its bootstrap token.
