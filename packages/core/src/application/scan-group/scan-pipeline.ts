@@ -47,7 +47,7 @@ export const streamLimit = (concurrency: ScanConfig["concurrency"], detector: De
  * admission window open. */
 const skippedOutcome = (call: DetectorCall): StreamOutcome | undefined =>
   isStreamSkipped(call.deps, call.detector.id)
-    ? { detector: call.detector, outcome: undefined, status: "skipped" }
+    ? { detector: call.detector, outcome: undefined, status: "skipped", interrupted: true }
     : undefined;
 
 /** A stop after the detector answered keeps what it found, but drops the
@@ -65,6 +65,7 @@ export const abortedOutcome = (
     detector,
     outcome: kept,
     status: "skipped",
+    interrupted: true,
     ...(callDurationMs === undefined ? {} : { callDurationMs }),
   };
 };
@@ -74,7 +75,7 @@ const scanInSemaphore = ({ call, sem, stopped }: ScanStreamRequest): Promise<Str
     const { detector, deps } = call;
     // Grace protects calls already running, not work waiting for a slot.
     if (stopped() || isStreamAborted(deps, detector.id)) {
-      return { detector, outcome: undefined, status: "skipped" };
+      return { detector, outcome: undefined, status: "skipped", interrupted: true };
     }
     const outcome = await scanWithCache(call);
     const callDuration = outcome.callDurationMs;

@@ -80,24 +80,32 @@ const piStatusAndReason = (
   };
 };
 
+const piInterrupted = (first: GroupScan, interrupted: boolean) =>
+  interrupted ? { interruptedStreams: [...(first.interruptedStreams ?? []), PI_STREAM_ID] } : {};
+
+const mergedDurations = (firstPass: GroupScan, piScan: GroupScan) => {
+  const detectorCallMs = new Map([
+    ...(firstPass.detectorCallMs ?? []),
+    ...(piScan.detectorCallMs ?? []),
+  ]);
+  return detectorCallMs.size === 0 ? {} : { detectorCallMs };
+};
+
 export const mergePiScan = (
   firstPass: GroupScan,
   piScan: GroupScan,
   selection: PiGroupSelection,
 ): GroupScan => {
   const { status, reason } = piStatusAndReason(piScan);
-  const detectorCallMs = new Map([
-    ...(firstPass.detectorCallMs ?? []),
-    ...(piScan.detectorCallMs ?? []),
-  ]);
   return {
     ...firstPass,
     findings: [...mergePiReviews(firstPass, piScan), ...piScan.findings],
     errorCode: firstPass.errorCode ?? piScan.errorCode,
     diagnostics: [...firstPass.diagnostics, ...piScan.diagnostics],
     usageByDetector: mergedUsage(firstPass, piScan),
-    ...(detectorCallMs.size === 0 ? {} : { detectorCallMs }),
+    ...mergedDurations(firstPass, piScan),
     piCalled: firstPass.piCalled || piScan.piCalled,
+    ...piInterrupted(firstPass, piScan.interruptedStreams?.includes(PI_STREAM_ID) === true),
     ...(piScan.piReviews === undefined ? {} : { piReviews: piScan.piReviews }),
     ...(piScan.piReviewProvenance === undefined
       ? {}
@@ -119,6 +127,7 @@ const technicalSkip = (
   ...scan,
   piStatus: "technical-skip",
   piReason: reason,
+  ...piInterrupted(scan, reason === "scan-stopped"),
   // The reason marks membership in Pi's selection domain, not dispatch: a
   // group capped by `piMaxFiles` or cut by a stop keeps it, or
   // `selected = checked + errors + technicalSkipped` and

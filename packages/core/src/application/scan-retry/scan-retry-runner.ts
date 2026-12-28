@@ -26,20 +26,17 @@ const hasFreshOutcome = (
   (scan.perStream.get("pi") === "checked" && !piReusable) ||
   [...scan.perStream.values()].some((status) => status !== "checked");
 
-const hasInterruptedSkip = (scan: GroupScan, scope: RetryScope): boolean => {
-  const interrupted = (id: DetectorId): boolean =>
-    isStreamAborted(scope.runDeps, id) || scope.stop.check() !== undefined;
-  // Two-phase Pi can report a technical skip outside the stream ledger.
-  return (
-    (scan.piStatus === "technical-skip" && interrupted("pi")) ||
-    [...scan.perStream].some(([id, status]) => status === "skipped" && interrupted(id))
-  );
-};
-
 // Mark pending Pi only in history, after filtering out fully resumed groups.
-const historyScan = (scan: GroupScan, pi: Detector | undefined): GroupScan => {
+const historyScan = (scan: GroupScan, pi: Detector | undefined, scope: RetryScope): GroupScan => {
   if (pi === undefined || scan.piStatus !== undefined || scan.perStream.has("pi")) return scan;
-  return { ...scan, perStream: new Map(scan.perStream).set("pi", "skipped") };
+  const stopped = scope.stop.check() !== undefined || isStreamAborted(scope.runDeps, "pi");
+  return {
+    ...scan,
+    perStream: new Map(scan.perStream).set("pi", "skipped"),
+    ...(stopped && scan.group.skippedReason === undefined
+      ? { interruptedStreams: [...(scan.interruptedStreams ?? []), "pi" as const] }
+      : {}),
+  };
 };
 
 /** Emit onGroupCompleted only when the group produced a fresh outcome:
@@ -64,10 +61,12 @@ export const emitIfFresh = (group: DedupeGroup, scan: GroupScan, scope: RetrySco
     ),
   });
   if (!hasFreshOutcome(scan, piReusable, resumeKeys)) return;
-  const result = historyScan(scan, pi);
+  const result = historyScan(scan, pi, scope);
   scope.callSink(() =>
     scope.deps.onGroupCompleted?.({
-      ...(hasInterruptedSkip(result, scope) ? { interrupted: true } : {}),
+      ...(result.interruptedStreams === undefined
+        ? {}
+        : { interruptedStreams: result.interruptedStreams }),
       sha256: group.canonical.sha256,
       paths: group.paths,
       scan: result,

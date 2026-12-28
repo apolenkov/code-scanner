@@ -372,7 +372,7 @@ const interruptedRun = (store: HistoryStore, id: string, scenario: PartialRun) =
   if (scenario.runStatus === "stopped-manual" || scenario.runStatus === deadline) {
     const interrupted = {
       ...completedGroup({ paths: ["4.ts"], sha256: sha256Hex("4"), perStream: [[key, "skipped"]] }),
-      interrupted: true,
+      interruptedStreams: [key],
     };
     store.recordGroup(id, interrupted, { runId });
   }

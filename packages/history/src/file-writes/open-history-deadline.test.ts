@@ -1,4 +1,4 @@
-import { type Detector, runScan, type ScanConfig } from "@codescan/core";
+import { type Detector, type DetectorId, runScan, type ScanConfig } from "@codescan/core";
 import { expect, it } from "vitest";
 
 import {
@@ -47,7 +47,7 @@ const duringGrace = async (last: string) => {
       return Promise.resolve({ status: "ok", findings: [] });
     },
   });
-  const marks: (boolean | undefined)[] = [];
+  const marks: (readonly DetectorId[] | undefined)[] = [];
   await runScan(config, {
     detectors: [detector("agw"), detector("pi")],
     discovery: { list: () => Promise.resolve([file]) },
@@ -60,7 +60,7 @@ const duringGrace = async (last: string) => {
     deadline: { at: 100, graceMs: 30_000 },
     setTimer: () => () => undefined,
     onGroupCompleted: (group) => {
-      marks.push(group.interrupted);
+      marks.push(group.interruptedStreams);
       store.recordGroup("scan-1", group);
     },
   });
@@ -77,5 +77,5 @@ it.each(["agw", "pi"])("records Pi correctly when %s finishes during grace", asy
         ? { verdict: "error", piStatus: "error", piReason: "pi-error" }
         : { verdict: "clean", piStatus: "checked" },
     );
-  expect(marks).toEqual(stopped ? [true, true] : [undefined, undefined]);
+  expect(marks).toEqual(stopped ? [["pi"], ["pi"]] : [undefined, undefined]);
 });

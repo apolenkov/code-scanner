@@ -369,7 +369,63 @@ it("retains a legacy OSS error when the first retry is interrupted", () => {
   expect(before[0]?.ossStates).toBeUndefined();
   const runId = store.openStreamRun("scan-1", "oss", "oss@1", "cfg-1");
   const group = completedGroup({ perStream: [["oss", "skipped"]], resumeKeys: [] });
-  store.recordGroup("scan-1", { ...group, interrupted: true }, { runId });
+  store.recordGroup("scan-1", { ...group, interruptedStreams: ["oss"] }, { runId });
   store.finishScanRun(runId, { status: "stopped-manual" });
   expect(store.files("scan-1")).toEqual(before);
+});
+
+const storeWithErrors = () => {
+  const store = openStore(dbPathIn(tempDir()));
+  store.openScan(scanInput({ streams: ["oss", "pi"] }));
+  store.recordGroup(
+    "scan-1",
+    completedGroup({
+      perStream: [
+        ["oss", "error"],
+        ["pi", "error"],
+      ],
+      piStatus: "error",
+      piReason: "pi-error",
+      errorCode: "prior-error",
+      resumeKeys: [],
+    }),
+  );
+  return store;
+};
+
+it("keeps an interrupted error but records a routine skip in the same group", () => {
+  const store = storeWithErrors();
+  const group = completedGroup({
+    perStream: [
+      ["oss", "skipped"],
+      ["pi", "skipped"],
+    ],
+    piStatus: "technical-skip",
+    piReason: "detector-skip",
+    resumeKeys: [],
+  });
+  const stopped = { ...group, interruptedStreams: ["oss"] as const };
+  store.recordGroup("scan-1", stopped);
+  const row = store.files("scan-1")[0];
+  expect(row?.streams.get("oss")).toBe("error");
+  expect(row?.streams.get("pi")).toBe("skipped");
+  expect(row?.piStatus).toBe("technical-skip");
+  expect(row?.verdict).toBe("error");
+});
+
+it("keeps an interrupted technical Pi error independently of a routine OSS skip", () => {
+  const store = storeWithErrors();
+  const group = completedGroup({
+    perStream: [["oss", "skipped"]],
+    piStatus: "technical-skip",
+    piReason: "scan-stopped",
+    resumeKeys: [],
+  });
+  const stopped = { ...group, interruptedStreams: ["pi"] as const };
+  store.recordGroup("scan-1", stopped);
+  const row = store.files("scan-1")[0];
+  expect(row?.streams.get("oss")).toBe("skipped");
+  expect(row?.streams.get("pi")).toBe("error");
+  expect(row?.piStatus).toBe("error");
+  expect(row?.verdict).toBe("error");
 });

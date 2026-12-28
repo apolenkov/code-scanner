@@ -175,9 +175,59 @@ const inFlightAbortTest = async (): Promise<void> => {
   expect(outcome.status).toBe("completed");
   expect(outcome.coverage.oss).toEqual({ checked: 0, skipped: 1, errors: 0 });
   expect(outcome.coverage.pi.checked).toBe(1);
-  expect(events.items()[0]?.interrupted).toBe(true);
+  expect(events.items()[0]?.interruptedStreams).toEqual(["oss"]);
 };
 
 describe("stream skip (part 2)", () => {
   it("converts an in-flight error to skipped when the stream aborts", inFlightAbortTest);
 });
+
+const routineSkipDetector = (calls: Collector<string>): Detector => ({
+  id: "agw",
+  version: "agw@test",
+  scan: () => {
+    calls.add("routine");
+    return Promise.resolve({ status: "skipped", reason: "detector-limit" });
+  },
+});
+
+const stopDeps = (control: AbortController, runStop: boolean): Partial<ScanDeps> =>
+  runStop
+    ? { signal: control.signal }
+    : {
+        streamSkip: {
+          isSkipped: (id) => id === "oss" && control.signal.aborted,
+          signalFor: (id) => (id === "oss" ? control.signal : undefined),
+        },
+      };
+
+it.each([false, true])(
+  "does not attribute a routine skip to a later stop (run stop: %s)",
+  async (runStop) => {
+    const calls = createCollector<string>();
+    const gate = Promise.withResolvers<undefined>();
+    const { deps, events } = depsFor(["a.ts"], [gatedOss(calls, gate), routineSkipDetector(calls)]);
+    const control = new AbortController();
+    const running = runScan(
+      { ...BASE_CONFIG, streams: ["oss", "agw"] },
+      {
+        ...deps,
+        ...stopDeps(control, runStop),
+      },
+    );
+    await vi.waitFor(() => {
+      expect(calls.items()).toContain("routine");
+      expect(calls.items()).toContain("a.ts");
+    });
+    control.abort();
+    gate.resolve(undefined);
+    await running;
+    expect(events.items()[0]?.scan.perStream).toEqual(
+      new Map([
+        ["oss", "skipped"],
+        ["agw", "skipped"],
+      ]),
+    );
+    expect(events.items()[0]?.interruptedStreams).toEqual(["oss"]);
+  },
+);

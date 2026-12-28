@@ -26,6 +26,8 @@ export interface StreamOutcome {
   readonly detector: Detector;
   readonly outcome: DetectorOutcome | undefined;
   readonly status: StreamStatus;
+  /** This skip was caused by a run stop or stream abort. */
+  readonly interrupted?: true;
   /** Retained when stop handling suppresses an unfinished error outcome. */
   readonly callDurationMs?: number;
 }
@@ -71,6 +73,13 @@ const detectorCallMsOf = (
   );
 };
 
+const interruptedStreams = (outcomes: readonly StreamOutcome[]) => {
+  const ids = outcomes
+    .filter((outcome) => outcome.interrupted === true)
+    .map((outcome) => outcome.detector.id);
+  return ids.length === 0 ? {} : { interruptedStreams: ids };
+};
+
 /** Phase B fold: per-stream outcomes → one GroupScan (findings union,
  * first error code, diagnostics re-pathed to the canonical file, token
  * usage per detector — tokens burned on error paths count too). */
@@ -99,5 +108,6 @@ export const collectGroupScan = (
       ? {}
       : { piReviewProvenance: piOutcome.piReviewProvenance }),
     perStream: new Map(outcomes.map((o) => [o.detector.id, o.status] as const)),
+    ...interruptedStreams(outcomes),
   };
 };

@@ -56,7 +56,7 @@ const writeStep = (store: HistoryStore, id: string, { key, outcome }: Step) => {
     const base = completedGroup({ paths: [path], sha256, perStream: [[detector, mark]] });
     const group = {
       ...base,
-      interrupted: outcome === "stop" && i === 1,
+      ...(outcome === "stop" && i === 1 ? { interruptedStreams: [detector] } : {}),
       scan: { ...base.scan, ...(key === "pi" ? piStamp(mark) : {}) },
       resumeKeys: mark === "checked" ? [`${sha256}|${key}`] : [],
     };
