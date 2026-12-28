@@ -45,21 +45,27 @@ synthetic corpus: [scanner comparison](docs/evidence/scanner-comparison.md).
 
 ## Quick start
 
-You need Node.js 26, pnpm 12.12.0, Git and Gitleaks 8.27 or newer.
+You need Node.js 26 (the version is in `.nvmrc`), pnpm 12.12.0, Git and Gitleaks 8.27 or newer.
 Node 26 does not include Corepack; see the [installation steps](ONBOARDING.md#requirements)
 if you do not already have the pinned pnpm version.
-
-For the optional `pi` stream, [set the Pi model address](docs/guides/usage.md#set-the-pi-model-address) before scanning.
 
 ```sh
 git clone https://github.com/apolenkov/code-scanner.git
 cd code-scanner
 pnpm install --frozen-lockfile
 pnpm build
-pnpm cli scan /path/to/repository   # local oss stream, masked report
-pnpm demo:local                     # synthetic before/after demo
+pnpm demo:local                     # synthetic before/after demo, no external services
+```
+
+The demo prints the report locations. See [how to review the demo](docs/guides/demo.md).
+When ready to scan your own repository, replace `/path/to/repository` with its actual path.
+
+```sh
+pnpm cli scan "/path/to/repository" # local oss stream, masked report
 pnpm cli ui                         # local dashboard on 127.0.0.1:7070
 ```
+
+For the optional `pi` stream, [set the Pi model address](docs/guides/usage.md#set-the-pi-model-address) before scanning.
 
 For the dashboard, open the exact URL printed by `pnpm cli ui`, including its
 bootstrap token. Stop the dashboard with Ctrl+C.

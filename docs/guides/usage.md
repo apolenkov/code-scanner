@@ -71,15 +71,17 @@ synthetic data:
 A ready CLI without a build — [Installing from a release](../../ONBOARDING.md#installing-from-a-release).
 Below is running from a clone of the repository.
 
+Replace `/path/to/repository` and `/path/to/report` with the actual Git repository and report directory paths.
+
 ```bash
 git clone https://github.com/apolenkov/code-scanner.git
 cd code-scanner
 pnpm install --frozen-lockfile
 pnpm build
-pnpm cli scan <path-to-repo>            # → code-scanner-report-*/
-pnpm cli scan <path-to-repo> --reveal   # plaintext excerpts (opt-in!)
+pnpm cli scan "/path/to/repository"            # → code-scanner-report-*/
+pnpm cli scan "/path/to/repository" --reveal   # plaintext excerpts (opt-in!)
 pnpm cli ui                             # local dashboard, 127.0.0.1:7070
-pnpm cli serve <report-dir>             # loopback viewer (:8080)
+pnpm cli serve "/path/to/report"             # loopback viewer (:8080)
 ```
 
 For the dashboard, open the exact printed URL including its bootstrap token.

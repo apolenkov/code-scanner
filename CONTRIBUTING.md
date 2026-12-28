@@ -10,7 +10,7 @@ is outdated, update it through OpenSpec first.
 
 - Node `>=26 <27` (`.nvmrc`), pnpm `12.12.0`. Node 26 does not include
   Corepack; see the [installation steps](ONBOARDING.md#requirements).
-- `pnpm install` — everything else runs through the root scripts.
+- `pnpm install --frozen-lockfile` — everything else runs through the root scripts.
 - `pnpm build` builds the CLI, `apps/viewer` and `apps/dashboard`. After the build
   the dashboard starts with `pnpm cli ui`; no global install is needed.
 - Install [Gitleaks 8.30.1](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1)
