@@ -15,8 +15,7 @@ In the `oss` stream the `person-name` check MUST run by regular expressions in a
 with first-name and patronymic initials), `И. О. Фамилия` ("F. P. Surname") and
 `Имя Фамилия` ("Name Surname") in the Cyrillic nominative case. A match on a pattern alone gets
 `confidence:"low"`; a match with the list from `--names-file` gets `confidence:"high"`. A
-list of frequent words that are not names MUST be applied. The in-process and worker scans
-SHALL share one pure rule implementation, using the supplied patterns, stoplist and roster keys.
+list of frequent words that are not names MUST be applied.
 
 #### Scenario: The roster raises confidence
 
@@ -24,6 +23,11 @@ SHALL share one pure rule implementation, using the supplied patterns, stoplist 
   contains `Петров П. П.` (Petrov P. P.)
 - WHEN a scan runs
 - THEN the `person-name` finding has `confidence:"high"`.
+
+### Requirement: One rule set for in-process and worker name search
+
+The in-process and worker scans SHALL share one pure rule implementation, using the supplied
+patterns, stoplist and roster keys.
 
 #### Scenario: Shared rule evaluation
 
