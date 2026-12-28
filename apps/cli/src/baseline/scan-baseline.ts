@@ -223,7 +223,8 @@ export const warnBaselineInsideTree = async (args: ScanArgs, io: Io): Promise<vo
 import { assessCommand, requiresFailure } from "../run-report/assessment.js";
 
 interface RecordBaselineInput {
-  readonly complete: boolean;
+  readonly refusal: string | undefined;
+  readonly refusalCode: number;
   readonly path: string | undefined;
   readonly digest: KeyDigest | undefined;
   readonly outcome: Pick<ScanOutcome, "findings" | "status">;
@@ -231,36 +232,50 @@ interface RecordBaselineInput {
 }
 
 /** The scan and its report are already written: a failed baseline write
- * only turns the exit code into 2 and names the file. A run that did not
- * complete holds a partial set of keys, so it leaves the file untouched. */
+ * only turns the exit code into 2 and names the file. */
 const recordBaseline = async ({
   path,
   digest,
-  complete,
   outcome,
   io,
-}: RecordBaselineInput): Promise<boolean> => {
-  if (path === undefined || digest === undefined) return true;
-  if (!complete) {
-    io.err("warning: baseline not written, the scan did not complete\n");
-    return true;
+  refusal,
+  refusalCode,
+}: RecordBaselineInput): Promise<number | undefined> => {
+  if (path === undefined || digest === undefined) return undefined;
+  if (refusal !== undefined) {
+    io.err(`warning: baseline not written, ${refusal}\n`);
+    return refusalCode;
   }
   try {
     await writeBaselineFile(
       path,
       outcome.findings.flatMap((finding) => baselineKeysOf(finding, digest)),
     );
-    return true;
+    return undefined;
   } catch (error) {
     if (!(error instanceof BaselineFileError)) throw error;
     io.err(`${error.message}\n`);
-    return false;
+    return EXIT_ERROR;
   }
 };
 
-const canWriteBaseline = ({ kind, waiting }: ReturnType<typeof assessCommand>) =>
-  waiting !== true &&
-  ["completed", "skipped", "completed-with-errors", "nothing-checked"].includes(kind);
+/** Replacing accepted keys is safe only when every selected stream checked
+ * every file. A partially covered run, even one with findings, cannot prove
+ * that earlier accepted occurrences are gone. */
+const baselineRefusal = (
+  streams: ResolvedScanConfig["streams"],
+  { files, coverage }: Pick<ScanOutcome, "files" | "coverage">,
+  assessment: ReturnType<typeof assessCommand>,
+): string | undefined => {
+  if (files.length === 0) return "no files were checked";
+  if (assessment.kind !== "completed" || assessment.waiting === true)
+    return assessment.reason ?? assessment.label;
+  if (files.some(({ verdict }) => verdict !== "clean" && verdict !== "flagged"))
+    return "some files could not be checked";
+  if (streams.length === 0 || streams.some((stream) => coverage[stream]?.checked !== files.length))
+    return "not every selected stream checked every file";
+  return undefined;
+};
 
 interface ExitCodeInput {
   readonly assessment?: ReturnType<typeof assessCommand>;
@@ -286,17 +301,16 @@ export const exitCodeFor = async (
   );
   warnCheckErrors(outcome.files, io);
   const skipped = warnSkippedFiles(outcome, config.failOnSkip, io);
-  if (
-    !(await recordBaseline({
-      complete: canWriteBaseline(assessment),
-      path: baseline?.writePath,
-      digest: baseline?.digest,
-      outcome: { ...outcome, findings },
-      io,
-    }))
-  ) {
-    return EXIT_ERROR;
-  }
+  const baselineCode = await recordBaseline({
+    refusal: baselineRefusal(config.streams, outcome, assessment),
+    // A signal-stopped scan keeps the normal signal exit in runScanCommand.
+    refusalCode: assessment.kind === "stopped" ? EXIT_CHECK_ERRORS : EXIT_ERROR,
+    path: baseline?.writePath,
+    digest: baseline?.digest,
+    outcome: { ...outcome, findings },
+    io,
+  });
+  if (baselineCode !== undefined) return baselineCode;
   const open = findings.length > suppressed;
   if (open && !config.noFail) return EXIT_FINDINGS;
   const fileError = outcome.files.some((file) => file.verdict === "error");
