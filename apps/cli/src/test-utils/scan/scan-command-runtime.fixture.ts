@@ -3,6 +3,7 @@
 import { openHistory } from "@codescan/history";
 import { vi } from "vitest";
 
+import { main } from "../../main.js";
 import { readFullScanMark, writeFullScanMark } from "../../pi/full-scan-mark.js";
 import { runScanCommand } from "../../scan-command/scan-command.js";
 
@@ -22,4 +23,4 @@ vi.mock("../../viewer-template.js", async () =>
   (await import("./scan-command-mocks.fixture.js")).viewerTemplateMock(),
 );
 
-export { openHistory, readFullScanMark, runScanCommand, writeFullScanMark };
+export { main, openHistory, readFullScanMark, runScanCommand, writeFullScanMark };

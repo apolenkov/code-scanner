@@ -25,6 +25,11 @@ import {
 } from "../exit-code/exit-codes.js";
 import type { Io } from "../process/io.js";
 import { isInsideDir } from "../run-report/report-paths.js";
+import {
+  assessBaselineCoverage,
+  type BaselineCoverage,
+  noteBaselineExclusions,
+} from "./baseline-coverage.js";
 import { warnCheckErrors, warnSkippedFiles } from "./scan-check-errors.js";
 
 const KEY_ENV = "CODESCAN_BASELINE_KEY";
@@ -84,6 +89,12 @@ const suppressedCount = ({
     digest,
   ).size;
 
+const reportBaselineFileError = (error: unknown, io: Io): typeof EXIT_ERROR => {
+  if (!(error instanceof BaselineFileError)) throw error;
+  io.err(`${error.message}\n`);
+  return EXIT_ERROR;
+};
+
 /** `--baseline` keys, undefined without the flag, or EXIT_ERROR after the
  * failure was reported (the message never carries file content). */
 const readAccepted = async (
@@ -96,9 +107,7 @@ const readAccepted = async (
   try {
     return await readBaselineFile(args.baselinePath);
   } catch (error) {
-    if (!(error instanceof BaselineFileError)) throw error;
-    io.err(`${error.message}\n`);
-    return EXIT_ERROR;
+    return reportBaselineFileError(error, io);
   }
 };
 
@@ -223,7 +232,8 @@ export const warnBaselineInsideTree = async (args: ScanArgs, io: Io): Promise<vo
 import { assessCommand, requiresFailure } from "../run-report/assessment.js";
 
 interface RecordBaselineInput {
-  readonly complete: boolean;
+  readonly coverage: BaselineCoverage;
+  readonly refusalCode: number;
   readonly path: string | undefined;
   readonly digest: KeyDigest | undefined;
   readonly outcome: Pick<ScanOutcome, "findings" | "status">;
@@ -231,36 +241,31 @@ interface RecordBaselineInput {
 }
 
 /** The scan and its report are already written: a failed baseline write
- * only turns the exit code into 2 and names the file. A run that did not
- * complete holds a partial set of keys, so it leaves the file untouched. */
+ * only turns the exit code into 2 and names the file. */
 const recordBaseline = async ({
   path,
   digest,
-  complete,
   outcome,
   io,
-}: RecordBaselineInput): Promise<boolean> => {
-  if (path === undefined || digest === undefined) return true;
-  if (!complete) {
-    io.err("warning: baseline not written, the scan did not complete\n");
-    return true;
+  coverage,
+  refusalCode,
+}: RecordBaselineInput): Promise<number | undefined> => {
+  if (path === undefined || digest === undefined) return undefined;
+  if (coverage.refusal !== undefined) {
+    io.err(`warning: baseline not written, ${coverage.refusal}\n`);
+    return refusalCode;
   }
   try {
     await writeBaselineFile(
       path,
       outcome.findings.flatMap((finding) => baselineKeysOf(finding, digest)),
     );
-    return true;
+    noteBaselineExclusions(coverage.excluded, io);
+    return undefined;
   } catch (error) {
-    if (!(error instanceof BaselineFileError)) throw error;
-    io.err(`${error.message}\n`);
-    return false;
+    return reportBaselineFileError(error, io);
   }
 };
-
-const canWriteBaseline = ({ kind, waiting }: ReturnType<typeof assessCommand>) =>
-  waiting !== true &&
-  ["completed", "skipped", "completed-with-errors", "nothing-checked"].includes(kind);
 
 interface ExitCodeInput {
   readonly assessment?: ReturnType<typeof assessCommand>;
@@ -286,17 +291,16 @@ export const exitCodeFor = async (
   );
   warnCheckErrors(outcome.files, io);
   const skipped = warnSkippedFiles(outcome, config.failOnSkip, io);
-  if (
-    !(await recordBaseline({
-      complete: canWriteBaseline(assessment),
-      path: baseline?.writePath,
-      digest: baseline?.digest,
-      outcome: { ...outcome, findings },
-      io,
-    }))
-  ) {
-    return EXIT_ERROR;
-  }
+  const baselineCode = await recordBaseline({
+    coverage: assessBaselineCoverage(config.streams, outcome, assessment),
+    // A signal-stopped scan keeps the normal signal exit in runScanCommand.
+    refusalCode: assessment.kind === "stopped" ? EXIT_CHECK_ERRORS : EXIT_ERROR,
+    path: baseline?.writePath,
+    digest: baseline?.digest,
+    outcome: { ...outcome, findings },
+    io,
+  });
+  if (baselineCode !== undefined) return baselineCode;
   const open = findings.length > suppressed;
   if (open && !config.noFail) return EXIT_FINDINGS;
   const fileError = outcome.files.some((file) => file.verdict === "error");

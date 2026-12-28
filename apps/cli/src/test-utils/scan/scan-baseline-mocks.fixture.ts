@@ -26,10 +26,16 @@ export const detectorsMock = async (
         version: "oss@fixture",
         close: () => Promise.resolve(),
         scan: ({ item }: { readonly item: { readonly text: string } }) =>
-          Promise.resolve({
-            status: "ok" as const,
-            findings: item.text.split("\n").flatMap((line, index) => lineFindings(line, index)),
-          }),
+          Promise.resolve(
+            item.text === "fail-now\n"
+              ? { status: "error" as const, code: "fixture-check-failed" }
+              : {
+                  status: "ok" as const,
+                  findings: item.text
+                    .split("\n")
+                    .flatMap((line, index) => lineFindings(line, index)),
+                },
+          ),
       };
     },
   };

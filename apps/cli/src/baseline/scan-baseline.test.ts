@@ -297,6 +297,7 @@ it(
       baselinePath: base,
       writeBaselinePath: base,
     });
+    expect(result.code).toBe(130);
     expect(result.err).toContain("baseline not written");
     expect(await readFile(base, "utf8")).toBe(before);
   },
@@ -327,7 +328,11 @@ it(
   REAL_SCAN_TIMEOUT_MS,
 );
 
-it("writes an empty baseline when only binary files exist", async () => {
+it("refuses to write a baseline when only binary files exist", async () => {
   const fixture = await makeRepo({ "image.png": "\0binary" });
-  expect(await readKeys(await writeBaseline(fixture))).toEqual([]);
+  const path = baselinePath(fixture);
+  const result = await scan(fixture, { writeBaselinePath: path });
+  expect(result.code).toBe(2);
+  expect(result.err).toContain("baseline not written");
+  await expect(stat(path)).rejects.toMatchObject({ code: "ENOENT" });
 });
