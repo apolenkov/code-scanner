@@ -9,6 +9,7 @@ import type { ApiScanDetail } from "../../api/types.js";
 import { InspectorPane } from "../../components/inspector/file/inspector-pane.js";
 import { useTreeModel } from "../../components/tree/pane/tree-hooks.js";
 import { TreePane } from "../../components/tree/pane/tree-pane.js";
+import { useInspectorFocus } from "../../hooks/catalog/use-inspector-focus.js";
 import { useResource } from "../../hooks/common/use-resource.js";
 import type { NavMode } from "../../hooks/common/use-url-state.js";
 import type { ScanDetail } from "../../hooks/scan-detail/use-scan-detail.js";
@@ -44,32 +45,36 @@ const treeSearchProps = ({ url, setUrl }: Pick<TreeBlockProps, "url" | "setUrl">
   },
 });
 
-const TreeBlock = (props: TreeBlockProps) => (
-  <TreePane
-    scanId={props.scan.id}
-    model={props.model}
-    loading={props.detail.catalogResource.loading}
-    error={props.detail.catalogResource.error ?? props.detail.catalogError ?? undefined}
-    files={props.detail.catalogResource.data?.fileRows ?? []}
-    findings={props.detail.catalogResource.data?.findings ?? []}
-    scanning={props.detail.showLive}
-    {...treeSearchProps(props)}
-    selected={props.url.file}
-    onSelect={(path) => {
-      props.setUrl({ file: path }, "push");
-    }}
-    filter={props.treeFilter}
-    onFilterChange={props.onTreeFilterChange}
-    selectedStreams={props.scan.request?.streams ?? props.scan.streams}
-    {...ossToolsOf(props.scan)}
-    onRetry={props.detail.catalogResource.reload}
-    {...(props.detail.plannedPaths === undefined
-      ? {}
-      : { plannedPaths: props.detail.plannedPaths })}
-    {...(props.detail.plannedTruncated ? { plannedTruncated: true } : {})}
-    {...(props.detail.catalogResource.data?.truncated === true ? { truncated: true } : {})}
-  />
-);
+const TreeBlock = (props: TreeBlockProps) => {
+  const focus = useInspectorFocus();
+  return (
+    <TreePane
+      scanId={props.scan.id}
+      model={props.model}
+      loading={props.detail.catalogResource.loading}
+      error={props.detail.catalogResource.error ?? props.detail.catalogError ?? undefined}
+      files={props.detail.catalogResource.data?.fileRows ?? []}
+      findings={props.detail.catalogResource.data?.findings ?? []}
+      scanning={props.detail.showLive}
+      {...treeSearchProps(props)}
+      selected={props.url.file}
+      onSelect={(path) => {
+        focus?.cancel();
+        props.setUrl({ file: path }, "push");
+      }}
+      filter={props.treeFilter}
+      onFilterChange={props.onTreeFilterChange}
+      selectedStreams={props.scan.request?.streams ?? props.scan.streams}
+      {...ossToolsOf(props.scan)}
+      onRetry={props.detail.catalogResource.reload}
+      {...(props.detail.plannedPaths === undefined
+        ? {}
+        : { plannedPaths: props.detail.plannedPaths })}
+      {...(props.detail.plannedTruncated ? { plannedTruncated: true } : {})}
+      {...(props.detail.catalogResource.data?.truncated === true ? { truncated: true } : {})}
+    />
+  );
+};
 
 /** Health-gated context wiring: hidden until health confirms context. */
 const useInspectorContext = (api: DashboardApi, scan: ApiScanDetail) => {

@@ -2,10 +2,11 @@
  * the existing ModalFrame below 1024 px. Selection is `?file=`. */
 
 import type { ViewerFinding } from "@codescan/viewer";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 
 import type { DashboardApi } from "../../../api/contract/dashboard-api.js";
 import type { ApiFileRow } from "../../../api/types.js";
+import { useInspectorFocus } from "../../../hooks/catalog/use-inspector-focus.js";
 import type { FileTreeNode } from "../../../model/files/tree/file-tree.js";
 import { ModalFrame } from "../../modal/modal-frame.js";
 import type { FileInspectorBase } from "./file-inspector.js";
@@ -124,14 +125,69 @@ const findNode = (node: FileTreeNode, path: string): FileTreeNode | null =>
     ? node
     : (node.children.map((child) => findNode(child, path)).find((found) => found !== null) ?? null);
 
-const WideInspector = (props: InspectorPaneProps) => (
-  <aside
-    aria-label="Inspector"
-    className="overflow-auto overscroll-contain lg:sticky lg:top-14 lg:max-h-[calc(100dvh-4rem)]"
-  >
-    <InspectorBody {...props} />
-  </aside>
-);
+const useWideInspectorFocus = (selected: string | null, findings: readonly ViewerFinding[]) => {
+  const pane = useRef<HTMLElement>(null);
+  const focus = useInspectorFocus();
+  useLayoutEffect(() => {
+    const request = focus?.request;
+    if (request === null || request === undefined || selected === null) return;
+    if (request.path !== selected) return;
+    const cards = pane.current?.querySelectorAll<HTMLDetailsElement>("[data-finding-id]");
+    const card =
+      cards === undefined
+        ? undefined
+        : [...cards].find((item) => item.dataset.findingId === request.findingId);
+    const summary = card?.querySelector<HTMLElement>("summary[data-finding-summary]");
+    if (card === undefined || summary === null || summary === undefined || !focus?.claim(request))
+      return;
+    card.open = true;
+    summary.focus();
+  }, [selected, findings, focus]);
+  return pane;
+};
+
+const useWideEscape = (
+  pane: React.RefObject<HTMLElement | null>,
+  selected: string | null,
+  onClose: () => void,
+): void => {
+  const close = useEffectEvent((event: KeyboardEvent): void => {
+    if (event.key !== "Escape" || event.defaultPrevented || selected === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onClose();
+  });
+  useEffect(() => {
+    const element = pane.current;
+    element?.addEventListener("keydown", close);
+    return () => {
+      element?.removeEventListener("keydown", close);
+    };
+  }, [pane]);
+};
+
+const WideInspector = (props: InspectorPaneProps) => {
+  const pane = useWideInspectorFocus(props.selected, props.findings);
+  useWideEscape(pane, props.selected, props.onClose);
+  return (
+    <aside
+      ref={pane}
+      aria-label="Inspector"
+      className="overflow-auto overscroll-contain lg:sticky lg:top-14 lg:max-h-[calc(100dvh-4rem)]"
+    >
+      {props.selected !== null && (
+        <button
+          type="button"
+          onClick={props.onClose}
+          className="min-h-8 rounded-[2px] border border-control px-2 text-xs text-ink hover:bg-surface"
+        >
+          Close inspector
+        </button>
+      )}
+      <InspectorBody {...props} />
+    </aside>
+  );
+};
 
 const NarrowInspector = (props: InspectorPaneProps) => {
   if (props.selected === null) {

@@ -8,6 +8,7 @@ import type { ApiFileRow, ApiScanDetail } from "../../api/types.js";
 import { CatalogDetails } from "../../components/catalog/catalog-details.js";
 import { CachePermissionsNotice } from "../../components/scan-problems/cache-permissions-notice.js";
 import { ProblemSpots } from "../../components/scan-problems/problem-spots.js";
+import { InspectorFocusScope } from "../../hooks/catalog/use-inspector-focus.js";
 import type { NavMode } from "../../hooks/common/use-url-state.js";
 import type { ScanDetail } from "../../hooks/scan-detail/use-scan-detail.js";
 import type { OpenStream } from "../../hooks/scan-detail/use-scan-progress.js";
@@ -78,10 +79,10 @@ const DetailMaster = (props: CatalogSectionProps) => (
 );
 
 const DetailCatalogSection = (props: CatalogSectionProps) => (
-  <>
+  <InspectorFocusScope selected={props.url.file}>
     <DetailMaster {...props} />
     <CatalogBlock scan={props.scan} detail={props.detail} url={props.url} setUrl={props.setUrl} />
-  </>
+  </InspectorFocusScope>
 );
 
 interface ScanDetailBodyProps {

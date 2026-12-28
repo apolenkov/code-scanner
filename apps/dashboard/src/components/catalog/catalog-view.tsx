@@ -24,6 +24,7 @@ import {
 import { useMemo, useRef } from "react";
 
 import { useCatalogKeys } from "../../hooks/catalog/use-catalog-keys.js";
+import { useInspectorFocus } from "../../hooks/catalog/use-inspector-focus.js";
 import type { NavMode } from "../../hooks/common/use-url-state.js";
 import type { UrlState } from "../../model/url-state.js";
 import { CatalogFilterBar, CatalogShortcutHelp, GroupByRow } from "./catalog-controls.js";
@@ -92,38 +93,57 @@ const isFiltered = (url: UrlState): boolean =>
   );
 
 const inspectorOpener =
-  (setUrl: CatalogTableProps["setUrl"]) =>
-  (finding: ViewerFinding, selectedPath?: string): void => {
+  (setUrl: CatalogTableProps["setUrl"], focus: ReturnType<typeof useInspectorFocus>) =>
+  (finding: ViewerFinding, selectedPath: string | undefined, opener: HTMLButtonElement): void => {
     const path = selectedPath ?? finding.paths[0];
     if (path !== undefined) {
+      focus?.begin({ path, findingId: finding.id, opener });
       setUrl({ file: path }, "push");
     }
   };
 
-const CatalogTable = ({ groups, url, excerptMode, setUrl }: CatalogTableProps) => (
-  <FindingsTable
-    groups={groups}
-    {...(isFiltered(url)
-      ? {
-          onClearFilters: () => {
-            setUrl(CLEARED_FILTERS, "replace");
-          },
-        }
-      : {})}
-    grouped={url.group !== "none"}
-    groupBy={url.group}
-    excerptMode={excerptMode}
-    {...(url.group === "file"
-      ? {
-          renderGroupHeader: (group: FindingGroup) => (
-            <FileGroupHeader group={group} openPath={url.file} setUrl={setUrl} />
-          ),
-        }
-      : {})}
-    showId={false}
-    onOpenInspector={inspectorOpener(setUrl)}
-  />
-);
+const fileGroupHeader =
+  (
+    openPath: string | null,
+    setUrl: CatalogTableProps["setUrl"],
+    focus: ReturnType<typeof useInspectorFocus>,
+  ) =>
+  (group: FindingGroup) => (
+    <FileGroupHeader
+      group={group}
+      openPath={openPath}
+      setUrl={(patch, mode) => {
+        focus?.cancel();
+        setUrl(patch, mode);
+      }}
+    />
+  );
+
+const CatalogTable = ({ groups, url, excerptMode, setUrl }: CatalogTableProps) => {
+  const focus = useInspectorFocus();
+  return (
+    <FindingsTable
+      groups={groups}
+      {...(isFiltered(url)
+        ? {
+            onClearFilters: () => {
+              setUrl(CLEARED_FILTERS, "replace");
+            },
+          }
+        : {})}
+      grouped={url.group !== "none"}
+      groupBy={url.group}
+      excerptMode={excerptMode}
+      {...(url.group === "file"
+        ? {
+            renderGroupHeader: fileGroupHeader(url.file, setUrl, focus),
+          }
+        : {})}
+      showId={false}
+      onOpenInspector={inspectorOpener(setUrl, focus)}
+    />
+  );
+};
 
 interface CatalogSectionProps extends CatalogViewProps {
   readonly searchRef: React.RefObject<HTMLInputElement | null>;

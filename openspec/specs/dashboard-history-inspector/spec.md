@@ -90,6 +90,17 @@ Errors filter.
 - THEN a `ModalFrame` with a "← Files" button is open; closing returns focus
   to the tree row.
 
+On a wide screen, "Open in inspector" MUST open the exact selected finding card and focus its
+summary, even when that file is already selected. "Close inspector", or Escape not already
+handled by a finding context window, MUST close the inspector and return focus to the connected
+opening button. Tree selections and file-only deep links MUST NOT acquire a catalog opener.
+
+#### Scenario: A second finding in the same file
+
+- GIVEN a file with several findings and a wide screen
+- WHEN the user activates "Open in inspector" for the second finding and closes the inspector
+- THEN that finding's card opens and its summary receives focus; focus returns to the same opening button.
+
 ### Requirement: Folder progress from the planned-scope
 
 During a live scan a folder MUST show a `◐ 63%` segment and a mini bar from the `planned` scope; a

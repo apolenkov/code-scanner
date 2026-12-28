@@ -4,11 +4,19 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import type { DashboardApi } from "../../api/contract/dashboard-api.js";
 import { ApiError } from "../../api/http-api/http-api.js";
+import { CatalogView } from "../../components/catalog/catalog-view.js";
+import { InspectorFocusScope } from "../../hooks/catalog/use-inspector-focus.js";
 import { useUrlState } from "../../hooks/common/use-url-state.js";
 import type { ScanDetail } from "../../hooks/scan-detail/use-scan-detail.js";
 import type { TreeFilter } from "../../model/files/tree/tree-visible.js";
 import { parseUrlState, serializeUrlState } from "../../model/url-state.js";
-import { makeApiFile, makeDefaultUrlState, makeScanDetail } from "../../test-utils/fixtures.js";
+import {
+  makeApiFile,
+  makeDefaultUrlState,
+  makeFile,
+  makeFinding,
+  makeScanDetail,
+} from "../../test-utils/fixtures.js";
 import { MasterDetail } from "./scan-master-detail.js";
 
 const withoutHead = (detail: ReturnType<typeof makeScanDetail>) =>
@@ -194,4 +202,119 @@ it("restores exact folder scope through browser back and forward", async () => {
   window.history.forward();
   await expectTreeFile("b.ts", "a.ts");
   expect(parseUrlState(window.location.search).treeFolder).toBeUndefined();
+});
+
+const focusFindings = [10, 20, 30, 40].map((line) =>
+  makeFinding({
+    id: `fixture-${String(line)}`,
+    span: { startLine: line, endLine: line },
+  }),
+);
+const focusFile = "src/a.ts";
+const focusApi = apiOf(Promise.resolve({ ok: true, context: false }), () =>
+  Promise.reject(new Error("unused")),
+);
+const focusDetail = detailOf(focusFindings, [makeApiFile({ path: focusFile })]);
+const focusFiles = [makeFile({ path: focusFile, findingIds: focusFindings.map(({ id }) => id) })];
+
+const CatalogInspectorHarness = () => {
+  const { state, setUrl } = useUrlState();
+  return (
+    <InspectorFocusScope selected={state.file}>
+      <MasterDetail
+        api={focusApi}
+        scan={makeScanDetail({ id: "focus" })}
+        detail={focusDetail}
+        url={state}
+        setUrl={setUrl}
+        treeFilter="all"
+        onTreeFilterChange={vi.fn()}
+        onCopied={vi.fn()}
+      />
+      <CatalogView findings={focusFindings} files={focusFiles} url={state} setUrl={setUrl} />
+    </InspectorFocusScope>
+  );
+};
+
+const setupCatalogInspector = (): HTMLButtonElement[] => {
+  const original = window.location.href;
+  onTestFinished(() => {
+    window.history.replaceState({}, "", original);
+  });
+  window.history.replaceState(
+    {},
+    "",
+    serializeUrlState({ ...makeDefaultUrlState(), group: "file" }),
+  );
+  render(<CatalogInspectorHarness />);
+  return screen.getAllByRole<HTMLButtonElement>("button", { name: "Open in inspector" });
+};
+
+const openCard = (button: HTMLButtonElement, line: number): HTMLElement => {
+  button.focus();
+  fireEvent.click(button);
+  const summary = within(screen.getByRole("complementary", { name: "Inspector" }))
+    .getByText(`L${String(line)}`)
+    .closest("summary");
+  if (!(summary instanceof HTMLElement)) throw new TypeError("missing finding summary");
+  expect(document.activeElement).toBe(summary);
+  expect(summary.closest("details")?.open).toBe(true);
+  return summary;
+};
+
+it("opens the exact wide finding from the catalog and restores that opener on close", () => {
+  const [, second] = setupCatalogInspector();
+  if (second === undefined) throw new Error("missing second finding");
+  openCard(second, 20);
+  fireEvent.click(screen.getByRole("button", { name: "Close inspector" }));
+  expect(parseUrlState(window.location.search).file).toBeNull();
+  expect(document.activeElement).toBe(second);
+});
+
+it("retargets the same file and returns focus to the latest clicked opener on Escape", () => {
+  const [, second, third] = setupCatalogInspector();
+  if (second === undefined || third === undefined) throw new Error("missing fixture findings");
+  openCard(second, 20);
+  const summary = openCard(third, 30);
+  fireEvent.keyDown(summary, { key: "Escape" });
+  expect(parseUrlState(window.location.search).file).toBeNull();
+  expect(document.activeElement).toBe(third);
+});
+
+it("keeps narrow catalog inspection modal and restores the actual button", () => {
+  vi.stubGlobal(
+    "matchMedia",
+    vi
+      .fn()
+      .mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }),
+  );
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  const [, second] = setupCatalogInspector();
+  if (second === undefined) throw new Error("missing second finding");
+  second.focus();
+  fireEvent.click(second);
+  const dialog = screen.getByRole("dialog");
+  const back = within(dialog).getByRole("button", { name: "← Files" });
+  expect(document.activeElement).toBe(back);
+  fireEvent.click(back);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(second);
+});
+
+it("does not steal focus from a direct file selection or a reopened file", () => {
+  const [, second] = setupCatalogInspector();
+  if (second === undefined) throw new Error("missing second finding");
+  openCard(second, 20);
+  fireEvent.click(screen.getByRole("button", { name: "Close inspector" }));
+  const file = screen.getByRole("button", { name: focusFile });
+  file.focus();
+  fireEvent.click(file);
+  expect(document.activeElement).toBe(file);
+  expect(
+    within(screen.getByRole("complementary", { name: "Inspector" }))
+      .getByText("L20")
+      .closest("details")?.open,
+  ).toBe(false);
 });
