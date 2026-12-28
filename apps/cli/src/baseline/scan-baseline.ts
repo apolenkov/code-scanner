@@ -89,6 +89,12 @@ const suppressedCount = ({
     digest,
   ).size;
 
+const reportBaselineFileError = (error: unknown, io: Io): typeof EXIT_ERROR => {
+  if (!(error instanceof BaselineFileError)) throw error;
+  io.err(`${error.message}\n`);
+  return EXIT_ERROR;
+};
+
 /** `--baseline` keys, undefined without the flag, or EXIT_ERROR after the
  * failure was reported (the message never carries file content). */
 const readAccepted = async (
@@ -101,9 +107,7 @@ const readAccepted = async (
   try {
     return await readBaselineFile(args.baselinePath);
   } catch (error) {
-    if (!(error instanceof BaselineFileError)) throw error;
-    io.err(`${error.message}\n`);
-    return EXIT_ERROR;
+    return reportBaselineFileError(error, io);
   }
 };
 
@@ -259,9 +263,7 @@ const recordBaseline = async ({
     noteBaselineExclusions(coverage.excluded, io);
     return undefined;
   } catch (error) {
-    if (!(error instanceof BaselineFileError)) throw error;
-    io.err(`${error.message}\n`);
-    return EXIT_ERROR;
+    return reportBaselineFileError(error, io);
   }
 };
 
