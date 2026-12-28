@@ -475,3 +475,14 @@ it("does not reclaim the finding after a refresh while another tree row has focu
   view.rerender(<CatalogInspectorHarness refresh />);
   expect(document.activeElement).toBe(folder);
 });
+
+it("Escape from the shortcuts checkbox closes the selected file without moving checkbox focus", () => {
+  const [first] = setupCatalogInspector();
+  if (first === undefined) throw new Error("missing fixture");
+  openCard(first, 10);
+  const checkbox = screen.getByRole("checkbox", { name: "Enable Character Shortcuts" });
+  checkbox.focus();
+  fireEvent.keyDown(checkbox, { key: "Escape" });
+  expect(parseUrlState(window.location.search).file).toBeNull();
+  expect(document.activeElement).toBe(checkbox);
+});

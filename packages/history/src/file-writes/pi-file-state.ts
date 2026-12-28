@@ -4,12 +4,13 @@ import { type GroupCompleted, streamStatusOf } from "@codescan/core";
 
 import type { GroupStreamStatus, HistoryFileRow } from "../history-store.js";
 
-/** Pi state of this emission, else the kept state of the same bytes. */
+/** A pending or interrupted Pi check cannot resolve an earlier error. */
 export const preservesPiError = (group: GroupCompleted): boolean =>
   group.piPending === true ||
   group.interruptedStreams?.includes("pi") === true ||
   (group.stopped === true && group.scan.piReason === "pi-file-cap");
 
+/** Pi state of this emission, else the kept state of the same bytes. */
 export const piFieldsForGroup = (
   group: GroupCompleted,
   prior: HistoryFileRow | undefined,
