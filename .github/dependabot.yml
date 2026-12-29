@@ -5,7 +5,8 @@ multi-ecosystem-groups:
   all:
     schedule:
       interval: "cron"
-      cronjob: "0 9 1 * *"
+      cronjob: "0 9 1,15 * *"
+      timezone: "UTC"
     open-pull-requests-limit: 1
 
 updates:
@@ -15,7 +16,8 @@ updates:
     multi-ecosystem-group: "all"
     schedule:
       interval: "cron"
-      cronjob: "0 9 1 * *"
+      cronjob: "0 9 1,15 * *"
+      timezone: "UTC"
     cooldown:
       default-days: 7
     ignore:
@@ -52,7 +54,8 @@ updates:
     multi-ecosystem-group: "all"
     schedule:
       interval: "cron"
-      cronjob: "0 9 1 * *"
+      cronjob: "0 9 1,15 * *"
+      timezone: "UTC"
     cooldown:
       default-days: 7
     groups:
