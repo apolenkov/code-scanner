@@ -104,7 +104,7 @@ const cancelNext = async (
 };
 
 const livePosition = (ticket: QueueTicket | null, fallback: number): number =>
-  ticket !== null && ticket.state === "queued" ? ticket.position : fallback;
+  ticket?.state === "queued" ? ticket.position : fallback;
 
 interface QueueFlowDeps {
   readonly api: DashboardApi;
