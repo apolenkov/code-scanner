@@ -87,7 +87,7 @@ export const useResource = <T>(
     [load, nonce, recover, pollIntervalMs],
   );
 
-  const settled = entry !== null && entry.load === load ? entry : null;
+  const settled = entry?.load === load ? entry : null;
 
   return {
     data: settled?.data,
