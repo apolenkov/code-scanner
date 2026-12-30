@@ -120,6 +120,7 @@ is in [docs/en](docs/en/README.md).
 - [Usage and options](docs/guides/usage.md)
 - [Architecture](docs/architecture/architecture.md)
 - [Contributing](CONTRIBUTING.md)
+- [Code of conduct](CODE_OF_CONDUCT.md)
 - [Reporting a vulnerability](SECURITY.md)
 
 ## License
