@@ -49,6 +49,8 @@ const PUBLIC_HOSTS = new Set([
   "devin.ai",
   // The shared standard links the public manual of chezmoi.
   "www.chezmoi.io",
+  // CODE_OF_CONDUCT.md cites the Contributor Covenant v2.1 specification.
+  "www.contributor-covenant.org",
 ]);
 const METADATA_IP = [169, 254, 169, 254].join(".");
 const PRIVATE_IP = [172, 16, 1, 2].join(".");
