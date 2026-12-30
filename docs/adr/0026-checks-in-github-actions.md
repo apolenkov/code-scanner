@@ -47,5 +47,9 @@ manual `pnpm check:full`, required before merge.
 ## Consequences
 
 A PR gets no check status on its own: whoever prepares the change runs the
-full set before merge, and `ci.yml` as needed. The release archive is built
-locally.
+full set before merge, and `ci.yml` as needed. Because `ci.yml` starts only on
+`workflow_dispatch`, OpenSSF Scorecard reports `CITestsID` (`0/30` merged PRs
+checked by CI) and `BranchProtectionID` notes that no status checks are
+required to merge onto `main`; both alerts reflect this deliberate trade-off of
+running checks locally instead of automatically in GitHub Actions. The release
+archive is built locally.

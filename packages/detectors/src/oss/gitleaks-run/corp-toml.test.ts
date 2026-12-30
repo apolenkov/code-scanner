@@ -104,23 +104,32 @@ describe("buildGitleaksConfig rule ids", () => {
   });
 });
 
+const EXPECTED_DEFAULT_MARKERS: readonly string[] = [
+  "коммерческая тайна",
+  "коммерческая тайна и охраняемая законом",
+  "конфиденциально",
+  "строго конфиденциально",
+  "для внутреннего использования",
+  "для служебного пользования",
+  "internal use only",
+  "do not distribute",
+  "proprietary and confidential",
+  "trade secret",
+  "trade secrets",
+  "конфиденциальный характер",
+  "конфиденциального характера",
+  "конфиденциальному характеру",
+  "конфиденциальным характером",
+  "конфиденциальном характере",
+  "конфиденциальная информация",
+  "конфиденциальной информации",
+  "конфиденциальную информацию",
+  "конфиденциальной информацией",
+];
+
 describe("buildGitleaksConfig literal contracts", () => {
   it("emits the explicit default marker set — drift fails the test, not detection", () => {
-    expect([...DEFAULT_MARKERS]).toEqual([
-      "коммерческая тайна",
-      "коммерческая тайна и охраняемая законом",
-      "конфиденциально",
-      "строго конфиденциально",
-      "для внутреннего использования",
-      "для служебного пользования",
-      "internal use only",
-      "do not distribute",
-      "proprietary and confidential",
-      "trade secret",
-      "trade secrets",
-      "конфиденциального характера",
-      "конфиденциальной информации",
-    ]);
+    expect([...DEFAULT_MARKERS]).toEqual(EXPECTED_DEFAULT_MARKERS);
   });
 
   it("an empty config is exactly the default-rules header — no junk lines", () => {
@@ -412,4 +421,46 @@ it("captures the real coordinates of an adjacent multiline run", async () => {
       EndColumn: 11,
     }),
   ]);
+}, 90_000);
+
+const RUSSIAN_CASE_LINES: readonly string[] = [
+  "Конфиденциальный характер",
+  "конфиденциального характера",
+  "конфиденциальному характеру",
+  "конфиденциальным характером",
+  "о конфиденциальном характере",
+  "Конфиденциальная информация",
+  "конфиденциальной информации",
+  "конфиденциальную  информацию",
+  "конфиденциальной информацией",
+];
+
+const RUSSIAN_CASE_NON_MATCHES: readonly string[] = [
+  "Политика конфиденциальности",
+  "конфиденциальность и конфиденциальностью",
+  "конфиденциальная информационная система",
+  "конфиденциальный характерный пример",
+];
+
+const RUSSIAN_CASE_EXPECTED: readonly string[] = [
+  "Конфиденциальный характер",
+  "конфиденциального характера",
+  "конфиденциальному характеру",
+  "конфиденциальным характером",
+  "конфиденциальном характере",
+  "Конфиденциальная информация",
+  "конфиденциальной информации",
+  "конфиденциальную  информацию",
+  "конфиденциальной информацией",
+];
+
+it("matches every Russian grammatical case of the two confidentiality phrases without noun leaks", async () => {
+  const hits = await probe(
+    [],
+    DEFAULT_MARKERS,
+    [...RUSSIAN_CASE_LINES, ...RUSSIAN_CASE_NON_MATCHES].join("\n"),
+  );
+  expect(
+    hits.filter((hit) => hit.RuleID === "corp-confidentiality-marker").map((hit) => hit.Secret),
+  ).toEqual(RUSSIAN_CASE_EXPECTED);
 }, 90_000);
