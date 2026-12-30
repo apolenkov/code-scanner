@@ -94,3 +94,8 @@ auditConfig:
 # pulled sooner. For an urgent security fix add minimumReleaseAgeExclude with that one
 # package@version and the reason, and remove it after the week.
 minimumReleaseAge: 10080
+# Security fix for minimatch <11.0.25. Remove after 2027-01-05 UTC.
+minimumReleaseAgeExclude:
+  - minimatch@11.0.31
+  # Required by every patched minimatch version (>=1.1.13).
+  - "@isaacs/nonrecursive-glob-match@1.1.14"
