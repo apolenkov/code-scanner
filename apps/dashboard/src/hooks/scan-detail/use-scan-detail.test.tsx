@@ -351,3 +351,33 @@ describe("useScanDetail live catalog", () => {
 
   it("survives a missing planned endpoint without an error", testCase12);
 });
+
+it("waits for the other catalog request before a trailing reload after failure", async () => {
+  const api = makeApi();
+  const pending = Promise.withResolvers<Awaited<ReturnType<DashboardApi["files"]>>>();
+  vi.mocked(api.files)
+    .mockReturnValueOnce(pending.promise)
+    .mockResolvedValue({ items: [makeApiFile({ path: "src/final.ts" })], total: 1 });
+  vi.mocked(api.findings).mockRejectedValueOnce(new Error("offline"));
+  const { result } = renderDetail(api);
+  await waitFor(() => {
+    expect(api.findings).toHaveBeenCalledTimes(1);
+  });
+  await act(async () => {
+    result.current.refreshAfterJob();
+    await Promise.resolve();
+  });
+  expect(api.files).toHaveBeenCalledTimes(1);
+  expect(api.findings).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    pending.resolve({ items: [], total: 0 });
+    await Promise.resolve();
+  });
+  await waitFor(() => {
+    expect(result.current.catalogResource.data?.fileRows.map((row) => row.path)).toEqual([
+      "src/final.ts",
+    ]);
+  });
+  expect(api.files).toHaveBeenCalledTimes(2);
+  expect(api.findings).toHaveBeenCalledTimes(2);
+});
