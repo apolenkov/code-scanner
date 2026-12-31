@@ -20,7 +20,7 @@ export const fetchAllPages = async <T>(
     const items = [...accumulated, ...page.items];
     const complete = items.length >= page.total;
     if (page.items.length === 0 || complete || items.length >= cap) {
-      return { items: items.slice(0, cap), truncated: !complete };
+      return { items: items.slice(0, cap), truncated: !complete || items.length > cap };
     }
     return collect(offset + page.items.length, items);
   };
