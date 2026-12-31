@@ -114,6 +114,8 @@ pnpm cli ui                         # локальный дашборд на 127
 
 ## Документация
 
+- [Первый запуск](ONBOARDING.md)
+- [Все разделы документации](docs/README.md)
 - [Параметры запуска](docs/guides/usage.md)
 - [Устройство сканера](docs/architecture/architecture.md)
 - [Инструкция для участников](CONTRIBUTING.md)
