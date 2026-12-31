@@ -39,6 +39,12 @@ no claims about tools. Lists MUST use coverage when present and raw status other
 - THEN the header and badge show "▲ Completed with errors" with the revoked-access
   reason, not "✓ Completed".
 
+#### Scenario: Current partial coverage cannot claim completion
+
+- GIVEN a completed current scan with two selected streams and two files
+- WHEN only one stream has a coverage entry and it checked both files
+- THEN the outcome is "Completed with errors" and names the other stream and its missing coverage.
+
 #### Scenario: Old scans without coverage say nothing about tools
 
 - GIVEN a finished scan with empty `coverage`

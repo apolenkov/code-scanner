@@ -36,9 +36,7 @@ const shortReason = (
   entry: StreamCoverage | undefined,
   totalFiles: number,
 ): string | undefined => {
-  if (entry === undefined) {
-    return undefined;
-  }
+  if (entry === undefined) return totalFiles > 0 ? `${stream} coverage missing` : undefined;
   const short = totalFiles - settledOf(entry);
   const unit = short === 1 ? "file" : "files";
   return short > 0 ? `${stream} never settled ${String(short)} ${unit}` : undefined;
@@ -49,7 +47,10 @@ const shortReason = (
  * on a completed scan means its files never settled — not success. */
 const shortSettled = (input: RunOutcomeInput): string | undefined => {
   const names = input.selected ?? Object.keys(input.coverage);
+  // Preserve unknown legacy counts; current partial coverage must include each chosen stream.
+  const current = input.legacySummary !== true && Object.keys(input.coverage).length > 0;
   return names
+    .filter((stream) => current || input.coverage[stream] !== undefined)
     .map((stream) => shortReason(stream, input.coverage[stream], input.totalFiles))
     .find((reason) => reason !== undefined);
 };
