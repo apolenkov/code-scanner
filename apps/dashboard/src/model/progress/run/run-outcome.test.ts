@@ -315,3 +315,27 @@ it("names the selected stream with no verdicts rather than inventing errors", ()
   expect(result.headline).toContain("2 files waiting");
   expect(result.headline).not.toContain("errors");
 });
+
+it("does not report a clean completion when one selected stream has no coverage entry", () => {
+  const result = resolveRunOutcome({
+    status: "completed",
+    totalFiles: 2,
+    selected: ["oss", "agw"],
+    coverage: { oss: { checked: 2, errors: 0, skipped: 0 } },
+  });
+  expect(result.kind).toBe("completed-with-errors");
+  expect(result.headline).toContain("agw coverage missing");
+  expect(result.glyph).not.toBe("✓");
+});
+
+it("keeps incomplete legacy coverage unverified rather than asserting missing counts", () => {
+  const result = resolveRunOutcome({
+    status: "completed",
+    legacySummary: true,
+    totalFiles: 2,
+    selected: ["oss", "agw"],
+    coverage: { oss: { checked: 2, errors: 0, skipped: 0 } },
+  });
+  expect(result.kind).toBe("unverified");
+  expect(result.headline).toContain("coverage unknown");
+});
