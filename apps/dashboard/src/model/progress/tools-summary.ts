@@ -226,7 +226,7 @@ export const summarizeTools = (source: ToolsInput): ToolsSummary => {
   return {
     lanes,
     perStream: input.perStream,
-    settled: settledOverall(activeCoverage(input.perStream, input.gates), total),
+    settled: settledOverall(activeCoverage(input.perStream, input.gates, input.selected), total),
     total,
     checkedByAll: input.checkedByAll,
     hasStalledOrFailed: lanes.some(isProblemLane),
