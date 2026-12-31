@@ -258,3 +258,29 @@ it("excludes a skipped stream while another advances", () => {
   expect(summary.settled).toBe(40);
   expect(summary.lane("oss")?.word).toBe("skipped");
 });
+
+it("does not count a missing selected lane as settled unless explicitly skipped", () => {
+  const input = {
+    perStream: { oss: { checked: 26, skipped: 0, errors: 0 } },
+    selected: ["oss", "pi"],
+    now: NOW,
+    status: "running" as const,
+    sinceAt: NOW,
+    totalFiles: 26,
+  };
+  const summary = summarizeTools(input);
+  expect(summary.lane("pi")?.remaining).toBe(26);
+  expect(summary.settled).toBe(0);
+  expect(
+    summarizeTools({
+      ...input,
+      gates: { pi: { state: "skipped", errors: 0, pendingFiles: 26 } },
+    }).settled,
+  ).toBe(26);
+  expect(
+    summarizeTools({
+      ...input,
+      gates: { pi: { state: "retrying", activeRetry: true, errors: 0, pendingFiles: 26 } },
+    }).settled,
+  ).toBe(0);
+});

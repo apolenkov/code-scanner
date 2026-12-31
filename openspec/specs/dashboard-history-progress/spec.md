@@ -197,6 +197,18 @@ snapshots without `files` MUST still read. The client type, guard, and strict
 - WHEN the client computes settled with `files=26`
 - THEN the overall bar shows settled by files, not 0% by groups.
 
+### Requirement: Missing selected stream coverage stays unsettled
+
+While showing current running or stopped progress, a selected stream without coverage MUST
+contribute zero settled files to the overall count, unless its gate explicitly excludes it.
+An active retry without counters MUST NOT inherit another stream's progress.
+
+#### Scenario: A selected stream has not reported counters
+
+- GIVEN two selected streams, one has checked all files and the other has no coverage entry
+- WHEN the dashboard displays the overall progress
+- THEN zero files are settled across the two streams; the existing skipped-gate and active-retry rules still apply.
+
 ### Requirement: Terminal streams do not age into stalled
 
 The dashboard MUST compute `stalled` only for streams with unfinished work. Gates `ok`,

@@ -257,10 +257,12 @@ it.each(["completed", "running"] as const)(
   },
 );
 
+const runningStreams = ["agw", "acme"];
 const runningFields = {
   status: "running" as const,
   progress: { done: 0, total: 60 },
-  streams: ["agw", "acme"],
+  streams: runningStreams,
+  request: { streams: runningStreams },
 };
 const checkPercent = async (
   live: NonNullable<Row["detail"]["activeJob"]>,

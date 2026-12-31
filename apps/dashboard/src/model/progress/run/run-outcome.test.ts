@@ -339,3 +339,16 @@ it("keeps incomplete legacy coverage unverified rather than asserting missing co
   expect(result.kind).toBe("unverified");
   expect(result.headline).toContain("coverage unknown");
 });
+
+it.each(["running", "stopped-manual"] as const)(
+  "keeps missing selected coverage unsettled in a %s run",
+  (status) => {
+    const outcome = resolveRunOutcome({
+      status,
+      totalFiles: 26,
+      selected: ["oss", "pi"],
+      coverage: { oss: { checked: 26, errors: 0, skipped: 0 } },
+    });
+    expect(outcome.headline).toContain("0 of 26 settled");
+  },
+);

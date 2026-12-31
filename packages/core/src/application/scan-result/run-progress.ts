@@ -62,11 +62,18 @@ export const settledCoverage = (
 export const activeCoverage = (
   coverage: Readonly<Record<string, StreamCoverage>>,
   gates: Readonly<Record<string, GateDto>> | undefined,
+  selected: readonly string[] = [],
 ): Readonly<Record<string, StreamCoverage>> => {
-  const retries = Object.entries(coverage).filter(([name]) => gates?.[name]?.activeRetry === true);
+  // A selected stream without counters has not established any settled files.
+  const counters = new Map(Object.entries(coverage));
+  for (const stream of selected) {
+    if (!counters.has(stream)) counters.set(stream, { checked: 0, skipped: 0, errors: 0 });
+  }
+  const entries = [...counters];
+  const retries = entries.filter(([name]) => gates?.[name]?.activeRetry === true);
   if (retries.length > 0) return Object.fromEntries(retries);
-  const active = Object.entries(coverage).filter(([name]) => gates?.[name]?.state !== "skipped");
-  return active.length === 0 ? coverage : Object.fromEntries(active);
+  const active = entries.filter(([name]) => gates?.[name]?.state !== "skipped");
+  return Object.fromEntries(active.length === 0 ? entries : active);
 };
 
 export const progressCounts = (input: RunOutcomeInput): { waiting: number; settled: number } => {
@@ -74,7 +81,11 @@ export const progressCounts = (input: RunOutcomeInput): { waiting: number; settl
     { perStream: input.coverage, gates: input.gates },
     input.totalFiles,
   );
-  const current = activeCoverage(coverage, input.gates);
+  const current = activeCoverage(
+    coverage,
+    input.gates,
+    input.legacySummary === true ? undefined : input.selected,
+  );
   const waiting = Math.max(
     0,
     ...Object.values(input.gates ?? {})
