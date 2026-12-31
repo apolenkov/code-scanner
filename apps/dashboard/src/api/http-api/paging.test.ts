@@ -39,3 +39,18 @@ describe("fetchAllPages", () => {
 
   it("stops when a page comes back empty", testCase3);
 });
+
+it("reports truncated when the final page crosses the row cap", async () => {
+  const fetchPage = vi.fn((offset: number) =>
+    Promise.resolve({ items: offset === 0 ? [1, 2, 3] : [4, 5, 6], total: 6 }),
+  );
+  expect(await fetchAllPages(fetchPage, 5)).toEqual({
+    items: [1, 2, 3, 4, 5],
+    truncated: true,
+  });
+  expect(fetchPage).toHaveBeenCalledTimes(2);
+  expect(await fetchAllPages(fetchPage, 6)).toEqual({
+    items: [1, 2, 3, 4, 5, 6],
+    truncated: false,
+  });
+});

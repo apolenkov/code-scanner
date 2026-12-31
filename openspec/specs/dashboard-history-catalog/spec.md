@@ -35,7 +35,14 @@ persist in URL parameters: an opened link restores the same view.
 The dashboard's finding catalog MUST show an accessible status "N of M findings shown" (a finding
 with several paths counts once) and, when the set filters (kind, detector, severity, verdict, q)
 hide every finding, MUST offer a Clear Filters button in the empty state that resets those
-address-state fields.
+address-state fields. When the client row cap cuts off loaded findings or files, the catalog MUST
+report truncation even if the final fetched page reaches the server total.
+
+#### Scenario: A final page crosses the catalog row cap
+
+- GIVEN a final page reaches the server total but contains more rows than fit under the client cap
+- WHEN the catalog loads the pages
+- THEN only the capped rows are shown and the catalog reports truncation.
 
 #### Scenario: A filter hid every finding
 
