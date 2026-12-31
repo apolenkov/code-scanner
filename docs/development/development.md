@@ -6,12 +6,20 @@ The single local check for code and tests:
 pnpm check
 ```
 
-It runs `typecheck`, `lint` (ESLint and the folder-tree check), `ls-lint`, `spell`,
-`format`, `layers`, `unused`, `copies` and `test`. Individual steps:
+It runs `standards:verify` first, then `typecheck`, `lint` (ESLint and the
+folder-tree check), `ls-lint`, `spell`, `format`, `layers`, `unused`, `copies`
+and `test`. Individual steps in that order:
 
 ```bash
-pnpm lint && pnpm typecheck && pnpm test
-pnpm format && pnpm ls-lint && pnpm spell
+pnpm standards:verify
+pnpm typecheck && pnpm lint && pnpm ls-lint && pnpm spell
+pnpm format && pnpm layers && pnpm unused && pnpm copies
+pnpm test
+```
+
+Run the additional repository checks separately:
+
+```bash
 pnpm spec:check && pnpm repo:lint
 ```
 
