@@ -24,7 +24,8 @@ export interface CatalogData {
 export type CatalogFiles = ReturnType<typeof toViewerFileVerdicts>;
 
 const fetchCatalog = async (api: DashboardApi, scanId: string): Promise<CatalogData> => {
-  const [findings, files] = await Promise.all([
+  // A failed endpoint must not free the in-flight slot while the other still reads.
+  const [findings, files] = await Promise.allSettled([
     fetchAllPages(
       (offset) => api.findings(scanId, { limit: FINDINGS_PAGE_SIZE, offset }),
       CATALOG_ROW_CAP,
@@ -34,10 +35,12 @@ const fetchCatalog = async (api: DashboardApi, scanId: string): Promise<CatalogD
       CATALOG_ROW_CAP,
     ),
   ]);
+  if (findings.status === "rejected") throw toError(findings.reason);
+  if (files.status === "rejected") throw toError(files.reason);
   return {
-    findings: findings.items,
-    fileRows: files.items,
-    truncated: findings.truncated || files.truncated,
+    findings: findings.value.items,
+    fileRows: files.value.items,
+    truncated: findings.value.truncated || files.value.truncated,
   };
 };
 

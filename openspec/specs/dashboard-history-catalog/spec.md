@@ -79,7 +79,14 @@ The live catalog MUST re-read every 5 s with at most one request
 in flight; an update that lands while a request is still open
 (a terminal progress event) MUST queue one fresh
 read: once the shared request finishes, a second request runs, and the
-catalog shows the final data without a reload.
+catalog shows the final data without a reload. Failure of one endpoint MUST NOT release the
+in-flight slot before the other endpoint settles.
+
+#### Scenario: One endpoint fails while the other is pending
+
+- GIVEN the findings request fails while the file request remains open
+- WHEN a reload is requested
+- THEN it waits until the file request settles, and only then starts a new catalog read.
 
 #### Scenario: A terminal event lands on a request in flight
 
